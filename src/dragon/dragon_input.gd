@@ -1,0 +1,32 @@
+class_name DragonInput
+extends RefCounted
+## What a dragon is asked to do this physics tick. Filled by the player
+## controller, a bot/scenario, or (Phase 3) the network.
+
+## x = right, y = forward, each -1..1, relative to the look direction.
+var move := Vector2.ZERO
+var sprint := false
+## Held: flap (take off, climb, swim up).
+var flap := false
+## Held: dive in the air, swim down in water.
+var descend := false
+## Where the player is looking (the camera), world space, radians.
+## Yaw 0 looks along -Z; positive yaw turns left. Positive pitch looks up.
+var look_yaw := 0.0
+var look_pitch := 0.0
+
+
+func clear() -> void:
+	move = Vector2.ZERO
+	sprint = false
+	flap = false
+	descend = false
+
+
+## Horizontal world direction the move keys ask for (zero if none), length 0..1.
+func wanted_direction() -> Vector3:
+	if move == Vector2.ZERO:
+		return Vector3.ZERO
+	var forward := Vector3(-sin(look_yaw), 0.0, -cos(look_yaw))
+	var right := Vector3(cos(look_yaw), 0.0, -sin(look_yaw))
+	return (forward * move.y + right * move.x).limit_length(1.0)

@@ -68,14 +68,39 @@ func screenshot(label: String = "shot") -> String:
 	return path
 
 
+func main() -> Main:
+	return get_tree().current_scene as Main
+
+
 ## The world of the running main scene.
 func world() -> World:
-	return get_tree().current_scene.get_node("World") as World
+	return main().world
 
 
-## The main scene's camera (the terrain viewer until the dragon exists).
+## Switches to the free-flying debug camera (the terrain then loads around
+## it, and `tp`/`findbiome` move it) and returns it.
 func camera() -> FreeFlyCamera:
-	return get_tree().current_scene.get_node("FreeFlyCamera") as FreeFlyCamera
+	main().set_freecam(true)
+	return main().free_camera
+
+
+## The player's dragon, with keyboard control switched off: the scenario
+## drives it by writing `dragon().input`.
+func dragon() -> Dragon:
+	main().set_freecam(false)
+	main().controller.enabled = false
+	return main().dragon
+
+
+## Waits until the dragon stands on the ground; false on timeout.
+func wait_for_landing(timeout: float = 30.0) -> bool:
+	var d := main().dragon
+	var deadline := Time.get_ticks_msec() + int(timeout * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().physics_frame
+		if d.is_grounded():
+			return true
+	return false
 
 
 ## Waits until collidable ground is loaded at (x, z); returns its height or NAN on timeout.

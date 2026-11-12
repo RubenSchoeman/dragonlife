@@ -33,6 +33,8 @@ func _init(p_seed: int = 1) -> void:
 
 
 func _ready() -> void:
+	# Nothing in the world moves in physics ticks.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	terrain = VoxelLodTerrain.new()
 	terrain.name = "Terrain"
 	terrain.generator = TerrainGraphBuilder.build(shape)
@@ -129,6 +131,12 @@ func loaded_ground_height(x: float, z: float) -> float:
 		return NAN
 	var pos: Vector3 = hit["position"]
 	return pos.y
+
+
+## True when full-detail terrain around `pos` is loaded, so bodies there have
+## ground to stand on (its collision shape follows a few physics ticks later).
+func is_collision_ready(pos: Vector3) -> bool:
+	return terrain.is_area_meshed(AABB(pos - Vector3(4.0, 6.0, 4.0), Vector3(8.0, 12.0, 8.0)), 0)
 
 
 ## True when voxels in the box around `center` are loaded and can be read or edited.

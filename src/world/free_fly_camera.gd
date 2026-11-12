@@ -1,8 +1,8 @@
 class_name FreeFlyCamera
 extends Camera3D
-## Free-flying camera for looking at the world before the dragon exists.
-## Click to capture the mouse, Esc to release. Move with the movement actions;
-## hold sprint to go faster.
+## Free-flying debug camera (F3 or the `freecam` command). Move with the
+## movement actions, ascend/descend, and hold sprint to go faster. Only acts
+## while it is the current camera.
 
 var speed := 40.0
 var sprint_multiplier := 5.0
@@ -14,16 +14,15 @@ var _pitch := 0.0
 
 func _ready() -> void:
 	far = 6000.0
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_yaw = rotation.y
 	_pitch = rotation.x
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if not current:
+		return
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion := event as InputEventMouseMotion
 		_yaw -= motion.relative.x * mouse_sensitivity
 		_pitch = clampf(_pitch - motion.relative.y * mouse_sensitivity, -1.5, 1.5)
@@ -31,6 +30,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if not current:
+		return
 	var move := Vector3(
 			Input.get_axis("move_left", "move_right"),
 			Input.get_axis("descend", "ascend"),
@@ -45,5 +46,11 @@ func _process(delta: float) -> void:
 ## Points the camera and keeps mouse-look in step (use instead of `look_at`).
 func aim_at(target: Vector3) -> void:
 	look_at(target)
+	sync_look()
+
+
+## Call after setting the transform directly, so mouse-look carries on from it.
+func sync_look() -> void:
 	_yaw = rotation.y
 	_pitch = rotation.x
+	rotation.z = 0.0

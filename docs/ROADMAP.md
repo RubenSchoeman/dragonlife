@@ -40,7 +40,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 - [x] Procedural low-poly dragon mesh + skeleton
 - [x] Procedural animation: walk, wing flap, glide, tail
-- [ ] WASD movement, 3rd-person camera
+- [x] WASD movement, 3rd-person camera
 - [ ] Head-only look when standing still
 - [ ] Hold Space to flap, release to glide until landing (stamina hook stubbed)
 - [ ] Swimming basics

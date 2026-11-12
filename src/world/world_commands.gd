@@ -1,12 +1,12 @@
 class_name WorldCommands
 extends RefCounted
-## Debug console commands for the world. `subject` is whatever the player
-## controls (the free-fly camera for now).
+## Debug console commands for the world. `get_subject` returns whatever the
+## player controls (dragon or free camera); `teleport` moves it to a position.
 
 
-static func register(world: World, subject: Node3D) -> void:
+static func register(world: World, get_subject: Callable, teleport: Callable) -> void:
 	DebugConsole.register("where", func(_a: PackedStringArray) -> String:
-		var p := subject.global_position
+		var p: Vector3 = (get_subject.call() as Node3D).global_position
 		var biome := world.biome_at(p.x, p.z)
 		return "pos %.0f %.0f %.0f  ground %.1f  biome %s  seed %d" % [
 				p.x, p.y, p.z, world.shape.height_at(p.x, p.z), biome.id if biome != null else &"?", world.world_seed],
@@ -17,7 +17,7 @@ static func register(world: World, subject: Node3D) -> void:
 			return "usage: tp <x> <z>"
 		var x := a[0].to_float()
 		var z := a[1].to_float()
-		subject.global_position = Vector3(x, maxf(world.shape.height_at(x, z), TerrainShape.SEA_LEVEL) + 30.0, z)
+		teleport.call(Vector3(x, maxf(world.shape.height_at(x, z), TerrainShape.SEA_LEVEL) + 30.0, z))
 		return "Moved to %.0f %.0f" % [x, z],
 		"tp <x> <z>: move 30 m above the ground at x, z")
 
@@ -27,7 +27,7 @@ static func register(world: World, subject: Node3D) -> void:
 			for def in world.biomes.all():
 				ids.append(def.id)
 			return "usage: findbiome <%s>" % "|".join(ids)
-		var p := subject.global_position
+		var p: Vector3 = (get_subject.call() as Node3D).global_position
 		var spot := world.biomes.find(world.shape, StringName(a[0]), Vector2(p.x, p.z))
 		if spot == Vector2.INF:
 			return "No %s within 12 km" % a[0]

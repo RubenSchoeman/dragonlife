@@ -8,13 +8,23 @@ const KEYS := {
 	"move_back": KEY_S,
 	"move_left": KEY_A,
 	"move_right": KEY_D,
-	"ascend": KEY_SPACE,
-	"descend": KEY_C,
 	"sprint": KEY_SHIFT,
+	# Dragon: take off / flap / swim up.
+	"flap": KEY_SPACE,
+	# Dragon: dive / swim down. Free camera: move down.
+	"descend": KEY_C,
+	# Free camera: move up.
+	"ascend": KEY_SPACE,
+	"toggle_freecam": KEY_F3,
+}
+
+const MOUSE_BUTTONS := {
+	"zoom_in": MOUSE_BUTTON_WHEEL_UP,
+	"zoom_out": MOUSE_BUTTON_WHEEL_DOWN,
 }
 
 
-## Adds any missing action with its default key. Safe to call more than once.
+## Adds any missing action with its default binding. Safe to call more than once.
 static func apply() -> void:
 	for action: String in KEYS:
 		if InputMap.has_action(action):
@@ -23,3 +33,17 @@ static func apply() -> void:
 		var event := InputEventKey.new()
 		event.physical_keycode = KEYS[action]
 		InputMap.action_add_event(action, event)
+	for action: String in MOUSE_BUTTONS:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action)
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTONS[action]
+		InputMap.action_add_event(action, event)
+
+
+## Every action this file defines.
+static func actions() -> PackedStringArray:
+	var out := PackedStringArray(KEYS.keys())
+	out.append_array(PackedStringArray(MOUSE_BUTTONS.keys()))
+	return out

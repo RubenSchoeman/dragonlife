@@ -1,0 +1,98 @@
+class_name Dragon
+extends CharacterBody3D
+## A dragon in the world. Thin wrapper: the rules are in DragonMotion, the
+## look in DragonModel. Origin is on the ground under the body; forward is -Z.
+## Whoever controls it writes `input` every physics tick.
+
+## Physics ticks of loaded terrain required before the dragon may move.
+const READY_TICKS := 10
+## Physics layers: 1 = terrain, 2 = creatures.
+const LAYER_TERRAIN := 1
+const LAYER_CREATURES := 2
+
+var def: DragonDef
+var world: World
+var motion: DragonMotion
+var input := DragonInput.new()
+## Null on a headless server.
+var model: DragonModel
+
+var _ready_ticks := 0
+
+
+func _init(p_def: DragonDef = null, p_world: World = null) -> void:
+	def = p_def if p_def != null else DragonDef.new()
+	world = p_world
+	motion = DragonMotion.new(def)
+
+
+func _ready() -> void:
+	# The dragon moves in physics ticks; interpolation keeps it smooth on screen.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	collision_layer = LAYER_CREATURES
+	collision_mask = LAYER_TERRAIN
+	floor_max_angle = deg_to_rad(55.0)
+	floor_snap_length = 0.6
+	# One upright capsule around the torso; neck, tail and wings do not collide.
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = def.body_radius * 1.4
+	capsule.height = def.leg_length + def.body_radius * 1.6
+	var shape := CollisionShape3D.new()
+	shape.name = "Body"
+	shape.shape = capsule
+	shape.position.y = capsule.height * 0.5
+	add_child(shape)
+	if World.has_visuals():
+		model = DragonModel.new(def)
+		model.name = "Model"
+		# Posed every drawn frame, on top of the interpolated body.
+		model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(model)
+
+
+func _physics_process(delta: float) -> void:
+	if not is_terrain_ready():
+		return
+	motion.step(input, is_on_floor(), delta)
+	rotation.y = motion.yaw
+	velocity = motion.velocity
+	move_and_slide()
+	motion.velocity = velocity
+
+
+func _process(_delta: float) -> void:
+	if model == null:
+		return
+	var anim := model.animator
+	anim.mode = motion.mode
+	anim.speed = motion.horizontal_speed()
+	anim.vertical_speed = motion.velocity.y
+	anim.turn_rate = motion.turn_rate
+
+
+## False while the terrain around the dragon is still loading; it does not
+## move then, so it cannot fall through ground that has no collision yet.
+func is_terrain_ready() -> bool:
+	if world == null:
+		return true
+	if not world.is_collision_ready(global_position):
+		_ready_ticks = 0
+		return false
+	_ready_ticks += 1
+	return _ready_ticks >= READY_TICKS
+
+
+## True when the dragon stands on loaded ground.
+func is_grounded() -> bool:
+	return _ready_ticks >= READY_TICKS and motion.mode == DragonMode.GROUND and is_on_floor()
+
+
+## Moves the dragon at once, standing still, facing `p_yaw`.
+func teleport(pos: Vector3, p_yaw: float = motion.yaw) -> void:
+	global_position = pos
+	motion.velocity = Vector3.ZERO
+	motion.yaw = p_yaw
+	rotation.y = p_yaw
+	velocity = Vector3.ZERO
+	_ready_ticks = 0
+	reset_physics_interpolation()
