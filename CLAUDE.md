@@ -45,7 +45,7 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 
 After adding a new `class_name` script, run with `REIMPORT=1` once (e.g. `REIMPORT=1 tools/test.sh`) so Godot rebuilds its class cache.
 
-Scenarios live in `tests/scenarios/<name>.gd` and extend `Scenario` (`src/testing/scenario.gd`): override `run()`, use `check()`, `note()`, `wait_frames()`, `screenshot()`.
+Scenarios live in `tests/scenarios/<name>.gd` and extend `Scenario` (`src/testing/scenario.gd`): override `run()`, use `check()`, `note()`, `wait_frames()`, `screenshot()`. `dragon()` gives the player's dragon to drive by writing its `input`; `camera()` switches to the free-fly debug camera.
 
 ## Architecture rules
 

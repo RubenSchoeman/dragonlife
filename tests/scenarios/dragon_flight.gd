@@ -100,3 +100,17 @@ func run() -> void:
 	check(absf(here.y - w.loaded_ground_height(here.x, here.z)) < 0.6, "It should stand on the ground after landing")
 	check(d.motion.horizontal_speed() < 0.1, "It should come to a stop after landing")
 	await screenshot("landed")
+
+	# Fast flight: terrain must load ahead quickly enough that the dragon
+	# never has to wait for it.
+	var waited_before := d.waiting_ticks
+	d.input.look_yaw = d.motion.yaw
+	d.input.flap = true
+	d.input.move = Vector2(0.0, 1.0)
+	d.input.sprint = true
+	await wait_physics_frames(60 * 20)
+	note("fast_flight_speed", d.motion.horizontal_speed())
+	note("fast_flight_waiting_ticks", d.waiting_ticks - waited_before)
+	check(absf(d.motion.horizontal_speed() - d.def.flap_sprint_speed) < 1.0, "Sprint-flapping should reach the fast flap speed")
+	check(d.waiting_ticks - waited_before < 30, "Fast flight should not stall waiting for terrain (%d ticks)" % (d.waiting_ticks - waited_before))
+	check(here.distance_to(d.global_position) > 300.0, "20 s of fast flight should cover a long way")

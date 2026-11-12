@@ -36,7 +36,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Play-test:** free-fly camera across several biomes; check caves exist and the frame rate holds. Checklist in `docs/PROGRESS.md`.
 
-## 🟨 Phase 2 — Dragon controller
+## 🟨 Phase 2 — Dragon controller (tasks done; owner play-test pending)
 
 - [x] Procedural low-poly dragon mesh + skeleton
 - [x] Procedural animation: walk, wing flap, glide, tail
@@ -44,9 +44,9 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 - [x] Head-only look when standing still
 - [x] Hold Space to flap, release to glide until landing (stamina hook stubbed)
 - [x] Swimming basics
-- [ ] All inputs as InputMap actions
+- [x] All inputs as InputMap actions
 
-**Play-test:** walk, take off, glide down a mountain, land, look around while standing.
+**Play-test:** walk, take off, glide down a mountain, land, look around while standing. Checklist in `docs/PROGRESS.md`.
 
 ## ⬜ Phase 3 — Networking core
 

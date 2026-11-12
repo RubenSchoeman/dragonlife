@@ -92,3 +92,35 @@ Findings to carry forward:
 - All noise is 0 at the world origin, so (0, 0) is always coast. Use `TerrainShape.find_land()` for spawn points.
 - Changing `TerrainShape`, biome ranges or flora densities changes existing worlds. From Phase 4 (saves) on, such changes need a generator version in the save.
 - Do not wait for a process with `pgrep -f <text>` from a tool script: it matches its own shell.
+
+## Phase 2 — Dragon controller (2026-11-12)
+
+Design: `docs/design/dragon.md`.
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Movement code | Plain class `DragonMotion.step(input, on_floor, submersion, delta)`; the `Dragon` node only moves the body | Same code for server, client prediction, bots and unit tests |
+| Input | `DragonInput` data object written by `PlayerController` (keys + camera), scenarios or later the network | One way in for every kind of controller |
+| Flight model | "Arcade": speed and climb go toward targets per held key (flap, glide, dive, brake) plus a swoop bonus; not real aerodynamics | Predictable, easy to tune and to test; cheap for many NPC dragons |
+| Steering | Camera-relative: the body turns toward the held direction; in the air `move_back` brakes instead | Head-only look when standing still falls out of this; braking needs a key in flight |
+| Model | One skinned mesh (about 400 triangles, 31 bones), every vertex on one bone, all bones rest unrotated | One draw call per dragon; animation is plain axis rotations |
+| Animation | `DragonAnimator` computes bone rotations in code each frame; no IK | No animation assets; feet may slide a little |
+| Folded wings | Rotated down the flank and scaled to 60% | Rigid membrane triangles cannot pleat; scaling hides it cheaply |
+| Collision | One upright capsule; layers 1 = terrain, 2 = creatures | Cheap; ground-height rays must not hit creatures |
+| Loading guard | A dragon does not move until terrain around it has been loaded for 10 physics ticks | Prevents falling through ground at spawn and after teleports |
+| Smooth motion | Engine physics interpolation on, but only the dragon uses it (world, cameras and the model's pose are excluded) | Physics runs at 60 Hz; screens may be faster |
+| Dragon types | `DragonDef` resource in `content/dragons/`; only `fire` exists until Phase 7 | Data-driven from the start |
+| Free camera | Kept as a debug tool (F3, `freecam`); Phase 1 scenarios use it through `Scenario.camera()` | Still needed for looking at the world and for performance runs |
+
+Result of `tools/screenshot.sh flythrough` with the dragon in the scene: average 1.3 ms, 99th percentile 5.0 ms, worst 15.8 ms (no real change from Phase 1).
+
+Findings to carry forward:
+
+- `World.loaded_ground_height()` casts a ray on the terrain layer only. Anything new that is solid must stay off layer 1.
+- `Dragon.is_grounded()` (not `is_on_floor()`) tells whether a dragon really stands on loaded ground; `is_on_floor()` is stale right after a teleport.
+- Vertex colours need `vertex_color_is_srgb = true` on the material, or they look washed out.
+- 20 s of flight at 24 m/s never had to wait for terrain (`Dragon.waiting_ticks` stayed 0). Dive speed (38 m/s) over long distances is untested.
+- `DragonMotion` takes water depth from `TerrainShape` (the formula), so water in dug holes and flooded caves is not swum in. Revisit with digging (Phase 4).
+- For Phase 3: `DragonMotion` state to sync is `mode`, `velocity`, `yaw` (plus position); `flap_allowed` comes from the server (stamina).
+- For Phase 5: charge stamina while `DragonMotion.flapping` is true; set `flap_allowed = false` when empty.
+- For Phase 8: size is not scaled yet. `DragonDef` holds adult numbers; growth needs a scale applied to rig, capsule, camera distance and speeds.

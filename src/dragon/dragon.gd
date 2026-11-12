@@ -18,6 +18,10 @@ var input := DragonInput.new()
 ## Null on a headless server.
 var model: DragonModel
 
+## Physics ticks spent waiting for terrain to load since the last teleport
+## (should stay near zero in normal flight; scenarios watch it).
+var waiting_ticks := 0
+
 var _ready_ticks := 0
 
 
@@ -99,6 +103,7 @@ func is_terrain_ready() -> bool:
 		return true
 	if not world.is_collision_ready(global_position):
 		_ready_ticks = 0
+		waiting_ticks += 1
 		return false
 	_ready_ticks += 1
 	return _ready_ticks >= READY_TICKS
@@ -117,4 +122,5 @@ func teleport(pos: Vector3, p_yaw: float = motion.yaw) -> void:
 	rotation.y = p_yaw
 	velocity = Vector3.ZERO
 	_ready_ticks = 0
+	waiting_ticks = 0
 	reset_physics_interpolation()
