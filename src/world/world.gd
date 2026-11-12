@@ -12,6 +12,7 @@ var world_seed := 1
 ## How far terrain is loaded and drawn around each viewer, in metres.
 var view_distance := 2048
 var shape: TerrainShape
+var biomes: BiomeSet
 var terrain: VoxelLodTerrain
 ## Client only (null on a headless server).
 var map: WorldMap
@@ -21,6 +22,7 @@ var water: MeshInstance3D
 func _init(p_seed: int = 1) -> void:
 	world_seed = p_seed
 	shape = TerrainShape.new(world_seed)
+	biomes = BiomeSet.load_content()
 
 
 func _ready() -> void:
@@ -39,7 +41,7 @@ func _ready() -> void:
 		terrain.material = material
 	add_child(terrain)
 	if has_visuals():
-		map = WorldMap.new(shape)
+		map = WorldMap.new(shape, biomes)
 		map.name = "Map"
 		add_child(map)
 		_add_water()
@@ -73,6 +75,10 @@ func _add_water() -> void:
 ## False on a headless (dedicated server) run: skip everything that only draws.
 static func has_visuals() -> bool:
 	return DisplayServer.get_name() != "headless"
+
+
+func biome_at(x: float, z: float) -> BiomeDef:
+	return biomes.biome_at(shape, x, z)
 
 
 ## Makes terrain load around `node`. The server needs one (with collisions) at

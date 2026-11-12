@@ -26,14 +26,14 @@ All fields are 2D noise over (x, z), values about −1..1:
 |---|---|---|
 | continent | 3000 | sea vs land, inland lift |
 | mountain mask | 2500 | where mountains rise |
-| ridge (ridged fractal) | 700 | mountain and volcano shape |
+| ridge (ridged fractal) | 1600 | mountain and volcano shape |
 | hills | 300 | small relief everywhere |
 | temperature | 4000 | climate |
 | moisture | 3000 | climate |
 | volcanic | 3500 | volcanic highlands |
 | lake | 500 | inland basins |
 
-Height = base level (sea floor −90 m → land +10..20 m) + hills × roughness + mountains (up to ~420 m) + volcanic highlands, then lake basins are pressed down to −7 m. Climate shapes the land: hot-dry land is smoother (desert), wet lowland is flattened to just above sea level (swamp).
+Height = base level (sea floor −90 m → land +10..20 m) + hills × roughness + mountains (up to ~340 m) + volcanic highlands, then lake basins are pressed down to −7 m. Climate shapes the land: hot-dry land is smoother (desert), wet lowland is flattened to just above sea level (swamp).
 
 Caves are 3D noise: tunnels where two noises are both near zero, plus larger caverns from a third noise. They only exist under land (surface above ~+4 m) and down to ~150 m below the surface, so the sea floor has no holes and deep rock is solid (and cheap to generate). Tunnels reach the surface in places, giving natural cave mouths.
 

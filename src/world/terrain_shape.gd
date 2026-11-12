@@ -12,7 +12,7 @@ const SEA_FLOOR := -70.0
 const LAND_BASE := 10.0
 const INLAND_LIFT := 10.0
 const SWAMP_LEVEL := 1.5
-const MOUNTAIN_HEIGHT := 420.0
+const MOUNTAIN_HEIGHT := 340.0
 const VOLCANO_BASE := 60.0
 const VOLCANO_RIDGE := 200.0
 const LAKE_BED := -7.0
@@ -45,7 +45,7 @@ func _init(p_seed: int = 1) -> void:
 	world_seed = p_seed
 	continent = _noise(1, 3000.0, 4)
 	mountain = _noise(2, 2500.0, 2)
-	ridge = _noise(3, 1000.0, 3, ZN_FastNoiseLite.FRACTAL_RIDGED)
+	ridge = _noise(3, 1600.0, 4, ZN_FastNoiseLite.FRACTAL_RIDGED)
 	hills = _noise(4, 300.0, 4)
 	temperature = _noise(5, 4000.0, 2)
 	moisture = _noise(6, 3000.0, 2)
@@ -78,7 +78,7 @@ func sample(x: float, z: float) -> PackedFloat64Array:
 	var inland := smoothstep(0.05, 0.45, c)
 	var dry := smoothstep(0.1, 0.4, t) * (1.0 - smoothstep(-0.35, -0.05, w))
 	var wetlow := smoothstep(0.15, 0.4, w) * (1.0 - smoothstep(0.0, 0.3, m))
-	var volc := smoothstep(0.3, 0.5, volcanic.get_noise_2d(x, z)) * inland
+	var volc := smoothstep(0.2, 0.55, volcanic.get_noise_2d(x, z)) * inland
 	var mount := smoothstep(-0.05, 0.45, m) * inland
 	var rough := maxf(1.0 - dry * 0.6 - wetlow * 0.8, 0.15)
 

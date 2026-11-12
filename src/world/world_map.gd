@@ -52,7 +52,8 @@ static func snap_center(focus: Vector2) -> Vector2:
 
 ## Builds the map data around `center`. Pure function, safe to run in a thread.
 ## Returns {center, ground, cliff}: two float RGBA arrays of SIZE*SIZE texels,
-## colours in linear space; ground alpha holds the surface height.
+## colours in linear space; ground alpha holds the surface height and cliff
+## alpha the biome's `cliff_start`.
 static func build_data(p_shape: TerrainShape, p_biomes: BiomeSet, p_center: Vector2) -> Dictionary:
 	var ground := PackedFloat32Array()
 	var cliff := PackedFloat32Array()
@@ -68,10 +69,12 @@ static func build_data(p_shape: TerrainShape, p_biomes: BiomeSet, p_center: Vect
 			var s := p_shape.sample(origin.x + (col + 0.5) * TEXEL, z)
 			var g := default_ground
 			var c := default_cliff
+			var cliff_start := 0.65
 			if p_biomes != null:
 				var biome := p_biomes.classify(s[0], s[1], s[2], s[3])
 				g = biome.ground_linear
 				c = biome.cliff_linear
+				cliff_start = biome.cliff_start
 			ground[i] = g.r
 			ground[i + 1] = g.g
 			ground[i + 2] = g.b
@@ -79,7 +82,7 @@ static func build_data(p_shape: TerrainShape, p_biomes: BiomeSet, p_center: Vect
 			cliff[i] = c.r
 			cliff[i + 1] = c.g
 			cliff[i + 2] = c.b
-			cliff[i + 3] = 1.0
+			cliff[i + 3] = cliff_start
 			i += 4
 	return {"center": p_center, "ground": ground, "cliff": cliff}
 

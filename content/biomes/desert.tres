@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BiomeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/biome_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"desert"
+display_name = "Desert"
+priority = 40
+temperature_min = 0.15
+moisture_max = -0.1
+ground_color = Color(0.86, 0.7, 0.42, 1)
+cliff_color = Color(0.7, 0.47, 0.32, 1)

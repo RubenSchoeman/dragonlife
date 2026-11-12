@@ -22,6 +22,8 @@ func _ready() -> void:
 	camera.position = Vector3(spawn.x, world.shape.height_at(spawn.x, spawn.y) + 40.0, spawn.y)
 	camera.aim_at(camera.position + Vector3(100.0, -25.0, 100.0))
 
+	WorldCommands.register(world, camera)
+
 	# Temporary lighting; replaced by the sky rig.
 	var env := WorldEnvironment.new()
 	env.name = "TempEnvironment"

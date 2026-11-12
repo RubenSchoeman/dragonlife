@@ -7,6 +7,7 @@ uniform int u_transition_mask;
 
 // rgb = ground colour (linear), a = surface height in metres.
 global uniform sampler2D world_map_ground : filter_linear, repeat_disable;
+// rgb = cliff colour (linear), a = normal.y below which faces count as cliff.
 global uniform sampler2D world_map_cliff : filter_linear, repeat_disable;
 // xy = world x,z of the map corner, z = 1 / map size in metres.
 global uniform vec4 world_map_rect;
@@ -40,11 +41,11 @@ void fragment() {
 
 	vec2 uv = (v_world_pos.xz - world_map_rect.xy) * world_map_rect.z;
 	vec4 ground = texture(world_map_ground, uv);
-	vec3 cliff = texture(world_map_cliff, uv).rgb;
+	vec4 cliff = texture(world_map_cliff, uv);
 	// Cliff colour on steep faces and well below the surface (cave walls).
-	float steep = 1.0 - smoothstep(0.55, 0.75, world_n.y);
+	float steep = 1.0 - smoothstep(cliff.a - 0.1, cliff.a + 0.1, world_n.y);
 	float buried = smoothstep(14.0, 24.0, ground.a - v_world_pos.y);
-	ALBEDO = mix(ground.rgb, cliff, max(steep, buried));
+	ALBEDO = mix(ground.rgb, cliff.rgb, max(steep, buried));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 }

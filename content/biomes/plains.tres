@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BiomeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/biome_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plains"
+display_name = "Plains"
+priority = 100
+ground_color = Color(0.5, 0.62, 0.28, 1)
+cliff_color = Color(0.45, 0.42, 0.38, 1)

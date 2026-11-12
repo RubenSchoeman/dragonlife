@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BiomeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/biome_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"snow"
+display_name = "Snow peaks"
+priority = 20
+temperature_max = -0.4
+height_min = 1.0
+ground_color = Color(0.93, 0.95, 0.98, 1)
+cliff_color = Color(0.5, 0.52, 0.57, 1)
+cliff_start = 0.4

@@ -38,7 +38,7 @@ func _build(s: TerrainShape) -> void:
 	var inland := _ss(c, 0.05, 0.45)
 	var dry := _mul(_ss(t, 0.1, 0.4), _sub(1.0, _ss(w, -0.35, -0.05)))
 	var wetlow := _mul(_ss(w, 0.15, 0.4), _sub(1.0, _ss(m, 0.0, 0.3)))
-	var volc := _mul(_ss(_noise2(s.volcanic, x, z), 0.3, 0.5), inland)
+	var volc := _mul(_ss(_noise2(s.volcanic, x, z), 0.2, 0.55), inland)
 	var mount := _mul(_ss(m, -0.05, 0.45), inland)
 	var rough := _max(_sub(_sub(1.0, _mul(dry, 0.6)), _mul(wetlow, 0.8)), 0.15)
 
