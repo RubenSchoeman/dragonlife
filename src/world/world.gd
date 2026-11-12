@@ -14,11 +14,15 @@ var view_distance := 2048
 var shape: TerrainShape
 var biomes: BiomeSet
 var flora: FloraSet
+var clock := WorldClock.new()
+## Sun and moon shadows (client setting; set before adding to the tree).
+var shadows := true
 var terrain: VoxelLodTerrain
 ## Client only (null on a headless server).
 var map: WorldMap
 var water: MeshInstance3D
 var flora_layer: FloraLayer
+var sky: SkyRig
 
 
 func _init(p_seed: int = 1) -> void:
@@ -38,6 +42,9 @@ func _ready() -> void:
 	terrain.lod_distance = 64.0
 	terrain.mesh_block_size = 32
 	terrain.generate_collisions = true
+	# Collision only for the two finest detail levels (within ~130 m of a
+	# viewer); building it for far terrain caused frame hitches.
+	terrain.collision_lod_count = 2
 	if has_visuals():
 		var material := ShaderMaterial.new()
 		material.shader = TERRAIN_SHADER
@@ -51,9 +58,13 @@ func _ready() -> void:
 		flora_layer = FloraLayer.new(shape, biomes, flora)
 		flora_layer.name = "Flora"
 		add_child(flora_layer)
+		sky = SkyRig.new(clock, shadows)
+		sky.name = "Sky"
+		add_child(sky)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	clock.advance(delta)
 	if map == null:
 		return
 	var cam := get_viewport().get_camera_3d()
@@ -61,7 +72,8 @@ func _process(_delta: float) -> void:
 		return
 	var focus := cam.global_position
 	map.update_focus(focus)
-	flora_layer.update_focus(focus)
+	if flora_layer != null:
+		flora_layer.update_focus(focus)
 	# Snap so the plane's vertices do not swim as the camera moves.
 	water.position = Vector3(snappedf(focus.x, 64.0), TerrainShape.SEA_LEVEL, snappedf(focus.z, 64.0))
 

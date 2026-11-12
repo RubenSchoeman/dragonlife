@@ -37,3 +37,7 @@ world_map_rect={
 "type": "vec4",
 "value": Vector4(0, 0, 1, 0)
 }
+
+[voxel]
+
+threads/main/time_budget_ms=3

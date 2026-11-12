@@ -8,7 +8,7 @@ extends Node3D
 const FAR_RADIUS := 640.0
 const NEAR_RADIUS := 192.0
 const MAX_TASKS := 8
-const MAX_CELLS_SHOWN_PER_FRAME := 6
+const MAX_CELLS_SHOWN_PER_FRAME := 2
 
 var shape: TerrainShape
 var biomes: BiomeSet

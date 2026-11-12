@@ -25,16 +25,16 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Exit:** sample test passes headless; `smoke` scenario exits 0; a screenshot PNG is produced; four spike results written down.
 
-## 🟨 Phase 1 — World generation
+## 🟨 Phase 1 — World generation (tasks done; owner play-test pending)
 
 - [x] Seeded noise terrain: mountains, valleys, 3D-noise caves
 - [x] Sea level, lakes, water surface
 - [x] Biomes from temperature/moisture maps (forest, plains, desert, snow peaks, volcanic, swamp, coast) with colour and height shaping
 - [x] Flora scatter (trees, bushes, rocks): instanced, deterministic per chunk
-- [ ] Day/night cycle, simple sky and fog
-- [ ] Fly-through performance scenario with budget
+- [x] Day/night cycle, simple sky and fog
+- [x] Fly-through performance scenario with budget
 
-**Play-test:** free-fly camera across several biomes; check caves exist and the frame rate holds.
+**Play-test:** free-fly camera across several biomes; check caves exist and the frame rate holds. Checklist in `docs/PROGRESS.md`.
 
 ## ⬜ Phase 2 — Dragon controller
 

@@ -35,7 +35,7 @@ All fields are 2D noise over (x, z), values about −1..1:
 
 Height = base level (sea floor −90 m → land +10..20 m) + hills × roughness + mountains (up to ~340 m) + volcanic highlands, then lake basins are pressed down to −7 m. Climate shapes the land: hot-dry land is smoother (desert), wet lowland is flattened to just above sea level (swamp).
 
-Caves are 3D noise: tunnels where two noises are both near zero, plus larger caverns from a third noise. They only exist under land (surface above ~+4 m) and down to ~150 m below the surface, so the sea floor has no holes and deep rock is solid (and cheap to generate). Tunnels reach the surface in places, giving natural cave mouths.
+Caves are 3D noise: tunnels where two noises are both near zero, plus larger caverns from a third noise. They only exist under land (surface above ~+4 m) and down to ~150 m below the surface, so the sea floor has no holes and deep rock is solid (and cheap to generate). Tunnels only break through the surface inside cave-mouth zones (taken from the hills field, roughly 15% of the land); elsewhere they stay at least a few metres down, so the land is not riddled with holes.
 
 ## Water
 
@@ -82,6 +82,11 @@ The server will use `FloraScatter` directly when flora gets gameplay (Phase 6: h
 
 `tp <x> <z>`, `time <hour>`, `timescale <x>`, `where` (position, height, biome), `findbiome <id>`.
 
+## Loading order facts (learned the hard way)
+
+- Far terrain first gets coarse collision; full-detail mesh comes later, and its collision a few frames after the mesh. `World.loaded_ground_height()` returns NAN until the full-detail mesh exists, and scenarios use `wait_for_ground()`, which also waits for a steady reading. Phase 2/3 spawn code must do the same before dropping a dragon onto the ground.
+- All noise fields are 0 at the world origin, so (0, 0) is always on a coastline. Spawn points come from `TerrainShape.find_land()`.
+
 ## Scenarios
 
 | Scenario | Checks |
@@ -91,3 +96,5 @@ The server will use `FloraScatter` directly when flora gets gameplay (Phase 6: h
 | `flora` | flora appears around the viewer; none in water |
 | `daynight` | clock drives sun; screenshots at noon, dusk and night |
 | `flythrough` | 60 s flight at 40 m/s; frame time against the budget (real renderer only) |
+
+`tools/check.sh` runs the unit tests and every scenario headless.

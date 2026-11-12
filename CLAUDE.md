@@ -41,6 +41,7 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 | Scenario with real renderer + screenshots | `tools/screenshot.sh <name>` → `out/<name>_<label>.png` (opens a window on DISPLAY) |
 | Multiplayer test (1 server + 2 bots) | `tools/run_mp_test.sh` (arrives in Phase 3) |
 | Run the game / open editor | `tools/run.sh` / `tools/run.sh --editor` |
+| Everything headless (unit tests + all scenarios) | `tools/check.sh` |
 
 After adding a new `class_name` script, run with `REIMPORT=1` once (e.g. `REIMPORT=1 tools/test.sh`) so Godot rebuilds its class cache.
 
