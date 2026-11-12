@@ -1,0 +1,64 @@
+extends Node
+## Autoload `ScenarioRunner`. When the game is started with
+## `-- --scenario=<name> [--out=<dir>]` it runs `tests/scenarios/<name>.gd`,
+## writes `<out>/<name>.json` and quits with exit code 0 (pass) or 1 (fail).
+
+var _finished := false
+
+
+func _ready() -> void:
+	var args := Cmdline.user_args()
+	if not args.has("scenario"):
+		return
+	_run.call_deferred(args["scenario"], args.get("out", ProjectSettings.globalize_path("res://out")))
+
+
+func _run(scenario_name: String, out_dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var path := "res://tests/scenarios/%s.gd" % scenario_name
+	if not ResourceLoader.exists(path):
+		_finish(scenario_name, out_dir, null, ["Scenario not found: %s" % path])
+		return
+	var script: GDScript = load(path)
+	var scenario: Scenario = script.new()
+	scenario.name = "Scenario"
+	scenario.scenario_name = scenario_name
+	scenario.out_dir = out_dir
+	add_child(scenario)
+
+	get_tree().create_timer(scenario.timeout_seconds(), true, false, true).timeout.connect(
+		func() -> void:
+			if not _finished:
+				scenario.failures.append("Timed out after %.0f s" % scenario.timeout_seconds())
+				_finish(scenario_name, out_dir, scenario, [])
+	)
+
+	# Let the main scene finish loading before the scenario starts.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	print("[scenario] start: ", scenario_name)
+	await scenario.run()
+	_finish(scenario_name, out_dir, scenario, [])
+
+
+func _finish(scenario_name: String, out_dir: String, scenario: Scenario, extra_failures: Array) -> void:
+	if _finished:
+		return
+	_finished = true
+	var failures: Array = extra_failures.duplicate()
+	var result := {"scenario": scenario_name, "checks": 0, "notes": {}, "screenshots": []}
+	if scenario != null:
+		failures.append_array(scenario.failures)
+		result["checks"] = scenario.checks
+		result["notes"] = scenario.notes
+		result["screenshots"] = scenario.screenshots
+	result["failures"] = failures
+	result["passed"] = failures.is_empty()
+
+	var file := FileAccess.open(out_dir.path_join(scenario_name + ".json"), FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(result, "  "))
+		file.close()
+	print("[scenario] ", "PASS" if result["passed"] else "FAIL", ": ", scenario_name,
+		" (", result["checks"], " checks, ", failures.size(), " failures)")
+	get_tree().quit(0 if result["passed"] else 1)

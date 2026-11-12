@@ -22,15 +22,20 @@ Only load the design notes for the systems being touched. Record any new decisio
 
 ## Commands
 
-Filled in during Phase 0 as each script is created:
+A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and voxel add-on).
 
 | Purpose | Command |
 |---|---|
-| Unit tests (headless) | `tools/test.sh` |
-| Scenario test (scripted bot) | `tools/run_scenario.sh <name>` |
-| Screenshot of a scenario | `tools/screenshot.sh <name>` → PNG in `out/` |
-| Multiplayer test (1 server + 2 bots) | `tools/run_mp_test.sh` |
-| Run the game | `tools/run.sh` |
+| First-time setup | `tools/setup.sh` |
+| Unit tests (headless) | `tools/test.sh` (`-gselect=<file>` for one script) |
+| Scenario test (scripted bot, headless) | `tools/run_scenario.sh <name>` → `out/<name>.json`, exit 0 = pass |
+| Scenario with real renderer + screenshots | `tools/screenshot.sh <name>` → `out/<name>_<label>.png` (opens a window on DISPLAY) |
+| Multiplayer test (1 server + 2 bots) | `tools/run_mp_test.sh` (arrives in Phase 3) |
+| Run the game / open editor | `tools/run.sh` / `tools/run.sh --editor` |
+
+After adding a new `class_name` script, run with `REIMPORT=1` once (e.g. `REIMPORT=1 tools/test.sh`) so Godot rebuilds its class cache.
+
+Scenarios live in `tests/scenarios/<name>.gd` and extend `Scenario` (`src/testing/scenario.gd`): override `run()`, use `check()`, `note()`, `wait_frames()`, `screenshot()`.
 
 ## Architecture rules
 

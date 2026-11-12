@@ -10,13 +10,13 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 ## 🟨 Phase 0 — Foundations and risk spikes
 
 - [x] git repo, `.gitignore`, `CLAUDE.md`, tracking docs
-- [ ] Install Godot; pin version in `DECISIONS.md`
-- [ ] Godot project skeleton and folder layout
-- [ ] GUT installed; `tools/test.sh` runs a sample test headless
-- [ ] Scenario harness: `-- --scenario=<name>`, JSON result, exit code; `tools/run_scenario.sh`
-- [ ] Screenshot harness: `tools/screenshot.sh`
-- [ ] Debug console stub
-- [ ] Install `godot_voxel`; pin version
+- [x] Install Godot; pin version in `DECISIONS.md`
+- [x] Godot project skeleton and folder layout
+- [x] GUT installed; `tools/test.sh` runs a sample test headless
+- [x] Scenario harness: `-- --scenario=<name>`, JSON result, exit code; `tools/run_scenario.sh`
+- [x] Screenshot harness: `tools/screenshot.sh`
+- [x] Debug console stub
+- [x] Install `godot_voxel`; pin version
 - [ ] Spike (a): LOD smooth terrain at flying view distance; record frame time
 - [ ] Spike (b): runtime dig + collision update
 - [ ] Spike (c): terrain collision on a headless server

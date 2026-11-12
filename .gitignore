@@ -17,3 +17,6 @@ out/
 *~
 .vscode/
 .idea/
+
+# Large native add-on binaries; fetched by tools/setup.sh
+addons/zylann.voxel/

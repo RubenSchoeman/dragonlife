@@ -24,11 +24,12 @@ Newest at the bottom. Each entry: date, decision, reason.
 
 ## Pinned versions
 
-_To be filled in Phase 0._
+Installed by `tools/setup.sh` (Godot and voxel add-on are git-ignored; GUT is committed).
 
-- Godot:
-- godot_voxel:
-- GUT:
+- Godot: 4.7.2-stable, official build, at `.tools/godot/godot` (override with `GODOT=` env var)
+- godot_voxel: Voxel Tools 1.7 GDExtension (release tag `v1.7x`), at `addons/zylann.voxel` — stock engine + extension chosen over the custom engine build so official export templates keep working
+- GUT: 9.7.1, at `addons/gut`
+- Renderer: Forward+ (Vulkan) for now; revisit Mobile renderer in the performance pass
 
 ## Phase 0 spike results
 
