@@ -1,0 +1,243 @@
+class_name DragonMeshBuilder
+extends RefCounted
+## Builds the dragon's skinned low-poly mesh for a DragonRig: one surface,
+## vertex colours, flat normals. Every vertex follows exactly one bone.
+## Use `build()` for a mesh or `build_arrays()` for the raw arrays.
+
+const SIDES := 6
+
+var _rig: DragonRig
+var _def: DragonDef
+var _verts := PackedVector3Array()
+var _normals := PackedVector3Array()
+var _colors := PackedColorArray()
+var _bones := PackedInt32Array()
+var _weights := PackedFloat32Array()
+
+
+static func build(rig: DragonRig, def: DragonDef) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, build_arrays(rig, def))
+	return mesh
+
+
+## Mesh arrays (see Mesh.ArrayType): vertices, normals, colours, bones, weights.
+static func build_arrays(rig: DragonRig, def: DragonDef) -> Array:
+	var b := DragonMeshBuilder.new()
+	b._rig = rig
+	b._def = def
+	b._spine()
+	b._head_details()
+	for leg in DragonRig.LEGS:
+		b._leg(leg)
+	b._wing(&"l", -1.0)
+	b._wing(&"r", 1.0)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = b._verts
+	arrays[Mesh.ARRAY_NORMAL] = b._normals
+	arrays[Mesh.ARRAY_COLOR] = b._colors
+	arrays[Mesh.ARRAY_BONES] = b._bones
+	arrays[Mesh.ARRAY_WEIGHTS] = b._weights
+	return arrays
+
+
+## Tube from tail tip to snout, with a ridge of spikes along the back.
+func _spine() -> void:
+	var rig := _rig
+	var r := _def.body_radius
+	# Each station: [centre, half width, half height, bone].
+	var stations: Array = []
+	for i in range(DragonRig.TAIL_BONES, 0, -1):
+		var bone := StringName("tail%d" % i)
+		var t := float(i - 1) / (DragonRig.TAIL_BONES - 1)
+		stations.append([rig.position_of(bone), lerpf(r * 0.62, r * 0.14, t), lerpf(r * 0.62, r * 0.14, t), bone])
+	var hips := rig.position_of(&"hips")
+	var chest := rig.position_of(&"chest")
+	stations.append([hips, r * 0.92, r * 0.9, &"hips"])
+	stations.append([hips.lerp(chest, 0.5) + Vector3(0.0, -0.05, 0.0), r * 1.05, r * 1.0, &"hips"])
+	stations.append([chest, r, r * 1.08, &"chest"])
+	var neck_radius := [0.62, 0.48, 0.42]
+	for i in DragonRig.NECK_BONES:
+		var bone := StringName("neck%d" % (i + 1))
+		stations.append([rig.position_of(bone), r * neck_radius[i], r * neck_radius[i] * 1.1, bone])
+	var head := rig.position_of(&"head")
+	var tip: Vector3 = rig.points[&"head_tip"]
+	stations.append([head, r * 0.46, r * 0.42, &"head"])
+	stations.append([head.lerp(tip, 0.32) + Vector3(0.0, 0.05, 0.0), r * 0.52, r * 0.44, &"head"])
+	stations.append([head.lerp(tip, 0.72) + Vector3(0.0, 0.04, 0.0), r * 0.32, r * 0.24, &"head"])
+
+	var rings: Array = []
+	for i in stations.size():
+		var prev: Vector3 = stations[maxi(i - 1, 0)][0]
+		var next: Vector3 = stations[mini(i + 1, stations.size() - 1)][0]
+		rings.append(_ring(stations[i][0], next - prev, stations[i][1], stations[i][2]))
+	for i in stations.size() - 1:
+		_tube(rings[i], rings[i + 1], stations[i][0], stations[i + 1][0], stations[i][3], stations[i + 1][3])
+	var first: Array = stations[0]
+	var last: Array = stations[stations.size() - 1]
+	_cap(rings[0], rig.points[&"tail_tip"], first[0], first[3])
+	_cap(rings[rings.size() - 1], tip, last[0], last[3])
+
+	# Back ridge: one upright triangle between stations, tail to neck.
+	for i in range(1, stations.size() - 4):
+		var a: Vector3 = stations[i][0] + _up_of(rings[i]) * stations[i][2] * 0.95
+		var b: Vector3 = stations[i + 1][0] + _up_of(rings[i + 1]) * stations[i + 1][2] * 0.95
+		var size := minf(a.distance_to(b) * 0.45, 0.42)
+		var peak := a.lerp(b, 0.6) + (_up_of(rings[i]) + _up_of(rings[i + 1])).normalized() * size
+		_tri2(a, b, peak, stations[i][3], stations[i + 1][3], stations[i + 1][3], _def.color_horn)
+
+
+func _head_details() -> void:
+	var head := _rig.position_of(&"head")
+	var tip: Vector3 = _rig.points[&"head_tip"]
+	var r := _def.body_radius
+	var jaw := _rig.position_of(&"jaw")
+	_prism(jaw + Vector3(0.0, -0.06, 0.1), tip + Vector3(0.0, -0.1, 0.08), r * 0.3, r * 0.12, 4, &"jaw", &"jaw", _def.color_belly)
+	for side: float in [-1.0, 1.0]:
+		var base := head + Vector3(side * r * 0.3, r * 0.34, 0.05)
+		_spike(base, base + Vector3(side * 0.16, 0.42, 0.62), r * 0.16, &"head", _def.color_horn)
+		var eye := head.lerp(tip, 0.36) + Vector3(side * r * 0.47, r * 0.2, 0.0)
+		_spike(eye, eye + Vector3(side * 0.07, 0.02, 0.0), 0.085, &"head", _def.color_eye)
+
+
+func _leg(leg: StringName) -> void:
+	var upper := StringName("leg_%s_upper" % leg)
+	var lower := StringName("leg_%s_lower" % leg)
+	var foot := StringName("leg_%s_foot" % leg)
+	var top := _rig.position_of(upper)
+	var knee := _rig.position_of(lower)
+	var ankle := _rig.position_of(foot)
+	var toe: Vector3 = _rig.points[StringName("leg_%s_toe" % leg)]
+	var r := _def.body_radius
+	_prism(top + Vector3(0.0, 0.25, 0.0), knee, r * 0.46, r * 0.3, 5, upper, lower, _def.color_body)
+	_prism(knee, ankle, r * 0.3, r * 0.2, 5, lower, foot, _def.color_body)
+	_prism(ankle + Vector3(0.0, 0.05, 0.12), toe, r * 0.26, r * 0.12, 4, foot, foot, _def.color_body.darkened(0.25))
+
+
+func _wing(tag: StringName, side: float) -> void:
+	var arm := StringName("wing_%s_arm" % tag)
+	var fore := StringName("wing_%s_fore" % tag)
+	var hand := StringName("wing_%s_hand" % tag)
+	var shoulder := _rig.position_of(arm)
+	var elbow := _rig.position_of(fore)
+	var wrist := _rig.position_of(hand)
+	var tip: Vector3 = _rig.points[StringName("wing_%s_tip" % tag)]
+	var r := _def.body_radius
+	var bone_color := _def.color_body.darkened(0.15)
+	_prism(shoulder, elbow, r * 0.26, r * 0.19, 4, arm, fore, bone_color)
+	_prism(elbow, wrist, r * 0.19, r * 0.13, 4, fore, hand, bone_color)
+	_prism(wrist, tip, r * 0.13, r * 0.03, 4, hand, hand, bone_color)
+	_spike(wrist, wrist + Vector3(side * 0.1, 0.1, -0.5), r * 0.1, hand, _def.color_horn)
+
+	# Membrane: trailing points behind the body, elbow, wrist and finger.
+	var chord := _def.wing_length * 0.36
+	var hips := _rig.position_of(&"hips")
+	var body_edge := Vector3(side * r * 0.6, hips.y + r * 0.5, hips.z)
+	var trail_elbow := elbow + Vector3(-side * 0.1, -0.05, chord * 0.95)
+	var trail_wrist := wrist + Vector3(side * 0.1, -0.05, chord)
+	var trail_finger := wrist.lerp(tip, 0.55) + Vector3(side * 0.2, -0.05, chord * 0.75)
+	var c := _def.color_wing
+	_tri2(shoulder, elbow, trail_elbow, arm, fore, arm, c)
+	_tri2(shoulder, trail_elbow, body_edge, arm, arm, &"hips", c.darkened(0.1))
+	_tri2(elbow, wrist, trail_wrist, fore, hand, fore, c.darkened(0.05))
+	_tri2(elbow, trail_wrist, trail_elbow, fore, fore, arm, c.darkened(0.14))
+	_tri2(wrist, tip, trail_finger, hand, hand, hand, c)
+	_tri2(wrist, trail_finger, trail_wrist, hand, hand, fore, c.darkened(0.1))
+
+
+## Ring of SIDES points around `center`, across the direction `along`.
+func _ring(center: Vector3, along: Vector3, half_width: float, half_height: float) -> PackedVector3Array:
+	var u := Vector3.RIGHT
+	var v := along.normalized().cross(u).normalized()
+	if v.y < 0.0:
+		v = -v
+	var out := PackedVector3Array()
+	for i in SIDES:
+		var a := TAU * (i + 0.5) / SIDES
+		out.append(center + u * cos(a) * half_width + v * sin(a) * half_height)
+	return out
+
+
+## Up direction of a ring made by `_ring` (points 1 and 4 are top and bottom).
+func _up_of(ring: PackedVector3Array) -> Vector3:
+	return (ring[1] - ring[4]).normalized()
+
+
+## Joins two spine rings. Lower faces get the belly colour.
+func _tube(a: PackedVector3Array, b: PackedVector3Array, ca: Vector3, cb: Vector3, bone_a: StringName, bone_b: StringName) -> void:
+	var inside := ca.lerp(cb, 0.5)
+	for i in SIDES:
+		var j := (i + 1) % SIDES
+		var color := _def.color_belly if i == 3 or i == 4 else _def.color_body
+		if i == 0 or i == 2:
+			color = color.darkened(0.1)
+		elif i == 5:
+			color = color.darkened(0.18)
+		_tri(a[i], a[j], b[j], bone_a, bone_a, bone_b, color, inside)
+		_tri(a[i], b[j], b[i], bone_a, bone_b, bone_b, color.darkened(0.04), inside)
+
+
+## Closes a spine ring to a point.
+func _cap(ring: PackedVector3Array, point: Vector3, center: Vector3, bone: StringName) -> void:
+	for i in SIDES:
+		var j := (i + 1) % SIDES
+		var color := _def.color_belly if i == 3 or i == 4 else _def.color_body
+		_tri(ring[i], ring[j], point, bone, bone, bone, color.darkened(0.05 * (i % 2)), center)
+
+
+## Tapered tube; the `from` end follows `bone_from`, the `to` end `bone_to`.
+func _prism(from: Vector3, to: Vector3, r_from: float, r_to: float, sides: int, bone_from: StringName, bone_to: StringName, color: Color) -> void:
+	var axis := (to - from).normalized()
+	var u := axis.cross(Vector3.RIGHT if absf(axis.x) < 0.9 else Vector3.BACK).normalized()
+	var v := axis.cross(u)
+	var inside := from.lerp(to, 0.5)
+	for i in sides:
+		var a := TAU * i / sides
+		var b := TAU * (i + 1) / sides
+		var da := u * cos(a) + v * sin(a)
+		var db := u * cos(b) + v * sin(b)
+		var shade := color.darkened(0.08 * (i % 2))
+		_tri(from + da * r_from, to + da * r_to, to + db * r_to, bone_from, bone_to, bone_to, shade, inside)
+		_tri(from + da * r_from, to + db * r_to, from + db * r_from, bone_from, bone_to, bone_from, shade, inside)
+
+
+## Three-sided spike from `base` to `tip`.
+func _spike(base: Vector3, tip: Vector3, radius: float, bone: StringName, color: Color) -> void:
+	var axis := (tip - base).normalized()
+	var u := axis.cross(Vector3.RIGHT if absf(axis.x) < 0.9 else Vector3.BACK).normalized()
+	var v := axis.cross(u)
+	for i in 3:
+		var a := TAU * i / 3.0
+		var b := TAU * (i + 1) / 3.0
+		_tri(base + (u * cos(a) + v * sin(a)) * radius, base + (u * cos(b) + v * sin(b)) * radius, tip,
+				bone, bone, bone, color.darkened(0.1 * i), base)
+
+
+## One triangle facing away from the point `inside`.
+func _tri(a: Vector3, b: Vector3, c: Vector3, bone_a: StringName, bone_b: StringName, bone_c: StringName, color: Color, inside: Vector3) -> void:
+	# Godot front faces are clockwise; this normal points at the viewer of one.
+	var normal := (c - a).cross(b - a)
+	if normal.dot((a + b + c) / 3.0 - inside) < 0.0:
+		_push(a, c, b, bone_a, bone_c, bone_b, color, -normal)
+	else:
+		_push(a, b, c, bone_a, bone_b, bone_c, color, normal)
+
+
+## A thin triangle visible from both sides (wing membrane, back ridge).
+func _tri2(a: Vector3, b: Vector3, c: Vector3, bone_a: StringName, bone_b: StringName, bone_c: StringName, color: Color) -> void:
+	var normal := (c - a).cross(b - a)
+	_push(a, b, c, bone_a, bone_b, bone_c, color, normal)
+	_push(a, c, b, bone_a, bone_c, bone_b, color.darkened(0.12), -normal)
+
+
+func _push(a: Vector3, b: Vector3, c: Vector3, bone_a: StringName, bone_b: StringName, bone_c: StringName, color: Color, normal: Vector3) -> void:
+	var n := normal.normalized()
+	var points: Array[Vector3] = [a, b, c]
+	var bones: Array[StringName] = [bone_a, bone_b, bone_c]
+	for i in 3:
+		_verts.append(points[i])
+		_normals.append(n)
+		_colors.append(color)
+		_bones.append_array(PackedInt32Array([_rig.index(bones[i]), 0, 0, 0]))
+		_weights.append_array(PackedFloat32Array([1.0, 0.0, 0.0, 0.0]))

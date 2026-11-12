@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DragonDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/dragon/dragon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fire"
+display_name = "Fire dragon"
+color_body = Color(0.62, 0.16, 0.12, 1)
+color_belly = Color(0.85, 0.62, 0.33, 1)
+color_wing = Color(0.78, 0.36, 0.18, 1)
+color_horn = Color(0.9, 0.86, 0.74, 1)
+color_eye = Color(1, 0.85, 0.2, 1)

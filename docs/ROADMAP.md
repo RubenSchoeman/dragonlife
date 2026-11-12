@@ -36,9 +36,9 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Play-test:** free-fly camera across several biomes; check caves exist and the frame rate holds. Checklist in `docs/PROGRESS.md`.
 
-## ⬜ Phase 2 — Dragon controller
+## 🟨 Phase 2 — Dragon controller
 
-- [ ] Procedural low-poly dragon mesh + skeleton
+- [x] Procedural low-poly dragon mesh + skeleton
 - [ ] Procedural animation: walk, wing flap, glide, tail
 - [ ] WASD movement, 3rd-person camera
 - [ ] Head-only look when standing still
