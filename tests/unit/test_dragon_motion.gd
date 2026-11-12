@@ -1,6 +1,7 @@
 extends GutTest
 
 const STEP := 1.0 / 60.0
+const DRY := -1000.0
 
 var def: DragonDef
 var motion: DragonMotion
@@ -13,10 +14,19 @@ func before_each() -> void:
 	input = DragonInput.new()
 
 
-## Steps the rules on an endless flat floor.
+## Steps the rules on an endless flat floor (or in the open air).
 func run_for(seconds: float, on_floor: bool = true) -> void:
 	for i in int(seconds / STEP):
-		motion.step(input, on_floor, STEP)
+		motion.step(input, on_floor, DRY, STEP)
+
+
+## Steps the rules in deep water, starting with the feet `depth` metres under
+## the surface. Returns the depth at the end.
+func run_in_water(seconds: float, depth: float) -> float:
+	for i in int(seconds / STEP):
+		motion.step(input, false, depth, STEP)
+		depth -= motion.velocity.y * STEP
+	return depth
 
 
 func test_input_direction_is_relative_to_the_look_direction() -> void:
@@ -51,7 +61,7 @@ func test_walks_and_runs_at_the_def_speeds() -> void:
 
 func test_body_turns_toward_the_wanted_direction_at_a_limited_rate() -> void:
 	input.move = Vector2(-1.0, 0.0)  # left of the camera = yaw +90 degrees
-	motion.step(input, true, STEP)
+	motion.step(input, true, DRY, STEP)
 	assert_almost_eq(motion.yaw, def.ground_turn_rate * STEP, 0.0001)
 	assert_almost_eq(motion.turn_rate, def.ground_turn_rate, 0.001)
 	run_for(2.0)
@@ -93,7 +103,7 @@ func test_a_long_fall_opens_the_wings() -> void:
 
 func test_flap_takes_off_and_climbs_straight_up() -> void:
 	input.flap = true
-	motion.step(input, true, STEP)
+	motion.step(input, true, DRY, STEP)
 	assert_eq(motion.mode, DragonMode.AIR)
 	assert_gt(motion.velocity.y, def.takeoff_speed * 0.9)
 	assert_true(motion.flapping)
@@ -168,7 +178,7 @@ func test_air_turns_are_wider_than_ground_turns() -> void:
 	motion.mode = DragonMode.AIR
 	run_for(4.0, false)
 	input.move = Vector2(-1.0, 0.0)
-	motion.step(input, false, STEP)
+	motion.step(input, false, DRY, STEP)
 	assert_almost_eq(motion.turn_rate, def.air_turn_rate, 0.01)
 	assert_lt(def.air_turn_rate, def.ground_turn_rate)
 	run_for(3.0, false)
@@ -183,7 +193,87 @@ func test_lands_when_it_touches_the_ground_unless_flapping() -> void:
 	run_for(0.1, true)
 	assert_eq(motion.mode, DragonMode.AIR, "flapping against the ground keeps flying")
 	input.flap = false
-	motion.step(input, true, STEP)
+	motion.step(input, true, DRY, STEP)
 	assert_eq(motion.mode, DragonMode.GROUND)
 	run_for(1.5, true)
 	assert_almost_eq(motion.horizontal_speed(), 0.0, 0.01, "runs out its speed after landing")
+
+
+func test_wading_in_deep_enough_starts_swimming() -> void:
+	input.move = Vector2(0.0, 1.0)
+	motion.step(input, true, def.float_depth - 0.1, STEP)
+	assert_eq(motion.mode, DragonMode.GROUND, "shallow water is walked through")
+	motion.step(input, true, def.float_depth + 0.1, STEP)
+	assert_eq(motion.mode, DragonMode.SWIM)
+
+
+func test_floats_at_float_depth() -> void:
+	motion.mode = DragonMode.SWIM
+	var depth := run_in_water(6.0, 5.0)
+	assert_almost_eq(depth, def.float_depth, 0.05, "rises to the surface")
+	assert_almost_eq(motion.velocity.y, 0.0, 0.05)
+	depth = run_in_water(3.0, 0.8)
+	assert_almost_eq(depth, def.float_depth, 0.05, "settles down into the water")
+	assert_eq(motion.mode, DragonMode.SWIM)
+
+
+func test_swims_at_swim_speed_and_sprints() -> void:
+	motion.mode = DragonMode.SWIM
+	input.move = Vector2(0.0, 1.0)
+	run_in_water(3.0, def.float_depth)
+	assert_almost_eq(motion.horizontal_speed(), def.swim_speed, 0.01)
+	input.sprint = true
+	run_in_water(3.0, def.float_depth)
+	assert_almost_eq(motion.horizontal_speed(), def.swim_sprint_speed, 0.01)
+
+
+func test_descend_swims_down_and_flap_swims_back_up() -> void:
+	motion.mode = DragonMode.SWIM
+	input.descend = true
+	var depth := run_in_water(3.0, def.float_depth)
+	assert_gt(depth, def.float_depth + 6.0)
+	input.descend = false
+	input.flap = true
+	motion.flap_allowed = false  # swimming up needs no wing beats
+	depth = run_in_water(1.0, depth)
+	assert_almost_eq(motion.velocity.y, def.swim_vertical_speed, 0.01)
+	assert_false(motion.flapping)
+	assert_eq(motion.mode, DragonMode.SWIM)
+
+
+func test_flap_at_the_surface_takes_off() -> void:
+	motion.mode = DragonMode.SWIM
+	run_in_water(1.0, def.float_depth)
+	input.flap = true
+	var depth := run_in_water(1.0, def.float_depth)
+	assert_eq(motion.mode, DragonMode.AIR)
+	assert_lt(depth, -3.0, "well clear of the water after a second")
+
+
+func test_cannot_take_off_from_water_when_flapping_is_not_allowed() -> void:
+	motion.mode = DragonMode.SWIM
+	motion.flap_allowed = false
+	input.flap = true
+	var depth := run_in_water(2.0, def.float_depth)
+	assert_eq(motion.mode, DragonMode.SWIM)
+	assert_almost_eq(depth, def.float_depth, 0.05)
+
+
+func test_walks_out_when_the_bottom_comes_up() -> void:
+	motion.mode = DragonMode.SWIM
+	input.move = Vector2(0.0, 1.0)
+	motion.step(input, true, def.float_depth - 0.1, STEP)
+	assert_eq(motion.mode, DragonMode.SWIM, "touching bottom while still afloat keeps swimming")
+	motion.step(input, true, def.float_depth - 0.5, STEP)
+	assert_eq(motion.mode, DragonMode.GROUND)
+
+
+func test_gliding_into_water_starts_swimming_and_slows_down() -> void:
+	motion.mode = DragonMode.AIR
+	run_for(4.0, false)
+	motion.step(input, false, def.float_depth + 0.2, STEP)
+	assert_eq(motion.mode, DragonMode.SWIM)
+	assert_lt(motion.horizontal_speed(), def.glide_speed * 0.5)
+	var depth := run_in_water(6.0, def.float_depth + 0.2)
+	assert_almost_eq(depth, def.float_depth, 0.05)
+	assert_almost_eq(motion.horizontal_speed(), 0.0, 0.01)

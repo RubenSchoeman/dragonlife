@@ -22,6 +22,14 @@ var flap_allowed := true
 
 var _off_ground_time := 0.0
 
+## Share of its speed a dragon keeps when it hits the water.
+const WATER_ENTRY_DRAG := 0.35
+## A swimming dragon starts walking when the bottom lifts it this far (m)
+## above its floating depth.
+const WADE_MARGIN := 0.25
+## It can take off when within this distance (m) below its floating depth.
+const SURFACE_MARGIN := 0.4
+
 
 func _init(p_def: DragonDef = null) -> void:
 	def = p_def if p_def != null else DragonDef.new()
@@ -37,11 +45,30 @@ func horizontal_speed() -> float:
 
 
 ## Advances one tick. `on_floor`: the body stands on something.
-func step(input: DragonInput, on_floor: bool, delta: float) -> void:
+## `submersion`: how far the dragon's feet (its origin) are below the water
+## surface in metres; zero or less when it is not in water.
+func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -> void:
 	var old_yaw := yaw
 	var wants_flap := input.flap and flap_allowed
 	flapping = false
+	# Deep enough to float: start swimming (but not while leaping out).
+	if mode != DragonMode.SWIM and submersion > def.float_depth and velocity.y <= 0.0:
+		mode = DragonMode.SWIM
+		velocity *= WATER_ENTRY_DRAG
 	match mode:
+		DragonMode.SWIM:
+			if on_floor and submersion < def.float_depth - WADE_MARGIN:
+				# The bottom has come up under the feet: walk.
+				mode = DragonMode.GROUND
+				_off_ground_time = 0.0
+				_step_ground(input, on_floor, delta)
+			elif wants_flap and submersion < def.float_depth + SURFACE_MARGIN:
+				# At the surface: leap out and fly.
+				mode = DragonMode.AIR
+				velocity.y = def.takeoff_speed
+				_step_air(input, wants_flap, delta)
+			else:
+				_step_swim(input, submersion, delta)
 		DragonMode.GROUND:
 			if wants_flap and _off_ground_time <= def.fall_grace:
 				# Take off: jump, then the air rules take over.
@@ -80,6 +107,32 @@ func _step_ground(input: DragonInput, on_floor: bool, delta: float) -> void:
 		# A short drop (a step, a bump) is not worth opening the wings for.
 		if _off_ground_time > def.fall_grace:
 			mode = DragonMode.AIR
+
+
+func _step_swim(input: DragonInput, submersion: float, delta: float) -> void:
+	_off_ground_time = 0.0
+	var wanted := input.wanted_direction()
+	var target := Vector3.ZERO
+	if wanted != Vector3.ZERO:
+		var off := _turn_toward(wanted, def.swim_turn_rate, delta)
+		var top := def.swim_sprint_speed if input.sprint else def.swim_speed
+		target = forward() * top * wanted.length() * maxf(cos(off), 0.0)
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target, def.swim_accel * delta)
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+
+	var climb := 0.0
+	if input.descend:
+		climb = -def.swim_vertical_speed
+	elif input.flap:
+		# Under water the flap key swims up (no wing beats, no stamina).
+		climb = def.swim_vertical_speed
+	else:
+		# Buoyancy: drift to the depth where the body floats at the surface.
+		climb = clampf((submersion - def.float_depth) * 2.0, -def.swim_vertical_speed, def.swim_vertical_speed)
+	if submersion < def.float_depth and climb > 0.0:
+		climb = 0.0  # cannot swim up out of the water
+	velocity.y = move_toward(velocity.y, climb, def.swim_accel * 2.0 * delta)
 
 
 ## Simple "arcade" flight: forward speed and vertical speed each go toward a

@@ -43,7 +43,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 - [x] WASD movement, 3rd-person camera
 - [x] Head-only look when standing still
 - [x] Hold Space to flap, release to glide until landing (stamina hook stubbed)
-- [ ] Swimming basics
+- [x] Swimming basics
 - [ ] All inputs as InputMap actions
 
 **Play-test:** walk, take off, glide down a mountain, land, look around while standing.

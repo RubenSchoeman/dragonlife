@@ -66,6 +66,8 @@ const CONTENT_DIR := "res://content/dragons"
 @export var swim_speed := 4.0
 @export var swim_sprint_speed := 6.5
 @export var swim_vertical_speed := 3.0
+@export var swim_accel := 6.0
+@export var swim_turn_rate := 2.2
 ## How far below the surface the feet (origin) float.
 @export var float_depth := 1.5
 

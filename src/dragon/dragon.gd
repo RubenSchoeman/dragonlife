@@ -54,7 +54,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_terrain_ready():
 		return
-	motion.step(input, is_on_floor(), delta)
+	motion.step(input, is_on_floor(), submersion(), delta)
 	rotation.y = motion.yaw
 	velocity = motion.velocity
 	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND else 0.0
@@ -74,6 +74,16 @@ func _process(_delta: float) -> void:
 	var look := look_relative()
 	anim.look_yaw = look.x
 	anim.look_pitch = look.y
+
+
+## How far the feet are below the water surface (m); negative out of water.
+func submersion() -> float:
+	if world == null:
+		return -1000.0
+	var p := global_position
+	if world.shape.water_depth_at(p.x, p.z) <= 0.0:
+		return -1000.0
+	return TerrainShape.SEA_LEVEL - p.y
 
 
 ## Where the head should look, relative to the body: x = yaw (positive left),
