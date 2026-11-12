@@ -42,7 +42,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 - [x] Procedural animation: walk, wing flap, glide, tail
 - [x] WASD movement, 3rd-person camera
 - [x] Head-only look when standing still
-- [ ] Hold Space to flap, release to glide until landing (stamina hook stubbed)
+- [x] Hold Space to flap, release to glide until landing (stamina hook stubbed)
 - [ ] Swimming basics
 - [ ] All inputs as InputMap actions
 

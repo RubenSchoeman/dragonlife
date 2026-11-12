@@ -50,6 +50,8 @@ const CONTENT_DIR := "res://content/dragons"
 @export var dive_sink := 18.0
 @export var brake_speed := 8.0
 @export var brake_sink := 5.0
+## Extra sink when gliding far too slowly (just after leaving a cliff).
+@export var stall_sink := 6.0
 ## How fast forward speed changes in the air, m/s².
 @export var air_accel := 8.0
 ## How fast vertical speed changes in the air, m/s².

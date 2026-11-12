@@ -77,8 +77,113 @@ func test_turns_round_before_walking_the_other_way() -> void:
 	assert_almost_eq(motion.horizontal_speed(), def.walk_speed, 0.01)
 
 
-func test_falls_when_there_is_no_floor() -> void:
+func test_a_short_drop_stays_in_ground_mode() -> void:
 	run_for(0.2, false)
 	assert_almost_eq(motion.velocity.y, -def.gravity * 0.2, 0.5)
+	assert_eq(motion.mode, DragonMode.GROUND)
 	run_for(0.1, true)
 	assert_eq(motion.velocity.y, 0.0)
+
+
+func test_a_long_fall_opens_the_wings() -> void:
+	run_for(def.fall_grace + 0.1, false)
+	assert_eq(motion.mode, DragonMode.AIR)
+	assert_false(motion.flapping)
+
+
+func test_flap_takes_off_and_climbs_straight_up() -> void:
+	input.flap = true
+	motion.step(input, true, STEP)
+	assert_eq(motion.mode, DragonMode.AIR)
+	assert_gt(motion.velocity.y, def.takeoff_speed * 0.9)
+	assert_true(motion.flapping)
+	run_for(3.0, false)
+	assert_almost_eq(motion.velocity.y, def.flap_climb, 0.01)
+	assert_almost_eq(motion.horizontal_speed(), 0.0, 0.01, "no direction held: hover")
+
+
+func test_cannot_take_off_or_climb_when_flapping_is_not_allowed() -> void:
+	motion.flap_allowed = false
+	input.flap = true
+	run_for(1.0)
+	assert_eq(motion.mode, DragonMode.GROUND)
+	motion.mode = DragonMode.AIR
+	run_for(3.0, false)
+	assert_false(motion.flapping)
+	assert_lt(motion.velocity.y, 0.0, "it can still glide down")
+
+
+func test_flapping_forward_reaches_flap_speed_and_sprint_is_faster() -> void:
+	motion.mode = DragonMode.AIR
+	input.flap = true
+	input.move = Vector2(0.0, 1.0)
+	run_for(5.0, false)
+	assert_almost_eq(motion.horizontal_speed(), def.flap_speed, 0.01)
+	input.sprint = true
+	run_for(5.0, false)
+	assert_almost_eq(motion.horizontal_speed(), def.flap_sprint_speed, 0.01)
+
+
+func test_releasing_flap_glides_forward_and_slowly_down() -> void:
+	motion.mode = DragonMode.AIR
+	run_for(6.0, false)
+	assert_almost_eq(motion.horizontal_speed(), def.glide_speed, 0.01, "glides without any key held")
+	assert_almost_eq(motion.velocity.y, -def.glide_sink, 0.01)
+	assert_eq(motion.mode, DragonMode.AIR)
+
+
+func test_stalls_when_gliding_too_slowly() -> void:
+	motion.mode = DragonMode.AIR
+	run_for(0.6, false)
+	assert_lt(motion.velocity.y, -def.glide_sink * 1.5, "drops faster than a glide until it has speed")
+
+
+func test_dive_is_fast_and_pulling_out_swoops_up() -> void:
+	motion.mode = DragonMode.AIR
+	run_for(4.0, false)
+	input.descend = true
+	run_for(4.0, false)
+	assert_almost_eq(motion.horizontal_speed(), def.dive_speed, 0.01)
+	assert_almost_eq(motion.velocity.y, -def.dive_sink, 0.01)
+	input.descend = false
+	run_for(2.0, false)
+	assert_gt(motion.velocity.y, 0.5, "the dive's speed lifts the dragon")
+	assert_gt(motion.horizontal_speed(), def.glide_speed)
+	run_for(15.0, false)
+	assert_almost_eq(motion.horizontal_speed(), def.glide_speed, 0.01, "the extra speed fades")
+	assert_almost_eq(motion.velocity.y, -def.glide_sink, 0.01)
+
+
+func test_move_back_brakes_in_the_air_without_turning_round() -> void:
+	motion.mode = DragonMode.AIR
+	run_for(4.0, false)
+	input.move = Vector2(0.0, -1.0)
+	run_for(3.0, false)
+	assert_almost_eq(motion.horizontal_speed(), def.brake_speed, 0.01)
+	assert_almost_eq(motion.velocity.y, -def.brake_sink, 0.01)
+	assert_eq(motion.yaw, 0.0)
+
+
+func test_air_turns_are_wider_than_ground_turns() -> void:
+	motion.mode = DragonMode.AIR
+	run_for(4.0, false)
+	input.move = Vector2(-1.0, 0.0)
+	motion.step(input, false, STEP)
+	assert_almost_eq(motion.turn_rate, def.air_turn_rate, 0.01)
+	assert_lt(def.air_turn_rate, def.ground_turn_rate)
+	run_for(3.0, false)
+	assert_almost_eq(motion.yaw, PI * 0.5, 0.01)
+	assert_almost_eq(motion.velocity.normalized().x, -1.0, 0.05, "flies where it faces")
+
+
+func test_lands_when_it_touches_the_ground_unless_flapping() -> void:
+	motion.mode = DragonMode.AIR
+	run_for(2.0, false)
+	input.flap = true
+	run_for(0.1, true)
+	assert_eq(motion.mode, DragonMode.AIR, "flapping against the ground keeps flying")
+	input.flap = false
+	motion.step(input, true, STEP)
+	assert_eq(motion.mode, DragonMode.GROUND)
+	run_for(1.5, true)
+	assert_almost_eq(motion.horizontal_speed(), 0.0, 0.01, "runs out its speed after landing")

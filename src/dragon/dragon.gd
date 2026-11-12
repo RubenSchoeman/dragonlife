@@ -9,6 +9,7 @@ const READY_TICKS := 10
 ## Physics layers: 1 = terrain, 2 = creatures.
 const LAYER_TERRAIN := 1
 const LAYER_CREATURES := 2
+const FLOOR_SNAP := 0.6
 
 var def: DragonDef
 var world: World
@@ -32,7 +33,7 @@ func _ready() -> void:
 	collision_layer = LAYER_CREATURES
 	collision_mask = LAYER_TERRAIN
 	floor_max_angle = deg_to_rad(55.0)
-	floor_snap_length = 0.6
+	floor_snap_length = FLOOR_SNAP
 	# One upright capsule around the torso; neck, tail and wings do not collide.
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = def.body_radius * 1.4
@@ -56,6 +57,7 @@ func _physics_process(delta: float) -> void:
 	motion.step(input, is_on_floor(), delta)
 	rotation.y = motion.yaw
 	velocity = motion.velocity
+	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND else 0.0
 	move_and_slide()
 	motion.velocity = velocity
 
@@ -68,6 +70,7 @@ func _process(_delta: float) -> void:
 	anim.speed = motion.horizontal_speed()
 	anim.vertical_speed = motion.velocity.y
 	anim.turn_rate = motion.turn_rate
+	anim.flapping = motion.flapping
 	var look := look_relative()
 	anim.look_yaw = look.x
 	anim.look_pitch = look.y
