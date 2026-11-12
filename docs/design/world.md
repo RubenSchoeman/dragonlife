@@ -1,0 +1,93 @@
+# World generation (Phase 1)
+
+Goal: an infinite, seeded world with mountains, valleys, caves, sea and lakes, seven biomes, flora, and a day/night cycle, inside the terrain performance budget (3 ms average, 8 ms worst frame at 2048 m view distance).
+
+## Overview
+
+```
+seed ──► TerrainShape (plain class: noises + formulas)
+           ├─► TerrainGraphBuilder ─► VoxelGeneratorGraph ─► VoxelLodTerrain (voxels, mesh, collision)
+           ├─► BiomeSet.classify()  (biome at any x,z — gameplay, flora, colour)
+           ├─► FloraScatter         (deterministic instances per 64 m cell)
+           └─► WorldMap             (colour + height texture around the viewer, for shaders)
+```
+
+`TerrainShape` is the single description of the world's shape. It is written twice: once as GDScript formulas (`height_at`, `climate_at`, `sdf_at`) and once as a voxel graph built by `TerrainGraphBuilder`. A unit test (`test_terrain_graph.gd`) compares the two at sample points, so they cannot drift apart silently. Both use the same `ZN_FastNoiseLite` objects.
+
+Why two copies: the graph is native and fast enough to fill voxels; the GDScript copy answers single-point questions (ground height, biome, water depth, flora placement) on server and client without touching voxel data, so it also works for areas that are not loaded.
+
+**Rule: when the height or cave formula changes, change `TerrainShape` and `TerrainGraphBuilder` together and run the parity test.** Changing either changes every existing world — once saves exist (Phase 4) the formula needs a generator version number in the save.
+
+## Terrain shape
+
+All fields are 2D noise over (x, z), values about −1..1:
+
+| Field | Period (m) | Use |
+|---|---|---|
+| continent | 3000 | sea vs land, inland lift |
+| mountain mask | 2500 | where mountains rise |
+| ridge (ridged fractal) | 700 | mountain and volcano shape |
+| hills | 300 | small relief everywhere |
+| temperature | 4000 | climate |
+| moisture | 3000 | climate |
+| volcanic | 3500 | volcanic highlands |
+| lake | 500 | inland basins |
+
+Height = base level (sea floor −90 m → land +10..20 m) + hills × roughness + mountains (up to ~420 m) + volcanic highlands, then lake basins are pressed down to −7 m. Climate shapes the land: hot-dry land is smoother (desert), wet lowland is flattened to just above sea level (swamp).
+
+Caves are 3D noise: tunnels where two noises are both near zero, plus larger caverns from a third noise. They only exist under land (surface above ~+4 m) and down to ~150 m below the surface, so the sea floor has no holes and deep rock is solid (and cheap to generate). Tunnels reach the surface in places, giving natural cave mouths.
+
+## Water
+
+Sea level is y = 0. Any open terrain below 0 is water: the sea, and inland lakes where the lake field presses a basin below sea level. All water is at the same level — no raised lakes or rivers yet.
+
+- Rendering: one large plane that follows the camera. It is hidden where the surface is clearly above sea level so it does not show inside caves.
+- Gameplay: `TerrainShape.water_depth_at(x, z)`; no voxel water.
+- Known limit: digging below sea level next to water does not flood. Revisit if it matters in play.
+
+## Biomes
+
+Biomes are `BiomeDef` resources in `content/biomes/*.tres`, loaded by `BiomeSet` (to be taken over by `ContentRegistry` in Phase 6). Each has ranges for effective temperature, moisture, height and volcanic value, a priority, ground and cliff colours, and flora densities. `BiomeSet.classify()` returns the first biome, in priority order, whose ranges all match; the last one (plains) is the fallback.
+
+Effective temperature falls with altitude, so high ground turns to snow.
+
+Order: volcanic → snow → coast (also sea and lake beds) → desert → swamp → forest → plains.
+
+Adding a biome that reuses existing terrain shape is a new `.tres` only. A biome that needs a new land shape also needs a formula change (see rule above).
+
+## Terrain colour
+
+`WorldMap` keeps a 256×256 texture at 32 m per texel (8 km square) centred near the viewer, rebuilt on a worker thread when the viewer moves 1 km. It holds the biome ground colour, cliff colour and the surface height. Shaders read it through global shader uniforms.
+
+The terrain shader:
+- flat shading from screen-space derivatives;
+- ground colour on flat faces, cliff colour on steep faces and anywhere well below the surface (cave walls);
+- Transvoxel transition handling for LOD seams.
+
+Chosen over per-voxel material channels because it costs no extra voxel memory or generation time, and biomes are large and smooth enough for 32 m texels.
+
+## Flora
+
+`FloraDef` resources in `content/flora/*.tres` (mesh kind, colours, size range, draw distance). `FloraScatter` is a plain class: for a 64 m cell and a flora type it produces the same instances on every machine from the seed. It skips water, steep slopes and cave mouths, and uses the biome's density for that flora.
+
+`FloraLayer` (client only) keeps cells around the viewer, generates them on worker threads and draws them as one `MultiMesh` per cell and type. Trees are drawn far (≈640 m), small plants and rocks near (≈192 m). Meshes are built in code (`FloraMeshes`).
+
+The server will use `FloraScatter` directly when flora gets gameplay (Phase 6: holding onto trees, edible plants). Flora on dug-away ground is not handled yet (Phase 4).
+
+## Day and night
+
+`WorldClock` (plain class): total seconds, day length 20 min (from the decision log), time scale. `SkyRig` (node) turns the sun, and blends sky, fog, ambient and sun colours by sun height. The clock will be owned by the server and synced in Phase 3.
+
+## Debug commands
+
+`tp <x> <z>`, `time <hour>`, `timescale <x>`, `where` (position, height, biome), `findbiome <id>`.
+
+## Scenarios
+
+| Scenario | Checks |
+|---|---|
+| `worldgen` | terrain collides where `TerrainShape` says, a cave is really hollow, water areas exist |
+| `biomes` | all seven biomes are found near the origin; screenshot of each |
+| `flora` | flora appears around the viewer; none in water |
+| `daynight` | clock drives sun; screenshots at noon, dusk and night |
+| `flythrough` | 60 s flight at 40 m/s; frame time against the budget (real renderer only) |
