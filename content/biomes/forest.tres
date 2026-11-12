@@ -10,3 +10,9 @@ priority = 60
 moisture_min = 0.0
 ground_color = Color(0.2, 0.42, 0.18, 1)
 cliff_color = Color(0.4, 0.38, 0.36, 1)
+flora = {
+&"pine": 45.0,
+&"oak": 35.0,
+&"bush": 40.0,
+&"boulder": 4.0
+}

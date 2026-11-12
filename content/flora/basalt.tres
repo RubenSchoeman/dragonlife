@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FloraDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/flora_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"basalt"
+display_name = "Basalt rock"
+kind = &"rock"
+color_primary = Color(0.17, 0.15, 0.15, 1)
+color_secondary = Color(0.17, 0.15, 0.15, 1)
+scale_min = 0.8
+scale_max = 4.0
+draw_distance = 190.0
+max_slope = 1.6
+sink = 0.2
+casts_shadow = false

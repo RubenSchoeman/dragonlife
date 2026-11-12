@@ -53,6 +53,8 @@ func _finish(scenario_name: String, out_dir: String, scenario: Scenario, extra_f
 	var result := {"scenario": scenario_name, "checks": 0, "notes": {}, "screenshots": []}
 	if scenario != null:
 		failures.append_array(scenario.failures)
+		if scenario.checks == 0:
+			failures.append("No checks ran (script error or empty scenario)")
 		result["checks"] = scenario.checks
 		result["notes"] = scenario.notes
 		result["screenshots"] = scenario.screenshots

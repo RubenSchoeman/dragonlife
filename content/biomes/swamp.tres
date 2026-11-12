@@ -11,3 +11,9 @@ moisture_min = 0.2
 height_max = 12.0
 ground_color = Color(0.29, 0.35, 0.2, 1)
 cliff_color = Color(0.3, 0.28, 0.22, 1)
+flora = {
+&"swamp_tree": 28.0,
+&"dead_tree": 10.0,
+&"reed": 160.0,
+&"bush": 20.0
+}

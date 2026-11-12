@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FloraDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/flora_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pine"
+display_name = "Pine"
+kind = &"conifer"
+color_primary = Color(0.13, 0.36, 0.2, 1)
+color_secondary = Color(0.33, 0.23, 0.15, 1)
+scale_min = 1.6
+scale_max = 3.0
+draw_distance = 640.0
+max_slope = 0.9

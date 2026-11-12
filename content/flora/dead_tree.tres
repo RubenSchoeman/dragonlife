@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FloraDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/flora_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dead_tree"
+display_name = "Dead tree"
+kind = &"dead_tree"
+color_primary = Color(0.3, 0.26, 0.22, 1)
+color_secondary = Color(0.3, 0.26, 0.22, 1)
+scale_min = 1.2
+scale_max = 2.4
+draw_distance = 640.0
+max_slope = 0.7
+max_water_depth = 0.8

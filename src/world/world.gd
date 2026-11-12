@@ -13,16 +13,19 @@ var world_seed := 1
 var view_distance := 2048
 var shape: TerrainShape
 var biomes: BiomeSet
+var flora: FloraSet
 var terrain: VoxelLodTerrain
 ## Client only (null on a headless server).
 var map: WorldMap
 var water: MeshInstance3D
+var flora_layer: FloraLayer
 
 
 func _init(p_seed: int = 1) -> void:
 	world_seed = p_seed
 	shape = TerrainShape.new(world_seed)
 	biomes = BiomeSet.load_content()
+	flora = FloraSet.load_content(biomes)
 
 
 func _ready() -> void:
@@ -45,6 +48,9 @@ func _ready() -> void:
 		map.name = "Map"
 		add_child(map)
 		_add_water()
+		flora_layer = FloraLayer.new(shape, biomes, flora)
+		flora_layer.name = "Flora"
+		add_child(flora_layer)
 
 
 func _process(_delta: float) -> void:
@@ -55,6 +61,7 @@ func _process(_delta: float) -> void:
 		return
 	var focus := cam.global_position
 	map.update_focus(focus)
+	flora_layer.update_focus(focus)
 	# Snap so the plane's vertices do not swim as the camera moves.
 	water.position = Vector3(snappedf(focus.x, 64.0), TerrainShape.SEA_LEVEL, snappedf(focus.z, 64.0))
 
@@ -81,6 +88,11 @@ func biome_at(x: float, z: float) -> BiomeDef:
 	return biomes.biome_at(shape, x, z)
 
 
+## All plants and rocks in the 64 m cell containing (x, z); see FloraScatter.
+func flora_in_cell_at(x: float, z: float) -> Dictionary:
+	return FloraScatter.scatter(shape, biomes, flora, flora.all(), FloraScatter.cell_of(x, z))
+
+
 ## Makes terrain load around `node`. The server needs one (with collisions) at
 ## every player and wherever AI must collide or dig.
 func add_viewer(node: Node3D, collisions: bool = true) -> VoxelViewer:
@@ -93,8 +105,11 @@ func add_viewer(node: Node3D, collisions: bool = true) -> VoxelViewer:
 
 
 ## Height of the loaded, collidable ground at (x, z), including digging and
-## caves open to the sky. NAN if nothing is loaded there yet.
+## caves open to the sky. NAN until full-detail terrain is loaded there.
 func loaded_ground_height(x: float, z: float) -> float:
+	var h := shape.height_at(x, z)
+	if not terrain.is_area_meshed(AABB(Vector3(x - 2.0, h - 6.0, z - 2.0), Vector3(4.0, 12.0, 4.0)), 0):
+		return NAN
 	var space := get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.create(Vector3(x, 2000.0, z), Vector3(x, -2000.0, z), terrain.collision_layer)
 	var hit := space.intersect_ray(query)

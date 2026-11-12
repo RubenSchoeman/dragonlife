@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FloraDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/flora_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"reed"
+display_name = "Reed"
+kind = &"reed"
+color_primary = Color(0.45, 0.55, 0.25, 1)
+color_secondary = Color(0.45, 0.55, 0.25, 1)
+scale_min = 0.8
+scale_max = 1.6
+draw_distance = 120.0
+max_slope = 0.4
+max_water_depth = 0.7
+sink = 0.0
+casts_shadow = false

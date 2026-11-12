@@ -10,3 +10,8 @@ priority = 30
 height_max = 3.0
 ground_color = Color(0.84, 0.78, 0.56, 1)
 cliff_color = Color(0.52, 0.48, 0.42, 1)
+flora = {
+&"palm": 5.0,
+&"boulder": 3.0,
+&"reed": 12.0
+}

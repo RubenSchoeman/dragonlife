@@ -9,3 +9,8 @@ display_name = "Plains"
 priority = 100
 ground_color = Color(0.5, 0.62, 0.28, 1)
 cliff_color = Color(0.45, 0.42, 0.38, 1)
+flora = {
+&"oak": 2.5,
+&"bush": 12.0,
+&"boulder": 5.0
+}

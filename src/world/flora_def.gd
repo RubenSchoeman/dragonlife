@@ -1,0 +1,26 @@
+class_name FloraDef
+extends Resource
+## One kind of plant or rock, as data (`content/flora/*.tres`). Where it grows
+## and how densely is set per biome in `BiomeDef.flora`.
+
+@export var id: StringName
+@export var display_name := ""
+## Which mesh builder in `FloraMeshes` to use: conifer, broadleaf, palm,
+## cactus, dead_tree, bush, rock or reed.
+@export var kind: StringName = &"bush"
+## Leaves (or the whole thing for rocks).
+@export var color_primary := Color(0.2, 0.45, 0.2)
+## Trunk or stem.
+@export var color_secondary := Color(0.35, 0.25, 0.15)
+@export var scale_min := 1.0
+@export var scale_max := 1.5
+## Drawn up to this distance in metres. Above 200 m it counts as a far (tree)
+## type and is kept loaded much further out.
+@export var draw_distance := 160.0
+## Steepest ground it grows on, as rise over run (1 = 45 degrees).
+@export var max_slope := 0.7
+## Grows in water up to this depth in metres (0 = dry land only).
+@export var max_water_depth := 0.0
+## How far the base is sunk into the ground, in metres at scale 1.
+@export var sink := 0.15
+@export var casts_shadow := true

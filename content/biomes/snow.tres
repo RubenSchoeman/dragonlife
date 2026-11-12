@@ -12,3 +12,7 @@ height_min = 1.0
 ground_color = Color(0.93, 0.95, 0.98, 1)
 cliff_color = Color(0.5, 0.52, 0.57, 1)
 cliff_start = 0.4
+flora = {
+&"snow_pine": 10.0,
+&"boulder": 10.0
+}
