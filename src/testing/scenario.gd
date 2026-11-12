@@ -66,3 +66,34 @@ func screenshot(label: String = "shot") -> String:
 	screenshots.append(path)
 	print("[scenario] screenshot: ", path)
 	return path
+
+
+## The world of the running main scene.
+func world() -> World:
+	return get_tree().current_scene.get_node("World") as World
+
+
+## The main scene's camera (the terrain viewer until the dragon exists).
+func camera() -> FreeFlyCamera:
+	return get_tree().current_scene.get_node("FreeFlyCamera") as FreeFlyCamera
+
+
+## Waits until collidable ground is loaded at (x, z); returns its height or NAN on timeout.
+func wait_for_ground(x: float, z: float, timeout: float = 30.0) -> float:
+	var deadline := Time.get_ticks_msec() + int(timeout * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().physics_frame
+		var h := world().loaded_ground_height(x, z)
+		if not is_nan(h):
+			return h
+	return NAN
+
+
+## Waits until voxels around `center` are loaded; false on timeout.
+func wait_for_area(center: Vector3, half_size: float, timeout: float = 30.0) -> bool:
+	var deadline := Time.get_ticks_msec() + int(timeout * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if world().is_area_loaded(center, half_size):
+			return true
+		await get_tree().physics_frame
+	return false

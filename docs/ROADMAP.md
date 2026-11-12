@@ -25,9 +25,9 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Exit:** sample test passes headless; `smoke` scenario exits 0; a screenshot PNG is produced; four spike results written down.
 
-## ⬜ Phase 1 — World generation
+## 🟨 Phase 1 — World generation
 
-- [ ] Seeded noise terrain: mountains, valleys, 3D-noise caves
+- [x] Seeded noise terrain: mountains, valleys, 3D-noise caves
 - [ ] Sea level, lakes, water surface
 - [ ] Biomes from temperature/moisture maps (forest, plains, desert, snow peaks, volcanic, swamp, coast) with colour and height shaping
 - [ ] Flora scatter (trees, bushes, rocks): instanced, deterministic per chunk
@@ -120,7 +120,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Play-test:** get chased as a juvenile; win a fight as an adult.
 
-## ⬜ Phase 10 — Nests, courtship, offspring
+## 🟨 Phase 10 — Nests, courtship, offspring
 
 - [ ] Nest building with per-species suitability (biome, temperature, enclosure, depth, water, materials)
 - [ ] Courtship with NPCs (display/gift) and between players
@@ -130,7 +130,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Play-test:** build a valid nest, court, raise a hatchling, die and continue as it.
 
-## ⬜ Phase 11 — Levelling
+## 🟨 Phase 11 — Levelling
 
 - [ ] XP sources: eating, hunting, surviving days, raising young
 - [ ] Upgrades as data: ability, health, stamina, dig power, melee damage, hunger/thirst drain
@@ -138,7 +138,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Play-test:** earn a level, spend points, feel the difference.
 
-## ⬜ Phase 12 — Menus, saves, options
+## 🟨 Phase 12 — Menus, saves, options
 
 - [ ] Start menu: new game (seed, type, mode, difficulty), load, delete saves, host/join
 - [ ] Options: audio volume per bus, key rebinding, video (resolution, window mode, vsync, view distance, quality)
@@ -146,7 +146,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Play-test:** full flow from launch to in-game and back; rebind a key; delete a save.
 
-## ⬜ Phase 13 — Polish and release build
+## 🟨 Phase 13 — Polish and release build
 
 - [ ] Sound and music pass
 - [ ] Performance pass against budgets
