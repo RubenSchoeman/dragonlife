@@ -1,0 +1,86 @@
+class_name SkyRig
+extends Node3D
+## Sky, sun/moon light, ambient light and fog, driven by a WorldClock.
+## Client only. One shadow-casting light serves as the sun by day and as the
+## moon by night.
+
+const DAY_TOP := Color(0.22, 0.42, 0.85)
+const DAY_HORIZON := Color(0.62, 0.77, 0.93)
+const NIGHT_TOP := Color(0.01, 0.015, 0.04)
+const NIGHT_HORIZON := Color(0.035, 0.05, 0.1)
+const DUSK_HORIZON := Color(0.95, 0.5, 0.25)
+const DAY_AMBIENT := Color(0.5, 0.55, 0.62)
+const NIGHT_AMBIENT := Color(0.05, 0.065, 0.12)
+const SUN_COLOR := Color(1.0, 0.97, 0.9)
+const SUN_LOW_COLOR := Color(1.0, 0.6, 0.35)
+const MOON_COLOR := Color(0.55, 0.65, 1.0)
+const SUN_ENERGY := 1.25
+const MOON_ENERGY := 0.12
+## The sky colours are only re-sent this often (seconds); the light moves every frame.
+const COLOR_UPDATE_INTERVAL := 0.2
+
+var clock: WorldClock
+var light: DirectionalLight3D
+var environment: Environment
+
+var _sky_material: ProceduralSkyMaterial
+var _since_colors := INF
+
+
+func _init(p_clock: WorldClock, shadows: bool = true) -> void:
+	clock = p_clock
+	_sky_material = ProceduralSkyMaterial.new()
+	_sky_material.sun_angle_max = 4.0
+	var sky := Sky.new()
+	sky.sky_material = _sky_material
+
+	environment = Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	# Flat ambient colour: cheaper than sky-based ambient, which would have to
+	# be re-rendered whenever the sky changes.
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.fog_enabled = true
+	environment.fog_density = 0.0005
+	environment.fog_sky_affect = 0.0
+	var world_env := WorldEnvironment.new()
+	world_env.environment = environment
+	add_child(world_env)
+
+	light = DirectionalLight3D.new()
+	light.shadow_enabled = shadows
+	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	light.directional_shadow_max_distance = 350.0
+	add_child(light)
+
+
+func _process(delta: float) -> void:
+	var sun_height := clock.sun_height()
+	var angle := (clock.hour() - 6.0) / 24.0 * TAU
+	# Tilted so the sun never passes straight overhead.
+	var to_sun := Vector3(cos(angle), sin(angle), 0.35).normalized()
+	var is_moon := sun_height < -0.03
+	light.look_at_from_position(Vector3.ZERO, to_sun if is_moon else -to_sun)
+
+	_since_colors += delta
+	if _since_colors < COLOR_UPDATE_INTERVAL:
+		return
+	_since_colors = 0.0
+	var day := clock.daylight()
+	var dusk := clampf(1.0 - absf(sun_height) / 0.3, 0.0, 1.0)
+	var horizon := NIGHT_HORIZON.lerp(DAY_HORIZON, day).lerp(DUSK_HORIZON, dusk * 0.6)
+	var top := NIGHT_TOP.lerp(DAY_TOP, day)
+	_sky_material.sky_top_color = top
+	_sky_material.sky_horizon_color = horizon
+	_sky_material.ground_horizon_color = horizon
+	_sky_material.ground_bottom_color = horizon.darkened(0.3)
+	environment.fog_light_color = horizon
+	environment.ambient_light_color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, day)
+	if is_moon:
+		light.light_color = MOON_COLOR
+		light.light_energy = MOON_ENERGY * smoothstep(0.03, 0.2, -sun_height)
+	else:
+		light.light_color = SUN_LOW_COLOR.lerp(SUN_COLOR, smoothstep(0.0, 0.35, sun_height))
+		light.light_energy = SUN_ENERGY * smoothstep(-0.03, 0.15, sun_height)

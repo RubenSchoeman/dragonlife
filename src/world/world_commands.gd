@@ -33,3 +33,15 @@ static func register(world: World, subject: Node3D) -> void:
 			return "No %s within 12 km" % a[0]
 		return DebugConsole.execute("tp %f %f" % [spot.x, spot.y]),
 		"findbiome <id>: move to the nearest place in that biome")
+
+	DebugConsole.register("time", func(a: PackedStringArray) -> String:
+		if a.size() >= 1 and a[0].is_valid_float():
+			world.clock.set_hour(a[0].to_float())
+		return "Day %d, %05.2f h" % [world.clock.day(), world.clock.hour()],
+		"time [hour]: show the time, or move forward to that hour (0-24)")
+
+	DebugConsole.register("timescale", func(a: PackedStringArray) -> String:
+		if a.size() >= 1 and a[0].is_valid_float():
+			world.clock.time_scale = maxf(a[0].to_float(), 0.0)
+		return "Time scale %.2f" % world.clock.time_scale,
+		"timescale [x]: show or set how fast time passes (1 = normal, 0 = frozen)")
