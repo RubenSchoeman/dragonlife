@@ -1,0 +1,19 @@
+# Godot
+.godot/
+*.translation
+export_presets.cfg
+.import/
+
+# Builds and local tooling
+build/
+.tools/
+
+# Test and scenario output
+out/
+*.log
+
+# OS / editors
+.DS_Store
+*~
+.vscode/
+.idea/

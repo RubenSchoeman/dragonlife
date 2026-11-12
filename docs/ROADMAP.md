@@ -1,0 +1,165 @@
+# Roadmap
+
+Every phase ends with: tests green, play-test checklist done by the owner, docs updated, committed.
+Write `docs/design/<system>.md` at the start of each phase. Tick boxes as tasks complete.
+
+Status: ⬜ not started · 🟨 in progress · ✅ done
+
+---
+
+## 🟨 Phase 0 — Foundations and risk spikes
+
+- [x] git repo, `.gitignore`, `CLAUDE.md`, tracking docs
+- [ ] Install Godot; pin version in `DECISIONS.md`
+- [ ] Godot project skeleton and folder layout
+- [ ] GUT installed; `tools/test.sh` runs a sample test headless
+- [ ] Scenario harness: `-- --scenario=<name>`, JSON result, exit code; `tools/run_scenario.sh`
+- [ ] Screenshot harness: `tools/screenshot.sh`
+- [ ] Debug console stub
+- [ ] Install `godot_voxel`; pin version
+- [ ] Spike (a): LOD smooth terrain at flying view distance; record frame time
+- [ ] Spike (b): runtime dig + collision update
+- [ ] Spike (c): terrain collision on a headless server
+- [ ] Spike (d): dig-op replication between two peers
+- [ ] Decision gate recorded in `DECISIONS.md` (fallback: non-LOD terrain + far heightmap mesh)
+
+**Exit:** sample test passes headless; `smoke` scenario exits 0; a screenshot PNG is produced; four spike results written down.
+
+## ⬜ Phase 1 — World generation
+
+- [ ] Seeded noise terrain: mountains, valleys, 3D-noise caves
+- [ ] Sea level, lakes, water surface
+- [ ] Biomes from temperature/moisture maps (forest, plains, desert, snow peaks, volcanic, swamp, coast) with colour and height shaping
+- [ ] Flora scatter (trees, bushes, rocks): instanced, deterministic per chunk
+- [ ] Day/night cycle, simple sky and fog
+- [ ] Fly-through performance scenario with budget
+
+**Play-test:** free-fly camera across several biomes; check caves exist and the frame rate holds.
+
+## ⬜ Phase 2 — Dragon controller
+
+- [ ] Procedural low-poly dragon mesh + skeleton
+- [ ] Procedural animation: walk, wing flap, glide, tail
+- [ ] WASD movement, 3rd-person camera
+- [ ] Head-only look when standing still
+- [ ] Hold Space to flap, release to glide until landing (stamina hook stubbed)
+- [ ] Swimming basics
+- [ ] All inputs as InputMap actions
+
+**Play-test:** walk, take off, glide down a mountain, land, look around while standing.
+
+## ⬜ Phase 3 — Networking core
+
+- [ ] Server / client / host startup paths; singleplayer uses local server
+- [ ] Headless dedicated server mode
+- [ ] Player spawn, movement prediction and sync
+- [ ] Range-based replication, join/leave, late join
+- [ ] `tools/run_mp_test.sh` (1 server + 2 bot clients)
+
+**Play-test:** host a game, join from a second instance, fly around each other.
+
+## ⬜ Phase 4 — Digging and terrain persistence
+
+- [ ] Hold-to-dig with digging power; server-validated edit ops
+- [ ] Edit replication and late-join catch-up
+- [ ] Dig feedback (debris/particles)
+- [ ] World save folder format (versioned): seed, settings, time, players, entities, terrain edits
+- [ ] Save and reload edited chunks
+
+**Play-test:** dig a tunnel and chamber, quit, reload, check it is still there; second player sees it.
+
+## ⬜ Phase 5 — Survival vitals
+
+- [ ] Generic stat system: health, hunger, thirst, stamina, ability energy
+- [ ] HUD bars
+- [ ] Drinking, eating placeholder food, starvation/dehydration damage
+- [ ] Stamina cost for flying and fighting
+- [ ] Death and respawn stub
+- [ ] Per-save difficulty ratios (hunger, thirst, damage taken/dealt, dig power, growth speed)
+- [ ] Creative mode (no death, no drain)
+
+**Play-test:** starve, drink, exhaust stamina in flight; confirm creative mode is safe.
+
+## ⬜ Phase 6 — Content framework, flora and fauna
+
+- [ ] `ContentRegistry` and resource types; `docs/ADDING_CONTENT.md`
+- [ ] Edible plants and food items
+- [ ] Fauna AI: grazers, fleeing prey, small predators, fish
+- [ ] Server-side spawning per biome; distance-based simulation throttling
+- [ ] Mouse 1 bite/hold: grab animals, carry items, hold onto trees
+- [ ] Mouse 2 claw strike
+- [ ] Corpses and eating them
+
+**Play-test:** hunt an animal, carry it home, eat it.
+
+## ⬜ Phase 7 — Dragon types and abilities
+
+- [ ] Fire, Water, Ice, Earth species as data (stats, colours, model variation, preferred biome)
+- [ ] `F` ability draining the ability bar: fire breath, water jet, frost breath, rock spit / dig boost
+- [ ] Ability effects on fauna, dragons and environment
+- [ ] Recharge from type-specific fauna/flora
+- [ ] Recharge from body parts of same-type dragons
+
+**Play-test:** each type uses its ability, empties the bar, recharges with the right food.
+
+## ⬜ Phase 8 — Life cycle
+
+- [ ] Egg stage (limited control) and hatching
+- [ ] Growth stages by in-game day with size/stat/ability scaling
+- [ ] Mother NPC: guards nest, brings food on a schedule, stops at maturity
+- [ ] New-game flow: pick type → egg in a suitable generated nest
+
+**Play-test:** play from egg to juvenile at accelerated time; survive on mother's food.
+
+## ⬜ Phase 9 — NPC dragons
+
+- [ ] Wild dragons of all types and ages; territories; hunting; flight AI
+- [ ] Aggression scaled by size difference (bigger attack smaller)
+- [ ] Dragon-vs-dragon combat tuning; PvP
+- [ ] Harvestable dragon parts
+
+**Play-test:** get chased as a juvenile; win a fight as an adult.
+
+## ⬜ Phase 10 — Nests, courtship, offspring
+
+- [ ] Nest building with per-species suitability (biome, temperature, enclosure, depth, water, materials)
+- [ ] Courtship with NPCs (display/gift) and between players
+- [ ] Mate NPC helps guard and feed
+- [ ] Egg laying, incubation, babies with type-specific diets
+- [ ] Bloodline: continue as offspring on death, else new egg
+
+**Play-test:** build a valid nest, court, raise a hatchling, die and continue as it.
+
+## ⬜ Phase 11 — Levelling
+
+- [ ] XP sources: eating, hunting, surviving days, raising young
+- [ ] Upgrades as data: ability, health, stamina, dig power, melee damage, hunger/thirst drain
+- [ ] Upgrade screen
+
+**Play-test:** earn a level, spend points, feel the difference.
+
+## ⬜ Phase 12 — Menus, saves, options
+
+- [ ] Start menu: new game (seed, type, mode, difficulty), load, delete saves, host/join
+- [ ] Options: audio volume per bus, key rebinding, video (resolution, window mode, vsync, view distance, quality)
+- [ ] Pause menu, autosave
+
+**Play-test:** full flow from launch to in-game and back; rebind a key; delete a save.
+
+## ⬜ Phase 13 — Polish and release build
+
+- [ ] Sound and music pass
+- [ ] Performance pass against budgets
+- [ ] Balance pass
+- [ ] Linux and Windows exports; dedicated-server start script
+
+---
+
+## After the base game
+
+New features follow the same loop: design note → new numbered phase here → content via `docs/ADDING_CONTENT.md`. Save formats carry a version and migrations so old worlds keep loading.
+
+### Backlog (unscheduled ideas)
+
+- Steam / relay networking instead of join-by-IP
+- More dragon types, biomes, weather

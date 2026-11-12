@@ -1,0 +1,61 @@
+# DragonLife
+
+3rd-person multiplayer open-world dragon survival game. You start as an egg, grow up, dig caves, hunt, fight, court, nest and raise offspring. **Performance and gameplay come before visuals.**
+
+## Session protocol (do this every session)
+
+1. Read `docs/PROGRESS.md` — current phase, next task, known issues.
+2. Read the current phase in `docs/ROADMAP.md` and its design note in `docs/design/` (write the note first if the phase is just starting).
+3. Do the next task. Keep to one phase per session; do not start a new phase late in a session.
+4. Run the tests (`tools/test.sh`, plus the phase's scenarios).
+5. Commit (one commit per completed task).
+6. Update `docs/PROGRESS.md` (and tick boxes in `docs/ROADMAP.md`) before ending.
+
+Only load the design notes for the systems being touched. Record any new decision in `docs/DECISIONS.md`.
+
+## Stack
+
+- Engine: Godot 4 — exact version and binary location are pinned in `docs/DECISIONS.md` (set in Phase 0).
+- Language: GDScript (typed). Terrain: Zylann `godot_voxel` native add-on, smooth voxels with LOD.
+- Tests: GUT (`addons/gut`).
+- Platform: Linux first. Windows export in the polish phase.
+
+## Commands
+
+Filled in during Phase 0 as each script is created:
+
+| Purpose | Command |
+|---|---|
+| Unit tests (headless) | `tools/test.sh` |
+| Scenario test (scripted bot) | `tools/run_scenario.sh <name>` |
+| Screenshot of a scenario | `tools/screenshot.sh <name>` → PNG in `out/` |
+| Multiplayer test (1 server + 2 bots) | `tools/run_mp_test.sh` |
+| Run the game | `tools/run.sh` |
+
+## Architecture rules
+
+1. **Server-authoritative.** All gameplay state (vitals, AI, combat, terrain edits, growth, saves) lives on the server. Clients send input and render. Singleplayer runs a local in-process server — there is only one code path. Only the player's own movement is client-predicted (server sanity-checks it).
+2. **Terrain is deterministic from the seed.** Peers generate terrain locally; only edit operations are networked and saved. Never send raw generated voxel data.
+3. **Data-driven content.** Dragon types, abilities, foods, fauna, flora, biomes, nest requirements and upgrades are `Resource` files under `content/`, discovered by the `ContentRegistry` autoload. Adding content must not require core code changes. See `docs/ADDING_CONTENT.md`.
+4. **Logic separate from nodes.** Game rules (drain, growth, damage, nest suitability, XP) are plain classes with no scene-tree dependency so they can be unit-tested headless. Nodes are thin wrappers.
+5. **Everything tunable is a ratio.** Difficulty and creative mode work through multipliers on the stat system, never through special-case code.
+6. **Inputs go through InputMap actions**, never hard-coded keys (keys are rebindable).
+7. **Saves are versioned**; changing a save format requires a migration function.
+8. **Art is generated in code** (procedural meshes and animation), flat-shaded low-poly. No external art dependencies without asking.
+
+## Conventions
+
+- Typed GDScript, `snake_case` files, `PascalCase` class names, one class per file.
+- Every rule class gets a unit test in `tests/unit/`. Every player-facing feature gets a scenario in `tests/scenarios/`.
+- Debug console commands are added alongside features so scenarios and play-testers can reach any game state quickly.
+- Scratch/spike code lives in `spikes/` and is never imported by `src/`.
+
+## Layout
+
+```
+src/      core, net, world, dragon, vitals, combat, abilities, ai, life, progression, ui
+content/  dragons, abilities, foods, fauna, flora, biomes, upgrades
+tests/    unit, integration, scenarios
+tools/    shell scripts for running and testing
+docs/     ROADMAP, PROGRESS, DECISIONS, ADDING_CONTENT, design/<system>.md
+```
