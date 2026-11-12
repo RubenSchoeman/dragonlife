@@ -15,7 +15,11 @@ func _ready() -> void:
 
 func _run(scenario_name: String, out_dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
+	# A plain name maps to tests/scenarios/; "spikes/<name>" runs a spike script.
 	var path := "res://tests/scenarios/%s.gd" % scenario_name
+	if scenario_name.begins_with("spikes/"):
+		path = "res://%s.gd" % scenario_name
+		scenario_name = scenario_name.replace("/", "_")
 	if not ResourceLoader.exists(path):
 		_finish(scenario_name, out_dir, null, ["Scenario not found: %s" % path])
 		return

@@ -2,19 +2,23 @@
 
 ## Current phase
 
-**Phase 0 — Foundations and risk spikes** (in progress)
+**Phase 1 — World generation** (not started). Phase 0 is complete.
 
 ## Next task
 
-Install Godot and the voxel add-on, pin versions in `DECISIONS.md`, then create the Godot project skeleton and `tools/` scripts.
+Write `docs/design/world.md`, then build the real terrain generator (`VoxelGeneratorGraph` preferred) with mountains, valleys and caves from a seed. Read the "Findings to carry forward" list in `DECISIONS.md` first.
 
 ## Last session (2026-11-12)
 
-- Interviewed owner, wrote the plan.
-- Created repo, `CLAUDE.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`, this file.
+- Interviewed owner, wrote the plan, `CLAUDE.md`, roadmap and decision log.
+- Installed Godot 4.7.2, godot_voxel 1.7 (GDExtension) and GUT 9.7.1 (`tools/setup.sh` reproduces this).
+- Project skeleton, unit tests (7 passing), scenario + screenshot harness, debug console registry, tool scripts.
+- All four Phase 0 spikes passed; results and budgets are in `DECISIONS.md`.
 
 ## Known issues / open questions
 
-- Godot is not installed yet. `dotnet` is present but unused (GDScript project).
+- Debug console has no on-screen UI yet (registry only); add the overlay when the first HUD is built (Phase 2 or 5).
+- `tools/run_mp_test.sh` does not exist yet (Phase 3); `spikes/run_netdig.sh` is the pattern to copy.
+- `tools/screenshot.sh` opens a real window on the desktop for a few seconds (no Xvfb installed).
 - Dig key default (`E`) is an assumption; confirm with owner at Phase 4.
-- Hardware reference for budgets: GTX 1080 Ti, 16 threads, 32 GB RAM.
+- Owner has not play-tested anything yet — nothing playable exists before Phase 2.

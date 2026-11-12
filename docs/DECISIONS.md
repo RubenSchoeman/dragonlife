@@ -31,15 +31,26 @@ Installed by `tools/setup.sh` (Godot and voxel add-on are git-ignored; GUT is co
 - GUT: 9.7.1, at `addons/gut`
 - Renderer: Forward+ (Vulkan) for now; revisit Mobile renderer in the performance pass
 
-## Phase 0 spike results
+## Phase 0 spike results (2026-11-12)
 
-_To be filled in Phase 0._
+Measured on GTX 1080 Ti, 16 threads. Scripts: `spikes/terrain.gd`, `spikes/netdig.gd` (+ `spikes/run_netdig.sh`).
+Setup: `VoxelLodTerrain`, Transvoxel mesher, 7 LODs, view distance 2048 m, mesh block size 32, untextured material.
 
-- (a) LOD terrain view distance / frame time:
-- (b) Runtime dig + collision update:
-- (c) Terrain collision on headless server:
-- (d) Dig-op replication between two peers:
+- (a) LOD terrain: **pass.** 0.6 ms/frame standing still (max 1.2 ms), 0.6 ms average / 4 ms worst while flying at 40 m/s. First collision under the viewer after ~0.4 s. ~670 mesh blocks loaded. Bare terrain only — no flora, water, shadows tuning or entities yet.
+- (b) Runtime dig: **pass.** `VoxelTool.do_sphere` in remove mode; collision followed within 17 ms (≈1–2 physics frames); 5 m sphere gave a 5 m deep hole.
+- (c) Headless server: **pass.** Terrain generates, collides and can be dug with `--headless` (collision update 32 ms).
+- (d) Dig-op replication: **pass.** Server and client generated identical voxel values from the seed, and matched exactly after applying the same op. One op is ~32 bytes.
+
+**Decision gate: keep `VoxelLodTerrain` + deterministic generation + replicated edit ops.** No fallback needed.
+
+Findings to carry forward:
+
+- Edits only succeed in loaded areas ("Area not editable" otherwise). The server must keep a `VoxelViewer` (with `requires_collisions`) at every player, and should also keep one wherever AI needs to dig or collide. Wait for `is_area_editable` before applying queued ops, e.g. for late joiners.
+- `VoxelGeneratorNoise` is plain 3D noise (floating blobs). Phase 1 needs a real generator: `VoxelGeneratorGraph` (native, fast, preferred) or `VoxelGeneratorScript` (GDScript, slow).
+- The default material shows LOD seams and no flat shading; Phase 1 needs a terrain shader (flat normals from derivatives, biome colour, Transvoxel transition support).
+- Edit persistence candidates in the add-on: `VoxelStreamSQLite`, `VoxelStreamRegionFiles` (evaluate in Phase 4 against storing an op log).
+- The scenario harness accepts `spikes/<name>` as a scenario name.
 
 ## Performance budgets
 
-_To be set after spike (a)._
+Target 60 fps (16.6 ms) on the reference machine with the full game running. Terrain alone must stay under 3 ms average and 8 ms worst frame during the Phase 1 fly-through scenario at 2048 m view distance. Revisit when flora and entities exist.

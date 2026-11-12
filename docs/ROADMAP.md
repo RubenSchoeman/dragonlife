@@ -7,7 +7,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 ---
 
-## 🟨 Phase 0 — Foundations and risk spikes
+## ✅ Phase 0 — Foundations and risk spikes
 
 - [x] git repo, `.gitignore`, `CLAUDE.md`, tracking docs
 - [x] Install Godot; pin version in `DECISIONS.md`
@@ -17,11 +17,11 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 - [x] Screenshot harness: `tools/screenshot.sh`
 - [x] Debug console stub
 - [x] Install `godot_voxel`; pin version
-- [ ] Spike (a): LOD smooth terrain at flying view distance; record frame time
-- [ ] Spike (b): runtime dig + collision update
-- [ ] Spike (c): terrain collision on a headless server
-- [ ] Spike (d): dig-op replication between two peers
-- [ ] Decision gate recorded in `DECISIONS.md` (fallback: non-LOD terrain + far heightmap mesh)
+- [x] Spike (a): LOD smooth terrain at flying view distance; record frame time
+- [x] Spike (b): runtime dig + collision update
+- [x] Spike (c): terrain collision on a headless server
+- [x] Spike (d): dig-op replication between two peers
+- [x] Decision gate recorded in `DECISIONS.md` (fallback: non-LOD terrain + far heightmap mesh)
 
 **Exit:** sample test passes headless; `smoke` scenario exits 0; a screenshot PNG is produced; four spike results written down.
 
