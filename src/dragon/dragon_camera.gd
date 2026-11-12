@@ -5,11 +5,13 @@ extends Camera3D
 
 const PITCH_MIN := -1.35
 const PITCH_MAX := 1.2
+## Pitch when the camera sits in its usual place behind and above the target.
+const REST_PITCH := -0.3
 
 var target: Node3D
 ## Radians. Yaw 0 looks along -Z; positive yaw turns left; positive pitch looks up.
 var yaw := 0.0
-var pitch := -0.3
+var pitch := REST_PITCH
 var distance := 14.0
 var min_distance := 6.0
 var max_distance := 40.0
@@ -64,4 +66,4 @@ func _process(delta: float) -> void:
 ## Puts the camera straight behind a target facing `target_yaw`.
 func look_from_behind(target_yaw: float) -> void:
 	yaw = target_yaw
-	pitch = -0.3
+	pitch = REST_PITCH

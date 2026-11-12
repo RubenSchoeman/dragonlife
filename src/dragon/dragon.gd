@@ -68,6 +68,15 @@ func _process(_delta: float) -> void:
 	anim.speed = motion.horizontal_speed()
 	anim.vertical_speed = motion.velocity.y
 	anim.turn_rate = motion.turn_rate
+	var look := look_relative()
+	anim.look_yaw = look.x
+	anim.look_pitch = look.y
+
+
+## Where the head should look, relative to the body: x = yaw (positive left),
+## y = pitch (positive up), radians. The body itself only turns to move.
+func look_relative() -> Vector2:
+	return Vector2(angle_difference(motion.yaw, input.look_yaw), input.look_pitch)
 
 
 ## False while the terrain around the dragon is still loading; it does not

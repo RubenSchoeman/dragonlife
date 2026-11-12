@@ -1,6 +1,7 @@
 extends Scenario
-## Phase 2: walking. A scripted dragon spawns, lands on its feet, walks and
-## runs where it is told relative to the look direction, and stays on the ground.
+## Phase 2: walking and looking. A scripted dragon spawns, lands on its feet,
+## looks around with its head only, walks and runs where it is told relative
+## to the look direction, and stays on the ground.
 
 
 func timeout_seconds() -> float:
@@ -20,8 +21,24 @@ func run() -> void:
 	note("spawn", [start.x, start.y, start.z])
 	note("spawn_formula_height", w.shape.height_at(start.x, start.z))
 
-	# Walk the way the dragon already faces.
+	# Standing still: looking around turns the head, not the body.
 	var heading := d.motion.yaw
+	d.input.look_yaw = heading + 1.1
+	d.input.look_pitch = 0.3
+	await wait_seconds(1.5)
+	check(d.motion.yaw == heading and d.global_position.distance_to(start) < 0.05, "Looking around should not turn or move the body")
+	check(absf(d.look_relative().x - 1.1) < 0.001, "The head should be asked to look 1.1 rad left (got %.2f)" % d.look_relative().x)
+	if d.model != null:
+		var skeleton := d.model.skeleton
+		var head := skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("head"))
+		var facing := -head.basis.z
+		var wanted := Basis.from_euler(Vector3(0.3, heading + 1.1, 0.0)) * Vector3.FORWARD
+		note("head_off_target_rad", facing.angle_to(wanted))
+		check(facing.angle_to(wanted) < 0.25, "The head should face the look direction (off by %.2f rad)" % facing.angle_to(wanted))
+		await screenshot("look")
+	d.input.look_pitch = 0.0
+
+	# Walk the way the dragon already faces.
 	d.input.look_yaw = heading
 	d.input.move = Vector2(0.0, 1.0)
 	await wait_physics_frames(180)

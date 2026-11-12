@@ -10,8 +10,9 @@ var sprint := false
 var flap := false
 ## Held: dive in the air, swim down in water.
 var descend := false
-## Where the player is looking (the camera), world space, radians.
-## Yaw 0 looks along -Z; positive yaw turns left. Positive pitch looks up.
+## Where the player is looking, world space, radians. Yaw 0 looks along -Z;
+## positive yaw turns left. Pitch 0 is level; positive looks up. Movement is
+## relative to the yaw; the head turns to look this way.
 var look_yaw := 0.0
 var look_pitch := 0.0
 
