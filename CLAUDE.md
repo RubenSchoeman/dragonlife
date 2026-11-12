@@ -11,6 +11,15 @@
 5. Commit (one commit per completed task).
 6. Update `docs/PROGRESS.md` (and tick boxes in `docs/ROADMAP.md`) before ending.
 
+### Context clears (owner request)
+
+The owner clears the Claude context between chunks of work. Claude must say when:
+
+- **Tell the owner to clear** at the end of every phase (or phase part), and earlier if the session has grown long (many large file reads, long test logs, or a context summary has already happened). Do not start a new phase in a used context.
+- **Before saying so**, finish the current task, run tests, commit, and update `docs/PROGRESS.md` so nothing lives only in the conversation.
+- **Then end the message with** a line "Now is a good time to clear the context (`/clear`)." followed by the resume prompt in a code block for copy-paste. Keep the same prompt up to date under "Resume prompt" in `docs/PROGRESS.md`.
+- If it is not yet time to clear, do not mention it.
+
 Only load the design notes for the systems being touched. Record any new decision in `docs/DECISIONS.md`.
 
 ## Stack

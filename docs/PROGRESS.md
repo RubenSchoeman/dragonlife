@@ -1,5 +1,13 @@
 # Progress
 
+## Resume prompt
+
+Paste this after `/clear` to continue:
+
+```
+Continue DragonLife. Read docs/PROGRESS.md, then the current phase in docs/ROADMAP.md and the "Findings to carry forward" in docs/DECISIONS.md. Start Phase 1 (world generation): write docs/design/world.md first, then work through the Phase 1 tasks in order, testing and committing each one. Tell me when to clear the context again.
+```
+
 ## Current phase
 
 **Phase 1 — World generation** (not started). Phase 0 is complete.
