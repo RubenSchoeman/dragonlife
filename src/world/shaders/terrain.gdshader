@@ -1,12 +1,15 @@
 shader_type spatial;
-// Flat-shaded voxel terrain. Colour by slope and height for now; biome colours
-// come from the world map (see docs/design/world.md).
+// Flat-shaded voxel terrain. Colours and surface height come from the world
+// map textures (WorldMap; see docs/design/world.md, "Terrain colour").
 
 // Set per mesh block by the voxel engine: which sides border a lower LOD.
 uniform int u_transition_mask;
 
-uniform vec3 u_ground_color : source_color = vec3(0.33, 0.52, 0.25);
-uniform vec3 u_cliff_color : source_color = vec3(0.42, 0.40, 0.38);
+// rgb = ground colour (linear), a = surface height in metres.
+global uniform sampler2D world_map_ground : filter_linear, repeat_disable;
+global uniform sampler2D world_map_cliff : filter_linear, repeat_disable;
+// xy = world x,z of the map corner, z = 1 / map size in metres.
+global uniform vec4 world_map_rect;
 
 varying vec3 v_world_pos;
 
@@ -35,8 +38,13 @@ void fragment() {
 	NORMAL = n;
 	vec3 world_n = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 
+	vec2 uv = (v_world_pos.xz - world_map_rect.xy) * world_map_rect.z;
+	vec4 ground = texture(world_map_ground, uv);
+	vec3 cliff = texture(world_map_cliff, uv).rgb;
+	// Cliff colour on steep faces and well below the surface (cave walls).
 	float steep = 1.0 - smoothstep(0.55, 0.75, world_n.y);
-	ALBEDO = mix(u_ground_color, u_cliff_color, steep);
+	float buried = smoothstep(14.0, 24.0, ground.a - v_world_pos.y);
+	ALBEDO = mix(ground.rgb, cliff, max(steep, buried));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 }

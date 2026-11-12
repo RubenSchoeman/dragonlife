@@ -22,3 +22,18 @@ window/size/viewport_height=720
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/gut/plugin.cfg")
+
+[shader_globals]
+
+world_map_ground={
+"type": "sampler2D",
+"value": ""
+}
+world_map_cliff={
+"type": "sampler2D",
+"value": ""
+}
+world_map_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}

@@ -34,7 +34,7 @@ func _build(s: TerrainShape) -> void:
 	var t := _noise2(s.temperature, x, z)
 	var w := _noise2(s.moisture, x, z)
 
-	var land := _ss(c, -0.3, 0.0)
+	var land := _ss(c, -0.4, 0.05)
 	var inland := _ss(c, 0.05, 0.45)
 	var dry := _mul(_ss(t, 0.1, 0.4), _sub(1.0, _ss(w, -0.35, -0.05)))
 	var wetlow := _mul(_ss(w, 0.15, 0.4), _sub(1.0, _ss(m, 0.0, 0.3)))

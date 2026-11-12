@@ -4,12 +4,18 @@ extends Node3D
 ## Create with `World.new(seed)` and add to the tree. See docs/design/world.md.
 
 const TERRAIN_SHADER := preload("res://src/world/shaders/terrain.gdshader")
+const WATER_SHADER := preload("res://src/world/shaders/water.gdshader")
+## Side of the water plane; must reach past the far clip plane.
+const WATER_SIZE := 12000.0
 
 var world_seed := 1
 ## How far terrain is loaded and drawn around each viewer, in metres.
 var view_distance := 2048
 var shape: TerrainShape
 var terrain: VoxelLodTerrain
+## Client only (null on a headless server).
+var map: WorldMap
+var water: MeshInstance3D
 
 
 func _init(p_seed: int = 1) -> void:
@@ -32,6 +38,36 @@ func _ready() -> void:
 		material.shader = TERRAIN_SHADER
 		terrain.material = material
 	add_child(terrain)
+	if has_visuals():
+		map = WorldMap.new(shape)
+		map.name = "Map"
+		add_child(map)
+		_add_water()
+
+
+func _process(_delta: float) -> void:
+	if map == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var focus := cam.global_position
+	map.update_focus(focus)
+	# Snap so the plane's vertices do not swim as the camera moves.
+	water.position = Vector3(snappedf(focus.x, 64.0), TerrainShape.SEA_LEVEL, snappedf(focus.z, 64.0))
+
+
+func _add_water() -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(WATER_SIZE, WATER_SIZE)
+	var material := ShaderMaterial.new()
+	material.shader = WATER_SHADER
+	water = MeshInstance3D.new()
+	water.name = "Water"
+	water.mesh = plane
+	water.material_override = material
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)
 
 
 ## False on a headless (dedicated server) run: skip everything that only draws.

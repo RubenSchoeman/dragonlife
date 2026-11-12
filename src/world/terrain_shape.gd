@@ -8,7 +8,7 @@ extends RefCounted
 ## See docs/design/world.md.
 
 const SEA_LEVEL := 0.0
-const SEA_FLOOR := -90.0
+const SEA_FLOOR := -70.0
 const LAND_BASE := 10.0
 const INLAND_LIFT := 10.0
 const SWAMP_LEVEL := 1.5
@@ -74,7 +74,7 @@ func sample(x: float, z: float) -> PackedFloat64Array:
 	var t := temperature.get_noise_2d(x, z)
 	var w := moisture.get_noise_2d(x, z)
 
-	var land := smoothstep(-0.3, 0.0, c)
+	var land := smoothstep(-0.4, 0.05, c)
 	var inland := smoothstep(0.05, 0.45, c)
 	var dry := smoothstep(0.1, 0.4, t) * (1.0 - smoothstep(-0.35, -0.05, w))
 	var wetlow := smoothstep(0.15, 0.4, w) * (1.0 - smoothstep(0.0, 0.3, m))
@@ -104,6 +104,31 @@ func height_at(x: float, z: float) -> float:
 ## Depth of water above the ground at (x, z); 0 on dry land.
 func water_depth_at(x: float, z: float) -> float:
 	return maxf(SEA_LEVEL - height_at(x, z), 0.0)
+
+
+## True if `pos` is inside the sea or a lake (open water below sea level).
+func is_in_water(pos: Vector3) -> bool:
+	return pos.y < SEA_LEVEL and height_at(pos.x, pos.z) < SEA_LEVEL
+
+
+## Nearest water at least `min_depth` deep to `from` (x, z). With `lake` set,
+## only water with land 500 m away on all four sides counts. Returns
+## Vector2.INF if nothing is found within `max_radius`.
+func find_water(from: Vector2, min_depth: float = 3.0, lake: bool = false, max_radius: float = 8000.0, step: float = 64.0) -> Vector2:
+	for ring in int(max_radius / step) + 1:
+		for p in _ring_points(ring):
+			var pos := from + Vector2(p) * step
+			if water_depth_at(pos.x, pos.y) < min_depth:
+				continue
+			if not lake:
+				return pos
+			var enclosed := true
+			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+				if height_at(pos.x + d.x * 500.0, pos.y + d.y * 500.0) < 3.0:
+					enclosed = false
+			if enclosed:
+				return pos
+	return Vector2.INF
 
 
 ## Signed distance-like value of the generated terrain: negative = solid.

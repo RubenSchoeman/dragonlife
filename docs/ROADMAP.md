@@ -28,7 +28,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 ## 🟨 Phase 1 — World generation
 
 - [x] Seeded noise terrain: mountains, valleys, 3D-noise caves
-- [ ] Sea level, lakes, water surface
+- [x] Sea level, lakes, water surface
 - [ ] Biomes from temperature/moisture maps (forest, plains, desert, snow peaks, volcanic, swamp, coast) with colour and height shaping
 - [ ] Flora scatter (trees, bushes, rocks): instanced, deterministic per chunk
 - [ ] Day/night cycle, simple sky and fog
