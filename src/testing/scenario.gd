@@ -79,12 +79,18 @@ func camera() -> FreeFlyCamera:
 
 
 ## Waits until collidable ground is loaded at (x, z); returns its height or NAN on timeout.
+## Collision shapes arrive a few frames after the mesh, so the height must
+## read the same for several physics frames before it is trusted.
 func wait_for_ground(x: float, z: float, timeout: float = 30.0) -> float:
 	var deadline := Time.get_ticks_msec() + int(timeout * 1000.0)
+	var last := NAN
+	var steady := 0
 	while Time.get_ticks_msec() < deadline:
 		await get_tree().physics_frame
 		var h := world().loaded_ground_height(x, z)
-		if not is_nan(h):
+		steady = steady + 1 if (not is_nan(h) and h == last) else 0
+		last = h
+		if steady >= 8:
 			return h
 	return NAN
 
