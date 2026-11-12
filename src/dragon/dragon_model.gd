@@ -9,11 +9,16 @@ var skeleton: Skeleton3D
 var mesh_instance: MeshInstance3D
 ## Turns and bobs the whole body (pitch, bank); sits at hip height.
 var pivot: Node3D
+## Set its state fields; the model applies its output every frame.
+var animator: DragonAnimator
+
+var _bone_index := {}
 
 
 func _init(p_def: DragonDef = null) -> void:
 	def = p_def if p_def != null else DragonDef.new()
 	rig = DragonRig.new(def)
+	animator = DragonAnimator.new(def)
 
 
 func _ready() -> void:
@@ -48,8 +53,19 @@ func _ready() -> void:
 	mesh_instance.extra_cull_margin = def.wing_length
 
 
-## Sets one bone's rotation (relative to its rest pose).
-func set_bone_rotation(bone: StringName, rotation_quat: Quaternion) -> void:
-	var i := rig.index(bone)
-	if i >= 0:
-		skeleton.set_bone_pose_rotation(i, rotation_quat)
+func _process(delta: float) -> void:
+	animator.update(delta)
+	apply_pose()
+
+
+## Copies the animator's output to the skeleton and the body pivot.
+func apply_pose() -> void:
+	for bone: StringName in animator.rotations:
+		if not _bone_index.has(bone):
+			_bone_index[bone] = rig.index(bone)
+		skeleton.set_bone_pose_rotation(_bone_index[bone], animator.rotations[bone])
+	var wing_scale := Vector3.ONE * animator.wing_scale
+	skeleton.set_bone_pose_scale(_bone_index[&"wing_l_arm"], wing_scale)
+	skeleton.set_bone_pose_scale(_bone_index[&"wing_r_arm"], wing_scale)
+	pivot.rotation = Vector3(animator.body_pitch, 0.0, animator.body_roll)
+	pivot.position.y = def.leg_length + animator.body_bob

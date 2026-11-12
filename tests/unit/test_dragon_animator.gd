@@ -1,0 +1,130 @@
+extends GutTest
+
+const STEP := 1.0 / 60.0
+
+var anim: DragonAnimator
+
+
+func before_each() -> void:
+	anim = DragonAnimator.new()
+
+
+func run_for(seconds: float) -> void:
+	for i in int(seconds / STEP):
+		anim.update(STEP)
+
+
+func angle_of(bone: StringName) -> float:
+	return (anim.rotations[bone] as Quaternion).get_angle()
+
+
+func test_poses_every_animated_bone() -> void:
+	var rig := DragonRig.new(DragonDef.new())
+	for bone: StringName in anim.rotations:
+		assert_ne(rig.index(bone), -1, "%s should be a rig bone" % bone)
+	assert_gt(anim.rotations.size(), 20)
+
+
+func test_wings_fold_on_the_ground_and_spread_in_the_air() -> void:
+	run_for(1.0)
+	assert_almost_eq(anim.wing_fold(), 1.0, 0.001)
+	assert_gt(angle_of(&"wing_l_fore"), 1.0, "folded forearm")
+	assert_lt(anim.wing_scale, 0.7, "folded wings are drawn in")
+	anim.mode = DragonMode.AIR
+	run_for(1.0)
+	assert_almost_eq(anim.wing_fold(), 0.0, 0.001)
+	assert_lt(angle_of(&"wing_l_fore"), 0.2, "spread forearm")
+	assert_almost_eq(anim.wing_scale, 1.0, 0.001)
+
+
+func test_flapping_moves_the_wings_and_gliding_holds_them() -> void:
+	anim.mode = DragonMode.AIR
+	run_for(1.0)
+	var glide_min := 10.0
+	var glide_max := 0.0
+	for i in 60:
+		anim.update(STEP)
+		glide_min = minf(glide_min, angle_of(&"wing_r_arm"))
+		glide_max = maxf(glide_max, angle_of(&"wing_r_arm"))
+	assert_lt(glide_max - glide_min, 0.1, "gliding wings stay nearly still")
+	anim.flapping = true
+	run_for(0.5)
+	var up := -10.0
+	var down := 10.0
+	for i in 60:
+		anim.update(STEP)
+		var z := (anim.rotations[&"wing_r_arm"] as Quaternion).get_euler().z
+		up = maxf(up, z)
+		down = minf(down, z)
+	assert_gt(up, 0.5, "right wing rises (+Z)")
+	assert_lt(down, -0.4, "right wing beats down")
+
+
+func test_wings_mirror_each_other() -> void:
+	anim.mode = DragonMode.AIR
+	anim.flapping = true
+	run_for(1.3)
+	var l := (anim.rotations[&"wing_l_arm"] as Quaternion).get_euler()
+	var r := (anim.rotations[&"wing_r_arm"] as Quaternion).get_euler()
+	assert_almost_eq(l.z, -r.z, 0.0001)
+	assert_almost_eq(l.y, -r.y, 0.0001)
+
+
+func test_legs_swing_only_when_moving() -> void:
+	run_for(1.0)
+	assert_lt(angle_of(&"leg_fl_upper"), 0.01, "standing still")
+	anim.speed = 5.0
+	var widest := 0.0
+	var opposite := true
+	for i in 120:
+		anim.update(STEP)
+		var fl := (anim.rotations[&"leg_fl_upper"] as Quaternion).get_euler().x
+		var fr := (anim.rotations[&"leg_fr_upper"] as Quaternion).get_euler().x
+		widest = maxf(widest, absf(fl))
+		if i > 60 and absf(fl) > 0.3 and signf(fl) == signf(fr):
+			opposite = false
+	assert_gt(widest, 0.35, "legs swing when walking")
+	assert_true(opposite, "left and right front legs are out of step")
+
+
+func test_head_follows_the_look_direction_within_limits() -> void:
+	anim.look_yaw = 1.0
+	anim.look_pitch = 0.3
+	run_for(1.0)
+	assert_almost_eq(anim.head_yaw(), 1.0, 0.01)
+	assert_almost_eq(anim.head_pitch(), 0.3, 0.01)
+	var total := 0.0
+	for bone: StringName in [&"neck1", &"neck2", &"neck3", &"head"]:
+		total += (anim.rotations[bone] as Quaternion).get_euler().y
+	assert_almost_eq(total, 1.0, 0.05, "neck and head share the turn")
+	anim.look_yaw = 2.2
+	run_for(1.0)
+	assert_almost_eq(anim.head_yaw(), DragonAnimator.LOOK_YAW_MAX, 0.01, "clamped at the neck limit")
+	anim.look_yaw = 3.0
+	run_for(1.0)
+	assert_almost_eq(anim.head_yaw(), 0.0, 0.01, "gives up looking straight behind")
+
+
+func test_body_banks_into_turns_and_pitches_with_climb_in_the_air() -> void:
+	anim.mode = DragonMode.AIR
+	anim.speed = 18.0
+	anim.turn_rate = 1.0
+	anim.vertical_speed = -10.0
+	run_for(2.0)
+	assert_gt(anim.body_roll, 0.3, "left turn rolls the right side up")
+	assert_lt(anim.body_pitch, -0.2, "nose down when sinking")
+	anim.mode = DragonMode.GROUND
+	anim.vertical_speed = 0.0
+	run_for(2.0)
+	assert_almost_eq(anim.body_pitch, 0.0, 0.01)
+	assert_lt(absf(anim.body_roll), 0.1)
+
+
+func test_tail_swings_out_in_a_turn() -> void:
+	anim.speed = 5.0
+	anim.turn_rate = 2.0
+	run_for(2.0)
+	var yaw := 0.0
+	for i in DragonRig.TAIL_BONES:
+		yaw += (anim.rotations[StringName("tail%d" % (i + 1))] as Quaternion).get_euler().y
+	assert_lt(yaw, -0.5, "tail lags behind a left turn")

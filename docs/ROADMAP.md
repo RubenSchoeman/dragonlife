@@ -39,7 +39,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 ## 🟨 Phase 2 — Dragon controller
 
 - [x] Procedural low-poly dragon mesh + skeleton
-- [ ] Procedural animation: walk, wing flap, glide, tail
+- [x] Procedural animation: walk, wing flap, glide, tail
 - [ ] WASD movement, 3rd-person camera
 - [ ] Head-only look when standing still
 - [ ] Hold Space to flap, release to glide until landing (stamina hook stubbed)

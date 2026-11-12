@@ -1,0 +1,192 @@
+class_name DragonAnimator
+extends RefCounted
+## Procedural animation. Set the state fields, call `update(delta)`, then read
+## `rotations` (bone name -> rotation from rest) and the body lean values.
+## Plain class: no nodes, no animation files. See docs/design/dragon.md.
+##
+## Rotation axes (model space, forward -Z): +X pitches a part up / swings a
+## hanging limb forward, +Y turns left, +Z rolls the right side up.
+
+const FLAP_RATE := 1.25  # wing beats per second
+const NECK_SHARE := [0.2, 0.2, 0.25]  # of the look angle; the head takes the rest
+const LOOK_YAW_MAX := 1.9
+const LOOK_PITCH_MAX := 0.8
+## Looking further round than this gives up and faces forward again.
+const LOOK_GIVE_UP := 2.5
+const FOLDED_WING_SCALE := 0.6
+
+# --- State, set by the owner before update() ---
+var mode: int = DragonMode.GROUND
+## Horizontal speed, m/s.
+var speed := 0.0
+var vertical_speed := 0.0
+var flapping := false
+## Yaw rate in rad/s; positive turns left.
+var turn_rate := 0.0
+## Where to look, relative to the body's heading (rad). Positive yaw is left.
+var look_yaw := 0.0
+var look_pitch := 0.0
+
+# --- Output ---
+var rotations := {}
+var body_pitch := 0.0
+var body_roll := 0.0
+## Vertical offset of the body in metres.
+var body_bob := 0.0
+## Size of the whole wing (applied to the arm bones); below 1 when folded.
+var wing_scale := 1.0
+
+var _def: DragonDef
+var _time := 0.0
+var _walk_phase := 0.0
+var _flap_phase := 0.0
+var _air := 0.0
+var _swim := 0.0
+var _fold := 1.0
+var _flap := 0.0
+var _gait := 0.0
+var _tail_swing := 0.0
+var _head_yaw := 0.0
+var _head_pitch := 0.0
+
+
+func _init(def: DragonDef = null) -> void:
+	_def = def if def != null else DragonDef.new()
+	update(0.0)
+
+
+## How folded the wings are: 1 = folded on the back, 0 = spread.
+func wing_fold() -> float:
+	return _fold
+
+
+## The yaw the neck and head currently add up to (rad, relative to the body).
+func head_yaw() -> float:
+	return _head_yaw
+
+
+func head_pitch() -> float:
+	return _head_pitch
+
+
+func update(delta: float) -> void:
+	_time += delta
+	var in_air := mode == DragonMode.AIR
+	var in_water := mode == DragonMode.SWIM
+	_air = move_toward(_air, 1.0 if in_air else 0.0, delta * 3.0)
+	_swim = move_toward(_swim, 1.0 if in_water else 0.0, delta * 2.5)
+	_fold = move_toward(_fold, 0.0 if in_air else 1.0, delta * 2.8)
+	_flap = move_toward(_flap, 1.0 if flapping and in_air else 0.0, delta * 4.0)
+	_flap_phase = fmod(_flap_phase + delta * TAU * FLAP_RATE, TAU)
+
+	var gait_target := 0.0
+	if in_water:
+		gait_target = 0.55
+		_walk_phase += delta * TAU * (0.6 + speed * 0.12)
+	elif not in_air:
+		gait_target = clampf(speed / 2.5, 0.0, 1.0)
+		# Strides get longer with speed, so a run is not a blur of legs.
+		_walk_phase += delta * TAU * speed / (3.0 + speed * 0.35)
+	_walk_phase = fmod(_walk_phase, TAU)
+	_gait = move_toward(_gait, gait_target, delta * 4.0)
+
+	_body(delta, in_air)
+	_legs()
+	_wings()
+	_tail(delta)
+	_neck(delta)
+
+
+func _body(delta: float, in_air: bool) -> void:
+	var pitch := 0.0
+	var roll := turn_rate * 0.03
+	if in_air:
+		pitch = clampf(atan2(vertical_speed, maxf(speed, 5.0)) * 0.8, -0.9, 0.7)
+		# Rear up when flapping on the spot.
+		pitch += 0.4 * _flap * (1.0 - clampf(speed / 10.0, 0.0, 1.0))
+		roll = clampf(turn_rate * 0.45, -0.7, 0.7)
+	var blend := 1.0 - exp(-delta * 5.0)
+	body_pitch = lerpf(body_pitch, pitch, blend)
+	body_roll = lerpf(body_roll, roll, blend)
+	var ground := 1.0 - _air - _swim
+	body_bob = absf(sin(_walk_phase)) * 0.07 * _gait * ground \
+			+ sin(_time * 1.7) * 0.07 * _swim \
+			+ -sin(_flap_phase) * 0.18 * _flap
+
+
+func _legs() -> void:
+	for leg: StringName in DragonRig.LEGS:
+		var front := leg == &"fl" or leg == &"fr"
+		# Diagonal pairs move together.
+		var phase := _walk_phase + (0.0 if leg == &"fl" or leg == &"hr" else PI)
+		var swing := sin(phase) * 0.5 * _gait
+		var lift := maxf(cos(phase), 0.0) * _gait
+		var upper := swing + lift * (0.25 if front else 0.3)
+		var lower := lift * (0.7 if front else -0.75)
+		# In the air the legs trail, folded against the belly.
+		upper = lerpf(upper, -0.75 if front else -0.9, _air)
+		lower = lerpf(lower, 1.5 if front else -0.35, _air)
+		var foot := -(upper + lower) * (1.0 - _air) + 0.5 * _air
+		rotations[StringName("leg_%s_upper" % leg)] = Quaternion(Vector3.RIGHT, upper)
+		rotations[StringName("leg_%s_lower" % leg)] = Quaternion(Vector3.RIGHT, lower)
+		rotations[StringName("leg_%s_foot" % leg)] = Quaternion(Vector3.RIGHT, foot)
+
+
+func _wings() -> void:
+	var beat := 0.8 * _flap
+	# Spread: a slight upward V when gliding; flapping bends the wing in a wave
+	# from shoulder to tip.
+	var arm_up := 0.1 + beat * sin(_flap_phase) + sin(_time * 0.9) * 0.02
+	var fore_up := beat * 0.55 * sin(_flap_phase - 0.8)
+	var hand_up := beat * 0.6 * sin(_flap_phase - 1.6)
+	# Folded: the wing is turned so the membrane hangs down the flank, swept
+	# back, zig-zagged, and drawn in (smaller) so it sits against the body.
+	var f := smoothstep(0.0, 1.0, _fold)
+	wing_scale = lerpf(1.0, FOLDED_WING_SCALE, f)
+	for side: float in [-1.0, 1.0]:
+		var tag := "l" if side < 0.0 else "r"
+		rotations[StringName("wing_%s_arm" % tag)] = _wing_rotation(side, lerpf(arm_up, 0.3, f), 1.3 * f, 1.15 * f)
+		rotations[StringName("wing_%s_fore" % tag)] = _wing_rotation(side, fore_up * (1.0 - f), -1.1 * f, 0.0)
+		rotations[StringName("wing_%s_hand" % tag)] = _wing_rotation(side, hand_up * (1.0 - f), 1.7 * f, 0.0)
+
+
+## Raise a wing bone by `up`, sweep it toward the tail by `back`, and turn its
+## trailing edge down by `twist`.
+static func _wing_rotation(side: float, up: float, back: float, twist: float) -> Quaternion:
+	return Quaternion(Vector3.UP, -side * back) * Quaternion(Vector3.BACK, side * up) * Quaternion(Vector3.RIGHT, twist)
+
+
+func _tail(delta: float) -> void:
+	# The tail lags behind in a turn.
+	_tail_swing = lerpf(_tail_swing, clampf(-turn_rate * 0.22, -0.45, 0.45), 1.0 - exp(-delta * 4.0))
+	var sway := 0.04 + 0.06 * _gait + 0.14 * _swim
+	var sway_phase := _time * 1.3 if _gait < 0.05 else _walk_phase
+	for i in DragonRig.TAIL_BONES:
+		var yaw := _tail_swing * (0.5 + 0.15 * i) + sin(sway_phase - i * 0.8) * sway
+		# Lift the drooping tail level in flight.
+		var pitch := -0.13 * _air * (1.0 if i < 3 else 0.3) + sin(_time * 1.9 - i * 0.9) * 0.03 * _air
+		rotations[StringName("tail%d" % (i + 1))] = Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, pitch)
+
+
+func _neck(delta: float) -> void:
+	var yaw := wrapf(look_yaw, -PI, PI)
+	var pitch := look_pitch
+	if absf(yaw) > LOOK_GIVE_UP:
+		yaw = 0.0
+		pitch = 0.0
+	# Keep looking at the same point while the body pitches under the head.
+	pitch -= body_pitch * 0.6
+	var blend := 1.0 - exp(-delta * 9.0) if delta > 0.0 else 1.0
+	_head_yaw = lerpf(_head_yaw, clampf(yaw, -LOOK_YAW_MAX, LOOK_YAW_MAX), blend)
+	_head_pitch = lerpf(_head_pitch, clampf(pitch, -LOOK_PITCH_MAX, LOOK_PITCH_MAX), blend)
+	var breathe := sin(_time * 1.2) * 0.015
+	# In flight the raised neck stretches forward.
+	var stretch := [-0.45, -0.35, 0.0]
+	var head_share := 1.0
+	for i in DragonRig.NECK_BONES:
+		var share: float = NECK_SHARE[i]
+		head_share -= share
+		rotations[StringName("neck%d" % (i + 1))] = Quaternion(Vector3.UP, _head_yaw * share) \
+				* Quaternion(Vector3.RIGHT, _head_pitch * share + stretch[i] * _air + breathe)
+	rotations[&"head"] = Quaternion(Vector3.UP, _head_yaw * head_share) \
+			* Quaternion(Vector3.RIGHT, _head_pitch * head_share + 0.9 * _air)
