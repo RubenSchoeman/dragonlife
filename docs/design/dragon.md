@@ -1,0 +1,110 @@
+# Dragon controller (Phase 2)
+
+Goal: a dragon the player can walk, fly, glide and swim with, seen from a 3rd-person camera, with a code-built model and code-driven animation. Built so Phase 3 (networking) can run the same movement code on server and client.
+
+## Overview
+
+```
+Input actions + camera ──► PlayerController ──► DragonInput (plain data)
+                                                     │
+DragonDef (content/dragons/*.tres) ──► DragonMotion.step(input, surroundings, delta)   plain rule class
+                                                     │ velocity, heading, mode
+                                             Dragon (CharacterBody3D) ── move_and_slide
+                                                     │ state
+                              DragonModel (client only): DragonRig ─► skeleton + skinned mesh
+                                                         DragonAnimator ─► bone rotations each frame
+DragonCamera (client only) orbits the dragon
+```
+
+| Class | Kind | Job |
+|---|---|---|
+| `DragonDef` | Resource | Body proportions, colours and movement numbers for one dragon type |
+| `DragonInput` | plain data | What the player (or a bot, or the network) wants this tick |
+| `DragonMotion` | plain rules | Movement: modes, speeds, turning, gravity, flapping, gliding, swimming |
+| `Dragon` | CharacterBody3D | Thin wrapper: gathers surroundings, calls `DragonMotion`, moves the body |
+| `DragonRig` | plain data | Bone list (names, parents, rest positions) from a `DragonDef` |
+| `DragonMeshBuilder` | plain | Builds the skinned low-poly mesh arrays for a rig |
+| `DragonAnimator` | plain rules | Bone rotations and body lean from the movement state |
+| `DragonModel` | Node3D | Skeleton3D + MeshInstance3D; applies the animator's output |
+| `DragonCamera` | Camera3D | Orbit camera with zoom and terrain collision |
+| `PlayerController` | Node | Reads InputMap actions and the camera, fills the dragon's `DragonInput` |
+
+**Networking readiness.** `DragonMotion.step` only depends on its own state, the input and a small "surroundings" record (on floor, floor normal, how deep in water). The server will run it for every dragon; the owning client runs the same code for prediction. Bots and scenarios write a `DragonInput` directly.
+
+## Controls
+
+All through InputMap actions (`InputDefaults`); mouse-look is mouse motion.
+
+| Action | Default | On the ground | In the air | In water |
+|---|---|---|---|---|
+| `move_forward/back/left/right` | W S A D | Walk that way, relative to the camera; the body turns to face it | Turn toward that direction; `move_back` brakes | Swim that way |
+| `sprint` | Shift | Run | Fly faster while flapping | Swim faster |
+| `flap` | Space | Take off | Hold to flap (climb); release to glide | Rise; at the surface take off |
+| `descend` | C | — | Dive | Swim down |
+| `zoom_in` / `zoom_out` | Mouse wheel | Camera distance | | |
+| `toggle_freecam` | F3 | Switch between the dragon and the free-fly debug camera | | |
+
+Mouse moves the camera around the dragon. The dragon's head follows the camera direction; the body only turns when a move key is held. So standing still and moving the mouse looks around with the head only.
+
+## Movement rules (`DragonMotion`)
+
+Three modes. All numbers are fields of `DragonDef`.
+
+**Ground.** Speed goes toward walk or run speed in the wanted direction; the body turns toward it at a limited rate. Gravity holds the dragon on slopes. Walking off an edge keeps ground mode for a short grace time (so small steps do not open the wings), then switches to air.
+
+**Air.** Deliberately simple ("arcade"), not real aerodynamics:
+
+- *Flap held:* vertical speed goes toward the climb rate. Forward speed goes toward flap speed if a move key is held, otherwise toward zero (hover and vertical take-off).
+- *Flap released:* glide. Forward speed goes toward glide speed, vertical speed toward a slow sink. A glider cannot stop in the air.
+- *Dive (`descend`):* fast sink, speed builds up to dive speed.
+- *Swoop:* speed above glide speed fades slowly, and while it lasts it reduces the sink or even lifts the dragon, so a dive can be traded for height.
+- *Brake (`move_back`):* slow, steep descent for landing.
+- Touching the ground lands. Touching deep water starts swimming.
+
+**Swim.** Buoyancy holds the body at float depth at the surface. `descend` swims down, `flap` swims up and, at the surface, takes off.
+
+**Stamina hook.** `DragonMotion.flap_allowed` (Phase 5 sets it from stamina) and the output flag `flapping` (Phase 5 charges stamina for it). When not allowed, the flap key does nothing and the dragon glides.
+
+**Size.** Dimensions and speeds come from `DragonDef`; growth stages (Phase 8) will scale them. Not done in Phase 2.
+
+## Body, collision and loading
+
+- `Dragon` origin is on the ground under the body centre; forward is −Z.
+- Collision is one upright capsule around the torso. Neck, tail and wings do not collide (they can poke into cliffs and trees) — cheap, and good enough until combat needs hit shapes.
+- Terrain collision only exists near a viewer and arrives slightly after the mesh. The dragon does not move while the terrain around it is not loaded (`World.is_collision_ready`), so it cannot fall through at spawn or after a teleport.
+- Physics runs at 60 Hz. Physics interpolation is on for the dragon only, so it moves smoothly at higher frame rates; the world and cameras are excluded.
+
+## Model
+
+`DragonRig` places about 30 bones from the `DragonDef` proportions: hips, chest, three neck bones, head, jaw, five tail bones, three bones per wing, three per leg. All bones rest with no rotation, so animating is plain "rotate around X/Y/Z of the model".
+
+`DragonMeshBuilder` makes one mesh with one surface (one draw call per dragon): a six-sided tube along tail–body–neck–head, prisms for legs and wing arms, two-sided triangles for the wing membranes, small spikes for horns and back ridge. Every vertex follows exactly one bone; a ring of the tube follows the bone at that point, which gives smooth bending. Colours are vertex colours from the `DragonDef`. Flat shading comes from per-triangle normals.
+
+An adult is about 9 m from nose to tail tip, wingspan about 14 m.
+
+## Animation
+
+`DragonAnimator` is a plain class: `update(delta, state)` fills a table of bone rotations plus body pitch, roll and bob. No animation files.
+
+| Part | Behaviour |
+|---|---|
+| Legs | Diagonal-pair walk cycle driven by distance moved; paddling in water; tucked in the air |
+| Wings | Folded on the ground and in water; spread to glide; flap cycle while flapping |
+| Tail | Sways; swings out in turns; trails in flight |
+| Neck and head | Follow the camera direction within neck limits; neck stretches forward in flight |
+| Body | Pitches with climb/dive, banks into turns, bobs when walking and swimming |
+
+Feet are not pinned to the ground (no IK), so they slide a little on slopes. Acceptable for now.
+
+## Camera
+
+Orbits a point above the dragon's back. Mouse = yaw and pitch, wheel = distance. A ray from the dragon to the camera pulls the camera in front of terrain. The free-fly camera stays as a debug tool (`freecam` command, F3) and is what the Phase 1 scenarios use.
+
+## Debug commands
+
+`freecam [on|off]`, `dragon` (mode, speed, height), `tp` and `findbiome` now move the dragon (or the free camera when it is active), `flapallowed <on|off>`.
+
+## Tests
+
+- Unit: `DragonRig`, `DragonMeshBuilder`, `DragonAnimator`, `DragonMotion`.
+- Scenarios: `dragon_walk` (walk, turn, head-only look), `dragon_flight` (take off, climb, glide, land), `dragon_swim` (float, swim, take off from water), `dragon_model` (screenshots of poses).
