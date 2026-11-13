@@ -26,6 +26,8 @@ var player_name := ""
 ## False for a puppet: a dragon moved by network states (another player's,
 ## seen from here) instead of by its own movement rules.
 var simulated := true
+## Biting the terrain this tick (drives the dig animation; sent to others).
+var digging := false
 ## Puppets only: received states to interpolate.
 var net_buffer: StateBuffer
 
@@ -69,6 +71,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not simulated:
 		return
+	digging = input.dig and input.dig_target != Vector3.INF
 	if not is_terrain_ready():
 		return
 	motion.step(input, is_on_floor(), submersion(), delta)
@@ -88,6 +91,7 @@ func _process(_delta: float) -> void:
 	anim.vertical_speed = motion.velocity.y
 	anim.turn_rate = motion.turn_rate
 	anim.flapping = motion.flapping
+	anim.digging = digging
 	var look := look_relative()
 	anim.look_yaw = look.x
 	anim.look_pitch = look.y

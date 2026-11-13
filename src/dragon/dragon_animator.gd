@@ -14,6 +14,7 @@ const LOOK_PITCH_MAX := 0.8
 ## Looking further round than this gives up and faces forward again.
 const LOOK_GIVE_UP := 2.5
 const FOLDED_WING_SCALE := 0.6
+const DIG_RATE := 2.0  # claw rakes per second
 
 # --- State, set by the owner before update() ---
 var mode: int = DragonMode.GROUND
@@ -21,6 +22,8 @@ var mode: int = DragonMode.GROUND
 var speed := 0.0
 var vertical_speed := 0.0
 var flapping := false
+## Scratching at the ground with the front claws.
+var digging := false
 ## Yaw rate in rad/s; positive turns left.
 var turn_rate := 0.0
 ## Where to look, relative to the body's heading (rad). Positive yaw is left.
@@ -45,6 +48,7 @@ var _swim := 0.0
 var _fold := 1.0
 var _flap := 0.0
 var _gait := 0.0
+var _dig := 0.0
 var _tail_swing := 0.0
 var _head_yaw := 0.0
 var _head_pitch := 0.0
@@ -78,6 +82,7 @@ func update(delta: float) -> void:
 	_fold = move_toward(_fold, 0.0 if in_air else 1.0, delta * 2.8)
 	_flap = move_toward(_flap, 1.0 if flapping and in_air else 0.0, delta * 4.0)
 	_flap_phase = fmod(_flap_phase + delta * TAU * FLAP_RATE, TAU)
+	_dig = move_toward(_dig, 1.0 if digging and not in_air else 0.0, delta * 6.0)
 
 	var gait_target := 0.0
 	if in_water:
@@ -126,6 +131,11 @@ func _legs() -> void:
 		# In the air the legs trail, folded against the belly.
 		upper = lerpf(upper, -0.75 if front else -0.9, _air)
 		lower = lerpf(lower, 1.5 if front else -0.35, _air)
+		if front and _dig > 0.0:
+			# Digging: the front claws reach forward and rake back in turn.
+			var rake := sin(_time * DIG_RATE * TAU + (0.0 if leg == &"fl" else PI))
+			upper = lerpf(upper, 0.75 + 0.45 * rake, _dig)
+			lower = lerpf(lower, 0.5 - 0.5 * rake, _dig)
 		var foot := -(upper + lower) * (1.0 - _air) + 0.5 * _air
 		rotations[StringName("leg_%s_upper" % leg)] = Quaternion(Vector3.RIGHT, upper)
 		rotations[StringName("leg_%s_lower" % leg)] = Quaternion(Vector3.RIGHT, lower)

@@ -22,12 +22,24 @@ func run() -> void:
 	d.input.look_yaw = d.motion.yaw
 	d.input.dig = true
 	var t_end := Time.get_ticks_msec() + 9000
+	var saw_digging := false
+	var saw_debris := false
+	var shot := false
 	while Time.get_ticks_msec() < t_end:
+		saw_digging = saw_digging or d.digging
+		if world().debris != null and world().debris.active_count() > 0:
+			saw_debris = true
+			if not shot and d.global_position.distance_to(start) > 4.0:
+				shot = true
+				await wait_frames(10)
+				await screenshot("debris")
 		var forward := Vector3(-sin(d.motion.yaw), 0.0, -cos(d.motion.yaw))
 		d.input.dig_target = d.dig_target_toward(d.chest() + forward * 3.0 + Vector3.DOWN * 3.0)
 		d.input.move = Vector2(0.0, 0.35) if d.input.dig_target == Vector3.INF or d.global_position.distance_to(start) < 30.0 else Vector2.ZERO
 		await get_tree().physics_frame
 	d.input.move = Vector2.ZERO
+	check(saw_digging, "The dragon should show it is digging (animation, sent to others)")
+	check(saw_debris or world().debris == null, "Fresh holes should throw debris (when drawing)")
 	var player: NetPlayer = session.players[peer]
 	note("bites", player.digs)
 	note("chamber_bites", 0)

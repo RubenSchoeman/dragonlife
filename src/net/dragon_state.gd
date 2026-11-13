@@ -6,6 +6,7 @@ extends RefCounted
 
 const SIZE := 30
 const FLAG_FLAPPING := 1
+const FLAG_DIGGING := 2
 
 ## Network id of the dragon.
 var id := 0
@@ -18,6 +19,7 @@ var look_yaw := 0.0
 var look_pitch := 0.0
 var mode: int = DragonMode.GROUND
 var flapping := false
+var digging := false
 
 
 static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
@@ -30,6 +32,7 @@ static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
 	s.look_pitch = dragon.input.look_pitch
 	s.mode = dragon.motion.mode
 	s.flapping = dragon.motion.flapping
+	s.digging = dragon.digging
 	return s
 
 
@@ -44,6 +47,7 @@ func apply_to_puppet(dragon: Dragon, delta: float) -> void:
 	motion.yaw = yaw
 	motion.mode = mode
 	motion.flapping = flapping
+	dragon.digging = digging
 	dragon.input.look_yaw = look_yaw
 	dragon.input.look_pitch = look_pitch
 
@@ -60,7 +64,7 @@ func write(buf: PackedByteArray, at: int) -> void:
 	buf.encode_half(at + 24, wrapf(look_yaw, -PI, PI))
 	buf.encode_half(at + 26, look_pitch)
 	buf.encode_u8(at + 28, mode)
-	buf.encode_u8(at + 29, FLAG_FLAPPING if flapping else 0)
+	buf.encode_u8(at + 29, (FLAG_FLAPPING if flapping else 0) | (FLAG_DIGGING if digging else 0))
 
 
 static func read(buf: PackedByteArray, at: int) -> DragonState:
@@ -73,6 +77,7 @@ static func read(buf: PackedByteArray, at: int) -> DragonState:
 	s.look_pitch = buf.decode_half(at + 26)
 	s.mode = clampi(buf.decode_u8(at + 28), DragonMode.GROUND, DragonMode.SWIM)
 	s.flapping = (buf.decode_u8(at + 29) & FLAG_FLAPPING) != 0
+	s.digging = (buf.decode_u8(at + 29) & FLAG_DIGGING) != 0
 	return s
 
 
@@ -115,6 +120,7 @@ func duplicate_state() -> DragonState:
 	s.look_pitch = look_pitch
 	s.mode = mode
 	s.flapping = flapping
+	s.digging = digging
 	return s
 
 

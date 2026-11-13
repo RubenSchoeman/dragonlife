@@ -42,9 +42,9 @@ void fragment() {
 	vec2 uv = (v_world_pos.xz - world_map_rect.xy) * world_map_rect.z;
 	vec4 ground = texture(world_map_ground, uv);
 	vec4 cliff = texture(world_map_cliff, uv);
-	// Cliff colour on steep faces and well below the surface (cave walls).
+	// Cliff colour on steep faces and below the surface (cave walls, dug tunnels).
 	float steep = 1.0 - smoothstep(cliff.a - 0.1, cliff.a + 0.1, world_n.y);
-	float buried = smoothstep(14.0, 24.0, ground.a - v_world_pos.y);
+	float buried = smoothstep(5.0, 10.0, ground.a - v_world_pos.y);
 	ALBEDO = mix(ground.rgb, cliff.rgb, max(steep, buried));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;

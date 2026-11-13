@@ -28,6 +28,12 @@ func test_pack_round_trip() -> void:
 	assert_almost_eq(b.look_pitch, 0.4, 0.001)
 	assert_eq(b.mode, DragonMode.AIR)
 	assert_true(b.flapping)
+	assert_false(b.digging)
+	a.digging = true
+	a.flapping = false
+	var c := DragonState.unpack(a.pack())
+	assert_true(c.digging, "the digging flag travels too")
+	assert_false(c.flapping)
 
 
 func test_pack_all_and_unpack_all() -> void:

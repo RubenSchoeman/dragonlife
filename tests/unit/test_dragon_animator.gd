@@ -128,3 +128,16 @@ func test_tail_swings_out_in_a_turn() -> void:
 	for i in DragonRig.TAIL_BONES:
 		yaw += (anim.rotations[StringName("tail%d" % (i + 1))] as Quaternion).get_euler().y
 	assert_lt(yaw, -0.5, "tail lags behind a left turn")
+
+
+func test_digging_rakes_the_front_claws_only_on_the_ground() -> void:
+	run_for(1.0)
+	var rest := angle_of(&"leg_fl_upper")
+	anim.digging = true
+	var angles := []
+	for i in 30:
+		anim.update(STEP)
+		angles.append(angle_of(&"leg_fl_upper"))
+	assert_gt(angles.max() - angles.min(), 0.3, "the claw moves back and forth")
+	assert_gt(angles.max(), rest + 0.3, "and reaches forward")
+	assert_almost_eq(angle_of(&"leg_hl_upper"), 0.0, 0.05, "hind legs stay planted")

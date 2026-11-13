@@ -25,6 +25,8 @@ var flora_layer: FloraLayer
 var sky: SkyRig
 ## The edit log and its application to the terrain (see TerrainEdits).
 var edits: TerrainEdits
+## Client only: dirt thrown out of fresh holes.
+var debris: DigDebris
 
 var _voxel_tool: VoxelTool
 
@@ -70,6 +72,9 @@ func _ready() -> void:
 		flora_layer = FloraLayer.new(shape, biomes, flora)
 		flora_layer.name = "Flora"
 		add_child(flora_layer)
+		debris = DigDebris.new(self)
+		debris.name = "Debris"
+		add_child(debris)
 		sky = SkyRig.new(clock, shadows)
 		sky.name = "Sky"
 		add_child(sky)
