@@ -26,12 +26,22 @@ func timeout_seconds() -> float:
 ## &"<id>"` (the game is set up before the scenario is created; an explicit
 ## `--dragon=` wins). Empty = the default.
 static func dragon_type_of(script_path: String) -> StringName:
+	return StringName(_constant_of(script_path, "DRAGON_TYPE", &""))
+
+
+## New players in a scenario start at this growth stage: `const START_STAGE
+## := &"<stage id>"` in the scenario, else adult (an explicit `--start=` wins).
+static func start_stage_of(script_path: String) -> StringName:
+	return StringName(_constant_of(script_path, "START_STAGE", &"adult"))
+
+
+static func _constant_of(script_path: String, constant: String, default: Variant) -> Variant:
 	if not ResourceLoader.exists(script_path):
-		return &""
+		return default
 	var script := load(script_path) as GDScript
 	if script == null:
-		return &""
-	return StringName(script.get_script_constant_map().get("DRAGON_TYPE", &""))
+		return default
+	return script.get_script_constant_map().get(constant, default)
 
 
 ## `res://` path of a scenario by name: a plain name is in tests/scenarios/,

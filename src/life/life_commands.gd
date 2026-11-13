@@ -1,6 +1,6 @@
 class_name LifeCommands
 extends RefCounted
-## Debug console commands for growing up: `age`, `grow`, `egg`. They act on the
+## Debug console commands for growing up: `age`, `grow`, `egg`, `nest`. They act on the
 ## local player's dragon; changing age is server only.
 ## See docs/design/life_cycle.md.
 
@@ -39,6 +39,33 @@ static func register(session: Session) -> void:
 		return describe(d, session),
 		"grow <stage|days>: set the player's age (server)")
 
+	DebugConsole.register("nest", func(a: PackedStringArray) -> String:
+		if session.world == null:
+			return "no world"
+		var d := session.local_dragon
+		var go := a.has("go")
+		var species: DragonDef = d.species if d != null else null
+		for arg in a:
+			if arg != "go":
+				if not DragonDef.exists(StringName(arg)):
+					return "Unknown species %s" % arg
+				species = DragonDef.load_by_id(StringName(arg))
+		if species == null:
+			return "usage: nest [species] [go]"
+		var p := session.world.nests.ground_of(species)
+		if p == Vector3.INF:
+			return "%s has no nest within %.0f m of the world centre (its players start at the spawn point)" % [species.id, NestSites.MAX_RADIUS]
+		var biome := session.world.biome_at(p.x, p.z)
+		var water := NestSites.water_near(session.world.shape, Vector2(p.x, p.z))
+		var text := "%s nest at (%.0f, %.0f, %.0f) in %s, water %s" % [species.id, p.x, p.y, p.z, biome.id,
+				"%.0f m away" % water.distance_to(Vector2(p.x, p.z)) if water != Vector2.INF else "not near"]
+		if d != null:
+			text += ", %.0f m from you" % Vector2(p.x - d.global_position.x, p.z - d.global_position.z).length()
+		if go:
+			session.teleport_local(p + Vector3(0.0, 1.5, NestModel.RING_OUTER + 2.0))
+			text += "; moved next to it"
+		return text,
+		"nest [species] [go]: where a species' nest is (go = move next to it)")
 
 static func stage_ids() -> PackedStringArray:
 	var out := PackedStringArray()

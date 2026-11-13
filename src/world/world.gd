@@ -31,6 +31,8 @@ var items: FoodItems
 var debris: DigDebris
 ## Client only: the animals this machine knows about.
 var fauna_layer: FaunaLayer
+## Where each species' nest is (from the seed; every machine works it out).
+var nests: NestSites
 
 var _voxel_tool: VoxelTool
 
@@ -40,6 +42,7 @@ func _init(p_seed: int = 1) -> void:
 	shape = TerrainShape.new(world_seed)
 	biomes = BiomeSet.load_content()
 	flora = FloraSet.load_content(biomes)
+	nests = NestSites.new(shape, biomes)
 
 
 func _ready() -> void:
@@ -87,6 +90,7 @@ func _ready() -> void:
 		debris = DigDebris.new(self)
 		debris.name = "Debris"
 		add_child(debris)
+		_add_nests()
 		sky = SkyRig.new(clock, shadows)
 		sky.name = "Sky"
 		add_child(sky)
@@ -118,6 +122,21 @@ func _add_water() -> void:
 	water.material_override = material
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
+
+
+## One nest model for every species that has a nest site.
+func _add_nests() -> void:
+	var parent := Node3D.new()
+	parent.name = "Nests"
+	add_child(parent)
+	for def: DragonDef in ContentRegistry.all("dragons"):
+		var p := nests.ground_of(def)
+		if p == Vector3.INF:
+			continue
+		var model := NestModel.new(def, shape.height_at)
+		model.name = "Nest_%s" % def.id
+		model.position = p
+		parent.add_child(model)
 
 
 ## False on a headless (dedicated server) run: skip everything that only draws.

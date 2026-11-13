@@ -32,6 +32,10 @@ func _ready() -> void:
 		var scenario_type := Scenario.dragon_type_of(Scenario.path_of(args["scenario"]))
 		if scenario_type != &"":
 			config.dragon_type = scenario_type
+	if args.has("scenario") and not args.has("start"):
+		config.start_stage = Scenario.start_stage_of(Scenario.path_of(args["scenario"]))
+	if config.error.is_empty() and GrowthRules.by_id(config.start_stage) == null:
+		config.error = "Unknown --start stage: %s (%s)" % [config.start_stage, ", ".join(LifeCommands.stage_ids())]
 	if not config.error.is_empty():
 		push_error(config.error)
 		get_tree().quit(2)

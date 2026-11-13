@@ -56,3 +56,10 @@ func test_save_name() -> void:
 	assert_eq(_config(["--scenario=dig"]).save_name, "", "scenarios start fresh")
 	assert_eq(_config(["--scenario=dig", "--save=t1"]).save_name, "t1")
 	assert_ne(_config(["--save=a/b"]).error, "", "no paths in save names")
+
+
+func test_start_stage() -> void:
+	assert_eq(_config([]).start_stage, &"egg", "new players start as eggs")
+	assert_eq(_config(["--start=adult"]).start_stage, &"adult")
+	assert_eq(Scenario.start_stage_of(Scenario.path_of("dig")), &"adult", "scenarios start as adults")
+	assert_eq(Scenario.start_stage_of(Scenario.path_of("new_game")), &"egg", "unless they say otherwise")

@@ -82,7 +82,7 @@ func run() -> void:
 	check(body != null and is_equal_approx(body.scale, 0.5) and body.position.distance_to(dead_at) < 1.0, "A dead juvenile leaves a body half the size")
 	if body != null:
 		check(body.total_food() < d.species.corpse_meat * 0.2, "with an eighth of the meat (%.0f)" % body.total_food())
-	check(d.stage.id == &"juvenile", "Respawning keeps the age until death makes an egg (task 3)")
+	check(d.stage.id == &"adult", "The next life starts at the start stage (scenarios: adult; %s)" % d.stage.id)
 
 	note("grow_adult", DebugConsole.execute("grow adult"))
 	check(d.stage.id == &"adult" and is_equal_approx(d.def.run_speed, adult_run), "grow adult gives back the adult numbers")

@@ -41,15 +41,15 @@ static func register(session: Session) -> void:
 		v.damage(v.health.max_value * 1000.0, session.settings.effective())
 		if not v.dead:
 			return "Creative mode: the dragon cannot die"
-		return "Dead. Back at the spawn point in %d s (or type respawn)" % int(Session.RESPAWN_SECONDS),
+		return "Dead. A new life starts in %d s (or type respawn)" % int(Session.RESPAWN_SECONDS),
 		"Kill the player's dragon (server)")
 
 	DebugConsole.register("respawn", func(_a: PackedStringArray) -> String:
 		if _server_vitals(session) == null:
 			return "Only the server can respawn dragons (and it needs a local dragon)"
 		session.respawn_player(session.multiplayer.get_unique_id())
-		return "Back at the spawn point with full vitals",
-		"Bring the player's dragon back at the spawn point with full vitals (server)")
+		return "A new life: %s" % LifeCommands.describe(session.local_dragon, session),
+		"Start the player's next life now (new egg in the nest, or --start stage), full vitals (server)")
 
 	DebugConsole.register("food", func(a: PackedStringArray) -> String:
 		if not session.is_server() or session.local_dragon == null:

@@ -35,7 +35,7 @@ const AUTOSAVE_EVERY := 3600
 ## Physics ticks between vitals updates to each owner (10 per second).
 const VITALS_EVERY := 6
 const CHANNEL_VITALS := 3
-## Seconds a dead dragon lies there before it comes back at the spawn point.
+## Seconds a dead dragon lies there before its next life starts.
 const RESPAWN_SECONDS := 5.0
 
 var config: NetConfig
@@ -398,27 +398,62 @@ func _update_dead(player: NetPlayer) -> void:
 		respawn_player(player.peer_id)
 
 
-## Brings a player's dragon back at the spawn point with full vitals, dead
-## or not (server). Phase 8 makes this a new egg.
+## Starts a player's next life (server): a dead dragon leaves its body where
+## it fell; the player starts again at the start stage (a new egg in its
+## species' nest; with `--start=adult` an adult at the spawn point) with
+## full vitals. Also brings back a living dragon (commands).
 func respawn_player(peer: int) -> void:
 	var player: NetPlayer = players.get(peer)
 	if player == null:
 		return
-	var v := player.dragon.vitals
-	if v.dead and not player.dragon.is_egg():
-		# The body stays where it fell (Phase 8 makes the new life an egg).
-		make_dragon_corpse(player.dragon.species, player.dragon.global_position, player.dragon.motion.yaw, player.dragon.size())
+	var d := player.dragon
+	var v := d.vitals
+	if v.dead and not d.is_egg():
+		make_dragon_corpse(d.species, d.global_position, d.motion.yaw, d.size())
+	combat.drop(player)
+	var start := start_stage()
+	set_player_age(peer, start.from_day)
 	v.reset()
 	player.respawn_tick = -1
 	player.exhausted_tick = -1
 	player.effects.clear()
-	player.dragon.effects.clear()
+	d.effects.clear()
 	player.fall.clear()
-	teleport_player(peer, _spawn_point(0))
-	if not player.dragon.simulated:
+	teleport_player(peer, new_life_point(d.species, start, peer))
+	if not d.simulated:
 		# Tell the owner at once that it is alive again.
 		vitals.rpc_id(peer, v.pack())
-	print("[vitals] %s is back at the spawn point" % player.player_name)
+	print("[life] %s starts again: %s%s" % [player.player_name, start.id, " in the nest" if starts_in_nest(start) else ""])
+
+
+## The stage new players and new lives start at (`--start`, default egg).
+func start_stage() -> GrowthStageDef:
+	var stage := GrowthRules.by_id(config.start_stage)
+	return stage if stage != null else GrowthRules.adult(GrowthRules.stages())
+
+
+## Eggs and dragons too young to fly start in their species' nest.
+static func starts_in_nest(stage: GrowthStageDef) -> bool:
+	return stage.is_egg or not stage.can_fly
+
+
+## Where a player (`peer`, 0 = not yet in the game) of `species` starts a
+## life at `stage`: in its nest, beside siblings' eggs, or at the spawn
+## point (also when the species has no nest within range).
+func new_life_point(species: DragonDef, stage: GrowthStageDef, peer: int = 0) -> Vector3:
+	var nest := world.nests.ground_of(species) if starts_in_nest(stage) else Vector3.INF
+	if nest == Vector3.INF:
+		return _spawn_point(_players_joined if peer == 0 else 0)
+	# Siblings already in the nest: take the next free place.
+	var taken := 0
+	for other: NetPlayer in players.values():
+		if other.peer_id == peer or other.dragon.species.id != species.id:
+			continue
+		var p := other.dragon.global_position
+		if Vector2(p.x - nest.x, p.z - nest.z).length() < NestModel.RING_INNER:
+			taken += 1
+	var at := Vector2(nest.x, nest.z) + NestSites.egg_offset(taken)
+	return Vector3(at.x, world.shape.height_at(at.x, at.y) + 0.5, at.y)
 
 
 ## One tick of eating or drinking for a dragon holding the eat key
@@ -637,8 +672,9 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 	var saved_vitals: Dictionary = saved.get("vitals", {})
 	var died := float(saved_vitals.get("health", 1.0)) <= 0.0
 	var resume: bool = not saved.is_empty() and saved["dragon"] == String(def.id) and not died
-	# New players start as adults (until the new-game flow, Phase 8 task 3).
-	var age := float(saved.get("age_days", 0.0)) if resume else GrowthRules.adult(GrowthRules.stages()).from_day
+	# New players start at the start stage (an egg unless `--start` says otherwise).
+	var start := start_stage()
+	var age := float(saved.get("age_days", 0.0)) if resume else start.from_day
 	var d := _make_dragon(id, def, peer, p_name, local, GrowthRules.stage_for(age))
 	d.age_days = age
 	if resume:
@@ -648,7 +684,7 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 		d.vitals.from_dict(saved_vitals)
 	else:
 		# New, another dragon type, or left while dead: a fresh start.
-		d.teleport(_spawn_point(_players_joined), PI * 0.75)
+		d.teleport(new_life_point(def, start), PI * 0.75)
 	_players_joined += 1
 	# No voxel viewer for remote players: VoxelLodTerrain loads full detail
 	# round one viewer only (a host's would follow a client instead of its
