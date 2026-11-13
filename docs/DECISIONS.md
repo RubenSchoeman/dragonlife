@@ -190,3 +190,31 @@ Findings to carry forward:
 - A new `class_name` script needs `REIMPORT=1` once; until then scenarios fail with "does not compile" (the runner now reports it instead of hanging).
 - Godot ignores SIGINT when started as a background job from a non-interactive shell; use the stdin `quit` or the `quit` command in tests.
 - Saves grow by 14 bytes per bite (≈ 25 KB per hour of steady digging per player, before compression). Revisit (compaction) past ~100 000 ops.
+
+## Phase 5 — Survival vitals (2026-11-13, tasks 1–4)
+
+Design: `docs/design/vitals.md`.
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Stats | `Vitals` (plain class) with five `Stat`s: health, food, water, stamina, energy; food and water stored as "how full" | All bars read the same way; one rules class to unit-test |
+| Numbers | Per dragon type in `DragonDef` "Vitals" group; ratios from `WorldSettings` | Data-driven (rule 3), tunable by ratios (rule 5) |
+| Drain times | Food 30 min, water 20 min at rest; busy activities ×1.2–2 | Assumption — owner to judge in play-test |
+| Activity | Worked out on the server from mode, wing-beat flag and speed (`VitalsActivity`), never from a client's "I am running" | Cheat-resistant; same code for local and remote players |
+| Exhaustion | Stamina 0 → cannot flap or run until back to 25 %; gliding recovers slowly (8/s), resting fast (20/s) | Hysteresis stops flicker; climb-and-glide is the way to travel |
+| Server flap check | After 1 s of exhaustion, reports with a wing beat or a smoothed climb above what a swoop explains (+2 m/s) are rejected | 1 s covers the message delay; single-tick bumps over the ground must not count |
+| Vitals to client | Server → owner only, 10 per second, 7 bytes, unreliable ordered (channel 3) | HUD and flap/sprint permission; nobody else needs them yet |
+| Eating/drinking | Held `eat` action (default `F`); the server checks food within 2.5 m of the mouth, else water under the mouth (all water drinkable) | One key, server decides |
+| Placeholder food | `FoodDef` (`content/foods/`), `FoodItems` under World, replicated to all without range limit, saved in `entities.json`, made by the `food` command | Real food comes with Phase 6; Phase 6 should move items to `Interest` |
+| Debug console | On-screen overlay (`` ` ``), runs `DebugConsole` commands; the dragon ignores keys while it is open | Play-testers need `food`, `setvital` etc. in a normal run |
+| Server terrain | **The server no longer puts voxel viewers on remote players; its terrain checks use `World.terrain_sdf` (formula + `EditLog.carve`)** | `VoxelLodTerrain` loads full detail round one viewer only (`spikes/two_viewers.gd`); see design note "Server terrain" |
+| Physics interpolation | Only where there is a screen | Without one the interpolated transform only moved on teleports |
+
+Findings to carry forward:
+
+- **`VoxelLodTerrain` has full detail round one viewer only.** Never add a second viewer to a terrain that a player looks through. Server-side simulation away from the host's camera (Phase 6 fauna, Phase 9 NPC dragons) must use `World.terrain_sdf` / `TerrainShape.height_at`, or a separate multi-viewer `VoxelTerrain` for the server.
+- `World.terrain_sdf` matches the voxels within ~0.03 (multiplayer test); read voxels at `pos.floor()` when comparing.
+- A dragon frozen by `is_terrain_ready()` keeps its last motion state; anything reported from it must be safe while frozen (wing beats are now cleared).
+- Damage, healing and stamina must go through `Vitals` (`damage`, `spend_stamina`) so the world ratios and creative mode apply.
+- Fighting does not exist yet: attacks (Phase 6/7) should call `Vitals.spend_stamina` with a cost from their data.
+- Eating a whole meat chunk takes under 2 s; bites, carcasses and real food sizes come in Phase 6.
