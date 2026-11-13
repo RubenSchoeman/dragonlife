@@ -29,7 +29,17 @@ static func describe_local(session: Session) -> String:
 	var text := "%s: %s; bar %.1f/%.0f" % [d.def.id, "no ability" if ab == null else String(ab.id), d.vitals.energy.value, d.vitals.energy.max_value]
 	var player: NetPlayer = session.players.get(session.multiplayer.get_unique_id())
 	if player != null:
-		text += "; breathed %.1f s, shots %d (last: %s)" % [player.breath_seconds, player.shots, player.last_shot if player.last_shot != "" else "-"]
+		text += "; breathed %.1f s, shots %d (last: %s); hits %d (last: %s); boosted digs %d" % [player.breath_seconds, player.shots,
+				player.last_shot if player.last_shot != "" else "-", player.ability_hits,
+				player.last_ability_hit if player.last_ability_hit != "" else "-", player.boosted_digs]
+		var fx := player.effects.describe()
+		if not fx.is_empty():
+			text += "; " + fx
+	var own := d.effects.describe()
+	if not own.is_empty():
+		text += "; " + own
+	if session.is_server() and not session.abilities.stats.is_empty():
+		text += "\nworld: %s" % [session.abilities.stats]
 	return text
 
 

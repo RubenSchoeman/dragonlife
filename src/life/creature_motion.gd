@@ -18,6 +18,7 @@ const FISH_VERTICAL_SPEED := 1.5
 static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 	if c.state == Creature.State.HELD or not c.is_alive():
 		return
+	_knock(c, terrain, dt)
 	# Turn toward the wanted direction.
 	if c.want_dir != Vector3.ZERO:
 		var want_yaw := atan2(-c.want_dir.x, -c.want_dir.z)
@@ -25,7 +26,7 @@ static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 		var max_turn := c.def.turn_rate * dt
 		c.yaw = wrapf(c.yaw + clampf(diff, -max_turn, max_turn), -PI, PI)
 	var accel := maxf(c.def.run_speed, 1.0) * 2.0
-	c.speed = move_toward(c.speed, c.want_speed * clampf(c.scale, 0.7, 1.3), accel * dt)
+	c.speed = move_toward(c.speed, c.want_speed * clampf(c.scale, 0.7, 1.3) * c.effects.speed_factor(), accel * dt)
 	if c.speed <= 0.001:
 		_settle(c, terrain, dt)
 		return
@@ -47,6 +48,24 @@ static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 		c.speed = 0.0
 		return
 	c.blocked = false
+	c.position = Vector3(next.x, there.x, next.z)
+
+
+## A push from an ability moves it sideways (not into deep water for land
+## animals, not out of the water for fish).
+static func _knock(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
+	var k := c.effects.knock_velocity()
+	if k == Vector3.ZERO:
+		return
+	var next := c.position + Vector3(k.x, 0.0, k.z) * dt
+	var there := terrain.sample(next.x, next.z)
+	if c.is_fish():
+		if there.y < FISH_MIN_WATER:
+			return
+		c.position = Vector3(next.x, c.position.y, next.z)
+		return
+	if there.y > WADE_DEPTH:
+		return
 	c.position = Vector3(next.x, there.x, next.z)
 
 

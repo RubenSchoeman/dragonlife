@@ -19,6 +19,11 @@ var scale := 1.0
 var carried_by := 0
 ## World time (s) when it rots away (0 = never).
 var rot_at := 0.0
+## Cooked by fire breath (worth more food; only once).
+var cooked := false
+## Frozen by frost breath until this world time (s); the rot clock is
+## pushed back while frozen (0 = not frozen).
+var frozen_until := 0.0
 ## Bumped on every change clients must hear about (left, position, carrier).
 var version := 0
 
@@ -33,6 +38,17 @@ func _init(p_id: int = 0, p_def: FoodDef = null, p_position: Vector3 = Vector3.Z
 ## True once a rotting item (a corpse) has reached `rot_at` (world time, s).
 func is_rotten(world_seconds: float) -> bool:
 	return rot_at > 0.0 and world_seconds >= rot_at
+
+
+func is_frozen(world_seconds: float) -> bool:
+	return frozen_until > world_seconds
+
+
+## How it is drawn: 0 plain, 1 cooked, 2 frozen (frozen wins).
+func look(world_seconds: float) -> int:
+	if is_frozen(world_seconds):
+		return 2
+	return 1 if cooked else 0
 
 
 ## Food the whole (uneaten) item gives.
@@ -55,7 +71,8 @@ func mass() -> float:
 ## For entities.json.
 func to_dict() -> Dictionary:
 	return {"kind": "food", "food": String(def.id), "position": [position.x, position.y, position.z], "left": snappedf(left, 0.001),
-			"portions": snappedf(portions, 0.001), "fauna": String(fauna), "scale": snappedf(scale, 0.001), "rot_at": snappedf(rot_at, 0.1)}
+			"portions": snappedf(portions, 0.001), "fauna": String(fauna), "scale": snappedf(scale, 0.001), "rot_at": snappedf(rot_at, 0.1),
+			"cooked": cooked, "frozen_until": snappedf(frozen_until, 0.1)}
 
 
 ## From entities.json; null if it is not a known food.
@@ -73,12 +90,19 @@ static func from_dict(d: Dictionary) -> FoodItem:
 		item.fauna = &""
 	item.scale = clampf(float(d.get("scale", 1.0)), 0.1, 10.0)
 	item.rot_at = float(d.get("rot_at", 0.0))
+	item.cooked = bool(d.get("cooked", false))
+	item.frozen_until = float(d.get("frozen_until", 0.0))
 	return item
 
 
-## What clients are sent (EntitySync): everything they draw.
+## What clients are sent (EntitySync): everything they draw. `shown`:
+## `look()` now (clients draw it, they do not keep the world clock's
+## frozen time).
+var shown := 0
+
+
 func to_record() -> Array:
-	return [id, String(def.id), position, left, portions, String(fauna), scale, carried_by]
+	return [id, String(def.id), position, left, portions, String(fauna), scale, carried_by, shown]
 
 
 ## A client's copy from `to_record()`; null if the food is unknown here.
@@ -93,4 +117,5 @@ static func from_record(r: Array) -> FoodItem:
 	item.fauna = StringName(str(r[5]))
 	item.scale = float(r[6])
 	item.carried_by = int(r[7])
+	item.shown = int(r[8]) if r.size() > 8 else 0
 	return item

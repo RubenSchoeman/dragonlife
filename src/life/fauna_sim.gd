@@ -91,6 +91,9 @@ func step(dt: float, viewers: Array[Vector3], dragons: Array[Dictionary], corpse
 			c.think_in += CreatureBrain.THINK_INTERVAL
 			CreatureBrain.think(c, _sense(c, dragons, corpses, grid, groups), thought)
 		CreatureMotion.step(c, terrain, t)
+		var burnt := c.effects.step(t)
+		if burnt > 0.0 and damage(c.id, burnt, c.effects.burn_source):
+			continue
 		if c.state == Creature.State.ATTACK and c.attack_cooldown <= 0.0:
 			_attack(c, dragons)
 		elif c.state == Creature.State.EAT:

@@ -165,6 +165,34 @@ func _run_server() -> void:
 	note("bot_breath", [pa.breath_seconds, spent])
 	check(pa.breath_seconds > 1.0 and spent > 12.0, "The server should spend BotA's bar while it breathes (%.1f s, %.1f)" % [pa.breath_seconds, spent])
 	check(not pa.dragon.breathing, "and see it stop")
+	# BotA's breath hurts an animal on the server, and BotB's dragon when it
+	# stands in the flames (PvP).
+	session.fauna.paused = true
+	var origin := AbilityRules.mouth(pa.dragon.def, pa.dragon.global_position, pa.dragon.motion.yaw)
+	var fwd := pa.dragon.motion.forward()
+	var burnt := session.fauna.spawn(ContentRegistry.get_def("fauna", &"deer"), 1.0, origin + fwd * 7.0)
+	var to_deer := (CombatRules.centre(burnt) - origin).normalized()
+	var deer_health := burnt.health
+	var hits := pa.ability_hits
+	await ask(a, "breathe", {"hold": 1.0, "pitch": asin(to_deer.y)})
+	var deer_lost := deer_health - (burnt.health if session.fauna.sim.get_creature(burnt.id) != null else 0.0)
+	note("bot_breath_deer", [deer_lost, pa.last_ability_hit])
+	check(deer_lost > 10.0 and pa.ability_hits > hits, "BotA's breath should hurt a deer on the server (%.1f, %s)" % [deer_lost, pa.last_ability_hit])
+	session.fauna.remove(burnt.id)
+	session.fauna.paused = false
+	var b_home := pb.dragon.global_position
+	session.teleport_player(b, _ground_point(origin + fwd * 6.0))
+	await wait_seconds(1.0)
+	origin = AbilityRules.mouth(pa.dragon.def, pa.dragon.global_position, pa.dragon.motion.yaw)
+	var to_b := (pb.dragon.chest() - origin).normalized()
+	var b_health := pb.dragon.vitals.health.value
+	await ask(a, "breathe", {"hold": 1.0, "pitch": asin(to_b.y)})
+	note("bot_breath_pvp", [b_health - pb.dragon.vitals.health.value, pa.last_ability_hit])
+	check(pb.dragon.vitals.health.value < b_health - 10.0, "BotA's breath should burn BotB (%.1f)" % (b_health - pb.dragon.vitals.health.value))
+	pb.dragon.vitals.reset()
+	pb.effects.clear()
+	session.teleport_player(b, b_home)
+	await ask(b, "settle")
 	await wait_seconds(0.5)
 	seen = await ask(b, "creatures")
 	check(not seen.get("ids", []).has(deer.id), "A removed deer goes for BotB too")
@@ -470,6 +498,7 @@ func _run_bot() -> void:
 				result["carried_by"] = carried
 			"breathe":
 				d.input.look_yaw = d.motion.yaw
+				d.input.look_pitch = float(c["args"].get("pitch", d.input.look_pitch))
 				d.input.ability = true
 				await wait_seconds(float(c["args"]["hold"]))
 				d.input.ability = false
@@ -498,7 +527,7 @@ func _run_bot() -> void:
 				result["eating_shown"] = saw_eating
 				result["items_left"] = world().items.items.size()
 			"bad_dig":
-				main().session.request_dig.rpc_id(1, d.chest() + Vector3(50.0, 0.0, 0.0))
+				main().session.request_dig.rpc_id(1, d.chest() + Vector3(50.0, 0.0, 0.0), false)
 			"probe":
 				var values := []
 				for p: Vector3 in c["args"]["points"]:

@@ -44,6 +44,16 @@ func take(plant_key: String, def: FloraDef, servings: float, now: float) -> floa
 	return eaten
 
 
+## Strips a plant bare (burnt); returns the servings that were on it.
+func strip(plant_key: String, def: FloraDef, now: float) -> float:
+	return take(plant_key, def, def.servings, now)
+
+
+## Makes an eaten plant full again at once (watered); true if it was not full.
+func regrow(plant_key: String) -> bool:
+	return _eaten.erase(plant_key)
+
+
 ## Plants not full right now (for tests and the `plants` command).
 func eaten_count() -> int:
 	return _eaten.size()

@@ -28,6 +28,9 @@ var limp := false
 ## Share (0..1) of its carrying capacity the dragon has in its mouth: a full
 ## load halves flapping climb and speed.
 var load := 0.0
+## Slowed by an ability (frost): running, swimming and flapping speeds and
+## the flapping climb are multiplied by this (gliding is not).
+var speed_factor := 1.0
 
 var _off_ground_time := 0.0
 
@@ -108,7 +111,7 @@ func _step_ground(input: DragonInput, sprint: bool, on_floor: bool, delta: float
 	var target := Vector3.ZERO
 	if wanted != Vector3.ZERO:
 		var off := _turn_toward(wanted, def.ground_turn_rate, delta)
-		var top := def.run_speed if sprint else def.walk_speed
+		var top := (def.run_speed if sprint else def.walk_speed) * speed_factor
 		# A dragon walks the way it faces: it slows down to turn round.
 		target = forward() * top * wanted.length() * maxf(cos(off), 0.0)
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target, def.ground_accel * delta)
@@ -131,7 +134,7 @@ func _step_swim(input: DragonInput, sprint: bool, submersion: float, delta: floa
 	var target := Vector3.ZERO
 	if wanted != Vector3.ZERO:
 		var off := _turn_toward(wanted, def.swim_turn_rate, delta)
-		var top := def.swim_sprint_speed if sprint else def.swim_speed
+		var top := (def.swim_sprint_speed if sprint else def.swim_speed) * speed_factor
 		target = forward() * top * wanted.length() * maxf(cos(off), 0.0)
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target, def.swim_accel * delta)
 	velocity.x = horizontal.x
@@ -185,7 +188,7 @@ func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float)
 	var diving := false
 	if flapping:
 		# No direction held: hover (and take off straight up).
-		var power := 1.0 - 0.5 * clampf(load, 0.0, 1.0)
+		var power := (1.0 - 0.5 * clampf(load, 0.0, 1.0)) * speed_factor
 		target_speed = (def.flap_sprint_speed if sprint else def.flap_speed) * wanted.length() * power
 		target_climb = -def.flap_climb * 0.5 if input.descend else def.flap_climb * power
 		if brake:

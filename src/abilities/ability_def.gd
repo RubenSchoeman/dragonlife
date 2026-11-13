@@ -45,6 +45,8 @@ const CORPSE_EFFECTS: Array[StringName] = [&"none", &"cook", &"freeze"]
 ## What it does to edible plants (PLANT_EFFECTS) and corpses (CORPSE_EFFECTS).
 @export var plant_effect := &"none"
 @export var corpse_effect := &"none"
+## `freeze`: seconds a frozen corpse does not rot (from the last hit).
+@export var corpse_seconds := 600.0
 ## Projectile: radius (m) of the crater it knocks where it lands (0 = none).
 @export var crater_radius := 0.0
 ## Multiplier on dig radius and rate while the ability key is held during

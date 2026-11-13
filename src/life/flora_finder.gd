@@ -53,6 +53,30 @@ func nearest_trunk(point: Vector3, reach: float) -> Dictionary:
 	return _nearest(point, reach, true)
 
 
+## Every plant whose base is within `radius` of `point` (3D, radius up to
+## a cell): [{"key", "def", "position", "scale"}].
+func within(point: Vector3, radius: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _defs.is_empty():
+		return out
+	var c := FloraScatter.cell_of(point.x, point.z)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var cell := c + Vector2i(dx, dz)
+			var plants := _cell(cell)
+			for id: StringName in plants:
+				var arr: PackedFloat32Array = plants[id]
+				for i in range(0, arr.size(), FloraScatter.STRIDE):
+					var base := Vector3(arr[i], arr[i + 1], arr[i + 2])
+					if base.distance_squared_to(point) > radius * radius:
+						continue
+					if edit_log != null and edit_log.is_dug(base, -FloraLayer.DUG_MARGIN):
+						continue
+					out.append({"key": PlantHarvest.key(cell, id, i / FloraScatter.STRIDE), "def": flora.get_by_id(id),
+							"position": base, "scale": arr[i + 4]})
+	return out
+
+
 func _nearest(point: Vector3, reach: float, trunk: bool) -> Dictionary:
 	if _defs.is_empty():
 		return {}

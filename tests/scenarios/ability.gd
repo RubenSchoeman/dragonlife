@@ -91,7 +91,9 @@ func run() -> void:
 	var dist := Vector2(hit.x, hit.z).distance_to(Vector2(d.global_position.x, d.global_position.z))
 	note("rock_distance", dist)
 	check(dist > 15.0, "It flies a good way (%.0f m)" % dist)
-	check(absf(world().terrain_sdf(hit)) < 1.0, "and lands on the ground (sdf %.2f)" % world().terrain_sdf(hit))
+	# It knocked a crater there, so the landing point is now air within it.
+	var sdf := world().terrain_sdf(hit)
+	check(sdf > -1.0 and sdf < d.ability.crater_radius + 0.5, "and lands on the ground (sdf %.2f in its crater)" % sdf)
 	check(session.abilities.projectiles.is_empty(), "and is gone")
 	var shots := 1
 	for i in 8:

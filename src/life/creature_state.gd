@@ -1,10 +1,10 @@
 class_name CreatureState
 extends RefCounted
 ## What clients need to draw one animal: position, heading, speed, state,
-## health and who holds it. Packs into SIZE bytes for snapshots.
+## health, who holds it and whether it burns or is slowed. Packs into SIZE bytes for snapshots.
 ## See docs/design/fauna.md, "Wire format".
 
-const SIZE := 26
+const SIZE := 27
 
 var id := 0
 var position := Vector3.ZERO
@@ -14,6 +14,8 @@ var state: int = Creature.State.IDLE
 ## Share of full health, 0..1 (in steps of 1/255).
 var health := 1.0
 var held_by := 0
+## StatusEffects flags (burning, slowed), for a tint.
+var effects := 0
 
 
 static func capture(c: Creature) -> CreatureState:
@@ -25,6 +27,7 @@ static func capture(c: Creature) -> CreatureState:
 	s.state = c.state
 	s.health = c.health_fraction()
 	s.held_by = c.held_by
+	s.effects = c.effects.flags()
 	return s
 
 
@@ -38,6 +41,7 @@ func write(buf: PackedByteArray, at: int) -> void:
 	buf.encode_u8(at + 20, state)
 	buf.encode_u8(at + 21, roundi(clampf(health, 0.0, 1.0) * 255.0))
 	buf.encode_u32(at + 22, held_by)
+	buf.encode_u8(at + 26, effects)
 
 
 static func read(buf: PackedByteArray, at: int) -> CreatureState:
@@ -49,6 +53,7 @@ static func read(buf: PackedByteArray, at: int) -> CreatureState:
 	s.state = clampi(buf.decode_u8(at + 20), 0, Creature.STATE_NAMES.size() - 1)
 	s.health = buf.decode_u8(at + 21) / 255.0
 	s.held_by = buf.decode_u32(at + 22)
+	s.effects = buf.decode_u8(at + 26)
 	return s
 
 

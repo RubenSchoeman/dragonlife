@@ -26,7 +26,11 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 	c.timer -= dt
 	c.tired = maxf(c.tired - dt, 0.0)
 	c.full = maxf(c.full - dt, 0.0)
+	c.scared = maxf(c.scared - dt, 0.0)
 	if c.state == Creature.State.HELD:
+		return
+	if c.scared > 0.0 and c.effects.hit_from != Vector3.INF:
+		_run_from_hit(c)
 		return
 	if c.is_fish():
 		_fish(c, s)
@@ -37,6 +41,22 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 		_:
 			if not _flee(c, s, dt):
 				_idle(c, s)
+
+
+## Hit by an ability (burnt, frozen, soaked): runs (fish: dives) away from
+## where the hit came from, predators too.
+static func _run_from_hit(c: Creature) -> void:
+	var away := Vector3(c.position.x - c.effects.hit_from.x, 0.0, c.position.z - c.effects.hit_from.z).normalized()
+	if away == Vector3.ZERO:
+		away = c.forward()
+	if c.blocked:
+		away = away.rotated(Vector3.UP, PI * 0.5 * (1.0 if c.id % 2 == 0 else -1.0))
+	c.state = Creature.State.FLEE
+	c.target = 0
+	c.want_dir = away
+	c.want_speed = c.def.run_speed
+	if c.is_fish():
+		c.want_y = -INF
 
 
 ## True when it is (still) running from a dragon.

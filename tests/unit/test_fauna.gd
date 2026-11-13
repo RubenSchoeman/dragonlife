@@ -201,6 +201,7 @@ func test_creature_state_round_trip() -> void:
 	c.state = Creature.State.FLEE
 	c.health = c.def.health_for(1.1) * 0.5
 	c.held_by = 9
+	c.effects.apply(AbilityDef.load_by_id(&"fire_breath"), Vector3.ZERO, Vector3.FORWARD)
 	var bytes := CreatureState.pack_all([CreatureState.capture(c)])
 	assert_eq(bytes.size(), CreatureState.SIZE)
 	var s := CreatureState.unpack_all(bytes)[0]
@@ -211,6 +212,7 @@ func test_creature_state_round_trip() -> void:
 	assert_eq(s.state, Creature.State.FLEE)
 	assert_almost_eq(s.health, 0.5, 0.01)
 	assert_eq(s.held_by, 9)
+	assert_eq(s.effects, StatusEffects.BURNING)
 
 
 func test_meshes_build_for_every_animal() -> void:

@@ -172,6 +172,9 @@ func rot_items() -> int:
 	for item: FoodItem in session.world.items.items.values():
 		if item.is_rotten(now):
 			gone.append(item.id)
+		elif item.shown != item.look(now):
+			item.shown = item.look(now)  # thawed
+			item.version += 1
 	for id in gone:
 		session.remove_food(id)
 	return gone.size()

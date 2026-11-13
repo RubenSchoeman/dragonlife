@@ -268,11 +268,14 @@ func _update_local_dig() -> void:
 		return
 	if tick < _next_local_dig:
 		return
-	_next_local_dig = tick + DigRules.interval_ticks(local_dragon.def, settings.dig_power, Engine.physics_ticks_per_second)
+	# Holding the ability key too digs harder with a dig boost (earth).
+	var d := local_dragon
+	var boost := AbilityRules.dig_boost(d.ability, d.input.ability, d.vitals.energy.value)
+	_next_local_dig = tick + DigRules.interval_ticks(d.def, settings.dig_power * boost, Engine.physics_ticks_per_second)
 	if is_server():
-		try_dig(multiplayer.get_unique_id(), local_dragon.input.dig_target)
+		try_dig(multiplayer.get_unique_id(), d.input.dig_target, boost > 1.0)
 	elif _is_connected():
-		request_dig.rpc_id(1, local_dragon.input.dig_target)
+		request_dig.rpc_id(1, d.input.dig_target, boost > 1.0)
 
 
 ## The local player's vitals (the real ones on a server, the copy sent by
@@ -330,6 +333,8 @@ func respawn_player(peer: int) -> void:
 	v.reset()
 	player.respawn_tick = -1
 	player.exhausted_tick = -1
+	player.effects.clear()
+	player.dragon.effects.clear()
 	player.fall.clear()
 	teleport_player(peer, _spawn_point(0))
 	if not player.dragon.simulated:
@@ -599,34 +604,41 @@ func _correct(player: NetPlayer, state: DragonState) -> void:
 
 ## A player's dragon bites the terrain at `target` (server). Returns "" when
 ## dug, or why not.
-func try_dig(peer: int, target: Vector3) -> String:
+## `boosted`: the ability key is held too (an ability with a dig boost
+## digs bigger and faster bites, paid from the bar).
+func try_dig(peer: int, target: Vector3, boosted: bool = false) -> String:
 	var player: NetPlayer = players.get(peer)
 	if player == null:
 		return "no such player"
 	var d := player.dragon
-	var reason := _dig_refusal(player, target)
+	var boost := AbilityRules.dig_boost(d.ability, boosted, d.vitals.energy.value)
+	var reason := _dig_refusal(player, target, boost)
 	if not reason.is_empty():
 		player.refused_digs += 1
 		player.last_dig_refusal = reason
 		return reason
-	var interval := DigRules.interval_ticks(d.def, settings.dig_power, Engine.physics_ticks_per_second)
+	var interval := DigRules.interval_ticks(d.def, settings.dig_power * boost, Engine.physics_ticks_per_second)
 	player.dig_ready_tick = DigRules.next_ready_tick(tick, player.dig_ready_tick, interval)
 	player.digs += 1
-	d.vitals.spend_stamina(d.def.dig_stamina, settings.effective())
-	dig_at(DigRules.bite(d.def, d.chest(), target))
+	var ratios := settings.effective()
+	d.vitals.spend_stamina(d.def.dig_stamina, ratios)
+	if boost > 1.0:
+		player.boosted_digs += 1
+		d.vitals.energy.add(-AbilityRules.dig_boost_cost(d.ability, d.def.dig_rate * settings.dig_power * boost, ratios.ability_cost))
+	dig_at(DigRules.bite(d.def, d.chest(), target, boost))
 	return ""
 
 
-func _dig_refusal(player: NetPlayer, target: Vector3) -> String:
+func _dig_refusal(player: NetPlayer, target: Vector3, boost: float = 1.0) -> String:
 	var d := player.dragon
-	var interval := DigRules.interval_ticks(d.def, settings.dig_power, Engine.physics_ticks_per_second)
+	var interval := DigRules.interval_ticks(d.def, settings.dig_power * boost, Engine.physics_ticks_per_second)
 	if not DigRules.in_reach(d.def, d.chest(), target, DigRules.REACH_SLACK):
 		return "out of reach (%.1f m)" % d.chest().distance_to(target)
 	if not DigRules.rate_ok(tick, player.dig_ready_tick, interval):
 		return "too fast"
 	if not d.vitals.can_spend_stamina(d.def.dig_stamina, settings.effective()):
 		return "too tired"
-	var op := DigRules.bite(d.def, d.chest(), target)
+	var op := DigRules.bite(d.def, d.chest(), target, boost)
 	if not DigRules.above_floor(op):
 		return "below the world floor"
 	if not DigRules.has_ground(world.terrain_sdf(target), op.radius):
@@ -644,9 +656,9 @@ func dig_at(op: DigOp) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func request_dig(target: Vector3) -> void:
+func request_dig(target: Vector3, boosted: bool) -> void:
 	if is_server():
-		try_dig(multiplayer.get_remote_sender_id(), target)
+		try_dig(multiplayer.get_remote_sender_id(), target, boosted)
 
 
 ## Sends the whole edit log to a client that just joined, in chunks; live

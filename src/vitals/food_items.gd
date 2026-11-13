@@ -12,6 +12,9 @@ var items := {}
 var find_dragon: Callable
 var _meshes := {}
 var _materials := {}
+## id -> look drawn (FoodItem.shown)
+var _looks := {}
+static var _corpse_tints := {}
 
 
 ## Adds an item, or replaces the record with the same id.
@@ -42,6 +45,7 @@ func add(item: FoodItem) -> void:
 
 func remove(id: int) -> void:
 	items.erase(id)
+	_looks.erase(id)
 	var mi: Node = _meshes.get(id)
 	if mi != null:
 		mi.queue_free()
@@ -91,6 +95,22 @@ func _place(item: FoodItem) -> void:
 			pos = d.carry_point()
 	mi.position = pos
 	mi.scale = Vector3.ONE * draw_scale(item)
+	if item.fauna != &"" and int(_looks.get(item.id, 0)) != item.shown:
+		_looks[item.id] = item.shown
+		var m := corpse_material(item.shown)
+		for part in mi.find_children("*", "MeshInstance3D", true, false):
+			(part as MeshInstance3D).material_override = m
+
+
+## The corpse material for a look (FoodItem.look: 1 cooked, 2 frozen).
+static func corpse_material(look: int) -> StandardMaterial3D:
+	if look == 0:
+		return FaunaLayer.shared_material()
+	if not _corpse_tints.has(look):
+		var m := FaunaLayer.shared_material().duplicate() as StandardMaterial3D
+		m.albedo_color = Color(0.5, 0.32, 0.22) if look == 1 else Color(0.72, 0.86, 1.0)
+		_corpse_tints[look] = m
+	return _corpse_tints[look]
 
 
 ## How big an item is drawn: it shrinks as it is eaten (to a third of its

@@ -39,10 +39,12 @@ static func next_ready_tick(now: int, ready_tick: int, interval: int) -> int:
 	return maxi(ready_tick, now) + interval
 
 
-## The op for a bite aimed from `from` at the surface point `target`.
-static func bite(def: DragonDef, from: Vector3, target: Vector3) -> DigOp:
+## The op for a bite aimed from `from` at the surface point `target`
+## (`boost`: times the radius, an ability's dig boost).
+static func bite(def: DragonDef, from: Vector3, target: Vector3, boost: float = 1.0) -> DigOp:
 	var dir := (target - from).normalized()
-	return DigOp.remove_sphere(target + dir * def.dig_radius * BITE_DEPTH, def.dig_radius)
+	var radius := def.dig_radius * boost
+	return DigOp.remove_sphere(target + dir * radius * BITE_DEPTH, radius)
 
 
 ## Whether there is anything to dig: voxel value at the target (negative =

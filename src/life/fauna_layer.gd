@@ -4,6 +4,8 @@ extends Node3D
 ## screen): a CreatureView per animal, fed states by FaunaService.
 
 static var _material: StandardMaterial3D
+## StatusEffects flags -> tinted copy of the shared material.
+static var _tinted := {}
 
 ## Net id -> Dragon, to hang held animals from a mouth (set by the Session).
 var find_dragon: Callable
@@ -18,6 +20,21 @@ static func shared_material() -> StandardMaterial3D:
 		_material.vertex_color_is_srgb = true
 		_material.roughness = 0.9
 	return _material
+
+
+## The shared material tinted for StatusEffects `flags` (burning: scorched
+## orange, slowed: frosted blue; 0 = the shared one).
+static func tinted_material(flags: int) -> StandardMaterial3D:
+	if flags == 0:
+		return shared_material()
+	if not _tinted.has(flags):
+		var m := shared_material().duplicate() as StandardMaterial3D
+		m.albedo_color = Color(1.0, 0.5, 0.3) if flags & StatusEffects.BURNING else Color(0.7, 0.85, 1.0)
+		if flags & StatusEffects.BURNING:
+			m.emission_enabled = true
+			m.emission = Color(0.5, 0.15, 0.0)
+		_tinted[flags] = m
+	return _tinted[flags]
 
 
 func show_creature(id: int, def: FaunaDef, creature_scale: float) -> void:

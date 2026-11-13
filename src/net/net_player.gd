@@ -57,6 +57,14 @@ var ability_ready_tick := 0
 var shots := 0
 var last_shot := ""
 var breath_seconds := 0.0
+## Server: hits this player's ability made (animals and dragons, counted
+## once per hit pass), what the last pass hit, and dig bites boosted by it.
+var ability_hits := 0
+var last_ability_hit := ""
+var boosted_digs := 0
+## Server: burning on this player's dragon (the burn damage is the
+## server's; slow and push are the owner's, Dragon.effects).
+var effects := StatusEffects.new()
 ## What it carries in its mouth: a food item or corpse id, or a living
 ## animal id (0 = nothing).
 var carried_item := 0

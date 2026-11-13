@@ -24,6 +24,8 @@ var _centre_y := 0.0
 var _phase := 0.0
 var _pitch := 0.0
 var _side := 0.0
+var _parts: Array[MeshInstance3D] = []
+var _tint := 0
 
 
 func _init(p_def: FaunaDef = null, p_scale: float = 1.0) -> void:
@@ -65,6 +67,8 @@ func _ready() -> void:
 		_tail.add_child(tail)
 		_body.add_child(_tail)
 	scale = Vector3.ONE * creature_scale
+	for n in find_children("*", "MeshInstance3D", true, false):
+		_parts.append(n as MeshInstance3D)
 
 
 func push(s: CreatureState, now: float) -> void:
@@ -90,6 +94,11 @@ func _process(delta: float) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	var t := clampf((now - DELAY - _t0) / maxf(_t1 - _t0, 0.001), 0.0, 1.0)
 	var lying := _s1.state == Creature.State.HELD or _s1.health <= 0.0
+	if _s1.effects != _tint:
+		_tint = _s1.effects
+		var m := FaunaLayer.tinted_material(_tint)
+		for part in _parts:
+			part.material_override = m
 	if held_point != Vector3.INF:
 		position = held_point
 	else:

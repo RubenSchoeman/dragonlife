@@ -54,6 +54,11 @@ var zigzag := 0.0
 var think_in := 0.0
 ## Seconds of simulation it owes (far animals step less often).
 var pending := 0.0
+## Burning, slowed, pushed by a dragon's ability (StatusEffects).
+var effects := StatusEffects.new()
+## Seconds it keeps running from where an ability hit it
+## (`effects.hit_from`), whatever it was doing.
+var scared := 0.0
 var rng := RandomNumberGenerator.new()
 
 
@@ -98,4 +103,6 @@ func state_name() -> String:
 
 
 func describe() -> String:
-	return "%s #%d %s %.0f/%.0f hp at (%.0f, %.0f, %.0f)" % [def.id, id, state_name(), health, def.health_for(scale), position.x, position.y, position.z]
+	var text := "%s #%d %s %.0f/%.0f hp at (%.0f, %.0f, %.0f)" % [def.id, id, state_name(), health, def.health_for(scale), position.x, position.y, position.z]
+	var fx := effects.describe()
+	return text if fx.is_empty() else "%s; %s" % [text, fx]

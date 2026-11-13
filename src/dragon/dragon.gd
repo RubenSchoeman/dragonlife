@@ -23,6 +23,10 @@ var motion: DragonMotion
 ## Health, food, water, stamina, energy. The server's copy is the real one;
 ## the owner's client holds a copy sent by the server (for its HUD).
 var vitals: Vitals
+## Slowed or pushed by another dragon's ability. The owner's machine moves
+## the dragon, so it keeps these (the server sends them hits it decides);
+## burning is the server's (NetPlayer.effects).
+var effects := StatusEffects.new()
 var input := DragonInput.new()
 ## Null on a headless server.
 var model: DragonModel
@@ -127,6 +131,10 @@ func _physics_process(delta: float) -> void:
 	motion.flap_allowed = not tired
 	motion.sprint_allowed = not tired
 	motion.limp = dead
+	if dead:
+		effects.clear()
+	effects.step(delta)
+	motion.speed_factor = effects.speed_factor()
 	digging = input.dig and input.dig_target != Vector3.INF and not tired
 	eating = input.eat and not dead
 	bite_anim = maxf(bite_anim - delta, 0.0)
@@ -151,10 +159,11 @@ func _physics_process(delta: float) -> void:
 		_no_input.look_pitch = input.look_pitch
 	motion.step(_no_input if dead else input, is_on_floor(), submersion(), delta)
 	rotation.y = motion.yaw
-	velocity = motion.velocity
-	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND else 0.0
+	var knock := effects.knock_velocity()
+	velocity = motion.velocity + knock
+	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND and knock == Vector3.ZERO else 0.0
 	move_and_slide()
-	motion.velocity = velocity
+	motion.velocity = velocity - knock
 
 
 func _process(_delta: float) -> void:
@@ -182,7 +191,8 @@ func _process(_delta: float) -> void:
 ## ability snaps the head on the press (the server decides the shot).
 func _update_ability(dead: bool) -> void:
 	var held := input.ability and not dead and ability != null
-	ability_pressed = held and not _ability_was
+	# Held while digging, an ability with a dig boost digs harder instead.
+	ability_pressed = held and not _ability_was and not (input.dig and ability.dig_boost > 1.0)
 	_ability_was = input.ability
 	var has_energy := vitals.energy.value >= AbilityRules.BREATH_MIN
 	if held and not has_energy:
