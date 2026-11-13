@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 1
+const PROTOCOL_VERSION := 2
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -30,6 +30,8 @@ const SERVER_DELAY_TICKS := 3.0
 const TIME_SYNC_EVERY := 600
 const CHANNEL_SNAPSHOT := 1
 const CHANNEL_REPORT := 2
+## Ops per edit_log message (14 bytes each).
+const EDIT_LOG_CHUNK := 1000
 
 var config: NetConfig
 var world: World
@@ -339,10 +341,36 @@ func request_dig(target: Vector3) -> void:
 		try_dig(multiplayer.get_remote_sender_id(), target)
 
 
+## Sends the whole edit log to a client that just joined, in chunks; live
+## ops follow on the same ordered channel.
+func _send_edit_log(peer: int) -> void:
+	var ops := world.edits.edit_log
+	for first in range(0, ops.size(), EDIT_LOG_CHUNK):
+		edit_log.rpc_id(peer, first, ops.pack_range(first, first + EDIT_LOG_CHUNK))
+
+
 @rpc("authority", "call_remote", "reliable")
 func terrain_edit(index: int, bytes: PackedByteArray) -> void:
-	# Filled in with edit replication.
-	pass
+	var op := DigOp.unpack(bytes)
+	if world == null or op == null:
+		return  # not welcomed yet: the edit log sent after welcome has it
+	_receive_ops(index, [op], true)
+
+
+@rpc("authority", "call_remote", "reliable")
+func edit_log(first: int, bytes: PackedByteArray) -> void:
+	if world != null:
+		_receive_ops(first, EditLog.unpack_all(bytes), false)
+
+
+## Adds ops numbered from `first` that this client does not have yet.
+func _receive_ops(first: int, ops: Array[DigOp], live: bool) -> void:
+	var have := world.edits.edit_log.size()
+	if first > have:
+		push_error("Terrain edits %d..%d missing" % [have, first - 1])
+		return
+	for i in range(have - first, ops.size()):
+		world.edits.add(ops[i], live)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -445,6 +473,7 @@ func hello(version: int, p_name: String, dragon_type: String) -> void:
 	var player := _add_player(peer, p_name.left(32), DragonDef.load_by_id(StringName(dragon_type)))
 	var d := player.dragon
 	welcome.rpc_id(peer, world.world_seed, tick, world.clock.seconds, d.net_id, d.global_position, d.motion.yaw)
+	_send_edit_log(peer)
 
 
 # --- Client -----------------------------------------------------------------

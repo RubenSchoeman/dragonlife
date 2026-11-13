@@ -4,7 +4,8 @@ extends Scenario
 ## seconds later) all run this script. The server side directs the bots by
 ## RPC (this node is /root/ScenarioRunner/Scenario on every machine) and
 ## checks join, late join, seeing each other in the right place, flying,
-## server teleport, refused cheating moves, range and leaving.
+## server teleport, refused cheating moves, range, terrain edits (sent to
+## late joiners and live) and leaving.
 
 const NEAR := 1.0
 
@@ -32,6 +33,16 @@ func run() -> void:
 func _run_server() -> void:
 	var session := main().session
 	check(main().dragon == null, "A dedicated server should have no dragon of its own")
+	# Edits before anyone joins: nothing is loaded yet, so they wait here, and
+	# both bots must get them with the edit log after welcome.
+	var land := world().shape.find_land(Vector2.ZERO)
+	var early: Array[Vector3] = []
+	for i in 3:
+		var x := land.x + 26.0 + i * 3.0
+		var p := Vector3(x, world().shape.height_at(x, land.y), land.y)
+		session.dig_at(DigOp.remove_sphere(p, 2.5))
+		early.append(p)
+	check(world().edits.edit_log.pending_count == 3, "Edits where no terrain is loaded should wait")
 	check(await _wait_until(func() -> bool: return _bots.has("BotA"), 60.0), "BotA should join and land")
 	check(await _wait_until(func() -> bool: return _bots.has("BotB"), 60.0), "BotB should join later and land")
 	if failures.size() > 0:
@@ -115,6 +126,29 @@ func _run_server() -> void:
 	check(_near(view_b, id_a, pa.dragon.global_position, NEAR), "BotB should see BotA again when it comes back: %s" % _miss(view_b, id_a, pa.dragon.global_position))
 	check(pa.rejected_moves == 2, "Coming back by server teleport should not be rejected")
 
+	# Terrain edits: the early ones reached both bots (late joiners), and are
+	# applied on the server now that terrain is loaded round the players.
+	var early_values := await _probe_all(a, b, early)
+	note("early_edit_values", early_values)
+	check(world().edits.edit_log.pending_count == 0, "The server should apply waiting edits once players are near")
+	_check_probes(early_values, 3, "early edits")
+	# BotA digs live; BotB and the server see the same holes.
+	var dug := await ask(a, "dig", {"seconds": 3.0})
+	note("bot_dig", dug)
+	check(pa.digs >= 3, "BotA's bites should be accepted by the server (%d, refused %d: %s)" % [pa.digs, pa.refused_digs, pa.last_dig_refusal])
+	var ops := world().edits.edit_log.ops
+	var live: Array[Vector3] = []
+	for op in ops.slice(maxi(ops.size() - 3, 3)):
+		live.append(op.center)
+	var live_values := await _probe_all(a, b, live)
+	note("live_edit_values", live_values)
+	_check_probes(live_values, ops.size(), "BotA's bites")
+	var refused := pa.refused_digs
+	await ask(a, "bad_dig")
+	await wait_seconds(0.5)
+	check(pa.refused_digs == refused + 1, "A bite 50 m from the dragon should be refused")
+	check(world().edits.edit_log.size() == ops.size(), "A refused bite should not become an edit")
+
 	# Leave.
 	ask_later(a, "leave")
 	check(await _wait_until(func() -> bool: return not session.players.has(a), 10.0), "The server should drop BotA when it leaves")
@@ -127,6 +161,28 @@ func _run_server() -> void:
 	check(clock_error < 0.5, "BotB's world clock should match the server's (off by %.2f s)" % clock_error)
 	note("net", session.describe())
 	await ask(b, "finish")
+
+
+## Voxel values at `points` on the server and on both bots, plus each
+## bot's log size: {"server": [...], "a": {...}, "b": {...}}.
+func _probe_all(a: int, b: int, points: Array[Vector3]) -> Dictionary:
+	var server := []
+	for p in points:
+		check(await wait_for_area(p, 4.0, 20.0), "The server should load the terrain round %s" % p)
+		server.append(world().voxel_sdf(p))
+	return {"server": server, "a": await ask(a, "probe", {"points": points}), "b": await ask(b, "probe", {"points": points})}
+
+
+func _check_probes(values: Dictionary, log_size: int, what: String) -> void:
+	for bot: String in ["a", "b"]:
+		var r: Dictionary = values[bot]
+		check(int(r.get("size", 0)) == log_size, "Bot %s should have all %d edits after %s (has %s)" % [bot, log_size, what, r.get("size")])
+		var bot_values: Array = r.get("values", [])
+		for i in values["server"].size():
+			var sv: float = values["server"][i]
+			check(sv > 0.0, "%s: the server's voxel %d should be air (%.2f)" % [what, i, sv])
+			check(i < bot_values.size() and absf(float(bot_values[i]) - sv) < 0.01,
+					"%s: bot %s's voxel %d should match the server (%s vs %.2f)" % [what, bot, i, bot_values[i] if i < bot_values.size() else "none", sv])
 
 
 ## Sends a command to a bot and waits for its reply.
@@ -216,6 +272,31 @@ func _run_bot() -> void:
 				d.input.move = Vector2(0.0, -1.0)  # brake down to land
 				result["landed"] = await wait_for_landing(30.0)
 				d.input.clear()
+			"dig":
+				d.input.look_yaw = d.motion.yaw
+				d.input.dig = true
+				var t_end := Time.get_ticks_msec() + int(float(c["args"]["seconds"]) * 1000.0)
+				while Time.get_ticks_msec() < t_end:
+					var forward := Vector3(-sin(d.motion.yaw), 0.0, -cos(d.motion.yaw))
+					d.input.dig_target = d.dig_target_toward(d.chest() + forward * 3.0 + Vector3.DOWN * 3.0)
+					# Nothing in reach: step forward to the edge of the hole.
+					d.input.move = Vector2(0.0, 0.35) if d.input.dig_target == Vector3.INF else Vector2.ZERO
+					await get_tree().physics_frame
+				d.input.clear()
+				await wait_seconds(0.5)
+				result["size"] = world().edits.edit_log.size()
+			"bad_dig":
+				main().session.request_dig.rpc_id(1, d.chest() + Vector3(50.0, 0.0, 0.0))
+			"probe":
+				var values := []
+				for p: Vector3 in c["args"]["points"]:
+					await wait_for_area(p, 4.0, 20.0)
+					# Applied within a few ticks once loaded.
+					await wait_physics_frames(5)
+					values.append(world().voxel_sdf(p))
+				result["values"] = values
+				result["size"] = world().edits.edit_log.size()
+				result["pending"] = world().edits.edit_log.pending_count
 			"settle":
 				result["landed"] = await wait_for_landing(30.0)
 				await wait_physics_frames(30)
