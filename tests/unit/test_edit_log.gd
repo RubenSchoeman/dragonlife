@@ -60,3 +60,14 @@ func test_flora_over_holes_is_dropped() -> void:
 	assert_eq(kept.size(), 12, "the plant in the hole goes")
 	assert_almost_eq(kept[3] + 64.0, 40.0, 0.001, "the other one stays")
 	layer.free()
+
+
+func test_carve_digs_spheres_out_of_any_value() -> void:
+	var log := EditLog.new()
+	log.add(DigOp.remove_sphere(Vector3(10, 0, 10), 2.0))
+	assert_eq(log.carve(Vector3(10, 0, 10), -5.0), 2.0, "the centre of a hole is 2 m from its wall")
+	assert_eq(log.carve(Vector3(10, 0, 11.5), -5.0), 0.5)
+	assert_eq(log.carve(Vector3(10, 0, 13), -5.0), -1.0, "near the hole the wall is the closest surface")
+	assert_eq(log.carve(Vector3(10, 0, 18), -5.0), -5.0, "further out the ground is untouched")
+	assert_eq(log.carve(Vector3(10, 0, 10), 7.0), 7.0, "air stays air")
+	assert_eq(log.carve(Vector3(500, 0, 500), -1.0), -1.0)

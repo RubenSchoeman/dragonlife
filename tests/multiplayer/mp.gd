@@ -42,7 +42,7 @@ func _run_server() -> void:
 		var p := Vector3(x, world().shape.height_at(x, land.y), land.y)
 		session.dig_at(DigOp.remove_sphere(p, 2.5))
 		early.append(p)
-	check(world().edits.edit_log.pending_count == 3, "Edits where no terrain is loaded should wait")
+	check(world().edits.edit_log.size() == 3, "The server should log edits made before anyone joins")
 	check(await _wait_until(func() -> bool: return _bots.has("BotA"), 60.0), "BotA should join and land")
 	check(await _wait_until(func() -> bool: return _bots.has("BotB"), 60.0), "BotB should join later and land")
 	if failures.size() > 0:
@@ -150,13 +150,39 @@ func _run_server() -> void:
 	check(_near(view_b, id_a, pa.dragon.global_position, NEAR), "BotB should see BotA again when it comes back: %s" % _miss(view_b, id_a, pa.dragon.global_position))
 	check(pa.rejected_moves == 2, "Coming back by server teleport should not be rejected")
 
+	# Stamina: the server empties BotA's stamina mid-flight. An honest client
+	# stops flapping when told and is never corrected...
+	var flight2 := ask_later(a, "fly", {"seconds": 3.0})
+	await wait_seconds(1.0)
+	pa.dragon.vitals.stamina.set_value(0.0)
+	pa.dragon.vitals.exhausted = true
+	var tired_flight := await _reply(flight2, 60.0)
+	note("exhausted_flight", tired_flight)
+	check(tired_flight.get("flap_blocked", false), "BotA should be told it is exhausted and stop flapping")
+	check(pa.rejected_moves == 2, "An honest exhausted flight should not be rejected (%d: %s)" % [pa.rejected_moves, pa.last_rejection])
+	await ask(a, "settle")
+	var viewer: VoxelViewer = pa.dragon.get_node("VoxelViewer") if pa.dragon.has_node("VoxelViewer") else null
+	# ...a cheating one that keeps flapping is put back.
+	var cheat := ask_later(a, "cheat_flap", {"seconds": 2.5})
+	while not _replies.has(cheat):
+		pa.dragon.vitals.stamina.set_value(0.0)
+		pa.dragon.vitals.exhausted = true
+		await get_tree().physics_frame
+	note("cheat_flap_rejection", pa.last_rejection)
+	check(pa.rejected_moves > 2 and pa.last_rejection == "flapping while exhausted",
+			"Flapping while exhausted should be rejected (%d: %s)" % [pa.rejected_moves, pa.last_rejection])
+	pa.dragon.vitals.reset()
+	await ask(a, "settle")
+
 	# Terrain edits: the early ones reached both bots (late joiners), and are
 	# applied on the server now that terrain is loaded round the players.
 	var early_values := await _probe_all(a, b, early)
 	note("early_edit_values", early_values)
-	check(world().edits.edit_log.pending_count == 0, "The server should apply waiting edits once players are near")
 	_check_probes(early_values, 3, "early edits")
-	# BotA digs live; BotB and the server see the same holes.
+	# BotA digs live; BotB and the server see the same holes. (BotA comes
+	# near BotB first: a client loads full detail only round itself.)
+	session.teleport_player(a, _ground_point(pb.dragon.global_position + Vector3(40.0, 0.0, 0.0)))
+	await ask(a, "settle")
 	var dug := await ask(a, "dig", {"seconds": 3.0})
 	note("bot_dig", dug)
 	check(pa.digs >= 3, "BotA's bites should be accepted by the server (%d, refused %d: %s)" % [pa.digs, pa.refused_digs, pa.last_dig_refusal])
@@ -187,13 +213,14 @@ func _run_server() -> void:
 	await ask(b, "finish")
 
 
-## Voxel values at `points` on the server and on both bots, plus each
-## bot's log size: {"server": [...], "a": {...}, "b": {...}}.
+## Terrain values at `points` on the server (worked out from the formula and
+## the edit log: a dedicated server loads no voxels) and voxel values on
+## both bots, plus each bot's log size: {"server": [...], "a": {...}, "b": {...}}.
 func _probe_all(a: int, b: int, points: Array[Vector3]) -> Dictionary:
 	var server := []
 	for p in points:
-		check(await wait_for_area(p, 4.0, 20.0), "The server should load the terrain round %s" % p)
-		server.append(world().voxel_sdf(p))
+		# Voxels are read at the corner below the point.
+		server.append(world().terrain_sdf(p.floor()))
 	return {"server": server, "a": await ask(a, "probe", {"points": points}), "b": await ask(b, "probe", {"points": points})}
 
 
@@ -205,7 +232,7 @@ func _check_probes(values: Dictionary, log_size: int, what: String) -> void:
 		for i in values["server"].size():
 			var sv: float = values["server"][i]
 			check(sv > 0.0, "%s: the server's voxel %d should be air (%.2f)" % [what, i, sv])
-			check(i < bot_values.size() and absf(float(bot_values[i]) - sv) < 0.01,
+			check(i < bot_values.size() and absf(float(bot_values[i]) - sv) < 0.1,
 					"%s: bot %s's voxel %d should match the server (%s vs %.2f)" % [what, bot, i, bot_values[i] if i < bot_values.size() else "none", sv])
 
 
@@ -291,7 +318,12 @@ func _run_bot() -> void:
 				d.input.look_yaw = d.motion.yaw
 				d.input.move = Vector2(0.0, 1.0)
 				d.input.flap = true
-				await wait_seconds(c["args"]["seconds"])
+				var blocked := false
+				var t_fly := Time.get_ticks_msec() + int(float(c["args"]["seconds"]) * 1000.0)
+				while Time.get_ticks_msec() < t_fly:
+					await get_tree().physics_frame
+					blocked = blocked or not d.motion.flap_allowed
+				result["flap_blocked"] = blocked
 				d.input.flap = false
 				d.input.move = Vector2(0.0, -1.0)  # brake down to land
 				result["landed"] = await wait_for_landing(30.0)
@@ -315,6 +347,17 @@ func _run_bot() -> void:
 					result[stat_name] = v.stat(stat_name).value
 				result["exhausted"] = v.exhausted
 				result["dead"] = v.dead
+			"cheat_flap":
+				# Ignores the server's "exhausted" and keeps flapping upward.
+				d.input.flap = true
+				var t_cheat := Time.get_ticks_msec() + int(float(c["args"]["seconds"]) * 1000.0)
+				while Time.get_ticks_msec() < t_cheat:
+					await get_tree().physics_frame
+					d.vitals.exhausted = false
+				d.input.flap = false
+				d.input.move = Vector2(0.0, -1.0)
+				result["landed"] = await wait_for_landing(30.0)
+				d.input.clear()
 			"items":
 				result["ids"] = world().items.items.keys()
 			"eat":

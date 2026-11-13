@@ -179,6 +179,15 @@ func is_area_loaded(center: Vector3, half_size: float) -> bool:
 	return voxel_tool().is_area_editable(box)
 
 
+## Terrain value at any position, loaded or not, worked out from the
+## formula and the edit log (negative = solid). Matches the voxels within
+## their rounding. The server's checks use this: `VoxelLodTerrain` loads
+## full detail round one viewer only, so a server cannot keep voxels loaded
+## round every player (see docs/design/vitals.md, "Server terrain").
+func terrain_sdf(pos: Vector3) -> float:
+	return edits.edit_log.carve(pos, shape.sdf_at(pos.x, pos.y, pos.z))
+
+
 ## Raw voxel value at a loaded position: negative = solid, positive = air.
 func voxel_sdf(pos: Vector3) -> float:
 	return voxel_tool().get_voxel_f(Vector3i(pos.floor()))

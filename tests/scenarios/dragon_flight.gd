@@ -22,11 +22,11 @@ func run() -> void:
 	cam.yaw = heading
 
 	# Not allowed to flap (no stamina): the key does nothing.
-	DebugConsole.execute("flapallowed off")
+	DebugConsole.execute("setvital stamina 0")
 	d.input.flap = true
 	await wait_physics_frames(60)
 	check(d.motion.mode == DragonMode.GROUND, "Without permission to flap the dragon should stay on the ground")
-	DebugConsole.execute("flapallowed on")
+	DebugConsole.execute("setvital stamina 100")
 
 	# Hold flap: straight up.
 	await wait_physics_frames(180)

@@ -121,7 +121,7 @@ func test_gliding_recovers_slower_than_resting() -> void:
 
 func test_one_off_stamina_cost() -> void:
 	var v := Vitals.new(def)
-	v.stamina.value = 2.0
+	v.stamina.value = def.dig_stamina * 0.5
 	assert_false(v.can_spend_stamina(def.dig_stamina, normal))
 	v.stamina.value = 10.0
 	assert_true(v.can_spend_stamina(def.dig_stamina, normal))

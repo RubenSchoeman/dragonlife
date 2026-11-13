@@ -20,6 +20,11 @@ var last_state: DragonState
 var last_client_tick := -1
 var last_server_tick := 0
 
+## Server tick when its vitals ran out of stamina (-1 = not exhausted).
+var exhausted_tick := -1
+## Smoothed rate (m/s) its reported flight rises at (MoveCheck.smooth_climb).
+var air_climb := 0.0
+
 var reports := 0
 var rejected_moves := 0
 ## Why the last rejected move was rejected (for the `net` command and tests).

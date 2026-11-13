@@ -19,6 +19,9 @@ var flapping := false
 ## Set false to forbid flapping (Phase 5: out of stamina). The dragon can
 ## then still glide but not take off or climb.
 var flap_allowed := true
+## Set false to forbid running, sprint-swimming and sprint-flying (out of
+## stamina): the sprint key is then ignored.
+var sprint_allowed := true
 
 var _off_ground_time := 0.0
 
@@ -50,6 +53,7 @@ func horizontal_speed() -> float:
 func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -> void:
 	var old_yaw := yaw
 	var wants_flap := input.flap and flap_allowed
+	var sprint := input.sprint and sprint_allowed
 	flapping = false
 	# Deep enough to float: start swimming (but not while leaping out).
 	if mode != DragonMode.SWIM and submersion > def.float_depth and velocity.y <= 0.0:
@@ -61,38 +65,38 @@ func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -
 				# The bottom has come up under the feet: walk.
 				mode = DragonMode.GROUND
 				_off_ground_time = 0.0
-				_step_ground(input, on_floor, delta)
+				_step_ground(input, sprint, on_floor, delta)
 			elif wants_flap and submersion < def.float_depth + SURFACE_MARGIN:
 				# At the surface: leap out and fly.
 				mode = DragonMode.AIR
 				velocity.y = def.takeoff_speed
-				_step_air(input, wants_flap, delta)
+				_step_air(input, wants_flap, sprint, delta)
 			else:
-				_step_swim(input, submersion, delta)
+				_step_swim(input, sprint, submersion, delta)
 		DragonMode.GROUND:
 			if wants_flap and _off_ground_time <= def.fall_grace:
 				# Take off: jump, then the air rules take over.
 				mode = DragonMode.AIR
 				velocity.y = def.takeoff_speed
-				_step_air(input, wants_flap, delta)
+				_step_air(input, wants_flap, sprint, delta)
 			else:
-				_step_ground(input, on_floor, delta)
+				_step_ground(input, sprint, on_floor, delta)
 		DragonMode.AIR:
 			if on_floor and not wants_flap:
 				mode = DragonMode.GROUND
 				_off_ground_time = 0.0
-				_step_ground(input, on_floor, delta)
+				_step_ground(input, sprint, on_floor, delta)
 			else:
-				_step_air(input, wants_flap, delta)
+				_step_air(input, wants_flap, sprint, delta)
 	turn_rate = angle_difference(old_yaw, yaw) / delta if delta > 0.0 else 0.0
 
 
-func _step_ground(input: DragonInput, on_floor: bool, delta: float) -> void:
+func _step_ground(input: DragonInput, sprint: bool, on_floor: bool, delta: float) -> void:
 	var wanted := input.wanted_direction()
 	var target := Vector3.ZERO
 	if wanted != Vector3.ZERO:
 		var off := _turn_toward(wanted, def.ground_turn_rate, delta)
-		var top := def.run_speed if input.sprint else def.walk_speed
+		var top := def.run_speed if sprint else def.walk_speed
 		# A dragon walks the way it faces: it slows down to turn round.
 		target = forward() * top * wanted.length() * maxf(cos(off), 0.0)
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target, def.ground_accel * delta)
@@ -109,13 +113,13 @@ func _step_ground(input: DragonInput, on_floor: bool, delta: float) -> void:
 			mode = DragonMode.AIR
 
 
-func _step_swim(input: DragonInput, submersion: float, delta: float) -> void:
+func _step_swim(input: DragonInput, sprint: bool, submersion: float, delta: float) -> void:
 	_off_ground_time = 0.0
 	var wanted := input.wanted_direction()
 	var target := Vector3.ZERO
 	if wanted != Vector3.ZERO:
 		var off := _turn_toward(wanted, def.swim_turn_rate, delta)
-		var top := def.swim_sprint_speed if input.sprint else def.swim_speed
+		var top := def.swim_sprint_speed if sprint else def.swim_speed
 		target = forward() * top * wanted.length() * maxf(cos(off), 0.0)
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target, def.swim_accel * delta)
 	velocity.x = horizontal.x
@@ -137,7 +141,7 @@ func _step_swim(input: DragonInput, submersion: float, delta: float) -> void:
 
 ## Simple "arcade" flight: forward speed and vertical speed each go toward a
 ## target that depends on what is held. See docs/design/dragon.md.
-func _step_air(input: DragonInput, wants_flap: bool, delta: float) -> void:
+func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float) -> void:
 	flapping = wants_flap
 	_off_ground_time = def.fall_grace + 1.0
 	# In the air `move_back` brakes instead of turning the dragon round.
@@ -157,7 +161,7 @@ func _step_air(input: DragonInput, wants_flap: bool, delta: float) -> void:
 	var diving := false
 	if flapping:
 		# No direction held: hover (and take off straight up).
-		target_speed = (def.flap_sprint_speed if input.sprint else def.flap_speed) * wanted.length()
+		target_speed = (def.flap_sprint_speed if sprint else def.flap_speed) * wanted.length()
 		target_climb = -def.flap_climb * 0.5 if input.descend else def.flap_climb
 		if brake:
 			target_speed = 0.0

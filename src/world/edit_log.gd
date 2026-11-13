@@ -90,6 +90,15 @@ func is_dug(pos: Vector3, margin: float = 0.0) -> bool:
 	return false
 
 
+## `sdf` (terrain value at `pos` before edits: negative = solid) with every
+## dug sphere carved out, the same way the voxel terrain applies them.
+func carve(pos: Vector3, sdf: float) -> float:
+	for index: int in _by_cell.get(cell_of(pos.x, pos.z), []):
+		var op := ops[index]
+		sdf = maxf(sdf, op.radius - op.center.distance_to(pos))
+	return sdf
+
+
 ## Cells (Vector2i) an op touches.
 func cells_of(op: DigOp) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []

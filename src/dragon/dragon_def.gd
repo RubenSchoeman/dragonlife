@@ -104,7 +104,7 @@ const CONTENT_DIR := "res://content/dragons"
 @export var flap_stamina := 8.0
 @export var flap_sprint_stamina := 14.0
 ## Stamina per bite of digging.
-@export var dig_stamina := 3.0
+@export var dig_stamina := 2.0
 ## Stamina regained per second at rest / while gliding, after this delay (s).
 @export var stamina_regen := 20.0
 @export var glide_stamina_regen := 8.0

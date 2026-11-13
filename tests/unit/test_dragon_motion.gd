@@ -277,3 +277,14 @@ func test_gliding_into_water_starts_swimming_and_slows_down() -> void:
 	var depth := run_in_water(6.0, def.float_depth + 0.2)
 	assert_almost_eq(depth, def.float_depth, 0.05)
 	assert_almost_eq(motion.horizontal_speed(), 0.0, 0.01)
+
+
+func test_no_running_when_sprint_is_not_allowed() -> void:
+	motion.sprint_allowed = false
+	input.move = Vector2(0.0, 1.0)
+	input.sprint = true
+	run_for(3.0)
+	assert_almost_eq(motion.horizontal_speed(), def.walk_speed, 0.05)
+	motion.sprint_allowed = true
+	run_for(3.0)
+	assert_almost_eq(motion.horizontal_speed(), def.run_speed, 0.05)

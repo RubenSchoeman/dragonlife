@@ -19,9 +19,3 @@ static func register(main: Main) -> void:
 				d.def.id, DragonMode.NAMES[d.motion.mode], d.motion.horizontal_speed(), d.motion.velocity.y,
 				p.y - main.world.shape.height_at(p.x, p.z)],
 		"Show the dragon's type, movement mode and speed")
-
-	DebugConsole.register("flapallowed", func(a: PackedStringArray) -> String:
-		if a.size() >= 1:
-			main.dragon.motion.flap_allowed = a[0] == "on"
-		return "Flapping %s" % ("allowed" if main.dragon.motion.flap_allowed else "not allowed"),
-		"flapallowed [on|off]: allow or forbid flapping (stand-in for stamina)")

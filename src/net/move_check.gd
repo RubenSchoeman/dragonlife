@@ -47,6 +47,46 @@ func move_ok(from: Vector3, to: Vector3, seconds: float) -> bool:
 	return from.distance_to(to) <= allowed_distance(seconds)
 
 
+## Seconds a player may still flap after the server found it exhausted
+## (the news takes a moment to reach its client).
+const FLAP_GRACE := 1.0
+## Climb (m/s) allowed on top of what gliding and swooping explain.
+const CLIMB_SLACK := 2.0
+## Share of each new report in the smoothed climb rate (one bump over the
+## ground lifts the body for a tick; a real climb lasts).
+const CLIMB_SMOOTHING := 0.1
+
+
+## Fastest climb (m/s) without wing beats: a swoop turns speed above
+## gliding speed into lift.
+static func unpowered_climb(def: DragonDef, horizontal_speed: float) -> float:
+	return maxf(horizontal_speed - def.glide_speed, 0.0) * def.swoop_lift
+
+
+## Whether a reported move is allowed for a dragon that cannot flap
+## (`exhausted_seconds`: how long the server has known; < 0 = not
+## exhausted). `climb`: smoothed metres risen per second (`smooth_climb`);
+## checked only when both states are in the air.
+static func flap_ok(def: DragonDef, exhausted_seconds: float, from: DragonState, to: DragonState, climb: float) -> bool:
+	if exhausted_seconds < FLAP_GRACE:
+		return true
+	if to.flapping:
+		return false
+	if from.mode != DragonMode.AIR or to.mode != DragonMode.AIR:
+		return true
+	var speed := Vector2(to.velocity.x, to.velocity.z).length()
+	var limit := unpowered_climb(def, speed) + CLIMB_SLACK
+	return climb <= limit
+
+
+## Next smoothed climb rate after a move rising at `climb` m/s; flight
+## only (anything else resets it).
+static func smooth_climb(previous: float, from: DragonState, to: DragonState, climb: float) -> float:
+	if from.mode != DragonMode.AIR or to.mode != DragonMode.AIR:
+		return 0.0
+	return lerpf(previous, climb, CLIMB_SMOOTHING)
+
+
 ## `sdf`: voxel value at the body centre (negative = inside solid ground).
 static func is_buried(sdf: float) -> bool:
 	return sdf < BURIED_SDF

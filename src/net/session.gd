@@ -16,8 +16,6 @@ const PROTOCOL_VERSION := 3
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
-## Server-side terrain around each remote player: enough for collision.
-const PROXY_VIEW_DISTANCE := 300
 ## Seconds a refused client gets to read the reason before it is cut off.
 const REFUSE_GRACE := 0.5
 ## Physics ticks between snapshots (60 / 3 = 20 per second).
@@ -216,7 +214,7 @@ func _update_puppets() -> void:
 ## Asks for a bite while the local player holds the dig key, at the
 ## allowed rate.
 func _update_local_dig() -> void:
-	if local_dragon == null or not local_dragon.input.dig or local_dragon.input.dig_target == Vector3.INF:
+	if local_dragon == null or not local_dragon.digging:
 		return
 	if tick < _next_local_dig:
 		return
@@ -240,6 +238,10 @@ func _update_vitals() -> void:
 	for player: NetPlayer in players.values():
 		var d := player.dragon
 		d.vitals.step(VitalsActivity.of_dragon(d), ratios, dt)
+		if not d.vitals.exhausted:
+			player.exhausted_tick = -1
+		elif player.exhausted_tick < 0:
+			player.exhausted_tick = tick
 		if d.eating and not d.vitals.dead:
 			_feed(player, dt)
 
@@ -425,11 +427,9 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 	else:
 		d.teleport(_spawn_point(_players_joined), PI * 0.75)
 	_players_joined += 1
-	if not local:
-		# The server needs loaded terrain (with collision) round every player.
-		var viewer := world.add_viewer(d, true)
-		viewer.view_distance = PROXY_VIEW_DISTANCE
-		viewer.requires_visuals = false
+	# No voxel viewer for remote players: VoxelLodTerrain loads full detail
+	# round one viewer only (a host's would follow a client instead of its
+	# own camera). The server checks terrain with World.terrain_sdf.
 	var player := NetPlayer.new(peer, p_name, d)
 	player.last_state = DragonState.capture(d, id)
 	player.last_server_tick = tick
@@ -465,6 +465,7 @@ func _on_peer_disconnected(peer: int) -> void:
 func _correct(player: NetPlayer, state: DragonState) -> void:
 	player.correction_seq += 1
 	player.last_state = state
+	player.air_climb = 0.0
 	player.last_client_tick = -1
 	player.last_server_tick = tick
 	var d := player.dragon
@@ -490,6 +491,7 @@ func try_dig(peer: int, target: Vector3) -> String:
 	var interval := DigRules.interval_ticks(d.def, dig_power, Engine.physics_ticks_per_second)
 	player.dig_ready_tick = DigRules.next_ready_tick(tick, player.dig_ready_tick, interval)
 	player.digs += 1
+	d.vitals.spend_stamina(d.def.dig_stamina, settings.effective())
 	dig_at(DigRules.bite(d.def, d.chest(), target))
 	return ""
 
@@ -501,12 +503,12 @@ func _dig_refusal(player: NetPlayer, target: Vector3) -> String:
 		return "out of reach (%.1f m)" % d.chest().distance_to(target)
 	if not DigRules.rate_ok(tick, player.dig_ready_tick, interval):
 		return "too fast"
+	if not d.vitals.can_spend_stamina(d.def.dig_stamina, settings.effective()):
+		return "too tired"
 	var op := DigRules.bite(d.def, d.chest(), target)
 	if not DigRules.above_floor(op):
 		return "below the world floor"
-	if not world.is_area_loaded(target, op.radius + 1.0):
-		return "area not loaded"
-	if not DigRules.has_ground(world.voxel_sdf(target), op.radius):
+	if not DigRules.has_ground(world.terrain_sdf(target), op.radius):
 		return "nothing to dig"
 	return ""
 
@@ -609,29 +611,46 @@ func report_move(client_tick: int, seq: int, bytes: PackedByteArray) -> void:
 	var client_ticks := client_tick - player.last_client_tick if player.last_client_tick >= 0 else server_ticks
 	var seconds := MoveCheck.move_seconds(client_ticks, server_ticks, rate)
 	var reason := ""
+	var climb := MoveCheck.smooth_climb(player.air_climb, player.last_state, s, _climb_rate(player.last_state, s, seconds))
 	if not player.move_check.move_ok(player.last_state.position, s.position, seconds):
 		reason = "%.1f m in %.2f s" % [player.last_state.position.distance_to(s.position), seconds]
-	elif _is_buried(s, player.dragon.def) and not world.edits.edit_log.has_pending_near(s.position, 4.0):
+	elif _is_buried(s, player.dragon.def):
 		reason = "inside the ground"
+	elif not MoveCheck.flap_ok(player.dragon.def, _exhausted_seconds(player), player.last_state, s, climb):
+		reason = "flapping while exhausted"
 	if not reason.is_empty():
 		player.rejected_moves += 1
 		player.last_rejection = reason
 		print("[net] rejected move of %s: %s" % [player.player_name, reason])
 		var back := player.last_state.duplicate_state()
 		back.velocity = Vector3.ZERO
+		back.flapping = false
 		_correct(player, back)
 		return
 	player.last_state = s
+	player.air_climb = climb
 	player.last_client_tick = client_tick
 	player.last_server_tick = tick
 	player.clock.observe(client_tick, tick)
 	player.dragon.net_buffer.push(player.clock.to_local(client_tick), s)
 
 
-## True when the dragon's body centre would be inside loaded solid ground.
+## Metres per second risen between two reported states.
+static func _climb_rate(from: DragonState, to: DragonState, seconds: float) -> float:
+	return (to.position.y - from.position.y) / maxf(seconds, 1.0 / Engine.physics_ticks_per_second)
+
+
+## How long the server has known the player is out of stamina (-1 = not).
+func _exhausted_seconds(player: NetPlayer) -> float:
+	if player.exhausted_tick < 0:
+		return -1.0
+	return float(tick - player.exhausted_tick) / Engine.physics_ticks_per_second
+
+
+## True when the dragon's body centre would be inside solid ground.
 func _is_buried(s: DragonState, def: DragonDef) -> bool:
 	var centre := s.position + Vector3.UP * (def.leg_length + def.body_radius)
-	return world.is_area_loaded(centre, 1.0) and MoveCheck.is_buried(world.voxel_sdf(centre))
+	return MoveCheck.is_buried(world.terrain_sdf(centre))
 
 
 func _refuse(peer: int, reason: String) -> void:
@@ -734,3 +753,4 @@ func correct(seq: int, bytes: PackedByteArray) -> void:
 	local_dragon.teleport(s.position, s.yaw)
 	local_dragon.motion.mode = s.mode
 	local_dragon.motion.velocity = s.velocity
+	local_dragon.motion.flapping = false

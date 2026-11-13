@@ -38,7 +38,7 @@ Times are real seconds; a game day is 20 minutes.
 | Starving or parched damage | 1 health/s each (both empty: 2/s) | about 100 s from full health to death |
 | Health regen | 0.5/s while food and water are both above 50 % | full in a little over 3 min |
 | Regen costs | each health point regained costs 0.2 food | |
-| Stamina cost | running 6/s, sprint-swimming 6/s, flapping 8/s, sprint-flapping 14/s, one bite of digging 3 | ~12 s of steady flapping from full |
+| Stamina cost | running 6/s, sprint-swimming 6/s, flapping 8/s, sprint-flapping 14/s, one bite of digging 2 (≈25 s of steady digging) | ~12 s of steady flapping from full |
 | Stamina regen | 20/s on the ground or swimming slowly, 8/s gliding; starts 1 s after the last spending | full in 5 s of rest |
 | Low food or water | stamina regen halved while either is empty | |
 | Exhausted | stamina reaches 0; ends when it is back to 25 % | cannot flap or run while exhausted |
@@ -122,6 +122,19 @@ Per-player vitals are saved in `players.json` (players format 2; migration gives
 | `item_spawn` / `item_remove` | server → all | reliable | id, food type, position / id |
 
 The owner learns of exhaustion 0–100 ms + half a round trip late; the server allows 1 s.
+
+## Server terrain (bug found in this phase)
+
+While testing exhaustion in the multiplayer test, the dedicated server refused a bite "area not loaded" right under a player that had flown 30 m. Spike `spikes/two_viewers.gd`: **`VoxelLodTerrain` loads full-detail (editable, collidable) voxels round only one viewer**; with two viewers 200 m or 600 m apart, only one end is loaded. So since Phase 3:
+
+- a dedicated server's move check ("inside the ground") and dig checks only worked near one player (the tests happened to dig near it);
+- a host added a viewer for every client to its own terrain, so the host's detailed terrain could follow a client instead of the host's camera.
+
+Fix (decision in DECISIONS.md): the server no longer adds viewers for remote players. Its terrain questions use **`World.terrain_sdf(pos)`**: `TerrainShape.sdf_at` (the GDScript copy of the voxel graph, kept equal by a unit test) with every dug sphere carved out by `EditLog.carve` (ops are only sphere removals). Works anywhere, loaded or not, and costs a few noise samples per call. The multiplayer test now compares the server's computed values with both bots' voxels (within 0.03).
+
+Consequence for later phases: anything the server simulates away from the host's camera (fauna in Phase 6, NPC dragons in Phase 9) has no voxel collision there. It must move on `terrain_sdf` / `height_at`, or a separate multi-viewer `VoxelTerrain` must be added for the server then.
+
+Also fixed on the way: a dragon frozen while terrain loads no longer reports its last wing beat (the server rejected its reports for flapping while exhausted, each correction froze it again: an endless loop); dragons on a screen-less server have physics interpolation off.
 
 ## HUD and console
 

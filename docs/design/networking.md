@@ -84,7 +84,7 @@ Snapshots are built from the server's node positions, so a remote player's drago
 
 ## Range (interest)
 
-Each client is told only about dragons within **1500 m** of its own dragon (spawn), and forgets them past **1700 m** (despawn) so a dragon at the border does not flicker. Checked when snapshots are built. The host and singleplayer see everything locally. The server keeps a `VoxelViewer` (collisions on, 300 m, no meshes) on every remote player's dragon so it can check moves there and (later) run AI and digging.
+Each client is told only about dragons within **1500 m** of its own dragon (spawn), and forgets them past **1700 m** (despawn) so a dragon at the border does not flicker. Checked when snapshots are built. The host and singleplayer see everything locally. ~~The server keeps a `VoxelViewer` on every remote player's dragon.~~ Removed in Phase 5: `VoxelLodTerrain` loads full detail round one viewer only, so the server answers terrain questions with `World.terrain_sdf` (formula + edit log) instead; see `docs/design/vitals.md`, "Server terrain".
 
 ## Join, leave, late join
 

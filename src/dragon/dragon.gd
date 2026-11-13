@@ -52,8 +52,11 @@ func _init(p_def: DragonDef = null, p_world: World = null) -> void:
 
 
 func _ready() -> void:
-	# The dragon moves in physics ticks; interpolation keeps it smooth on screen.
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	# The dragon moves in physics ticks; interpolation keeps it smooth on
+	# screen. Without a screen it must be off: there the interpolated
+	# transform (which the voxel viewer on a server's dragon reads) only
+	# moves on teleports, so terrain stopped loading round flying players.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON if World.has_visuals() else Node.PHYSICS_INTERPOLATION_MODE_OFF
 	collision_layer = LAYER_CREATURES
 	collision_mask = LAYER_TERRAIN
 	floor_max_angle = deg_to_rad(55.0)
@@ -78,9 +81,16 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not simulated:
 		return
-	digging = input.dig and input.dig_target != Vector3.INF
+	# Out of stamina (or dead): no wing beats, no running. The server's
+	# vitals decide; a client holds the copy it was sent.
+	var tired := vitals.exhausted or vitals.dead
+	motion.flap_allowed = not tired
+	motion.sprint_allowed = not tired
+	digging = input.dig and input.dig_target != Vector3.INF and not tired
 	eating = input.eat
 	if not is_terrain_ready():
+		# Frozen while terrain loads: no wing beats (reports must not say so).
+		motion.flapping = false
 		return
 	motion.step(input, is_on_floor(), submersion(), delta)
 	rotation.y = motion.yaw

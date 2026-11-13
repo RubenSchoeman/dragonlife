@@ -17,8 +17,8 @@ static func register(session: Session) -> void:
 		if a.size() < 2 or v.stat(a[0]) == null or not a[1].is_valid_float():
 			return "usage: setvital <%s> <value>" % "|".join(Vitals.STATS)
 		v.stat(a[0]).set_value(a[1].to_float())
-		if a[0] == "stamina" and v.stamina.is_empty():
-			v.exhausted = true
+		if a[0] == "stamina":
+			v.exhausted = v.stamina.is_empty() or (v.exhausted and v.stamina.fraction() < v.def.exhaustion_recover)
 		return v.describe(),
 		"setvital <stat> <value>: set one of the player's vitals (server)")
 
