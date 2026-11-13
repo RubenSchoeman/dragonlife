@@ -1,0 +1,130 @@
+class_name DragonState
+extends RefCounted
+## What other machines need to know to show one dragon moving: position,
+## velocity, heading, movement mode, wing beat and look direction. Packs into
+## SIZE bytes for snapshots and move reports. See docs/design/networking.md.
+
+const SIZE := 30
+const FLAG_FLAPPING := 1
+
+## Network id of the dragon.
+var id := 0
+var position := Vector3.ZERO
+var velocity := Vector3.ZERO
+## Heading, radians (as DragonMotion.yaw).
+var yaw := 0.0
+## World-space look direction (as DragonInput.look_yaw / look_pitch).
+var look_yaw := 0.0
+var look_pitch := 0.0
+var mode: int = DragonMode.GROUND
+var flapping := false
+
+
+static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
+	var s := DragonState.new()
+	s.id = p_id
+	s.position = dragon.global_position
+	s.velocity = dragon.motion.velocity
+	s.yaw = dragon.motion.yaw
+	s.look_yaw = dragon.input.look_yaw
+	s.look_pitch = dragon.input.look_pitch
+	s.mode = dragon.motion.mode
+	s.flapping = dragon.motion.flapping
+	return s
+
+
+## Shows this state on a puppet dragon (one moved by the network, not by its
+## own rules). `delta`: seconds since the previous state, for the turn rate.
+func apply_to_puppet(dragon: Dragon, delta: float) -> void:
+	var motion := dragon.motion
+	motion.turn_rate = angle_difference(motion.yaw, yaw) / delta if delta > 0.0 else 0.0
+	dragon.global_position = position
+	dragon.rotation.y = yaw
+	motion.velocity = velocity
+	motion.yaw = yaw
+	motion.mode = mode
+	motion.flapping = flapping
+	dragon.input.look_yaw = look_yaw
+	dragon.input.look_pitch = look_pitch
+
+
+func write(buf: PackedByteArray, at: int) -> void:
+	buf.encode_u32(at, id)
+	buf.encode_float(at + 4, position.x)
+	buf.encode_float(at + 8, position.y)
+	buf.encode_float(at + 12, position.z)
+	buf.encode_half(at + 16, velocity.x)
+	buf.encode_half(at + 18, velocity.y)
+	buf.encode_half(at + 20, velocity.z)
+	buf.encode_half(at + 22, wrapf(yaw, -PI, PI))
+	buf.encode_half(at + 24, wrapf(look_yaw, -PI, PI))
+	buf.encode_half(at + 26, look_pitch)
+	buf.encode_u8(at + 28, mode)
+	buf.encode_u8(at + 29, FLAG_FLAPPING if flapping else 0)
+
+
+static func read(buf: PackedByteArray, at: int) -> DragonState:
+	var s := DragonState.new()
+	s.id = buf.decode_u32(at)
+	s.position = Vector3(buf.decode_float(at + 4), buf.decode_float(at + 8), buf.decode_float(at + 12))
+	s.velocity = Vector3(buf.decode_half(at + 16), buf.decode_half(at + 18), buf.decode_half(at + 20))
+	s.yaw = buf.decode_half(at + 22)
+	s.look_yaw = buf.decode_half(at + 24)
+	s.look_pitch = buf.decode_half(at + 26)
+	s.mode = clampi(buf.decode_u8(at + 28), DragonMode.GROUND, DragonMode.SWIM)
+	s.flapping = (buf.decode_u8(at + 29) & FLAG_FLAPPING) != 0
+	return s
+
+
+func pack() -> PackedByteArray:
+	var buf := PackedByteArray()
+	buf.resize(SIZE)
+	write(buf, 0)
+	return buf
+
+
+static func unpack(buf: PackedByteArray) -> DragonState:
+	if buf.size() < SIZE:
+		return null
+	return read(buf, 0)
+
+
+static func pack_all(states: Array[DragonState]) -> PackedByteArray:
+	var buf := PackedByteArray()
+	buf.resize(SIZE * states.size())
+	for i in states.size():
+		states[i].write(buf, i * SIZE)
+	return buf
+
+
+## Reads every whole state in `buf` (a broken tail is ignored).
+static func unpack_all(buf: PackedByteArray) -> Array[DragonState]:
+	var out: Array[DragonState] = []
+	for i in buf.size() / SIZE:
+		out.append(read(buf, i * SIZE))
+	return out
+
+
+func duplicate_state() -> DragonState:
+	var s := DragonState.new()
+	s.id = id
+	s.position = position
+	s.velocity = velocity
+	s.yaw = yaw
+	s.look_yaw = look_yaw
+	s.look_pitch = look_pitch
+	s.mode = mode
+	s.flapping = flapping
+	return s
+
+
+## Blend between two states, `t` 0..1. Discrete things (mode, flapping) come
+## from `a`; angles take the short way round.
+static func interpolate(a: DragonState, b: DragonState, t: float) -> DragonState:
+	var s := a.duplicate_state()
+	s.position = a.position.lerp(b.position, t)
+	s.velocity = a.velocity.lerp(b.velocity, t)
+	s.yaw = wrapf(lerp_angle(a.yaw, b.yaw, t), -PI, PI)
+	s.look_yaw = wrapf(lerp_angle(a.look_yaw, b.look_yaw, t), -PI, PI)
+	s.look_pitch = lerpf(a.look_pitch, b.look_pitch, t)
+	return s

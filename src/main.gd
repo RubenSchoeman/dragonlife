@@ -1,10 +1,16 @@
 class_name Main
 extends Node3D
-## Entry scene: a generated world with the player's dragon in it.
-## `-- --seed=<n>` picks the world seed. F3 (or the `freecam` command) switches
-## to a free-flying debug camera and back.
+## Entry scene. Starts a Session (singleplayer, host, client or dedicated
+## server, from the command line; see NetConfig) which creates the world and
+## the dragons; Main attaches the camera and keyboard control to the local
+## player's dragon. `-- --seed=<n>` picks the world seed (server side).
+## F3 (or the `freecam` command) switches to a free-flying debug camera.
 
+var config: NetConfig
+var session: Session
+## Null on a client until the server has welcomed it.
 var world: World
+## The local player's dragon; null on a dedicated server.
 var dragon: Dragon
 var dragon_camera: DragonCamera
 var free_camera: FreeFlyCamera
@@ -14,27 +20,39 @@ var focus: Node3D
 
 
 func _ready() -> void:
-	# Only the dragon is interpolated between physics ticks (it turns it on).
+	# Only dragons are interpolated between physics ticks (they turn it on).
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	InputDefaults.apply()
-	var args := Cmdline.user_args()
-	world = World.new(int(args.get("seed", "1")))
-	world.name = "World"
-	add_child(world)
+	config = NetConfig.from_args(Cmdline.user_args())
+	if not config.error.is_empty():
+		push_error(config.error)
+		get_tree().quit(2)
+		return
+	session = Session.new(config)
+	session.name = "Session"
+	session.dragon_parent = self
+	session.world_ready.connect(_on_world_ready)
+	session.local_dragon_ready.connect(_on_local_dragon_ready)
+	session.ended.connect(_on_session_ended)
+	add_child(session)
+	NetCommands.register(session)
+	if session.start() != OK and not Cmdline.user_args().has("scenario"):
+		get_tree().quit(1)
 
-	var spawn := world.shape.find_land(Vector2.ZERO)
-	var spawn_pos := Vector3(spawn.x, world.shape.height_at(spawn.x, spawn.y) + 1.0, spawn.y)
 
+func _on_world_ready(p_world: World) -> void:
+	world = p_world
+	if config.has_local_player():
+		WorldCommands.register(world, subject, teleport_subject)
+
+
+func _on_local_dragon_ready(p_dragon: Dragon) -> void:
+	dragon = p_dragon
 	focus = Node3D.new()
 	focus.name = "Focus"
 	add_child(focus)
-	focus.position = spawn_pos
+	focus.position = dragon.global_position
 	world.add_viewer(focus)
-
-	dragon = Dragon.new(DragonDef.load_by_id(StringName(args.get("dragon", "fire"))), world)
-	dragon.name = "Dragon"
-	add_child(dragon)
-	dragon.teleport(spawn_pos, PI * 0.75)
 
 	dragon_camera = DragonCamera.new(dragon)
 	dragon_camera.name = "DragonCamera"
@@ -49,16 +67,24 @@ func _ready() -> void:
 	controller = PlayerController.new(dragon, dragon_camera)
 	controller.name = "PlayerController"
 	add_child(controller)
-
-	WorldCommands.register(world, subject, teleport_subject)
 	DragonCommands.register(self)
 
 
+func _on_session_ended(reason: String) -> void:
+	print("[net] ", reason)
+	# No menu to go back to yet; a scenario decides for itself.
+	if not Cmdline.user_args().has("scenario"):
+		get_tree().quit(1)
+
+
 func _process(_delta: float) -> void:
-	focus.global_position = subject().global_position
+	if focus != null:
+		focus.global_position = subject().global_position
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if dragon == null:
+		return
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("ui_cancel"):
@@ -68,12 +94,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func is_freecam() -> bool:
-	return free_camera.current
+	return free_camera != null and free_camera.current
 
 
 ## Switches between playing the dragon and the free-flying debug camera.
 func set_freecam(on: bool) -> void:
-	if on == is_freecam():
+	if on == is_freecam() or dragon == null:
 		return
 	if on:
 		free_camera.global_transform = dragon_camera.global_transform
@@ -92,5 +118,6 @@ func teleport_subject(pos: Vector3) -> void:
 	if is_freecam():
 		free_camera.global_position = pos
 	else:
-		dragon.teleport(pos)
+		# The server decides where dragons are; on a client this asks it.
+		session.teleport_local(pos)
 	focus.global_position = pos

@@ -72,6 +72,11 @@ const CONTENT_DIR := "res://content/dragons"
 @export var float_depth := 1.5
 
 
+## True when `content/dragons/<id>.tres` exists.
+static func exists(wanted: StringName) -> bool:
+	return ResourceLoader.exists(CONTENT_DIR.path_join(String(wanted) + ".tres"))
+
+
 ## The def with this id from `content/dragons/`, or a default one.
 static func load_by_id(wanted: StringName) -> DragonDef:
 	var path := CONTENT_DIR.path_join(String(wanted) + ".tres")

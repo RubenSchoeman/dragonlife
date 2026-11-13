@@ -24,6 +24,8 @@ var water: MeshInstance3D
 var flora_layer: FloraLayer
 var sky: SkyRig
 
+var _voxel_tool: VoxelTool
+
 
 func _init(p_seed: int = 1) -> void:
 	world_seed = p_seed
@@ -142,11 +144,17 @@ func is_collision_ready(pos: Vector3) -> bool:
 ## True when voxels in the box around `center` are loaded and can be read or edited.
 func is_area_loaded(center: Vector3, half_size: float) -> bool:
 	var box := AABB(center - Vector3.ONE * half_size, Vector3.ONE * half_size * 2.0)
-	return terrain.get_voxel_tool().is_area_editable(box)
+	return voxel_tool().is_area_editable(box)
 
 
 ## Raw voxel value at a loaded position: negative = solid, positive = air.
 func voxel_sdf(pos: Vector3) -> float:
-	var tool := terrain.get_voxel_tool()
-	tool.channel = VoxelBuffer.CHANNEL_SDF
-	return tool.get_voxel_f(Vector3i(pos.floor()))
+	return voxel_tool().get_voxel_f(Vector3i(pos.floor()))
+
+
+## Shared tool for reading voxels (SDF channel).
+func voxel_tool() -> VoxelTool:
+	if _voxel_tool == null:
+		_voxel_tool = terrain.get_voxel_tool()
+		_voxel_tool.channel = VoxelBuffer.CHANNEL_SDF
+	return _voxel_tool

@@ -1,0 +1,19 @@
+class_name NetCommands
+extends RefCounted
+## Debug console commands for the network session.
+
+
+static func register(session: Session) -> void:
+	DebugConsole.register("net", func(_a: PackedStringArray) -> String:
+		return session.describe(),
+		"Show the network mode, players, reports and rejected moves")
+
+	DebugConsole.register("players", func(_a: PackedStringArray) -> String:
+		var lines := PackedStringArray()
+		for id: int in session.dragons:
+			var d: Dragon = session.dragons[id]
+			var p := d.global_position
+			lines.append("%d %s (peer %d)%s at %.0f %.0f %.0f, %s" % [id, d.player_name, d.owner_peer,
+					" you" if d == session.local_dragon else "", p.x, p.y, p.z, DragonMode.NAMES[d.motion.mode]])
+		return "\n".join(lines),
+		"List the dragons this machine knows about")

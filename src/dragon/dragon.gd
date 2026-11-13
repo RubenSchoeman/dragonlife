@@ -18,6 +18,17 @@ var input := DragonInput.new()
 ## Null on a headless server.
 var model: DragonModel
 
+## Network identity (set by Session). `owner_peer` is the multiplayer peer id
+## of the player it belongs to (0 = nobody, e.g. NPCs later).
+var net_id := 0
+var owner_peer := 0
+var player_name := ""
+## False for a puppet: a dragon moved by network states (another player's,
+## seen from here) instead of by its own movement rules.
+var simulated := true
+## Puppets only: received states to interpolate.
+var net_buffer: StateBuffer
+
 ## Physics ticks spent waiting for terrain to load since the last teleport
 ## (should stay near zero in normal flight; scenarios watch it).
 var waiting_ticks := 0
@@ -56,6 +67,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not simulated:
+		return
 	if not is_terrain_ready():
 		return
 	motion.step(input, is_on_floor(), submersion(), delta)

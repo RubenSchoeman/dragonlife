@@ -1,0 +1,31 @@
+class_name NetPlayer
+extends RefCounted
+## Server-side record of one player in the game (the local one too).
+
+var peer_id := 0
+var player_name := ""
+var dragon: Dragon
+## What this player's client has been told about (unused for the local player).
+var interest := Interest.new()
+var move_check: MoveCheck
+## Maps the client's tick numbers to server ticks.
+var clock := RemoteClock.new()
+
+## Number of the last correction sent; reports made before the client saw
+## it carry an older number and are ignored.
+var correction_seq := 0
+## Last accepted move: state, client tick (-1 = none since the last
+## correction) and server tick when it arrived.
+var last_state: DragonState
+var last_client_tick := -1
+var last_server_tick := 0
+
+var reports := 0
+var rejected_moves := 0
+
+
+func _init(p_peer_id: int, p_name: String, p_dragon: Dragon) -> void:
+	peer_id = p_peer_id
+	player_name = p_name
+	dragon = p_dragon
+	move_check = MoveCheck.new(p_dragon.def)
