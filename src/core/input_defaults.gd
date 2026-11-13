@@ -17,6 +17,8 @@ const KEYS := {
 	"ascend": KEY_SPACE,
 	# Dragon: hold to dig where the camera aims.
 	"dig": KEY_E,
+	# Dragon: hold to eat food in front of the mouth, or drink at water.
+	"eat": KEY_F,
 	"toggle_freecam": KEY_F3,
 	# Opens the on-screen debug console.
 	"toggle_console": KEY_QUOTELEFT,

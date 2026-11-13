@@ -94,6 +94,21 @@ func _run_server() -> void:
 	check(absf(float(va.get("stamina", -1.0)) - pa.dragon.vitals.stamina.value) < 6.0,
 			"BotA's copy of its stamina should match the server (%s vs %.1f)" % [va.get("stamina"), pa.dragon.vitals.stamina.value])
 
+	# Food: the server puts meat in front of BotA; both bots see it; BotA
+	# eats it (the server decides), and it goes for BotB too.
+	pa.dragon.vitals.food.set_value(30.0)
+	var meat := session.spawn_food(FoodDef.load_by_id(&"meat"), pa.dragon.mouth() + Vector3.DOWN * 0.3)
+	await wait_seconds(0.5)
+	var items_b := await ask(b, "items")
+	check(items_b.get("ids", []).has(meat.id), "BotB should see the meat the server put down (%s)" % [items_b])
+	var ate := await ask(a, "eat", {"seconds": 3.0})
+	note("bot_eat", ate)
+	check(not world().items.items.has(meat.id), "BotA should have eaten the meat on the server (last: %s)" % pa.last_feed)
+	check(pa.dragon.vitals.food.value > 60.0, "Eating should fill BotA's food on the server (%.1f)" % pa.dragon.vitals.food.value)
+	await wait_seconds(0.5)
+	items_b = await ask(b, "items")
+	check(not items_b.get("ids", []).has(meat.id), "BotB should see the meat gone")
+
 	# The server moves BotA (teleport command): BotA's own dragon follows.
 	var target := _ground_point(landed + Vector3(150.0, 0.0, 0.0))
 	session.teleport_player(a, target)
@@ -300,6 +315,18 @@ func _run_bot() -> void:
 					result[stat_name] = v.stat(stat_name).value
 				result["exhausted"] = v.exhausted
 				result["dead"] = v.dead
+			"items":
+				result["ids"] = world().items.items.keys()
+			"eat":
+				d.input.eat = true
+				var saw_eating := false
+				var t_eat := Time.get_ticks_msec() + int(float(c["args"]["seconds"]) * 1000.0)
+				while Time.get_ticks_msec() < t_eat:
+					saw_eating = saw_eating or d.eating
+					await get_tree().physics_frame
+				d.input.eat = false
+				result["eating_shown"] = saw_eating
+				result["items_left"] = world().items.items.size()
 			"bad_dig":
 				main().session.request_dig.rpc_id(1, d.chest() + Vector3(50.0, 0.0, 0.0))
 			"probe":

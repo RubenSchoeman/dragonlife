@@ -64,6 +64,7 @@ var _correction_seq := 0
 ## Client: maps server ticks to ours.
 var _server_clock := RemoteClock.new()
 var _next_id := 1
+var _next_item_id := 1
 var _players_joined := 0
 var _land_spawn := Vector2.INF
 ## Tick when the local dragon may take its next bite.
@@ -164,6 +165,7 @@ func describe() -> String:
 		lines.append("  peer %d %s: dragon %d at %.0f %.0f %.0f, %d reports, %d rejected %s, %d bites, %d refused %s" % [
 				peer, p.player_name, p.dragon.net_id, pos.x, pos.y, pos.z, p.reports, p.rejected_moves, p.last_rejection,
 				p.digs, p.refused_digs, p.last_dig_refusal])
+		lines.append("    %s; last ate %s" % [p.dragon.vitals.describe(), p.last_feed if not p.last_feed.is_empty() else "nothing yet"])
 	return "\n".join(lines)
 
 
@@ -238,6 +240,64 @@ func _update_vitals() -> void:
 	for player: NetPlayer in players.values():
 		var d := player.dragon
 		d.vitals.step(VitalsActivity.of_dragon(d), ratios, dt)
+		if d.eating and not d.vitals.dead:
+			_feed(player, dt)
+
+
+## One tick of eating or drinking for a dragon holding the eat key
+## (server): food in reach of its mouth first, else water.
+func _feed(player: NetPlayer, dt: float) -> void:
+	var d := player.dragon
+	var v := d.vitals
+	var mouth := d.mouth()
+	var slack := 0.0 if d.simulated else FeedRules.REACH_SLACK
+	var item := world.items.nearest(mouth, FeedRules.FOOD_REACH + slack)
+	if item != null:
+		player.last_feed = "food:%s" % item.def.id
+		if v.food.is_full() and (item.def.water <= 0.0 or v.water.is_full()):
+			return  # full: leave it
+		var share := minf(d.def.eat_rate * dt / maxf(maxf(item.def.food, item.def.water), 1.0), item.left)
+		v.food.add(item.def.food * share)
+		v.water.add(item.def.water * share)
+		item.left -= share
+		if item.left <= 0.0001:
+			remove_food(item.id)
+	elif FeedRules.can_drink(mouth, world.shape.water_depth_at(mouth.x, mouth.z)):
+		player.last_feed = "water"
+		v.water.add(d.def.drink_rate * dt)
+	else:
+		player.last_feed = "nothing"
+
+
+## Puts a food item in the world and tells every client (server).
+func spawn_food(def: FoodDef, pos: Vector3, left: float = 1.0) -> FoodItem:
+	var item := FoodItem.new(_next_item_id, def, pos, left)
+	_next_item_id += 1
+	world.items.add(item)
+	if config.mode != NetConfig.Mode.SINGLEPLAYER:
+		item_spawn.rpc(item.id, String(def.id), pos)
+	return item
+
+
+func remove_food(id: int) -> void:
+	if not world.items.items.has(id):
+		return
+	world.items.remove(id)
+	if is_server() and config.mode != NetConfig.Mode.SINGLEPLAYER:
+		item_remove.rpc(id)
+
+
+@rpc("authority", "call_remote", "reliable")
+func item_spawn(id: int, food_id: String, pos: Vector3) -> void:
+	var def := FoodDef.load_by_id(StringName(food_id))
+	if world != null and def != null:
+		world.items.add(FoodItem.new(id, def, pos))
+
+
+@rpc("authority", "call_remote", "reliable")
+func item_remove(id: int) -> void:
+	if world != null:
+		world.items.remove(id)
 
 
 ## Sends each remote player its own dragon's vitals (server).
@@ -282,6 +342,10 @@ func _apply_save() -> void:
 	world.clock.seconds = world_save.world_seconds
 	world.clock.time_scale = world_save.time_scale
 	world.edits.add_many(EditLog.unpack_all(world_save.edits))
+	for e: Variant in world_save.entities:
+		var item := FoodItem.from_dict(e) if e is Dictionary else null
+		if item != null:
+			spawn_food(item.def, item.position, item.left)
 	_saved_players = world_save.players.duplicate(true)
 
 
@@ -297,6 +361,9 @@ func save_world() -> String:
 	world_save.time_scale = world.clock.time_scale
 	world_save.players = _saved_players.duplicate(true)
 	world_save.edits = world.edits.edit_log.pack_range(0, world.edits.edit_log.size())
+	world_save.entities = []
+	for item: FoodItem in world.items.items.values():
+		world_save.entities.append(item.to_dict())
 	var err := world_save.write()
 	var msg := "Saved %s" % world_save.describe() if err == OK else "Saving failed (error %d)" % err
 	print("[save] ", msg)
@@ -592,6 +659,8 @@ func hello(version: int, p_name: String, dragon_type: String) -> void:
 	var d := player.dragon
 	welcome.rpc_id(peer, world.world_seed, tick, world.clock.seconds, d.net_id, d.global_position, d.motion.yaw)
 	_send_edit_log(peer)
+	for item: FoodItem in world.items.items.values():
+		item_spawn.rpc_id(peer, item.id, String(item.def.id), item.position)
 
 
 # --- Client -----------------------------------------------------------------

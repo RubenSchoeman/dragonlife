@@ -18,6 +18,8 @@ var look_pitch := 0.0
 ## Held: dig at `dig_target` (a terrain surface point in reach, or INF).
 var dig := false
 var dig_target := Vector3.INF
+## Held: eat food in reach of the mouth, or drink.
+var eat := false
 
 
 func clear() -> void:
@@ -27,6 +29,7 @@ func clear() -> void:
 	descend = false
 	dig = false
 	dig_target = Vector3.INF
+	eat = false
 
 
 ## Horizontal world direction the move keys ask for (zero if none), length 0..1.

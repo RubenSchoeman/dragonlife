@@ -23,6 +23,26 @@ static func register(session: Session) -> void:
 		"setvital <stat> <value>: set one of the player's vitals (server)")
 
 
+	DebugConsole.register("food", func(a: PackedStringArray) -> String:
+		if not session.is_server() or session.local_dragon == null:
+			return "Only the server can make food (and it needs a local dragon)"
+		var food_id := a[0] if a.size() >= 1 else "meat"
+		var def := FoodDef.load_by_id(StringName(food_id))
+		if def == null:
+			return "Unknown food %s (known: %s)" % [food_id, ", ".join(FoodDef.all_ids())]
+		var count := clampi(a[1].to_int(), 1, 50) if a.size() >= 2 and a[1].is_valid_int() else 1
+		var d := session.local_dragon
+		for i in count:
+			# In front of the mouth, further rows for more.
+			var side := Vector3(cos(d.motion.yaw), 0.0, -sin(d.motion.yaw)) * (float(i % 5) - 2.0) * 1.2 * float(count > 1)
+			var p := d.mouth() + d.motion.forward() * (0.5 + 1.5 * float(i / 5)) + side
+			var ground := session.world.ground_below(p + Vector3.UP * 3.0)
+			p.y = (ground if not is_nan(ground) else p.y - 0.5) + def.size * 0.25
+			session.spawn_food(def, p)
+		return "%d %s in front of you (hold F to eat)" % [count, def.display_name],
+		"food [type] [count]: put food in front of the dragon (server)")
+
+
 ## The local player's real vitals, or null on a client.
 static func _server_vitals(session: Session) -> Vitals:
 	if not session.is_server():

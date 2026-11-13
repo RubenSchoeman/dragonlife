@@ -31,6 +31,10 @@ var digs := 0
 var refused_digs := 0
 var last_dig_refusal := ""
 
+## What the dragon ate or drank last while eating ("food:<id>", "water",
+## "nothing"), for the `net` command and tests.
+var last_feed := ""
+
 
 func _init(p_peer_id: int, p_name: String, p_dragon: Dragon) -> void:
 	peer_id = p_peer_id

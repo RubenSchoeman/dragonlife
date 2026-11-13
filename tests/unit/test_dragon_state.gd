@@ -34,6 +34,9 @@ func test_pack_round_trip() -> void:
 	var c := DragonState.unpack(a.pack())
 	assert_true(c.digging, "the digging flag travels too")
 	assert_false(c.flapping)
+	assert_false(c.eating)
+	a.eating = true
+	assert_true(DragonState.unpack(a.pack()).eating, "and the eating flag")
 
 
 func test_pack_all_and_unpack_all() -> void:

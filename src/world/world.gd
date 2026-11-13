@@ -25,6 +25,8 @@ var flora_layer: FloraLayer
 var sky: SkyRig
 ## The edit log and its application to the terrain (see TerrainEdits).
 var edits: TerrainEdits
+## Food lying about (placeholder until Phase 6; the server decides).
+var items: FoodItems
 ## Client only: dirt thrown out of fresh holes.
 var debris: DigDebris
 
@@ -64,6 +66,9 @@ func _ready() -> void:
 	edits = TerrainEdits.new(terrain)
 	edits.name = "Edits"
 	add_child(edits)
+	items = FoodItems.new()
+	items.name = "Items"
+	add_child(items)
 	if has_visuals():
 		map = WorldMap.new(shape, biomes)
 		map.name = "Map"
@@ -150,6 +155,14 @@ func loaded_ground_height(x: float, z: float) -> float:
 		return NAN
 	var pos: Vector3 = hit["position"]
 	return pos.y
+
+
+## Height of the first loaded ground straight below `from` (within
+## `max_drop` m), or NAN. Works inside caves and tunnels.
+func ground_below(from: Vector3, max_drop: float = 20.0) -> float:
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * max_drop, terrain.collision_layer)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return NAN if hit.is_empty() else (hit["position"] as Vector3).y
 
 
 ## True when full-detail terrain around `pos` is loaded, so bodies there have

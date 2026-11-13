@@ -82,6 +82,7 @@ func _phase_one() -> void:
 	session.dig_power = 1.5
 	var saved_pos := d.global_position
 	var saved_time := w.clock.seconds
+	var berries := session.spawn_food(FoodDef.load_by_id(&"berries"), saved_pos + Vector3(3.0, 0.2, 0.0), 0.5)
 	var msg := session.save_world()
 	note("save", msg)
 	check(msg.begins_with("Saved"), "Saving should work: %s" % msg)
@@ -95,7 +96,8 @@ func _phase_one() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	var expect := FileAccess.open(out.path_join("expect.txt"), FileAccess.WRITE)
 	expect.store_string(var_to_str({"seed": w.world_seed, "pos": saved_pos, "time": saved_time,
-			"edits": log.size(), "probes": probes, "values": before, "plant": plant, "far": far}))
+			"edits": log.size(), "probes": probes, "values": before, "plant": plant, "far": far,
+			"item": [berries.position, berries.left]}))
 	expect.close()
 	var args := PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://"), "--",
 			"--scenario=save_reload", "--phase=2", "--save=" + SAVE, "--out=" + out])
@@ -122,6 +124,11 @@ func _phase_two() -> void:
 	check(w.clock.seconds >= expect["time"], "The world time should come from the save")
 	check(is_equal_approx(w.clock.time_scale, 3.0), "The time scale should come from the save")
 	check(is_equal_approx(session.dig_power, 1.5), "Dig power should come from the save")
+	var items := w.items.items.values()
+	check(items.size() == 1 and (items[0] as FoodItem).def.id == &"berries", "The food lying about should come back (%d items)" % items.size())
+	if items.size() == 1:
+		var item: FoodItem = items[0]
+		check(item.position.distance_to(expect["item"][0]) < 0.01 and absf(item.left - expect["item"][1]) < 0.01, "...where it was, half eaten")
 	check(w.edits.edit_log.size() == expect["edits"], "Every edit should come back (%d of %d)" % [w.edits.edit_log.size(), expect["edits"]])
 	var d := main().dragon
 	var pos: Vector3 = expect["pos"]

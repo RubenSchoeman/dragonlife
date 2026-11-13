@@ -31,6 +31,9 @@ var player_name := ""
 var simulated := true
 ## Biting the terrain this tick (drives the dig animation; sent to others).
 var digging := false
+## Head down eating or drinking this tick (sent to others; the server
+## decides what, if anything, is eaten).
+var eating := false
 ## Puppets only: received states to interpolate.
 var net_buffer: StateBuffer
 
@@ -76,6 +79,7 @@ func _physics_process(delta: float) -> void:
 	if not simulated:
 		return
 	digging = input.dig and input.dig_target != Vector3.INF
+	eating = input.eat
 	if not is_terrain_ready():
 		return
 	motion.step(input, is_on_floor(), submersion(), delta)
@@ -96,6 +100,7 @@ func _process(_delta: float) -> void:
 	anim.turn_rate = motion.turn_rate
 	anim.flapping = motion.flapping
 	anim.digging = digging
+	anim.eating = eating
 	var look := look_relative()
 	anim.look_yaw = look.x
 	anim.look_pitch = look.y
@@ -133,6 +138,11 @@ func is_terrain_ready() -> bool:
 ## True when the dragon stands on loaded ground.
 func is_grounded() -> bool:
 	return _ready_ticks >= READY_TICKS and motion.mode == DragonMode.GROUND and is_on_floor()
+
+
+## Where the mouth is with the head lowered (eating, drinking).
+func mouth() -> Vector3:
+	return FeedRules.mouth(def, global_position, motion.yaw)
 
 
 ## Front of the chest, where digging reaches from.

@@ -24,6 +24,8 @@ var vertical_speed := 0.0
 var flapping := false
 ## Scratching at the ground with the front claws.
 var digging := false
+## Head down to the ground or water, eating or drinking.
+var eating := false
 ## Yaw rate in rad/s; positive turns left.
 var turn_rate := 0.0
 ## Where to look, relative to the body's heading (rad). Positive yaw is left.
@@ -49,6 +51,7 @@ var _fold := 1.0
 var _flap := 0.0
 var _gait := 0.0
 var _dig := 0.0
+var _eat := 0.0
 var _tail_swing := 0.0
 var _head_yaw := 0.0
 var _head_pitch := 0.0
@@ -83,6 +86,7 @@ func update(delta: float) -> void:
 	_flap = move_toward(_flap, 1.0 if flapping and in_air else 0.0, delta * 4.0)
 	_flap_phase = fmod(_flap_phase + delta * TAU * FLAP_RATE, TAU)
 	_dig = move_toward(_dig, 1.0 if digging and not in_air else 0.0, delta * 6.0)
+	_eat = move_toward(_eat, 1.0 if eating and not in_air else 0.0, delta * 3.0)
 
 	var gait_target := 0.0
 	if in_water:
@@ -190,13 +194,17 @@ func _neck(delta: float) -> void:
 	_head_yaw = lerpf(_head_yaw, clampf(yaw, -LOOK_YAW_MAX, LOOK_YAW_MAX), blend)
 	_head_pitch = lerpf(_head_pitch, clampf(pitch, -LOOK_PITCH_MAX, LOOK_PITCH_MAX), blend)
 	var breathe := sin(_time * 1.2) * 0.015
+	# Eating: the head goes down to the ground and bobs (overrides looking).
+	var eat_pitch := -1.25 + sin(_time * 7.0) * 0.12
+	var pitch_now := lerpf(_head_pitch, eat_pitch, _eat)
+	var yaw_now := _head_yaw * (1.0 - _eat)
 	# In flight the raised neck stretches forward.
 	var stretch := [-0.45, -0.35, 0.0]
 	var head_share := 1.0
 	for i in DragonRig.NECK_BONES:
 		var share: float = NECK_SHARE[i]
 		head_share -= share
-		rotations[StringName("neck%d" % (i + 1))] = Quaternion(Vector3.UP, _head_yaw * share) \
-				* Quaternion(Vector3.RIGHT, _head_pitch * share + stretch[i] * _air + breathe)
-	rotations[&"head"] = Quaternion(Vector3.UP, _head_yaw * head_share) \
-			* Quaternion(Vector3.RIGHT, _head_pitch * head_share + 0.9 * _air)
+		rotations[StringName("neck%d" % (i + 1))] = Quaternion(Vector3.UP, yaw_now * share) \
+				* Quaternion(Vector3.RIGHT, pitch_now * share + stretch[i] * _air + breathe)
+	rotations[&"head"] = Quaternion(Vector3.UP, yaw_now * head_share) \
+			* Quaternion(Vector3.RIGHT, pitch_now * head_share + 0.9 * _air)
