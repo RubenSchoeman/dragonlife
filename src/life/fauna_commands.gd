@@ -1,0 +1,63 @@
+class_name FaunaCommands
+extends RefCounted
+## Debug console commands for animals (server only: the server runs them).
+
+
+static func register(session: Session) -> void:
+	DebugConsole.register("spawn", func(a: PackedStringArray) -> String:
+		var fauna := session.fauna
+		if fauna.sim == null or session.local_dragon == null:
+			return "Only the server can spawn animals (and it needs a local dragon)"
+		if a.is_empty() or not ContentRegistry.has("fauna", StringName(a[0])):
+			return "usage: spawn <%s> [count] [distance]" % "|".join(ContentRegistry.ids("fauna"))
+		var def := ContentRegistry.get_def("fauna", StringName(a[0])) as FaunaDef
+		var count := clampi(a[1].to_int(), 1, 50) if a.size() >= 2 and a[1].is_valid_int() else 1
+		var dist := clampf(a[2].to_float(), 2.0, 500.0) if a.size() >= 3 and a[2].is_valid_float() else 12.0
+		var d := session.local_dragon
+		var centre := d.global_position + d.motion.forward() * dist
+		var group := fauna.sim.new_group()
+		for i in count:
+			var angle := float(i) * 2.4
+			var p := centre + Vector3(cos(angle), 0.0, sin(angle)) * def.group_radius * 0.3 * sqrt(float(i))
+			if def.behaviour == FaunaDef.FISH:
+				p.y = TerrainShape.SEA_LEVEL - def.swim_depth_min - 0.5
+			fauna.spawn(def, randf_range(def.scale_min, def.scale_max), p, group, d.motion.yaw)
+		return "%d %s %.0f m in front of you" % [count, def.display_name, dist],
+		"spawn <fauna> [count] [distance]: put animals in front of the dragon (server)")
+
+	DebugConsole.register("creatures", func(_a: PackedStringArray) -> String:
+		var fauna := session.fauna
+		if fauna.sim == null:
+			return "%d animals known here (the server runs them)" % fauna.known.size()
+		var here := session.local_dragon.global_position if session.local_dragon != null else Vector3.ZERO
+		var list: Array = fauna.sim.creatures.values()
+		list.sort_custom(func(x: Creature, y: Creature) -> bool: return x.position.distance_to(here) < y.position.distance_to(here))
+		var lines := PackedStringArray()
+		for c: Creature in list.slice(0, 15):
+			lines.append("%s, %.0f m" % [c.describe(), c.position.distance_to(here)])
+		return "No animals" if lines.is_empty() else "\n".join(lines),
+		"List the nearest animals with their state and health")
+
+	DebugConsole.register("fauna", func(a: PackedStringArray) -> String:
+		var fauna := session.fauna
+		if fauna.sim == null:
+			return "Only the server runs animals"
+		if a.size() >= 1 and (a[0] == "on" or a[0] == "off"):
+			fauna.spawning = a[0] == "on"
+			return "Spawning %s" % a[0]
+		var census := fauna.sim.census()
+		var parts := PackedStringArray()
+		for id: StringName in census:
+			parts.append("%s %d" % [id, census[id]])
+		return "%d animals: %s. Spawning %s." % [fauna.sim.creatures.size(), ", ".join(parts), "on" if fauna.spawning else "off"],
+		"fauna [on|off]: count the animals; switch spawning on or off (server)")
+
+	DebugConsole.register("killall", func(_a: PackedStringArray) -> String:
+		var fauna := session.fauna
+		if fauna.sim == null:
+			return "Only the server runs animals"
+		var n := fauna.sim.creatures.size()
+		for id: int in fauna.sim.creatures.keys():
+			fauna.remove(id)
+		return "Removed %d animals (no corpses)" % n,
+		"Remove every animal (server)")

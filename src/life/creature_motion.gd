@@ -1,0 +1,66 @@
+class_name CreatureMotion
+extends RefCounted
+## Moves an animal toward what its brain wants: turn at `turn_rate`, speed
+## up or slow down, step, then stand on the ground (or keep to its depth in
+## water, for fish). Land animals stop at water deeper than WADE_DEPTH and
+## at slopes steeper than MAX_SLOPE; fish stop where water gets shallower
+## than FISH_MIN_WATER. Plain rules. See docs/design/fauna.md.
+
+const WADE_DEPTH := 0.4
+const MAX_SLOPE := 1.2
+const FISH_MIN_WATER := 2.0
+## Fish keep this far above the floor.
+const FISH_FLOOR_GAP := 0.6
+## Fish rise and sink at most this fast (m/s).
+const FISH_VERTICAL_SPEED := 1.5
+
+
+static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
+	if c.state == Creature.State.HELD or not c.is_alive():
+		return
+	# Turn toward the wanted direction.
+	if c.want_dir != Vector3.ZERO:
+		var want_yaw := atan2(-c.want_dir.x, -c.want_dir.z)
+		var diff := angle_difference(c.yaw, want_yaw)
+		var max_turn := c.def.turn_rate * dt
+		c.yaw = wrapf(c.yaw + clampf(diff, -max_turn, max_turn), -PI, PI)
+	var accel := maxf(c.def.run_speed, 1.0) * 2.0
+	c.speed = move_toward(c.speed, c.want_speed * clampf(c.scale, 0.7, 1.3), accel * dt)
+	if c.speed <= 0.001:
+		_settle(c, terrain, dt)
+		return
+	var next := c.position + c.forward() * c.speed * dt
+	var here := terrain.sample(c.position.x, c.position.z)
+	var there := terrain.sample(next.x, next.z)
+	if c.is_fish():
+		if there.y < FISH_MIN_WATER:
+			c.blocked = true
+			c.speed = 0.0
+			return
+		c.position = Vector3(next.x, c.position.y, next.z)
+		_settle(c, terrain, dt, there)
+		return
+	var rise := there.x - here.x
+	var run := c.speed * dt
+	if there.y > WADE_DEPTH or (rise > 0.0 and rise > MAX_SLOPE * run):
+		c.blocked = true
+		c.speed = 0.0
+		return
+	c.blocked = false
+	c.position = Vector3(next.x, there.x, next.z)
+
+
+## Keeps it on the ground (land) or within its depth range (fish).
+static func _settle(c: Creature, terrain: CreatureTerrain, dt: float, sample: Vector2 = Vector2.INF) -> void:
+	var s := sample if sample != Vector2.INF else terrain.sample(c.position.x, c.position.z)
+	if not c.is_fish():
+		c.position.y = s.x
+		return
+	var bottom := s.x + FISH_FLOOR_GAP
+	var top := maxf(TerrainShape.SEA_LEVEL - c.def.swim_depth_min * c.scale, bottom)
+	var want := c.position.y
+	if c.want_y == -INF:
+		want = bottom
+	elif not is_nan(c.want_y):
+		want = lerpf(bottom, top, clampf(c.want_y, 0.0, 1.0))
+	c.position.y = clampf(move_toward(c.position.y, want, FISH_VERTICAL_SPEED * dt), bottom, top)

@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 4
+const PROTOCOL_VERSION := 5
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -59,6 +59,8 @@ var world_save: WorldSave
 var _saved_players := {}
 ## Food items, corpses and creatures sent to clients by range (all machines).
 var entities: EntitySync
+## Animals: the server runs them, everyone draws the ones near them.
+var fauna: FaunaService
 ## Server: edible plants near a mouth, and how much is left on eaten ones.
 var plants: EdiblePlants
 var harvest := PlantHarvest.new()
@@ -83,6 +85,9 @@ func _init(p_config: NetConfig = null) -> void:
 	entities = EntitySync.new(self)
 	entities.name = "Entities"
 	add_child(entities)
+	fauna = FaunaService.new(self)
+	fauna.name = "Fauna"
+	add_child(fauna)
 
 
 ## Starts the chosen mode. Singleplayer, host and dedicated have their world
@@ -214,6 +219,7 @@ func _physics_process(_delta: float) -> void:
 			save_world()
 		if tick % SNAPSHOT_EVERY == 0:
 			_send_snapshots()
+		fauna.server_tick(tick)
 		entities.server_tick(tick)
 		if tick % VITALS_EVERY == 0:
 			_send_vitals()
@@ -470,6 +476,7 @@ func _create_world(world_seed: int) -> void:
 	world.items.find_dragon = func(id: int) -> Dragon: return dragons.get(id)
 	if is_server():
 		plants = EdiblePlants.new(world.shape, world.biomes, world.flora, world.edits.edit_log)
+	fauna.start(world)
 	world_ready.emit(world)
 
 
@@ -547,6 +554,7 @@ func _on_peer_disconnected(peer: int) -> void:
 	_remember_player(player)
 	players.erase(peer)
 	entities.forget_peer(peer)
+	fauna.forget_peer(peer)
 	print("[net] %s left (peer %d)" % [player.player_name, peer])
 	_remove_dragon(player.dragon.net_id)
 

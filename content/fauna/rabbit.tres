@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="FaunaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/life/fauna_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rabbit"
+display_name = "Rabbit"
+behaviour = &"prey"
+length = 0.45
+height = 0.32
+leg_length = 0.12
+head_size = 0.13
+scale_min = 0.9
+scale_max = 1.1
+color_body = Color(0.6, 0.5, 0.4, 1)
+color_belly = Color(0.92, 0.9, 0.86, 1)
+color_detail = Color(0.95, 0.95, 0.95, 1)
+feature = &"ears"
+walk_speed = 1.0
+run_speed = 12.0
+turn_rate = 7.0
+flee_distance = 25.0
+calm_distance = 45.0
+flee_seconds = 8.0
+rest_seconds = 4.0
+max_health = 8.0
+mass = 2.5
+meat = 8.0
+group_min = 1
+group_max = 3
+group_radius = 6.0
+home_radius = 40.0
+habitats = {
+&"plains": 50.0,
+&"forest": 30.0,
+&"snow": 25.0
+}

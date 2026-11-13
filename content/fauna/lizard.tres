@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="FaunaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/life/fauna_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lizard"
+display_name = "Sand lizard"
+behaviour = &"prey"
+length = 0.9
+height = 0.3
+leg_length = 0.12
+head_size = 0.13
+color_body = Color(0.62, 0.55, 0.32, 1)
+color_belly = Color(0.8, 0.75, 0.5, 1)
+color_detail = Color(0.4, 0.3, 0.15, 1)
+feature = &""
+walk_speed = 1.5
+run_speed = 9.0
+turn_rate = 6.0
+flee_distance = 18.0
+calm_distance = 35.0
+flee_seconds = 6.0
+rest_seconds = 4.0
+max_health = 10.0
+mass = 6.0
+meat = 10.0
+group_min = 1
+group_max = 2
+group_radius = 8.0
+home_radius = 40.0
+habitats = {
+&"desert": 45.0,
+&"volcanic": 25.0
+}

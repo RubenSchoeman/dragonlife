@@ -1,0 +1,29 @@
+class_name CreatureSenses
+extends RefCounted
+## What one animal notices this think: the nearest dragon, its group and
+## (predators) the nearest prey. Filled by FaunaSim, read by CreatureBrain.
+
+## Nearest living dragon (INF distance = none).
+var dragon_pos := Vector3.INF
+var dragon_dist := INF
+## Its body length (m), to judge whether it is prey or a threat.
+var dragon_length := 0.0
+## Its net id.
+var dragon_id := 0
+## Nearest animal that hunts this one (INF distance = none in range).
+var predator_pos := Vector3.INF
+var predator_dist := INF
+## Average position of the other members of its group (INF = alone).
+var group_centre := Vector3.INF
+## Predators: nearest creature it hunts (null = none in range).
+var prey: Creature
+var prey_dist := INF
+## Predators: a corpse to eat (position INF = none).
+var corpse_pos := Vector3.INF
+
+
+## Where the nearest danger is (a dragon or a predator), and how far.
+func threat() -> Array:
+	if predator_dist < dragon_dist:
+		return [predator_pos, predator_dist]
+	return [dragon_pos, dragon_dist]

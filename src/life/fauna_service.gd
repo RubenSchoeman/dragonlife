@@ -1,0 +1,227 @@
+class_name FaunaService
+extends Node
+## The animals of a session, at /root/Main/Session/Fauna on every machine.
+## Server: runs the FaunaSim (every SIM_EVERY ticks), applies its events
+## (corpses, bites on dragons, predators eating) and tells each client about
+## the animals near its dragon (Interest; roster reliable, states 10 per
+## second unreliable). Everyone with a screen draws what it knows through
+## the World's FaunaLayer. See docs/design/fauna.md.
+
+## Physics ticks per simulation step (20 per second).
+const SIM_EVERY := 3
+## Physics ticks between updates to each client (10 per second).
+const SEND_EVERY := 6
+const ENTER_RANGE := 300.0
+const LEAVE_RANGE := 350.0
+## The host draws animals within this distance of its camera focus.
+const DRAW_RANGE := 350.0
+const CHANNEL_STATES := 4
+
+var session: Session
+## Server only.
+var sim: FaunaSim
+## Server: whether animals appear by themselves near players (FaunaSpawner).
+var spawning := true
+## Server: animals stand still (still drawn) — for screenshots and tests.
+var paused := false
+## Server: peer -> Interest.
+var _interest := {}
+## Server: ids the host's own screen shows.
+var _drawn := {}
+## Client: id -> FaunaDef of the animals the server told us about.
+var known := {}
+## Client: id -> latest CreatureState (tests read it).
+var last_states := {}
+
+
+func _init(p_session: Session = null) -> void:
+	session = p_session
+
+
+## Called by the Session once the world exists.
+func start(world: World) -> void:
+	if session.is_server():
+		sim = FaunaSim.new(WorldCreatureTerrain.new(world))
+	if world.fauna_layer != null:
+		world.fauna_layer.find_dragon = func(id: int) -> Dragon: return session.dragons.get(id)
+
+
+func layer() -> FaunaLayer:
+	return session.world.fauna_layer if session.world != null else null
+
+
+# --- Server -------------------------------------------------------------------
+
+## Server, every physics tick (after the dragons moved).
+func server_tick(tick: int) -> void:
+	if sim == null:
+		return
+	if tick % SIM_EVERY == 0:
+		if not paused:
+			_step(float(SIM_EVERY) / Engine.physics_ticks_per_second)
+		_draw_local()
+	if tick % SEND_EVERY == 0 and session.config.mode != NetConfig.Mode.SINGLEPLAYER:
+		_send()
+
+
+## A new animal (server). Returns it.
+func spawn(def: FaunaDef, scale: float, pos: Vector3, group: int = 0, yaw: float = 0.0) -> Creature:
+	return sim.spawn(def, scale, pos, group, yaw)
+
+
+## Removes an animal without a corpse (despawning, commands).
+func remove(id: int) -> void:
+	sim.remove(id)
+
+
+## Hurts an animal; a kill leaves a corpse. Returns true on a kill.
+func damage(id: int, amount: float, killer: int = 0) -> bool:
+	var killed := sim.damage(id, amount, killer)
+	_apply(sim.take_events())
+	return killed
+
+
+func _step(dt: float) -> void:
+	var viewers: Array[Vector3] = []
+	var dragons: Array[Dictionary] = []
+	for player: NetPlayer in session.players.values():
+		var d := player.dragon
+		viewers.append(d.global_position)
+		if not d.vitals.dead:
+			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length})
+	var corpses: Array[Dictionary] = []
+	for item: FoodItem in session.world.items.items.values():
+		if item.fauna != &"" and item.carried_by == 0:
+			corpses.append({"id": item.id, "position": item.position})
+	_apply(sim.step(dt, viewers, dragons, corpses))
+
+
+func _apply(events: Array[Dictionary]) -> void:
+	for e in events:
+		match e["type"]:
+			"died":
+				corpse_of(e["creature"])
+			"bite_dragon":
+				var d: Dragon = session.dragons.get(e["dragon"])
+				if d != null and not d.vitals.dead:
+					d.vitals.damage(e["damage"], session.settings.effective())
+			"eat":
+				var item: FoodItem = session.world.items.items.get(e["item"])
+				if item != null:
+					item.left -= float(e["food"]) / maxf(item.total_food(), 1.0)
+					item.version += 1
+					if item.left <= 0.0001:
+						session.remove_food(item.id)
+
+
+## Puts the corpse of `c` where it died (server). Returns the item.
+func corpse_of(c: Creature) -> FoodItem:
+	var food := FoodDef.load_by_id(c.def.meat_food)
+	if food == null:
+		return null
+	var item := FoodItem.new(0, food, c.position)
+	item.fauna = c.def.id
+	item.scale = c.scale
+	item.portions = c.def.meat_for(c.scale) / maxf(food.food, 0.001)
+	item.rot_at = session.world.clock.seconds + c.def.rot_seconds
+	return session.add_item(item)
+
+
+## The host's (or singleplayer's) own screen: show the animals near its focus.
+func _draw_local() -> void:
+	var fl := layer()
+	if fl == null:
+		return
+	var focus := _focus()
+	var now := Time.get_ticks_msec() / 1000.0
+	var seen := {}
+	for c: Creature in sim.creatures.values():
+		if c.position.distance_to(focus) > DRAW_RANGE:
+			continue
+		seen[c.id] = true
+		if not _drawn.has(c.id):
+			fl.show_creature(c.id, c.def, c.scale)
+		fl.push_state(CreatureState.capture(c), now)
+	for id: int in _drawn:
+		if not seen.has(id):
+			fl.hide_creature(id)
+	_drawn = seen
+
+
+func _focus() -> Vector3:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null:
+		return cam.global_position
+	return session.local_dragon.global_position if session.local_dragon != null else Vector3.ZERO
+
+
+func _send() -> void:
+	var positions := {}
+	for c: Creature in sim.creatures.values():
+		positions[c.id] = c.position
+	for player: NetPlayer in session.players.values():
+		if player.dragon.simulated:
+			continue
+		var peer := player.peer_id
+		if not _interest.has(peer):
+			var fresh := Interest.new()
+			fresh.enter_range = ENTER_RANGE
+			fresh.leave_range = LEAVE_RANGE
+			_interest[peer] = fresh
+		var interest: Interest = _interest[peer]
+		var change := interest.update(player.dragon.global_position, positions)
+		var entered := []
+		for id: int in change["enter"]:
+			var c: Creature = sim.creatures[id]
+			entered.append([id, String(c.def.id), c.scale])
+		if not entered.is_empty() or not change["leave"].is_empty():
+			creature_roster.rpc_id(peer, entered, PackedInt32Array(change["leave"]))
+		var states: Array[CreatureState] = []
+		for id: int in interest.visible:
+			states.append(CreatureState.capture(sim.creatures[id]))
+		if not states.is_empty():
+			creature_states.rpc_id(peer, CreatureState.pack_all(states))
+
+
+## Server: forget a player who left.
+func forget_peer(peer: int) -> void:
+	_interest.erase(peer)
+
+
+## Server: how many animals a client has been told about (tests).
+func seen_by(peer: int) -> int:
+	var interest: Interest = _interest.get(peer)
+	return 0 if interest == null else interest.visible.size()
+
+
+# --- Client -------------------------------------------------------------------
+
+## Client: animals that came into range ([id, fauna id, scale]) and left.
+@rpc("authority", "call_remote", "reliable")
+func creature_roster(entered: Array, gone: PackedInt32Array) -> void:
+	_known_gone(gone)
+	for e: Variant in entered:
+		if e is Array and (e as Array).size() == 3:
+			var def := ContentRegistry.get_def("fauna", StringName(str(e[1]))) as FaunaDef
+			if def != null:
+				known[int(e[0])] = def
+				if layer() != null:
+					layer().show_creature(int(e[0]), def, float(e[2]))
+
+
+@rpc("authority", "call_remote", "unreliable_ordered", CHANNEL_STATES)
+func creature_states(bytes: PackedByteArray) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	for s in CreatureState.unpack_all(bytes):
+		if known.has(s.id):
+			last_states[s.id] = s
+			if layer() != null:
+				layer().push_state(s, now)
+
+
+func _known_gone(gone: PackedInt32Array) -> void:
+	for id in gone:
+		known.erase(id)
+		last_states.erase(id)
+		if layer() != null:
+			layer().hide_creature(id)

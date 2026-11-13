@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="FaunaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/life/fauna_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"boar"
+display_name = "Boar"
+behaviour = &"grazer"
+length = 1.5
+height = 0.95
+leg_length = 0.42
+head_size = 0.35
+color_body = Color(0.3, 0.22, 0.17, 1)
+color_belly = Color(0.42, 0.33, 0.27, 1)
+color_detail = Color(0.2, 0.15, 0.12, 1)
+feature = &"tusks"
+walk_speed = 1.2
+run_speed = 8.0
+turn_rate = 3.0
+flee_distance = 25.0
+calm_distance = 45.0
+flee_seconds = 8.0
+rest_seconds = 6.0
+max_health = 60.0
+mass = 90.0
+meat = 70.0
+group_min = 1
+group_max = 4
+group_radius = 10.0
+home_radius = 60.0
+habitats = {
+&"swamp": 25.0,
+&"forest": 12.0
+}

@@ -108,6 +108,22 @@ func _run_server() -> void:
 	await wait_seconds(0.5)
 	items_b = await ask(b, "items")
 	check(not items_b.get("ids", []).has(meat.id), "BotB should see the meat gone")
+	# Animals near BotB are seen by it (and move there as on the server);
+	# one far away is not.
+	session.fauna.spawning = false
+	var deer := session.fauna.spawn(ContentRegistry.get_def("fauna", &"deer"), 1.0, pa.dragon.global_position + Vector3(150.0, 0.0, 0.0))
+	var far_deer := session.fauna.spawn(ContentRegistry.get_def("fauna", &"deer"), 1.0, pa.dragon.global_position + Vector3(1500.0, 0.0, 0.0))
+	await wait_seconds(1.0)
+	var seen := await ask(b, "creatures")
+	check(seen.get("ids", []).has(deer.id), "BotB should see the deer 150 m away (%s)" % [seen.get("ids")])
+	check(not seen.get("ids", []).has(far_deer.id), "BotB should not see a deer 1.5 km away")
+	var seen_at: Vector3 = seen.get("where", {}).get(deer.id, Vector3.INF)
+	check(seen_at.distance_to(deer.position) < 5.0, "BotB's deer is where the server's is (%s vs %s)" % [seen_at, deer.position])
+	session.fauna.remove(deer.id)
+	session.fauna.remove(far_deer.id)
+	await wait_seconds(0.5)
+	seen = await ask(b, "creatures")
+	check(not seen.get("ids", []).has(deer.id), "A removed deer goes for BotB too")
 	# Items far from a player are not sent to it.
 	var far := session.spawn_food(FoodDef.load_by_id(&"berries"), pa.dragon.global_position + Vector3(900.0, 0.0, 0.0))
 	await wait_seconds(0.5)
@@ -404,6 +420,13 @@ func _run_bot() -> void:
 				d.input.clear()
 			"items":
 				result["ids"] = world().items.items.keys()
+			"creatures":
+				var fauna := main().session.fauna
+				result["ids"] = fauna.known.keys()
+				var where := {}
+				for id: int in fauna.last_states:
+					where[id] = (fauna.last_states[id] as CreatureState).position
+				result["where"] = where
 			"eat":
 				d.input.eat = true
 				var saw_eating := false

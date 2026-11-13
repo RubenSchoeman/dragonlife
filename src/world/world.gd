@@ -29,6 +29,8 @@ var edits: TerrainEdits
 var items: FoodItems
 ## Client only: dirt thrown out of fresh holes.
 var debris: DigDebris
+## Client only: the animals this machine knows about.
+var fauna_layer: FaunaLayer
 
 var _voxel_tool: VoxelTool
 
@@ -79,6 +81,9 @@ func _ready() -> void:
 		edits.applied.connect(func(_i: int, op: DigOp, _live: bool) -> void: flora_layer.on_edit(op))
 		flora_layer.name = "Flora"
 		add_child(flora_layer)
+		fauna_layer = FaunaLayer.new()
+		fauna_layer.name = "Fauna"
+		add_child(fauna_layer)
 		debris = DigDebris.new(self)
 		debris.name = "Debris"
 		add_child(debris)

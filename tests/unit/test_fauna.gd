@@ -1,0 +1,220 @@
+extends GutTest
+## Fauna rules: CreatureBrain per behaviour, CreatureMotion on made-up
+## ground, FaunaSim (predators, events) and CreatureState packing.
+
+
+## Flat ground at y = 0, with a lake (water 5 m deep, floor at -5) where x > 50.
+class LakeTerrain:
+	extends CreatureTerrain
+	func sample(x: float, _z: float) -> Vector2:
+		return Vector2(-5.0, 5.0) if x > 50.0 else Vector2(0.0, 0.0)
+
+
+func _def(id: StringName) -> FaunaDef:
+	return ContentRegistry.get_def("fauna", id) as FaunaDef
+
+
+func _senses_with_dragon(at: Vector3, length: float = 2.4) -> CreatureSenses:
+	var s := CreatureSenses.new()
+	s.dragon_pos = at
+	s.dragon_dist = at.length()
+	s.dragon_length = length
+	s.dragon_id = 7
+	return s
+
+
+func test_shipped_fauna_covers_every_behaviour() -> void:
+	var seen := {}
+	for def: FaunaDef in ContentRegistry.all("fauna"):
+		seen[def.behaviour] = true
+		assert_gt(def.run_speed, def.walk_speed, "%s runs faster than it walks" % def.id)
+		assert_gt(def.calm_distance, def.flee_distance, "%s calms further out than it gets scared" % def.id)
+		assert_false(def.habitats.is_empty(), "%s lives somewhere" % def.id)
+	for b in FaunaDef.BEHAVIOURS:
+		assert_true(seen.has(b), "some animal is a %s" % b)
+
+
+func test_grazer_flees_a_near_dragon_and_calms_down() -> void:
+	var c := Creature.new(1, _def(&"deer"))
+	CreatureBrain.think(c, _senses_with_dragon(Vector3(10, 0, 0)), 0.25)
+	assert_eq(c.state, Creature.State.FLEE)
+	assert_almost_eq(c.want_dir.x, -1.0, 0.01, "runs away from the dragon")
+	assert_eq(c.want_speed, c.def.run_speed)
+	# Between flee and calm distance it keeps running.
+	CreatureBrain.think(c, _senses_with_dragon(Vector3(60, 0, 0)), 0.25)
+	assert_eq(c.state, Creature.State.FLEE)
+	CreatureBrain.think(c, _senses_with_dragon(Vector3(200, 0, 0)), 0.25)
+	assert_ne(c.state, Creature.State.FLEE, "far enough: calm again")
+
+
+func test_grazer_ignores_a_far_dragon_and_grazes_or_wanders() -> void:
+	var c := Creature.new(2, _def(&"deer"))
+	CreatureBrain.think(c, _senses_with_dragon(Vector3(100, 0, 0)), 0.25)
+	assert_true(c.state == Creature.State.GRAZE or c.state == Creature.State.WANDER, c.state_name())
+
+
+func test_flight_tires_then_walks() -> void:
+	var c := Creature.new(3, _def(&"deer"))
+	var s := _senses_with_dragon(Vector3(10, 0, 0))
+	for i in int(c.def.flee_seconds / 0.25) + 2:
+		CreatureBrain.think(c, s, 0.25)
+	assert_gt(c.tired, 0.0, "tired after flee_seconds")
+	assert_lt(c.want_speed, c.def.run_speed, "a tired animal cannot run")
+
+
+func test_prey_zigzags() -> void:
+	var c := Creature.new(4, _def(&"rabbit"))
+	var dirs := {}
+	for i in 12:
+		CreatureBrain.think(c, _senses_with_dragon(Vector3(10, 0, 0)), 0.25)
+		dirs[snappedf(c.want_dir.z, 0.01)] = true
+	assert_gt(dirs.size(), 2, "the flight heading changes")
+
+
+func test_grazer_flees_a_predator_that_hunts_it() -> void:
+	var c := Creature.new(5, _def(&"deer"))
+	var s := CreatureSenses.new()
+	s.predator_pos = Vector3(0, 0, 10)
+	s.predator_dist = 10.0
+	CreatureBrain.think(c, s, 0.25)
+	assert_eq(c.state, Creature.State.FLEE)
+	assert_almost_eq(c.want_dir.z, -1.0, 0.01)
+
+
+func test_predator_chases_and_attacks_prey_but_flees_big_dragons() -> void:
+	var wolf := Creature.new(6, _def(&"wolf"))
+	var rabbit := Creature.new(7, _def(&"rabbit"), 1.0, Vector3(20, 0, 0))
+	var s := CreatureSenses.new()
+	s.prey = rabbit
+	s.prey_dist = 20.0
+	CreatureBrain.think(wolf, s, 0.25)
+	assert_eq(wolf.state, Creature.State.CHASE)
+	assert_eq(wolf.target, 7)
+	rabbit.position = Vector3(1, 0, 0)
+	s.prey_dist = 1.0
+	CreatureBrain.think(wolf, s, 0.25)
+	assert_eq(wolf.state, Creature.State.ATTACK)
+	CreatureBrain.think(wolf, _senses_with_dragon(Vector3(10, 0, 0), 2.4), 0.25)
+	assert_eq(wolf.state, Creature.State.FLEE, "an adult dragon is a threat")
+	var hunter := Creature.new(8, _def(&"wolf"))
+	CreatureBrain.think(hunter, _senses_with_dragon(Vector3(10, 0, 0), 0.8), 0.25)
+	assert_eq(hunter.state, Creature.State.CHASE, "a hatchling is prey")
+	assert_eq(hunter.target, -7, "dragons are targets with negative ids")
+
+
+func test_motion_turns_moves_and_stays_on_land() -> void:
+	var c := Creature.new(9, _def(&"deer"), 1.0, Vector3(40, 0, 0))
+	c.want_dir = Vector3(1, 0, 0)
+	c.want_speed = c.def.run_speed
+	var terrain := LakeTerrain.new()
+	for i in 200:
+		CreatureMotion.step(c, terrain, 0.05)
+	assert_lt(c.position.x, 50.0, "never walks into deep water")
+	assert_true(c.blocked, "it knows it is blocked")
+	assert_almost_eq(c.yaw, -PI * 0.5, 0.05, "turned to face +X")
+
+
+func test_fish_stay_in_the_lake_at_depth() -> void:
+	var c := Creature.new(10, _def(&"fish"), 1.0, Vector3(60, -2, 0))
+	c.want_dir = Vector3(-1, 0, 0)
+	c.want_speed = 3.0
+	c.want_y = 1.0
+	c.state = Creature.State.SWIM
+	var terrain := LakeTerrain.new()
+	for i in 200:
+		CreatureMotion.step(c, terrain, 0.05)
+	assert_gt(c.position.x, 50.0, "a fish does not swim onto land")
+	assert_lte(c.position.y, TerrainShape.SEA_LEVEL - c.def.swim_depth_min + 0.001, "stays under water")
+	assert_gte(c.position.y, -5.0 + CreatureMotion.FISH_FLOOR_GAP - 0.001, "stays above the floor")
+
+
+func test_sim_wolf_kills_rabbit_and_reports_it() -> void:
+	var sim := FaunaSim.new(CreatureTerrain.new())
+	var wolf := sim.spawn(_def(&"wolf"), 1.0, Vector3(0, 0, 0))
+	var rabbit := sim.spawn(_def(&"rabbit"), 1.0, Vector3(1.0, 0, 0))
+	rabbit.tired = 1000.0  # cannot run away
+	var died := []
+	var viewers: Array[Vector3] = [Vector3.ZERO]
+	var none: Array[Dictionary] = []
+	for i in 400:
+		for e in sim.step(0.05, viewers, none, none):
+			if e["type"] == "died":
+				died.append(e)
+		if not died.is_empty():
+			break
+	assert_eq(died.size(), 1, "the wolf killed the rabbit")
+	if died.size() == 1:
+		assert_eq((died[0]["creature"] as Creature).id, rabbit.id)
+		assert_eq(died[0]["killer"], wolf.id)
+	assert_null(sim.get_creature(rabbit.id), "dead animals leave the sim")
+
+
+func test_sim_predator_bites_small_dragon() -> void:
+	var sim := FaunaSim.new(CreatureTerrain.new())
+	sim.spawn(_def(&"wolf"), 1.0, Vector3(0, 0, 0))
+	var dragons: Array[Dictionary] = [{"id": 3, "position": Vector3(1.0, 0, 0), "length": 0.8}]
+	var viewers: Array[Vector3] = [Vector3.ZERO]
+	var none: Array[Dictionary] = []
+	var bites := 0
+	for i in 100:
+		for e in sim.step(0.05, viewers, dragons, none):
+			if e["type"] == "bite_dragon" and e["dragon"] == 3:
+				bites += 1
+	assert_gt(bites, 2, "a wolf bites a hatchling-sized dragon")
+
+
+func test_sim_far_animals_step_less_often() -> void:
+	var sim := FaunaSim.new(CreatureTerrain.new())
+	var near := sim.spawn(_def(&"deer"), 1.0, Vector3(0, 0, 0))
+	var far := sim.spawn(_def(&"deer"), 1.0, Vector3(1000, 0, 0))
+	for c: Creature in [near, far]:
+		c.state = Creature.State.WANDER
+		c.timer = 100.0
+		c.want_dir = Vector3(0, 0, -1)
+		c.want_speed = 1.0
+		c.speed = 1.0
+	var viewers: Array[Vector3] = [Vector3.ZERO]
+	var none: Array[Dictionary] = []
+	sim.step(0.05, viewers, none, none)
+	assert_almost_eq(near.position.z, -0.05, 0.01, "a near animal steps every tick")
+	assert_eq(far.position.z, 0.0, "a far animal waits")
+	for i in 3:
+		sim.step(0.05, viewers, none, none)
+	assert_almost_eq(far.position.z, -0.2, 0.02, "then catches up in one step")
+
+
+func test_damage_kills_and_reports() -> void:
+	var sim := FaunaSim.new()
+	var deer := sim.spawn(_def(&"deer"), 1.0, Vector3.ZERO)
+	assert_false(sim.damage(deer.id, 10.0), "a scratch")
+	assert_true(sim.damage(deer.id, 1000.0, -2), "a kill")
+	var events := sim.take_events()
+	assert_eq(events.size(), 1)
+	assert_eq(events[0]["killer"], -2)
+	assert_eq(sim.census(), {})
+
+
+func test_creature_state_round_trip() -> void:
+	var c := Creature.new(42, _def(&"deer"), 1.1, Vector3(1.5, -2.25, 300.0))
+	c.yaw = 2.0
+	c.speed = 7.5
+	c.state = Creature.State.FLEE
+	c.health = c.def.health_for(1.1) * 0.5
+	c.held_by = 9
+	var bytes := CreatureState.pack_all([CreatureState.capture(c)])
+	assert_eq(bytes.size(), CreatureState.SIZE)
+	var s := CreatureState.unpack_all(bytes)[0]
+	assert_eq(s.id, 42)
+	assert_eq(s.position, Vector3(1.5, -2.25, 300.0))
+	assert_almost_eq(s.yaw, 2.0, 0.01)
+	assert_almost_eq(s.speed, 7.5, 0.01)
+	assert_eq(s.state, Creature.State.FLEE)
+	assert_almost_eq(s.health, 0.5, 0.01)
+	assert_eq(s.held_by, 9)
+
+
+func test_meshes_build_for_every_animal() -> void:
+	for def: FaunaDef in ContentRegistry.all("fauna"):
+		var m := CreatureMeshBuilder.build(def)
+		assert_not_null(m.get("body"), "%s has a body" % def.id)
+		assert_gt((m["body"] as ArrayMesh).get_surface_count(), 0)

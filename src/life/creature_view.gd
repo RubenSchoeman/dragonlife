@@ -1,0 +1,117 @@
+class_name CreatureView
+extends Node3D
+## How one animal looks on screen: its meshes, shown between the last two
+## states received (DELAY behind), with legs (or tail) swinging with its
+## speed. Dead, held or carried animals lie on their side.
+
+## Seconds behind the newest state, so there is a newer one to move toward.
+const DELAY := 0.12
+
+var def: FaunaDef
+var creature_scale := 1.0
+## Where something held in a mouth hangs (set by FaunaLayer for held ones).
+var held_point := Vector3.INF
+## Last two states and when they arrived (s, local clock).
+var _s0: CreatureState
+var _s1: CreatureState
+var _t0 := 0.0
+var _t1 := 0.0
+var _body: Node3D
+var _legs: Array[Node3D] = []
+var _tail: Node3D
+## Height of the torso's middle: the body turns about it (lying down).
+var _centre_y := 0.0
+var _phase := 0.0
+var _pitch := 0.0
+var _side := 0.0
+
+
+func _init(p_def: FaunaDef = null, p_scale: float = 1.0) -> void:
+	def = p_def
+	creature_scale = p_scale
+
+
+func _ready() -> void:
+	var meshes := CreatureMeshBuilder.build(def)
+	var material := FaunaLayer.shared_material()
+	if def.body != FaunaDef.FISH_BODY:
+		_centre_y = def.leg_length + maxf(def.height - def.leg_length, 0.2) * 0.5
+	_body = Node3D.new()
+	_body.name = "Body"
+	_body.position.y = _centre_y
+	add_child(_body)
+	var mi := MeshInstance3D.new()
+	mi.position.y = -_centre_y
+	mi.mesh = meshes["body"]
+	mi.material_override = material
+	_body.add_child(mi)
+	if meshes.has("hips"):
+		for hip: Vector3 in meshes["hips"]:
+			var pivot := Node3D.new()
+			pivot.position = hip - Vector3(0.0, _centre_y, 0.0)
+			var leg := MeshInstance3D.new()
+			leg.mesh = meshes["leg"]
+			leg.material_override = material
+			leg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			pivot.add_child(leg)
+			_body.add_child(pivot)
+			_legs.append(pivot)
+	else:
+		_tail = Node3D.new()
+		_tail.position = meshes["tail_at"]
+		var tail := MeshInstance3D.new()
+		tail.mesh = meshes["tail"]
+		tail.material_override = material
+		_tail.add_child(tail)
+		_body.add_child(_tail)
+	scale = Vector3.ONE * creature_scale
+
+
+func push(s: CreatureState, now: float) -> void:
+	if _s1 == null:
+		_s0 = s
+		_t0 = now - 0.1
+	else:
+		_s0 = _s1
+		_t0 = _t1
+	_s1 = s
+	_t1 = now
+	if _s0 == s:
+		position = s.position
+
+
+func latest() -> CreatureState:
+	return _s1
+
+
+func _process(delta: float) -> void:
+	if _s1 == null:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var t := clampf((now - DELAY - _t0) / maxf(_t1 - _t0, 0.001), 0.0, 1.0)
+	var lying := _s1.state == Creature.State.HELD or _s1.health <= 0.0
+	if held_point != Vector3.INF:
+		position = held_point
+	else:
+		position = _s0.position.lerp(_s1.position, t)
+	rotation.y = lerp_angle(_s0.yaw, _s1.yaw, t)
+	var speed := lerpf(_s0.speed, _s1.speed, t)
+	# Legs: diagonal pairs swing together; stride about two leg lengths.
+	var stride := maxf(def.leg_length * 2.2 * creature_scale, 0.2)
+	_phase = fmod(_phase + speed / stride * PI * delta, TAU)
+	var amount := clampf(speed / maxf(def.walk_speed, 0.1), 0.0, 1.0) * (0.75 if speed > def.walk_speed * 1.5 else 0.45)
+	for i in _legs.size():
+		var sign := 1.0 if i == 0 or i == 3 else -1.0
+		_legs[i].rotation.x = sin(_phase) * amount * sign
+	if _tail != null:
+		_tail.rotation.y = sin(Time.get_ticks_msec() / 1000.0 * (4.0 + speed * 2.0)) * 0.5
+	var want_pitch := 0.0
+	match _s1.state:
+		Creature.State.GRAZE, Creature.State.EAT:
+			want_pitch = -0.18
+		Creature.State.ATTACK:
+			want_pitch = -0.1 + sin(Time.get_ticks_msec() / 90.0) * 0.08
+	_pitch = lerpf(_pitch, want_pitch, 1.0 - exp(-delta * 6.0))
+	_side = lerpf(_side, 1.0 if lying else 0.0, 1.0 - exp(-delta * 8.0))
+	_body.rotation = Vector3(_pitch, 0.0, _side * PI * 0.5)
+	_body.position.y = lerpf(_centre_y, CreatureMeshBuilder.half_width(def) if _centre_y > 0.0 else 0.0, _side)

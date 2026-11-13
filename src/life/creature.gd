@@ -1,0 +1,101 @@
+class_name Creature
+extends RefCounted
+## One living animal: the server's record (rules in CreatureBrain and
+## CreatureMotion; FaunaSim runs them). Clients see it as CreatureState.
+## See docs/design/fauna.md.
+
+enum State { IDLE, WANDER, GRAZE, FLEE, CHASE, ATTACK, EAT, SWIM, HELD }
+
+const STATE_NAMES: Array[String] = ["idle", "wander", "graze", "flee", "chase", "attack", "eat", "swim", "held"]
+
+var id := 0
+var def: FaunaDef
+var scale := 1.0
+var position := Vector3.ZERO
+## Heading, radians; 0 faces -Z (as dragons).
+var yaw := 0.0
+## Current forward speed (m/s).
+var speed := 0.0
+var health := 1.0
+var state: int = State.IDLE
+## Where it was spawned; it wanders near here.
+var home := Vector3.ZERO
+## Animals spawned together share a group id.
+var group := 0
+## Spawn cell it belongs to (FaunaSpawner), or a far-away value for
+## animals made by commands.
+var cell := Vector2i(1 << 20, 1 << 20)
+
+## What the brain wants: horizontal direction, speed, and for fish a depth
+## (0 = just above the floor .. 1 = the top of its depth range; -INF =
+## dive to the floor; NAN = keep its depth).
+var want_dir := Vector3.ZERO
+var want_speed := 0.0
+var want_y := NAN
+## Seconds left in the current idle/wander/graze/eat spell.
+var timer := 0.0
+## Seconds spent fleeing in this spell; once over `flee_seconds` it is tired.
+var flee_time := 0.0
+## Seconds it must walk (too tired to run).
+var tired := 0.0
+## Predators: seconds before it hunts again after eating.
+var full := 0.0
+## Predators: seconds until it can bite again.
+var attack_cooldown := 0.0
+## Creature id (positive) or dragon net id (negative) it chases; 0 = none.
+var target := 0
+## The last move ran into water, a cliff or the edge of the home area.
+var blocked := false
+## Net id of the dragon holding it in its mouth (0 = free).
+var held_by := 0
+## Prey: current sideways turn (rad) of its zigzag while fleeing.
+var zigzag := 0.0
+## Seconds until the brain thinks again.
+var think_in := 0.0
+## Seconds of simulation it owes (far animals step less often).
+var pending := 0.0
+var rng := RandomNumberGenerator.new()
+
+
+func _init(p_id: int = 0, p_def: FaunaDef = null, p_scale: float = 1.0, p_position: Vector3 = Vector3.ZERO) -> void:
+	id = p_id
+	def = p_def if p_def != null else FaunaDef.new()
+	scale = p_scale
+	position = p_position
+	home = p_position
+	health = def.health_for(scale)
+	rng.seed = hash(p_id) ^ 0x5DEECE66D
+	# Brains are staggered so they do not all think on the same tick.
+	think_in = rng.randf() * CreatureBrain.THINK_INTERVAL
+
+
+func is_alive() -> bool:
+	return health > 0.0
+
+
+func is_fish() -> bool:
+	return def.behaviour == FaunaDef.FISH
+
+
+func health_fraction() -> float:
+	return clampf(health / maxf(def.health_for(scale), 0.001), 0.0, 1.0)
+
+
+func forward() -> Vector3:
+	return Vector3(-sin(yaw), 0.0, -cos(yaw))
+
+
+## Takes damage; returns true if this killed it.
+func hurt(amount: float) -> bool:
+	if health <= 0.0:
+		return false
+	health -= amount
+	return health <= 0.0
+
+
+func state_name() -> String:
+	return STATE_NAMES[state]
+
+
+func describe() -> String:
+	return "%s #%d %s %.0f/%.0f hp at (%.0f, %.0f, %.0f)" % [def.id, id, state_name(), health, def.health_for(scale), position.x, position.y, position.z]

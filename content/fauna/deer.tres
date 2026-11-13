@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="FaunaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/life/fauna_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"deer"
+display_name = "Deer"
+behaviour = &"grazer"
+length = 1.8
+height = 1.5
+leg_length = 0.9
+head_size = 0.32
+scale_min = 0.85
+scale_max = 1.15
+color_body = Color(0.55, 0.38, 0.22, 1)
+color_belly = Color(0.85, 0.75, 0.6, 1)
+color_detail = Color(0.35, 0.27, 0.18, 1)
+feature = &"antlers"
+walk_speed = 1.4
+run_speed = 11.0
+turn_rate = 3.5
+flee_distance = 45.0
+calm_distance = 80.0
+flee_seconds = 12.0
+rest_seconds = 8.0
+max_health = 50.0
+mass = 80.0
+meat = 60.0
+group_min = 3
+group_max = 6
+group_radius = 14.0
+home_radius = 80.0
+habitats = {
+&"forest": 30.0,
+&"plains": 40.0
+}

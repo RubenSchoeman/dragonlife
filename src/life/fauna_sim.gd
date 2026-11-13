@@ -1,0 +1,228 @@
+class_name FaunaSim
+extends RefCounted
+## All living animals on the server and the loop that runs them: senses,
+## brains (CreatureBrain, 4 per second, staggered), movement
+## (CreatureMotion) and predators' bites. Animals near a player step 20
+## times a second, far ones 5 times. Plain class: deaths, bites on dragons
+## and corpse eating come back as events for the Session side
+## (FaunaService) to apply. See docs/design/fauna.md.
+
+## Seconds per step for animals near a player, and for far ones.
+const NEAR_STEP := 0.05
+const FAR_STEP := 0.2
+## Within this distance (m) of a player an animal counts as near.
+const NEAR_RANGE := 150.0
+## Predators notice corpses within this distance (m).
+const CORPSE_RANGE := 40.0
+## Food a predator eats from a corpse per second (scaled by its size).
+const PREDATOR_EAT_RATE := 2.0
+## Spatial grid cell (m) for finding prey.
+const GRID := 32.0
+
+var terrain: CreatureTerrain
+## id -> Creature
+var creatures := {}
+var _next_id := 1
+var _next_group := 1
+var _events: Array[Dictionary] = []
+
+
+func _init(p_terrain: CreatureTerrain = null) -> void:
+	terrain = p_terrain if p_terrain != null else CreatureTerrain.new()
+
+
+## A new animal standing (or swimming) at `pos`.
+func spawn(def: FaunaDef, scale: float, pos: Vector3, group: int = 0, yaw: float = 0.0) -> Creature:
+	var c := Creature.new(_next_id, def, scale, pos)
+	_next_id += 1
+	c.group = group
+	c.yaw = yaw
+	if not c.is_fish():
+		c.position.y = terrain.sample(pos.x, pos.z).x
+	creatures[c.id] = c
+	return c
+
+
+func new_group() -> int:
+	_next_group += 1
+	return _next_group
+
+
+func remove(id: int) -> void:
+	creatures.erase(id)
+
+
+func get_creature(id: int) -> Creature:
+	return creatures.get(id)
+
+
+## Hurts an animal (a dragon's bite or claw, a predator); a kill is
+## reported as a "died" event and the animal removed. Returns true on a kill.
+func damage(id: int, amount: float, killer: int = 0) -> bool:
+	var c: Creature = creatures.get(id)
+	if c == null or not c.hurt(amount):
+		return false
+	creatures.erase(id)
+	_events.append({"type": "died", "creature": c, "killer": killer})
+	return true
+
+
+## One server step of `dt` seconds. `viewers`: player dragon positions.
+## `dragons`: [{"id", "position", "length"}] of living dragons. `corpses`:
+## [{"id", "position"}] of corpses lying about. Returns the events since the
+## last step: {"type": "died", "creature", "killer"}, {"type": "bite_dragon",
+## "dragon", "damage", "creature"}, {"type": "eat", "item", "food"}.
+func step(dt: float, viewers: Array[Vector3], dragons: Array[Dictionary], corpses: Array[Dictionary]) -> Array[Dictionary]:
+	var grid := _build_grid()
+	var groups := _group_centres()
+	for c: Creature in creatures.values():
+		if not creatures.has(c.id) or c.state == Creature.State.HELD:
+			continue
+		var interval := NEAR_STEP if _near_viewer(c.position, viewers) else FAR_STEP
+		c.pending += dt
+		if c.pending + 0.0001 < interval:
+			continue
+		var t := c.pending
+		c.pending = 0.0
+		c.attack_cooldown = maxf(c.attack_cooldown - t, 0.0)
+		c.think_in -= t
+		if c.think_in <= 0.0:
+			var thought := CreatureBrain.THINK_INTERVAL - c.think_in
+			c.think_in += CreatureBrain.THINK_INTERVAL
+			CreatureBrain.think(c, _sense(c, dragons, corpses, grid, groups), thought)
+		CreatureMotion.step(c, terrain, t)
+		if c.state == Creature.State.ATTACK and c.attack_cooldown <= 0.0:
+			_attack(c, dragons)
+		elif c.state == Creature.State.EAT:
+			var corpse := _nearest_corpse(c, corpses)
+			if not corpse.is_empty():
+				_events.append({"type": "eat", "item": corpse["id"], "food": PREDATOR_EAT_RATE * c.scale * t})
+	return take_events()
+
+
+## The events since they were last taken (and forgets them).
+func take_events() -> Array[Dictionary]:
+	var out := _events
+	_events = []
+	return out
+
+
+## Number of animals by fauna id (the `fauna` command, tests).
+func census() -> Dictionary:
+	var out := {}
+	for c: Creature in creatures.values():
+		out[c.def.id] = int(out.get(c.def.id, 0)) + 1
+	return out
+
+
+func _near_viewer(pos: Vector3, viewers: Array[Vector3]) -> bool:
+	for v in viewers:
+		if Vector2(v.x - pos.x, v.z - pos.z).length_squared() < NEAR_RANGE * NEAR_RANGE:
+			return true
+	return false
+
+
+func _attack(c: Creature, dragons: Array[Dictionary]) -> void:
+	c.attack_cooldown = c.def.attack_interval
+	var bite := c.def.bite_damage * c.scale
+	if c.target < 0:
+		for d in dragons:
+			if d["id"] == -c.target and (d["position"] as Vector3).distance_to(c.position) <= c.def.attack_range * 2.0 + 2.0:
+				_events.append({"type": "bite_dragon", "dragon": d["id"], "damage": bite, "creature": c})
+		return
+	var prey: Creature = creatures.get(c.target)
+	if prey != null and prey.position.distance_to(c.position) <= c.def.attack_range * maxf(c.scale, 0.5) + 1.0:
+		damage(prey.id, bite, c.id)
+
+
+func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary], grid: Dictionary, groups: Dictionary) -> CreatureSenses:
+	var s := CreatureSenses.new()
+	for d in dragons:
+		var p: Vector3 = d["position"]
+		var dist := p.distance_to(c.position)
+		if dist < s.dragon_dist:
+			s.dragon_dist = dist
+			s.dragon_pos = p
+			s.dragon_length = d["length"]
+			s.dragon_id = d["id"]
+	if c.group != 0 and groups.has(c.group):
+		var g: Array = groups[c.group]
+		if int(g[1]) > 1:
+			# Centre of the others: remove itself from the sum.
+			s.group_centre = ((g[0] as Vector3) - c.position) / float(int(g[1]) - 1)
+	if c.def.behaviour != FaunaDef.PREDATOR and not c.is_fish():
+		_find_hunter(c, s, grid)
+	if c.def.behaviour == FaunaDef.PREDATOR:
+		var corpse := _nearest_corpse(c, corpses)
+		if not corpse.is_empty():
+			s.corpse_pos = corpse["position"]
+		if not c.def.prey.is_empty():
+			_find_prey(c, s, grid)
+	return s
+
+
+func _nearest_corpse(c: Creature, corpses: Array[Dictionary]) -> Dictionary:
+	var best := {}
+	var best_d := CORPSE_RANGE
+	for corpse in corpses:
+		var dist := (corpse["position"] as Vector3).distance_to(c.position)
+		if dist < best_d:
+			best_d = dist
+			best = corpse
+	return best
+
+
+func _find_prey(c: Creature, s: CreatureSenses, grid: Dictionary) -> void:
+	var reach := int(ceil(CreatureBrain.HUNT_RANGE / GRID))
+	var home := _cell(c.position)
+	for dx in range(-reach, reach + 1):
+		for dz in range(-reach, reach + 1):
+			for other: Creature in grid.get(home + Vector2i(dx, dz), []):
+				if other == c or other.state == Creature.State.HELD or not c.def.prey.has(other.def.id):
+					continue
+				var dist := other.position.distance_to(c.position)
+				if dist < s.prey_dist:
+					s.prey_dist = dist
+					s.prey = other
+
+
+## The nearest predator that hunts `c`, within its flee distance.
+func _find_hunter(c: Creature, s: CreatureSenses, grid: Dictionary) -> void:
+	var reach := int(ceil(c.def.flee_distance / GRID))
+	var home := _cell(c.position)
+	for dx in range(-reach, reach + 1):
+		for dz in range(-reach, reach + 1):
+			for other: Creature in grid.get(home + Vector2i(dx, dz), []):
+				if other.def.behaviour != FaunaDef.PREDATOR or not other.def.prey.has(c.def.id) or other.state == Creature.State.HELD:
+					continue
+				var dist := other.position.distance_to(c.position)
+				if dist < s.predator_dist and dist < c.def.flee_distance:
+					s.predator_dist = dist
+					s.predator_pos = other.position
+
+
+func _build_grid() -> Dictionary:
+	var grid := {}
+	for c: Creature in creatures.values():
+		var key := _cell(c.position)
+		if not grid.has(key):
+			grid[key] = []
+		grid[key].append(c)
+	return grid
+
+
+func _cell(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / GRID), floori(p.z / GRID))
+
+
+## group -> [sum of positions, count]
+func _group_centres() -> Dictionary:
+	var out := {}
+	for c: Creature in creatures.values():
+		if c.group == 0:
+			continue
+		var g: Array = out.get(c.group, [Vector3.ZERO, 0])
+		g[0] = (g[0] as Vector3) + c.position
+		g[1] = int(g[1]) + 1
+		out[c.group] = g
+	return out
