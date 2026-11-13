@@ -5,16 +5,26 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–8, apply it first. Then do the next Phase 8 task (task 3: nest sites and the new-game flow, see docs/design/life_cycle.md): test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–8, apply it first. Then do the next Phase 8 task (task 4: the mother NPC, see docs/design/life_cycle.md): test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 8 — Life cycle: tasks 1–2 of 5 done** (growth stages, egg and hatching). Design note: `docs/design/life_cycle.md` (tasks listed at its end). Phases 1–7 are still waiting for the owner's play-tests.
+**Phase 8 — Life cycle: tasks 1–3 of 5 done** (growth stages, egg and hatching, nests and the new-game flow). Design note: `docs/design/life_cycle.md` (tasks listed at its end). Phases 1–7 are still waiting for the owner's play-tests.
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–8).
-2. **Phase 8 task 3 — nest sites and the new-game flow** (design note "Nests and the new-game flow"): `NestSites` (plain, unit-tested: spiral of candidates 48 m apart out to 3 km from the world centre, species' `home_biomes`, land ≥ 2 m above sea, flat within 2.5 m over 8 m, drinkable water within 120 m), nest drawn as a ring of sticks and stones, new players (or a save of another species) start as an egg in their species' nest, death → new egg in the nest (body left as now), `--start=<stage>` (scenarios default `adult`, `const START_STAGE`), scenario `new_game`. Check that existing scenarios still start where they expect.
+2. **Phase 8 task 4 — the mother NPC** (design note "Mother"): an NPC adult `Dragon` (owner 0) of the nest's species, present while a dragon of that nest is in a `mother_feeds` stage; moved on the server by a kinematic pilot on `World.terrain_sdf` (a dedicated server has no voxel collision) and a plain, unit-tested `MotherBrain` (guard the nest and chase animals within 25 m, forage every 3 in-game hours by flying 250 m out and back, drop `DragonDef.mother_food` for each young one, leave when none need her). Scenario `mother`. Seen by others through the normal snapshots.
+
+## Phase 8 play-test checklist, part 3 (owner): a new game
+
+Run `tools/run.sh -- --nosave` (a new player; your `seed1` save keeps its adult, a new name also starts fresh: `-- --name=Egg`). You start as an egg in your species' nest. `timescale 30` hatches it in 4 s. Console: `nest` (where your nest is), `nest ice go` (fly to another species' nest), `kill`. `-- --start=adult` starts as before (adult at the spawn point); `--start=hatchling` starts in the nest already hatched. Pictures: `tools/screenshot.sh new_game` → `out/new_game_nest_egg.png`, `_nest_hatchling.png`, `_nest_new_egg.png`.
+
+- [ ] The nest: a straw bed in a ring of sticks and stones, about 7 m across. Does it look like a nest? Easy to find again?
+- [ ] Where the nests are (seed 1: fire in the desert ~340 m from the start, water on the coast, ice in the snow ~1.2 km out, earth next to the spawn): good places? Is water close enough for a hatchling (it walks ~40 m to the sea from the fire nest)?
+- [ ] Die as a hatchling or older (`kill`): your body stays where you died and after 5 s you are a new egg in the nest. Right, or too harsh before Phase 10's offspring?
+- [ ] Two windows of the same species (`-- --host` and `-- --connect=127.0.0.1 --name=Two`): two eggs side by side in one nest. Another species' player starts in its own nest.
+- [ ] Is starting as an egg every time a good default for play-testing, or should `--start=adult` be the default until the mother exists (task 4)?
 
 ## Phase 8 play-test checklist, part 2 (owner): the egg
 
@@ -34,7 +44,7 @@ Run `tools/run.sh`. You still start as an adult. Console: `grow hatchling` (also
 - [ ] Juvenile (half size): flies, weaker ability, shorter breath reach. Adolescent (three quarters): nearly an adult.
 - [ ] With `timescale 30`, `grow 1.95`: after a few seconds it becomes a juvenile (the model and bars change; each bar keeps its share).
 - [ ] Days to grow up (adult on day 9 = 3 hours of play at normal speed): too slow, too fast?
-- [ ] `kill` as a juvenile: the body left behind is half size. (You still come back at the spawn point at the same age; death becomes a new egg in task 3.)
+- [ ] `kill` as a juvenile: the body left behind is half size. (Since task 3 you then start again as an egg in the nest.)
 - [ ] Two windows: the other player sees you shrink and grow when you use `grow` on the host (only the host can).
 
 ## Phase 7 play-test checklist, part 5 (owner): dead dragons
@@ -207,24 +217,22 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-13, Phase 8 task 2)
+## Last session (2026-11-13, Phase 8 task 3)
+
+- No play-test feedback had been given, so nothing was changed for Phases 1–8.
+- Nests: `NestSites` (`World.nests`), `NestModel` (one per species on every client), `--start=<stage>` (`NetConfig.start_stage`, default egg; scenarios `adult` or `const START_STAGE`), `Session.start_stage/starts_in_nest/new_life_point`; new players start as eggs in their nest, siblings round it; death = next life (body left, new egg in the nest); console `nest [species] [go]`, `kill`/`respawn` texts.
+- Tests: `test_nest_sites` (6), `test_net_config.test_start_stage`, scenario `new_game`. 276 unit tests, 33 scenarios and the multiplayer test pass (`tools/check.sh`; `growth` had one check expecting the old respawn; fixed and re-run alone with `new_game`).
+
+## Previous session (2026-11-13, Phase 8 task 2)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–8.
 - Egg stage: `content/growth/egg.tres` (`is_egg`), `EggModel`, `EggShells`, `Dragon.is_egg/wobbling/egg_model`, server refusals for eggs, `DragonState` second flags byte (31 bytes, protocol 8), owner's age copy (`welcome` + `player_age`), `Session.make_egg`, `hatch_seconds_left`, HUD countdown, console `egg`.
 - Tests: 4 new in `test_growth_rules`, wobble in `test_dragon_state`, scenario `egg`. 269 unit tests, 32 scenarios and the multiplayer test pass (`tools/check.sh`).
 
-## Previous session (2026-11-13, Phase 8 task 1)
-
-- No play-test feedback had been given, so nothing was changed for Phases 1–7.
-- Wrote `docs/design/life_cycle.md` (5 tasks) and split Phase 8 in `ROADMAP.md`.
-- Growth stages: `GrowthStageDef` (`content/growth/`: hatchling, juvenile, adolescent, adult), `GrowthRules`, `Dragon.species/stage/age_days/set_stage`, `Vitals.resize`, server ageing (`Session._grow`, `set_player_age`, `dragon_stage` RPC, protocol 7), players save format 3 (`age_days`), camera scales with size, console `age` / `grow`.
-- Tests: `test_growth_rules` (9 tests), scenario `growth`, `save_reload` checks the age. 265 unit tests, 31 scenarios and the multiplayer test pass (`tools/check.sh`; `save_reload` was fixed after the full run and re-run alone).
-
-
 ## Known issues / open questions
 
 - Corpses do not look different while they rot; a rotting corpse just vanishes at its time.
-- Every death leaves a dead dragon at the spot (until Phase 8); a player dying often leaves many. A dead dragon has no collision (walked through) and is drawn whole while it shrinks as eaten.
+- Every death (except an egg's) leaves a dead dragon at the spot; a player dying often leaves many. A dead dragon has no collision (walked through) and is drawn whole while it shrinks as eaten.
 - An eaten-bare berry bush still shows its berries.
 - Animals ignore caves, trees, rocks and each other; they walk through dragons. Dropped things appear on the ground at once (no fall).
 - Clinging puts the dragon reared up next to the trunk, not on it; it can cling at any height up to the trunk height.
@@ -269,5 +277,7 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Rock and soil dig the same (no materials or hardness). No sound.
 - Dug tunnels are bumpy (overlapping spheres); not yet play-tested whether the dragon gets stuck.
 - Saves are by player name; two players with the same name share one saved place (and vitals).
-- Death is a stub: every death respawns at the world spawn point with full vitals (eggs in Phase 8). The server does not check that a dead remote dragon stays still.
+- Every death starts a new egg in the nest (offspring come in Phase 10). The server does not check that a dead remote dragon stays still.
+- Nests are not changed by digging (a nest over a dug hole floats) and have no collision. Nests of species with no home biome within 3 km fall back to the spawn point. Siblings' places count dragons standing in the nest, so a returning player may lie on a hatchling.
+- Until the mother (task 4) a hatchling must find its own food (berries, small animals).
 - A dragon teleported into the air spends a tick in ground mode first (stale `is_on_floor()`); harmless.
