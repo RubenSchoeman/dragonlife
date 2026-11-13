@@ -1,0 +1,165 @@
+class_name WorldSave
+extends RefCounted
+## One saved world: a folder `user://saves/<name>/` holding world.json,
+## players.json, entities.json and edits.bin. Plain data plus reading and
+## writing; Session fills it and applies it. Each file is written to a .tmp
+## first and then renamed over the old one. See docs/design/digging.md.
+
+const SAVES_DIR := "user://saves"
+const EDITS_MAGIC := "DLED"
+
+var dir := ""
+var world_seed := 1
+var generator := TerrainShape.GENERATOR_VERSION
+## Ratios (dig_power; difficulty settings later).
+var settings := {"dig_power": 1.0}
+var world_seconds := 0.0
+var time_scale := 1.0
+## Player name -> {"dragon": String, "position": Vector3, "yaw": float}.
+var players := {}
+var entities := []
+## Packed DigOps (EditLog.pack_range).
+var edits := PackedByteArray()
+var saved_at := ""
+
+
+func _init(p_dir: String = "") -> void:
+	dir = p_dir
+
+
+static func named(save_name: String) -> WorldSave:
+	return WorldSave.new(SAVES_DIR.path_join(save_name))
+
+
+func exists() -> bool:
+	return FileAccess.file_exists(dir.path_join("world.json"))
+
+
+func write() -> Error:
+	var err := DirAccess.make_dir_recursive_absolute(dir)
+	if err != OK:
+		return err
+	saved_at = Time.get_datetime_string_from_system(true)
+	var player_data := {}
+	for player_name: String in players:
+		var p: Dictionary = players[player_name]
+		var pos: Vector3 = p["position"]
+		player_data[player_name] = {"dragon": p["dragon"], "position": [pos.x, pos.y, pos.z], "yaw": p["yaw"]}
+	var files := {
+		"world.json": _json({
+			"format": SaveMigrations.current("world"),
+			"generator": generator,
+			"seed": world_seed,
+			"settings": settings,
+			"world_seconds": world_seconds,
+			"time_scale": time_scale,
+			"saved_at": saved_at,
+		}),
+		"players.json": _json({"format": SaveMigrations.current("players"), "players": player_data}),
+		"entities.json": _json({"format": SaveMigrations.current("entities"), "entities": entities}),
+		"edits.bin": _pack_edits(),
+	}
+	# world.json last: a folder without it is not a save yet.
+	for file_name: String in ["players.json", "entities.json", "edits.bin", "world.json"]:
+		err = _write_atomic(dir.path_join(file_name), files[file_name])
+		if err != OK:
+			return err
+	return OK
+
+
+## Reads a save folder. Returns {"save": WorldSave} or {"error": String}.
+static func read(p_dir: String) -> Dictionary:
+	var s := WorldSave.new(p_dir)
+	var world := _read_json(p_dir.path_join("world.json"), "world")
+	if world.has("error"):
+		return world
+	var w: Dictionary = world["data"]
+	s.generator = int(w.get("generator", 0))
+	if s.generator != TerrainShape.GENERATOR_VERSION:
+		return {"error": "The save was made with terrain generator %d; this game has %d" % [s.generator, TerrainShape.GENERATOR_VERSION]}
+	s.world_seed = int(w.get("seed", 1))
+	s.settings.merge(w.get("settings", {}), true)
+	s.world_seconds = float(w.get("world_seconds", 0.0))
+	s.time_scale = float(w.get("time_scale", 1.0))
+	s.saved_at = str(w.get("saved_at", ""))
+
+	var players := _read_json(p_dir.path_join("players.json"), "players")
+	if players.has("error"):
+		return players
+	var pd: Dictionary = players["data"].get("players", {})
+	for player_name: String in pd:
+		var p: Dictionary = pd[player_name]
+		var a: Array = p.get("position", [0, 0, 0])
+		s.players[player_name] = {"dragon": str(p.get("dragon", "")), "position": Vector3(a[0], a[1], a[2]), "yaw": float(p.get("yaw", 0.0))}
+
+	var entities := _read_json(p_dir.path_join("entities.json"), "entities")
+	if entities.has("error"):
+		return entities
+	s.entities = entities["data"].get("entities", [])
+
+	var edits := _read_edits(p_dir.path_join("edits.bin"))
+	if edits.has("error"):
+		return edits
+	s.edits = edits["data"]
+	return {"save": s}
+
+
+func describe() -> String:
+	return "%s: seed %d, saved %s, %d players, %d entities, %d edits" % [
+			ProjectSettings.globalize_path(dir), world_seed, saved_at, players.size(), entities.size(), edits.size() / DigOp.SIZE]
+
+
+static func _json(data: Dictionary) -> PackedByteArray:
+	return JSON.stringify(data, "\t").to_utf8_buffer()
+
+
+static func _write_atomic(path: String, bytes: PackedByteArray) -> Error:
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_buffer(bytes)
+	f.close()
+	return DirAccess.rename_absolute(tmp, path)
+
+
+static func _read_json(path: String, kind: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {"error": "%s is missing" % path.get_file()}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary:
+		return {"error": "%s is damaged" % path.get_file()}
+	return SaveMigrations.upgrade(kind, parsed)
+
+
+## edits.bin: "DLED", format u16, op count u32, raw size u32, zstd data.
+func _pack_edits() -> PackedByteArray:
+	var head := PackedByteArray()
+	head.resize(14)
+	head.encode_u8(0, EDITS_MAGIC.unicode_at(0))
+	head.encode_u8(1, EDITS_MAGIC.unicode_at(1))
+	head.encode_u8(2, EDITS_MAGIC.unicode_at(2))
+	head.encode_u8(3, EDITS_MAGIC.unicode_at(3))
+	head.encode_u16(4, SaveMigrations.current("edits"))
+	head.encode_u32(6, edits.size() / DigOp.SIZE)
+	head.encode_u32(10, edits.size())
+	head.append_array(edits.compress(FileAccess.COMPRESSION_ZSTD))
+	return head
+
+
+static func _read_edits(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {"error": "edits.bin is missing"}
+	var buf := FileAccess.get_file_as_bytes(path)
+	if buf.size() < 14 or buf.slice(0, 4).get_string_from_ascii() != EDITS_MAGIC:
+		return {"error": "edits.bin is damaged"}
+	var version := buf.decode_u16(4)
+	if version > SaveMigrations.current("edits"):
+		return {"error": "edits.bin was saved by a newer version of the game"}
+	var count := buf.decode_u32(6)
+	var raw_size := buf.decode_u32(10)
+	var raw := buf.slice(14).decompress(raw_size, FileAccess.COMPRESSION_ZSTD) if raw_size > 0 else PackedByteArray()
+	if raw.size() != raw_size or raw_size != count * DigOp.SIZE:
+		return {"error": "edits.bin is damaged"}
+	# Binary upgrades (none yet) would go here, by `version`.
+	return {"data": raw}

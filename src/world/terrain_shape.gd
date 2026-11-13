@@ -7,6 +7,11 @@ extends RefCounted
 ## Change both together and run tests/unit/test_terrain_graph.gd.
 ## See docs/design/world.md.
 
+## Bump whenever the terrain, biome or flora formulas change: saves record
+## it, and a save made with another version is refused (its edits would land
+## on different ground).
+const GENERATOR_VERSION := 1
+
 const SEA_LEVEL := 0.0
 const SEA_FLOOR := -70.0
 const LAND_BASE := 10.0

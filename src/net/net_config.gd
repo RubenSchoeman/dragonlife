@@ -6,7 +6,8 @@ extends RefCounted
 ##   --host[=port]              server with a local player, others may join
 ##   --connect=ip[:port]        client
 ##   --server[=port]            dedicated server, no local player (run headless)
-## Also --seed=<n> (server), --name=<text>, --dragon=<type id>.
+## Also --seed=<n> (server), --name=<text>, --dragon=<type id>,
+## --save=<name> (server; default seed<n>, none in scenarios), --nosave.
 
 enum Mode { SINGLEPLAYER, HOST, CLIENT, DEDICATED }
 
@@ -19,6 +20,8 @@ var port := DEFAULT_PORT
 var world_seed := 1
 var player_name := "Dragon"
 var dragon_type := &"fire"
+## Save folder name under user://saves (server); empty = do not save.
+var save_name := ""
 ## Set when the command line could not be understood.
 var error := ""
 
@@ -52,6 +55,15 @@ static func from_args(args: Dictionary) -> NetConfig:
 		c.error = "Use only one of --host, --server and --connect"
 	if args.has("port"):
 		c._read_port(args["port"])
+	if args.has("nosave"):
+		c.save_name = ""
+	elif args.has("save") and args["save"] != "true" and not str(args["save"]).is_empty():
+		c.save_name = str(args["save"])
+		if not c.save_name.is_valid_filename():
+			c.error = "Bad save name: %s" % c.save_name
+	elif not args.has("scenario"):
+		# Scenarios start fresh unless they ask for a save.
+		c.save_name = "seed%d" % c.world_seed
 	return c
 
 

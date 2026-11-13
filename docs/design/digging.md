@@ -96,7 +96,7 @@ One folder per world: `user://saves/<name>/` (on Linux `~/.local/share/godot/app
 
 - **Versioned**: every file carries a format number. `SaveMigrations` holds one function per version step (`1 → 2`, …) and runs them in order on load; a save newer than the game, or with a different generator version, is refused with a message (a different generator would put the edits on different terrain).
 - **Atomic**: each file is written to `<file>.tmp` and then renamed, so a crash mid-save leaves the old file.
-- **When**: on quit (also on a dedicated server's normal stop), every 5 minutes, and by the `save` debug command.
+- **When**: on quit (window closed, `quit` command; on a dedicated server type `quit` into its terminal), every minute (autosave), and by the `save` debug command. Ctrl+C or killing the process gives Godot no chance to save: up to one minute is lost.
 - **Which save**: `--save=<name>`; default `seed<seed>` for normal runs (so `--seed=5` does not load seed 1's world), none for scenarios (they must start fresh) unless they pass `--save=`. `--save=` (empty) runs without saving. A save's seed wins over `--seed`.
 - **Players**: a player joining with a name that is in the save appears where it left (if its dragon type matches; otherwise it gets a fresh spawn). Others spawn as before.
 

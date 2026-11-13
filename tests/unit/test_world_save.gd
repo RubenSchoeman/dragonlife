@@ -1,0 +1,87 @@
+extends GutTest
+
+const DIR := "user://test_saves/unit"
+
+
+func before_each() -> void:
+	_clear()
+
+
+func after_all() -> void:
+	_clear()
+
+
+func _clear() -> void:
+	for f in DirAccess.get_files_at(DIR):
+		DirAccess.remove_absolute(DIR.path_join(f))
+
+
+func _sample() -> WorldSave:
+	var s := WorldSave.new(DIR)
+	s.world_seed = 1234567
+	s.settings["dig_power"] = 1.5
+	s.world_seconds = 4321.5
+	s.time_scale = 2.0
+	s.players["Ann"] = {"dragon": "fire", "position": Vector3(1.5, 20.25, -300.0), "yaw": 1.25}
+	var log := EditLog.new()
+	for i in 50:
+		log.add(DigOp.remove_sphere(Vector3(i, -i, i * 2), 1.8))
+	s.edits = log.pack_range(0, log.size())
+	return s
+
+
+func test_round_trip() -> void:
+	var s := _sample()
+	assert_false(s.exists())
+	assert_eq(s.write(), OK)
+	assert_true(s.exists())
+	var r := WorldSave.read(DIR)
+	assert_false(r.has("error"), str(r.get("error")))
+	var back: WorldSave = r["save"]
+	assert_eq(back.world_seed, 1234567)
+	assert_almost_eq(float(back.settings["dig_power"]), 1.5, 0.0001)
+	assert_almost_eq(back.world_seconds, 4321.5, 0.0001)
+	assert_almost_eq(back.time_scale, 2.0, 0.0001)
+	assert_eq(back.players["Ann"]["position"], Vector3(1.5, 20.25, -300.0))
+	assert_almost_eq(float(back.players["Ann"]["yaw"]), 1.25, 0.0001)
+	assert_eq(back.edits, s.edits, "edits come back byte for byte")
+	assert_eq(EditLog.unpack_all(back.edits).size(), 50)
+	assert_false(FileAccess.file_exists(DIR.path_join("world.json.tmp")), "no temporary files are left")
+
+
+func test_missing_settings_get_defaults() -> void:
+	var s := _sample()
+	s.settings = {}
+	s.write()
+	var back: WorldSave = WorldSave.read(DIR)["save"]
+	assert_almost_eq(float(back.settings["dig_power"]), 1.0, 0.0001)
+
+
+func test_refuses_newer_format() -> void:
+	_sample().write()
+	var f := FileAccess.open(DIR.path_join("players.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify({"format": 99, "players": {}}))
+	f.close()
+	var r := WorldSave.read(DIR)
+	assert_true(r.has("error"))
+	assert_string_contains(str(r.get("error")), "newer")
+
+
+func test_refuses_other_generator() -> void:
+	var s := _sample()
+	s.generator = TerrainShape.GENERATOR_VERSION + 1
+	s.write()
+	var r := WorldSave.read(DIR)
+	assert_string_contains(str(r.get("error", "")), "generator")
+
+
+func test_damaged_edits() -> void:
+	_sample().write()
+	var f := FileAccess.open(DIR.path_join("edits.bin"), FileAccess.WRITE)
+	f.store_buffer(PackedByteArray([1, 2, 3]))
+	f.close()
+	assert_string_contains(str(WorldSave.read(DIR).get("error", "")), "damaged")
+
+
+func test_missing_folder() -> void:
+	assert_true(WorldSave.read("user://test_saves/nothing_here").has("error"))

@@ -32,6 +32,8 @@ const CHANNEL_SNAPSHOT := 1
 const CHANNEL_REPORT := 2
 ## Ops per edit_log message (14 bytes each).
 const EDIT_LOG_CHUNK := 1000
+## Physics ticks between autosaves (1 minute; a save is small and quick).
+const AUTOSAVE_EVERY := 3600
 
 var config: NetConfig
 var world: World
@@ -47,6 +49,10 @@ var dragons := {}
 var players := {}
 ## Digging speed ratio for this world (1 = normal; from the save settings).
 var dig_power := 1.0
+## Server: the save this world is written to (null = not saving).
+var world_save: WorldSave
+## Server: where players were when last seen (name -> save record).
+var _saved_players := {}
 
 ## Client: number of the last correction the server sent us.
 var _correction_seq := 0
@@ -69,6 +75,10 @@ func _init(p_config: NetConfig = null) -> void:
 ## Starts the chosen mode. Singleplayer, host and dedicated have their world
 ## (and local dragon) when this returns; a client gets them after `welcome`.
 func start() -> Error:
+	if config.is_server() and not config.save_name.is_empty():
+		var err := _open_save()
+		if err != OK:
+			return err
 	match config.mode:
 		NetConfig.Mode.SINGLEPLAYER:
 			multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -96,7 +106,13 @@ func start() -> Error:
 	if config.mode == NetConfig.Mode.DEDICATED:
 		# Nothing to draw: do not spin a CPU core.
 		Engine.max_fps = 60
+		if not Cmdline.user_args().has("scenario"):
+			var console := ServerConsole.new()
+			console.name = "ServerConsole"
+			add_child(console)
+			print("[net] type a command and Enter (help, net, players, save, quit). Stop with 'quit' to save.")
 	_create_world(config.world_seed)
+	_apply_save()
 	if config.has_local_player():
 		var player := _add_player(multiplayer.get_unique_id(), config.player_name, DragonDef.load_by_id(config.dragon_type))
 		local_dragon = player.dragon
@@ -147,6 +163,8 @@ func describe() -> String:
 
 
 func _exit_tree() -> void:
+	if is_server() and world_save != null and world != null:
+		save_world()
 	if multiplayer.multiplayer_peer != null and not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -157,6 +175,8 @@ func _physics_process(_delta: float) -> void:
 	_update_puppets()
 	_update_local_dig()
 	if is_server():
+		if world_save != null and tick % AUTOSAVE_EVERY == 0:
+			save_world()
 		if tick % SNAPSHOT_EVERY == 0:
 			_send_snapshots()
 		if tick % TIME_SYNC_EVERY == 0 and config.mode != NetConfig.Mode.SINGLEPLAYER:
@@ -195,6 +215,63 @@ func _update_local_dig() -> void:
 		try_dig(multiplayer.get_unique_id(), local_dragon.input.dig_target)
 	elif _is_connected():
 		request_dig.rpc_id(1, local_dragon.input.dig_target)
+
+
+# --- Saves (server) ----------------------------------------------------------
+
+## Loads the save named in the config, or prepares a new one. Its seed wins.
+func _open_save() -> Error:
+	world_save = WorldSave.named(config.save_name)
+	if not world_save.exists():
+		world_save.world_seed = config.world_seed
+		print("[save] new world %s (seed %d)" % [config.save_name, config.world_seed])
+		return OK
+	var r := WorldSave.read(world_save.dir)
+	if r.has("error"):
+		push_error("Cannot load save %s: %s" % [config.save_name, r["error"]])
+		world_save = null
+		return ERR_FILE_CORRUPT
+	world_save = r["save"]
+	if world_save.world_seed != config.world_seed and Cmdline.user_args().has("seed"):
+		print("[save] %s has seed %d; --seed=%d ignored" % [config.save_name, world_save.world_seed, config.world_seed])
+	config.world_seed = world_save.world_seed
+	print("[save] loaded ", world_save.describe())
+	return OK
+
+
+func _apply_save() -> void:
+	if world_save == null:
+		return
+	dig_power = float(world_save.settings.get("dig_power", 1.0))
+	world.clock.seconds = world_save.world_seconds
+	world.clock.time_scale = world_save.time_scale
+	world.edits.add_many(EditLog.unpack_all(world_save.edits))
+	_saved_players = world_save.players.duplicate(true)
+
+
+## Writes the world to its save folder. Returns a message.
+func save_world() -> String:
+	if world_save == null:
+		return "This game is not saved (no save name, or not the server)"
+	for player: NetPlayer in players.values():
+		_remember_player(player)
+	world_save.world_seed = world.world_seed
+	world_save.settings["dig_power"] = dig_power
+	world_save.world_seconds = world.clock.seconds
+	world_save.time_scale = world.clock.time_scale
+	world_save.players = _saved_players.duplicate(true)
+	world_save.edits = world.edits.edit_log.pack_range(0, world.edits.edit_log.size())
+	var err := world_save.write()
+	var msg := "Saved %s" % world_save.describe() if err == OK else "Saving failed (error %d)" % err
+	print("[save] ", msg)
+	return msg
+
+
+func _remember_player(player: NetPlayer) -> void:
+	var d := player.dragon
+	# `position`, not global_position: also works while the tree is shutting
+	# down (dragons sit directly under Main, at the origin).
+	_saved_players[player.player_name] = {"dragon": String(d.def.id), "position": d.position, "yaw": d.motion.yaw}
 
 
 # --- Shared -----------------------------------------------------------------
@@ -238,9 +315,13 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 	_next_id += 1
 	var local := peer == multiplayer.get_unique_id()
 	var d := _make_dragon(id, def, peer, p_name, local)
-	var spawn := _spawn_point(_players_joined)
+	var saved: Dictionary = _saved_players.get(p_name, {})
+	if not saved.is_empty() and saved["dragon"] == String(def.id):
+		# Back where it left (it waits there until terrain and edits are loaded).
+		d.teleport(saved["position"], saved["yaw"])
+	else:
+		d.teleport(_spawn_point(_players_joined), PI * 0.75)
 	_players_joined += 1
-	d.teleport(spawn, PI * 0.75)
 	if not local:
 		# The server needs loaded terrain (with collision) round every player.
 		var viewer := world.add_viewer(d, true)
@@ -270,6 +351,7 @@ func _on_peer_disconnected(peer: int) -> void:
 	var player: NetPlayer = players.get(peer)
 	if player == null:
 		return
+	_remember_player(player)
 	players.erase(peer)
 	print("[net] %s left (peer %d)" % [player.player_name, peer])
 	_remove_dragon(player.dragon.net_id)

@@ -46,3 +46,13 @@ func test_errors() -> void:
 	assert_ne(_config(["--host", "--connect=1.2.3.4"]).error, "", "only one mode")
 	assert_ne(_config(["--host=99999"]).error, "", "port out of range")
 	assert_ne(_config(["--port=abc"]).error, "", "port not a number")
+
+
+func test_save_name() -> void:
+	assert_eq(_config([]).save_name, "seed1", "normal runs save, one folder per seed")
+	assert_eq(_config(["--seed=5"]).save_name, "seed5")
+	assert_eq(_config(["--save=castle"]).save_name, "castle")
+	assert_eq(_config(["--nosave"]).save_name, "")
+	assert_eq(_config(["--scenario=dig"]).save_name, "", "scenarios start fresh")
+	assert_eq(_config(["--scenario=dig", "--save=t1"]).save_name, "t1")
+	assert_ne(_config(["--save=a/b"]).error, "", "no paths in save names")

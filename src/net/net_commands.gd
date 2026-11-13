@@ -17,3 +17,13 @@ static func register(session: Session) -> void:
 					" you" if d == session.local_dragon else "", p.x, p.y, p.z, DragonMode.NAMES[d.motion.mode]])
 		return "\n".join(lines),
 		"List the dragons this machine knows about")
+
+	DebugConsole.register("save", func(_a: PackedStringArray) -> String:
+		return session.save_world() if session.is_server() else "Only the server saves",
+		"Save the world now (server)")
+
+	DebugConsole.register("saveinfo", func(_a: PackedStringArray) -> String:
+		if session.world_save == null:
+			return "Not saving (started with --nosave, in a scenario, or not the server)"
+		return session.world_save.describe(),
+		"Show the save folder and what is in it")
