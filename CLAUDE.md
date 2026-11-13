@@ -39,7 +39,9 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 | Unit tests (headless) | `tools/test.sh` (`-gselect=<file>` for one script) |
 | Scenario test (scripted bot, headless) | `tools/run_scenario.sh <name>` → `out/<name>.json`, exit 0 = pass |
 | Scenario with real renderer + screenshots | `tools/screenshot.sh <name>` → `out/<name>_<label>.png` (opens a window on DISPLAY) |
-| Multiplayer test (1 server + 2 bots) | `tools/run_mp_test.sh` (arrives in Phase 3) |
+| Dedicated server (headless) | `tools/server.sh [--port=24555] [--seed=1]` |
+| Host / join a game | `tools/run.sh -- --host` / `tools/run.sh -- --connect=<ip>[:port]` |
+| Multiplayer test (1 server + 2 bots) | `tools/run_mp_test.sh` |
 | Run the game / open editor | `tools/run.sh` / `tools/run.sh --editor` |
 | Everything headless (unit tests + all scenarios) | `tools/check.sh` |
 

@@ -239,7 +239,7 @@ func _refuse(peer: int, reason: String) -> void:
 	print("[net] refused peer %d: %s" % [peer, reason])
 	refused.rpc_id(peer, reason)
 	get_tree().create_timer(REFUSE_GRACE).timeout.connect(func() -> void:
-		if multiplayer.multiplayer_peer != null:
+		if multiplayer.multiplayer_peer != null and peer in multiplayer.get_peers():
 			multiplayer.multiplayer_peer.disconnect_peer(peer))
 
 
