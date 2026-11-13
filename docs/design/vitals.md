@@ -90,7 +90,16 @@ Health 0 → `Vitals.dead`. The server:
 
 The dead flag is in `DragonState` (flags bit 3) so other players see the body. The owner's client also gets it with the vitals and ignores its own input while dead.
 
-The `kill` and `hurt <n>` commands exist for tests. Damage goes through `Vitals.damage(amount, ratios)`, so `damage_taken` (and creative) apply to every source.
+Built (task 5):
+
+- `Session._update_dead` starts the countdown the first tick a player's vitals are dead (from any cause: drain, fall, `kill`, `hurt`), `respawn_player()` refills the vitals, clears the fall tracker and teleports to `_spawn_point(0)`; a remote owner gets its vitals at once.
+- `Dragon` ignores its input while `vitals.dead` (keeps the look direction) and sets `DragonMotion.limp`: in the air it drops with gravity instead of gliding; on the ground it slows to a stop. On a client the owner's vitals copy carries the flag, so the same code runs there.
+- `DragonState.dead` (`FLAG_DEAD = 8`): captured from `Dragon.is_dead()`; puppets keep it in `Dragon._puppet_dead`. The server overwrites the flag in a client's move report with its own vitals.
+- `DragonAnimator.dead` blends to a pose lying on the left side (`DEAD_ROLL` 1.45 rad, body lowered to the ground, legs stiff, neck and tail flat, wings folded).
+- **Fall damage**: `FallTracker` (plain class, one per `NetPlayer`) is fed the dragon's mode and vertical speed each server tick (for remote players: the puppet's interpolated state). When the mode goes from air to ground it reports the fastest fall of the last 6 ticks (`move_and_slide` zeroes the speed on the impact tick). Landing in water never hurts. A server teleport clears it.
+- The server does not yet check that a dead remote dragon stays put (a cheating client could walk while dead; there is nothing to gain yet).
+
+The `kill`, `hurt <n>` and `respawn` commands exist for tests. Damage goes through `Vitals.damage(amount, ratios)`, so `damage_taken` (and creative) apply to every source.
 
 ## World settings: difficulty ratios and creative mode
 

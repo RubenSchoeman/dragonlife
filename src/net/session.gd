@@ -35,6 +35,8 @@ const AUTOSAVE_EVERY := 3600
 ## Physics ticks between vitals updates to each owner (10 per second).
 const VITALS_EVERY := 6
 const CHANNEL_VITALS := 3
+## Seconds a dead dragon lies there before it comes back at the spawn point.
+const RESPAWN_SECONDS := 5.0
 
 var config: NetConfig
 var world: World
@@ -150,7 +152,9 @@ func teleport_player(peer: int, pos: Vector3) -> void:
 		var s := player.last_state.duplicate_state()
 		s.position = pos
 		s.velocity = Vector3.ZERO
+		s.dead = player.dragon.vitals.dead
 		_correct(player, s)
+	player.fall.clear()
 
 
 ## Text for the `net` debug command.
@@ -237,13 +241,56 @@ func _update_vitals() -> void:
 	var dt := 1.0 / Engine.physics_ticks_per_second
 	for player: NetPlayer in players.values():
 		var d := player.dragon
+		if d.vitals.dead:
+			_update_dead(player)
+			continue
 		d.vitals.step(VitalsActivity.of_dragon(d), ratios, dt)
+		var impact := player.fall.observe(d.motion.mode, d.motion.velocity.y)
+		var fall_hurt := Vitals.fall_damage(d.def, impact)
+		if fall_hurt > 0.0:
+			player.last_fall_impact = impact
+			d.vitals.damage(fall_hurt, ratios)
+		if d.vitals.dead:
+			_update_dead(player)
+			continue
 		if not d.vitals.exhausted:
 			player.exhausted_tick = -1
 		elif player.exhausted_tick < 0:
 			player.exhausted_tick = tick
 		if d.eating and not d.vitals.dead:
 			_feed(player, dt)
+
+
+## A dead player's dragon: start the countdown when it has just died (from
+## any cause, commands too), bring it back when it runs out (server).
+func _update_dead(player: NetPlayer) -> void:
+	var v := player.dragon.vitals
+	player.exhausted_tick = -1
+	if player.respawn_tick < 0:
+		player.respawn_tick = tick + roundi(RESPAWN_SECONDS * Engine.physics_ticks_per_second)
+		player.deaths += 1
+		print("[vitals] %s died" % player.player_name)
+	v.respawn_in = maxf(float(player.respawn_tick - tick) / Engine.physics_ticks_per_second, 0.0)
+	if tick >= player.respawn_tick:
+		respawn_player(player.peer_id)
+
+
+## Brings a player's dragon back at the spawn point with full vitals, dead
+## or not (server). Phase 8 makes this a new egg.
+func respawn_player(peer: int) -> void:
+	var player: NetPlayer = players.get(peer)
+	if player == null:
+		return
+	var v := player.dragon.vitals
+	v.reset()
+	player.respawn_tick = -1
+	player.exhausted_tick = -1
+	player.fall.clear()
+	teleport_player(peer, _spawn_point(0))
+	if not player.dragon.simulated:
+		# Tell the owner at once that it is alive again.
+		vitals.rpc_id(peer, v.pack())
+	print("[vitals] %s is back at the spawn point" % player.player_name)
 
 
 ## One tick of eating or drinking for a dragon holding the eat key
@@ -605,6 +652,8 @@ func report_move(client_tick: int, seq: int, bytes: PackedByteArray) -> void:
 	if s == null or client_tick <= player.last_client_tick:
 		return
 	s.id = player.dragon.net_id
+	# Whether it is dead is the server's call, not the client's copy.
+	s.dead = player.dragon.vitals.dead
 	player.reports += 1
 	var rate := float(Engine.physics_ticks_per_second)
 	var server_ticks := tick - player.last_server_tick

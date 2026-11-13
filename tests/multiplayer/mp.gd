@@ -174,6 +174,27 @@ func _run_server() -> void:
 	pa.dragon.vitals.reset()
 	await ask(a, "settle")
 
+	# Death: the server kills BotA. BotA is told, BotB sees the body, and
+	# BotA comes back at the spawn point without being called a cheat.
+	var rejected_before := pa.rejected_moves
+	pa.dragon.vitals.damage(1000.0, session.settings.effective())
+	await wait_seconds(1.0)
+	var dead_a := await ask(a, "vitals")
+	var dead_view := await ask(b, "deaths")
+	note("death_a", [dead_a, dead_view])
+	check(dead_a.get("dead", false), "BotA should be told its dragon died")
+	check(dead_view.get(id_a, false), "BotB should see BotA's dragon lying dead")
+	check(await _wait_until(func() -> bool: return not pa.dragon.vitals.dead, 8.0), "BotA should come back within 5 s")
+	await ask(a, "settle")
+	var alive_a := await ask(a, "vitals")
+	var back_view := await ask(b, "deaths")
+	var spawn := session._spawn_point(0)
+	var spawn_dist := Vector2(pa.dragon.global_position.x - spawn.x, pa.dragon.global_position.z - spawn.z).length()
+	check(not alive_a.get("dead", true) and float(alive_a.get("health", 0.0)) > 99.0, "BotA should be alive with full health (%s)" % alive_a)
+	check(not back_view.get(id_a, true), "BotB should see BotA alive again")
+	check(spawn_dist < 3.0, "BotA should be back at the spawn point (%.1f m)" % spawn_dist)
+	check(pa.rejected_moves == rejected_before, "Dying and coming back should not be rejected (%d: %s)" % [pa.rejected_moves, pa.last_rejection])
+
 	# Terrain edits: the early ones reached both bots (late joiners), and are
 	# applied on the server now that terrain is loaded round the players.
 	var early_values := await _probe_all(a, b, early)
@@ -347,6 +368,9 @@ func _run_bot() -> void:
 					result[stat_name] = v.stat(stat_name).value
 				result["exhausted"] = v.exhausted
 				result["dead"] = v.dead
+			"deaths":
+				for id: int in main().session.dragons:
+					result[id] = (main().session.dragons[id] as Dragon).is_dead()
 			"cheat_flap":
 				# Ignores the server's "exhausted" and keeps flapping upward.
 				d.input.flap = true

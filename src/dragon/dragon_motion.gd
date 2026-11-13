@@ -22,6 +22,9 @@ var flap_allowed := true
 ## Set false to forbid running, sprint-swimming and sprint-flying (out of
 ## stamina): the sprint key is then ignored.
 var sprint_allowed := true
+## Dead (Phase 5): no control at all. In the air it drops like a stone
+## instead of gliding; on the ground and in water it slows to a stop.
+var limp := false
 
 var _off_ground_time := 0.0
 
@@ -144,6 +147,11 @@ func _step_swim(input: DragonInput, sprint: bool, submersion: float, delta: floa
 func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float) -> void:
 	flapping = wants_flap
 	_off_ground_time = def.fall_grace + 1.0
+	if limp:
+		flapping = false
+		var drift := Vector3(velocity.x, 0.0, velocity.z).move_toward(Vector3.ZERO, def.air_accel * 0.5 * delta)
+		velocity = Vector3(drift.x, velocity.y - def.gravity * delta, drift.z)
+		return
 	# In the air `move_back` brakes instead of turning the dragon round.
 	var brake := input.move.y < -0.3
 	var steer := DragonInput.new()

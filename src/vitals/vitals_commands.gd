@@ -22,6 +22,34 @@ static func register(session: Session) -> void:
 		return v.describe(),
 		"setvital <stat> <value>: set one of the player's vitals (server)")
 
+	DebugConsole.register("hurt", func(a: PackedStringArray) -> String:
+		var v := _server_vitals(session)
+		if v == null:
+			return "Only the server can hurt dragons (and it needs a local dragon)"
+		if a.size() < 1 or not a[0].is_valid_float() or a[0].to_float() < 0.0:
+			return "usage: hurt <amount>"
+		var lost := v.damage(a[0].to_float(), session.settings.effective())
+		return "Lost %.1f health. %s" % [lost, v.describe()],
+		"hurt <amount>: damage the player's dragon (times damage_taken; server)")
+
+	DebugConsole.register("kill", func(_a: PackedStringArray) -> String:
+		var v := _server_vitals(session)
+		if v == null:
+			return "Only the server can kill dragons (and it needs a local dragon)"
+		if v.dead:
+			return "Already dead"
+		v.damage(v.health.max_value * 1000.0, session.settings.effective())
+		if not v.dead:
+			return "Creative mode: the dragon cannot die"
+		return "Dead. Back at the spawn point in %d s (or type respawn)" % int(Session.RESPAWN_SECONDS),
+		"Kill the player's dragon (server)")
+
+	DebugConsole.register("respawn", func(_a: PackedStringArray) -> String:
+		if _server_vitals(session) == null:
+			return "Only the server can respawn dragons (and it needs a local dragon)"
+		session.respawn_player(session.multiplayer.get_unique_id())
+		return "Back at the spawn point with full vitals",
+		"Bring the player's dragon back at the spawn point with full vitals (server)")
 
 	DebugConsole.register("food", func(a: PackedStringArray) -> String:
 		if not session.is_server() or session.local_dragon == null:

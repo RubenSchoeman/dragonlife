@@ -141,3 +141,17 @@ func test_digging_rakes_the_front_claws_only_on_the_ground() -> void:
 	assert_gt(angles.max() - angles.min(), 0.3, "the claw moves back and forth")
 	assert_gt(angles.max(), rest + 0.3, "and reaches forward")
 	assert_almost_eq(angle_of(&"leg_hl_upper"), 0.0, 0.05, "hind legs stay planted")
+
+
+func test_a_dead_dragon_lies_on_its_side_low_down() -> void:
+	var a := DragonAnimator.new(DragonDef.new())
+	a.dead = true
+	for i in 120:
+		a.update(1.0 / 60.0)
+	assert_almost_eq(a.body_roll, DragonAnimator.DEAD_ROLL, 0.01, "rolled onto its side")
+	assert_lt(a.body_bob, -0.5, "lowered to the ground")
+	assert_almost_eq(a.wing_fold(), 1.0, 0.01, "wings folded")
+	a.dead = false
+	for i in 120:
+		a.update(1.0 / 60.0)
+	assert_almost_eq(a.body_roll, 0.0, 0.01, "back on its feet after respawning")

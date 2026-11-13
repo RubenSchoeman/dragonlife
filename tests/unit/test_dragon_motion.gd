@@ -288,3 +288,18 @@ func test_no_running_when_sprint_is_not_allowed() -> void:
 	motion.sprint_allowed = true
 	run_for(3.0)
 	assert_almost_eq(motion.horizontal_speed(), def.run_speed, 0.05)
+
+
+func test_a_limp_dragon_falls_instead_of_gliding() -> void:
+	motion.mode = DragonMode.AIR
+	motion.velocity = Vector3(0.0, 0.0, -def.glide_speed)
+	motion.limp = true
+	motion.flap_allowed = false  # as Dragon sets it for the dead
+	input.flap = true
+	input.move = Vector2(0.0, 1.0)
+	run_for(1.0, false)
+	assert_false(motion.flapping, "a limp dragon does not beat its wings")
+	assert_lt(motion.velocity.y, -def.gravity * 0.9, "it falls with gravity")
+	assert_lt(motion.horizontal_speed(), def.glide_speed, "and slows down")
+	run_for(0.1, true)
+	assert_eq(motion.mode, DragonMode.GROUND, "it lands where it hits")

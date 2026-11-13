@@ -15,6 +15,8 @@ const LOOK_PITCH_MAX := 0.8
 const LOOK_GIVE_UP := 2.5
 const FOLDED_WING_SCALE := 0.6
 const DIG_RATE := 2.0  # claw rakes per second
+## How far a dead dragon rolls onto its side (rad, +Z rolls the right side up).
+const DEAD_ROLL := 1.45
 
 # --- State, set by the owner before update() ---
 var mode: int = DragonMode.GROUND
@@ -26,6 +28,8 @@ var flapping := false
 var digging := false
 ## Head down to the ground or water, eating or drinking.
 var eating := false
+## Lying dead on its side (overrides everything else).
+var dead := false
 ## Yaw rate in rad/s; positive turns left.
 var turn_rate := 0.0
 ## Where to look, relative to the body's heading (rad). Positive yaw is left.
@@ -52,6 +56,7 @@ var _flap := 0.0
 var _gait := 0.0
 var _dig := 0.0
 var _eat := 0.0
+var _dead := 0.0
 var _tail_swing := 0.0
 var _head_yaw := 0.0
 var _head_pitch := 0.0
@@ -87,6 +92,12 @@ func update(delta: float) -> void:
 	_flap_phase = fmod(_flap_phase + delta * TAU * FLAP_RATE, TAU)
 	_dig = move_toward(_dig, 1.0 if digging and not in_air else 0.0, delta * 6.0)
 	_eat = move_toward(_eat, 1.0 if eating and not in_air else 0.0, delta * 3.0)
+	_dead = move_toward(_dead, 1.0 if dead else 0.0, delta * 1.5)
+	if dead:
+		# No more wing beats or strides.
+		_flap = move_toward(_flap, 0.0, delta * 4.0)
+		_gait = move_toward(_gait, 0.0, delta * 4.0)
+		_fold = move_toward(_fold, 1.0, delta * 2.8)
 
 	var gait_target := 0.0
 	if in_water:
@@ -97,13 +108,16 @@ func update(delta: float) -> void:
 		# Strides get longer with speed, so a run is not a blur of legs.
 		_walk_phase += delta * TAU * speed / (3.0 + speed * 0.35)
 	_walk_phase = fmod(_walk_phase, TAU)
-	_gait = move_toward(_gait, gait_target, delta * 4.0)
+	if not dead:
+		_gait = move_toward(_gait, gait_target, delta * 4.0)
 
 	_body(delta, in_air)
 	_legs()
 	_wings()
 	_tail(delta)
 	_neck(delta)
+	if _dead > 0.0:
+		_lie_dead()
 
 
 func _body(delta: float, in_air: bool) -> void:
@@ -121,6 +135,30 @@ func _body(delta: float, in_air: bool) -> void:
 	body_bob = absf(sin(_walk_phase)) * 0.07 * _gait * ground \
 			+ sin(_time * 1.7) * 0.07 * _swim \
 			+ -sin(_flap_phase) * 0.18 * _flap
+
+
+## Dead: rolled onto the left side, lowered to the ground, legs stiff and
+## sticking out, neck and tail lying flat. Blended in by `_dead`.
+func _lie_dead() -> void:
+	var f := smoothstep(0.0, 1.0, _dead)
+	body_roll = lerpf(body_roll, DEAD_ROLL, f)
+	body_pitch = lerpf(body_pitch, 0.0, f)
+	# The pivot sits at hip height: lying on its side, the body's centre is
+	# about one body radius above the ground.
+	body_bob = lerpf(body_bob, -(_def.leg_length - _def.body_radius * 1.1), f)
+	for leg: StringName in DragonRig.LEGS:
+		var front := leg == &"fl" or leg == &"fr"
+		for part: String in ["upper", "lower", "foot"]:
+			var bone := StringName("leg_%s_%s" % [leg, part])
+			var limp := Quaternion(Vector3.RIGHT, (0.35 if front else -0.25) if part == "upper" else 0.15)
+			rotations[bone] = (rotations[bone] as Quaternion).slerp(limp, f)
+	for i in DragonRig.NECK_BONES:
+		var bone := StringName("neck%d" % (i + 1))
+		rotations[bone] = (rotations[bone] as Quaternion).slerp(Quaternion(Vector3.RIGHT, -0.12), f)
+	rotations[&"head"] = (rotations[&"head"] as Quaternion).slerp(Quaternion(Vector3.UP, 0.2), f)
+	for i in DragonRig.TAIL_BONES:
+		var bone := StringName("tail%d" % (i + 1))
+		rotations[bone] = (rotations[bone] as Quaternion).slerp(Quaternion(Vector3.UP, -0.08), f)
 
 
 func _legs() -> void:

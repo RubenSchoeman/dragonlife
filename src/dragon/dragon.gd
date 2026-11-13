@@ -42,6 +42,10 @@ var net_buffer: StateBuffer
 var waiting_ticks := 0
 
 var _ready_ticks := 0
+## Puppets only: the last network state said this dragon is dead.
+var _puppet_dead := false
+## What a dead dragon is "asked" to do: nothing.
+var _no_input := DragonInput.new()
 
 
 func _init(p_def: DragonDef = null, p_world: World = null) -> void:
@@ -83,16 +87,22 @@ func _physics_process(delta: float) -> void:
 		return
 	# Out of stamina (or dead): no wing beats, no running. The server's
 	# vitals decide; a client holds the copy it was sent.
-	var tired := vitals.exhausted or vitals.dead
+	var dead := vitals.dead
+	var tired := vitals.exhausted or dead
 	motion.flap_allowed = not tired
 	motion.sprint_allowed = not tired
+	motion.limp = dead
 	digging = input.dig and input.dig_target != Vector3.INF and not tired
-	eating = input.eat
+	eating = input.eat and not dead
 	if not is_terrain_ready():
 		# Frozen while terrain loads: no wing beats (reports must not say so).
 		motion.flapping = false
 		return
-	motion.step(input, is_on_floor(), submersion(), delta)
+	# Dead: the input is ignored (look direction kept for the head).
+	if dead:
+		_no_input.look_yaw = input.look_yaw
+		_no_input.look_pitch = input.look_pitch
+	motion.step(_no_input if dead else input, is_on_floor(), submersion(), delta)
 	rotation.y = motion.yaw
 	velocity = motion.velocity
 	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND else 0.0
@@ -111,9 +121,21 @@ func _process(_delta: float) -> void:
 	anim.flapping = motion.flapping
 	anim.digging = digging
 	anim.eating = eating
+	anim.dead = is_dead()
 	var look := look_relative()
 	anim.look_yaw = look.x
 	anim.look_pitch = look.y
+
+
+## Lying dead: the vitals say so (the server's real ones, or the owner's
+## copy), or for another player's dragon, the last network state.
+func is_dead() -> bool:
+	return vitals.dead or (not simulated and _puppet_dead)
+
+
+## Puppets: whether the network says this dragon is dead.
+func set_puppet_dead(value: bool) -> void:
+	_puppet_dead = value
 
 
 ## How far the feet are below the water surface (m); negative out of water.
