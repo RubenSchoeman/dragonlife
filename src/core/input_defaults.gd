@@ -15,6 +15,8 @@ const KEYS := {
 	"descend": KEY_C,
 	# Free camera: move up.
 	"ascend": KEY_SPACE,
+	# Dragon: hold to dig where the camera aims.
+	"dig": KEY_E,
 	"toggle_freecam": KEY_F3,
 }
 

@@ -25,6 +25,12 @@ var rejected_moves := 0
 ## Why the last rejected move was rejected (for the `net` command and tests).
 var last_rejection := ""
 
+## Digging: tick when the next bite is due, bites taken, bites refused.
+var dig_ready_tick := 0
+var digs := 0
+var refused_digs := 0
+var last_dig_refusal := ""
+
 
 func _init(p_peer_id: int, p_name: String, p_dragon: Dragon) -> void:
 	peer_id = p_peer_id

@@ -15,6 +15,9 @@ var descend := false
 ## relative to the yaw; the head turns to look this way.
 var look_yaw := 0.0
 var look_pitch := 0.0
+## Held: dig at `dig_target` (a terrain surface point in reach, or INF).
+var dig := false
+var dig_target := Vector3.INF
 
 
 func clear() -> void:
@@ -22,6 +25,8 @@ func clear() -> void:
 	sprint = false
 	flap = false
 	descend = false
+	dig = false
+	dig_target = Vector3.INF
 
 
 ## Horizontal world direction the move keys ask for (zero if none), length 0..1.

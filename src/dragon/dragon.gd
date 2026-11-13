@@ -127,6 +127,23 @@ func is_grounded() -> bool:
 	return _ready_ticks >= READY_TICKS and motion.mode == DragonMode.GROUND and is_on_floor()
 
 
+## Front of the chest, where digging reaches from.
+func chest() -> Vector3:
+	return DigRules.chest(def, global_position, motion.yaw)
+
+
+## The terrain surface point within reach on the way from the chest toward
+## `aim` (any world point), or INF if nothing is in reach.
+func dig_target_toward(aim: Vector3) -> Vector3:
+	var from := chest()
+	var dir := (aim - from).normalized()
+	if dir == Vector3.ZERO or not is_inside_tree():
+		return Vector3.INF
+	var query := PhysicsRayQueryParameters3D.create(from, from + dir * def.dig_reach, 1 << (LAYER_TERRAIN - 1))
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return Vector3.INF if hit.is_empty() else hit["position"]
+
+
 ## Moves the dragon at once, standing still, facing `p_yaw`.
 func teleport(pos: Vector3, p_yaw: float = motion.yaw) -> void:
 	global_position = pos

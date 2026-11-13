@@ -36,6 +36,7 @@ func _ready() -> void:
 	session.ended.connect(_on_session_ended)
 	add_child(session)
 	NetCommands.register(session)
+	EditCommands.register(session)
 	if session.start() != OK and not Cmdline.user_args().has("scenario"):
 		get_tree().quit(1)
 

@@ -23,6 +23,8 @@ var map: WorldMap
 var water: MeshInstance3D
 var flora_layer: FloraLayer
 var sky: SkyRig
+## The edit log and its application to the terrain (see TerrainEdits).
+var edits: TerrainEdits
 
 var _voxel_tool: VoxelTool
 
@@ -49,11 +51,17 @@ func _ready() -> void:
 	# Collision only for the two finest detail levels (within ~130 m of a
 	# viewer); building it for far terrain caused frame hitches.
 	terrain.collision_lod_count = 2
+	# Keeps edited blocks while they are unloaded; without a stream they
+	# would come back from the generator undug.
+	terrain.stream = VoxelStreamMemory.new()
 	if has_visuals():
 		var material := ShaderMaterial.new()
 		material.shader = TERRAIN_SHADER
 		terrain.material = material
 	add_child(terrain)
+	edits = TerrainEdits.new(terrain)
+	edits.name = "Edits"
+	add_child(edits)
 	if has_visuals():
 		map = WorldMap.new(shape, biomes)
 		map.name = "Map"
@@ -116,6 +124,7 @@ func add_viewer(node: Node3D, collisions: bool = true) -> VoxelViewer:
 	viewer.view_distance = view_distance
 	viewer.requires_collisions = collisions
 	viewer.requires_visuals = has_visuals()
+	viewer.add_to_group(TerrainEdits.VIEWER_GROUP)
 	node.add_child(viewer)
 	return viewer
 
@@ -136,9 +145,11 @@ func loaded_ground_height(x: float, z: float) -> float:
 
 
 ## True when full-detail terrain around `pos` is loaded, so bodies there have
-## ground to stand on (its collision shape follows a few physics ticks later).
+## ground to stand on (its collision shape follows a few physics ticks later)
+## and no edits wait to be applied there.
 func is_collision_ready(pos: Vector3) -> bool:
-	return terrain.is_area_meshed(AABB(pos - Vector3(4.0, 6.0, 4.0), Vector3(8.0, 12.0, 8.0)), 0)
+	return terrain.is_area_meshed(AABB(pos - Vector3(4.0, 6.0, 4.0), Vector3(8.0, 12.0, 8.0)), 0) \
+			and not edits.edit_log.has_pending_near(pos, 8.0)
 
 
 ## True when voxels in the box around `center` are loaded and can be read or edited.

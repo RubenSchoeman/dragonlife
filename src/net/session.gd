@@ -43,6 +43,8 @@ var local_dragon: Dragon
 var dragons := {}
 ## Server only: peer id -> NetPlayer.
 var players := {}
+## Digging speed ratio for this world (1 = normal; from the save settings).
+var dig_power := 1.0
 
 ## Client: number of the last correction the server sent us.
 var _correction_seq := 0
@@ -51,6 +53,8 @@ var _server_clock := RemoteClock.new()
 var _next_id := 1
 var _players_joined := 0
 var _land_spawn := Vector2.INF
+## Tick when the local dragon may take its next bite.
+var _next_local_dig := 0
 
 
 func _init(p_config: NetConfig = null) -> void:
@@ -134,8 +138,9 @@ func describe() -> String:
 	for peer: int in players:
 		var p: NetPlayer = players[peer]
 		var pos := p.dragon.global_position
-		lines.append("  peer %d %s: dragon %d at %.0f %.0f %.0f, %d reports, %d rejected %s" % [
-				peer, p.player_name, p.dragon.net_id, pos.x, pos.y, pos.z, p.reports, p.rejected_moves, p.last_rejection])
+		lines.append("  peer %d %s: dragon %d at %.0f %.0f %.0f, %d reports, %d rejected %s, %d bites, %d refused %s" % [
+				peer, p.player_name, p.dragon.net_id, pos.x, pos.y, pos.z, p.reports, p.rejected_moves, p.last_rejection,
+				p.digs, p.refused_digs, p.last_dig_refusal])
 	return "\n".join(lines)
 
 
@@ -148,6 +153,7 @@ func _exit_tree() -> void:
 func _physics_process(_delta: float) -> void:
 	tick += 1
 	_update_puppets()
+	_update_local_dig()
 	if is_server():
 		if tick % SNAPSHOT_EVERY == 0:
 			_send_snapshots()
@@ -173,6 +179,20 @@ func _update_puppets() -> void:
 		if s != null:
 			s.apply_to_puppet(d, dt)
 			d.net_buffer.drop_before(t)
+
+
+## Asks for a bite while the local player holds the dig key, at the
+## allowed rate.
+func _update_local_dig() -> void:
+	if local_dragon == null or not local_dragon.input.dig or local_dragon.input.dig_target == Vector3.INF:
+		return
+	if tick < _next_local_dig:
+		return
+	_next_local_dig = tick + DigRules.interval_ticks(local_dragon.def, dig_power, Engine.physics_ticks_per_second)
+	if is_server():
+		try_dig(multiplayer.get_unique_id(), local_dragon.input.dig_target)
+	elif _is_connected():
+		request_dig.rpc_id(1, local_dragon.input.dig_target)
 
 
 # --- Shared -----------------------------------------------------------------
@@ -268,6 +288,63 @@ func _correct(player: NetPlayer, state: DragonState) -> void:
 	correct.rpc_id(player.peer_id, player.correction_seq, state.pack())
 
 
+## A player's dragon bites the terrain at `target` (server). Returns "" when
+## dug, or why not.
+func try_dig(peer: int, target: Vector3) -> String:
+	var player: NetPlayer = players.get(peer)
+	if player == null:
+		return "no such player"
+	var d := player.dragon
+	var reason := _dig_refusal(player, target)
+	if not reason.is_empty():
+		player.refused_digs += 1
+		player.last_dig_refusal = reason
+		return reason
+	var interval := DigRules.interval_ticks(d.def, dig_power, Engine.physics_ticks_per_second)
+	player.dig_ready_tick = DigRules.next_ready_tick(tick, player.dig_ready_tick, interval)
+	player.digs += 1
+	dig_at(DigRules.bite(d.def, d.chest(), target))
+	return ""
+
+
+func _dig_refusal(player: NetPlayer, target: Vector3) -> String:
+	var d := player.dragon
+	var interval := DigRules.interval_ticks(d.def, dig_power, Engine.physics_ticks_per_second)
+	if not DigRules.in_reach(d.def, d.chest(), target, DigRules.REACH_SLACK):
+		return "out of reach (%.1f m)" % d.chest().distance_to(target)
+	if not DigRules.rate_ok(tick, player.dig_ready_tick, interval):
+		return "too fast"
+	var op := DigRules.bite(d.def, d.chest(), target)
+	if not DigRules.above_floor(op):
+		return "below the world floor"
+	if not world.is_area_loaded(target, op.radius + 1.0):
+		return "area not loaded"
+	if not DigRules.has_ground(world.voxel_sdf(target), op.radius):
+		return "nothing to dig"
+	return ""
+
+
+## Applies an op on the server and sends it to every client.
+func dig_at(op: DigOp) -> void:
+	if not is_server():
+		return
+	var index := world.edits.add(op, true)
+	if config.mode != NetConfig.Mode.SINGLEPLAYER:
+		terrain_edit.rpc(index, op.pack())
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_dig(target: Vector3) -> void:
+	if is_server():
+		try_dig(multiplayer.get_remote_sender_id(), target)
+
+
+@rpc("authority", "call_remote", "reliable")
+func terrain_edit(index: int, bytes: PackedByteArray) -> void:
+	# Filled in with edit replication.
+	pass
+
+
 @rpc("any_peer", "call_remote", "reliable")
 func request_teleport(pos: Vector3) -> void:
 	# Debug only, no permission check yet (see docs/design/networking.md).
@@ -321,7 +398,7 @@ func report_move(client_tick: int, seq: int, bytes: PackedByteArray) -> void:
 	var reason := ""
 	if not player.move_check.move_ok(player.last_state.position, s.position, seconds):
 		reason = "%.1f m in %.2f s" % [player.last_state.position.distance_to(s.position), seconds]
-	elif _is_buried(s, player.dragon.def):
+	elif _is_buried(s, player.dragon.def) and not world.edits.edit_log.has_pending_near(s.position, 4.0):
 		reason = "inside the ground"
 	if not reason.is_empty():
 		player.rejected_moves += 1

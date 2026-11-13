@@ -4,6 +4,9 @@ extends Node
 ## dragon's DragonInput each physics tick. Disable it to drive the dragon from
 ## a scenario or bot instead.
 
+## How far the camera's aim ray looks for terrain (m).
+const AIM_DISTANCE := 200.0
+
 var dragon: Dragon
 var camera: DragonCamera
 var enabled := true:
@@ -32,3 +35,19 @@ func _physics_process(_delta: float) -> void:
 		input.look_yaw = camera.yaw
 		# The camera rests a little above the dragon looking down; that counts as level.
 		input.look_pitch = camera.pitch - DragonCamera.REST_PITCH
+	input.dig = Input.is_action_pressed("dig")
+	input.dig_target = _dig_target() if input.dig else Vector3.INF
+
+
+## The surface point the dragon would dig: toward what the screen centre
+## shows, within the dragon's reach.
+func _dig_target() -> Vector3:
+	if camera == null:
+		return Vector3.INF
+	var from := camera.global_position
+	var aim := from - camera.global_basis.z * AIM_DISTANCE
+	var query := PhysicsRayQueryParameters3D.create(from, aim, 1 << (Dragon.LAYER_TERRAIN - 1))
+	var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		aim = hit["position"]
+	return dragon.dig_target_toward(aim)

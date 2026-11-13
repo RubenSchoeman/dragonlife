@@ -72,6 +72,15 @@ const CONTENT_DIR := "res://content/dragons"
 @export var float_depth := 1.5
 
 
+@export_group("Digging")
+## Radius of one bite (m).
+@export var dig_radius := 1.8
+## Bites per second while digging (times the world's dig power ratio).
+@export var dig_rate := 2.0
+## How far from the chest a bite can reach (m).
+@export var dig_reach := 5.0
+
+
 ## True when `content/dragons/<id>.tres` exists.
 static func exists(wanted: StringName) -> bool:
 	return ResourceLoader.exists(CONTENT_DIR.path_join(String(wanted) + ".tres"))
