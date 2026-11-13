@@ -10,12 +10,25 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feed
 
 ## Current phase
 
-**Phase 7 — Dragon types and abilities: task 2 of 5 done** (species as data; the ability key and bar). Design note: `docs/design/abilities.md`. Phases 1–6 are still waiting for the owner's play-tests.
+**Phase 7 — Dragon types and abilities: task 3 of 5 done** (species as data; the ability key and bar; ability effects). Design note: `docs/design/abilities.md`. Phases 1–6 are still waiting for the owner's play-tests.
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–7).
-2. Phase 7 task 3: ability effects on fauna, dragons and the environment, following the tables in `docs/design/abilities.md`: breath cone damage (`AbilityRules.in_cone`, 10 times a second in `AbilityService._breathe`), `burn`/`push`/`slow` as `Creature` timers, PvP through `Vitals.damage` and `DragonMotion` (slow, push), plants burnt bare / regrown, corpses cooked / frozen, rock spit hit damage + splash and a crater dig op where it lands, earth dig boost while Q is held during digging. Scenarios `ability_fire/water/ice/earth`; mp test: a client's breath hurts an animal on the server.
+2. Phase 7 task 4: recharge the ability bar from type-specific food, following "Recharge" in `docs/design/abilities.md`: `DragonDef.energy_foods` (food id → energy per portion) applied in `Session._feed` (items and plants); fauna get their own `meat_food` ids (`lizard_meat`, `fish_meat`, `goat_meat`, `boar_meat`; plain `meat` stays for deer, rabbits, wolves); new flora `fire_pepper` (volcanic/desert), `frost_berries` (snow), crystal outcrop (forest/plains, "eaten" like a bush), reeds made edible; recharge rules in `test_feed_rules`; the `ability_*` scenarios get "eat the right food and see the bar rise".
+
+## Phase 7 play-test checklist, part 3 (owner): what abilities do
+
+Run `tools/run.sh` (fire), `-- --dragon=water`, `ice`, `earth`. Console: `spawn deer 3` puts animals in front of you, `corpse deer` a corpse, `ability` shows hits and counts, `creatures` shows burning/slowed animals, `setvital energy 100` refills. Pictures: `tools/screenshot.sh ability_fire` (also `ability_water`, `ability_ice`, `ability_earth`) → `out/ability_*.png`.
+
+- [ ] Fire on a deer: it takes ~20/s, turns orange and keeps burning 4 s after (5/s), and runs from you. A rabbit burns to death and leaves a corpse. Too strong, too weak?
+- [ ] Fire on a corpse: it turns dark (cooked) and gives half as much food again (only once).
+- [ ] Fire on a berry bush: the berries are gone (the bush still shows them, a known issue); eating there gets nothing.
+- [ ] Water jet on a deer: little damage (6/s), but it is shoved away along the jet. Water on a bush you ate bare: it is full again at once.
+- [ ] Frost on a deer: 12/s, it turns pale blue and crawls at 30 % speed for 5 s. Frost on a corpse: pale blue, does not rot for 10 minutes.
+- [ ] Earth: a rock on an animal hits for 45 (a deer twice); one landing next to an animal hurts it too (1.5 m); every rock on the ground knocks a small crater. Too many craters?
+- [ ] Earth: hold E to dig, then also hold Q: bigger, faster bites (×1.6), the bar drains (~10 s from full), no rock is shot. Useful?
+- [ ] Two windows: the other player's breath hurts you (fire burns, frost slows you, water shoves you); damage between players follows the `damage` setting. Is being slowed or pushed by another player annoying?
 
 ## Phase 7 play-test checklist, part 2 (owner): the ability key
 
@@ -155,15 +168,15 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-13, Phase 7 task 2)
+## Last session (2026-11-13, Phase 7 task 3)
 
-- No play-test feedback had been given, so nothing was changed for Phases 1–6.
-- Ability key `Q` (`ability` action) and the ability bar (`energy`, HUD "Ability", self-refill 0.2/s): `AbilityDef` content (`fire_breath`, `water_jet`, `frost_breath`, `rock_spit`), `DragonDef.ability`, `AbilityRules`, `AbilityService` (server spends the bar; rock spit shot, flown and replayed on clients), `AbilityView` (breath puffs, rocks, dust, fizzle), `DragonState.FLAG_BREATH`, world ratio `ability_cost`, commands `ability` and `abilities`.
-- New unit test `test_ability_rules`, new scenario `ability`, breath check in the multiplayer test. 234 unit tests, 26 scenarios and the multiplayer test pass (`tools/check.sh`).
+- No play-test feedback had been given, so nothing was changed for Phases 1–7.
+- Ability effects: breath hits 10 times a second on the server (animals, other dragons, corpses, edible plants in the cone); `StatusEffects` (burn, slow, push) on animals and dragons (slow/push sent to the dragon's owner, `ability_hit`); hit animals run; burning/slowed tints; fire cooks corpses and burns plants bare, water regrows plants, frost freezes corpses; rock spit hits bodies, splashes and knocks craters; earth dig boost (Q while digging).
+- New unit test `test_status_effects`, scenarios `ability_fire`, `ability_water`, `ability_ice`, `ability_earth` (helper `src/testing/ability_scenario.gd`), mp test: BotA's breath hurts a deer on the server and burns BotB. 249 unit tests, 30 scenarios and the multiplayer test pass (`tools/check.sh`).
 
-## Previous session (2026-11-13, Phase 7 task 1)
+## Previous session (2026-11-13, Phase 7 task 2)
 
-- Species as data (`water`, `ice`, `earth`), look fields, `home_biomes`, `dragontypes`; design note `docs/design/abilities.md`.
+- Ability key `Q` and bar, `AbilityDef` content, `AbilityService`, `AbilityView`, `ability`/`abilities` commands; `test_ability_rules`, `ability` scenario.
 
 ## Known issues / open questions
 
@@ -182,8 +195,11 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Only the torso collides: neck, tail and wings pass through cliffs, cave walls and each other. Trees and rocks have no collision at all yet.
 - Folded wings are a simple shape (scaled down, membranes do not pleat).
 - Dragon size is fixed at adult; growth scaling comes in Phase 8.
-- Abilities have no effect on anything yet (task 3). Rock spit shots fly through animals and dragons (only the ground stops them); a client sees its own rock a round trip late.
-- The breath is drawn from the head, aimed where the player looks (limited to how far the neck turns); puffs pass through terrain.
+- A client sees its own rock a round trip late. Breath hits reach through walls and terrain (no line-of-sight test), and the puffs pass through terrain.
+- The breath is drawn from the head, aimed where the player looks (limited to how far the neck turns).
+- Ability scenarios use the `ability <id>` command on the default fire dragon (scenarios cannot pick the species yet); the species numbers themselves are covered by `dragon_types`.
+- Push and slow on another player are only tested in unit tests (the mp test checks fire's burn between players).
+- A burnt bush still shows its berries (as an eaten one).
 - The species is chosen on the command line only (`--dragon=`); a saved player does not remember it, so loading a save with another `--dragon` changes species.
 - No splash, no underwater look, camera can go under water. Water in dug holes is not swum in (water comes from the terrain formula).
 - No landing or take-off animation; landing fast just slides to a stop (hard landings do cost health now).
