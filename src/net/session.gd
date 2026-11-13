@@ -20,6 +20,14 @@ const SPAWN_RING := 20.0
 const PROXY_VIEW_DISTANCE := 300
 ## Seconds a refused client gets to read the reason before it is cut off.
 const REFUSE_GRACE := 0.5
+## Physics ticks between snapshots (60 / 3 = 20 per second).
+const SNAPSHOT_EVERY := 3
+## How far in the past (ticks) puppets are shown, so there is a newer state
+## to interpolate toward: clients get 20 snapshots/s, the server 60 reports/s.
+const CLIENT_DELAY_TICKS := 6.0
+const SERVER_DELAY_TICKS := 3.0
+const CHANNEL_SNAPSHOT := 1
+const CHANNEL_REPORT := 2
 
 var config: NetConfig
 var world: World
@@ -36,6 +44,8 @@ var players := {}
 
 ## Client: number of the last correction the server sent us.
 var _correction_seq := 0
+## Client: maps server ticks to ours.
+var _server_clock := RemoteClock.new()
 var _next_id := 1
 var _players_joined := 0
 var _land_spawn := Vector2.INF
@@ -43,6 +53,9 @@ var _land_spawn := Vector2.INF
 
 func _init(p_config: NetConfig = null) -> void:
 	config = p_config if p_config != null else NetConfig.new()
+	# Run after the dragons have moved this tick, so reports and snapshots
+	# carry this tick's positions.
+	process_physics_priority = 10
 
 
 ## Starts the chosen mode. Singleplayer, host and dedicated have their world
@@ -109,7 +122,6 @@ func teleport_player(peer: int, pos: Vector3) -> void:
 		var s := player.last_state.duplicate_state()
 		s.position = pos
 		s.velocity = Vector3.ZERO
-		s.mode = DragonMode.AIR
 		_correct(player, s)
 
 
@@ -120,8 +132,8 @@ func describe() -> String:
 	for peer: int in players:
 		var p: NetPlayer = players[peer]
 		var pos := p.dragon.global_position
-		lines.append("  peer %d %s: dragon %d at %.0f %.0f %.0f, %d reports, %d rejected" % [
-				peer, p.player_name, p.dragon.net_id, pos.x, pos.y, pos.z, p.reports, p.rejected_moves])
+		lines.append("  peer %d %s: dragon %d at %.0f %.0f %.0f, %d reports, %d rejected %s" % [
+				peer, p.player_name, p.dragon.net_id, pos.x, pos.y, pos.z, p.reports, p.rejected_moves, p.last_rejection])
 	return "\n".join(lines)
 
 
@@ -133,6 +145,30 @@ func _exit_tree() -> void:
 
 func _physics_process(_delta: float) -> void:
 	tick += 1
+	_update_puppets()
+	if is_server():
+		if tick % SNAPSHOT_EVERY == 0:
+			_send_snapshots()
+	elif local_dragon != null and _is_connected():
+		report_move.rpc_id(1, tick, _correction_seq, DragonState.capture(local_dragon, local_dragon.net_id).pack())
+
+
+func _is_connected() -> bool:
+	var peer := multiplayer.multiplayer_peer
+	return peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
+
+## Shows every puppet at its interpolated state a little in the past.
+func _update_puppets() -> void:
+	var t := float(tick) - (SERVER_DELAY_TICKS if is_server() else CLIENT_DELAY_TICKS)
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	for d: Dragon in dragons.values():
+		if d.simulated or d.net_buffer == null:
+			continue
+		var s := d.net_buffer.sample(t)
+		if s != null:
+			s.apply_to_puppet(d, dt)
+			d.net_buffer.drop_before(t)
 
 
 # --- Shared -----------------------------------------------------------------
@@ -235,6 +271,75 @@ func request_teleport(pos: Vector3) -> void:
 		teleport_player(multiplayer.get_remote_sender_id(), pos)
 
 
+## Tells each client about the dragons near it (spawn / despawn) and sends
+## their current states.
+func _send_snapshots() -> void:
+	var positions := {}
+	var packed := {}
+	for id: int in dragons:
+		var d: Dragon = dragons[id]
+		positions[id] = d.global_position
+		packed[id] = DragonState.capture(d, id).pack()
+	for player: NetPlayer in players.values():
+		if player.dragon.simulated:
+			continue  # this machine's own player sees everything already
+		var own := player.dragon.net_id
+		var others := positions.duplicate()
+		others.erase(own)
+		var change := player.interest.update(positions[own], others)
+		for id: int in change["leave"]:
+			despawn_dragon.rpc_id(player.peer_id, id)
+		for id: int in change["enter"]:
+			var d: Dragon = dragons[id]
+			spawn_dragon.rpc_id(player.peer_id, id, d.owner_peer, d.player_name, String(d.def.id), packed[id])
+		var bytes := PackedByteArray()
+		for id: int in player.interest.visible:
+			bytes.append_array(packed[id])
+		snapshot.rpc_id(player.peer_id, tick, bytes)
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", CHANNEL_REPORT)
+func report_move(client_tick: int, seq: int, bytes: PackedByteArray) -> void:
+	if not is_server():
+		return
+	var player: NetPlayer = players.get(multiplayer.get_remote_sender_id())
+	if player == null or player.dragon.simulated or seq != player.correction_seq:
+		return  # unknown, or sent before the client saw our last correction
+	var s := DragonState.unpack(bytes)
+	if s == null or client_tick <= player.last_client_tick:
+		return
+	s.id = player.dragon.net_id
+	player.reports += 1
+	var rate := float(Engine.physics_ticks_per_second)
+	var server_ticks := tick - player.last_server_tick
+	var client_ticks := client_tick - player.last_client_tick if player.last_client_tick >= 0 else server_ticks
+	var seconds := MoveCheck.move_seconds(client_ticks, server_ticks, rate)
+	var reason := ""
+	if not player.move_check.move_ok(player.last_state.position, s.position, seconds):
+		reason = "%.1f m in %.2f s" % [player.last_state.position.distance_to(s.position), seconds]
+	elif _is_buried(s, player.dragon.def):
+		reason = "inside the ground"
+	if not reason.is_empty():
+		player.rejected_moves += 1
+		player.last_rejection = reason
+		print("[net] rejected move of %s: %s" % [player.player_name, reason])
+		var back := player.last_state.duplicate_state()
+		back.velocity = Vector3.ZERO
+		_correct(player, back)
+		return
+	player.last_state = s
+	player.last_client_tick = client_tick
+	player.last_server_tick = tick
+	player.clock.observe(client_tick, tick)
+	player.dragon.net_buffer.push(player.clock.to_local(client_tick), s)
+
+
+## True when the dragon's body centre would be inside loaded solid ground.
+func _is_buried(s: DragonState, def: DragonDef) -> bool:
+	var centre := s.position + Vector3.UP * (def.leg_length + def.body_radius)
+	return world.is_area_loaded(centre, 1.0) and MoveCheck.is_buried(world.voxel_sdf(centre))
+
+
 func _refuse(peer: int, reason: String) -> void:
 	print("[net] refused peer %d: %s" % [peer, reason])
 	refused.rpc_id(peer, reason)
@@ -269,15 +374,45 @@ func _on_connected() -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func welcome(world_seed: int, _server_tick: int, world_seconds: float, dragon_id: int, pos: Vector3, yaw: float) -> void:
+func welcome(world_seed: int, server_tick: int, world_seconds: float, dragon_id: int, pos: Vector3, yaw: float) -> void:
 	if world != null:
 		return
 	print("[net] welcome: seed %d, dragon %d" % [world_seed, dragon_id])
+	_server_clock.observe(server_tick, tick)
 	_create_world(world_seed)
 	world.clock.seconds = world_seconds
 	local_dragon = _make_dragon(dragon_id, DragonDef.load_by_id(config.dragon_type), multiplayer.get_unique_id(), config.player_name, true)
 	local_dragon.teleport(pos, yaw)
 	local_dragon_ready.emit(local_dragon)
+
+
+@rpc("authority", "call_remote", "reliable")
+func spawn_dragon(id: int, owner: int, p_name: String, dragon_type: String, bytes: PackedByteArray) -> void:
+	var s := DragonState.unpack(bytes)
+	if world == null or dragons.has(id) or s == null:
+		return
+	var d := _make_dragon(id, DragonDef.load_by_id(StringName(dragon_type)), owner, p_name, false)
+	s.apply_to_puppet(d, 0.0)
+	d.reset_physics_interpolation()
+
+
+@rpc("authority", "call_remote", "reliable")
+func despawn_dragon(id: int) -> void:
+	var d: Dragon = dragons.get(id)
+	if d != null and not d.simulated:
+		_remove_dragon(id)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered", CHANNEL_SNAPSHOT)
+func snapshot(server_tick: int, bytes: PackedByteArray) -> void:
+	if world == null:
+		return
+	_server_clock.observe(server_tick, tick)
+	var t := _server_clock.to_local(server_tick)
+	for s in DragonState.unpack_all(bytes):
+		var d: Dragon = dragons.get(s.id)
+		if d != null and not d.simulated:
+			d.net_buffer.push(t, s)
 
 
 @rpc("authority", "call_remote", "reliable")

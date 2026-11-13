@@ -22,6 +22,8 @@ var last_server_tick := 0
 
 var reports := 0
 var rejected_moves := 0
+## Why the last rejected move was rejected (for the `net` command and tests).
+var last_rejection := ""
 
 
 func _init(p_peer_id: int, p_name: String, p_dragon: Dragon) -> void:
