@@ -14,6 +14,9 @@ const FLOOR_SNAP := 0.6
 var def: DragonDef
 var world: World
 var motion: DragonMotion
+## Health, food, water, stamina, energy. The server's copy is the real one;
+## the owner's client holds a copy sent by the server (for its HUD).
+var vitals: Vitals
 var input := DragonInput.new()
 ## Null on a headless server.
 var model: DragonModel
@@ -42,6 +45,7 @@ func _init(p_def: DragonDef = null, p_world: World = null) -> void:
 	def = p_def if p_def != null else DragonDef.new()
 	world = p_world
 	motion = DragonMotion.new(def)
+	vitals = Vitals.new(def)
 
 
 func _ready() -> void:

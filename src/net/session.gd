@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 2
+const PROTOCOL_VERSION := 3
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -34,6 +34,9 @@ const CHANNEL_REPORT := 2
 const EDIT_LOG_CHUNK := 1000
 ## Physics ticks between autosaves (1 minute; a save is small and quick).
 const AUTOSAVE_EVERY := 3600
+## Physics ticks between vitals updates to each owner (10 per second).
+const VITALS_EVERY := 6
+const CHANNEL_VITALS := 3
 
 var config: NetConfig
 var world: World
@@ -49,6 +52,8 @@ var dragons := {}
 var players := {}
 ## Digging speed ratio for this world (1 = normal; from the save settings).
 var dig_power := 1.0
+## Difficulty ratios and creative mode (server; clients get a copy).
+var settings := WorldSettings.new()
 ## Server: the save this world is written to (null = not saving).
 var world_save: WorldSave
 ## Server: where players were when last seen (name -> save record).
@@ -175,10 +180,13 @@ func _physics_process(_delta: float) -> void:
 	_update_puppets()
 	_update_local_dig()
 	if is_server():
+		_update_vitals()
 		if world_save != null and tick % AUTOSAVE_EVERY == 0:
 			save_world()
 		if tick % SNAPSHOT_EVERY == 0:
 			_send_snapshots()
+		if tick % VITALS_EVERY == 0:
+			_send_vitals()
 		if tick % TIME_SYNC_EVERY == 0 and config.mode != NetConfig.Mode.SINGLEPLAYER:
 			sync_time.rpc(world.clock.seconds, world.clock.time_scale)
 	elif local_dragon != null and _is_connected():
@@ -215,6 +223,34 @@ func _update_local_dig() -> void:
 		try_dig(multiplayer.get_unique_id(), local_dragon.input.dig_target)
 	elif _is_connected():
 		request_dig.rpc_id(1, local_dragon.input.dig_target)
+
+
+## The local player's vitals (the real ones on a server, the copy sent by
+## the server on a client); null without a local dragon.
+func local_vitals() -> Vitals:
+	return local_dragon.vitals if local_dragon != null else null
+
+
+## Runs every player's vitals for one tick (server).
+func _update_vitals() -> void:
+	var ratios := settings.effective()
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	for player: NetPlayer in players.values():
+		var d := player.dragon
+		d.vitals.step(VitalsActivity.of_dragon(d), ratios, dt)
+
+
+## Sends each remote player its own dragon's vitals (server).
+func _send_vitals() -> void:
+	for player: NetPlayer in players.values():
+		if not player.dragon.simulated:
+			vitals.rpc_id(player.peer_id, player.dragon.vitals.pack())
+
+
+@rpc("authority", "call_remote", "unreliable_ordered", CHANNEL_VITALS)
+func vitals(bytes: PackedByteArray) -> void:
+	if local_dragon != null:
+		local_dragon.vitals.apply_packed(bytes)
 
 
 # --- Saves (server) ----------------------------------------------------------

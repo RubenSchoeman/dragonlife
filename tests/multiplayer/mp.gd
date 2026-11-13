@@ -85,6 +85,15 @@ func _run_server() -> void:
 	check(pa.rejected_moves == 0 and pb.rejected_moves == 0, "Honest moves should never be rejected (%d, %d)" % [pa.rejected_moves, pb.rejected_moves])
 	note("reports_a", pa.reports)
 
+	# Vitals: the server runs them; BotA sees its own copy.
+	var va := await ask(a, "vitals")
+	note("vitals_a", va)
+	check(pa.dragon.vitals.food.value < pa.dragon.vitals.food.max_value, "Food should drain on the server")
+	check(absf(float(va.get("food", -1.0)) - pa.dragon.vitals.food.value) < 1.0,
+			"BotA's copy of its food should match the server (%s vs %.1f)" % [va.get("food"), pa.dragon.vitals.food.value])
+	check(absf(float(va.get("stamina", -1.0)) - pa.dragon.vitals.stamina.value) < 6.0,
+			"BotA's copy of its stamina should match the server (%s vs %.1f)" % [va.get("stamina"), pa.dragon.vitals.stamina.value])
+
 	# The server moves BotA (teleport command): BotA's own dragon follows.
 	var target := _ground_point(landed + Vector3(150.0, 0.0, 0.0))
 	session.teleport_player(a, target)
@@ -285,6 +294,12 @@ func _run_bot() -> void:
 				d.input.clear()
 				await wait_seconds(0.5)
 				result["size"] = world().edits.edit_log.size()
+			"vitals":
+				var v := main().session.local_vitals()
+				for stat_name in Vitals.STATS:
+					result[stat_name] = v.stat(stat_name).value
+				result["exhausted"] = v.exhausted
+				result["dead"] = v.dead
 			"bad_dig":
 				main().session.request_dig.rpc_id(1, d.chest() + Vector3(50.0, 0.0, 0.0))
 			"probe":

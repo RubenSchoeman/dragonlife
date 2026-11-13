@@ -1,0 +1,142 @@
+# Survival vitals (Phase 5)
+
+Goal: a dragon has health, food, water, stamina and ability energy. Food and water run down over time (faster when busy); empty food or water hurts; flapping, running and digging cost stamina; an exhausted dragon cannot flap or run. Health at zero kills the dragon (stub: it comes back at the spawn point). Every number is a ratio the world settings can change; creative mode sets the drains and damage to zero.
+
+The server owns all vitals (CLAUDE.md rule 1). Clients only see a copy of their own dragon's vitals (for the HUD and to stop flapping when exhausted).
+
+## Stats
+
+Five stats, each a value between 0 and a maximum (100 for an adult; growth in Phase 8 changes the maximum):
+
+| Stat | Id | Full means | Goes down | Goes up |
+|---|---|---|---|---|
+| Health | `health` | unhurt | starving, thirst, falls (later: fights) | slowly by itself while fed and watered |
+| Food | `food` | not hungry | always, faster when active | eating |
+| Water | `water` | not thirsty | always, faster when active and in hot biomes later | drinking |
+| Stamina | `stamina` | rested | flapping, running, sprint-swimming, digging (later: attacks) | resting, gliding (slower) |
+| Energy | `energy` | ability ready | abilities (Phase 7) | slowly by itself |
+
+Food and water are stored as "how full", so all five bars read the same way (full bar = good). The roadmap's "hunger" and "thirst" are the drains of these two.
+
+### Code
+
+- `Stat` — one value with a maximum; `add()`, `fraction()`, clamped.
+- `Vitals` — the five stats plus `dead` and `exhausted`, and the rules: `step(activity, ratios, delta)`, `spend_stamina()`, `damage()`, `eat()`, `drink()`, `reset()`. Plain class, no nodes (rule 4); unit-tested.
+- `VitalsDef` numbers live in `DragonDef` (export group "Vitals"), so dragon types can differ (rule 3).
+- `VitalsActivity` — what the dragon is doing this tick (resting, walking, running, flapping, flap-sprinting, gliding, swimming, sprint-swimming), worked out from the dragon's movement state: mode, flapping flag and speed. On the server these come from the dragon itself (local player) or from the last reported state (remote players), so the same function covers both.
+- `WorldSettings` — the ratios (below). `Vitals.step` takes the effective ratios.
+
+### Numbers (adult, normal difficulty)
+
+Times are real seconds; a game day is 20 minutes.
+
+| Number | Value | Result |
+|---|---|---|
+| Food drain at rest | 100 / 1800 s | full to empty in 30 min standing still |
+| Water drain at rest | 100 / 1200 s | full to empty in 20 min |
+| Drain multiplier when walking / running / flapping / swimming | 1.2 / 1.6 / 2.0 / 1.3 | busy dragons get hungry faster |
+| Starving or parched damage | 1 health/s each (both empty: 2/s) | about 100 s from full health to death |
+| Health regen | 0.5/s while food and water are both above 50 % | full in a little over 3 min |
+| Regen costs | each health point regained costs 0.2 food | |
+| Stamina cost | running 6/s, sprint-swimming 6/s, flapping 8/s, sprint-flapping 14/s, one bite of digging 3 | ~12 s of steady flapping from full |
+| Stamina regen | 20/s on the ground or swimming slowly, 8/s gliding; starts 1 s after the last spending | full in 5 s of rest |
+| Low food or water | stamina regen halved while either is empty | |
+| Exhausted | stamina reaches 0; ends when it is back to 25 % | cannot flap or run while exhausted |
+| Energy regen | 2/s | |
+| Eating | 25 food per second from food in reach | a meat chunk (40) takes under 2 s |
+| Drinking | 30 water per second with the head at water | |
+| Fall damage | landing faster than 14 m/s downward: 4 health per m/s over | a full dive into the ground costs ~16 |
+
+Gliding is free and even recovers stamina slowly: the intended way to travel far is climb (flap) and glide, and to use thermals/swoops later.
+
+## Activity and stamina (task "stamina cost for flying and fighting")
+
+The server charges stamina each tick from `VitalsActivity`. When stamina is empty the dragon is **exhausted**:
+
+- `DragonMotion.flap_allowed = false` (already in Phase 2: it can glide but not take off or climb) and a new `DragonMotion.sprint_allowed = false` (walks instead of running, swims slowly).
+- The server sends the vitals (with the exhausted flag) to the owner, whose client sets those two flags on its own dragon.
+- **Server check** (`MoveCheck.flap_ok`): once a player has been exhausted for more than 1 s (time for the message to reach the client), a reported state that flaps, or that climbs faster than gliding/swooping can explain, is rejected and the dragon is put back (no velocity). This is the Phase 3 finding "MoveCheck does not check flapping yet".
+- Digging costs stamina per bite; a bite is refused ("too tired") when stamina is below the cost.
+- Fighting does not exist yet (Phase 6/7). Attacks will call the same `Vitals.spend_stamina()`; the cost goes in their data.
+
+Running is detected by speed (faster than walking speed + 15 %), not by trusting a client flag.
+
+## Eating and drinking (task "drinking, eating placeholder food")
+
+One held action, `eat` (default `F`, rebindable). The client sets `DragonInput.eat`; the dragon's `eating` flag goes to the server with the movement report and to other players (head-down animation), like `digging`.
+
+Each tick a dragon is eating, the server checks what is in reach of its **mouth** (`VitalsRules.mouth()`: front of the chest plus most of the neck, lowered to the ground):
+
+1. a food item within 2.5 m of the mouth: eat from it (food and water values from its `FoodDef`), else
+2. water: the ground under the mouth is under water and the mouth is within 3 m above the water surface (standing at the shore, wading or swimming): drink.
+
+All water is drinkable (no salt water yet). Water still comes from the terrain formula, so dug holes below sea level hold no water (Phase 4 finding).
+
+### Placeholder food
+
+Real food (plants, prey, carcasses) is Phase 6. For now:
+
+- `FoodDef` resources in `content/foods/` (`meat`, `berries`): food and water per item, colour and size. Discovered by file name like `DragonDef` (the full `ContentRegistry` is Phase 6).
+- `FoodItem` — server-side record: id, food type, position, amount left. A `FoodItems` node (under World) keeps them and draws a small flat-shaded lump for each where there is a screen.
+- Spawned only by the debug command `food [type] [count]` (in front of the player's dragon). Saved in `entities.json` (`{"kind": "food", ...}`).
+- Replicated to every client without range limits (there are only a few): `item_spawn`, `item_remove`, and all items after `welcome`. Phase 6 replaces this with `Interest`-based entity replication.
+
+## Death and respawn stub
+
+Health 0 → `Vitals.dead`. The server:
+
+- stops the drains, clears exhaustion; the dragon gets no input (it drops to the ground and lies there: the animator rolls the body onto its side);
+- after 5 s (or the `respawn` command) moves it to the spawn point with full vitals ("a new egg" in Phase 8; continuing as an offspring in Phase 10).
+
+The dead flag is in `DragonState` (flags bit 3) so other players see the body. The owner's client also gets it with the vitals and ignores its own input while dead.
+
+The `kill` and `hurt <n>` commands exist for tests. Damage goes through `Vitals.damage(amount, ratios)`, so `damage_taken` (and creative) apply to every source.
+
+## World settings: difficulty ratios and creative mode
+
+`WorldSettings` (plain class), stored in `world.json` `settings` (world format 2; migration adds the defaults to format-1 saves):
+
+| Setting | Default | Multiplies |
+|---|---|---|
+| `hunger` | 1 | food drain |
+| `thirst` | 1 | water drain |
+| `stamina_cost` | 1 | stamina spending |
+| `damage_taken` | 1 | all damage to players (starving, falls, later fights) |
+| `damage_dealt` | 1 | damage players do (Phase 7) |
+| `dig_power` | 1 | digging speed (Phase 4) |
+| `growth_speed` | 1 | growing up (Phase 8) |
+| `creative` | false | see below |
+
+Presets via `difficulty <easy|normal|hard>`: easy = hunger/thirst 0.5, damage_taken 0.5, stamina_cost 0.7; hard = 1.5, 1.5, 1.2 (dealt 0.8). Single settings with `setting <name> <value>`; `settings` lists them. Server only; the change is saved with the world and sent to every client (`world_settings` message, also after `welcome`) because clients need `dig_power` (dig rate) and `creative` (HUD).
+
+**Creative mode** is not special-case code (rule 5): `WorldSettings.effective()` returns the ratios with hunger, thirst, stamina_cost and damage_taken at 0 when `creative` is on. With no drain and no damage the dragon cannot die; `kill` says so. Turning creative on also fills every player's vitals. Health regen stays on.
+
+Per-player vitals are saved in `players.json` (players format 2; migration gives format-1 players full vitals), so quitting does not refill a starving dragon.
+
+## Messages (added to Session; protocol version 3)
+
+| Message | Direction | Channel | Content |
+|---|---|---|---|
+| `vitals` | server → owner | unreliable ordered, 10 per second | 5 values (u8 each, 0–255 of max), flags (dead, exhausted), respawn countdown |
+| `world_settings` | server → all | reliable | the settings dictionary |
+| `item_spawn` / `item_remove` | server → all | reliable | id, food type, position / id |
+
+The owner learns of exhaustion 0–100 ms + half a round trip late; the server allows 1 s.
+
+## HUD and console
+
+- `Hud` (CanvasLayer, only where there is a screen and a local player): five thin bars bottom-left (health red, food brown, water blue, stamina yellow, energy violet); stamina flashes when exhausted; "Creative" tag; a death message with the respawn countdown. Reads `Session.local_vitals` (the copy); does no game logic.
+- **On-screen debug console** (known issue from Phase 1–4): `` ` `` (backquote, action `toggle_console`) opens a text line over the game; Enter runs the line through `DebugConsole`, output above. While open, the player controller ignores keys. Needed so play-testers can use `food`, `kill`, `creative`, `difficulty` in a normal run.
+
+## Tests
+
+- Unit: `Stat`, `Vitals` (drain, ratios, starvation, regen, exhaustion hysteresis, death, creative = no change), `VitalsActivity`, `WorldSettings` (presets, effective ratios, round trip), `MoveCheck.flap_ok`, `DragonState` flag bits, `FoodDef` loading, save migrations (world 1→2, players 1→2).
+- Scenarios: `vitals` (drain with `time` fast-forward via ratios, starve to death and respawn, drink at the shore, eat spawned meat), `stamina` (flap until exhausted, cannot climb, recovers by gliding/landing), `creative` (no drain, `kill` refused, flight forever).
+- Multiplayer test: a bot flapping until exhausted keeps getting corrected if it cheats (keeps flapping), honest bot is never corrected; vitals reach the owner.
+
+## Open questions for the owner
+
+- Are the drain times right (food 30 min, water 20 min at rest)? Survival games range from ~10 min to hours.
+- Should sea water be drinkable?
+- Is `F` a good eat/drink key? (Mouse 1 will be bite/grab in Phase 6; eating might move there.)
+- Should gliding recover stamina?

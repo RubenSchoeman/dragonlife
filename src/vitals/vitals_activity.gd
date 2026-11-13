@@ -1,0 +1,50 @@
+class_name VitalsActivity
+extends RefCounted
+## What a dragon is doing this tick, as far as food, water and stamina care.
+## Worked out from its movement state (mode, wing beat, speed), never from a
+## client's word. See docs/design/vitals.md.
+
+enum { REST, WALK, RUN, FLAP, FLAP_SPRINT, GLIDE, SWIM, SWIM_SPRINT }
+
+const NAMES: Array[String] = ["rest", "walk", "run", "flap", "flap sprint", "glide", "swim", "swim sprint"]
+## Food and water drain multiplier per activity.
+const DRAIN: Array[float] = [1.0, 1.2, 1.6, 2.0, 2.0, 1.2, 1.3, 1.6]
+## Faster than the normal top speed by this share counts as sprinting.
+const SPRINT_MARGIN := 1.15
+## Below this speed (m/s) on the ground the dragon is resting.
+const REST_SPEED := 0.5
+
+
+static func of(def: DragonDef, mode: int, flapping: bool, horizontal_speed: float) -> int:
+	match mode:
+		DragonMode.AIR:
+			if not flapping:
+				return GLIDE
+			return FLAP_SPRINT if horizontal_speed > def.flap_speed * SPRINT_MARGIN else FLAP
+		DragonMode.SWIM:
+			return SWIM_SPRINT if horizontal_speed > def.swim_speed * SPRINT_MARGIN else SWIM
+	if horizontal_speed < REST_SPEED:
+		return REST
+	return RUN if horizontal_speed > def.walk_speed * SPRINT_MARGIN else WALK
+
+
+static func of_dragon(d: Dragon) -> int:
+	return of(d.def, d.motion.mode, d.motion.flapping, d.motion.horizontal_speed())
+
+
+static func drain(activity: int) -> float:
+	return DRAIN[activity]
+
+
+## Stamina per second this activity costs (0 = it recovers instead).
+static func stamina_cost(def: DragonDef, activity: int) -> float:
+	match activity:
+		RUN:
+			return def.run_stamina
+		SWIM_SPRINT:
+			return def.swim_sprint_stamina
+		FLAP:
+			return def.flap_stamina
+		FLAP_SPRINT:
+			return def.flap_sprint_stamina
+	return 0.0
