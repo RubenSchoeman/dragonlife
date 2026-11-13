@@ -10,12 +10,21 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feed
 
 ## Current phase
 
-**Phase 7 — Dragon types and abilities: task 3 of 5 done** (species as data; the ability key and bar; ability effects). Design note: `docs/design/abilities.md`. Phases 1–6 are still waiting for the owner's play-tests.
+**Phase 7 — Dragon types and abilities: task 4 of 5 done** (species as data; the ability key and bar; ability effects; recharge from species food). Design note: `docs/design/abilities.md`. Phases 1–6 are still waiting for the owner's play-tests.
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–7).
-2. Phase 7 task 4: recharge the ability bar from type-specific food, following "Recharge" in `docs/design/abilities.md`: `DragonDef.energy_foods` (food id → energy per portion) applied in `Session._feed` (items and plants); fauna get their own `meat_food` ids (`lizard_meat`, `fish_meat`, `goat_meat`, `boar_meat`; plain `meat` stays for deer, rabbits, wolves); new flora `fire_pepper` (volcanic/desert), `frost_berries` (snow), crystal outcrop (forest/plains, "eaten" like a bush), reeds made edible; recharge rules in `test_feed_rules`; the `ability_*` scenarios get "eat the right food and see the bar rise".
+2. Phase 7 task 5 (last of Phase 7): same-type dragon parts, following "Recharge" in `docs/design/abilities.md`: a dead dragon leaves a corpse (`FoodItem.dragon_type`, saved as an optional key, drawn as that dragon lying on its side, meat by size, rots like animals); eating a corpse of one's own species gives `same_type_energy` (60 per portion; a `DragonDef` field); console `dragoncorpse <type>`; unit test and the `ability_*` scenarios (or one new scenario) eat one; mp test if cheap. Then the Phase 7 docs task (play-test checklist, design note as built)."
+
+## Phase 7 play-test checklist, part 4 (owner): recharging the bar
+
+Run `tools/run.sh` (fire), `-- --dragon=water`, `ice`, `earth`. Console: `setvital energy 5` empties the bar, `food lizard_meat` (also `fish_meat`, `goat_meat`, `boar_meat`, `fire_pepper`, `reed_shoots`, `frost_berries`, `crystal`) puts a portion in front of you, hold F to eat. Pictures: `tools/screenshot.sh ability_fire` (also `_water`, `_ice`, `_earth`) → `out/ability_*_<plant>.png`.
+
+- [ ] Fire: lizards (desert, volcanic) give ~30 each; fire pepper bushes (red, volcanic and desert) ~36 a bush. Water: fish ~30 each; reeds (swamp, coast) ~30. Ice: a goat (snow) ~45; frost berry bushes (pale blue, snow) ~36. Earth: a boar (swamp, forest) ~44; crystal outcrops (grey rock with green crystals, forest and plains) ~36. Enough? Too easy to find?
+- [ ] Eating your own food while full of food and water still works (for the bar); other species' food gives food only. Crystal is eaten only by earth dragons.
+- [ ] Energy-rich food takes longer to eat (25 energy a second). OK?
+- [ ] Do the new plants look like what they are? Are they too rare or too common?
 
 ## Phase 7 play-test checklist, part 3 (owner): what abilities do
 
@@ -168,15 +177,16 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-13, Phase 7 task 3)
+## Last session (2026-11-13, Phase 7 task 4)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–7.
-- Ability effects: breath hits 10 times a second on the server (animals, other dragons, corpses, edible plants in the cone); `StatusEffects` (burn, slow, push) on animals and dragons (slow/push sent to the dragon's owner, `ability_hit`); hit animals run; burning/slowed tints; fire cooks corpses and burns plants bare, water regrows plants, frost freezes corpses; rock spit hits bodies, splashes and knocks craters; earth dig boost (Q while digging).
-- New unit test `test_status_effects`, scenarios `ability_fire`, `ability_water`, `ability_ice`, `ability_earth` (helper `src/testing/ability_scenario.gd`), mp test: BotA's breath hurts a deer on the server and burns BotB. 249 unit tests, 30 scenarios and the multiplayer test pass (`tools/check.sh`).
+- Recharge: `DragonDef.energy_foods` (food id → energy per portion), applied by `FeedRules.take_in`/`portions_per_tick`/`wants` in `Session._feed` for items and plants. New foods `lizard_meat`, `fish_meat`, `goat_meat`, `boar_meat` (those animals' `meat_food`), `fire_pepper`, `reed_shoots`, `frost_berries`, `crystal`; new flora `fire_pepper_bush`, `frost_berry_bush`, `crystal_outcrop` (mesh kind `crystal`); reeds edible. Registry checks `energy_foods`.
+- Scenarios can pick a species (`const DRAGON_TYPE`); `ability_water/ice/earth` now play their own species, and all four eat their meat and their plant and check the bar. Two earth checks made species-independent (boost cost per bite; splash aimed at the first landing).
+- New unit tests in `test_feed_rules` (recharge, eating speed, wants, every species has its foods at home). 253 unit tests, 30 scenarios and the multiplayer test pass (`tools/check.sh`).
 
-## Previous session (2026-11-13, Phase 7 task 2)
+## Previous session (2026-11-13, Phase 7 task 3)
 
-- Ability key `Q` and bar, `AbilityDef` content, `AbilityService`, `AbilityView`, `ability`/`abilities` commands; `test_ability_rules`, `ability` scenario.
+- Ability effects (breath hits, `StatusEffects`, cook/freeze/burn/regrow, rock hits and craters, dig boost); `test_status_effects`, `ability_*` scenarios.
 
 ## Known issues / open questions
 
@@ -197,7 +207,8 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Dragon size is fixed at adult; growth scaling comes in Phase 8.
 - A client sees its own rock a round trip late. Breath hits reach through walls and terrain (no line-of-sight test), and the puffs pass through terrain.
 - The breath is drawn from the head, aimed where the player looks (limited to how far the neck turns).
-- Ability scenarios use the `ability <id>` command on the default fire dragon (scenarios cannot pick the species yet); the species numbers themselves are covered by `dragon_types`.
+- New flora (fire peppers, frost berries, crystal outcrops) moved where plants stand in existing worlds (plants are recomputed from the seed; harmless, nothing about plants is saved).
+- An eaten-bare fire pepper or frost berry bush still shows its fruit (as berry bushes); crystal outcrops always show their crystals.
 - Push and slow on another player are only tested in unit tests (the mp test checks fire's burn between players).
 - A burnt bush still shows its berries (as an eaten one).
 - The species is chosen on the command line only (`--dragon=`); a saved player does not remember it, so loading a save with another `--dragon` changes species.

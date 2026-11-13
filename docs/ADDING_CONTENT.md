@@ -40,7 +40,7 @@ A biome can only reuse the land shapes the generator makes. A new land shape nee
 | Field | Meaning |
 |---|---|
 | `id`, `display_name` | Unique id and shown name |
-| `kind` | Mesh builder: `conifer`, `broadleaf`, `palm`, `cactus`, `dead_tree`, `bush`, `berry_bush`, `rock`, `reed` |
+| `kind` | Mesh builder: `conifer`, `broadleaf`, `palm`, `cactus`, `dead_tree`, `bush`, `berry_bush`, `rock`, `crystal` (rock with crystal spikes in the secondary colour), `reed` |
 | `color_primary`, `color_secondary` | Leaves (or rock) and trunk |
 | `scale_min/max` | Size range |
 | `draw_distance` | Metres; above 200 it is treated as a tree and kept loaded to 640 m |
@@ -59,7 +59,7 @@ Changing densities or adding flora changes where plants stand in existing worlds
 | Field | Meaning |
 |---|---|
 | `id`, `display_name` | Unique id and shown name |
-| `food`, `water` | Food and water one whole portion gives (a dragon's bars hold 100) |
+| `food`, `water` | Food and water one whole portion gives (a dragon's bars hold 100); either may be 0 (crystal gives only ability energy, to the species that lists it) |
 | `color`, `size` | Colour and size (m) of the lump drawn on the ground |
 
 Try one in game with the console: `food <id>` puts one in front of the dragon (hold F to eat).
@@ -81,7 +81,7 @@ See `docs/design/fauna.md` for the behaviours.
 
 ## Dragon type — `content/dragons/<id>.tres` (`DragonDef`)
 
-Four species ship: `fire`, `water`, `ice`, `earth` (see `docs/design/abilities.md`). Play one with `tools/run.sh -- --dragon=<id>`; the console `dragontypes` lists them. A field left out of the file keeps the default, which is the fire dragon's number. Each names one ability (below); its recharge foods arrive later in Phase 7.
+Four species ship: `fire`, `water`, `ice`, `earth` (see `docs/design/abilities.md`). Play one with `tools/run.sh -- --dragon=<id>`; the console `dragontypes` lists them. A field left out of the file keeps the default, which is the fire dragon's number. Each names one ability (below) and the foods that refill its bar (`energy_foods`).
 
 | Group | Fields | Meaning |
 |---|---|---|
@@ -89,7 +89,7 @@ Four species ship: `fire`, `water`, `ice`, `earth` (see `docs/design/abilities.m
 | Colours | `color_body`, `color_belly`, `color_wing`, `color_horn`, `color_eye` | Vertex colours of the code-built model |
 | Look | `horn_length`, `horn_rise`, `ridge_height`, `tail_tip`, `head_fins` | Horn length (m, 0 = none) and angle (0 swept back … 1 upright); tallest back spike (m, 0 = no ridge); tail end `none`, `spade`, `fin`, `club` or `spikes`; fins on the head |
 | Habitat | `home_biomes` | Biome ids where the species is at home (eggs, wild dragons and nests in later phases); checked by the registry |
-| Ability | `ability` | Id of its ability (`content/abilities/`), used with the ability key (`Q`); checked by the registry |
+| Ability | `ability`, `energy_foods` | Id of its ability (`content/abilities/`), used with the ability key (`Q`); foods that refill the ability bar: food id → energy per whole portion eaten, on top of the food and water (other species get only those). Both checked by the registry. Give each species an animal (`meat_food`) and a plant in its `home_biomes` |
 | Proportions | `body_length`, `body_radius`, `neck_length`, `head_length`, `tail_length`, `leg_length`, `wing_length` | Adult size in metres; the skeleton and mesh are built from these |
 | Ground | `walk_speed`, `run_speed`, `ground_accel`, `ground_turn_rate`, `gravity`, `fall_grace` | Walking and running |
 | Air | `takeoff_speed`, `flap_climb`, `flap_speed`, `flap_sprint_speed`, `glide_speed`, `glide_sink`, `dive_speed`, `dive_sink`, `brake_speed`, `brake_sink`, `stall_sink`, `air_accel`, `air_vertical_accel`, `air_turn_rate`, `swoop_drag`, `swoop_lift` | Flying (see `docs/design/dragon.md`) |

@@ -90,12 +90,14 @@ These are first guesses for play-test.
 | Earth | boar (`boar_meat`) | crystal outcrop (new rock flora, forest/plains; "eaten" like a bush) |
 
   Fauna get their own `meat_food` ids; plain `meat` stays for deer, rabbits, wolves and the `food` command.
+- **As built (task 4).** `FeedRules.take_in` adds food, water and `energy_per_portion × portions`; `FeedRules.portions_per_tick` eats `eat_rate` points a second of whichever of food, water or energy the food gives most, so energy-rich food takes longer to eat; `FeedRules.wants` lets a dragon with full food and water still eat its own species' food while its bar has room (and leaves crystal alone if it is not an earth dragon). Same code for food items (corpses, lumps) and plants in `Session._feed`.
+- Numbers (energy per whole portion; the bar holds 100): fire `lizard_meat` 120 (a lizard ≈ 30), `fire_pepper` 12 (a bush of 3 = 36); water `fish_meat` 100 (a fish ≈ 30), `reed_shoots` 15 (2 per reed = 30); ice `goat_meat` 45 (a goat ≈ 45), `frost_berries` 12 (36 a bush); earth `boar_meat` 25 (a boar ≈ 44), `crystal` 18 (36 an outcrop). Every animal meat is 40 food / 5 water per portion like plain `meat` (fish 10 water). Plants: `fire_pepper_bush` (berry-bush shape, red peppers; volcanic 4, desert 2.5 per ha), `frost_berry_bush` (pale blue; snow 6), `crystal_outcrop` (new mesh kind `crystal`; forest 2, plains 3), reeds 2 servings, regrow 400–600 s.
 - **Same-type dragon parts (task 5).** A dead dragon leaves a corpse (a `FoodItem` with `dragon_type` set, drawn as the dragon on its side, meat by size, rots like animals). Eating a corpse of one's own species gives a lot of energy (`same_type_energy`, 60 per portion). Until Phase 9 (wild dragons) the only dead dragons are players; the console `dragoncorpse <type>` makes one for testing. Death still respawns the player (Phase 8 replaces that).
 
 ## Tests and scenarios
 
 - Unit: `test_dragon_types` (every species loads, builds a mesh within the triangle budget, differs from fire where the table says), `test_ability_rules` (cone, costs, effects, projectile arc), recharge rules in `test_feed_rules`.
-- Scenarios: `dragon_types` (each species: swim/fly/dig numbers measured; screenshots of all four side by side), `ability_fire`, `ability_water`, `ability_ice`, `ability_earth` (use until empty, check effect on a spawned animal, eat the right food and see the bar rise), mp test: a client's breath hurts an animal on the server and the host sees the breath.
+- Scenarios: `dragon_types` (each species: swim/fly/dig numbers measured; screenshots of all four side by side), `ability_fire`, `ability_water`, `ability_ice`, `ability_earth` (use until empty, check effect on a spawned animal, eat the right food and see the bar rise: a portion of the species' meat and one of its plants eaten bare; fire also checks plain meat gives nothing). Each plays its own species (`const DRAGON_TYPE` in the scenario), mp test: a client's breath hurts an animal on the server and the host sees the breath.
 
 ## Play-test (owner)
 
