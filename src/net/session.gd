@@ -26,6 +26,8 @@ const SNAPSHOT_EVERY := 3
 ## to interpolate toward: clients get 20 snapshots/s, the server 60 reports/s.
 const CLIENT_DELAY_TICKS := 6.0
 const SERVER_DELAY_TICKS := 3.0
+## Physics ticks between world clock updates to clients (10 s).
+const TIME_SYNC_EVERY := 600
 const CHANNEL_SNAPSHOT := 1
 const CHANNEL_REPORT := 2
 
@@ -149,6 +151,8 @@ func _physics_process(_delta: float) -> void:
 	if is_server():
 		if tick % SNAPSHOT_EVERY == 0:
 			_send_snapshots()
+		if tick % TIME_SYNC_EVERY == 0 and config.mode != NetConfig.Mode.SINGLEPLAYER:
+			sync_time.rpc(world.clock.seconds, world.clock.time_scale)
 	elif local_dragon != null and _is_connected():
 		report_move.rpc_id(1, tick, _correction_seq, DragonState.capture(local_dragon, local_dragon.net_id).pack())
 
@@ -381,6 +385,7 @@ func welcome(world_seed: int, server_tick: int, world_seconds: float, dragon_id:
 	_server_clock.observe(server_tick, tick)
 	_create_world(world_seed)
 	world.clock.seconds = world_seconds
+	# The time scale arrives with the first sync_time (within 10 s).
 	local_dragon = _make_dragon(dragon_id, DragonDef.load_by_id(config.dragon_type), multiplayer.get_unique_id(), config.player_name, true)
 	local_dragon.teleport(pos, yaw)
 	local_dragon_ready.emit(local_dragon)
@@ -413,6 +418,13 @@ func snapshot(server_tick: int, bytes: PackedByteArray) -> void:
 		var d: Dragon = dragons.get(s.id)
 		if d != null and not d.simulated:
 			d.net_buffer.push(t, s)
+
+
+@rpc("authority", "call_remote", "reliable")
+func sync_time(seconds: float, time_scale: float) -> void:
+	if world != null:
+		world.clock.seconds = seconds
+		world.clock.time_scale = time_scale
 
 
 @rpc("authority", "call_remote", "reliable")
