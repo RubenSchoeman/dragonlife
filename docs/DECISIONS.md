@@ -124,3 +124,33 @@ Findings to carry forward:
 - For Phase 3: `DragonMotion` state to sync is `mode`, `velocity`, `yaw` (plus position); `flap_allowed` comes from the server (stamina).
 - For Phase 5: charge stamina while `DragonMotion.flapping` is true; set `flap_allowed = false` when empty.
 - For Phase 8: size is not scaled yet. `DragonDef` holds adult numbers; growth needs a scale applied to rig, capsule, camera distance and speeds.
+
+## Phase 3 — Networking core (2026-11-13)
+
+Design: `docs/design/networking.md`.
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Modes | One `Session` node; mode from the command line (`--host`, `--connect`, `--server`, none = singleplayer) via `NetConfig` | One code path; the menu (Phase 12) will fill `NetConfig` instead |
+| Singleplayer | Runs as a server on Godot's `OfflineMultiplayerPeer` (peer 1) | Same rules as a hosted game; no sockets opened |
+| Movement authority | Each client runs `DragonMotion` for its own dragon and reports the result every tick; the server checks it (`MoveCheck`: speed limit with margin, not buried in ground) and sends a correction if it fails. No input replay | Zero input lag and much simpler than server simulation with rewind; terrain is identical on both sides so honest clients are not corrected. Fits CLAUDE.md rule 1 ("client-predicted, server sanity-checks it") |
+| Corrections | Numbered; reports with an older number are ignored | Reports already on their way when the correction left must not be checked against the new position |
+| Remote dragons | Puppets interpolated from timed states: clients 100 ms behind (20 snapshots/s), server 50 ms behind (60 reports/s) | Smooth with jitter; small cost in delay |
+| State packing | `DragonState` 30 bytes (positions 32-bit, velocity and angles 16-bit) | ~6 KB/s per client for 10 dragons |
+| Range | Spawn within 1500 m, despawn past 1700 m, checked every snapshot | Covers what can be seen at flying height; hysteresis stops flicker |
+| Server terrain | A `VoxelViewer` (300 m, collisions, no meshes) on every remote player's dragon | Move checks need voxels there; AI and digging will too |
+| Time | `Session.tick` counts physics ticks; `RemoteClock` maps the other side's ticks with a smoothed offset; world clock re-sent every 10 s | Puppet stamps need a shared timeline |
+| Default port | 24555 (UDP, ENet); the multiplayer test uses 24556 | |
+| Client `tp` | Asks the server, no permission check | Debug console is not reachable by players yet; cheat permissions with options (Phase 12) |
+
+Multiplayer test result (`tools/run_mp_test.sh`, all three processes on one machine): BotB's view of BotA mid-flight was ~2 m from the server's position; after landing, under 1 m on all machines; world clocks within 0.03 s; zero rejected honest moves over ~5500 reports; both cheats (400 m jump, 4 m into the ground) rejected and put back.
+
+Findings to carry forward:
+
+- Other machines see a remote player ~150 ms + network delay late (server delay plus client delay). Combat (Phase 7) hit checks may need to look back in time.
+- Puppets have no collision response and dragons do not collide with each other (layer 2 is not in the dragon's mask).
+- `MoveCheck` does not check flapping yet: Phase 5 must reject climbing while out of stamina (allow ~1 s for the message to arrive).
+- Things the server changes on a remote player's dragon (teleport, later knockback) go through `Session._correct`; anything else written to the server's copy is overwritten by the next report.
+- Code that needs "the player's dragon" must use `Main.dragon` / `Session.local_dragon` (null on a dedicated server and on a client before `welcome`).
+- Spawned world-content (flora, fauna, NPC dragons) should reuse `Interest` and the snapshot loop rather than adding a second path.
+- Only tested on one machine (no real latency or packet loss).

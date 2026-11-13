@@ -5,18 +5,35 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phase 1 (world generation, design: docs/design/world.md) or Phase 2 (dragon controller, design: docs/design/dragon.md), apply it first. Then start Phase 3 (networking core): read Phase 3 in docs/ROADMAP.md and the "Findings to carry forward" lists in docs/DECISIONS.md, write docs/design/networking.md first, then work through the Phase 3 tasks in order, testing (tools/check.sh) and committing each one. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phase 1 (world, docs/design/world.md), Phase 2 (dragon controller, docs/design/dragon.md) or Phase 3 (networking, docs/design/networking.md), apply it first. Then start Phase 4 (digging and terrain persistence): read Phase 4 in docs/ROADMAP.md and the "Findings to carry forward" lists in docs/DECISIONS.md, write docs/design/digging.md first, then work through the Phase 4 tasks in order, testing (tools/check.sh) and committing each one. Tell me when to clear the context again.
 ```
 
 ## Current phase
 
-**Phase 2 — Dragon controller: all tasks done, waiting for the owner's play-test.** Phase 1 is also still waiting for its play-test. Next is Phase 3 (networking core), not started.
+**Phase 3 — Networking core: all tasks done, waiting for the owner's play-test.** Phases 1 and 2 are also still waiting for their play-tests. Next is Phase 4 (digging and terrain persistence), not started.
 
 ## Next task
 
-1. Owner play-tests Phase 1 and Phase 2 (checklists below) and gives feedback.
-2. Apply feedback. Dragon tuning is all numbers in `src/dragon/dragon_def.gd` / `content/dragons/fire.tres`; the look is `dragon_rig.gd`, `dragon_mesh_builder.gd`, `dragon_animator.gd`; the camera is `dragon_camera.gd`.
-3. Start Phase 3: write `docs/design/networking.md`, then server / client / host startup paths.
+1. Owner play-tests Phases 1, 2 and 3 (checklists below) and gives feedback.
+2. Apply feedback. Networking numbers (delays, snapshot rate, ranges, move check margins) are constants at the top of `src/net/session.gd`, `interest.gd` and `move_check.gd`.
+3. Start Phase 4: write `docs/design/digging.md`, then hold-to-dig with server-validated edit ops. Edit ops go through `Session` like other RPCs; late joiners need the edit list in or after `welcome`.
+
+## Phase 3 play-test checklist (owner)
+
+Two copies of the game on one computer (or two computers on the same network; the host's firewall must let UDP port 24555 in):
+
+1. `tools/run.sh -- --host` (first window, the host plays too)
+2. `tools/run.sh -- --connect=127.0.0.1 --name=Two` (second window; from another computer use the host's IP address)
+
+Or a headless server and two players: `tools/server.sh`, then `tools/run.sh -- --connect=127.0.0.1` twice.
+
+- [ ] Both windows show both dragons, standing a few metres apart at the start.
+- [ ] Fly around each other. Does the other dragon move smoothly (no jerks or stutter), flap, glide and land like your own?
+- [ ] Does your own dragon still feel exactly like singleplayer (no lag, no snapping back)?
+- [ ] Fly more than 1.5 km apart: the other dragon disappears; fly back and it reappears.
+- [ ] Close the second window: its dragon disappears from the first.
+- [ ] Close the host while the other is connected: the other window closes (there is no menu to fall back to yet).
+- [ ] Optional, between two computers: does it still feel smooth?
 
 ## Phase 2 play-test checklist (owner)
 
@@ -49,16 +66,15 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-12, Phase 2)
+## Last session (2026-11-13, Phase 3)
 
-- `docs/design/dragon.md` written.
-- Model: `DragonDef` (data, `content/dragons/fire.tres`), `DragonRig` (31 bones), `DragonMeshBuilder` (one skinned mesh, about 400 triangles), `DragonModel`.
-- Animation: `DragonAnimator` (walk, run, flap, glide, bank, dive, swim, tail, head-look, folded wings), all in code.
-- Movement: `DragonInput`, `DragonMotion` (ground, air, swim rules), `Dragon` node, `PlayerController`, `DragonCamera`.
-- Main scene now spawns the player's dragon; the free camera is a debug tool (F3, `freecam`).
-- New debug commands: `freecam`, `dragon`, `flapallowed`; `tp` and `findbiome` move the dragon.
-- Stamina hook for Phase 5: `DragonMotion.flap_allowed` and `.flapping`.
-- 79 unit tests and 11 scenarios pass (`tools/check.sh`). Fly-through performance unchanged (numbers in `DECISIONS.md`).
+- No play-test feedback had been given for Phases 1 and 2, so nothing was changed there.
+- `docs/design/networking.md` written; decisions in `DECISIONS.md`.
+- `src/net/`: `NetConfig` (command line), `Session` (peer, handshake, RPCs, players, snapshots, move checks), `NetPlayer`, `DragonState` (30-byte packing, interpolation), `StateBuffer`, `RemoteClock`, `MoveCheck`, `Interest`, `NetCommands` (`net`, `players`).
+- `Main` now starts a `Session`; singleplayer runs through a local server. `Dragon` got `net_id`, `owner_peer`, `player_name`, `simulated` (false = puppet).
+- `tools/server.sh` (headless dedicated server), `tools/run_mp_test.sh` (server + 2 bots, `tests/multiplayer/mp.gd`, 30 checks), now part of `tools/check.sh`.
+- Scenario names with a slash are paths from the project root (`spikes/netdig`, `tests/multiplayer/mp`); the JSON is named after the file.
+- 108 unit tests, 11 scenarios and the multiplayer test pass (`tools/check.sh`, about 4 minutes).
 
 ## Known issues / open questions
 
@@ -75,6 +91,11 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Caves are lit by ambient light like the outdoors; they should be dark (needs a design choice).
 - Flora ignores digging (plants would float over a dug hole) — handle in Phase 4.
 - Biome borders in the colour map are soft (32 m texels); thin beaches can look blurred.
-- `tools/run_mp_test.sh` does not exist yet (Phase 3); `spikes/run_netdig.sh` is the pattern to copy.
+- Networking was only tested with all processes on one machine (no real latency or packet loss), and only headless: nobody has looked at another player's dragon on screen yet.
+- Other players are seen about 150 ms + network delay late; dragons do not collide with each other.
+- No player names above dragons, no chat, no list of who is online (only the `players` debug command).
+- When the server goes away the client quits (no menu yet). A refused client (wrong version or dragon type) also quits.
+- The server trusts a client's moves within speed limits; flapping without stamina is not checked yet (Phase 5).
+- `tp` from a client is honoured without any permission check.
 - `tools/screenshot.sh` opens a real window on the desktop for a while (no Xvfb installed); `flythrough` takes about 80 s.
 - Dig key default (`E`) is an assumption; confirm with owner at Phase 4.

@@ -48,15 +48,15 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Play-test:** walk, take off, glide down a mountain, land, look around while standing. Checklist in `docs/PROGRESS.md`.
 
-## ⬜ Phase 3 — Networking core
+## 🟨 Phase 3 — Networking core (tasks done; owner play-test pending)
 
-- [ ] Server / client / host startup paths; singleplayer uses local server
-- [ ] Headless dedicated server mode
-- [ ] Player spawn, movement prediction and sync
-- [ ] Range-based replication, join/leave, late join
-- [ ] `tools/run_mp_test.sh` (1 server + 2 bot clients)
+- [x] Server / client / host startup paths; singleplayer uses local server
+- [x] Headless dedicated server mode
+- [x] Player spawn, movement prediction and sync
+- [x] Range-based replication, join/leave, late join
+- [x] `tools/run_mp_test.sh` (1 server + 2 bot clients)
 
-**Play-test:** host a game, join from a second instance, fly around each other.
+**Play-test:** host a game, join from a second instance, fly around each other. Checklist in `docs/PROGRESS.md`.
 
 ## ⬜ Phase 4 — Digging and terrain persistence
 
