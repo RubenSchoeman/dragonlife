@@ -10,5 +10,5 @@ sleep 1
 CLIENT_RC=$?
 wait $SERVER; SERVER_RC=$?
 echo "server exit=$SERVER_RC client exit=$CLIENT_RC"
-cat "$OUT/netdig_server/spikes_netdig.json"
+cat "$OUT/netdig_server/netdig.json"
 [[ $SERVER_RC -eq 0 && $CLIENT_RC -eq 0 ]]
