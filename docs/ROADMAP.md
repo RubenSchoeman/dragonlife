@@ -92,13 +92,13 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Play-test:** hunt an animal, carry it home, eat it.
 
-## 🟨 Phase 7 — Dragon types and abilities
+## 🟨 Phase 7 — Dragon types and abilities (tasks done; owner play-test pending)
 
 - [x] Fire, Water, Ice, Earth species as data (stats, colours, model variation, preferred biome)
 - [x] `Q` ability (roadmap said `F`; `F` is eat) draining the ability bar: fire breath, water jet, frost breath, rock spit / dig boost
 - [x] Ability effects on fauna, dragons and environment
 - [x] Recharge from type-specific fauna/flora
-- [ ] Recharge from body parts of same-type dragons
+- [x] Recharge from body parts of same-type dragons
 
 **Play-test:** each type uses its ability, empties the bar, recharges with the right food.
 

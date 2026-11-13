@@ -5,17 +5,27 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–7, apply it first. Then continue Phase 7 (dragon types and abilities) with the next task in docs/PROGRESS.md, following docs/design/abilities.md: do it, test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–7, apply it first. Then start Phase 8 (life cycle): write its design note docs/design/life_cycle.md, split it into tasks, and do the first task: test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase
 
-**Phase 7 — Dragon types and abilities: task 4 of 5 done** (species as data; the ability key and bar; ability effects; recharge from species food). Design note: `docs/design/abilities.md`. Phases 1–6 are still waiting for the owner's play-tests.
+**Phase 7 — Dragon types and abilities: all 5 tasks done**, waiting for the owner's play-test (checklists parts 1–5 below). Design note: `docs/design/abilities.md` (as built). Phases 1–6 are still waiting for the owner's play-tests too.
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–7).
-2. Phase 7 task 5 (last of Phase 7): same-type dragon parts, following "Recharge" in `docs/design/abilities.md`: a dead dragon leaves a corpse (`FoodItem.dragon_type`, saved as an optional key, drawn as that dragon lying on its side, meat by size, rots like animals); eating a corpse of one's own species gives `same_type_energy` (60 per portion; a `DragonDef` field); console `dragoncorpse <type>`; unit test and the `ability_*` scenarios (or one new scenario) eat one; mp test if cheap. Then the Phase 7 docs task (play-test checklist, design note as built)."
+2. Start **Phase 8 — Life cycle** in a fresh context: write `docs/design/life_cycle.md` first (egg stage and hatching, growth stages by in-game day with size/stat/ability scaling, the mother NPC, death becoming a new egg), split it into tasks, then do task 1.
+
+## Phase 7 play-test checklist, part 5 (owner): dead dragons
+
+Run `tools/run.sh` (fire; also `-- --dragon=water` etc.). Console: `dragoncorpse fire` (or `water`, `ice`, `earth`; `dragoncorpse fire 1 30` rots in 30 s) puts a dead dragon in front of you; `setvital energy 5` empties the bar; hold F to eat. `kill` (wait 5 s): your body stays where you died. Pictures: `tools/screenshot.sh ability_fire` (also `_water`, `_ice`, `_earth`) → `out/ability_*_dragon_corpse.png`.
+
+- [ ] A dead dragon looks like that species lying on its side, a little darker. Good enough?
+- [ ] Eating a dead dragon of your own species fills the bar fast (~25 a second; a whole one is 540, five bars); another species' body gives food only. Too strong?
+- [ ] It is 360 food (9 portions), cannot be carried (900 kg), rots in 15 minutes. Fire cooks it, frost freezes it, wolves come to eat it.
+- [ ] Die (`kill`) and come back: your old body lies where you died. Is leaving a body behind wanted (until Phase 8 makes death an egg)?
+- [ ] Two windows: the client sees the dead dragon and sees it shrink as the host eats it.
 
 ## Phase 7 play-test checklist, part 4 (owner): recharging the bar
 
@@ -177,20 +187,20 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-13, Phase 7 task 4)
+## Last session (2026-11-13, Phase 7 task 5)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–7.
-- Recharge: `DragonDef.energy_foods` (food id → energy per portion), applied by `FeedRules.take_in`/`portions_per_tick`/`wants` in `Session._feed` for items and plants. New foods `lizard_meat`, `fish_meat`, `goat_meat`, `boar_meat` (those animals' `meat_food`), `fire_pepper`, `reed_shoots`, `frost_berries`, `crystal`; new flora `fire_pepper_bush`, `frost_berry_bush`, `crystal_outcrop` (mesh kind `crystal`); reeds edible. Registry checks `energy_foods`.
-- Scenarios can pick a species (`const DRAGON_TYPE`); `ability_water/ice/earth` now play their own species, and all four eat their meat and their plant and check the bar. Two earth checks made species-independent (boost cost per bite; splash aimed at the first landing).
-- New unit tests in `test_feed_rules` (recharge, eating speed, wants, every species has its foods at home). 253 unit tests, 30 scenarios and the multiplayer test pass (`tools/check.sh`).
+- Dead dragons: `FoodItem.dragon_type` (+ `yaw`, optional keys in saves and extra record fields), food `dragon_meat`, `DragonDef` fields `same_type_energy` (60), `corpse_meat`, `corpse_mass`, `corpse_rot_seconds`; `Session.make_dragon_corpse`, called from `respawn_player` for a dead dragon; `DragonDef.energy_for_item` used by `_feed`; `FoodItems` draws a `DragonModel` posed dead once (`DragonAnimator.pose_dead_now`); `FoodItem.is_corpse()` / `reach_extra()`; console `dragoncorpse`.
+- Tests: two new unit tests in `test_feed_rules`; all four `ability_*` scenarios eat a dead dragon of their own species and of another (`AbilityScenario.check_same_type`); `death` checks the body is left. The mp test was not extended (dragon corpses go through the same item records as animal corpses). Phase 7 docs done (design note as built, decisions, ADDING_CONTENT, roadmap). 255 unit tests, 30 scenarios and the multiplayer test pass (`tools/check.sh`).
 
-## Previous session (2026-11-13, Phase 7 task 3)
+## Previous session (2026-11-13, Phase 7 task 4)
 
-- Ability effects (breath hits, `StatusEffects`, cook/freeze/burn/regrow, rock hits and craters, dig boost); `test_status_effects`, `ability_*` scenarios.
+- Recharge from species food (`DragonDef.energy_foods`, new foods and flora, scenarios per species).
 
 ## Known issues / open questions
 
 - Corpses do not look different while they rot; a rotting corpse just vanishes at its time.
+- Every death leaves a dead dragon at the spot (until Phase 8); a player dying often leaves many. A dead dragon has no collision (walked through) and is drawn whole while it shrinks as eaten.
 - An eaten-bare berry bush still shows its berries.
 - Animals ignore caves, trees, rocks and each other; they walk through dragons. Dropped things appear on the ground at once (no fall).
 - Clinging puts the dragon reared up next to the trunk, not on it; it can cling at any height up to the trunk height.
