@@ -191,7 +191,7 @@ Findings to carry forward:
 - Godot ignores SIGINT when started as a background job from a non-interactive shell; use the stdin `quit` or the `quit` command in tests.
 - Saves grow by 14 bytes per bite (≈ 25 KB per hour of steady digging per player, before compression). Revisit (compaction) past ~100 000 ops.
 
-## Phase 5 — Survival vitals (2026-11-13, tasks 1–4)
+## Phase 5 — Survival vitals (2026-11-13)
 
 Design: `docs/design/vitals.md`.
 
@@ -209,6 +209,12 @@ Design: `docs/design/vitals.md`.
 | Debug console | On-screen overlay (`` ` ``), runs `DebugConsole` commands; the dragon ignores keys while it is open | Play-testers need `food`, `setvital` etc. in a normal run |
 | Server terrain | **The server no longer puts voxel viewers on remote players; its terrain checks use `World.terrain_sdf` (formula + `EditLog.carve`)** | `VoxelLodTerrain` loads full detail round one viewer only (`spikes/two_viewers.gd`); see design note "Server terrain" |
 | Physics interpolation | Only where there is a screen | Without one the interpolated transform only moved on teleports |
+| Death | Health 0 → dead: input ignored, `DragonMotion.limp` (drops instead of gliding), lies on its side; back at the world spawn point with full vitals after 5 s (`respawn` at once) | Stub until eggs (Phase 8) and offspring (Phase 10) |
+| Dead flag | `DragonState` bit 8; the server overwrites the flag in client reports with its own vitals | Others must see the body; the server decides who is dead |
+| Fall damage | `FallTracker` per player: fastest fall over the last 6 ticks when the mode goes air → ground; over 14 m/s costs 4 health per m/s; water landings free | `move_and_slide` zeroes the speed on the impact tick; same code for local and remote players |
+| World settings | `Session.settings` (WorldSettings) is the only copy, `Session.dig_power` removed; saved in `world.json` (format 2); sent to clients with `world_settings` (after `welcome` and on every change) | One place for every ratio (rule 5); clients need dig rate and the creative tag |
+| Saved vitals | Per player in `players.json` (format 2, migration gives full vitals); saved dead = fresh start at the spawn point | Quitting must not refill a starving dragon |
+| Creative mode | A setting, not special code: `effective()` zeroes hunger, thirst, stamina cost and damage taken; turning it on fills vitals; `kill` refused because damage is zero | Rule 5 |
 
 Findings to carry forward:
 
@@ -218,3 +224,8 @@ Findings to carry forward:
 - Damage, healing and stamina must go through `Vitals` (`damage`, `spend_stamina`) so the world ratios and creative mode apply.
 - Fighting does not exist yet: attacks (Phase 6/7) should call `Vitals.spend_stamina` with a cost from their data.
 - Eating a whole meat chunk takes under 2 s; bites, carcasses and real food sizes come in Phase 6.
+- All damage (fights in Phases 6–7) must go through `Vitals.damage` so `damage_taken`, creative mode and death handling apply; damage players deal should multiply by `settings.damage_dealt`.
+- `Session.respawn_player` is the one place a dragon comes back; Phase 8 (egg) and Phase 10 (continue as offspring) replace its body, not its callers.
+- A dead remote dragon is not checked to stay put by the server (nothing to gain yet); add a check if dead bodies ever matter (corpses, looting).
+- After a teleport `is_on_floor()` still reports the floor the dragon left until the next `move_and_slide`, so a dragon teleported into the air spends a tick or so in ground mode before it falls. Harmless now; scenarios must wait for the fall to start.
+- New settings ratios (e.g. growth in Phase 8) go in `WorldSettings.RATIOS` and the presets; old saves get the default from `from_dict` (missing keys keep their value), no migration needed.

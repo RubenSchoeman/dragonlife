@@ -154,9 +154,9 @@ Also fixed on the way: a dragon frozen while terrain loads no longer reports its
 
 ## Tests
 
-- Unit: `Stat`, `Vitals` (drain, ratios, starvation, regen, exhaustion hysteresis, death, creative = no change), `VitalsActivity`, `WorldSettings` (presets, effective ratios, round trip), `MoveCheck.flap_ok`, `DragonState` flag bits, `FoodDef` loading, save migrations (world 1→2, players 1→2).
-- Scenarios: `vitals` (drain with `time` fast-forward via ratios, starve to death and respawn, drink at the shore, eat spawned meat), `stamina` (flap until exhausted, cannot climb, recovers by gliding/landing), `creative` (no drain, `kill` refused, flight forever).
-- Multiplayer test: a bot flapping until exhausted keeps getting corrected if it cheats (keeps flapping), honest bot is never corrected; vitals reach the owner.
+- Unit: `Stat`, `Vitals` (drain, ratios, starvation, regen, exhaustion hysteresis, death, creative = no change), `FallTracker`, limp `DragonMotion`, dead pose in `DragonAnimator`, `VitalsActivity`, `WorldSettings` (presets, effective ratios, round trip), `MoveCheck.flap_ok`, `DragonState` flag bits, `FoodDef` loading, save migrations (world 1→2, players 1→2).
+- Scenarios: `vitals` (drain, ratio changes, drink at the shore, eat spawned meat), `death` (hurt, kill, lying still, respawn after 5 s at the spawn point, fall damage from a dive, starving to death, `respawn`), `save_reload` (difficulty and vitals survive a reload), `stamina` (flap until exhausted, cannot climb, recovers by gliding/landing), `creative` (no drain, `kill` refused, flight forever).
+- Multiplayer test: a bot flapping until exhausted keeps getting corrected if it cheats (keeps flapping), honest bot is never corrected; vitals reach the owner; a killed bot is told, the other bot sees the body, it comes back at the spawn point; settings reach late joiners and changes reach everyone.
 
 ## Open questions for the owner
 
@@ -164,3 +164,5 @@ Also fixed on the way: a dragon frozen while terrain loads no longer reports its
 - Should sea water be drinkable?
 - Is `F` a good eat/drink key? (Mouse 1 will be bite/grab in Phase 6; eating might move there.)
 - Should gliding recover stamina?
+- Is 5 s lying dead right? Is fall damage (a full dive into the ground costs ~16 health) too harsh or too soft?
+- Are the easy/hard presets sensible?

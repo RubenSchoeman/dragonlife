@@ -5,19 +5,30 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–4 or on the first half of Phase 5 (vitals, docs/design/vitals.md), apply it first. Then continue Phase 5 (survival vitals): read Phase 5 in docs/ROADMAP.md, docs/design/vitals.md and the Phase 5 "Findings to carry forward" in docs/DECISIONS.md, and do the remaining tasks in order (death and respawn stub, per-save difficulty ratios, creative mode), testing (tools/check.sh) and committing each one. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–5, apply it first. Then start Phase 6 (content framework, flora and fauna): read Phase 6 in docs/ROADMAP.md and the "Findings to carry forward" of Phases 4 and 5 in docs/DECISIONS.md, write the Phase 6 design note in docs/design/ first, then do the tasks in order, testing (tools/check.sh) and committing each one. Tell me when to clear the context again.
 ```
 
 ## Current phase
 
-**Phase 5 — Survival vitals: tasks 1–4 of 7 done** (stat system, HUD, eating/drinking, stamina costs). Phases 1–4 are still waiting for the owner's play-test.
+**Phase 5 — Survival vitals: all 7 tasks done**, waiting for the owner's play-test (both halves of the Phase 5 checklist below). Phases 1–4 are still waiting for their play-tests too.
 
 ## Next task
 
-1. Phase 5 task 5: death and respawn stub. Design is in `docs/design/vitals.md` ("Death and respawn stub"): `Vitals.dead` exists and `Vitals.fall_damage()` is written but not yet called; still to do: respawn after 5 s at the spawn point (`Session`), `respawn`/`kill`/`hurt` commands, dead flag in `DragonState` (bit 8) and the animator (body on its side), fall damage on landing (track the fastest fall over the last few ticks: on the tick of impact `move_and_slide` has already zeroed the vertical speed), the HUD already shows the death message.
-2. Task 6: difficulty ratios — `WorldSettings` exists (Session has `settings`; `dig_power` is still a separate `Session.dig_power` and must move into it); save in `world.json` (world format 2 + migration), vitals per player in `players.json` (players format 2 + migration), `settings`/`setting`/`difficulty` commands, `world_settings` message to clients (also after `welcome`; clients need `dig_power` and `creative`).
-3. Task 7: creative mode (`WorldSettings.effective()` already zeroes drain and damage; add the `creative` command, fill vitals when turned on, `kill` refused, scenario `creative`).
-4. Then Phase 5 docs: play-test checklist, DECISIONS (tasks 5–7), tell the owner to clear.
+1. Apply any play-test feedback (Phases 1–5).
+2. Start Phase 6 (content framework, flora and fauna): write its design note first (`ContentRegistry`, resource types, `docs/ADDING_CONTENT.md`, fauna AI and spawning). Keep in mind the Phase 5 findings: the server has no voxels away from the host's camera (fauna must move on `World.terrain_sdf` / `height_at`), all damage through `Vitals.damage`, food items should move to `Interest`-based replication.
+
+## Phase 5 play-test checklist, second half (owner)
+
+Run `tools/run.sh`, open the console with **`** (backquote).
+
+- [ ] `kill`: the dragon drops and lies on its side, "You died. Back in 5 s", then it is back at the spawn point with full bars. Is 5 s right? Does the body look dead enough?
+- [ ] `hurt 30` takes 30 health; it comes back slowly while food and water are above half.
+- [ ] Fly high, hold C to dive straight into the ground: you lose ~16 health (gliding or braking down costs nothing). Too harsh, too soft?
+- [ ] `setvital food 0` and `setvital water 0`: you starve to death in about 50 s, then respawn.
+- [ ] `difficulty easy` / `hard`, `settings`, `setting hunger 3`: drain changes as expected? Are the presets sensible?
+- [ ] `creative on`: bars fill, "Creative" tag, nothing drains, you can flap forever, dives and `kill` do nothing. `creative off` brings it all back. Creative mode is safe?
+- [ ] Quit while hungry (`setvital food 20`), start again: still hungry, same difficulty.
+- [ ] Two windows (host + client): when the client dies (`kill` works only on the host's own dragon, so starve the client: let the host type `setting hunger 100` and wait), the host sees its body on its side; the client sees the death message and comes back. `setting` changes on the host show on the client (Creative tag).
 
 ## Phase 5 play-test checklist, first half (owner)
 
@@ -94,27 +105,25 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-13, Phase 5 tasks 1–4)
+## Last session (2026-11-13, Phase 5 tasks 5–7)
 
-- No play-test feedback had been given for Phases 1–4, so nothing was changed there.
-- `docs/design/vitals.md` written. `Stat`, `Vitals`, `VitalsActivity`, `WorldSettings`; vitals numbers in `DragonDef`; the server steps every player's vitals each tick and sends the owner a copy (protocol version 3).
-- `Hud` (bars, death message, creative tag, aiming dot) and `ConsoleOverlay` (on-screen debug console, `` ` ``).
-- Eating and drinking: `eat` action (F), `FeedRules`, `FoodDef` (`content/foods/meat`, `berries`), `FoodItems` (replicated, saved in `entities.json`), `food` command, head-down animation, eating flag in `DragonState`.
-- Stamina: exhausted dragons cannot flap or run (`DragonMotion.sprint_allowed`), bites cost stamina, server rejects flapping/climbing while exhausted (`MoveCheck.flap_ok`, smoothed climb). `flapallowed` command removed (use `setvital stamina 0`).
-- **Bug found and fixed:** `VoxelLodTerrain` loads full detail round only one viewer (`spikes/two_viewers.gd`). The server's per-player viewers (Phase 3) did not work for more than one player, and on a host the detailed terrain could follow a client. The server now checks terrain with `World.terrain_sdf` (formula + edit log) and adds no viewers for remote players. Also: frozen dragons no longer report wing beats (caused an endless rejection loop), physics interpolation is off without a screen.
-- New scenarios `hud`, `vitals`, `stamina`; multiplayer test checks vitals, eating, honest and cheating exhausted flight, and compares the server's computed terrain with the bots' voxels. 171 unit tests, 17 scenarios and the multiplayer test pass (`tools/check.sh`).
+- No play-test feedback had been given, so nothing was changed for Phases 1–5.
+- Death and respawn stub: dead dragons ignore input, fall limp (`DragonMotion.limp`) and lie on their side (`DragonAnimator.dead`); dead flag in `DragonState` (bit 8, the server's word wins); back at the spawn point after 5 s; fall damage on hard landings (`FallTracker`); `kill`, `hurt`, `respawn` commands; `death` scenario and a death round in the multiplayer test.
+- Difficulty ratios: `Session.settings` replaces `Session.dig_power`; saved in `world.json` (format 2), player vitals in `players.json` (format 2), both with migrations; `settings`, `setting`, `difficulty` commands; `world_settings` message.
+- Creative mode: `creative on|off` (fills vitals; no drain, stamina cost or damage; `kill` refused); `creative` scenario.
+- 179 unit tests, 19 scenarios and the multiplayer test pass (`tools/check.sh`).
 
 ## Known issues / open questions
 
 - No person has played Phase 1 or Phase 2 yet: all feel (speeds, turning, glide, camera) and looks were judged from tests and screenshots only. Jitter cannot be seen in screenshots.
 - The HUD shows vitals only, not speed, height or mode (`dragon` in the console shows them).
-- Debug commands typed on a client mostly say "server only" (vitals, food, dig); only the host or singleplayer can use them.
+- Debug commands typed on a client mostly say "server only" (vitals, food, kill, settings changes); only the host or singleplayer can use them, and they act on the host's own dragon.
 - Feet are not pinned to the ground (they slide a little, and the body does not tilt on slopes).
 - Only the torso collides: neck, tail and wings pass through cliffs, cave walls and each other. Trees and rocks have no collision at all yet.
 - Folded wings are a simple shape (scaled down, membranes do not pleat).
 - Dragon size is fixed at adult; growth scaling comes in Phase 8.
 - No splash, no underwater look, camera can go under water. Water in dug holes is not swum in (water comes from the terrain formula).
-- No landing or take-off animation; landing fast just slides to a stop. No fall damage yet (Phase 5 task 5).
+- No landing or take-off animation; landing fast just slides to a stop (hard landings do cost health now).
 - Worst frame during fast flight is 13–16 ms, over the 8 ms target set in Phase 0 (60 fps still holds). Left for the performance pass.
 - Tiny dark specks and thin lines are visible on the terrain in screenshots; cause not found (possibly gaps between mesh cells).
 - Caves are lit by ambient light like the outdoors; they should be dark (needs a design choice).
@@ -135,4 +144,6 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Ctrl+C or killing a dedicated server loses up to one minute (autosave); type `quit` in its terminal instead. Quitting the server prints a harmless "Thread object is being destroyed" warning.
 - Rock and soil dig the same (no materials or hardness). No sound.
 - Dug tunnels are bumpy (overlapping spheres); not yet play-tested whether the dragon gets stuck.
-- Saves are by player name; two players with the same name share one saved place.
+- Saves are by player name; two players with the same name share one saved place (and vitals).
+- Death is a stub: every death respawns at the world spawn point with full vitals (eggs in Phase 8). The server does not check that a dead remote dragon stays still.
+- A dragon teleported into the air spends a tick in ground mode first (stale `is_on_floor()`); harmless.

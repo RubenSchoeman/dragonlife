@@ -68,15 +68,15 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Play-test:** dig a tunnel and chamber, quit, reload, check it is still there; second player sees it.
 
-## 🟨 Phase 5 — Survival vitals
+## 🟨 Phase 5 — Survival vitals (tasks done; owner play-test pending)
 
 - [x] Generic stat system: health, hunger, thirst, stamina, ability energy
 - [x] HUD bars
 - [x] Drinking, eating placeholder food, starvation/dehydration damage
 - [x] Stamina cost for flying and fighting
-- [ ] Death and respawn stub
-- [ ] Per-save difficulty ratios (hunger, thirst, damage taken/dealt, dig power, growth speed)
-- [ ] Creative mode (no death, no drain)
+- [x] Death and respawn stub
+- [x] Per-save difficulty ratios (hunger, thirst, damage taken/dealt, dig power, growth speed)
+- [x] Creative mode (no death, no drain)
 
 **Play-test:** starve, drink, exhaust stamina in flight; confirm creative mode is safe.
 
