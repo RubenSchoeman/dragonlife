@@ -11,11 +11,12 @@ const EDITS_MAGIC := "DLED"
 var dir := ""
 var world_seed := 1
 var generator := TerrainShape.GENERATOR_VERSION
-## Ratios (dig_power; difficulty settings later).
-var settings := {"dig_power": 1.0}
+## WorldSettings.to_dict(): difficulty ratios and creative mode.
+var settings := WorldSettings.new().to_dict()
 var world_seconds := 0.0
 var time_scale := 1.0
-## Player name -> {"dragon": String, "position": Vector3, "yaw": float}.
+## Player name -> {"dragon": String, "position": Vector3, "yaw": float,
+## "vitals": Vitals.to_dict() (empty = full)}.
 var players := {}
 var entities := []
 ## Packed DigOps (EditLog.pack_range).
@@ -44,7 +45,7 @@ func write() -> Error:
 	for player_name: String in players:
 		var p: Dictionary = players[player_name]
 		var pos: Vector3 = p["position"]
-		player_data[player_name] = {"dragon": p["dragon"], "position": [pos.x, pos.y, pos.z], "yaw": p["yaw"]}
+		player_data[player_name] = {"dragon": p["dragon"], "position": [pos.x, pos.y, pos.z], "yaw": p["yaw"], "vitals": p.get("vitals", {})}
 	var files := {
 		"world.json": _json({
 			"format": SaveMigrations.current("world"),
@@ -90,7 +91,9 @@ static func read(p_dir: String) -> Dictionary:
 	for player_name: String in pd:
 		var p: Dictionary = pd[player_name]
 		var a: Array = p.get("position", [0, 0, 0])
-		s.players[player_name] = {"dragon": str(p.get("dragon", "")), "position": Vector3(a[0], a[1], a[2]), "yaw": float(p.get("yaw", 0.0))}
+		var vitals: Variant = p.get("vitals", {})
+		s.players[player_name] = {"dragon": str(p.get("dragon", "")), "position": Vector3(a[0], a[1], a[2]), "yaw": float(p.get("yaw", 0.0)),
+				"vitals": vitals if vitals is Dictionary else {}}
 
 	var entities := _read_json(p_dir.path_join("entities.json"), "entities")
 	if entities.has("error"):

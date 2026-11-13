@@ -195,6 +195,17 @@ func _run_server() -> void:
 	check(spawn_dist < 3.0, "BotA should be back at the spawn point (%.1f m)" % spawn_dist)
 	check(pa.rejected_moves == rejected_before, "Dying and coming back should not be rejected (%d: %s)" % [pa.rejected_moves, pa.last_rejection])
 
+	# World settings reach every client (and late joiners got them after
+	# welcome: BotB checks dig_power 1 below came from the server).
+	var before_settings := await ask(b, "settings")
+	check(is_equal_approx(float(before_settings.get("dig_power", 0.0)), 1.0), "BotB should have the world settings after joining (%s)" % before_settings)
+	DebugConsole.execute("difficulty hard")
+	await wait_seconds(0.5)
+	var hard_a := await ask(a, "settings")
+	note("settings_a", hard_a)
+	check(is_equal_approx(float(hard_a.get("hunger", 0.0)), 1.5), "BotA should be told the difficulty changed (%s)" % hard_a)
+	DebugConsole.execute("difficulty normal")
+
 	# Terrain edits: the early ones reached both bots (late joiners), and are
 	# applied on the server now that terrain is loaded round the players.
 	var early_values := await _probe_all(a, b, early)
@@ -368,6 +379,8 @@ func _run_bot() -> void:
 					result[stat_name] = v.stat(stat_name).value
 				result["exhausted"] = v.exhausted
 				result["dead"] = v.dead
+			"settings":
+				result = main().session.settings.to_dict()
 			"deaths":
 				for id: int in main().session.dragons:
 					result[id] = (main().session.dragons[id] as Dragon).is_dead()

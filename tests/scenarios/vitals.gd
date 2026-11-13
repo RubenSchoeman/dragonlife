@@ -102,3 +102,17 @@ func run() -> void:
 	d.input.eat = false
 	check(player.last_feed == "water" and v.water.value > 30.0, "A swimming dragon can drink (%s, %.1f)" % [player.last_feed, v.water.value])
 	check(DebugConsole.execute("vitals").contains("water"), "The vitals command should describe the vitals")
+
+	# World ratios change the drain: no hunger, ten times the thirst.
+	note("setting", DebugConsole.execute("setting hunger 0"))
+	DebugConsole.execute("setting thirst 10")
+	DebugConsole.execute("setvital food 50")
+	DebugConsole.execute("setvital water 50")
+	await wait_seconds(2.0)
+	note("ratio_drain", [v.food.value, v.water.value])
+	check(is_equal_approx(v.food.value, 50.0), "With hunger 0 food should not drain (%.2f)" % v.food.value)
+	check(v.water.value < 50.0 - 10.0 * 2.0 * d.def.water_drain * 0.9, "With thirst 10 water should drain ten times as fast (%.2f)" % v.water.value)
+	check(DebugConsole.execute("setting hunger -1").contains("ratio"), "A bad ratio should be refused")
+	check(DebugConsole.execute("difficulty") .contains("custom"), "Changed ratios are a custom difficulty")
+	DebugConsole.execute("difficulty normal")
+	check(session.settings.preset_name() == "normal", "difficulty normal should restore the ratios")

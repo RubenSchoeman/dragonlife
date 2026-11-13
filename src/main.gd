@@ -41,6 +41,7 @@ func _ready() -> void:
 	NetCommands.register(session)
 	EditCommands.register(session)
 	VitalsCommands.register(session)
+	SettingsCommands.register(session)
 	if session.start() != OK and not Cmdline.user_args().has("scenario"):
 		get_tree().quit(1)
 

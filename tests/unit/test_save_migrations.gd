@@ -33,3 +33,24 @@ func test_input_is_not_changed() -> void:
 func test_errors() -> void:
 	assert_true(SaveMigrations.run_steps({"format": 5}, []).has("error"), "newer than the game")
 	assert_true(SaveMigrations.run_steps({}, []).has("error"), "no format")
+
+
+func test_world_1_to_2_adds_default_settings_and_keeps_dig_power() -> void:
+	var r := SaveMigrations.upgrade("world", {"format": 1, "seed": 5, "settings": {"dig_power": 1.5}})
+	var d: Dictionary = r["data"]
+	assert_eq(d["format"], 2)
+	var s := WorldSettings.new()
+	s.from_dict(d["settings"])
+	assert_almost_eq(s.dig_power, 1.5, 0.0001, "the old dig power is kept")
+	assert_eq(s.preset_name(), "normal", "everything else is normal")
+	assert_false(s.creative)
+
+
+func test_players_1_to_2_gives_full_vitals() -> void:
+	var r := SaveMigrations.upgrade("players", {"format": 1, "players": {"Ann": {"dragon": "fire", "position": [0, 0, 0], "yaw": 0}}})
+	var ann: Dictionary = r["data"]["players"]["Ann"]
+	assert_eq(ann["vitals"], {})
+	var v := Vitals.new()
+	v.from_dict(ann["vitals"])
+	for s in Vitals.STATS:
+		assert_true(v.stat(s).is_full(), "%s is full after migration" % s)

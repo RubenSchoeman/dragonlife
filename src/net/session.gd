@@ -50,9 +50,8 @@ var local_dragon: Dragon
 var dragons := {}
 ## Server only: peer id -> NetPlayer.
 var players := {}
-## Digging speed ratio for this world (1 = normal; from the save settings).
-var dig_power := 1.0
-## Difficulty ratios and creative mode (server; clients get a copy).
+## Difficulty ratios (dig_power too) and creative mode. The server's are
+## the real ones (saved with the world); clients get a copy.
 var settings := WorldSettings.new()
 ## Server: the save this world is written to (null = not saving).
 var world_save: WorldSave
@@ -157,6 +156,24 @@ func teleport_player(peer: int, pos: Vector3) -> void:
 	player.fall.clear()
 
 
+## Changes the world settings (server): kept for the save and sent to
+## every client. Turning creative mode on fills every player's vitals.
+func apply_settings(new_settings: WorldSettings) -> void:
+	var was_creative := settings.creative
+	settings = new_settings.copy()
+	if settings.creative and not was_creative:
+		for player: NetPlayer in players.values():
+			if not player.dragon.vitals.dead:
+				player.dragon.vitals.reset()
+	if config.mode != NetConfig.Mode.SINGLEPLAYER:
+		world_settings.rpc(settings.to_dict())
+
+
+@rpc("authority", "call_remote", "reliable")
+func world_settings(d: Dictionary) -> void:
+	settings.from_dict(d)
+
+
 ## Text for the `net` debug command.
 func describe() -> String:
 	var lines := PackedStringArray()
@@ -222,7 +239,7 @@ func _update_local_dig() -> void:
 		return
 	if tick < _next_local_dig:
 		return
-	_next_local_dig = tick + DigRules.interval_ticks(local_dragon.def, dig_power, Engine.physics_ticks_per_second)
+	_next_local_dig = tick + DigRules.interval_ticks(local_dragon.def, settings.dig_power, Engine.physics_ticks_per_second)
 	if is_server():
 		try_dig(multiplayer.get_unique_id(), local_dragon.input.dig_target)
 	elif _is_connected():
@@ -387,7 +404,7 @@ func _open_save() -> Error:
 func _apply_save() -> void:
 	if world_save == null:
 		return
-	dig_power = float(world_save.settings.get("dig_power", 1.0))
+	settings.from_dict(world_save.settings)
 	world.clock.seconds = world_save.world_seconds
 	world.clock.time_scale = world_save.time_scale
 	world.edits.add_many(EditLog.unpack_all(world_save.edits))
@@ -405,7 +422,7 @@ func save_world() -> String:
 	for player: NetPlayer in players.values():
 		_remember_player(player)
 	world_save.world_seed = world.world_seed
-	world_save.settings["dig_power"] = dig_power
+	world_save.settings = settings.to_dict()
 	world_save.world_seconds = world.clock.seconds
 	world_save.time_scale = world.clock.time_scale
 	world_save.players = _saved_players.duplicate(true)
@@ -423,7 +440,8 @@ func _remember_player(player: NetPlayer) -> void:
 	var d := player.dragon
 	# `position`, not global_position: also works while the tree is shutting
 	# down (dragons sit directly under Main, at the origin).
-	_saved_players[player.player_name] = {"dragon": String(d.def.id), "position": d.position, "yaw": d.motion.yaw}
+	_saved_players[player.player_name] = {"dragon": String(d.def.id), "position": d.position, "yaw": d.motion.yaw,
+			"vitals": d.vitals.to_dict()}
 
 
 # --- Shared -----------------------------------------------------------------
@@ -468,10 +486,15 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 	var local := peer == multiplayer.get_unique_id()
 	var d := _make_dragon(id, def, peer, p_name, local)
 	var saved: Dictionary = _saved_players.get(p_name, {})
-	if not saved.is_empty() and saved["dragon"] == String(def.id):
-		# Back where it left (it waits there until terrain and edits are loaded).
+	var saved_vitals: Dictionary = saved.get("vitals", {})
+	var died := float(saved_vitals.get("health", 1.0)) <= 0.0
+	if not saved.is_empty() and saved["dragon"] == String(def.id) and not died:
+		# Back where it left (it waits there until terrain and edits are
+		# loaded), as hungry as it was.
 		d.teleport(saved["position"], saved["yaw"])
+		d.vitals.from_dict(saved_vitals)
 	else:
+		# New, another dragon type, or left while dead: a fresh start.
 		d.teleport(_spawn_point(_players_joined), PI * 0.75)
 	_players_joined += 1
 	# No voxel viewer for remote players: VoxelLodTerrain loads full detail
@@ -535,7 +558,7 @@ func try_dig(peer: int, target: Vector3) -> String:
 		player.refused_digs += 1
 		player.last_dig_refusal = reason
 		return reason
-	var interval := DigRules.interval_ticks(d.def, dig_power, Engine.physics_ticks_per_second)
+	var interval := DigRules.interval_ticks(d.def, settings.dig_power, Engine.physics_ticks_per_second)
 	player.dig_ready_tick = DigRules.next_ready_tick(tick, player.dig_ready_tick, interval)
 	player.digs += 1
 	d.vitals.spend_stamina(d.def.dig_stamina, settings.effective())
@@ -545,7 +568,7 @@ func try_dig(peer: int, target: Vector3) -> String:
 
 func _dig_refusal(player: NetPlayer, target: Vector3) -> String:
 	var d := player.dragon
-	var interval := DigRules.interval_ticks(d.def, dig_power, Engine.physics_ticks_per_second)
+	var interval := DigRules.interval_ticks(d.def, settings.dig_power, Engine.physics_ticks_per_second)
 	if not DigRules.in_reach(d.def, d.chest(), target, DigRules.REACH_SLACK):
 		return "out of reach (%.1f m)" % d.chest().distance_to(target)
 	if not DigRules.rate_ok(tick, player.dig_ready_tick, interval):
@@ -726,6 +749,7 @@ func hello(version: int, p_name: String, dragon_type: String) -> void:
 	var player := _add_player(peer, p_name.left(32), DragonDef.load_by_id(StringName(dragon_type)))
 	var d := player.dragon
 	welcome.rpc_id(peer, world.world_seed, tick, world.clock.seconds, d.net_id, d.global_position, d.motion.yaw)
+	world_settings.rpc_id(peer, settings.to_dict())
 	_send_edit_log(peer)
 	for item: FoodItem in world.items.items.values():
 		item_spawn.rpc_id(peer, item.id, String(item.def.id), item.position)

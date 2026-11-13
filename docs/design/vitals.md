@@ -120,6 +120,8 @@ Presets via `difficulty <easy|normal|hard>`: easy = hunger/thirst 0.5, damage_ta
 
 **Creative mode** is not special-case code (rule 5): `WorldSettings.effective()` returns the ratios with hunger, thirst, stamina_cost and damage_taken at 0 when `creative` is on. With no drain and no damage the dragon cannot die; `kill` says so. Turning creative on also fills every player's vitals. Health regen stays on.
 
+Built (task 6): `Session.settings` is the only copy of the ratios (`Session.dig_power` is gone); `Session.apply_settings()` replaces them and sends `world_settings` to every client (and to each joining client right after `welcome`). Commands live in `SettingsCommands`. `world.json` `settings` is `WorldSettings.to_dict()`; `SaveMigrations._world_1_to_2` fills in defaults (keeping an old `dig_power`). A player saved while dead comes back at the spawn point with full vitals.
+
 Per-player vitals are saved in `players.json` (players format 2; migration gives format-1 players full vitals), so quitting does not refill a starving dragon.
 
 ## Messages (added to Session; protocol version 3)

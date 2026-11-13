@@ -79,7 +79,10 @@ func _phase_one() -> void:
 
 	# Save.
 	w.clock.time_scale = 3.0
-	session.dig_power = 1.5
+	DebugConsole.execute("difficulty hard")
+	DebugConsole.execute("setting dig_power 1.5")
+	DebugConsole.execute("setvital food 40")
+	DebugConsole.execute("setvital stamina 0")
 	var saved_pos := d.global_position
 	var saved_time := w.clock.seconds
 	var berries := session.spawn_food(FoodDef.load_by_id(&"berries"), saved_pos + Vector3(3.0, 0.2, 0.0), 0.5)
@@ -123,7 +126,12 @@ func _phase_two() -> void:
 	check(w.world_seed == expect["seed"], "The seed should come from the save")
 	check(w.clock.seconds >= expect["time"], "The world time should come from the save")
 	check(is_equal_approx(w.clock.time_scale, 3.0), "The time scale should come from the save")
-	check(is_equal_approx(session.dig_power, 1.5), "Dig power should come from the save")
+	check(is_equal_approx(session.settings.dig_power, 1.5), "Dig power should come from the save")
+	check(is_equal_approx(session.settings.hunger, 1.5) and is_equal_approx(session.settings.damage_dealt, 0.8), "The difficulty should come from the save (%s)" % session.settings.describe())
+	var v := main().dragon.vitals
+	note("vitals_after_load", v.describe())
+	check(v.food.value < 41.0 and v.food.value > 35.0, "The dragon should be as hungry as when saved (%.1f)" % v.food.value)
+	check(v.water.value < 100.0, "Water should not be refilled by loading")
 	var items := w.items.items.values()
 	check(items.size() == 1 and (items[0] as FoodItem).def.id == &"berries", "The food lying about should come back (%d items)" % items.size())
 	if items.size() == 1:

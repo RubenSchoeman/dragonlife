@@ -6,10 +6,10 @@ extends RefCounted
 ## add a new one. See docs/design/digging.md (Saves).
 
 ## File kind -> steps; steps[i] upgrades format i + 1 to i + 2.
-## Format 1 is the first, so there are no steps yet.
+## Format 1 is the first.
 static var STEPS := {
-	"world": [],
-	"players": [],
+	"world": [_world_1_to_2],
+	"players": [_players_1_to_2],
 	"entities": [],
 	"edits": [],
 }
@@ -40,3 +40,29 @@ static func run_steps(data: Dictionary, steps: Array, kind: String = "file") -> 
 		version += 1
 		out["format"] = version
 	return {"data": out}
+
+
+# --- Steps (never edit a released one) ---------------------------------------
+
+## World 2 (Phase 5): `settings` holds every difficulty ratio and creative
+## mode, not only dig_power. Format-1 worlds get the defaults.
+static func _world_1_to_2(d: Dictionary) -> Dictionary:
+	var settings := {"hunger": 1.0, "thirst": 1.0, "stamina_cost": 1.0, "damage_taken": 1.0,
+			"damage_dealt": 1.0, "dig_power": 1.0, "growth_speed": 1.0, "creative": false}
+	var old: Variant = d.get("settings", {})
+	if old is Dictionary:
+		settings.merge(old, true)
+	d["settings"] = settings
+	return d
+
+
+## Players 2 (Phase 5): each player has `vitals`. Format-1 players come back
+## with full vitals (an empty dictionary means full).
+static func _players_1_to_2(d: Dictionary) -> Dictionary:
+	var players: Variant = d.get("players", {})
+	if players is Dictionary:
+		for player_name: String in players:
+			var p: Variant = players[player_name]
+			if p is Dictionary and not (p as Dictionary).has("vitals"):
+				p["vitals"] = {}
+	return d

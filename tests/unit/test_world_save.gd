@@ -22,7 +22,10 @@ func _sample() -> WorldSave:
 	s.settings["dig_power"] = 1.5
 	s.world_seconds = 4321.5
 	s.time_scale = 2.0
-	s.players["Ann"] = {"dragon": "fire", "position": Vector3(1.5, 20.25, -300.0), "yaw": 1.25}
+	s.settings["hunger"] = 0.5
+	s.settings["creative"] = true
+	s.players["Ann"] = {"dragon": "fire", "position": Vector3(1.5, 20.25, -300.0), "yaw": 1.25,
+			"vitals": {"health": 80.0, "food": 12.5, "exhausted": true}}
 	var log := EditLog.new()
 	for i in 50:
 		log.add(DigOp.remove_sphere(Vector3(i, -i, i * 2), 1.8))
@@ -44,6 +47,16 @@ func test_round_trip() -> void:
 	assert_almost_eq(back.time_scale, 2.0, 0.0001)
 	assert_eq(back.players["Ann"]["position"], Vector3(1.5, 20.25, -300.0))
 	assert_almost_eq(float(back.players["Ann"]["yaw"]), 1.25, 0.0001)
+	var settings := WorldSettings.new()
+	settings.from_dict(back.settings)
+	assert_almost_eq(settings.hunger, 0.5, 0.0001)
+	assert_true(settings.creative)
+	var v := Vitals.new()
+	v.from_dict(back.players["Ann"]["vitals"])
+	assert_almost_eq(v.food.value, 12.5, 0.01, "vitals come back")
+	assert_almost_eq(v.health.value, 80.0, 0.01)
+	assert_true(v.water.is_full(), "missing stats are full")
+	assert_true(v.exhausted)
 	assert_eq(back.edits, s.edits, "edits come back byte for byte")
 	assert_eq(EditLog.unpack_all(back.edits).size(), 50)
 	assert_false(FileAccess.file_exists(DIR.path_join("world.json.tmp")), "no temporary files are left")
