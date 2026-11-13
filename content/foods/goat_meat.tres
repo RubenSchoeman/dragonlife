@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="FoodDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vitals/food_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"goat_meat"
+display_name = "Goat meat"
+food = 40.0
+water = 5.0
+color = Color(0.58, 0.16, 0.14, 1)
+size = 0.9

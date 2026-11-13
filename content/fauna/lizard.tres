@@ -25,6 +25,7 @@ rest_seconds = 4.0
 max_health = 10.0
 mass = 6.0
 meat = 10.0
+meat_food = &"lizard_meat"
 group_min = 1
 group_max = 2
 group_radius = 8.0

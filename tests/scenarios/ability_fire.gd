@@ -4,10 +4,12 @@ extends AbilityScenario
 ## leaves a corpse; fire cooks a corpse (+50 % food, once) and burns a berry
 ## bush bare; the bar empties while it lasts. With a renderer: pictures of
 ## a burning deer and a cooked corpse.
+## Recharge: a portion of lizard meat and a fire pepper bush (volcanic)
+## eaten bare refill the bar; plain meat does not.
 
 
 func timeout_seconds() -> float:
-	return 150.0
+	return 210.0
 
 
 func run() -> void:
@@ -88,3 +90,6 @@ func run() -> void:
 	check(not d.breathing and d.vitals.energy.value < AbilityRules.BREATH_MIN + 0.2, "A full bar lasts about 8 s (%.1f left)" % d.vitals.energy.value)
 	d.input.ability = false
 	note("ability", DebugConsole.execute("ability"))
+	# Recharge from its own foods.
+	await check_recharge(&"lizard_meat", &"volcanic", &"fire_pepper_bush")
+	check(await eat_item_energy(&"meat", 1.0) < 1.0, "Plain meat does not refill the bar")

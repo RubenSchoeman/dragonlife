@@ -17,6 +17,10 @@ tail_tip = &"fin"
 head_fins = true
 home_biomes = Array[StringName]([&"coast", &"swamp"])
 ability = &"water_jet"
+energy_foods = {
+&"fish_meat": 100.0,
+&"reed_shoots": 15.0
+}
 body_radius = 0.55
 tail_length = 5.2
 leg_length = 1.4

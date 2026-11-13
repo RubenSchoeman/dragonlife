@@ -26,7 +26,12 @@ func _ready() -> void:
 	# Only dragons are interpolated between physics ticks (they turn it on).
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	InputDefaults.apply()
-	config = NetConfig.from_args(Cmdline.user_args())
+	var args := Cmdline.user_args()
+	config = NetConfig.from_args(args)
+	if args.has("scenario") and not args.has("dragon"):
+		var scenario_type := Scenario.dragon_type_of(Scenario.path_of(args["scenario"]))
+		if scenario_type != &"":
+			config.dragon_type = scenario_type
 	if not config.error.is_empty():
 		push_error(config.error)
 		get_tree().quit(2)

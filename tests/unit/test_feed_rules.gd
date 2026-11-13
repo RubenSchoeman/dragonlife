@@ -43,3 +43,76 @@ func test_food_item_dict_round_trip() -> void:
 	assert_almost_eq(copy.left, 0.5, 0.001)
 	assert_null(FoodItem.from_dict({"kind": "food", "food": "rocks", "position": [0, 0, 0]}))
 	assert_null(FoodItem.from_dict({"kind": "tree"}))
+
+
+func _food(food: float, water: float) -> FoodDef:
+	var f := FoodDef.new()
+	f.food = food
+	f.water = water
+	return f
+
+
+func test_own_species_food_fills_the_ability_bar() -> void:
+	var fire := DragonDef.load_by_id(&"fire")
+	var v := Vitals.new(fire)
+	v.energy.value = 10.0
+	v.food.value = 50.0
+	var lizard := FoodDef.load_by_id(&"lizard_meat")
+	var per := fire.energy_per_portion(&"lizard_meat")
+	assert_gt(per, 0.0, "fire dragons recharge on lizard meat")
+	FeedRules.take_in(v, lizard, per, 0.25)
+	assert_almost_eq(v.energy.value, 10.0 + per * 0.25, 0.001, "energy per portion eaten")
+	assert_almost_eq(v.food.value, 50.0 + lizard.food * 0.25, 0.001, "and food as usual")
+	# Another species gets only the food.
+	var water := DragonDef.load_by_id(&"water")
+	assert_eq(water.energy_per_portion(&"lizard_meat"), 0.0)
+	var w := Vitals.new(water)
+	w.energy.value = 10.0
+	FeedRules.take_in(w, lizard, water.energy_per_portion(&"lizard_meat"), 1.0)
+	assert_eq(w.energy.value, 10.0, "no energy for a water dragon")
+	assert_eq(fire.energy_per_portion(&"meat"), 0.0, "plain meat recharges nobody")
+
+
+func test_eating_speed_counts_energy() -> void:
+	var meat := _food(40.0, 5.0)
+	assert_almost_eq(FeedRules.portions_per_tick(meat, 0.0, 25.0, 1.0), 25.0 / 40.0, 0.0001, "limited by food")
+	assert_almost_eq(FeedRules.portions_per_tick(meat, 120.0, 25.0, 1.0), 25.0 / 120.0, 0.0001, "rich in energy: slower")
+	var rock := _food(0.0, 0.0)
+	assert_almost_eq(FeedRules.portions_per_tick(rock, 18.0, 25.0, 1.0), 25.0 / 18.0, 0.0001, "energy only (crystal)")
+	assert_almost_eq(FeedRules.portions_per_tick(rock, 0.0, 25.0, 0.1), 2.5, 0.0001, "never divides by zero")
+
+
+func test_wants_while_any_bar_has_room() -> void:
+	var def := DragonDef.load_by_id(&"earth")
+	var v := Vitals.new(def)
+	v.food.fill()
+	v.water.fill()
+	v.energy.value = 20.0
+	var crystal := FoodDef.load_by_id(&"crystal")
+	var meat := _food(40.0, 5.0)
+	assert_false(FeedRules.wants(v, meat, 0.0), "full and it gives no energy")
+	assert_true(FeedRules.wants(v, meat, 25.0), "full, but its energy is wanted")
+	assert_true(FeedRules.wants(v, crystal, def.energy_per_portion(&"crystal")), "earth eats crystal for energy")
+	assert_false(FeedRules.wants(v, crystal, 0.0), "others leave crystal alone")
+	v.energy.fill()
+	assert_false(FeedRules.wants(v, meat, 25.0), "everything full")
+
+
+func test_every_species_has_recharge_food_at_home() -> void:
+	for id in ["fire", "water", "ice", "earth"]:
+		var def := DragonDef.load_by_id(StringName(id))
+		assert_eq(def.energy_foods.size(), 2, "%s: an animal and a plant" % id)
+		var plant_found := false
+		var animal_found := false
+		for food_id: Variant in def.energy_foods:
+			assert_not_null(FoodDef.load_by_id(StringName(food_id)), "%s: food %s exists" % [id, food_id])
+			for fauna: FaunaDef in ContentRegistry.all_raw("fauna"):
+				if fauna.meat_food == StringName(food_id):
+					animal_found = animal_found or def.home_biomes.any(func(b: StringName) -> bool: return fauna.habitats.has(b))
+			for flora: FloraDef in ContentRegistry.all_raw("flora"):
+				if flora.food == StringName(food_id):
+					for biome: BiomeDef in ContentRegistry.all_raw("biomes"):
+						if def.home_biomes.has(biome.id) and biome.flora.has(flora.id):
+							plant_found = true
+		assert_true(animal_found, "%s: its animal lives where it does" % id)
+		assert_true(plant_found, "%s: its plant grows where it does" % id)

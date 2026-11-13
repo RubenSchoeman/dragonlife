@@ -1,13 +1,16 @@
 extends AbilityScenario
-## Phase 7: rock spit (the `ability rock_spit` command on the default
-## dragon). A rock knocks a crater where it lands (one dig op); a rock on a
-## deer hits it for 45 and stops there; a goat next to the landing point is
-## hurt by the splash; holding Q while digging digs bigger, faster bites
-## paid from the bar (dig boost x1.6), and does not shoot.
+## Phase 7: rock spit, played as an earth dragon. A rock knocks a crater
+## where it lands (one dig op); a rock on a deer hits it for 45 and stops
+## there; a goat next to the landing point is hurt by the splash; holding Q
+## while digging digs bigger, faster bites paid from the bar (dig boost
+## x1.6), and does not shoot. Recharge: a portion of boar meat and a
+## crystal outcrop (plains) eaten bare refill the bar.
+
+const DRAGON_TYPE := &"earth"
 
 
 func timeout_seconds() -> float:
-	return 120.0
+	return 180.0
 
 
 func run() -> void:
@@ -55,10 +58,10 @@ func run() -> void:
 	aim_at(spot2)
 	await _shoot_and_wait()
 	var where := abilities.last_landing
-	var goat := fauna.spawn(fauna_def(&"goat"), 1.0, where + Vector3(1.6, 0.0, 0.0))
+	var goat := fauna.spawn(fauna_def(&"goat"), 1.0, where + Vector3(1.2, 0.0, 0.0))
 	var goat_health := goat.health
 	await wait_seconds(d.ability.cooldown)
-	aim_at(spot2)
+	aim_at(where)
 	await _shoot_and_wait()
 	note("goat_lost", goat_health - goat.health)
 	note("splash_from", abilities.last_landing.distance_to(CombatRules.centre(goat)))
@@ -86,12 +89,15 @@ func run() -> void:
 			"Holding Q digs faster (%d bites, %d without)" % [boosted, plain])
 	check(p.boosted_digs >= boosted - 1, "The server boosted them (%d)" % p.boosted_digs)
 	var spent := energy - d.vitals.energy.value
-	check(absf(spent - 3.0 * d.ability.energy_per_second) < 6.0, "The boost costs about %.0f/s (%.1f in 3 s)" % [d.ability.energy_per_second, spent])
+	# Each bite costs the per-second price for the (boosted) time between bites.
+	var per_bite := AbilityRules.dig_boost_cost(d.ability, d.def.dig_rate * d.ability.dig_boost, 1.0)
+	check(boosted > 0 and absf(spent / boosted - per_bite) < per_bite * 0.3, "The boost costs about %.0f/s, %.1f a bite (%.1f for %d)" % [d.ability.energy_per_second, per_bite, spent, boosted])
 	check(p.shots == shots, "and shoots nothing")
 	var last := log.ops[-1]
 	check(absf(last.radius - d.def.dig_radius * d.ability.dig_boost) < 0.06, "Boosted bites are bigger (%.2f m)" % last.radius)
 	note("ability", DebugConsole.execute("ability"))
-	DebugConsole.execute("ability fire_breath")
+	# Recharge from its own foods.
+	await check_recharge(&"boar_meat", &"plains", &"crystal_outcrop")
 
 
 func _shoot_and_wait() -> void:

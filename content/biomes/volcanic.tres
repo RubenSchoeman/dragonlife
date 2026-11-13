@@ -11,6 +11,7 @@ volcanic_min = 0.5
 ground_color = Color(0.23, 0.21, 0.21, 1)
 cliff_color = Color(0.15, 0.13, 0.13, 1)
 flora = {
+&"fire_pepper_bush": 4.0,
 &"basalt": 22.0,
 &"dead_tree": 1.5
 }

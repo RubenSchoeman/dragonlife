@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FloraDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/flora_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fire_pepper_bush"
+display_name = "Fire pepper bush"
+kind = &"berry_bush"
+color_primary = Color(0.3, 0.32, 0.14, 1)
+color_secondary = Color(0.95, 0.25, 0.04, 1)
+scale_min = 0.7
+scale_max = 1.2
+draw_distance = 180.0
+max_slope = 0.9
+casts_shadow = false
+food = &"fire_pepper"
+servings = 3.0
+regrow_seconds = 400.0

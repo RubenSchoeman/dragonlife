@@ -22,6 +22,26 @@ func timeout_seconds() -> float:
 	return 60.0
 
 
+## A scenario plays this species when it declares `const DRAGON_TYPE :=
+## &"<id>"` (the game is set up before the scenario is created; an explicit
+## `--dragon=` wins). Empty = the default.
+static func dragon_type_of(script_path: String) -> StringName:
+	if not ResourceLoader.exists(script_path):
+		return &""
+	var script := load(script_path) as GDScript
+	if script == null:
+		return &""
+	return StringName(script.get_script_constant_map().get("DRAGON_TYPE", &""))
+
+
+## `res://` path of a scenario by name: a plain name is in tests/scenarios/,
+## a name with a slash is a path from the project root.
+static func path_of(scenario_name: String) -> String:
+	if scenario_name.contains("/"):
+		return "res://%s.gd" % scenario_name
+	return "res://tests/scenarios/%s.gd" % scenario_name
+
+
 ## Override to return true when animals should appear by themselves near
 ## the player (off by default so other scenarios are not disturbed).
 func wants_fauna() -> bool:

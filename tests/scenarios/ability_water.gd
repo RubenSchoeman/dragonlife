@@ -1,11 +1,14 @@
 extends AbilityScenario
-## Phase 7: water jet (the `ability water_jet` command on the default
-## dragon). A deer in the jet is hurt a little (6/s), pushed away along the
-## jet and runs; a berry bush eaten bare grows back at once when watered.
+## Phase 7: water jet, played as a water dragon. A deer in the jet is hurt
+## a little (6/s), pushed away along the jet and runs; a berry bush eaten
+## bare grows back at once when watered. Recharge: a portion of fish meat
+## and a reed (swamp) eaten bare refill the bar.
+
+const DRAGON_TYPE := &"water"
 
 
 func timeout_seconds() -> float:
-	return 120.0
+	return 180.0
 
 
 func run() -> void:
@@ -58,4 +61,5 @@ func run() -> void:
 			await screenshot("watering")
 			d.input.ability = false
 	note("ability", DebugConsole.execute("ability"))
-	DebugConsole.execute("ability fire_breath")
+	# Recharge from its own foods.
+	await check_recharge(&"fish_meat", &"swamp", &"reed")

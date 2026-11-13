@@ -58,7 +58,7 @@ func find_plant(biome: StringName, flora_id: StringName) -> Dictionary:
 	var area := w.biomes.find(w.shape, biome, Vector2(d.global_position.x, d.global_position.z))
 	if area == Vector2.INF:
 		return {}
-	for ring in 12:
+	for ring in 30:
 		for p in TerrainShape._ring_points(ring):
 			var at := area + Vector2(p) * 16.0
 			var plant := session().plants.nearest(Vector3(at.x, w.shape.height_at(at.x, at.y), at.y), 10.0)
@@ -85,3 +85,61 @@ func look_from_side() -> void:
 	var d := dragon()
 	main().dragon_camera.yaw = d.motion.yaw + PI * 0.5
 	await wait_frames(3)
+
+
+## Moves the dragon 30 m aside, puts a whole portion of `food_id` at the mouth and eats it for `seconds`
+## starting with an almost empty ability bar; returns the energy gained.
+func eat_item_energy(food_id: StringName, seconds: float) -> float:
+	var d := dragon()
+	# Away from any pit or crater the dragon may slide in.
+	var side := d.global_position + Vector3(cos(d.motion.yaw), 0.0, -sin(d.motion.yaw)) * 30.0
+	session().teleport_local(Vector3(side.x, world().shape.height_at(side.x, side.z) + 1.0, side.z))
+	await wait_for_landing(20.0)
+	await wait_physics_frames(10)
+	d.vitals.food.value = 30.0
+	d.vitals.energy.value = 5.0
+	var item := session().spawn_food(FoodDef.load_by_id(food_id), d.mouth())
+	d.input.eat = true
+	await wait_seconds(seconds)
+	note("%s_feed" % food_id, [player().last_feed, d.motion.mode, item.left])
+	d.input.eat = false
+	await wait_physics_frames(2)
+	if world().items.items.has(item.id):
+		session().remove_food(item.id)
+	return d.vitals.energy.value - 5.0
+
+
+## Stands at the nearest `flora_id` in `biome` and eats it bare with an
+## almost empty bar; returns the energy gained, or -1 if no plant was found.
+func eat_plant_energy(biome: StringName, flora_id: StringName, seconds: float) -> float:
+	var plant := find_plant(biome, flora_id)
+	check(not plant.is_empty(), "There is a %s in the %s" % [flora_id, biome])
+	if plant.is_empty():
+		return -1.0
+	var d := dragon()
+	check(await stand_facing(plant["position"], d.def.body_length * 0.5 + d.def.neck_length * 0.8), "The dragon stands at the %s" % flora_id)
+	d.vitals.food.value = 30.0
+	d.vitals.energy.value = 5.0
+	d.input.eat = true
+	await wait_seconds(seconds)
+	d.input.eat = false
+	await wait_physics_frames(2)
+	note("%s_feed" % flora_id, player().last_feed)
+	if not is_headless():
+		await look_from_side()
+		await screenshot(String(flora_id))
+	return d.vitals.energy.value - 5.0
+
+
+## Checks that a species' recharge foods fill its bar: a portion of its
+## animal's meat and one of its plants eaten bare.
+func check_recharge(meat: StringName, biome: StringName, flora_id: StringName) -> void:
+	var d := dragon()
+	var gained := await eat_item_energy(meat, 2.0)
+	note("energy_from_%s" % meat, gained)
+	check(gained > 20.0, "%s refills the bar (+%.1f in 2 s)" % [meat, gained])
+	var pdef := ContentRegistry.get_def("flora", flora_id) as FloraDef
+	var whole := pdef.servings * d.def.energy_per_portion(pdef.food)
+	var from_plant := await eat_plant_energy(biome, flora_id, 2.5)
+	note("energy_from_%s" % flora_id, from_plant)
+	check(from_plant > whole * 0.85 and from_plant <= whole + 1.0, "A %s eaten bare gives %.0f energy (+%.1f)" % [flora_id, whole, from_plant])

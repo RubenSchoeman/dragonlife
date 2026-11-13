@@ -35,6 +35,10 @@ extends Resource
 ## Id of its ability (`content/abilities/`), used with the ability key; it
 ## spends the ability bar (`energy`). Empty = none.
 @export var ability := &""
+## Foods that refill the ability bar: food id -> energy per whole portion
+## eaten (on top of the food and water it gives). Other species get only
+## the food. See docs/design/abilities.md "Recharge".
+@export var energy_foods: Dictionary = {}
 
 @export_group("Proportions (adult)")
 ## Hips to chest.
@@ -131,8 +135,8 @@ extends Resource
 @export var stamina_regen_delay := 1.0
 ## Exhaustion ends when stamina is back to this share of its maximum.
 @export var exhaustion_recover := 0.25
-## Ability bar regained per second by itself (eating the right food is the
-## real way to refill it, Phase 7 tasks 4-5).
+## Ability bar regained per second by itself (eating `energy_foods` is the
+## real way to refill it).
 @export var energy_regen := 0.2
 ## Food and water taken in per second while eating or drinking.
 @export var eat_rate := 25.0
@@ -165,6 +169,11 @@ extends Resource
 
 
 const TAIL_TIPS: Array[StringName] = [&"none", &"spade", &"fin", &"club", &"spikes"]
+
+
+## Ability energy one whole portion of `food_id` gives this species (0 = none).
+func energy_per_portion(food_id: StringName) -> float:
+	return float(energy_foods.get(food_id, 0.0))
 
 
 ## True when `content/dragons/<id>.tres` exists.

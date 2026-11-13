@@ -17,6 +17,10 @@ ridge_height = 0.6
 tail_tip = &"club"
 home_biomes = Array[StringName]([&"forest", &"plains"])
 ability = &"rock_spit"
+energy_foods = {
+&"boar_meat": 25.0,
+&"crystal": 18.0
+}
 body_radius = 0.75
 tail_length = 3.8
 leg_length = 1.35

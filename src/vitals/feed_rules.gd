@@ -26,3 +26,25 @@ static func can_drink(m: Vector3, water_depth: float) -> bool:
 
 static func food_in_reach(m: Vector3, item_pos: Vector3, slack: float = 0.0) -> bool:
 	return m.distance_to(item_pos) <= FOOD_REACH + slack
+
+
+## Portions of a food a dragon gets through in `dt` seconds: it eats
+## `eat_rate` points a second of whatever the food gives most of (food,
+## water or, for its own species' foods, ability energy).
+static func portions_per_tick(food: FoodDef, energy_per_portion: float, eat_rate: float, dt: float) -> float:
+	return eat_rate * dt / maxf(maxf(food.food, food.water), maxf(energy_per_portion, 1.0))
+
+
+## Whether a dragon still has room for something this food gives (else it
+## leaves the food alone).
+static func wants(v: Vitals, food: FoodDef, energy_per_portion: float) -> bool:
+	return (food.food > 0.0 and not v.food.is_full()) \
+		or (food.water > 0.0 and not v.water.is_full()) \
+		or (energy_per_portion > 0.0 and not v.energy.is_full())
+
+
+## Adds what `portions` of a food give to the vitals.
+static func take_in(v: Vitals, food: FoodDef, energy_per_portion: float, portions: float) -> void:
+	v.food.add(food.food * portions)
+	v.water.add(food.water * portions)
+	v.energy.add(energy_per_portion * portions)

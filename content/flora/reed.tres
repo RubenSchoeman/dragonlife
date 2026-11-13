@@ -16,3 +16,6 @@ max_slope = 0.4
 max_water_depth = 0.7
 sink = 0.0
 casts_shadow = false
+food = &"reed_shoots"
+servings = 2.0
+regrow_seconds = 400.0

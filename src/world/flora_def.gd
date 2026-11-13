@@ -6,7 +6,7 @@ extends Resource
 @export var id: StringName
 @export var display_name := ""
 ## Which mesh builder in `FloraMeshes` to use: conifer, broadleaf, palm,
-## cactus, dead_tree, bush, berry_bush, rock or reed.
+## cactus, dead_tree, bush, berry_bush, rock, crystal or reed.
 @export var kind: StringName = &"bush"
 ## Leaves (or the whole thing for rocks).
 @export var color_primary := Color(0.2, 0.45, 0.2)

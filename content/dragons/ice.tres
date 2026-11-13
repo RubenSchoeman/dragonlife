@@ -17,6 +17,10 @@ ridge_height = 0.55
 tail_tip = &"spikes"
 home_biomes = Array[StringName]([&"snow"])
 ability = &"frost_breath"
+energy_foods = {
+&"goat_meat": 45.0,
+&"frost_berries": 12.0
+}
 neck_length = 2.7
 wing_length = 6.9
 flap_speed = 15.0

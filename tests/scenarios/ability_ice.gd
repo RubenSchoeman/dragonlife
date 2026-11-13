@@ -1,11 +1,14 @@
 extends AbilityScenario
-## Phase 7: frost breath (the `ability frost_breath` command on the default
-## dragon). A deer in the frost is hurt (12/s), slowed to 30 % for 5 s and
-## runs; a corpse frozen does not rot for 10 minutes.
+## Phase 7: frost breath, played as an ice dragon. A deer in the frost is
+## hurt (12/s), slowed to 30 % for 5 s and runs; a corpse frozen does not
+## rot for 10 minutes. Recharge: a portion of goat meat and a frost berry
+## bush (snow) eaten bare refill the bar.
+
+const DRAGON_TYPE := &"ice"
 
 
 func timeout_seconds() -> float:
-	return 120.0
+	return 180.0
 
 
 func run() -> void:
@@ -56,4 +59,5 @@ func run() -> void:
 	session().remove_food(corpse.id)
 	fauna.paused = false
 	note("ability", DebugConsole.execute("ability"))
-	DebugConsole.execute("ability fire_breath")
+	# Recharge from its own foods.
+	await check_recharge(&"goat_meat", &"snow", &"frost_berry_bush")

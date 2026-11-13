@@ -12,6 +12,7 @@ moisture_max = -0.1
 ground_color = Color(0.86, 0.7, 0.42, 1)
 cliff_color = Color(0.7, 0.47, 0.32, 1)
 flora = {
+&"fire_pepper_bush": 2.5,
 &"cactus": 6.0,
 &"dry_bush": 10.0,
 &"boulder": 7.0

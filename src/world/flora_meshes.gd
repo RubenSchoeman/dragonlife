@@ -42,6 +42,15 @@ static func build(def: FloraDef) -> ArrayMesh:
 			_prism(st, Vector3(0.15, 2.9, 0.0), Vector3(-1.2, 4.0, -0.8), 0.12, 0.04, 4, wood.darkened(0.08))
 		&"rock":
 			_blob(st, Vector3(0.0, 0.35, 0.0), Vector3(1.0, 0.7, 0.85), leaf, 21, 0.3)
+		&"crystal":
+			# A low rock with pointed crystals (secondary colour) growing out.
+			_blob(st, Vector3(0.0, 0.25, 0.0), Vector3(0.9, 0.5, 0.8), leaf, 61, 0.3)
+			var tips: Array[Vector3] = [Vector3(0.1, 1.7, 0.0), Vector3(0.75, 1.1, 0.35), Vector3(-0.6, 1.2, -0.3), Vector3(-0.2, 0.95, 0.7), Vector3(0.45, 0.9, -0.6)]
+			for i in tips.size():
+				var root := Vector3(tips[i].x * 0.4, 0.3, tips[i].z * 0.4)
+				var c := wood.lightened(0.08 * (i % 3))
+				_prism(st, root, root.lerp(tips[i], 0.75), 0.17 - 0.015 * i, 0.15 - 0.015 * i, 5, c)
+				_prism(st, root.lerp(tips[i], 0.75), tips[i], 0.15 - 0.015 * i, 0.0, 5, c.lightened(0.1))
 		&"reed":
 			for i in 5:
 				var a := TAU * i / 5.0

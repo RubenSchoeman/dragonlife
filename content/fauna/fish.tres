@@ -29,6 +29,7 @@ rest_seconds = 3.0
 max_health = 6.0
 mass = 3.0
 meat = 12.0
+meat_food = &"fish_meat"
 group_min = 3
 group_max = 7
 group_radius = 6.0

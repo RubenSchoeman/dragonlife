@@ -138,6 +138,8 @@ func _validate() -> void:
 			_need("biomes", biome_id, what)
 		if dragon.ability != &"":
 			_need("abilities", dragon.ability, what)
+		for food_id: Variant in dragon.energy_foods:
+			_need("foods", StringName(food_id), what)
 	for ability: AbilityDef in all_raw("abilities"):
 		var what := "ability %s" % ability.id
 		for pair: Array in [[AbilityDef.KINDS, ability.kind, "kind"], [AbilityDef.EFFECTS, ability.effect, "effect"],

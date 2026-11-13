@@ -10,6 +10,7 @@ priority = 100
 ground_color = Color(0.5, 0.62, 0.28, 1)
 cliff_color = Color(0.45, 0.42, 0.38, 1)
 flora = {
+&"crystal_outcrop": 3.0,
 &"berry_bush": 6.0,
 &"oak": 2.5,
 &"bush": 12.0,
