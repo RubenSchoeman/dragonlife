@@ -293,3 +293,18 @@ Design: `docs/design/abilities.md`.
 | Dead dragons | A player's dragon leaves a corpse when it respawns (at the body's place and facing, so the body just stays): a `FoodItem` with `dragon_type` (and `yaw`) set, food `dragon_meat` (40 food, 6 water per portion), meat `DragonDef.corpse_meat` (360, 9 portions), 900 kg (nobody can carry it), rots in 900 s. `dragon_type` and `yaw` are optional keys in `entities.json` and extra record fields (absent = not a dragon), no save migration. Drawn as a `DragonModel` posed dead once (`DragonAnimator.pose_dead_now`, processing off), tinted with the corpse looks. Reach counts the body's width (`FoodItem.reach_extra`) | Same path as animal corpses (cook, freeze, rot, wolves); the design's "dragon parts" are the whole body until Phase 9 wild dragons |
 | Same-type energy | `DragonDef.same_type_energy` (60 per portion) via `DragonDef.energy_for_item`; eating a whole dead dragon of one's own species gives 540, five bars; other species get food only | A rare, big refill: dead dragons are scarce (only players until Phase 9) |
 | Scenario species | A scenario may declare `const DRAGON_TYPE := &"<id>"`; `Main` reads it (via `Scenario.dragon_type_of`) before the session starts, unless `--dragon=` is given | The species is fixed when the session starts, before the scenario node exists |
+
+## Phase 8 — Life cycle (2026-11-13)
+
+Design note: `docs/design/life_cycle.md`.
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Age | `Dragon.age_days`: in-game days since the egg was laid, advanced by the server for each player in the game (`delta × time_scale × growth_speed / day_length`), saved per player | A player who is away does not grow up; the existing `growth_speed` ratio finally has a use (rule 5) |
+| Stages | `GrowthStageDef` files in `content/growth/` (registry kind `growth`): `from_day` plus ratios (size, head, health, capacity, hunger, stamina, speed, strength, dig, ability, sink, can_fly, mother_feeds). Hatchling 0.1, juvenile 2, adolescent 5, adult 9 days (first guesses) | Data, not code (rule 3); every effect a ratio (rule 5) |
+| Applying a stage | `GrowthRules.grown_def` makes a copy of the species def with the ratios applied (same id) and `grown_ability` one of the ability (null = cannot use it); `Dragon.def` is the grown copy, `Dragon.species` the original. Model and collision are rebuilt only when the stage changes | Everything that already reads `dragon.def` (movement, vitals, combat, digging, feeding, move check, mesh) follows with no changes; discrete stages keep rebuilds rare |
+| Vitals on growing | `Vitals.resize` keeps each bar's share | Growing never empties or fills a bar |
+| Stage on the network | Server-decided; `welcome` and `spawn_dragon` carry the stage id, a reliable `dragon_stage` RPC tells every peer on a change; protocol 7 | Rare event; no per-snapshot cost |
+| Old saves | Players format 3 adds `age_days`; the migration gives old players 20 days (adults) | Rule 7; existing worlds keep their adult dragons |
+| Camera | Height and distance × the dragon's size (at least 0.2) | A hatchling is 3 m long; the adult framing showed a dot |
+

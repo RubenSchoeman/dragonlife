@@ -102,12 +102,15 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Play-test:** each type uses its ability, empties the bar, recharges with the right food.
 
-## ⬜ Phase 8 — Life cycle
+## 🟨 Phase 8 — Life cycle
 
-- [ ] Egg stage (limited control) and hatching
-- [ ] Growth stages by in-game day with size/stat/ability scaling
-- [ ] Mother NPC: guards nest, brings food on a schedule, stops at maturity
-- [ ] New-game flow: pick type → egg in a suitable generated nest
+Design note: `docs/design/life_cycle.md`.
+
+- [x] Growth stages by in-game day with size/stat/ability scaling (task 1)
+- [ ] Egg stage (limited control) and hatching (task 2)
+- [ ] New-game flow: pick type → egg in a suitable generated nest; death → new egg (task 3)
+- [ ] Mother NPC: guards nest, brings food on a schedule, stops at maturity (task 4)
+- [ ] Life scenario at accelerated time, multiplayer test, balance (task 5)
 
 **Play-test:** play from egg to juvenile at accelerated time; survive on mother's food.
 

@@ -1,0 +1,85 @@
+# Life cycle (Phase 8)
+
+Goal: a dragon's life has a shape. You start as an egg in a nest of your species, hatch, are fed by your mother while small, grow through stages by in-game day (bigger, stronger, faster, abilities unlock), and when you die your body stays and you start again as a new egg. Phase 10 adds bloodlines (continue as your own offspring).
+
+Everything about stages is data (rule 3: `content/growth/`) and every stage effect is a ratio on the species' numbers (rule 5). The world ratio `growth_speed` (already in `WorldSettings` since Phase 5, unused so far) speeds or slows growing.
+
+## Age and stages (task 1)
+
+**Age** is the dragon's own clock: in-game days since its egg was laid, `Dragon.age_days`. The server advances it every tick for every player by `delta × clock.time_scale × growth_speed / day_length`, so it only runs while the player is in the game (a player who leaves does not come back grown up, and a mother is never left waiting for an absent child). Saved per player (`age_days` in `players.json`).
+
+**Stages** are `GrowthStageDef` resources in `content/growth/` (new registry kind `growth`). The stage of a dragon is the last one whose `from_day` ≤ its age. Each stage holds ratios applied to the species' `DragonDef`:
+
+| Field | Applies to |
+|---|---|
+| `from_day` | Age (in-game days) the stage starts at |
+| `size` | Every length: body, neck, head, tail, legs, wings, horns, ridge, float depth, bite/claw/dig/cling reach, dig radius |
+| `head_scale` | Extra on head length and horns (babies have big heads) |
+| `health` | `max_health` (and health regen) |
+| `capacity` | `max_food`, `max_water`, `max_energy`, their drains and eat/drink rates (time to empty unchanged) |
+| `hunger` | Extra on food and water drain (young dragons eat often) |
+| `stamina` | `max_stamina` and its regen |
+| `speed` | Walk, run, swim, flap, glide, dive and brake speeds |
+| `strength` | Bite, claw and grip damage, carrying capacity |
+| `dig` | Bites per second |
+| `ability` | Ability damage and effect strength; 0 = the ability key does nothing |
+| `can_fly` | False = cannot flap (falling opens the wings: it glides down, sinking `sink` times faster) |
+| `sink` | Glide sink speed |
+| `mother_feeds` | The mother brings food while her young are in this stage (task 4) |
+
+First guesses (day = 20 real minutes at time scale 1, so adult after 3 hours of play):
+
+| Stage | From day | Size | Health | Capacity | Hunger | Stamina | Speed | Strength | Dig | Ability | Flies | Mother feeds |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| egg | 0 | — | 0.1 | — | 0 | — | 0 | 0 | 0 | 0 | no | yes |
+| hatchling | 0.1 | 0.3 (head ×1.4) | 0.25 | 0.3 | 1.5 | 0.6 | 0.55 | 0.2 | 0.3 | 0 | no (sink ×3) | yes |
+| juvenile | 2 | 0.5 (head ×1.25) | 0.45 | 0.5 | 1.25 | 0.8 | 0.75 | 0.45 | 0.5 | 0.5 | yes | yes |
+| adolescent | 5 | 0.75 (head ×1.1) | 0.7 | 0.75 | 1.1 | 0.9 | 0.9 | 0.75 | 0.8 | 0.8 | yes | no |
+| adult | 9 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | yes | no |
+
+**How it is applied.** `GrowthRules` (plain, unit-tested) makes a *grown* copy of the species def for a stage (`grown_def`) and of its ability (`grown_ability`: damage, damage per second and effect strength × `ability`; reach, splash and particle size × `size`). The copy keeps the species id, so everything that already reads `dragon.def` (movement, vitals, combat, digging, feeding, the server's move check, the mesh builder) follows without changes. `Dragon.species` keeps the original. `Dragon.set_stage()` swaps in the grown def, rebuilds the collision capsule and the model (only when the stage changes: four times in a life), and rescales the vitals keeping each bar's share. The camera's height and distance follow the dragon's size.
+
+**Network.** The stage is decided by the server. `welcome` and `spawn_dragon` carry the stage id; a reliable `dragon_stage(id, stage)` goes to every peer when it changes. Protocol 7.
+
+**Saves.** Players' `age_days` (players format 3; the migration gives old players 20 days, so existing dragons stay adults). Dead dragons are left at their stage's size (`make_dragon_corpse` already takes a size).
+
+**Commands.** `age` (age, stage, next stage in how long), `grow <stage|days>` (sets the age; server only). Until task 3 new players still start as adults, and a respawn keeps the age.
+
+**As built (task 1).** `src/life/growth_stage_def.gd`, `growth_rules.gd`, `life_commands.gd`; `Dragon.species`, `stage`, `age_days`, `set_stage()`, `size()`; `Vitals.resize`; `Session._grow`, `set_player_age`, `dragon_stage`; `DragonCamera` scales by size. The egg stage file comes with task 2 (until then age 0 is a hatchling). Tests: `test_growth_rules`, scenario `growth` (screenshots per stage), `save_reload` checks the age comes back.
+
+## Egg and hatching (task 2)
+
+The egg is the first stage (`egg`, flag `is_egg`). The player is the egg: the same `Dragon` node and network path, drawn as an `EggModel` (speckled ellipsoid in the species' colours) instead of the dragon. Limited control: the camera orbits as usual; movement keys only rock the egg (a wobble flag sent to others); it cannot move, eat, bite or use its ability. Vitals do not drain (hunger 0); an egg can still be hurt (it has a little health) — predators come in Phase 9. When the age reaches the hatchling's `from_day` (0.1 day = 2 minutes) it hatches: shell halves are left on the ground for a while (visual), the hatchling stands where the egg was. The HUD shows "Hatching in m:ss" instead of the bars. Console `egg` turns the player back into a fresh egg where it stands.
+
+`DragonState` grows one byte (second flags: wobble).
+
+## Nests and the new-game flow (task 3)
+
+**Nest sites** are generated, not built: `NestSites` (plain, unit-tested) finds, deterministically from the seed, the nearest good spot to the world centre for each species: a spiral of candidate points 48 m apart out to 3 km; a spot qualifies if its biome is one of the species' `home_biomes`, it is land (≥ 2 m above sea level), fairly flat (height difference ≤ 2.5 m across 8 m) and drinkable water is within 120 m (a hatchling cannot fly to water; if no spot has water nearby, the first spot without it). Every machine computes it (rule 2: no data sent); the nest is drawn as a ring of sticks and stones (procedural, flat-shaded). Not saved; digging there is allowed.
+
+**New game.** A new player (or one whose save is from another species) starts as an egg in its species' nest, age 0. Players of the same species share the nest (siblings). `--start=<stage>` on the command line starts new players at another stage, at the world spawn point if not an egg or hatchling (scenarios use `adult` by default, like `DRAGON_TYPE`; a scenario can declare `const START_STAGE`). Choosing the species and the start in a menu comes in Phase 12.
+
+**Death** leaves the body (as since Phase 7, now sized by stage) and the player starts again as a new egg in its species' nest (age 0) — or, with `--start=adult`, at the spawn point as now. Phase 10 turns this into "continue as your offspring, else a new egg".
+
+## Mother (task 4)
+
+The mother is an NPC adult dragon of the nest's species, present while at least one dragon of that nest is in a `mother_feeds` stage. She is a `Dragon` node owned by nobody (`owner_peer` 0), moved on the server by a `MotherBrain` (plain class: state machine, unit-tested) through a kinematic pilot that follows the ground from `World.terrain_sdf` (a dedicated server has no voxel collision; Phase 9's wild dragons reuse the pilot). Everyone else sees her through the normal snapshots.
+
+- **Guard**: stands at the nest, turns to look round; an animal that comes within 25 m is chased and clawed (wolves first) and she returns.
+- **Forage**: every `feed_interval` (3 in-game hours) she takes off, flies 250 m away (out of sight), waits a while and flies back.
+- **Deliver**: lands at the nest and drops food from `DragonDef.mother_food` (food id; her species' meat), enough for every young dragon of the nest (portions per child by stage).
+- **Leave**: when no young dragon of the nest needs her any more she flies off and is removed. A new egg in the nest brings her back (she flies in).
+
+Water: the nest is near water (task 3); hatchlings walk to drink.
+
+## Play-test and balance (task 5)
+
+A `life` scenario plays egg → hatch → eat the mother's food → juvenile at high time scale; the multiplayer test checks a client sees another player's stage and the mother. Owner checklist: start a new game, hatch, survive on the mother's food, grow to juvenile with `timescale 20`.
+
+## Tasks
+
+1. Age and growth stages: `GrowthStageDef` content, `GrowthRules`, `Dragon.set_stage`, network, save migration, camera, commands, `growth` scenario.
+2. Egg stage and hatching: egg model, limited control, hatch timer, HUD, `egg` scenario.
+3. Nest sites and the new-game flow: `NestSites`, nest look, start as an egg, death → new egg, `--start`, `new_game` scenario.
+4. Mother NPC: pilot, `MotherBrain`, food delivery, guarding, leaving at maturity, `mother` scenario.
+5. Life scenario at accelerated time, multiplayer test, balance, docs.

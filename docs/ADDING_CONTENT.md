@@ -9,6 +9,8 @@ Content is data: `Resource` files (`.tres`) under `content/<kind>/`. Adding a fi
 | `content/foods/` | `FoodDef` |
 | `content/fauna/` | `FaunaDef` |
 | `content/dragons/` | `DragonDef` |
+| `content/abilities/` | `AbilityDef` |
+| `content/growth/` | `GrowthStageDef` |
 
 Rules the registry checks (problems are printed as errors at start; the console command `content` lists everything it found and any problems; `tools/test.sh -gselect=test_content_registry` fails on any problem):
 
@@ -114,3 +116,17 @@ Named by `DragonDef.ability`; spends the ability bar (the `energy` vital, refill
 | Look | `color`, `particle_size` | Breath puff colour and size at the mouth (puffs grow to the cone's width); rock size |
 
 Check them with `tools/screenshot.sh ability` (`out/ability_*.png`), the scenarios `ability_fire`, `ability_water`, `ability_ice`, `ability_earth`, and `tools/test.sh -gselect=test_ability_rules` / `test_status_effects`.
+
+## Growth stage — `content/growth/<id>.tres` (`GrowthStageDef`)
+
+A stage of every dragon's life (all species share them). A dragon is in the last stage whose `from_day` is not after its age (in-game days since its egg was laid; `growth_speed` in the world settings speeds it up). The stages are ratios on the species' `DragonDef` numbers (`GrowthRules.grown_def`, `grown_ability`); the oldest stage should be all ones (the species as written). Four ship: `hatchling` (day 0.1), `juvenile` (2), `adolescent` (5), `adult` (9). Console: `age`, `grow <stage|days>`.
+
+| Group | Fields | Meaning |
+|---|---|---|
+| — | `id`, `display_name`, `from_day` | Age (days) the stage starts at |
+| Body | `size`, `head_scale` | Every length and reach; extra on head and horns |
+| Vitals | `health`, `capacity`, `hunger`, `stamina` | Max health (and regen, starving and fall damage); max food, water and ability bar with their drains and eat/drink rates; extra food/water drain; max stamina and its regen |
+| Abilities | `speed`, `strength`, `dig`, `ability`, `can_fly`, `sink` | Movement speeds; bite/claw/grip damage and carrying; bites per second; ability damage and effect (0 = no ability; reach × `size`, cost × `capacity`); whether it can flap; glide sink |
+| Care | `mother_feeds` | The mother brings food while her young are in this stage (Phase 8 task 4) |
+
+Check with `tools/test.sh -gselect=test_growth_rules` and the `growth` scenario (`tools/screenshot.sh growth` → `out/growth_*.png`).

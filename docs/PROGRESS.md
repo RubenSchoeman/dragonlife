@@ -5,17 +5,27 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–7, apply it first. Then start Phase 8 (life cycle): write its design note docs/design/life_cycle.md, split it into tasks, and do the first task: test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–8, apply it first. Then do the next Phase 8 task (task 2: egg stage and hatching, see docs/design/life_cycle.md): test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
-
 ## Current phase
 
-**Phase 7 — Dragon types and abilities: all 5 tasks done**, waiting for the owner's play-test (checklists parts 1–5 below). Design note: `docs/design/abilities.md` (as built). Phases 1–6 are still waiting for the owner's play-tests too.
+**Phase 8 — Life cycle: task 1 of 5 done** (growth stages). Design note: `docs/design/life_cycle.md` (tasks listed at its end). Phases 1–7 are still waiting for the owner's play-tests.
 
 ## Next task
 
-1. Apply any play-test feedback (Phases 1–7).
-2. Start **Phase 8 — Life cycle** in a fresh context: write `docs/design/life_cycle.md` first (egg stage and hatching, growth stages by in-game day with size/stat/ability scaling, the mother NPC, death becoming a new egg), split it into tasks, then do task 1.
+1. Apply any play-test feedback (Phases 1–8).
+2. **Phase 8 task 2 — egg stage and hatching** (design note "Egg and hatching"): `content/growth/egg.tres` (day 0, `is_egg` flag), `EggModel` drawn instead of the dragon, limited control (movement keys only rock it; wobble flag in a second `DragonState` flags byte), no drain, hatches at day 0.1 into a hatchling, HUD "Hatching in m:ss", console `egg`, scenario `egg`. New players still start as adults until task 3.
+
+## Phase 8 play-test checklist, part 1 (owner): growing up
+
+Run `tools/run.sh`. You still start as an adult. Console: `grow hatchling` (also `juvenile`, `adolescent`, `adult`, or a day number like `grow 1.9`), `age` shows age, stage and when it grows next; `timescale 30` makes a day pass in 40 s. Pictures: `tools/screenshot.sh growth` → `out/growth_*.png`.
+
+- [ ] Hatchling (3 m long, big head): slow (about half speed), cannot fly (Space does nothing; off a cliff it glides down steeply), no ability (Q), weak bite and claw, small bars. Does it feel like a baby? Is the camera close enough?
+- [ ] Juvenile (half size): flies, weaker ability, shorter breath reach. Adolescent (three quarters): nearly an adult.
+- [ ] With `timescale 30`, `grow 1.95`: after a few seconds it becomes a juvenile (the model and bars change; each bar keeps its share).
+- [ ] Days to grow up (adult on day 9 = 3 hours of play at normal speed): too slow, too fast?
+- [ ] `kill` as a juvenile: the body left behind is half size. (You still come back at the spawn point at the same age; death becomes a new egg in task 3.)
+- [ ] Two windows: the other player sees you shrink and grow when you use `grow` on the host (only the host can).
 
 ## Phase 7 play-test checklist, part 5 (owner): dead dragons
 
@@ -187,15 +197,16 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-13, Phase 7 task 5)
+## Last session (2026-11-13, Phase 8 task 1)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–7.
-- Dead dragons: `FoodItem.dragon_type` (+ `yaw`, optional keys in saves and extra record fields), food `dragon_meat`, `DragonDef` fields `same_type_energy` (60), `corpse_meat`, `corpse_mass`, `corpse_rot_seconds`; `Session.make_dragon_corpse`, called from `respawn_player` for a dead dragon; `DragonDef.energy_for_item` used by `_feed`; `FoodItems` draws a `DragonModel` posed dead once (`DragonAnimator.pose_dead_now`); `FoodItem.is_corpse()` / `reach_extra()`; console `dragoncorpse`.
-- Tests: two new unit tests in `test_feed_rules`; all four `ability_*` scenarios eat a dead dragon of their own species and of another (`AbilityScenario.check_same_type`); `death` checks the body is left. The mp test was not extended (dragon corpses go through the same item records as animal corpses). Phase 7 docs done (design note as built, decisions, ADDING_CONTENT, roadmap). 255 unit tests, 30 scenarios and the multiplayer test pass (`tools/check.sh`).
+- Wrote `docs/design/life_cycle.md` (5 tasks) and split Phase 8 in `ROADMAP.md`.
+- Growth stages: `GrowthStageDef` (`content/growth/`: hatchling, juvenile, adolescent, adult), `GrowthRules`, `Dragon.species/stage/age_days/set_stage`, `Vitals.resize`, server ageing (`Session._grow`, `set_player_age`, `dragon_stage` RPC, protocol 7), players save format 3 (`age_days`), camera scales with size, console `age` / `grow`.
+- Tests: `test_growth_rules` (9 tests), scenario `growth`, `save_reload` checks the age. 265 unit tests, 31 scenarios and the multiplayer test pass (`tools/check.sh`; `save_reload` was fixed after the full run and re-run alone).
 
-## Previous session (2026-11-13, Phase 7 task 4)
+## Previous session (2026-11-13, Phase 7 task 5)
 
-- Recharge from species food (`DragonDef.energy_foods`, new foods and flora, scenarios per species).
+- Dead dragons and same-type recharge (Phase 7 done).
 
 ## Known issues / open questions
 
@@ -214,7 +225,7 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Feet are not pinned to the ground (they slide a little, and the body does not tilt on slopes).
 - Only the torso collides: neck, tail and wings pass through cliffs, cave walls and each other. Trees and rocks have no collision at all yet.
 - Folded wings are a simple shape (scaled down, membranes do not pleat).
-- Dragon size is fixed at adult; growth scaling comes in Phase 8.
+- Growth stages change size in steps (four times in a life), not smoothly. A hatchling's head is only a little bigger relative to its body. Only the host can use `grow`; a client's `age` shows its stage but the age it shows is not kept up to date (the server keeps the real one).
 - A client sees its own rock a round trip late. Breath hits reach through walls and terrain (no line-of-sight test), and the puffs pass through terrain.
 - The breath is drawn from the head, aimed where the player looks (limited to how far the neck turns).
 - New flora (fire peppers, frost berries, crystal outcrops) moved where plants stand in existing worlds (plants are recomputed from the seed; harmless, nothing about plants is saved).
