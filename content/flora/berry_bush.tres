@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FloraDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/flora_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"berry_bush"
+display_name = "Berry bush"
+kind = &"berry_bush"
+color_primary = Color(0.2, 0.4, 0.17, 1)
+color_secondary = Color(0.55, 0.08, 0.25, 1)
+scale_min = 0.9
+scale_max = 1.5
+draw_distance = 180.0
+max_slope = 0.8
+casts_shadow = false
+food = &"berries"
+servings = 3.0
+regrow_seconds = 300.0

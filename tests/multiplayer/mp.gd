@@ -108,6 +108,13 @@ func _run_server() -> void:
 	await wait_seconds(0.5)
 	items_b = await ask(b, "items")
 	check(not items_b.get("ids", []).has(meat.id), "BotB should see the meat gone")
+	# Items far from a player are not sent to it.
+	var far := session.spawn_food(FoodDef.load_by_id(&"berries"), pa.dragon.global_position + Vector3(900.0, 0.0, 0.0))
+	await wait_seconds(0.5)
+	items_b = await ask(b, "items")
+	check(not items_b.get("ids", []).has(far.id), "BotB should not be told about food 900 m away (%s)" % [items_b])
+	check(session.entities.items_seen_by(b) == 0, "The server should not count far food as seen by BotB")
+	session.remove_food(far.id)
 
 	# The server moves BotA (teleport command): BotA's own dragon follows.
 	var target := _ground_point(landed + Vector3(150.0, 0.0, 0.0))

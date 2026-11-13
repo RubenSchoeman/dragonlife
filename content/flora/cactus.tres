@@ -13,3 +13,6 @@ scale_min = 1.0
 scale_max = 2.2
 draw_distance = 400.0
 max_slope = 0.5
+food = &"cactus_pulp"
+servings = 2.0
+regrow_seconds = 600.0

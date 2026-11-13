@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 3
+const PROTOCOL_VERSION := 4
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -57,6 +57,11 @@ var settings := WorldSettings.new()
 var world_save: WorldSave
 ## Server: where players were when last seen (name -> save record).
 var _saved_players := {}
+## Food items, corpses and creatures sent to clients by range (all machines).
+var entities: EntitySync
+## Server: edible plants near a mouth, and how much is left on eaten ones.
+var plants: EdiblePlants
+var harvest := PlantHarvest.new()
 
 ## Client: number of the last correction the server sent us.
 var _correction_seq := 0
@@ -75,6 +80,9 @@ func _init(p_config: NetConfig = null) -> void:
 	# Run after the dragons have moved this tick, so reports and snapshots
 	# carry this tick's positions.
 	process_physics_priority = 10
+	entities = EntitySync.new(self)
+	entities.name = "Entities"
+	add_child(entities)
 
 
 ## Starts the chosen mode. Singleplayer, host and dedicated have their world
@@ -206,6 +214,7 @@ func _physics_process(_delta: float) -> void:
 			save_world()
 		if tick % SNAPSHOT_EVERY == 0:
 			_send_snapshots()
+		entities.server_tick(tick)
 		if tick % VITALS_EVERY == 0:
 			_send_vitals()
 		if tick % TIME_SYNC_EVERY == 0 and config.mode != NetConfig.Mode.SINGLEPLAYER:
@@ -319,14 +328,30 @@ func _feed(player: NetPlayer, dt: float) -> void:
 	var item := world.items.nearest(mouth, FeedRules.FOOD_REACH + slack)
 	if item != null:
 		player.last_feed = "food:%s" % item.def.id
-		if v.food.is_full() and (item.def.water <= 0.0 or v.water.is_full()):
+		if v.food.is_full() and (item.total_water() <= 0.0 or v.water.is_full()):
 			return  # full: leave it
-		var share := minf(d.def.eat_rate * dt / maxf(maxf(item.def.food, item.def.water), 1.0), item.left)
-		v.food.add(item.def.food * share)
-		v.water.add(item.def.water * share)
+		var share := minf(d.def.eat_rate * dt / maxf(maxf(item.total_food(), item.total_water()), 1.0), item.left)
+		v.food.add(item.total_food() * share)
+		v.water.add(item.total_water() * share)
 		item.left -= share
+		item.version += 1
 		if item.left <= 0.0001:
 			remove_food(item.id)
+		return
+	var plant := plants.nearest(mouth, FeedRules.FOOD_REACH + slack) if plants != null else {}
+	if not plant.is_empty():
+		var pdef: FloraDef = plant["def"]
+		var food := FoodDef.load_by_id(pdef.food)
+		var now := server_seconds()
+		player.last_feed = "plant:%s" % pdef.id
+		if food == null or not harvest.can_eat(plant["key"], pdef, now):
+			player.last_feed = "plant:%s:bare" % pdef.id
+			return
+		if v.food.is_full() and (food.water <= 0.0 or v.water.is_full()):
+			return
+		var servings := harvest.take(plant["key"], pdef, d.def.eat_rate * dt / maxf(maxf(food.food, food.water), 1.0), now)
+		v.food.add(food.food * servings)
+		v.water.add(food.water * servings)
 	elif FeedRules.can_drink(mouth, world.shape.water_depth_at(mouth.x, mouth.z)):
 		player.last_feed = "water"
 		v.water.add(d.def.drink_rate * dt)
@@ -334,35 +359,28 @@ func _feed(player: NetPlayer, dt: float) -> void:
 		player.last_feed = "nothing"
 
 
-## Puts a food item in the world and tells every client (server).
+## Puts a food item in the world (server). Clients near it hear of it
+## from EntitySync.
 func spawn_food(def: FoodDef, pos: Vector3, left: float = 1.0) -> FoodItem:
 	var item := FoodItem.new(_next_item_id, def, pos, left)
+	return add_item(item)
+
+
+## Gives an item record an id and puts it in the world (server).
+func add_item(item: FoodItem) -> FoodItem:
+	item.id = _next_item_id
 	_next_item_id += 1
-	world.items.add(item)
-	if config.mode != NetConfig.Mode.SINGLEPLAYER:
-		item_spawn.rpc(item.id, String(def.id), pos)
+	world.items.put(item)
 	return item
 
 
 func remove_food(id: int) -> void:
-	if not world.items.items.has(id):
-		return
 	world.items.remove(id)
-	if is_server() and config.mode != NetConfig.Mode.SINGLEPLAYER:
-		item_remove.rpc(id)
 
 
-@rpc("authority", "call_remote", "reliable")
-func item_spawn(id: int, food_id: String, pos: Vector3) -> void:
-	var def := FoodDef.load_by_id(StringName(food_id))
-	if world != null and def != null:
-		world.items.add(FoodItem.new(id, def, pos))
-
-
-@rpc("authority", "call_remote", "reliable")
-func item_remove(id: int) -> void:
-	if world != null:
-		world.items.remove(id)
+## Seconds since this session started (server clock for regrowth).
+func server_seconds() -> float:
+	return float(tick) / Engine.physics_ticks_per_second
 
 
 ## Sends each remote player its own dragon's vitals (server).
@@ -410,7 +428,7 @@ func _apply_save() -> void:
 	for e: Variant in world_save.entities:
 		var item := FoodItem.from_dict(e) if e is Dictionary else null
 		if item != null:
-			spawn_food(item.def, item.position, item.left)
+			add_item(item)
 	_saved_players = world_save.players.duplicate(true)
 
 
@@ -449,6 +467,9 @@ func _create_world(world_seed: int) -> void:
 	world = World.new(world_seed)
 	world.name = "World"
 	dragon_parent.add_child(world)
+	world.items.find_dragon = func(id: int) -> Dragon: return dragons.get(id)
+	if is_server():
+		plants = EdiblePlants.new(world.shape, world.biomes, world.flora, world.edits.edit_log)
 	world_ready.emit(world)
 
 
@@ -525,6 +546,7 @@ func _on_peer_disconnected(peer: int) -> void:
 		return
 	_remember_player(player)
 	players.erase(peer)
+	entities.forget_peer(peer)
 	print("[net] %s left (peer %d)" % [player.player_name, peer])
 	_remove_dragon(player.dragon.net_id)
 
@@ -750,8 +772,6 @@ func hello(version: int, p_name: String, dragon_type: String) -> void:
 	welcome.rpc_id(peer, world.world_seed, tick, world.clock.seconds, d.net_id, d.global_position, d.motion.yaw)
 	world_settings.rpc_id(peer, settings.to_dict())
 	_send_edit_log(peer)
-	for item: FoodItem in world.items.items.values():
-		item_spawn.rpc_id(peer, item.id, String(item.def.id), item.position)
 
 
 # --- Client -----------------------------------------------------------------

@@ -6,7 +6,7 @@ extends Resource
 @export var id: StringName
 @export var display_name := ""
 ## Which mesh builder in `FloraMeshes` to use: conifer, broadleaf, palm,
-## cactus, dead_tree, bush, rock or reed.
+## cactus, dead_tree, bush, berry_bush, rock or reed.
 @export var kind: StringName = &"bush"
 ## Leaves (or the whole thing for rocks).
 @export var color_primary := Color(0.2, 0.45, 0.2)
@@ -24,3 +24,11 @@ extends Resource
 ## How far the base is sunk into the ground, in metres at scale 1.
 @export var sink := 0.15
 @export var casts_shadow := true
+
+@export_group("Food")
+## FoodDef id a dragon eats from this plant (held F at it), "" = not edible.
+@export var food: StringName = &""
+## Whole portions of that food one plant holds when full.
+@export var servings := 1.0
+## Seconds an eaten-bare plant takes to grow its food back.
+@export var regrow_seconds := 300.0

@@ -10,7 +10,7 @@ extends RefCounted
 static var STEPS := {
 	"world": [_world_1_to_2],
 	"players": [_players_1_to_2],
-	"entities": [],
+	"entities": [_entities_1_to_2],
 	"edits": [],
 }
 
@@ -65,4 +65,16 @@ static func _players_1_to_2(d: Dictionary) -> Dictionary:
 			var p: Variant = players[player_name]
 			if p is Dictionary and not (p as Dictionary).has("vitals"):
 				p["vitals"] = {}
+	return d
+
+
+## Entities 2 (Phase 6): food items carry `portions`, `fauna` (corpses),
+## `scale` and `rot_at`. Format-1 items are plain single lumps.
+static func _entities_1_to_2(d: Dictionary) -> Dictionary:
+	var list: Variant = d.get("entities", [])
+	if list is Array:
+		for e: Variant in list:
+			if e is Dictionary and e.get("kind", "") == "food":
+				var item: Dictionary = e
+				item.merge({"portions": 1.0, "fauna": "", "scale": 1.0, "rot_at": 0.0})
 	return d

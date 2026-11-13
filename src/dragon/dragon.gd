@@ -177,6 +177,11 @@ func mouth() -> Vector3:
 	return FeedRules.mouth(def, global_position, motion.yaw)
 
 
+## Where something carried in the mouth hangs.
+func carry_point() -> Vector3:
+	return mouth() + Vector3.UP * def.leg_length * 0.5
+
+
 ## Front of the chest, where digging reaches from.
 func chest() -> Vector3:
 	return DigRules.chest(def, global_position, motion.yaw)

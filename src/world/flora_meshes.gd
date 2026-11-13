@@ -48,6 +48,17 @@ static func build(def: FloraDef) -> ArrayMesh:
 				var base := Vector3(cos(a), 0.0, sin(a)) * 0.25
 				var side := Vector3(-sin(a), 0.0, cos(a)) * 0.07
 				_tri(st, base - side, base + side, base * 1.9 + Vector3(0.0, 1.5 + 0.25 * (i % 2), 0.0), leaf.lightened(0.05 * i))
+		&"berry_bush":
+			_blob(st, Vector3(0.0, 0.55, 0.0), Vector3(0.95, 0.7, 0.95), leaf, 41)
+			_blob(st, Vector3(-0.55, 0.38, -0.3), Vector3(0.5, 0.4, 0.5), leaf.darkened(0.1), 42)
+			# Berries: small dark-red lumps on the outside (secondary colour).
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 43
+			for i in 14:
+				var a := rng.randf() * TAU
+				var up := rng.randf_range(0.15, 0.95)
+				var dir := Vector3(cos(a) * sqrt(1.0 - up * up), up, sin(a) * sqrt(1.0 - up * up))
+				_blob(st, Vector3(0.0, 0.55, 0.0) + dir * Vector3(0.98, 0.72, 0.98), Vector3.ONE * 0.11, wood, 50 + i, 0.1)
 		_:  # bush
 			_blob(st, Vector3(0.0, 0.5, 0.0), Vector3(0.9, 0.65, 0.9), leaf, 31)
 			_blob(st, Vector3(0.6, 0.35, 0.3), Vector3(0.55, 0.42, 0.55), leaf.darkened(0.1), 32)
