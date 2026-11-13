@@ -230,7 +230,7 @@ Findings to carry forward:
 - After a teleport `is_on_floor()` still reports the floor the dragon left until the next `move_and_slide`, so a dragon teleported into the air spends a tick or so in ground mode before it falls. Harmless now; scenarios must wait for the fall to start.
 - New settings ratios (e.g. growth in Phase 8) go in `WorldSettings.RATIOS` and the presets; old saves get the default from `from_dict` (missing keys keep their value), no migration needed.
 
-## Phase 6 — Content framework, flora and fauna (2026-11-13, tasks 1–6)
+## Phase 6 — Content framework, flora and fauna (2026-11-13)
 
 Design: `docs/design/fauna.md`.
 
@@ -248,6 +248,7 @@ Design: `docs/design/fauna.md`.
 | Cling | `DragonMode.CLING`, decided by the player's own dragon when Mouse 1 is pressed with nothing to bite and a climbable trunk within 3 m of the chest | Own movement is client-predicted; trees are deterministic |
 | Claw | Mouse 2: all animals within 3.5 m of the chest in ±60° in front; 0.6 s cooldown; no PvP yet | PvP belongs to Phase 9 |
 | Scenarios and fauna | Spawning off in scenarios unless `wants_fauna()` | Animals and corpses would disturb unrelated tests |
+| Corpses | A `FoodItem` with `fauna` set, drawn as the animal on its side, shrinking with the cube root of what is left; rots at `rot_at` (world clock, checked 1/s on the server) lying or carried; no new save format (format 2 already holds the fields) | One kind of edible thing for eating, carrying, syncing and saving |
 
 Findings to carry forward:
 

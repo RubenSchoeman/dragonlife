@@ -124,23 +124,24 @@ Press Mouse 2 → swipe of the right front claw (animation 0.35 s). The server h
 
 ## 6. Corpses
 
-A creature at 0 health becomes a corpse item at its place: `FoodDef` = `meat_food`, `left` 1, food `meat_for(scale)` (the item stores its own food amount via `amount`), `rot_at` = now + `rot_seconds` (default 600 s of world time). Eaten with held `F` like any food (Phase 5 rate: 25 food/s; a deer gives ~60, a rabbit 10); shrinks on screen as it is eaten. Wolves eat corpses too. Saved in `entities.json` (format 3 adds `fauna`, `scale`, `amount`, `rot_at`; migration gives the defaults). Carried corpses are dropped (saved where the carrier was) when saving.
+A creature at 0 health becomes a corpse item at its place: `FoodDef` = `meat_food`, `left` 1, food `meat_for(scale)` (stored as `portions` of `meat_food`), `rot_at` = now + `rot_seconds` (default 600 s of world time). Eaten with held `F` like any food (Phase 5 rate: 25 food/s; a deer gives ~60, a rabbit 10); shrinks on screen as it is eaten. Wolves eat corpses too. Saved in `entities.json` (format 2 added `portions`, `fauna`, `scale`, `rot_at`; migration gives the defaults). Carried corpses are dropped (saved where the carrier was) when saving.
 
-## As built (tasks 1–6)
+## As built
 
 - Scenarios run with spawning off unless they override `Scenario.wants_fauna()` (spawning would put corpses and animals into unrelated tests); `fauna_spawn` and the multiplayer test turn it on. `FaunaService.paused` freezes the sim (screenshots, deterministic bites).
 - Plant food: a plant with less than a quarter serving is bare (`PlantHarvest.MIN_SERVINGS`), so holding F does not nibble the regrowth.
 - Grazers and prey also flee predators that hunt them (`CreatureSenses.predator_*`).
 - Bite point = `Dragon.mouth()` (the lowered mouth of Phase 5); remote dragons get 2 m slack (`CombatRules.REMOTE_SLACK`). Grabbing a remote player's target ignores a released grip for 0.5 s (`GRIP_GRACE`), since its state arrives late; the local player has no grace.
 - A held fish let go over shallow water (< 2 m) dies. Dropped things land at the formula ground (no falling animation).
-- Corpses are lumps of `meat` for now (task 7 gives them the animal's look and rotting).
+- Corpses (task 7): drawn by `FoodItems.corpse_node` from the animal's `CreatureMeshBuilder` meshes, on its right side with stiff legs, at the animal's scale × cube root of what is left (`FoodItems.draw_scale`: an eighth left is half as big). The amount is in `portions` (of `meat_food`), not a separate `amount`; entities format 2 already had the fields, so no format 3.
+- Rotting: `FaunaService.rot_items()` once a second (server) removes every item with `rot_at` ≤ world clock, lying or carried (the carrier just ends up holding nothing). World time, so `time_scale` 0 stops rotting and saved `rot_at` stays right after loading. Corpses do not look different as they rot.
 - Cost: about 0.7 ms per server tick with 20 animals (mostly `TerrainShape.height_at`); 3.4 ms on a tick that fills cells.
 
 ## Debug commands
 
-`content` (registry summary and problems), `spawn <fauna> [count]` (in front of the dragon), `fauna` (counts near the player, active cells), `creatures` (list nearby with state and health), `killall` (remove creatures), `corpse <fauna>`, `fauna off|on` (stop spawning, for tests).
+`content` (registry summary and problems), `spawn <fauna> [count]` (in front of the dragon), `fauna` (counts near the player, active cells), `creatures` (list nearby with state and health), `killall` (remove creatures), `corpse <fauna> [scale] [rot seconds]` (a dead animal in front of the dragon), `fauna off|on` (stop spawning, for tests).
 
 ## Tests
 
 Unit: registry (shipped content clean; validation of a broken fixture folder), `PlantHarvest`, `CreatureBrain` per behaviour, `CreatureMotion` on a fake terrain, `FaunaSpawner` (deterministic quota, cell activation, regrowth), `CombatRules` (reach, arc, cooldown, carry weight), `CreatureState` pack/unpack, item records and save migration.
-Scenarios: `berries` (eat from a bush), `fauna` (spawn and screenshot every animal; grazers flee; wolf kills a rabbit; fish stay in water), `hunt` (bite and kill, grab, carry by flying, drop, eat the corpse), `claw`, `cling`. Multiplayer test: creatures and items seen by both bots, a corpse eaten by one disappears for the other.
+Scenarios: `berries` (eat from a bush), `fauna` (spawn and screenshot every animal; grazers flee; wolf kills a rabbit; fish stay in water), `hunt` (bite and kill, grab, carry by flying, drop; cling), `corpse` (hunt, carry home 40 m, drop, eat up with F, rot on the ground and in the mouth, every corpse on screen), `claw`, `save_reload` (a part-eaten corpse comes back with its fields). Multiplayer test: creatures and items seen by both bots, a corpse eaten by one disappears for the other.

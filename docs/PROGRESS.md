@@ -5,18 +5,30 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–6, apply it first. Then finish Phase 6 with task 7 (corpses and eating them): read docs/design/fauna.md (sections 6 and "As built") and the Phase 6 rows in docs/DECISIONS.md, then do the task, test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–6, apply it first. Then start Phase 7 (dragon types and abilities): read the Phase 7 section of docs/ROADMAP.md, write its design note docs/design/abilities.md, then do the first task, test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase
 
-**Phase 6 — Content framework, flora and fauna: tasks 1–6 of 7 done.** Task 7 (corpses and eating them) is next. Phases 1–5 are still waiting for the owner's play-tests.
+**Phase 6 — Content framework, flora and fauna: all 7 tasks done; owner play-test pending.** Phase 7 (dragon types and abilities) is next and has not started (no design note yet). Phases 1–6 are all waiting for the owner's play-tests.
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–6).
-2. Phase 6 task 7, corpses (design note `docs/design/fauna.md` section 6): corpses already exist as `FoodItem`s with `fauna` set (a meat lump, eaten with F like any food, carried with Mouse 1). Still to do: draw them as the animal lying on its side (CreatureMeshBuilder meshes in `FoodItems`, shrinking as eaten); rot them away at `rot_at` (server, world clock); a `corpse <fauna>` command; a scenario "hunt, carry home, eat" (kill, carry, drop, hold F: food fills, corpse shrinks and goes; a rotted corpse goes); save/reload check of a corpse (`fauna`, `scale`, `portions`, `rot_at` are already saved).
-3. Then write the Phase 6 play-test checklist second half, tick the roadmap, mark the phase done.
+2. Phase 7: write `docs/design/abilities.md` (species as `DragonDef` content: stats, colours, model variation, preferred biome; the ability bar; Fire/Water/Ice/Earth abilities and their effects; recharge foods), record decisions, then task 1 (species as data).
+
+Note: `F` is eat (Phase 5) and the roadmap says `F` for abilities; the design note must pick another key or split them (ask the owner).
+
+## Phase 6 play-test checklist, second half (owner)
+
+Run `tools/run.sh`. Console: **`** (backquote).
+
+- [ ] Hunt, carry home, eat: kill a deer (bite and hold, or claw), keep holding Mouse 1 and fly it somewhere, release, hold F. The corpse shrinks while you eat and goes when eaten up; the food bar rises by ~60 for a deer.
+- [ ] Corpses look like the animal lying dead on its side (`corpse deer`, `corpse boar 1.3`, `corpse wolf`, `corpse fish`…). Good enough?
+- [ ] A corpse left alone rots away after 10 minutes of game time (`corpse rabbit 1 20` rots in 20 s). Is 10 min right? (Corpses do not look different while rotting.)
+- [ ] Wolves come and eat a corpse you leave lying (`spawn wolf 2` near one).
+- [ ] Leave a half-eaten corpse, quit, start again: it is still there, the same size.
+- [ ] Two windows: the client sees the corpse shrink when the host eats it, and both see it rot away.
 
 ## Phase 6 play-test checklist, first half (owner)
 
@@ -122,20 +134,20 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-13, Phase 6 tasks 1–6)
+## Last session (2026-11-13, Phase 6 task 7)
 
-- No play-test feedback had been given, so nothing was changed for Phases 1–5.
-- Design note `docs/design/fauna.md`.
-- `ContentRegistry` autoload (content by folder, checked; `content` command); `FaunaDef`.
-- Edible plants (`berry_bush`, cactus) with regrowth; food items sent by range (`EntitySync`), entities save format 2.
-- Fauna: 7 animals as content; brains, motion on the terrain formula, predators, fish; `FaunaService` replication; code-built meshes; `spawn`, `creatures`, `fauna`, `killall` commands.
-- Spawning per biome in 128 m cells round players, despawn, regrowth of kills; far animals step less often.
-- Mouse 1 bite / grip / carry / cling to trees; Mouse 2 claw strike (`CombatService`, `CombatRules`, `DragonMode.CLING`).
-- 216 unit tests, 25 scenarios (new: berries, fauna, fauna_spawn, hunt, claw) and the multiplayer test pass (`tools/check.sh`).
+- No play-test feedback had been given, so nothing was changed for Phases 1–6.
+- Corpses drawn as the animal lying on its side, shrinking as eaten; rot away at `rot_at` (world clock), lying or carried; `corpse <fauna> [scale] [rot s]` command.
+- New scenario `corpse` (hunt, carry home, eat, rot); `save_reload` now also checks a part-eaten corpse.
+- 218 unit tests, 26 scenarios and the multiplayer test pass (`tools/check.sh`).
+
+## Previous session (2026-11-13, Phase 6 tasks 1–6)
+
+- Content registry, edible plants, 7 animals with AI, spawning per biome, bite/grip/carry/cling, claw strike (see DECISIONS, Phase 6).
 
 ## Known issues / open questions
 
-- Corpses are drawn as meat lumps (task 7 gives them the animal's look) and never rot yet.
+- Corpses do not look different while they rot; a rotting corpse just vanishes at its time.
 - An eaten-bare berry bush still shows its berries.
 - Animals ignore caves, trees, rocks and each other; they walk through dragons. Dropped things appear on the ground at once (no fall).
 - Clinging puts the dragon reared up next to the trunk, not on it; it can cling at any height up to the trunk height.
