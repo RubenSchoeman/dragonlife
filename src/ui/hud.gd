@@ -1,0 +1,75 @@
+class_name Hud
+extends CanvasLayer
+## On-screen bars for the local player's vitals (health, food, water,
+## stamina, energy), a death message, a "Creative" tag and a small aiming
+## dot at the screen centre. Only reads state; no game rules here.
+## See docs/design/vitals.md.
+
+const BAR_SIZE := Vector2(190.0, 9.0)
+const GAP := 6.0
+const MARGIN := Vector2(18.0, 18.0)
+const COLORS := {
+	"health": Color(0.85, 0.2, 0.18),
+	"food": Color(0.72, 0.45, 0.2),
+	"water": Color(0.25, 0.55, 0.95),
+	"stamina": Color(0.95, 0.8, 0.2),
+	"energy": Color(0.65, 0.4, 0.95),
+}
+const LABELS := {"health": "Health", "food": "Food", "water": "Water", "stamina": "Stamina", "energy": "Energy"}
+const BACK := Color(0.0, 0.0, 0.0, 0.45)
+const TEXT := Color(1.0, 1.0, 1.0, 0.9)
+const EXHAUSTED := Color(0.9, 0.3, 0.15)
+
+var session: Session
+var _canvas: Control
+
+
+func _init(p_session: Session = null) -> void:
+	session = p_session
+	layer = 5
+
+
+func _ready() -> void:
+	_canvas = Control.new()
+	_canvas.name = "Canvas"
+	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.draw.connect(_draw_hud)
+	add_child(_canvas)
+
+
+func _process(_delta: float) -> void:
+	_canvas.queue_redraw()
+
+
+func _draw_hud() -> void:
+	var v := session.local_vitals() if session != null else null
+	if v == null:
+		return
+	var font := ThemeDB.fallback_font
+	var size := _canvas.size
+	# Aiming dot (digging, eating).
+	_canvas.draw_circle(size * 0.5, 2.5, Color(1, 1, 1, 0.6))
+	_canvas.draw_arc(size * 0.5, 3.5, 0.0, TAU, 12, Color(0, 0, 0, 0.4), 1.0)
+
+	var y := size.y - MARGIN.y - Vitals.STATS.size() * (BAR_SIZE.y + GAP)
+	if session.settings.creative:
+		_canvas.draw_string(font, Vector2(MARGIN.x, y - 6.0), "Creative", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT)
+	var blink := int(Time.get_ticks_msec() / 250) % 2 == 0
+	for stat_name in Vitals.STATS:
+		var s := v.stat(stat_name)
+		var color: Color = COLORS[stat_name]
+		if stat_name == "stamina" and v.exhausted:
+			color = EXHAUSTED if blink else color.darkened(0.4)
+		var rect := Rect2(Vector2(MARGIN.x, y), BAR_SIZE)
+		_canvas.draw_rect(rect.grow(1.0), BACK)
+		_canvas.draw_rect(Rect2(rect.position, Vector2(BAR_SIZE.x * s.fraction(), BAR_SIZE.y)), color)
+		var label: String = LABELS[stat_name]
+		if stat_name == "stamina" and v.exhausted:
+			label = "Exhausted"
+		_canvas.draw_string(font, Vector2(rect.end.x + 8.0, rect.end.y + 1.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)
+		y += BAR_SIZE.y + GAP
+
+	if v.dead:
+		var msg := "You died" if v.respawn_in <= 0.0 else "You died. Back in %d s" % ceili(v.respawn_in)
+		_canvas.draw_string(font, Vector2(0.0, size.y * 0.4), msg, HORIZONTAL_ALIGNMENT_CENTER, size.x, 36, Color(1, 0.85, 0.8))

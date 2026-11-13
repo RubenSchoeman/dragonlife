@@ -15,6 +15,9 @@ var dragon: Dragon
 var dragon_camera: DragonCamera
 var free_camera: FreeFlyCamera
 var controller: PlayerController
+var hud: Hud
+var console: ConsoleOverlay
+var _controller_was_enabled := true
 ## Terrain loads around this node; it follows whatever the player controls.
 var focus: Node3D
 
@@ -71,6 +74,14 @@ func _on_local_dragon_ready(p_dragon: Dragon) -> void:
 	add_child(controller)
 	DragonCommands.register(self)
 
+	hud = Hud.new(session)
+	hud.name = "Hud"
+	add_child(hud)
+	console = ConsoleOverlay.new()
+	console.name = "Console"
+	console.toggled.connect(_on_console_toggled)
+	add_child(console)
+
 
 func _on_session_ended(reason: String) -> void:
 	print("[net] ", reason)
@@ -85,7 +96,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dragon == null:
+	if dragon == null or console.is_open():
 		return
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -93,6 +104,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event.is_action_pressed("toggle_freecam"):
 		set_freecam(not is_freecam())
+
+
+## While the console is open the keyboard types there, not into the game.
+func _on_console_toggled(open: bool) -> void:
+	if open:
+		_controller_was_enabled = controller.enabled
+		controller.enabled = false
+	else:
+		controller.enabled = _controller_was_enabled
+	free_camera.set_process(not open)
 
 
 func is_freecam() -> bool:

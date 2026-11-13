@@ -18,6 +18,8 @@ const KEYS := {
 	# Dragon: hold to dig where the camera aims.
 	"dig": KEY_E,
 	"toggle_freecam": KEY_F3,
+	# Opens the on-screen debug console.
+	"toggle_console": KEY_QUOTELEFT,
 }
 
 const MOUSE_BUTTONS := {
