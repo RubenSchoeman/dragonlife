@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="GrowthStageDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/life/growth_stage_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"egg"
+display_name = "Egg"
+from_day = 0.0
+is_egg = true
+size = 0.3
+head_scale = 1.4
+health = 0.1
+capacity = 0.3
+hunger = 0.0
+stamina = 0.6
+speed = 0.0
+strength = 0.0
+dig = 0.0
+ability = 0.0
+can_fly = false
+sink = 3.0
+mother_feeds = true

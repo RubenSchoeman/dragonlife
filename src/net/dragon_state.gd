@@ -4,7 +4,7 @@ extends RefCounted
 ## velocity, heading, movement mode, wing beat and look direction. Packs into
 ## SIZE bytes for snapshots and move reports. See docs/design/networking.md.
 
-const SIZE := 30
+const SIZE := 31
 const FLAG_FLAPPING := 1
 const FLAG_DIGGING := 2
 const FLAG_EATING := 4
@@ -15,6 +15,8 @@ const FLAG_GRIP := 32
 const FLAG_CLAW := 64
 ## Breathing its breath ability.
 const FLAG_BREATH := 128
+## Second flags byte: an egg being rocked.
+const FLAG2_WOBBLE := 1
 
 ## Network id of the dragon.
 var id := 0
@@ -34,6 +36,7 @@ var biting := false
 var grip := false
 var clawing := false
 var breathing := false
+var wobbling := false
 
 
 static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
@@ -50,9 +53,10 @@ static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
 	s.eating = dragon.eating
 	s.dead = dragon.is_dead()
 	s.biting = dragon.bite_anim > 0.0
-	s.grip = dragon.input.bite
+	s.grip = dragon.input.bite and not dragon.is_egg()
 	s.clawing = dragon.claw_anim > 0.0
 	s.breathing = dragon.breathing
+	s.wobbling = dragon.wobbling
 	return s
 
 
@@ -75,6 +79,7 @@ func apply_to_puppet(dragon: Dragon, delta: float) -> void:
 	dragon.claw_anim = Dragon.CLAW_ANIM if clawing else 0.0
 	dragon.breathing = breathing
 	dragon.input.ability = breathing
+	dragon.wobbling = wobbling
 	dragon.input.look_yaw = look_yaw
 	dragon.input.look_pitch = look_pitch
 
@@ -93,6 +98,7 @@ func write(buf: PackedByteArray, at: int) -> void:
 	buf.encode_u8(at + 28, mode)
 	buf.encode_u8(at + 29, (FLAG_FLAPPING if flapping else 0) | (FLAG_DIGGING if digging else 0) | (FLAG_EATING if eating else 0) | (FLAG_DEAD if dead else 0) \
 			| (FLAG_BITE if biting else 0) | (FLAG_GRIP if grip else 0) | (FLAG_CLAW if clawing else 0) | (FLAG_BREATH if breathing else 0))
+	buf.encode_u8(at + 30, FLAG2_WOBBLE if wobbling else 0)
 
 
 static func read(buf: PackedByteArray, at: int) -> DragonState:
@@ -112,6 +118,7 @@ static func read(buf: PackedByteArray, at: int) -> DragonState:
 	s.grip = (buf.decode_u8(at + 29) & FLAG_GRIP) != 0
 	s.clawing = (buf.decode_u8(at + 29) & FLAG_CLAW) != 0
 	s.breathing = (buf.decode_u8(at + 29) & FLAG_BREATH) != 0
+	s.wobbling = (buf.decode_u8(at + 30) & FLAG2_WOBBLE) != 0
 	return s
 
 
@@ -161,6 +168,7 @@ func duplicate_state() -> DragonState:
 	s.grip = grip
 	s.clawing = clawing
 	s.breathing = breathing
+	s.wobbling = wobbling
 	return s
 
 

@@ -116,7 +116,8 @@ func _step(dt: float) -> void:
 	var dragons: Array[Dictionary] = []
 	for player: NetPlayer in session.players.values():
 		var d := player.dragon
-		if not d.vitals.dead:
+		# Eggs are no threat (and no prey until Phase 9).
+		if not d.vitals.dead and not d.is_egg():
 			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length})
 	var corpses: Array[Dictionary] = []
 	for item: FoodItem in session.world.items.items.values():

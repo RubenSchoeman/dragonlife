@@ -69,6 +69,8 @@ func bite(peer: int) -> String:
 	var result := ""
 	if d.vitals.dead:
 		result = "dead"
+	elif d.is_egg():
+		result = "an egg"
 	elif session.tick < player.bite_ready_tick:
 		result = "too fast"
 	elif not d.vitals.can_spend_stamina(d.def.bite_stamina, ratios):
@@ -121,6 +123,8 @@ func claw(peer: int) -> String:
 	var result := ""
 	if d.vitals.dead:
 		result = "dead"
+	elif d.is_egg():
+		result = "an egg"
 	elif session.tick < player.claw_ready_tick:
 		result = "too fast"
 	elif not d.vitals.can_spend_stamina(d.def.claw_stamina, ratios):
@@ -188,7 +192,7 @@ func _update_grip(player: NetPlayer, dt: float) -> void:
 		return
 	var d := player.dragon
 	var released := not d.input.bite and (d.simulated or session.tick >= player.grip_grace_tick)
-	if released or d.vitals.dead:
+	if released or d.vitals.dead or d.is_egg():
 		drop(player)
 		return
 	var at := d.carry_point()

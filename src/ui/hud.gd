@@ -2,7 +2,7 @@ class_name Hud
 extends CanvasLayer
 ## On-screen bars for the local player's vitals (health, food, water,
 ## stamina, the ability bar), a death message, a "Creative" tag and a small aiming
-## dot at the screen centre. Only reads state; no game rules here.
+## dot at the screen centre; for an egg, "Hatching in m:ss" instead of the bars. Only reads state; no game rules here.
 ## See docs/design/vitals.md.
 
 const BAR_SIZE := Vector2(190.0, 9.0)
@@ -52,6 +52,11 @@ func _draw_hud() -> void:
 	_canvas.draw_circle(size * 0.5, 2.5, Color(1, 1, 1, 0.6))
 	_canvas.draw_arc(size * 0.5, 3.5, 0.0, TAU, 12, Color(0, 0, 0, 0.4), 1.0)
 
+	var d := session.local_dragon
+	if d != null and d.is_egg() and not v.dead:
+		_draw_egg(font, size, session.hatch_seconds_left(d))
+		return
+
 	var y := size.y - MARGIN.y - Vitals.STATS.size() * (BAR_SIZE.y + GAP)
 	if session.settings.creative:
 		_canvas.draw_string(font, Vector2(MARGIN.x, y - 6.0), "Creative", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT)
@@ -73,3 +78,17 @@ func _draw_hud() -> void:
 	if v.dead:
 		var msg := "You died" if v.respawn_in <= 0.0 else "You died. Back in %d s" % ceili(v.respawn_in)
 		_canvas.draw_string(font, Vector2(0.0, size.y * 0.4), msg, HORIZONTAL_ALIGNMENT_CENTER, size.x, 36, Color(1, 0.85, 0.8))
+
+
+## An egg has no bars to watch: only when it hatches.
+func _draw_egg(font: Font, size: Vector2, seconds: float) -> void:
+	var text := "Hatching soon"
+	if is_inf(seconds):
+		text = "Not hatching (growth stopped)"
+	elif seconds > 0.5:
+		var s := ceili(seconds)
+		text = "Hatching in %d:%02d" % [s / 60, s % 60]
+	var at := Vector2(MARGIN.x, size.y - MARGIN.y)
+	_canvas.draw_string(font, at + Vector2(1.0, 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0, 0, 0, 0.6))
+	_canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, TEXT)
+	_canvas.draw_string(font, at + Vector2(0.0, -28.0), "You are an egg. Move keys rock it.", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, TEXT)

@@ -11,6 +11,9 @@ extends Resource
 @export var from_day := 0.0
 
 @export_group("Body")
+## The dragon is still an egg: drawn as an egg, it cannot move (movement
+## keys only rock it), eat, bite, dig or use its ability.
+@export var is_egg := false
 ## Every length: body, neck, head, tail, legs, wings, horns, ridge, reaches,
 ## dig radius, float depth.
 @export var size := 1.0

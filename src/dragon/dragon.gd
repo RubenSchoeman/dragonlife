@@ -36,8 +36,12 @@ var vitals: Vitals
 ## burning is the server's (NetPlayer.effects).
 var effects := StatusEffects.new()
 var input := DragonInput.new()
-## Null on a headless server.
+## Null on a headless server, and while it is an egg.
 var model: DragonModel
+## Drawn instead of `model` while it is an egg (null on a headless server).
+var egg_model: EggModel
+## An egg being rocked (movement keys held; puppets: the network flag).
+var wobbling := false
 
 ## Network identity (set by Session). `owner_peer` is the multiplayer peer id
 ## of the player it belongs to (0 = nobody, e.g. NPCs later).
@@ -115,13 +119,30 @@ func _refresh_ability() -> void:
 func set_stage(new_stage: GrowthStageDef) -> void:
 	if new_stage == null or (stage != null and new_stage.id == stage.id):
 		return
+	var hatched := stage != null and stage.is_egg and not new_stage.is_egg
 	stage = new_stage
 	def = GrowthRules.grown_def(species, stage)
 	motion.def = def
 	vitals.resize(def)
 	_refresh_ability()
 	if is_inside_tree():
+		if hatched and World.has_visuals():
+			_leave_shells()
 		_build_body()
+
+
+## Still an egg (cannot move, eat, bite, dig or use its ability).
+func is_egg() -> bool:
+	return stage != null and stage.is_egg
+
+
+## Hatched: the two shell halves stay on the ground for a while (visual).
+func _leave_shells() -> void:
+	var shells := EggShells.new(species)
+	shells.name = "EggShells"
+	get_parent().add_child(shells)
+	shells.global_position = global_position
+	shells.rotation.y = motion.yaw
 
 
 ## Collision capsule and model for the current def.
@@ -131,9 +152,14 @@ func _build_body() -> void:
 		remove_child(old_shape)
 		old_shape.free()
 	# One upright capsule around the torso; neck, tail and wings do not collide.
+	# An egg: a capsule round the egg.
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = def.body_radius * 1.4
-	capsule.height = def.leg_length + def.body_radius * 1.6
+	if is_egg():
+		capsule.radius = EggModel.radius_of(species)
+		capsule.height = EggModel.height_of(species)
+	else:
+		capsule.radius = def.body_radius * 1.4
+		capsule.height = def.leg_length + def.body_radius * 1.6
 	var shape := CollisionShape3D.new()
 	shape.name = "Body"
 	shape.shape = capsule
@@ -144,6 +170,17 @@ func _build_body() -> void:
 	if model != null:
 		remove_child(model)
 		model.queue_free()
+		model = null
+	if egg_model != null:
+		remove_child(egg_model)
+		egg_model.queue_free()
+		egg_model = null
+	if is_egg():
+		egg_model = EggModel.new(species)
+		egg_model.name = "Egg"
+		egg_model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(egg_model)
+		return
 	model = DragonModel.new(def)
 	model.name = "Model"
 	# Posed every drawn frame, on top of the interpolated body.
@@ -175,6 +212,10 @@ func _physics_process(delta: float) -> void:
 	# Out of stamina (or dead): no wing beats, no running. The server's
 	# vitals decide; a client holds the copy it was sent.
 	var dead := vitals.dead
+	# An egg only rocks: its keys do nothing else.
+	var egg := is_egg()
+	var inert := dead or egg
+	wobbling = egg and not dead and (input.move != Vector2.ZERO or input.flap or input.descend)
 	var tired := vitals.exhausted or dead
 	motion.flap_allowed = not tired and stage.can_fly
 	motion.sprint_allowed = not tired
@@ -183,15 +224,15 @@ func _physics_process(delta: float) -> void:
 		effects.clear()
 	effects.step(delta)
 	motion.speed_factor = effects.speed_factor()
-	digging = input.dig and input.dig_target != Vector3.INF and not tired
-	eating = input.eat and not dead
+	digging = input.dig and input.dig_target != Vector3.INF and not tired and not egg
+	eating = input.eat and not inert
 	bite_anim = maxf(bite_anim - delta, 0.0)
 	claw_anim = maxf(claw_anim - delta, 0.0)
-	bite_pressed = input.bite and not _bite_was and not dead
-	claw_pressed = input.claw and not _claw_was and not dead
+	bite_pressed = input.bite and not _bite_was and not inert
+	claw_pressed = input.claw and not _claw_was and not inert
 	_bite_was = input.bite
 	_claw_was = input.claw
-	_update_ability(dead)
+	_update_ability(inert)
 	if bite_pressed:
 		bite_anim = BITE_ANIM
 		_try_cling()
@@ -201,11 +242,11 @@ func _physics_process(delta: float) -> void:
 		# Frozen while terrain loads: no wing beats (reports must not say so).
 		motion.flapping = false
 		return
-	# Dead: the input is ignored (look direction kept for the head).
-	if dead:
+	# Dead or an egg: the input is ignored (look direction kept for the head).
+	if inert:
 		_no_input.look_yaw = input.look_yaw
 		_no_input.look_pitch = input.look_pitch
-	motion.step(_no_input if dead else input, is_on_floor(), submersion(), delta)
+	motion.step(_no_input if inert else input, is_on_floor(), submersion(), delta)
 	rotation.y = motion.yaw
 	var knock := effects.knock_velocity()
 	velocity = motion.velocity + knock
@@ -215,6 +256,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(_delta: float) -> void:
+	if egg_model != null:
+		egg_model.wobbling = wobbling and not is_dead()
 	if model == null:
 		return
 	var anim := model.animator
@@ -263,7 +306,7 @@ func _update_ability(dead: bool) -> void:
 ## near the chest, if there is one. Decided here for the player's own
 ## dragon (trees are the same on every machine).
 func _try_cling() -> void:
-	if motion.mode == DragonMode.SWIM or not find_trunk.is_valid():
+	if is_egg() or motion.mode == DragonMode.SWIM or not find_trunk.is_valid():
 		return
 	if has_bite_target.is_valid() and has_bite_target.call():
 		return

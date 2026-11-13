@@ -73,6 +73,30 @@ static func age_step(delta: float, time_scale: float, growth_speed: float, day_l
 	return delta * time_scale * growth_speed / maxf(day_length, 0.001)
 
 
+## Real seconds until a dragon `age_days` old reaches `day`, at the clock's
+## time scale and the world's growth speed (INF when growth is stopped).
+static func seconds_until(age_days: float, day: float, time_scale: float, growth_speed: float, day_length: float) -> float:
+	var rate := age_step(1.0, time_scale, growth_speed, day_length)
+	if rate <= 0.0:
+		return INF
+	return maxf(day - age_days, 0.0) / rate
+
+
+## The first egg stage in content, or null.
+static func egg(list: Array[GrowthStageDef] = stages()) -> GrowthStageDef:
+	for s in list:
+		if s.is_egg:
+			return s
+	return null
+
+
+## The age (days) an egg of `stage` hatches at: the next stage's start
+## (INF when there is none).
+static func hatch_day(stage: GrowthStageDef, list: Array[GrowthStageDef] = stages()) -> float:
+	var next := next_stage(stage, list)
+	return next.from_day if next != null else INF
+
+
 ## A copy of the species' numbers for `stage` (same id). An all-ones stage
 ## gives an equal copy.
 static func grown_def(species: DragonDef, stage: GrowthStageDef) -> DragonDef:

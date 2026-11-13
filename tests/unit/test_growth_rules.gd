@@ -108,3 +108,61 @@ func test_dragon_set_stage() -> void:
 	assert_eq(d.ability.id, &"fire_breath")
 	assert_eq(d.species, fire)
 	d.free()
+
+
+func test_egg_is_the_first_stage_and_hatches_into_a_hatchling() -> void:
+	var egg := GrowthRules.egg()
+	assert_not_null(egg)
+	assert_true(egg.is_egg)
+	assert_eq(GrowthRules.stages()[0], egg, "the egg comes first")
+	assert_eq(GrowthRules.stage_for(0.0).id, egg.id)
+	assert_eq(GrowthRules.stage_for(0.099).id, egg.id)
+	assert_eq(GrowthRules.stage_for(0.1).id, &"hatchling")
+	assert_almost_eq(GrowthRules.hatch_day(egg), 0.1, 0.0001)
+	for s in GrowthRules.stages():
+		if s != egg:
+			assert_false(s.is_egg, "%s is not an egg" % s.id)
+
+
+func test_an_egg_does_not_drain_move_or_breathe() -> void:
+	var fire := DragonDef.load_by_id(&"fire")
+	var egg := GrowthRules.egg()
+	var d := GrowthRules.grown_def(fire, egg)
+	assert_eq(d.food_drain, 0.0, "no hunger")
+	assert_eq(d.water_drain, 0.0, "no thirst")
+	assert_eq(d.run_speed, 0.0)
+	assert_null(GrowthRules.grown_ability(AbilityDef.load_by_id(fire.ability), egg))
+	assert_lt(d.max_health, fire.max_health * 0.2, "a little health")
+	var v := Vitals.new(d)
+	var food := v.food.value
+	v.step(VitalsActivity.REST, WorldSettings.new().effective(), 60.0)
+	assert_eq(v.food.value, food, "a minute as an egg costs no food")
+
+
+func test_seconds_until() -> void:
+	# 0.1 day of a 1200 s day at time scale 1: 120 s.
+	assert_almost_eq(GrowthRules.seconds_until(0.0, 0.1, 1.0, 1.0, 1200.0), 120.0, 0.001)
+	assert_almost_eq(GrowthRules.seconds_until(0.05, 0.1, 30.0, 1.0, 1200.0), 2.0, 0.001)
+	assert_eq(GrowthRules.seconds_until(0.2, 0.1, 1.0, 1.0, 1200.0), 0.0, "already past")
+	assert_true(is_inf(GrowthRules.seconds_until(0.0, 0.1, 1.0, 0.0, 1200.0)), "growth off")
+
+
+func test_egg_dragon_ignores_its_keys_but_rocks() -> void:
+	var fire := DragonDef.load_by_id(&"fire")
+	var d := Dragon.new(fire, null, GrowthRules.egg())
+	add_child_autofree(d)
+	assert_true(d.is_egg())
+	assert_null(d.ability)
+	d.input.move = Vector2(0.0, 1.0)
+	d.input.eat = true
+	d.input.bite = true
+	d.input.claw = true
+	d._physics_process(1.0 / 60.0)
+	assert_true(d.wobbling, "move keys rock the egg")
+	assert_false(d.eating, "an egg cannot eat")
+	assert_false(d.bite_pressed, "or bite")
+	assert_false(d.claw_pressed, "or claw")
+	d.set_stage(_stage(&"hatchling"))
+	assert_false(d.is_egg(), "hatched")
+	d._physics_process(1.0 / 60.0)
+	assert_false(d.wobbling)

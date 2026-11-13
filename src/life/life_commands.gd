@@ -1,6 +1,6 @@
 class_name LifeCommands
 extends RefCounted
-## Debug console commands for growing up: `age`, `grow`. They act on the
+## Debug console commands for growing up: `age`, `grow`, `egg`. They act on the
 ## local player's dragon; changing age is server only.
 ## See docs/design/life_cycle.md.
 
@@ -12,6 +12,14 @@ static func register(session: Session) -> void:
 			return "no local dragon"
 		return describe(d, session),
 		"Show the player's age, stage and when it grows next")
+
+	DebugConsole.register("egg", func(_a: PackedStringArray) -> String:
+		if session.local_dragon == null or not session.is_server():
+			return "Only the server can make an egg (and it needs a local dragon)"
+		if not session.make_egg(session.multiplayer.get_unique_id()):
+			return "No egg stage in content"
+		return describe(session.local_dragon, session),
+		"Turn the player into a fresh egg where it stands (server)")
 
 	DebugConsole.register("grow", func(a: PackedStringArray) -> String:
 		var d := session.local_dragon
@@ -47,6 +55,6 @@ static func describe(d: Dragon, session: Session) -> String:
 	if next == null:
 		return text + "; fully grown"
 	var clock := session.world.clock
-	var rate := GrowthRules.age_step(1.0, clock.time_scale, session.settings.growth_speed, clock.day_length)
-	var left := (next.from_day - d.age_days) / rate if rate > 0.0 else INF
-	return text + "; %s on day %.1f (in %s)" % [next.id, next.from_day, "never (growth stopped)" if is_inf(left) else "%d min %02d s" % [int(left) / 60, int(left) % 60]]
+	var left := GrowthRules.seconds_until(d.age_days, next.from_day, clock.time_scale, session.settings.growth_speed, clock.day_length)
+	var verb := "hatches" if d.is_egg() else "%s" % next.id
+	return text + "; %s on day %.1f (in %s)" % [verb, next.from_day, "never (growth stopped)" if is_inf(left) else "%d min %02d s" % [int(left) / 60, int(left) % 60]]
