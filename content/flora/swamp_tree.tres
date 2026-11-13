@@ -14,3 +14,5 @@ scale_max = 2.3
 draw_distance = 640.0
 max_slope = 0.5
 max_water_depth = 0.6
+climbable = true
+trunk_height = 4.5

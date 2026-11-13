@@ -30,6 +30,10 @@ var digging := false
 var eating := false
 ## Lying dead on its side (overrides everything else).
 var dead := false
+## Bite animation running; Mouse 1 held (jaws shut on something); claw strike.
+var biting := false
+var gripping := false
+var clawing := false
 ## Yaw rate in rad/s; positive turns left.
 var turn_rate := 0.0
 ## Where to look, relative to the body's heading (rad). Positive yaw is left.
@@ -57,6 +61,10 @@ var _gait := 0.0
 var _dig := 0.0
 var _eat := 0.0
 var _dead := 0.0
+var _bite := 0.0
+var _claw := 0.0
+var _claw_phase := 0.0
+var _cling := 0.0
 var _tail_swing := 0.0
 var _head_yaw := 0.0
 var _head_pitch := 0.0
@@ -93,6 +101,10 @@ func update(delta: float) -> void:
 	_dig = move_toward(_dig, 1.0 if digging and not in_air else 0.0, delta * 6.0)
 	_eat = move_toward(_eat, 1.0 if eating and not in_air else 0.0, delta * 3.0)
 	_dead = move_toward(_dead, 1.0 if dead else 0.0, delta * 1.5)
+	_bite = move_toward(_bite, 1.0 if biting else 0.0, delta * 12.0)
+	_claw = move_toward(_claw, 1.0 if clawing else 0.0, delta * 10.0)
+	_claw_phase = _claw_phase + delta / 0.35 if clawing else 0.0
+	_cling = move_toward(_cling, 1.0 if mode == DragonMode.CLING else 0.0, delta * 4.0)
 	if dead:
 		# No more wing beats or strides.
 		_flap = move_toward(_flap, 0.0, delta * 4.0)
@@ -116,6 +128,7 @@ func update(delta: float) -> void:
 	_wings()
 	_tail(delta)
 	_neck(delta)
+	_strike()
 	if _dead > 0.0:
 		_lie_dead()
 
@@ -128,6 +141,8 @@ func _body(delta: float, in_air: bool) -> void:
 		# Rear up when flapping on the spot.
 		pitch += 0.4 * _flap * (1.0 - clampf(speed / 10.0, 0.0, 1.0))
 		roll = clampf(turn_rate * 0.45, -0.7, 0.7)
+	# Clinging to a trunk: reared up against it.
+	pitch = lerpf(pitch, 1.0, _cling)
 	var blend := 1.0 - exp(-delta * 5.0)
 	body_pitch = lerpf(body_pitch, pitch, blend)
 	body_roll = lerpf(body_roll, roll, blend)
@@ -135,6 +150,23 @@ func _body(delta: float, in_air: bool) -> void:
 	body_bob = absf(sin(_walk_phase)) * 0.07 * _gait * ground \
 			+ sin(_time * 1.7) * 0.07 * _swim \
 			+ -sin(_flap_phase) * 0.18 * _flap
+
+
+## Bite (jaw open, head snaps down), grip (jaw shut, head low), claw
+## (right fore leg swipes forward and down), cling (fore legs up the trunk).
+func _strike() -> void:
+	var snap := sin(_bite * PI * 0.5)
+	rotations[&"jaw"] = Quaternion(Vector3.RIGHT, -0.7 * snap * (0.0 if gripping and not biting else 1.0))
+	var head: Quaternion = rotations.get(&"head", Quaternion.IDENTITY)
+	rotations[&"head"] = head * Quaternion(Vector3.RIGHT, -0.45 * _bite - 0.25 * (1.0 if gripping else 0.0))
+	if _claw > 0.0:
+		var swing := sin(clampf(_claw_phase, 0.0, 1.0) * PI)
+		rotations[&"leg_fr_upper"] = Quaternion(Vector3.RIGHT, (1.5 * swing) * _claw) * Quaternion(Vector3.BACK, 0.3 * swing * _claw)
+		rotations[&"leg_fr_lower"] = Quaternion(Vector3.RIGHT, -0.6 * swing * _claw)
+	if _cling > 0.0:
+		for leg: StringName in [&"fl", &"fr"]:
+			var upper := StringName("leg_%s_upper" % leg)
+			rotations[upper] = (rotations.get(upper, Quaternion.IDENTITY) as Quaternion).slerp(Quaternion(Vector3.RIGHT, 1.3), _cling)
 
 
 ## Dead: rolled onto the left side, lowered to the ground, legs stiff and

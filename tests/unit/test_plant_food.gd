@@ -1,5 +1,5 @@
 extends GutTest
-## Edible plants: PlantHarvest (eating and regrowth) and EdiblePlants
+## Edible plants: PlantHarvest (eating and regrowth) and FloraFinder
 ## (finding the plant at a mouth from the deterministic scatter).
 
 
@@ -44,7 +44,7 @@ func test_finds_edible_plant_at_its_base() -> void:
 	var shape := TerrainShape.new(1)
 	var biomes := BiomeSet.load_content()
 	var flora := FloraSet.load_content(biomes)
-	var plants := EdiblePlants.new(shape, biomes, flora)
+	var plants := FloraFinder.edible(shape, biomes, flora)
 	assert_false(plants.is_empty(), "shipped content has edible flora")
 	# Find any berry bush near the forest.
 	var forest := biomes.find(shape, &"forest", Vector2.ZERO)
@@ -72,7 +72,7 @@ func test_dug_away_plant_is_gone() -> void:
 	var biomes := BiomeSet.load_content()
 	var flora := FloraSet.load_content(biomes)
 	var log := EditLog.new()
-	var plants := EdiblePlants.new(shape, biomes, flora, log)
+	var plants := FloraFinder.edible(shape, biomes, flora, log)
 	var forest := biomes.find(shape, &"forest", Vector2.ZERO)
 	var hit := {}
 	for i in 40:

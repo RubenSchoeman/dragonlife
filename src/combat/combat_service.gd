@@ -1,0 +1,296 @@
+class_name CombatService
+extends Node
+## Bites, claw strikes, gripping and carrying, at /root/Main/Session/Combat
+## on every machine. The player's own machine notices the key presses
+## (Dragon.bite_pressed / claw_pressed) and asks the server; the server
+## decides what is hit, grabbed and dropped (CombatRules) and moves carried
+## things with their carrier. Clinging to trees is decided by the dragon
+## itself (Dragon._try_cling). See docs/design/fauna.md.
+
+## Food or a corpse lying in a mouth's reach can be picked up (m).
+const PICKUP_REACH := 2.5
+## Seconds after a grab during which a released grip does not drop
+## (remote dragons' states arrive a little late).
+const GRIP_GRACE := 0.5
+## A held fish dropped in water shallower than this dies.
+const FISH_DROP_WATER := 2.0
+
+var session: Session
+## Every machine: finds tree trunks to cling to (created with the world).
+var trees: FloraFinder
+var _ground: WorldCreatureTerrain
+
+
+func _init(p_session: Session = null) -> void:
+	session = p_session
+
+
+## Called by the Session once the world exists.
+func start(world: World) -> void:
+	trees = FloraFinder.climbable(world.shape, world.biomes, world.flora, world.edits.edit_log)
+	_ground = WorldCreatureTerrain.new(world)
+
+
+## The player's own dragon: give it the means to decide on clinging.
+func attach(d: Dragon) -> void:
+	d.find_trunk = func(point: Vector3, reach: float) -> bool: return not trees.nearest_trunk(point, reach).is_empty()
+	d.has_bite_target = func() -> bool: return _something_to_bite(d)
+
+
+## Every physics tick, after the dragons moved (all machines).
+func tick() -> void:
+	var d := session.local_dragon
+	if d != null:
+		if d.bite_pressed:
+			if session.is_server():
+				bite(session.multiplayer.get_unique_id())
+			elif _connected():
+				request_bite.rpc_id(1)
+		if d.claw_pressed:
+			if session.is_server():
+				claw(session.multiplayer.get_unique_id())
+			elif _connected():
+				request_claw.rpc_id(1)
+		d.motion.load = CombatRules.load_share(d.def, _carried_mass(d))
+	if session.is_server():
+		for player: NetPlayer in session.players.values():
+			_update_grip(player, 1.0 / Engine.physics_ticks_per_second)
+
+
+# --- Server -------------------------------------------------------------------
+
+## A player's dragon bites (server). Returns what happened, for tests.
+func bite(peer: int) -> String:
+	var player: NetPlayer = session.players.get(peer)
+	if player == null:
+		return "no such player"
+	var d := player.dragon
+	var ratios := session.settings.effective()
+	var result := ""
+	if d.vitals.dead:
+		result = "dead"
+	elif session.tick < player.bite_ready_tick:
+		result = "too fast"
+	elif not d.vitals.can_spend_stamina(d.def.bite_stamina, ratios):
+		result = "too tired"
+	else:
+		player.bite_ready_tick = session.tick + CombatRules.cooldown_ticks(d.def.bite_cooldown, Engine.physics_ticks_per_second)
+		d.vitals.spend_stamina(d.def.bite_stamina, ratios)
+		player.bites += 1
+		result = _bite_something(player, ratios)
+	player.last_bite = result
+	return result
+
+
+func _bite_something(player: NetPlayer, ratios: WorldSettings) -> String:
+	var d := player.dragon
+	var mouth := d.mouth()
+	var slack := 0.0 if d.simulated else CombatRules.REMOTE_SLACK
+	var target := _nearest_creature(d, mouth, slack)
+	if target != null:
+		var fauna := session.fauna
+		var killed := fauna.damage(target.id, d.def.bite_damage * ratios.damage_dealt, -d.net_id)
+		if killed:
+			var corpse := fauna.last_corpse
+			if corpse != null and _grab_item(player, corpse):
+				return "killed %s, carrying it" % target.def.id
+			return "killed %s" % target.def.id
+		if _nothing_carried(player) and CombatRules.can_carry(d.def, target.def.mass_for(target.scale)):
+			target.state = Creature.State.HELD
+			target.held_by = d.net_id
+			target.speed = 0.0
+			player.held_creature = target.id
+			player.grip_grace_tick = session.tick + roundi(GRIP_GRACE * Engine.physics_ticks_per_second)
+			return "bit %s, holding it" % target.def.id
+		return "bit %s" % target.def.id
+	var item := session.world.items.nearest(mouth, PICKUP_REACH + slack)
+	if item != null:
+		if _grab_item(player, item):
+			return "picked up %s" % (item.fauna if item.fauna != &"" else item.def.id)
+		return "too heavy"
+	return "nothing"
+
+
+## A player's dragon strikes with its claw (server).
+func claw(peer: int) -> String:
+	var player: NetPlayer = session.players.get(peer)
+	if player == null:
+		return "no such player"
+	var d := player.dragon
+	var ratios := session.settings.effective()
+	var result := ""
+	if d.vitals.dead:
+		result = "dead"
+	elif session.tick < player.claw_ready_tick:
+		result = "too fast"
+	elif not d.vitals.can_spend_stamina(d.def.claw_stamina, ratios):
+		result = "too tired"
+	else:
+		player.claw_ready_tick = session.tick + CombatRules.cooldown_ticks(d.def.claw_cooldown, Engine.physics_ticks_per_second)
+		d.vitals.spend_stamina(d.def.claw_stamina, ratios)
+		player.claws += 1
+		var slack := 0.0 if d.simulated else CombatRules.REMOTE_SLACK
+		var chest := d.chest()
+		var hits := 0
+		var kills := 0
+		for c: Creature in session.fauna.sim.creatures.values():
+			if c.state == Creature.State.HELD or not CombatRules.claw_hits(d.def, chest, d.motion.yaw, CombatRules.centre(c), CombatRules.radius(c), slack):
+				continue
+			hits += 1
+			if session.fauna.damage(c.id, d.def.claw_damage * ratios.damage_dealt, -d.net_id):
+				kills += 1
+		result = "hit %d, killed %d" % [hits, kills]
+	player.last_claw = result
+	return result
+
+
+## Drops whatever the player carries, where its mouth is (server).
+func drop(player: NetPlayer) -> void:
+	var d := player.dragon
+	var at := d.carry_point()
+	if player.carried_item != 0:
+		var item: FoodItem = session.world.items.items.get(player.carried_item)
+		if item != null:
+			item.carried_by = 0
+			item.position = ground_below(at)
+			item.version += 1
+		player.carried_item = 0
+	if player.held_creature != 0:
+		var c := session.fauna.sim.get_creature(player.held_creature)
+		player.held_creature = 0
+		if c != null:
+			c.state = Creature.State.IDLE
+			c.held_by = 0
+			c.think_in = 0.0
+			var s := _ground.sample(at.x, at.z)
+			if c.is_fish():
+				if s.y < FISH_DROP_WATER:
+					c.position = Vector3(at.x, s.x, at.z)
+					session.fauna.damage(c.id, c.health + 1.0, -d.net_id)  # a fish on land dies
+					return
+				c.position = Vector3(at.x, TerrainShape.SEA_LEVEL - c.def.swim_depth_min, at.z)
+			else:
+				c.position = Vector3(at.x, s.x, at.z)
+			c.home = c.position
+
+
+## Where something let go at `p` comes to rest: the ground (or the sea
+## floor) below it.
+func ground_below(p: Vector3) -> Vector3:
+	var s := _ground.sample(p.x, p.z)
+	return Vector3(p.x, minf(s.x, p.y), p.z)
+
+
+## Keeps carried things in the mouth, hurts held animals, and drops when the
+## grip is released or the carrier dies (server).
+func _update_grip(player: NetPlayer, dt: float) -> void:
+	if player.carried_item == 0 and player.held_creature == 0:
+		return
+	var d := player.dragon
+	var released := not d.input.bite and (d.simulated or session.tick >= player.grip_grace_tick)
+	if released or d.vitals.dead:
+		drop(player)
+		return
+	var at := d.carry_point()
+	if player.carried_item != 0:
+		var item: FoodItem = session.world.items.items.get(player.carried_item)
+		if item == null:
+			player.carried_item = 0  # eaten up or rotted away
+		else:
+			item.position = at
+	if player.held_creature != 0:
+		var c := session.fauna.sim.get_creature(player.held_creature)
+		if c == null:
+			player.held_creature = 0
+			return
+		c.position = at
+		c.yaw = d.motion.yaw
+		if session.fauna.damage(c.id, d.def.grip_damage * session.settings.effective().damage_dealt * dt, -d.net_id):
+			player.held_creature = 0
+			var corpse := session.fauna.last_corpse
+			if corpse != null:
+				_grab_item(player, corpse)
+
+
+func _grab_item(player: NetPlayer, item: FoodItem) -> bool:
+	var d := player.dragon
+	if not _nothing_carried(player) or item.carried_by != 0 or not CombatRules.can_carry(d.def, item.mass()):
+		return false
+	item.carried_by = d.net_id
+	item.position = d.carry_point()
+	item.version += 1
+	player.carried_item = item.id
+	player.grip_grace_tick = session.tick + roundi(GRIP_GRACE * Engine.physics_ticks_per_second)
+	return true
+
+
+func _nothing_carried(player: NetPlayer) -> bool:
+	return player.carried_item == 0 and player.held_creature == 0
+
+
+func _nearest_creature(d: Dragon, mouth: Vector3, slack: float) -> Creature:
+	var best: Creature = null
+	var best_d := INF
+	for c: Creature in session.fauna.sim.creatures.values():
+		if c.state == Creature.State.HELD:
+			continue
+		var at := CombatRules.centre(c)
+		if not CombatRules.bite_reaches(d.def, mouth, at, CombatRules.radius(c), slack):
+			continue
+		var dist := mouth.distance_to(at)
+		if dist < best_d:
+			best_d = dist
+			best = c
+	return best
+
+
+# --- Any machine --------------------------------------------------------------
+
+## Whether the dragon has an animal or food in bite reach, as far as this
+## machine knows (for deciding to cling instead).
+func _something_to_bite(d: Dragon) -> bool:
+	var mouth := d.mouth()
+	if session.world.items.nearest(mouth, PICKUP_REACH) != null:
+		return true
+	var fauna := session.fauna
+	if fauna.sim != null:
+		return _nearest_creature(d, mouth, 0.0) != null
+	for s: CreatureState in fauna.last_states.values():
+		var def: FaunaDef = fauna.known.get(s.id)
+		if def != null and s.held_by == 0 and mouth.distance_to(s.position) - def.length * 0.4 <= d.def.bite_reach + def.height * 0.5:
+			return true
+	return false
+
+
+## Mass of what this dragon carries, as far as this machine knows.
+func _carried_mass(d: Dragon) -> float:
+	var item := session.world.items.carried_by(d.net_id) if session.world != null else null
+	if item != null:
+		return item.mass()
+	var fauna := session.fauna
+	if fauna.sim != null:
+		for c: Creature in fauna.sim.creatures.values():
+			if c.held_by == d.net_id:
+				return c.def.mass_for(c.scale)
+		return 0.0
+	for s: CreatureState in fauna.last_states.values():
+		if s.held_by == d.net_id and fauna.known.has(s.id):
+			return (fauna.known[s.id] as FaunaDef).mass
+	return 0.0
+
+
+func _connected() -> bool:
+	var peer := multiplayer.multiplayer_peer
+	return peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_bite() -> void:
+	if session.is_server():
+		bite(multiplayer.get_remote_sender_id())
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_claw() -> void:
+	if session.is_server():
+		claw(multiplayer.get_remote_sender_id())

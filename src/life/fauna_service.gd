@@ -25,6 +25,8 @@ var sim: FaunaSim
 var spawner: FaunaSpawner
 ## Server: whether animals appear by themselves near players (FaunaSpawner).
 var spawning := true
+## Server: the last corpse made (CombatService picks it up after a kill).
+var last_corpse: FoodItem
 ## Server: slowest server_tick so far (µs), for the `fauna` command and tests.
 var max_tick_usec := 0
 ## Server: animals stand still (still drawn) — for screenshots and tests.
@@ -148,7 +150,8 @@ func corpse_of(c: Creature) -> FoodItem:
 	item.scale = c.scale
 	item.portions = c.def.meat_for(c.scale) / maxf(food.food, 0.001)
 	item.rot_at = session.world.clock.seconds + c.def.rot_seconds
-	return session.add_item(item)
+	last_corpse = session.add_item(item)
+	return last_corpse
 
 
 ## The host's (or singleplayer's) own screen: show the animals near its focus.

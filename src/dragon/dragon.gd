@@ -10,6 +10,9 @@ const READY_TICKS := 10
 const LAYER_TERRAIN := 1
 const LAYER_CREATURES := 2
 const FLOOR_SNAP := 0.6
+## Seconds the bite and claw animations last.
+const BITE_ANIM := 0.3
+const CLAW_ANIM := 0.35
 
 var def: DragonDef
 var world: World
@@ -34,6 +37,18 @@ var digging := false
 ## Head down eating or drinking this tick (sent to others; the server
 ## decides what, if anything, is eaten).
 var eating := false
+## Seconds left of the bite / claw animation (set on a press; puppets from
+## the network state).
+var bite_anim := 0.0
+var claw_anim := 0.0
+## This tick the bite / claw key went down (simulated dragons; the Session
+## turns them into requests to the server).
+var bite_pressed := false
+var claw_pressed := false
+## Whether there is an animal or food in reach to bite, and a tree trunk
+## to cling to (set by the Session; plain functions of this dragon).
+var has_bite_target: Callable
+var find_trunk: Callable
 ## Puppets only: received states to interpolate.
 var net_buffer: StateBuffer
 
@@ -46,6 +61,8 @@ var _ready_ticks := 0
 var _puppet_dead := false
 ## What a dead dragon is "asked" to do: nothing.
 var _no_input := DragonInput.new()
+var _bite_was := false
+var _claw_was := false
 
 
 func _init(p_def: DragonDef = null, p_world: World = null) -> void:
@@ -94,6 +111,17 @@ func _physics_process(delta: float) -> void:
 	motion.limp = dead
 	digging = input.dig and input.dig_target != Vector3.INF and not tired
 	eating = input.eat and not dead
+	bite_anim = maxf(bite_anim - delta, 0.0)
+	claw_anim = maxf(claw_anim - delta, 0.0)
+	bite_pressed = input.bite and not _bite_was and not dead
+	claw_pressed = input.claw and not _claw_was and not dead
+	_bite_was = input.bite
+	_claw_was = input.claw
+	if bite_pressed:
+		bite_anim = BITE_ANIM
+		_try_cling()
+	if claw_pressed:
+		claw_anim = CLAW_ANIM
 	if not is_terrain_ready():
 		# Frozen while terrain loads: no wing beats (reports must not say so).
 		motion.flapping = false
@@ -122,9 +150,24 @@ func _process(_delta: float) -> void:
 	anim.digging = digging
 	anim.eating = eating
 	anim.dead = is_dead()
+	anim.biting = bite_anim > 0.0
+	anim.gripping = input.bite
+	anim.clawing = claw_anim > 0.0
 	var look := look_relative()
 	anim.look_yaw = look.x
 	anim.look_pitch = look.y
+
+
+## Bite pressed with nothing to bite in reach: hold on to a tree trunk
+## near the chest, if there is one. Decided here for the player's own
+## dragon (trees are the same on every machine).
+func _try_cling() -> void:
+	if motion.mode == DragonMode.SWIM or not find_trunk.is_valid():
+		return
+	if has_bite_target.is_valid() and has_bite_target.call():
+		return
+	if find_trunk.call(chest(), def.cling_reach):
+		motion.start_cling()
 
 
 ## Lying dead: the vitals say so (the server's real ones, or the owner's

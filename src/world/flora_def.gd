@@ -25,6 +25,12 @@ extends Resource
 @export var sink := 0.15
 @export var casts_shadow := true
 
+@export_group("Climbing")
+## A dragon can cling to its trunk (trees).
+@export var climbable := false
+## How high up the trunk (m at scale 1) a dragon can hold on.
+@export var trunk_height := 5.0
+
 @export_group("Food")
 ## FoodDef id a dragon eats from this plant (held F at it), "" = not edible.
 @export var food: StringName = &""

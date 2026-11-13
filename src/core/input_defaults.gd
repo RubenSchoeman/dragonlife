@@ -27,6 +27,10 @@ const KEYS := {
 const MOUSE_BUTTONS := {
 	"zoom_in": MOUSE_BUTTON_WHEEL_UP,
 	"zoom_out": MOUSE_BUTTON_WHEEL_DOWN,
+	# Dragon: bite; hold to grip and carry, or to cling to a tree.
+	"bite": MOUSE_BUTTON_LEFT,
+	# Dragon: claw strike.
+	"claw": MOUSE_BUTTON_RIGHT,
 }
 
 

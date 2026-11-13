@@ -44,6 +44,21 @@ var digs := 0
 var refused_digs := 0
 var last_dig_refusal := ""
 
+## Biting and clawing: tick when the next is allowed, counts, last result.
+var bite_ready_tick := 0
+var claw_ready_tick := 0
+var bites := 0
+var claws := 0
+var last_bite := ""
+var last_claw := ""
+## What it carries in its mouth: a food item or corpse id, or a living
+## animal id (0 = nothing).
+var carried_item := 0
+var held_creature := 0
+## Until this tick a released grip does not drop (the remote dragon's state
+## may still be from before the press).
+var grip_grace_tick := 0
+
 ## What the dragon ate or drank last while eating ("food:<id>", "water",
 ## "nothing"), for the `net` command and tests.
 var last_feed := ""

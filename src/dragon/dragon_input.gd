@@ -20,6 +20,10 @@ var dig := false
 var dig_target := Vector3.INF
 ## Held: eat food in reach of the mouth, or drink.
 var eat := false
+## Held (Mouse 1): bite on press; keep holding to grip, carry, or cling to a tree.
+var bite := false
+## Held (Mouse 2): claw strike on press.
+var claw := false
 
 
 func clear() -> void:
@@ -30,6 +34,8 @@ func clear() -> void:
 	dig = false
 	dig_target = Vector3.INF
 	eat = false
+	bite = false
+	claw = false
 
 
 ## Horizontal world direction the move keys ask for (zero if none), length 0..1.

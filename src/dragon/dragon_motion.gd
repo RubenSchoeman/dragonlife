@@ -25,6 +25,9 @@ var sprint_allowed := true
 ## Dead (Phase 5): no control at all. In the air it drops like a stone
 ## instead of gliding; on the ground and in water it slows to a stop.
 var limp := false
+## Share (0..1) of its carrying capacity the dragon has in its mouth: a full
+## load halves flapping climb and speed.
+var load := 0.0
 
 var _off_ground_time := 0.0
 
@@ -91,6 +94,12 @@ func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -
 				_step_ground(input, sprint, on_floor, delta)
 			else:
 				_step_air(input, wants_flap, sprint, delta)
+		DragonMode.CLING:
+			if not input.bite or limp:
+				# Let go: drop off the trunk (and glide away if in the air).
+				mode = DragonMode.GROUND if on_floor else DragonMode.AIR
+				_off_ground_time = 0.0 if on_floor else def.fall_grace + 1.0
+			velocity = Vector3.ZERO
 	turn_rate = angle_difference(old_yaw, yaw) / delta if delta > 0.0 else 0.0
 
 
@@ -142,6 +151,13 @@ func _step_swim(input: DragonInput, sprint: bool, submersion: float, delta: floa
 	velocity.y = move_toward(velocity.y, climb, def.swim_accel * 2.0 * delta)
 
 
+## Holds on to a tree trunk: no movement until the bite key is let go.
+func start_cling() -> void:
+	mode = DragonMode.CLING
+	velocity = Vector3.ZERO
+	flapping = false
+
+
 ## Simple "arcade" flight: forward speed and vertical speed each go toward a
 ## target that depends on what is held. See docs/design/dragon.md.
 func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float) -> void:
@@ -169,8 +185,9 @@ func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float)
 	var diving := false
 	if flapping:
 		# No direction held: hover (and take off straight up).
-		target_speed = (def.flap_sprint_speed if sprint else def.flap_speed) * wanted.length()
-		target_climb = -def.flap_climb * 0.5 if input.descend else def.flap_climb
+		var power := 1.0 - 0.5 * clampf(load, 0.0, 1.0)
+		target_speed = (def.flap_sprint_speed if sprint else def.flap_speed) * wanted.length() * power
+		target_climb = -def.flap_climb * 0.5 if input.descend else def.flap_climb * power
 		if brake:
 			target_speed = 0.0
 	elif input.descend:

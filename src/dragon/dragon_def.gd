@@ -118,6 +118,28 @@ extends Resource
 @export var fall_damage_per_speed := 4.0
 
 
+@export_group("Combat")
+## Bite (Mouse 1): damage, reach from the mouth (m), stamina, seconds
+## between bites.
+@export var bite_damage := 25.0
+@export var bite_reach := 2.5
+@export var bite_stamina := 4.0
+@export var bite_cooldown := 0.4
+## Damage per second to an animal held in the jaws.
+@export var grip_damage := 15.0
+## Heaviest thing (kg) it can pick up; a full load halves flapping power.
+@export var carry_capacity := 120.0
+## Claw strike (Mouse 2): damage, reach from the chest (m), half-width of
+## the arc (rad), stamina, seconds between strikes.
+@export var claw_damage := 18.0
+@export var claw_reach := 3.5
+@export var claw_arc := 1.05
+@export var claw_stamina := 6.0
+@export var claw_cooldown := 0.6
+## Clings to a tree trunk within this distance (m) of the chest.
+@export var cling_reach := 3.0
+
+
 ## True when `content/dragons/<id>.tres` exists.
 static func exists(wanted: StringName) -> bool:
 	return ContentRegistry.has("dragons", wanted)

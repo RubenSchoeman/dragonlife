@@ -57,7 +57,19 @@ func test_pack_all_and_unpack_all() -> void:
 func test_bad_mode_byte_is_clamped() -> void:
 	var bytes := _state(1, Vector3.ZERO, 0.0).pack()
 	bytes[28] = 200
-	assert_eq(DragonState.unpack(bytes).mode, DragonMode.SWIM)
+	assert_eq(DragonState.unpack(bytes).mode, DragonMode.CLING, "the highest mode")
+
+
+func test_combat_flags_round_trip() -> void:
+	var s := _state(1, Vector3.ZERO, 0.0)
+	s.biting = true
+	s.grip = true
+	s.mode = DragonMode.CLING
+	var back := DragonState.unpack(s.pack())
+	assert_true(back.biting)
+	assert_true(back.grip)
+	assert_false(back.clawing)
+	assert_eq(back.mode, DragonMode.CLING)
 
 
 func test_interpolate_takes_short_way_round() -> void:

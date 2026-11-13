@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 5
+const PROTOCOL_VERSION := 6
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -61,8 +61,10 @@ var _saved_players := {}
 var entities: EntitySync
 ## Animals: the server runs them, everyone draws the ones near them.
 var fauna: FaunaService
+## Bites, claws, gripping and carrying.
+var combat: CombatService
 ## Server: edible plants near a mouth, and how much is left on eaten ones.
-var plants: EdiblePlants
+var plants: FloraFinder
 var harvest := PlantHarvest.new()
 
 ## Client: number of the last correction the server sent us.
@@ -88,6 +90,9 @@ func _init(p_config: NetConfig = null) -> void:
 	fauna = FaunaService.new(self)
 	fauna.name = "Fauna"
 	add_child(fauna)
+	combat = CombatService.new(self)
+	combat.name = "Combat"
+	add_child(combat)
 
 
 ## Starts the chosen mode. Singleplayer, host and dedicated have their world
@@ -134,6 +139,7 @@ func start() -> Error:
 	if config.has_local_player():
 		var player := _add_player(multiplayer.get_unique_id(), config.player_name, DragonDef.load_by_id(config.dragon_type))
 		local_dragon = player.dragon
+		combat.attach(local_dragon)
 		local_dragon_ready.emit(local_dragon)
 	return OK
 
@@ -213,6 +219,8 @@ func _physics_process(_delta: float) -> void:
 	tick += 1
 	_update_puppets()
 	_update_local_dig()
+	if world != null:
+		combat.tick()
 	if is_server():
 		_update_vitals()
 		if world_save != null and tick % AUTOSAVE_EVERY == 0:
@@ -452,7 +460,12 @@ func save_world() -> String:
 	world_save.edits = world.edits.edit_log.pack_range(0, world.edits.edit_log.size())
 	world_save.entities = []
 	for item: FoodItem in world.items.items.values():
-		world_save.entities.append(item.to_dict())
+		var record := item.to_dict()
+		if item.carried_by != 0:
+			# Saved as dropped: on the ground below the mouth.
+			var p := combat.ground_below(item.position)
+			record["position"] = [p.x, p.y, p.z]
+		world_save.entities.append(record)
 	var err := world_save.write()
 	var msg := "Saved %s" % world_save.describe() if err == OK else "Saving failed (error %d)" % err
 	print("[save] ", msg)
@@ -475,8 +488,9 @@ func _create_world(world_seed: int) -> void:
 	dragon_parent.add_child(world)
 	world.items.find_dragon = func(id: int) -> Dragon: return dragons.get(id)
 	if is_server():
-		plants = EdiblePlants.new(world.shape, world.biomes, world.flora, world.edits.edit_log)
+		plants = FloraFinder.edible(world.shape, world.biomes, world.flora, world.edits.edit_log)
 	fauna.start(world)
+	combat.start(world)
 	world_ready.emit(world)
 
 
@@ -553,6 +567,7 @@ func _on_peer_disconnected(peer: int) -> void:
 		return
 	_remember_player(player)
 	players.erase(peer)
+	combat.drop(player)
 	entities.forget_peer(peer)
 	fauna.forget_peer(peer)
 	print("[net] %s left (peer %d)" % [player.player_name, peer])
@@ -800,6 +815,7 @@ func welcome(world_seed: int, server_tick: int, world_seconds: float, dragon_id:
 	# The time scale arrives with the first sync_time (within 10 s).
 	local_dragon = _make_dragon(dragon_id, DragonDef.load_by_id(config.dragon_type), multiplayer.get_unique_id(), config.player_name, true)
 	local_dragon.teleport(pos, yaw)
+	combat.attach(local_dragon)
 	local_dragon_ready.emit(local_dragon)
 
 

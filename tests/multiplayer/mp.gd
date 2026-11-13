@@ -130,6 +130,27 @@ func _run_server() -> void:
 	check(seen_at.distance_to(deer.position) < 5.0, "BotB's deer is where the server's is (%s vs %s)" % [seen_at, deer.position])
 	session.fauna.remove(deer.id)
 	session.fauna.remove(far_deer.id)
+	# BotA bites a rabbit at its mouth: the server kills it and BotA carries
+	# the corpse while the key is held; BotB sees it carried, then dropped.
+	session.fauna.paused = true
+	var rabbit := session.fauna.spawn(ContentRegistry.get_def("fauna", &"rabbit"), 1.0, pa.dragon.mouth())
+	var bite_wait := ask_later(a, "bite", {"hold": 1.5})
+	await wait_seconds(1.0)
+	note("bot_bite", pa.last_bite)
+	check(pa.last_bite == "killed rabbit, carrying it", "BotA's bite should kill the rabbit and pick it up (%s)" % pa.last_bite)
+	var carried := session.world.items.carried_by(pa.dragon.net_id)
+	check(carried != null, "The server should have BotA carrying the corpse")
+	var items_seen := await ask(b, "items")
+	if carried != null:
+		check(items_seen.get("carried_by", {}).get(carried.id, -1) == pa.dragon.net_id, "BotB should see BotA carrying it (%s)" % [items_seen])
+	await _reply(bite_wait, 10.0)
+	await wait_seconds(1.0)
+	check(carried != null and carried.carried_by == 0, "Releasing the key should drop it on the server")
+	items_seen = await ask(b, "items")
+	if carried != null:
+		check(items_seen.get("carried_by", {}).get(carried.id, -1) == 0, "BotB should see it dropped")
+		session.remove_food(carried.id)
+	session.fauna.paused = false
 	await wait_seconds(0.5)
 	seen = await ask(b, "creatures")
 	check(not seen.get("ids", []).has(deer.id), "A removed deer goes for BotB too")
@@ -429,6 +450,14 @@ func _run_bot() -> void:
 				d.input.clear()
 			"items":
 				result["ids"] = world().items.items.keys()
+				var carried := {}
+				for item: FoodItem in world().items.items.values():
+					carried[item.id] = item.carried_by
+				result["carried_by"] = carried
+			"bite":
+				d.input.bite = true
+				await wait_seconds(float(c["args"]["hold"]))
+				d.input.bite = false
 			"creatures":
 				var fauna := main().session.fauna
 				result["ids"] = fauna.known.keys()

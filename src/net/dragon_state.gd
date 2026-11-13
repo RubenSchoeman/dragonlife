@@ -9,6 +9,10 @@ const FLAG_FLAPPING := 1
 const FLAG_DIGGING := 2
 const FLAG_EATING := 4
 const FLAG_DEAD := 8
+## Bite animation running, Mouse 1 held (grip), claw animation running.
+const FLAG_BITE := 16
+const FLAG_GRIP := 32
+const FLAG_CLAW := 64
 
 ## Network id of the dragon.
 var id := 0
@@ -24,6 +28,9 @@ var flapping := false
 var digging := false
 var eating := false
 var dead := false
+var biting := false
+var grip := false
+var clawing := false
 
 
 static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
@@ -39,6 +46,9 @@ static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
 	s.digging = dragon.digging
 	s.eating = dragon.eating
 	s.dead = dragon.is_dead()
+	s.biting = dragon.bite_anim > 0.0
+	s.grip = dragon.input.bite
+	s.clawing = dragon.claw_anim > 0.0
 	return s
 
 
@@ -56,6 +66,9 @@ func apply_to_puppet(dragon: Dragon, delta: float) -> void:
 	dragon.digging = digging
 	dragon.eating = eating
 	dragon.set_puppet_dead(dead)
+	dragon.bite_anim = Dragon.BITE_ANIM if biting else 0.0
+	dragon.input.bite = grip
+	dragon.claw_anim = Dragon.CLAW_ANIM if clawing else 0.0
 	dragon.input.look_yaw = look_yaw
 	dragon.input.look_pitch = look_pitch
 
@@ -72,7 +85,8 @@ func write(buf: PackedByteArray, at: int) -> void:
 	buf.encode_half(at + 24, wrapf(look_yaw, -PI, PI))
 	buf.encode_half(at + 26, look_pitch)
 	buf.encode_u8(at + 28, mode)
-	buf.encode_u8(at + 29, (FLAG_FLAPPING if flapping else 0) | (FLAG_DIGGING if digging else 0) | (FLAG_EATING if eating else 0) | (FLAG_DEAD if dead else 0))
+	buf.encode_u8(at + 29, (FLAG_FLAPPING if flapping else 0) | (FLAG_DIGGING if digging else 0) | (FLAG_EATING if eating else 0) | (FLAG_DEAD if dead else 0) \
+			| (FLAG_BITE if biting else 0) | (FLAG_GRIP if grip else 0) | (FLAG_CLAW if clawing else 0))
 
 
 static func read(buf: PackedByteArray, at: int) -> DragonState:
@@ -83,11 +97,14 @@ static func read(buf: PackedByteArray, at: int) -> DragonState:
 	s.yaw = buf.decode_half(at + 22)
 	s.look_yaw = buf.decode_half(at + 24)
 	s.look_pitch = buf.decode_half(at + 26)
-	s.mode = clampi(buf.decode_u8(at + 28), DragonMode.GROUND, DragonMode.SWIM)
+	s.mode = clampi(buf.decode_u8(at + 28), DragonMode.GROUND, DragonMode.CLING)
 	s.flapping = (buf.decode_u8(at + 29) & FLAG_FLAPPING) != 0
 	s.digging = (buf.decode_u8(at + 29) & FLAG_DIGGING) != 0
 	s.eating = (buf.decode_u8(at + 29) & FLAG_EATING) != 0
 	s.dead = (buf.decode_u8(at + 29) & FLAG_DEAD) != 0
+	s.biting = (buf.decode_u8(at + 29) & FLAG_BITE) != 0
+	s.grip = (buf.decode_u8(at + 29) & FLAG_GRIP) != 0
+	s.clawing = (buf.decode_u8(at + 29) & FLAG_CLAW) != 0
 	return s
 
 
@@ -133,6 +150,9 @@ func duplicate_state() -> DragonState:
 	s.digging = digging
 	s.eating = eating
 	s.dead = dead
+	s.biting = biting
+	s.grip = grip
+	s.clawing = clawing
 	return s
 
 

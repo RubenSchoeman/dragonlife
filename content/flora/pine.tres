@@ -13,3 +13,5 @@ scale_min = 1.6
 scale_max = 3.0
 draw_distance = 640.0
 max_slope = 0.9
+climbable = true
+trunk_height = 6.0
