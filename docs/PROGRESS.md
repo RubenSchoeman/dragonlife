@@ -72,7 +72,7 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - `docs/design/networking.md` written; decisions in `DECISIONS.md`.
 - `src/net/`: `NetConfig` (command line), `Session` (peer, handshake, RPCs, players, snapshots, move checks), `NetPlayer`, `DragonState` (30-byte packing, interpolation), `StateBuffer`, `RemoteClock`, `MoveCheck`, `Interest`, `NetCommands` (`net`, `players`).
 - `Main` now starts a `Session`; singleplayer runs through a local server. `Dragon` got `net_id`, `owner_peer`, `player_name`, `simulated` (false = puppet).
-- `tools/server.sh` (headless dedicated server), `tools/run_mp_test.sh` (server + 2 bots, `tests/multiplayer/mp.gd`, 30 checks), now part of `tools/check.sh`.
+- `tools/server.sh` (headless dedicated server), `tools/run_mp_test.sh` (server + 2 bots, `tests/multiplayer/mp.gd`, 29 checks on the server), now part of `tools/check.sh`.
 - Scenario names with a slash are paths from the project root (`spikes/netdig`, `tests/multiplayer/mp`); the JSON is named after the file.
 - 108 unit tests, 11 scenarios and the multiplayer test pass (`tools/check.sh`, about 4 minutes).
 
