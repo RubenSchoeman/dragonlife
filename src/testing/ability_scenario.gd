@@ -143,3 +143,43 @@ func check_recharge(meat: StringName, biome: StringName, flora_id: StringName) -
 	var from_plant := await eat_plant_energy(biome, flora_id, 2.5)
 	note("energy_from_%s" % flora_id, from_plant)
 	check(from_plant > whole * 0.85 and from_plant <= whole + 1.0, "A %s eaten bare gives %.0f energy (+%.1f)" % [flora_id, whole, from_plant])
+	await check_same_type()
+
+
+## Eats a dead dragon of its own species (`dragoncorpse`): the bar fills
+## fast (`same_type_energy`); a dead dragon of another species gives food only.
+func check_same_type() -> void:
+	var d := dragon()
+	var other: StringName = &"water" if d.def.id != &"water" else &"fire"
+	for type: StringName in [d.def.id, other]:
+		# Dry land, away from any pit, crater or water.
+		var land := world().shape.find_land(Vector2(d.global_position.x, d.global_position.z) + Vector2(40.0, 25.0))
+		session().teleport_local(Vector3(land.x, world().shape.height_at(land.x, land.y) + 1.0, land.y))
+		await wait_for_landing(20.0)
+		await wait_physics_frames(10)
+		d.vitals.food.value = 30.0
+		d.vitals.energy.value = 5.0
+		note("dragoncorpse_%s" % type, DebugConsole.execute("dragoncorpse %s" % type))
+		var item: FoodItem = null
+		for it: FoodItem in world().items.items.values():
+			if it.dragon_type == type and (item == null or it.id > item.id):
+				item = it
+		check(item != null, "dragoncorpse %s puts a dead dragon down" % type)
+		if item == null:
+			continue
+		if not is_headless() and type == d.def.id:
+			await look_from_side()
+			await screenshot("dragon_corpse")
+		var food_before := d.vitals.food.value
+		d.input.eat = true
+		await wait_seconds(2.0)
+		d.input.eat = false
+		await wait_physics_frames(2)
+		var gained := d.vitals.energy.value - 5.0
+		note("energy_from_%s_corpse" % type, [gained, player().last_feed, item.left, d.mouth().distance_to(item.position), item.reach_extra(), DragonMode.NAMES[d.motion.mode]])
+		check(d.vitals.food.value > food_before + 10.0, "A dead %s dragon is eaten (%s, food +%.1f)" % [type, player().last_feed, d.vitals.food.value - food_before])
+		if type == d.def.id:
+			check(gained > 35.0, "Its own species fills the bar fast (+%.1f in 2 s)" % gained)
+		else:
+			check(gained < 2.0, "Another species gives no energy (+%.1f)" % gained)
+		session().remove_food(item.id)

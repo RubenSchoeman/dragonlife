@@ -120,7 +120,7 @@ func _step(dt: float) -> void:
 			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length})
 	var corpses: Array[Dictionary] = []
 	for item: FoodItem in session.world.items.items.values():
-		if item.fauna != &"" and item.carried_by == 0:
+		if item.is_corpse() and item.carried_by == 0:
 			corpses.append({"id": item.id, "position": item.position})
 	_apply(sim.step(dt, viewers, dragons, corpses))
 

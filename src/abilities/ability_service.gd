@@ -108,7 +108,7 @@ func _breath_hits(player: NetPlayer, ratios: WorldSettings, dt: float) -> void:
 			od.vitals.damage(dmg, ratios)
 	var now := session.world.clock.seconds
 	for item: FoodItem in session.world.items.items.values():
-		if item.fauna == &"" or ab.corpse_effect == &"none":
+		if not item.is_corpse() or ab.corpse_effect == &"none":
 			continue
 		if not AbilityRules.in_cone(ab, origin, dir, item.position + Vector3.UP * 0.3, 0.5 * item.scale):
 			continue

@@ -1,7 +1,7 @@
 extends Scenario
 ## Phase 5: a dragon at zero health dies, lies on its side ignoring input,
 ## and comes back at the spawn point with full vitals after 5 s (or at once
-## with `respawn`). Hard landings hurt; gentle ones do not; starving kills.
+## with `respawn`), leaving its dead body behind. Hard landings hurt; gentle ones do not; starving kills.
 
 
 func timeout_seconds() -> float:
@@ -59,6 +59,15 @@ func run() -> void:
 	var flat_dist := Vector2(d.global_position.x - spawn.x, d.global_position.z - spawn.z).length()
 	check(flat_dist < 2.0, "The dragon should be back at the spawn point (%.1f m away)" % flat_dist)
 	check(player.deaths == 1, "One death counted (%d)" % player.deaths)
+	# The body stays where it fell, as a dead dragon of its species.
+	var body: FoodItem = null
+	for it: FoodItem in world().items.items.values():
+		if it.dragon_type == d.def.id:
+			body = it
+	check(body != null and body.position.distance_to(dead_at) < 1.0, "A dead %s dragon lies where it died" % d.def.id)
+	if body != null:
+		note("corpse", [body.total_food(), body.rot_at - world().clock.seconds, body.yaw])
+		check(body.rot_at > world().clock.seconds + 60.0, "and rots away later")
 	check(await wait_for_landing(30.0), "The dragon should stand at the spawn point")
 	await screenshot("respawned")
 

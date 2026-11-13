@@ -116,3 +116,50 @@ func test_every_species_has_recharge_food_at_home() -> void:
 							plant_found = true
 		assert_true(animal_found, "%s: its animal lives where it does" % id)
 		assert_true(plant_found, "%s: its plant grows where it does" % id)
+
+
+func _dragon_corpse(type: StringName) -> FoodItem:
+	var item := FoodItem.new(5, FoodDef.load_by_id(&"dragon_meat"), Vector3(4, 5, 6))
+	item.dragon_type = type
+	item.yaw = 1.25
+	item.portions = DragonDef.load_by_id(type).corpse_meat / item.def.food
+	return item
+
+
+func test_same_type_corpse_gives_energy() -> void:
+	var fire := DragonDef.load_by_id(&"fire")
+	var water := DragonDef.load_by_id(&"water")
+	assert_not_null(FoodDef.load_by_id(&"dragon_meat"), "dragon_meat exists")
+	var fire_corpse := _dragon_corpse(&"fire")
+	assert_true(fire_corpse.is_corpse())
+	assert_eq(fire.energy_for_item(fire_corpse), fire.same_type_energy, "own species: same_type_energy")
+	assert_almost_eq(fire.same_type_energy, 60.0, 0.001)
+	assert_eq(water.energy_for_item(fire_corpse), 0.0, "another species: food only")
+	var lizard := FoodItem.new(1, FoodDef.load_by_id(&"lizard_meat"))
+	assert_eq(fire.energy_for_item(lizard), fire.energy_per_portion(&"lizard_meat"), "other food as before")
+	assert_false(lizard.is_corpse())
+	assert_gt(fire_corpse.total_food(), 200.0, "a dragon is a lot of meat")
+	assert_false(CombatRules.can_carry(DragonDef.load_by_id(&"earth"), fire_corpse.mass()), "too heavy to carry")
+	assert_gt(fire_corpse.reach_extra(), 0.5, "reached from its whole body")
+
+
+func test_dragon_corpse_dict_and_record_round_trip() -> void:
+	var item := _dragon_corpse(&"ice")
+	item.left = 0.4
+	var d := item.to_dict()
+	assert_eq(d.get("dragon"), "ice")
+	var copy := FoodItem.from_dict(d)
+	assert_eq(copy.dragon_type, &"ice")
+	assert_almost_eq(copy.yaw, 1.25, 0.001)
+	assert_almost_eq(copy.left, 0.4, 0.001)
+	var rec := FoodItem.from_record(item.to_record())
+	assert_eq(rec.dragon_type, &"ice")
+	assert_almost_eq(rec.yaw, 1.25, 0.001)
+	# Older saves and plain food have no "dragon" or "yaw" key.
+	var plain := FoodItem.new(1, FoodDef.load_by_id(&"meat")).to_dict()
+	assert_false(plain.has("dragon") or plain.has("yaw"), "optional keys left out")
+	var old := FoodItem.from_dict(plain)
+	assert_eq(old.dragon_type, &"")
+	assert_true(is_nan(old.yaw))
+	d["dragon"] = "unicorn"
+	assert_eq(FoodItem.from_dict(d).dragon_type, &"", "an unknown species is dropped")

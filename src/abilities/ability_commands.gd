@@ -18,6 +18,28 @@ static func register(session: Session) -> void:
 		return AbilityCommands.describe_local(session),
 		"ability [id]: show the dragon's ability and bar; with an id, use that ability instead (server, for testing)")
 
+	DebugConsole.register("dragoncorpse", func(a: PackedStringArray) -> String:
+		var d := session.local_dragon
+		if d == null or not session.is_server():
+			return "Only the server can make dead dragons (and it needs a local dragon)"
+		if a.is_empty() or not DragonDef.exists(StringName(a[0])):
+			return "usage: dragoncorpse <%s> [size] [rot seconds]" % "|".join(ContentRegistry.ids("dragons"))
+		var def := DragonDef.load_by_id(StringName(a[0]))
+		var size := clampf(a[1].to_float(), 0.2, 2.0) if a.size() >= 2 and a[1].is_valid_float() else 1.0
+		# Lying across in front of the mouth, its belly toward the dragon.
+		var p := d.mouth() + d.motion.forward() * (def.body_radius * 2.0 * size + 0.5)
+		var ground := session.world.ground_below(p + Vector3.UP * 3.0)
+		p.y = ground if not is_nan(ground) else p.y - 0.5
+		var item := session.make_dragon_corpse(def, p, d.motion.yaw + PI * 0.5, size)
+		if item == null:
+			return "No dragon_meat food"
+		if a.size() >= 3 and a[2].is_valid_float():
+			item.rot_at = session.world.clock.seconds + maxf(a[2].to_float(), 0.0)
+		var energy := d.def.energy_for_item(item) * item.portions
+		return "A dead %s dragon in front of you: %.0f food, %.0f energy for you, rots in %.0f s (hold F to eat)" % [def.id,
+				item.total_food(), energy, item.rot_at - session.world.clock.seconds],
+		"dragoncorpse <type> [size] [rot seconds]: put a dead dragon in front of yours (server); its own species gets energy from it")
+
 	DebugConsole.register("abilities", func(_a: PackedStringArray) -> String:
 		return AbilityCommands.describe_all(),
 		"List every ability with its cost and reach")

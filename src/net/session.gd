@@ -330,6 +330,9 @@ func respawn_player(peer: int) -> void:
 	if player == null:
 		return
 	var v := player.dragon.vitals
+	if v.dead:
+		# The body stays where it fell (Phase 8 makes the new life an egg).
+		make_dragon_corpse(player.dragon.def, player.dragon.global_position, player.dragon.motion.yaw)
 	v.reset()
 	player.respawn_tick = -1
 	player.exhausted_tick = -1
@@ -353,7 +356,7 @@ func _feed(player: NetPlayer, dt: float) -> void:
 	var item := world.items.nearest(mouth, FeedRules.FOOD_REACH + slack)
 	if item != null:
 		player.last_feed = "food:%s" % item.def.id
-		var item_energy := d.def.energy_per_portion(item.def.id)
+		var item_energy := d.def.energy_for_item(item)
 		if not FeedRules.wants(v, item.def, item_energy):
 			return  # full: leave it
 		var share := minf(FeedRules.portions_per_tick(item.def, item_energy, d.def.eat_rate, dt) / maxf(item.portions, 0.001), item.left)
@@ -389,6 +392,24 @@ func _feed(player: NetPlayer, dt: float) -> void:
 func spawn_food(def: FoodDef, pos: Vector3, left: float = 1.0) -> FoodItem:
 	var item := FoodItem.new(_next_item_id, def, pos, left)
 	return add_item(item)
+
+
+## Puts a dead dragon of `def` at `pos` (the ground under its feet), lying
+## facing `yaw` (server): meat by size, rots like an animal. Its own species
+## gets `same_type_energy` from eating it. Returns the item.
+func make_dragon_corpse(def: DragonDef, pos: Vector3, yaw: float = 0.0, size: float = 1.0) -> FoodItem:
+	var food := FoodDef.load_by_id(&"dragon_meat")
+	if food == null:
+		return null
+	var item := FoodItem.new(0, food, pos)
+	item.dragon_type = def.id
+	item.scale = size
+	item.yaw = yaw
+	item.portions = def.corpse_meat * pow(size, 3.0) / maxf(food.food, 0.001)
+	item.rot_at = world.clock.seconds + def.corpse_rot_seconds
+	add_item(item)
+	print("[food] a dead %s dragon at %s" % [def.id, pos.round()])
+	return item
 
 
 ## Gives an item record an id and puts it in the world (server).

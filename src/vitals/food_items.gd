@@ -26,15 +26,22 @@ func put(item: FoodItem) -> void:
 	if had == null:
 		var fdef := ContentRegistry.get_def("fauna", item.fauna) as FaunaDef if item.fauna != &"" else null
 		var node: Node3D
-		if fdef != null:
+		if item.dragon_type != &"":
+			node = DragonModel.new(DragonDef.load_by_id(item.dragon_type))
+			(node as DragonModel).animator.pose_dead_now()
+		elif fdef != null:
 			node = corpse_node(fdef)
 		else:
 			var mi := MeshInstance3D.new()
 			mi.mesh = _lump_mesh(item.def)
 			node = mi
 		node.name = "Food%d" % item.id
-		node.rotation.y = float(item.id) * 2.39
+		node.rotation.y = item.yaw if not is_nan(item.yaw) else float(item.id) * 2.39
 		add_child(node)
+		if node is DragonModel:
+			# Posed once: a dead dragon does not move.
+			(node as DragonModel).apply_pose()
+			node.set_process(false)
 		_meshes[item.id] = node
 	_place(item)
 
@@ -64,7 +71,7 @@ func nearest(point: Vector3, reach: float) -> FoodItem:
 	for item: FoodItem in items.values():
 		if item.carried_by != 0:
 			continue
-		var d := item.position.distance_to(point)
+		var d := item.position.distance_to(point) - item.reach_extra()
 		if d <= best_d:
 			best = item
 			best_d = d
@@ -95,9 +102,9 @@ func _place(item: FoodItem) -> void:
 			pos = d.carry_point()
 	mi.position = pos
 	mi.scale = Vector3.ONE * draw_scale(item)
-	if item.fauna != &"" and int(_looks.get(item.id, 0)) != item.shown:
+	if item.is_corpse() and int(_looks.get(item.id, -1)) != item.shown:
 		_looks[item.id] = item.shown
-		var m := corpse_material(item.shown)
+		var m := dragon_corpse_material(item.shown) if item.dragon_type != &"" else corpse_material(item.shown)
 		for part in mi.find_children("*", "MeshInstance3D", true, false):
 			(part as MeshInstance3D).material_override = m
 
@@ -113,12 +120,26 @@ static func corpse_material(look: int) -> StandardMaterial3D:
 	return _corpse_tints[look]
 
 
+## A dead dragon's material for a look (vertex colours, tinted when cooked
+## or frozen).
+static func dragon_corpse_material(look: int) -> StandardMaterial3D:
+	var key := 10 + look
+	if not _corpse_tints.has(key):
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = 0.85
+		m.albedo_color = [Color(0.8, 0.78, 0.76), Color(0.55, 0.38, 0.3), Color(0.75, 0.88, 1.0)][clampi(look, 0, 2)]
+		_corpse_tints[key] = m
+	return _corpse_tints[key]
+
+
 ## How big an item is drawn: it shrinks as it is eaten (to a third of its
 ## size when almost gone). A lump grows with its portions; a corpse is drawn
 ## at its animal's size.
 static func draw_scale(item: FoodItem) -> float:
 	var eaten := pow(maxf(item.left, 0.04), 1.0 / 3.0)
-	if item.fauna != &"":
+	if item.is_corpse():
 		return item.scale * eaten
 	return pow(maxf(item.portions, 0.05), 1.0 / 3.0) * eaten
 

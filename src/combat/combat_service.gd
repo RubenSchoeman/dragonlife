@@ -106,7 +106,7 @@ func _bite_something(player: NetPlayer, ratios: WorldSettings) -> String:
 	var item := session.world.items.nearest(mouth, PICKUP_REACH + slack)
 	if item != null:
 		if _grab_item(player, item):
-			return "picked up %s" % (item.fauna if item.fauna != &"" else item.def.id)
+			return "picked up %s" % (item.fauna if item.fauna != &"" else (item.dragon_type if item.dragon_type != &"" else item.def.id))
 		return "too heavy"
 	return "nothing"
 

@@ -13,7 +13,12 @@ var left := 1.0
 var portions := 1.0
 ## Corpse of this fauna id (drawn as the animal lying on its side), or "".
 var fauna: StringName = &""
-## Size of the animal (corpses), else 1.
+## Corpse of a dragon of this species (drawn as that dragon lying on its
+## side), or "". Its own species gets `same_type_energy` from eating it.
+var dragon_type: StringName = &""
+## Facing (rad) of a dead dragon, as it fell; NAN = drawn at a turn from its id.
+var yaw := NAN
+## Size of the animal or dragon (corpses), else 1.
 var scale := 1.0
 ## Net id of the dragon carrying it in its mouth (0 = lying on the ground).
 var carried_by := 0
@@ -33,6 +38,19 @@ func _init(p_id: int = 0, p_def: FoodDef = null, p_position: Vector3 = Vector3.Z
 	def = p_def
 	position = p_position
 	left = p_left
+
+
+## A dead animal or dragon (not a lump of food).
+func is_corpse() -> bool:
+	return fauna != &"" or dragon_type != &""
+
+
+## How much further than its position it can be reached (m): a dead
+## dragon is big, its position is the middle of its body.
+func reach_extra() -> float:
+	if dragon_type == &"":
+		return 0.0
+	return DragonDef.load_by_id(dragon_type).body_radius * 2.0 * scale
 
 
 ## True once a rotting item (a corpse) has reached `rot_at` (world time, s).
@@ -60,19 +78,26 @@ func total_water() -> float:
 	return def.water * portions
 
 
-## Weight (kg) for carrying: a corpse weighs what its animal did; a lump of
-## food weighs 10 kg per portion.
+## Weight (kg) for carrying: a corpse weighs what its animal (or dragon)
+## did; a lump of food weighs 10 kg per portion.
 func mass() -> float:
 	var fdef := ContentRegistry.get_def("fauna", fauna) as FaunaDef if fauna != &"" else null
 	var whole := fdef.mass_for(scale) if fdef != null else 10.0 * portions
+	if dragon_type != &"":
+		whole = DragonDef.load_by_id(dragon_type).corpse_mass * pow(scale, 3.0)
 	return whole * maxf(left, 0.2)
 
 
 ## For entities.json.
 func to_dict() -> Dictionary:
-	return {"kind": "food", "food": String(def.id), "position": [position.x, position.y, position.z], "left": snappedf(left, 0.001),
+	var d := {"kind": "food", "food": String(def.id), "position": [position.x, position.y, position.z], "left": snappedf(left, 0.001),
 			"portions": snappedf(portions, 0.001), "fauna": String(fauna), "scale": snappedf(scale, 0.001), "rot_at": snappedf(rot_at, 0.1),
 			"cooked": cooked, "frozen_until": snappedf(frozen_until, 0.1)}
+	if dragon_type != &"":
+		d["dragon"] = String(dragon_type)  # optional keys: older saves have none
+	if not is_nan(yaw):
+		d["yaw"] = snappedf(yaw, 0.001)
+	return d
 
 
 ## From entities.json; null if it is not a known food.
@@ -88,6 +113,11 @@ static func from_dict(d: Dictionary) -> FoodItem:
 	item.fauna = StringName(str(d.get("fauna", "")))
 	if item.fauna != &"" and not ContentRegistry.has("fauna", item.fauna):
 		item.fauna = &""
+	item.dragon_type = StringName(str(d.get("dragon", "")))
+	if item.dragon_type != &"" and not DragonDef.exists(item.dragon_type):
+		item.dragon_type = &""
+	if d.has("yaw"):
+		item.yaw = float(d["yaw"])
 	item.scale = clampf(float(d.get("scale", 1.0)), 0.1, 10.0)
 	item.rot_at = float(d.get("rot_at", 0.0))
 	item.cooked = bool(d.get("cooked", false))
@@ -102,7 +132,7 @@ var shown := 0
 
 
 func to_record() -> Array:
-	return [id, String(def.id), position, left, portions, String(fauna), scale, carried_by, shown]
+	return [id, String(def.id), position, left, portions, String(fauna), scale, carried_by, shown, String(dragon_type), yaw]
 
 
 ## A client's copy from `to_record()`; null if the food is unknown here.
@@ -118,4 +148,6 @@ static func from_record(r: Array) -> FoodItem:
 	item.scale = float(r[6])
 	item.carried_by = int(r[7])
 	item.shown = int(r[8]) if r.size() > 8 else 0
+	item.dragon_type = StringName(str(r[9])) if r.size() > 9 else &""
+	item.yaw = float(r[10]) if r.size() > 10 else NAN
 	return item

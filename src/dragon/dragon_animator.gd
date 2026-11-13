@@ -174,6 +174,18 @@ func _strike() -> void:
 			rotations[upper] = (rotations.get(upper, Quaternion.IDENTITY) as Quaternion).slerp(Quaternion(Vector3.RIGHT, 1.3), _cling)
 
 
+## Straight into the dead pose, no blending (a dead dragon's corpse).
+func pose_dead_now() -> void:
+	dead = true
+	_dead = 1.0
+	_fold = 1.0
+	_flap = 0.0
+	_gait = 0.0
+	_air = 0.0
+	_swim = 0.0
+	update(0.0)
+
+
 ## Dead: rolled onto the left side, lowered to the ground, legs stiff and
 ## sticking out, neck and tail lying flat. Blended in by `_dead`.
 func _lie_dead() -> void:

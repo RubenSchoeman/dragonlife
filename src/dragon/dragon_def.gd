@@ -39,6 +39,17 @@ extends Resource
 ## eaten (on top of the food and water it gives). Other species get only
 ## the food. See docs/design/abilities.md "Recharge".
 @export var energy_foods: Dictionary = {}
+## Ability energy per whole portion of a dead dragon of this same species
+## (on top of its food). See docs/design/abilities.md "Recharge".
+@export var same_type_energy := 60.0
+
+@export_group("Corpse")
+## Food (points) a dead adult of this species gives; eaten as `dragon_meat`.
+@export var corpse_meat := 360.0
+## Weight (kg) of a dead adult (too heavy for one dragon to carry).
+@export var corpse_mass := 900.0
+## Seconds of world time before a dead dragon rots away.
+@export var corpse_rot_seconds := 900.0
 
 @export_group("Proportions (adult)")
 ## Hips to chest.
@@ -174,6 +185,15 @@ const TAIL_TIPS: Array[StringName] = [&"none", &"spade", &"fin", &"club", &"spik
 ## Ability energy one whole portion of `food_id` gives this species (0 = none).
 func energy_per_portion(food_id: StringName) -> float:
 	return float(energy_foods.get(food_id, 0.0))
+
+
+## Ability energy one whole portion of `item` gives this species: a dead
+## dragon of its own species gives `same_type_energy`, other food its
+## `energy_foods` entry (0 = none).
+func energy_for_item(item: FoodItem) -> float:
+	if item.dragon_type != &"":
+		return same_type_energy if item.dragon_type == id else 0.0
+	return energy_per_portion(item.def.id)
 
 
 ## True when `content/dragons/<id>.tres` exists.
