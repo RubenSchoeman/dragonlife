@@ -34,3 +34,18 @@ static func register(session: Session) -> void:
 		session.apply_settings(s)
 		return session.settings.describe(),
 		"difficulty [easy|normal|hard]: show or set the difficulty preset (server)")
+
+	DebugConsole.register("creative", func(a: PackedStringArray) -> String:
+		if a.is_empty():
+			return "Creative mode is %s" % ("on" if session.settings.creative else "off")
+		if not session.is_server():
+			return "Only the server can turn creative mode on or off"
+		var s := session.settings.copy()
+		var error := s.set_text("creative", a[0])
+		if not error.is_empty():
+			return "usage: creative [on|off]"
+		session.apply_settings(s)
+		if s.creative:
+			return "Creative mode on: no hunger, thirst, stamina cost or damage; vitals filled"
+		return "Creative mode off",
+		"creative [on|off]: show or switch creative mode (no drain, no death) (server)")

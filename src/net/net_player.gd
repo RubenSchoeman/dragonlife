@@ -27,7 +27,7 @@ var air_climb := 0.0
 
 ## Watches for hard landings (fall damage).
 var fall := FallTracker.new()
-## Downward speed (m/s) of the last landing that hurt, for tests.
+## Downward speed (m/s) of the last landing from the air, for tests.
 var last_fall_impact := 0.0
 ## Server tick when a dead dragon comes back (-1 = alive).
 var respawn_tick := -1

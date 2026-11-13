@@ -263,10 +263,9 @@ func _update_vitals() -> void:
 			continue
 		d.vitals.step(VitalsActivity.of_dragon(d), ratios, dt)
 		var impact := player.fall.observe(d.motion.mode, d.motion.velocity.y)
-		var fall_hurt := Vitals.fall_damage(d.def, impact)
-		if fall_hurt > 0.0:
+		if impact > 0.0:
 			player.last_fall_impact = impact
-			d.vitals.damage(fall_hurt, ratios)
+			d.vitals.damage(Vitals.fall_damage(d.def, impact), ratios)
 		if d.vitals.dead:
 			_update_dead(player)
 			continue
