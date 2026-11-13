@@ -229,3 +229,32 @@ Findings to carry forward:
 - A dead remote dragon is not checked to stay put by the server (nothing to gain yet); add a check if dead bodies ever matter (corpses, looting).
 - After a teleport `is_on_floor()` still reports the floor the dragon left until the next `move_and_slide`, so a dragon teleported into the air spends a tick or so in ground mode before it falls. Harmless now; scenarios must wait for the fall to start.
 - New settings ratios (e.g. growth in Phase 8) go in `WorldSettings.RATIOS` and the presets; old saves get the default from `from_dict` (missing keys keep their value), no migration needed.
+
+## Phase 6 — Content framework, flora and fauna (2026-11-13, tasks 1–6)
+
+Design: `docs/design/fauna.md`.
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Content discovery | `ContentRegistry` autoload: `content/<kind>/*.tres` by folder (biomes, flora, foods, fauna, dragons); file name = id; class and cross-references checked; `content` command; unit test fails on any problem | Rule 3; one place to find and check content; loads lazily so plain classes and tests can use it |
+| Fauna density | In the fauna file (`FaunaDef.habitats`, animals per km²), not in `BiomeDef` like flora | Adding an animal is one file |
+| Edible plants | `FloraDef.food/servings/regrow_seconds`; plants named by a deterministic key; `PlantHarvest` regrowth, server only, not saved | Plants stay deterministic; nothing to network or save |
+| Item replication | `EntitySync` (Session/Entities): items sent by range (400/450 m) and only when their `version` changes; `item_spawn`/`item_remove` RPCs removed; protocol 6 | Phase 5 finding |
+| Fauna simulation | Plain classes (`Creature`, `CreatureBrain`, `CreatureMotion`, `FaunaSim`) on the terrain **formula** (`WorldCreatureTerrain`: `height_at` + edit-log holes), no physics, no collisions | The server has no voxels away from the host (Phase 5 finding); cheap |
+| Throttling | Brains 4/s (staggered); movement 20/s within 150 m of a player, 5/s further; cells emptied beyond 450 m | Cost only near players |
+| Spawning | 128 m cells within 300 m of a player get whole groups (deterministic quota), not within 60 m of a player; kills regrow 1 per 5 min; cap 400; creatures not saved | Simple, bounded, no save data |
+| Fauna replication | `FaunaService` (Session/Fauna): Interest 300/350 m; roster reliable, 26-byte states unreliable at 10/s; clients interpolate 120 ms behind | Same pattern as dragons, smaller |
+| Bite / grab | Mouse 1 press → server bite at `Dragon.mouth()` (2 m slack for remote); held key grips living animals (grip damage/s) and carries corpses and food (≤ `carry_capacity` kg); load halves flapping at full capacity | Server-authoritative (rule 1); one key for the whole "grab" family |
+| Cling | `DragonMode.CLING`, decided by the player's own dragon when Mouse 1 is pressed with nothing to bite and a climbable trunk within 3 m of the chest | Own movement is client-predicted; trees are deterministic |
+| Claw | Mouse 2: all animals within 3.5 m of the chest in ±60° in front; 0.6 s cooldown; no PvP yet | PvP belongs to Phase 9 |
+| Scenarios and fauna | Spawning off in scenarios unless `wants_fauna()` | Animals and corpses would disturb unrelated tests |
+
+Findings to carry forward:
+
+- Fauna costs ~35 µs per animal step (mostly `TerrainShape.height_at` noise); ~0.7 ms per tick with 20 animals. With hundreds of animals, cache heights per cell or lower the far rate (performance pass).
+- Animals and dropped items follow the formula ground: they do not enter caves and ignore trees and rocks. NPC dragons (Phase 9) can reuse `CreatureTerrain` for ground checks.
+- `FaunaService.damage()` is the one way to hurt an animal (corpse, spawner losses); dragon attacks pass `-net_id` as the killer.
+- Corpses are `FoodItem`s with `fauna` set; anything that eats, carries or saves food handles corpses too.
+- `Dragon.has_bite_target` / `find_trunk` decide clinging on the client; if the server sees a target the client did not, the server grabs it while the client clings (both end on release).
+- New input actions are mouse buttons (`bite` = left, `claw` = right); the click that captures the mouse is not a bite.
+- Scenario runner: `Scenario.wants_fauna()`; `FaunaService.paused` freezes animals for deterministic tests.

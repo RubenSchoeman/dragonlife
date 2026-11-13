@@ -80,14 +80,14 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Play-test:** starve, drink, exhaust stamina in flight; confirm creative mode is safe.
 
-## ⬜ Phase 6 — Content framework, flora and fauna
+## 🟨 Phase 6 — Content framework, flora and fauna
 
-- [ ] `ContentRegistry` and resource types; `docs/ADDING_CONTENT.md`
-- [ ] Edible plants and food items
-- [ ] Fauna AI: grazers, fleeing prey, small predators, fish
-- [ ] Server-side spawning per biome; distance-based simulation throttling
-- [ ] Mouse 1 bite/hold: grab animals, carry items, hold onto trees
-- [ ] Mouse 2 claw strike
+- [x] `ContentRegistry` and resource types; `docs/ADDING_CONTENT.md`
+- [x] Edible plants and food items
+- [x] Fauna AI: grazers, fleeing prey, small predators, fish
+- [x] Server-side spawning per biome; distance-based simulation throttling
+- [x] Mouse 1 bite/hold: grab animals, carry items, hold onto trees
+- [x] Mouse 2 claw strike
 - [ ] Corpses and eating them
 
 **Play-test:** hunt an animal, carry it home, eat it.

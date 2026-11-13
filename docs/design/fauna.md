@@ -46,12 +46,13 @@ Plants are deterministic, so a plant is named by a **plant key** (cell x, cell z
 
 A corpse's food is `FaunaDef.meat × scale³`-ish (`FaunaDef.meat_for(scale)`), its mass `FaunaDef.mass × scale³`.
 
-### Replication: `Session/Entities`
+### Replication: `Session/Entities` and `Session/Fauna`
 
-A new node `EntitySync` (`src/net/entity_sync.gd`) under the Session owns all item and creature RPCs. Per remote player it keeps two `Interest`s (items: enter 400 m / leave 450 m; creatures: enter 300 m / leave 350 m). Every 6 ticks (10 per second) it sends each client:
+Built as three Session children, each owning its own RPCs (same node path on every machine):
 
-- items entering (full record), leaving (id), and changed (left, position, carried_by — only items whose `version` changed);
-- creatures entering (id, fauna id, scale, state), leaving, and one `creature_snapshot` with the compact state of every visible creature (see 3).
+- `EntitySync` (`Session/Entities`): food items and corpses. Per remote player an `Interest` (enter 400 m / leave 450 m); every 6 ticks one `item_sync(records, gone)` with the full record of items that entered or whose `version` changed (left, carrier, a drop), and the ids that left or were removed.
+- `FaunaService` (`Session/Fauna`, `src/life/`): animals. Per remote player an `Interest` (enter 300 m / leave 350 m); `creature_roster(entered [id, fauna id, scale], gone)` reliable, `creature_states(bytes)` unreliable ordered on channel 4, 10 per second. The server also runs the FaunaSim and the FaunaSpawner here; the host's own screen draws the sim's animals within 350 m of its camera.
+- `CombatService` (`Session/Combat`, `src/combat/`): `request_bite`, `request_claw`, gripping and carrying (section 4).
 
 Singleplayer and the host's own view read the server records directly. Removal of an item or creature tells the clients that see it.
 
@@ -124,6 +125,16 @@ Press Mouse 2 → swipe of the right front claw (animation 0.35 s). The server h
 ## 6. Corpses
 
 A creature at 0 health becomes a corpse item at its place: `FoodDef` = `meat_food`, `left` 1, food `meat_for(scale)` (the item stores its own food amount via `amount`), `rot_at` = now + `rot_seconds` (default 600 s of world time). Eaten with held `F` like any food (Phase 5 rate: 25 food/s; a deer gives ~60, a rabbit 10); shrinks on screen as it is eaten. Wolves eat corpses too. Saved in `entities.json` (format 3 adds `fauna`, `scale`, `amount`, `rot_at`; migration gives the defaults). Carried corpses are dropped (saved where the carrier was) when saving.
+
+## As built (tasks 1–6)
+
+- Scenarios run with spawning off unless they override `Scenario.wants_fauna()` (spawning would put corpses and animals into unrelated tests); `fauna_spawn` and the multiplayer test turn it on. `FaunaService.paused` freezes the sim (screenshots, deterministic bites).
+- Plant food: a plant with less than a quarter serving is bare (`PlantHarvest.MIN_SERVINGS`), so holding F does not nibble the regrowth.
+- Grazers and prey also flee predators that hunt them (`CreatureSenses.predator_*`).
+- Bite point = `Dragon.mouth()` (the lowered mouth of Phase 5); remote dragons get 2 m slack (`CombatRules.REMOTE_SLACK`). Grabbing a remote player's target ignores a released grip for 0.5 s (`GRIP_GRACE`), since its state arrives late; the local player has no grace.
+- A held fish let go over shallow water (< 2 m) dies. Dropped things land at the formula ground (no falling animation).
+- Corpses are lumps of `meat` for now (task 7 gives them the animal's look and rotting).
+- Cost: about 0.7 ms per server tick with 20 animals (mostly `TerrainShape.height_at`); 3.4 ms on a tick that fills cells.
 
 ## Debug commands
 

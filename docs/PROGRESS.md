@@ -5,17 +5,34 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–5, apply it first. Then start Phase 6 (content framework, flora and fauna): read Phase 6 in docs/ROADMAP.md and the "Findings to carry forward" of Phases 4 and 5 in docs/DECISIONS.md, write the Phase 6 design note in docs/design/ first, then do the tasks in order, testing (tools/check.sh) and committing each one. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–6, apply it first. Then finish Phase 6 with task 7 (corpses and eating them): read docs/design/fauna.md (sections 6 and "As built") and the Phase 6 rows in docs/DECISIONS.md, then do the task, test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase
 
-**Phase 5 — Survival vitals: all 7 tasks done**, waiting for the owner's play-test (both halves of the Phase 5 checklist below). Phases 1–4 are still waiting for their play-tests too.
+**Phase 6 — Content framework, flora and fauna: tasks 1–6 of 7 done.** Task 7 (corpses and eating them) is next. Phases 1–5 are still waiting for the owner's play-tests.
 
 ## Next task
 
-1. Apply any play-test feedback (Phases 1–5).
-2. Start Phase 6 (content framework, flora and fauna): write its design note first (`ContentRegistry`, resource types, `docs/ADDING_CONTENT.md`, fauna AI and spawning). Keep in mind the Phase 5 findings: the server has no voxels away from the host's camera (fauna must move on `World.terrain_sdf` / `height_at`), all damage through `Vitals.damage`, food items should move to `Interest`-based replication.
+1. Apply any play-test feedback (Phases 1–6).
+2. Phase 6 task 7, corpses (design note `docs/design/fauna.md` section 6): corpses already exist as `FoodItem`s with `fauna` set (a meat lump, eaten with F like any food, carried with Mouse 1). Still to do: draw them as the animal lying on its side (CreatureMeshBuilder meshes in `FoodItems`, shrinking as eaten); rot them away at `rot_at` (server, world clock); a `corpse <fauna>` command; a scenario "hunt, carry home, eat" (kill, carry, drop, hold F: food fills, corpse shrinks and goes; a rotted corpse goes); save/reload check of a corpse (`fauna`, `scale`, `portions`, `rot_at` are already saved).
+3. Then write the Phase 6 play-test checklist second half, tick the roadmap, mark the phase done.
+
+## Phase 6 play-test checklist, first half (owner)
+
+Run `tools/run.sh`. Console: **`** (backquote). New controls: **left mouse** = bite (hold = keep gripping / carry / cling to a tree), **right mouse** = claw strike. Animals appear by themselves round you.
+
+- [ ] Walk or fly round forest, plains, snow, desert, swamp and the coast: are there animals (deer, goats, boars, rabbits, lizards, wolves, fish)? Too many, too few? (`fauna` counts them; `creatures` lists the nearest.)
+- [ ] Do the animals look like what they are? (`spawn deer 3`, `spawn wolf`, `spawn rabbit`… puts them in front of you.)
+- [ ] Deer and goats run from you in herds, rabbits zigzag, wolves chase deer and rabbits and eat the kill, fish scatter when you swim or skim the water. Believable?
+- [ ] Land next to a deer and bite (left click): it is held and dies in your jaws; keep holding and fly: it hangs from your mouth and you climb slower. Release to drop it. Is the bite reach (2.5 m from the lowered mouth) easy enough to hit?
+- [ ] Swoop down on a rabbit and bite it in passing. Possible?
+- [ ] Claw (right click) at animals in front of you: hits feel right? Three strikes for a deer.
+- [ ] Drop the corpse and hold F to eat it (it is a meat lump for now). 
+- [ ] Find a berry bush (dark-red dots on a bush, forest and plains) and hold F at it: food goes up, then the bush is bare for a while. Cacti in the desert give water.
+- [ ] Fly next to a tree trunk and click with nothing to bite: the dragon clings to the tree; release to drop off. Useful? Does it look acceptable?
+- [ ] Two windows (host + client): the client sees the same animals moving, sees the host carrying a corpse, and can bite and carry itself.
+- [ ] Frame rate with animals about (it should not change).
 
 ## Phase 5 play-test checklist, second half (owner)
 
@@ -105,15 +122,26 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-13, Phase 5 tasks 5–7)
+## Last session (2026-11-13, Phase 6 tasks 1–6)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–5.
-- Death and respawn stub: dead dragons ignore input, fall limp (`DragonMotion.limp`) and lie on their side (`DragonAnimator.dead`); dead flag in `DragonState` (bit 8, the server's word wins); back at the spawn point after 5 s; fall damage on hard landings (`FallTracker`); `kill`, `hurt`, `respawn` commands; `death` scenario and a death round in the multiplayer test.
-- Difficulty ratios: `Session.settings` replaces `Session.dig_power`; saved in `world.json` (format 2), player vitals in `players.json` (format 2), both with migrations; `settings`, `setting`, `difficulty` commands; `world_settings` message.
-- Creative mode: `creative on|off` (fills vitals; no drain, stamina cost or damage; `kill` refused); `creative` scenario.
-- 179 unit tests, 19 scenarios and the multiplayer test pass (`tools/check.sh`).
+- Design note `docs/design/fauna.md`.
+- `ContentRegistry` autoload (content by folder, checked; `content` command); `FaunaDef`.
+- Edible plants (`berry_bush`, cactus) with regrowth; food items sent by range (`EntitySync`), entities save format 2.
+- Fauna: 7 animals as content; brains, motion on the terrain formula, predators, fish; `FaunaService` replication; code-built meshes; `spawn`, `creatures`, `fauna`, `killall` commands.
+- Spawning per biome in 128 m cells round players, despawn, regrowth of kills; far animals step less often.
+- Mouse 1 bite / grip / carry / cling to trees; Mouse 2 claw strike (`CombatService`, `CombatRules`, `DragonMode.CLING`).
+- 216 unit tests, 25 scenarios (new: berries, fauna, fauna_spawn, hunt, claw) and the multiplayer test pass (`tools/check.sh`).
 
 ## Known issues / open questions
+
+- Corpses are drawn as meat lumps (task 7 gives them the animal's look) and never rot yet.
+- An eaten-bare berry bush still shows its berries.
+- Animals ignore caves, trees, rocks and each other; they walk through dragons. Dropped things appear on the ground at once (no fall).
+- Clinging puts the dragon reared up next to the trunk, not on it; it can cling at any height up to the trunk height.
+- Animals near the host are drawn from the server's records; on a client 120 ms behind. Held animals and carried corpses hang at the mouth (no proper jaw attachment).
+- Plants eaten bare are full again after a restart (not saved); animals are not saved (they respawn round players).
+- Each animal step costs ~35 µs (terrain noise); fine for tens of animals, needs caching for hundreds.
 
 - No person has played Phase 1 or Phase 2 yet: all feel (speeds, turning, glide, camera) and looks were judged from tests and screenshots only. Jitter cannot be seen in screenshots.
 - The HUD shows vitals only, not speed, height or mode (`dragon` in the console shows them).
@@ -134,7 +162,6 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - When the server goes away the client quits (no menu yet). A refused client (wrong version or dragon type) also quits.
 - The server trusts a client's moves within speed limits; flapping while exhausted is checked, running while exhausted is not.
 - A dedicated server loads no voxels at all now (terrain checks are computed). Anything it will simulate itself (fauna, NPC dragons) needs that in mind (DECISIONS, Phase 5 findings).
-- Food items are sent to every client regardless of distance (few items; Phase 6 should use `Interest`).
 - `tp` from a client is honoured without any permission check.
 - `tools/screenshot.sh` opens a real window on the desktop for a while (no Xvfb installed); `flythrough` takes about 80 s.
 - Dig key default (`E`) is an assumption; confirm with owner (Phase 4 checklist).
