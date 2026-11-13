@@ -1,0 +1,98 @@
+# Dragon types and abilities (Phase 7)
+
+Goal: four species — Fire, Water, Ice, Earth — that play differently. Each is one `DragonDef` file (stats, colours, model variation, home biomes) naming one ability. The ability uses the energy bar that Phase 5 already has (now "the ability bar"); it is refilled mainly by eating the species' own foods, and later by eating parts of dead dragons of the same species.
+
+Everything new is data (rule 3): a fifth species is one `content/dragons/<id>.tres` plus, if it needs a new kind of effect, one `content/abilities/<id>.tres`. New *kinds* of effect (beyond the ones below) need code.
+
+## Species (task 1)
+
+All four share the skeleton, the animation and the movement code. They differ only in `DragonDef` numbers. Fire stays the reference (all its numbers are the Phase 2–6 defaults).
+
+| | Fire | Water | Ice | Earth |
+|---|---|---|---|---|
+| Role | All-rounder, fast flier | Swimmer | Glider, endurance | Heavy fighter, digger |
+| Home biomes | volcanic, desert | coast, swamp | snow | forest, plains |
+| Look | Red, swept-back horns, spade tail | Blue-green, long slender tail with a fin, head fins, low ridge | Pale blue-white, long neck, tall upright horns, tall ridge, spiked tail | Brown-grey, bulky, short wings, short thick horns, club tail, big ridge |
+| Proportions | reference | body thinner (0.55), tail 5.2, legs shorter | neck 2.7, wings 6.9 | body 0.75, legs 1.35, wings 5.8, tail 3.8 |
+| Land | 5 / 11 m/s | 4.5 / 10 | 5 / 11 | 4.5 / 10 |
+| Air | flap 16, sprint 24, glide sink 2.2 | flap 15, sprint 22 | flap 15, sprint 22, glide 19 m/s sinking 1.7 | flap 14, sprint 20, climb 6, glide sink 2.6 |
+| Water | swim 4 / 6.5, up/down 3 | swim 7.5 / 11, up/down 5, turn 3 | reference | swim 3.5 / 5.5 |
+| Vitals | reference | water lasts 33 min (not 20), drinks faster | health 110, stamina 120, food lasts 36 min | health 130, stamina 110, flapping costs 9/s |
+| Fighting | reference | reference | reference | bite 30, claw 24, carry 180 kg |
+| Digging | 2 bites/s, 1.8 m | reference | reference | 3 bites/s, 2.1 m, 1.5 stamina a bite |
+
+These are first guesses for play-test.
+
+**Model variation** (new `DragonDef` "Look" fields, read by `DragonMeshBuilder` only):
+
+| Field | Meaning |
+|---|---|
+| `horn_length` | Length of the two head horns (m) |
+| `horn_rise` | 0 = swept straight back, 1 = pointing up |
+| `ridge_height` | Tallest back spike (m); 0 = no ridge |
+| `tail_tip` | `spade`, `fin`, `club`, `spikes` or `none` |
+| `head_fins` | Fins on the sides of the head (water) |
+
+**Home biomes** (`home_biomes`, biome ids, checked by `ContentRegistry`): where the species feels at home. Used later for where an egg starts (Phase 8), wild dragon spawning (Phase 9) and nest suitability (Phase 10). In Phase 7 only shown (`dragontypes`) and validated.
+
+**Choosing a species** until the start menu exists (Phase 12): `tools/run.sh -- --dragon=water` (already there since Phase 3; peers send it in `hello`). Console `dragontypes` lists every species with its main numbers. The saved player does not remember its species yet (the command line decides).
+
+## Ability bar and key (task 2)
+
+- The bar is the existing `energy` stat (violet, HUD label renamed "Ability"). It no longer refills by itself at 2/s: it trickles back at 0.2/s (empty → full in about 8 minutes), so a player who cannot find the right food is never locked out for good, but eating is the real way to refill.
+- **Key: `ability`, default `Q`** (hold). The roadmap said `F`, but `F` has been eat since Phase 5 and eating and breathing fire are both "hold in front of the mouth" actions, so one key for both would guess wrong. `Q` sits next to `E` (dig) under the left hand. Owner to confirm in play-test; rebindable anyway (rule 6).
+- `DragonInput.ability` (held) goes to the server with the other buttons (a `DragonState` flag); the server decides everything. Every peer sees the effect from the flag (breath particles from the mouth, aimed where the head looks).
+- Using an ability with an empty bar does nothing (a short "fizzle" puff on the owner's screen).
+
+## Abilities (task 2–3)
+
+`AbilityDef` (`content/abilities/<id>.tres`), named by `DragonDef.ability`:
+
+| Field | Meaning |
+|---|---|
+| `kind` | `breath` (held: a cone in front of the mouth while energy lasts) or `projectile` (one shot per press, flies on a ballistic arc) |
+| `energy_per_second` / `energy_per_use` | Cost (breath / projectile) |
+| `range`, `cone_angle` | Breath: reach (m) and half-angle; projectile: launch speed (m/s) and gravity |
+| `damage_per_second` / `damage` | To animals and dragons (× `damage_dealt` setting; dragons through `Vitals.damage`) |
+| `effect`, `effect_strength`, `effect_seconds` | `burn` (keeps hurting for a while, animal flees), `push` (knock-back away from the mouth), `slow` (speed × strength), `none` |
+| `plant_effect` | `burn` (edible plants hit are eaten bare, as if harvested), `water` (bare plants hit regrow at once), `none` |
+| `corpse_effect` | `cook` (corpse gives +50 % food), `freeze` (rot clock paused while frozen, i.e. `rot_at` pushed back), `none` |
+| `dig_boost` | Multiplier on dig radius and rate while the ability key is held during digging (costs `energy_per_second`) |
+| `color`, `particle_size` | How it looks |
+
+| Species | Ability | Cost | Hit | Effect |
+|---|---|---|---|---|
+| Fire | Fire breath: cone 14 m, ±18° | 12/s (8 s from full) | 20/s | `burn` 5/s for 4 s; burns edible plants bare; cooks corpses |
+| Water | Water jet: cone 18 m, ±8° | 10/s | 6/s | `push` 12 m/s away; bare plants regrow |
+| Ice | Frost breath: cone 12 m, ±20° | 12/s | 12/s | `slow` to 30 % for 5 s; freezes corpses (no rot for 10 min) |
+| Earth | Rock spit: projectile 35 m/s, gravity 12 | 15 per shot (6 shots), 0.8 s cooldown | 45 on hit (splash 1.5 m) | knocks a small crater (dig op r 1.2) where it lands; **dig boost** ×1.6 when Q is held while digging |
+
+**Server.** `AbilityRules` (plain class, unit-tested): cone test, projectile step, energy cost, effect application maths. `AbilityService` (Session/Abilities, server): for every dragon with the flag set, 10 times a second, spends energy, finds animals (`FaunaService`), dragons and food items in the cone and applies damage and effects; runs projectiles and sends rock spit landings as normal dig ops (rule 2: an edit, not voxels). Animal effects (`burn`, `slow`, `push`) live in `Creature` as timers the brain and motion read.
+
+**Clients.** `AbilityView` draws breath as a stream of flat-shaded quads (one `MultiMeshInstance3D` per dragon, ~40 instances, no GPU particles to keep headless/server clean) from the mouth along the head direction, coloured from the def. Projectiles are replicated like items (short-lived, position + velocity, drawn as a rock). Burning and frozen animals get a tint.
+
+**PvP.** Abilities hit other dragons (damage, push, slow) through `Vitals.damage` and movement effects on `DragonMotion` (slow = speed limit; push = velocity added on the server, sent back as a correction). Damage between players is gated by the world setting `damage_dealt` like claws; a separate PvP switch waits for Phase 9.
+
+## Recharge (task 4–5)
+
+- `FoodDef` gets nothing new; instead `DragonDef.energy_foods` maps a food id to energy per whole portion. Eating (hold F) that food fills food/water as before **and** the bar. Other species get only food from it.
+- New foods so each species has something in its home biomes:
+
+| Species | Animal | Plant |
+|---|---|---|
+| Fire | lizard (`lizard_meat`, desert/volcanic) | fire pepper bush (new flora, volcanic/desert) |
+| Water | fish (`fish_meat`) | reeds (swamp/coast, now edible) |
+| Ice | goat (`goat_meat`, snow/mountains) | frost berries (new bush, snow) |
+| Earth | boar (`boar_meat`) | crystal outcrop (new rock flora, forest/plains; "eaten" like a bush) |
+
+  Fauna get their own `meat_food` ids; plain `meat` stays for deer, rabbits, wolves and the `food` command.
+- **Same-type dragon parts (task 5).** A dead dragon leaves a corpse (a `FoodItem` with `dragon_type` set, drawn as the dragon on its side, meat by size, rots like animals). Eating a corpse of one's own species gives a lot of energy (`same_type_energy`, 60 per portion). Until Phase 9 (wild dragons) the only dead dragons are players; the console `dragoncorpse <type>` makes one for testing. Death still respawns the player (Phase 8 replaces that).
+
+## Tests and scenarios
+
+- Unit: `test_dragon_types` (every species loads, builds a mesh within the triangle budget, differs from fire where the table says), `test_ability_rules` (cone, costs, effects, projectile arc), recharge rules in `test_feed_rules`.
+- Scenarios: `dragon_types` (each species: swim/fly/dig numbers measured; screenshots of all four side by side), `ability_fire`, `ability_water`, `ability_ice`, `ability_earth` (use until empty, check effect on a spawned animal, eat the right food and see the bar rise), mp test: a client's breath hurts an animal on the server and the host sees the breath.
+
+## Play-test (owner)
+
+Each type uses its ability, empties the bar, recharges with the right food.

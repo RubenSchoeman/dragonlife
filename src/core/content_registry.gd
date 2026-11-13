@@ -129,6 +129,12 @@ func _validate() -> void:
 			_need("biomes", StringName(biome_id), what)
 		for prey_id in fauna.prey:
 			_need("fauna", prey_id, what)
+	for dragon: DragonDef in all_raw("dragons"):
+		var what := "dragon %s" % dragon.id
+		if not DragonDef.TAIL_TIPS.has(dragon.tail_tip):
+			_problems.append("%s: unknown tail_tip '%s'" % [what, dragon.tail_tip])
+		for biome_id in dragon.home_biomes:
+			_need("biomes", biome_id, what)
 
 
 func all_raw(kind: String) -> Array:

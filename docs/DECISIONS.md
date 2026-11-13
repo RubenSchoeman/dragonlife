@@ -259,3 +259,17 @@ Findings to carry forward:
 - `Dragon.has_bite_target` / `find_trunk` decide clinging on the client; if the server sees a target the client did not, the server grabs it while the client clings (both end on release).
 - New input actions are mouse buttons (`bite` = left, `claw` = right); the click that captures the mouse is not a bite.
 - Scenario runner: `Scenario.wants_fauna()`; `FaunaService.paused` freezes animals for deterministic tests.
+
+## Phase 7 — Dragon types and abilities (2026-11-13)
+
+Design: `docs/design/abilities.md`.
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Species | Fire, Water, Ice, Earth as `DragonDef` files; fire keeps every default, the others only list what differs | One code path; a new species is one file |
+| Roles | Fire all-rounder/fast flier, Water swimmer (and slow thirst), Ice glider/endurance, Earth fighter/digger (slow flier) | Each type plays differently, not just colour (numbers are first guesses for play-test) |
+| Model variation | `DragonDef` "Look" fields (horn length/rise, ridge height, tail tip shape, head fins) read only by `DragonMeshBuilder`; proportions already varied | Distinct silhouettes at low cost (~400 triangles each) |
+| Home biomes | `DragonDef.home_biomes`, validated by `ContentRegistry`; only listed in Phase 7 | Phases 8–10 (egg spot, wild dragons, nests) consume it |
+| Choosing a species | Still `--dragon=<id>` on the command line until the start menu (Phase 12); the save does not record the species yet | Already networked (`hello`); no menu yet |
+| Ability key | `ability` action, default `Q` (hold), not `F` | `F` is eat since Phase 5; both act in front of the mouth, so sharing a key would guess. Owner to confirm |
+| Ability bar | The existing `energy` stat; self-regen drops from 2/s to 0.2/s once abilities exist; food is the real refill | Recharge must come from eating the right things (roadmap) without ever locking a player out |

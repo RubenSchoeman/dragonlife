@@ -14,6 +14,23 @@ extends Resource
 @export var color_horn := Color(0.9, 0.86, 0.74)
 @export var color_eye := Color(1.0, 0.85, 0.2)
 
+@export_group("Look")
+## Length of the two head horns (m).
+@export var horn_length := 0.78
+## 0 = horns swept straight back, 1 = pointing up.
+@export_range(0.0, 1.0) var horn_rise := 0.0
+## Tallest spike of the back ridge (m); 0 = no ridge.
+@export var ridge_height := 0.42
+## Shape at the end of the tail: one of TAIL_TIPS.
+@export var tail_tip := &"spade"
+## Fins on the sides of the head.
+@export var head_fins := false
+
+@export_group("Habitat")
+## Biome ids where this species feels at home (eggs, wild dragons and nests
+## in later phases).
+@export var home_biomes: Array[StringName] = []
+
 @export_group("Proportions (adult)")
 ## Hips to chest.
 @export var body_length := 2.4
@@ -138,6 +155,9 @@ extends Resource
 @export var claw_cooldown := 0.6
 ## Clings to a tree trunk within this distance (m) of the chest.
 @export var cling_reach := 3.0
+
+
+const TAIL_TIPS: Array[StringName] = [&"none", &"spade", &"fin", &"club", &"spikes"]
 
 
 ## True when `content/dragons/<id>.tres` exists.

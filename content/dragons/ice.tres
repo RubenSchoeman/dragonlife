@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="DragonDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/dragon/dragon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ice"
+display_name = "Ice dragon"
+color_body = Color(0.72, 0.82, 0.9, 1)
+color_belly = Color(0.93, 0.95, 0.98, 1)
+color_wing = Color(0.55, 0.7, 0.88, 1)
+color_horn = Color(0.45, 0.55, 0.72, 1)
+color_eye = Color(0.35, 0.8, 1, 1)
+horn_length = 1.0
+horn_rise = 0.75
+ridge_height = 0.55
+tail_tip = &"spikes"
+home_biomes = Array[StringName]([&"snow"])
+neck_length = 2.7
+wing_length = 6.9
+flap_speed = 15.0
+flap_sprint_speed = 22.0
+glide_speed = 19.0
+glide_sink = 1.7
+max_health = 110.0
+max_stamina = 120.0
+food_drain = 0.04629

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="DragonDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/dragon/dragon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"water"
+display_name = "Water dragon"
+color_body = Color(0.1, 0.38, 0.48, 1)
+color_belly = Color(0.55, 0.78, 0.72, 1)
+color_wing = Color(0.2, 0.6, 0.62, 1)
+color_horn = Color(0.82, 0.9, 0.86, 1)
+color_eye = Color(0.95, 0.95, 0.4, 1)
+horn_length = 0.6
+ridge_height = 0.24
+tail_tip = &"fin"
+head_fins = true
+home_biomes = Array[StringName]([&"coast", &"swamp"])
+body_radius = 0.55
+tail_length = 5.2
+leg_length = 1.4
+walk_speed = 4.5
+run_speed = 10.0
+flap_speed = 15.0
+flap_sprint_speed = 22.0
+swim_speed = 7.5
+swim_sprint_speed = 11.0
+swim_vertical_speed = 5.0
+swim_accel = 9.0
+swim_turn_rate = 3.0
+water_drain = 0.05
+drink_rate = 45.0

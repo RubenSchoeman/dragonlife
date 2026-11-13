@@ -5,19 +5,28 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–6, apply it first. Then start Phase 7 (dragon types and abilities): read the Phase 7 section of docs/ROADMAP.md, write its design note docs/design/abilities.md, then do the first task, test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–7, apply it first. Then continue Phase 7 (dragon types and abilities) with the next task in docs/PROGRESS.md, following docs/design/abilities.md: do it, test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase
 
-**Phase 6 — Content framework, flora and fauna: all 7 tasks done; owner play-test pending.** Phase 7 (dragon types and abilities) is next and has not started (no design note yet). Phases 1–6 are all waiting for the owner's play-tests.
+**Phase 7 — Dragon types and abilities: task 1 of 5 done** (species as data). Design note: `docs/design/abilities.md`. Phases 1–6 are still waiting for the owner's play-tests.
 
 ## Next task
 
-1. Apply any play-test feedback (Phases 1–6).
-2. Phase 7: write `docs/design/abilities.md` (species as `DragonDef` content: stats, colours, model variation, preferred biome; the ability bar; Fire/Water/Ice/Earth abilities and their effects; recharge foods), record decisions, then task 1 (species as data).
+1. Apply any play-test feedback (Phases 1–7).
+2. Phase 7 task 2: the `ability` action (default `Q`, held) draining the ability bar (`energy`, self-regen down to 0.2/s): `AbilityDef` content (`content/abilities/`, registry kind), `DragonDef.ability`, `DragonInput.ability` + `DragonState` flag, server `AbilityService` spending energy, client breath view (and rock spit projectile for earth). Effects on things are task 3.
 
-Note: `F` is eat (Phase 5) and the roadmap says `F` for abilities; the design note must pick another key or split them (ask the owner).
+## Phase 7 play-test checklist, part 1 (owner)
+
+Play each species: `tools/run.sh -- --dragon=water` (also `ice`, `earth`; `fire` is the default). Console `dragontypes` lists the numbers. Pictures without playing: `tools/screenshot.sh dragon_types` → `out/dragon_types_*.png`.
+
+- [ ] Do the four look different enough (colours, horns, back ridge, tail end: fire spade, water fin, ice spikes, earth club; water has head fins, earth is bulky with short wings)?
+- [ ] Water: swims much faster (7.5 / 11 m/s with Shift) and goes up and down fast; slower on land and in the air.
+- [ ] Ice: glides further (sinks 1.7 m/s instead of 2.2), more stamina (120), hunger slower.
+- [ ] Earth: slow in the air (sprint 20 m/s, climbs slower), strong bite and claw (a deer in two claws), carries more, digs much faster (3 bites a second, bigger).
+- [ ] Are the differences too small, too big? Any species no fun?
+- [ ] Ability key: `Q` was chosen for abilities because `F` is already eat. OK, or would you rather have another key?
 
 ## Phase 6 play-test checklist, second half (owner)
 
@@ -134,16 +143,17 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-13, Phase 6 task 7)
+## Last session (2026-11-13, Phase 7 task 1)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–6.
-- Corpses drawn as the animal lying on its side, shrinking as eaten; rot away at `rot_at` (world clock), lying or carried; `corpse <fauna> [scale] [rot s]` command.
-- New scenario `corpse` (hunt, carry home, eat, rot); `save_reload` now also checks a part-eaten corpse.
-- 218 unit tests, 26 scenarios and the multiplayer test pass (`tools/check.sh`).
+- Design note `docs/design/abilities.md` written (species, ability bar and key, the four abilities, recharge foods, dragon corpses).
+- Species as data: `water`, `ice`, `earth` dragon files beside `fire`; new `DragonDef` fields for the look (horns, ridge, tail tip, head fins) and `home_biomes` (checked by the registry); `dragontypes` command.
+- New unit test `test_dragon_types`, new scenario `dragon_types` (all four side by side). 225 unit tests, 25 scenarios and the multiplayer test pass (`tools/check.sh`).
+- The fire-tuned scenarios `dragon_flight` and `hunt` fail when run with `--dragon=ice/earth` (they test fire's numbers); that is expected, not a bug.
 
-## Previous session (2026-11-13, Phase 6 tasks 1–6)
+## Previous session (2026-11-13, Phase 6 task 7)
 
-- Content registry, edible plants, 7 animals with AI, spawning per biome, bite/grip/carry/cling, claw strike (see DECISIONS, Phase 6).
+- Corpses drawn as the animal on its side, shrinking as eaten; rot away; `corpse` command and scenario.
 
 ## Known issues / open questions
 
@@ -162,6 +172,7 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Only the torso collides: neck, tail and wings pass through cliffs, cave walls and each other. Trees and rocks have no collision at all yet.
 - Folded wings are a simple shape (scaled down, membranes do not pleat).
 - Dragon size is fixed at adult; growth scaling comes in Phase 8.
+- The species is chosen on the command line only (`--dragon=`); a saved player does not remember it, so loading a save with another `--dragon` changes species.
 - No splash, no underwater look, camera can go under water. Water in dug holes is not swum in (water comes from the terrain formula).
 - No landing or take-off animation; landing fast just slides to a stop (hard landings do cost health now).
 - Worst frame during fast flight is 13–16 ms, over the 8 ms target set in Phase 0 (60 fps still holds). Left for the performance pass.

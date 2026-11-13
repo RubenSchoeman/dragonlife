@@ -81,12 +81,14 @@ See `docs/design/fauna.md` for the behaviours.
 
 ## Dragon type — `content/dragons/<id>.tres` (`DragonDef`)
 
-Only `fire` exists so far; abilities, diet and preferred biome arrive with Phase 7. Try one with `tools/run.sh -- --dragon=<id>`.
+Four species ship: `fire`, `water`, `ice`, `earth` (see `docs/design/abilities.md`). Play one with `tools/run.sh -- --dragon=<id>`; the console `dragontypes` lists them. A field left out of the file keeps the default, which is the fire dragon's number. Abilities and their recharge foods arrive later in Phase 7.
 
 | Group | Fields | Meaning |
 |---|---|---|
 | — | `id`, `display_name` | Unique id and shown name |
 | Colours | `color_body`, `color_belly`, `color_wing`, `color_horn`, `color_eye` | Vertex colours of the code-built model |
+| Look | `horn_length`, `horn_rise`, `ridge_height`, `tail_tip`, `head_fins` | Horn length (m, 0 = none) and angle (0 swept back … 1 upright); tallest back spike (m, 0 = no ridge); tail end `none`, `spade`, `fin`, `club` or `spikes`; fins on the head |
+| Habitat | `home_biomes` | Biome ids where the species is at home (eggs, wild dragons and nests in later phases); checked by the registry |
 | Proportions | `body_length`, `body_radius`, `neck_length`, `head_length`, `tail_length`, `leg_length`, `wing_length` | Adult size in metres; the skeleton and mesh are built from these |
 | Ground | `walk_speed`, `run_speed`, `ground_accel`, `ground_turn_rate`, `gravity`, `fall_grace` | Walking and running |
 | Air | `takeoff_speed`, `flap_climb`, `flap_speed`, `flap_sprint_speed`, `glide_speed`, `glide_sink`, `dive_speed`, `dive_sink`, `brake_speed`, `brake_sink`, `stall_sink`, `air_accel`, `air_vertical_accel`, `air_turn_rate`, `swoop_drag`, `swoop_lift` | Flying (see `docs/design/dragon.md`) |
@@ -95,4 +97,4 @@ Only `fire` exists so far; abilities, diet and preferred biome arrive with Phase
 | Vitals | `max_health` … `fall_damage_per_speed` | See `docs/design/vitals.md` |
 | Combat | `bite_damage`, `bite_reach`, `bite_stamina`, `bite_cooldown`, `grip_damage`, `carry_capacity`, `claw_damage`, `claw_reach`, `claw_arc`, `claw_stamina`, `claw_cooldown`, `cling_reach` | Mouse 1 bite and grip (damage per second), heaviest load (kg), Mouse 2 claw (arc = half-width in rad); see `docs/design/fauna.md` |
 
-Speeds are m/s, turn rates rad/s. Glide ratio is `glide_speed / glide_sink` (8 by default). Check the look with `tools/screenshot.sh dragon_model` (pictures of every pose in `out/`).
+Speeds are m/s, turn rates rad/s. Glide ratio is `glide_speed / glide_sink` (8 by default). Check the look with `tools/screenshot.sh dragon_model` (pictures of every pose in `out/`) and `tools/screenshot.sh dragon_types` (all species side by side); `tools/test.sh -gselect=test_dragon_types` checks every species' model stays sane.

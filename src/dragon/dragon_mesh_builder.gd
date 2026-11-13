@@ -83,9 +83,40 @@ func _spine() -> void:
 	for i in range(1, stations.size() - 4):
 		var a: Vector3 = stations[i][0] + _up_of(rings[i]) * stations[i][2] * 0.95
 		var b: Vector3 = stations[i + 1][0] + _up_of(rings[i + 1]) * stations[i + 1][2] * 0.95
-		var size := minf(a.distance_to(b) * 0.45, 0.42)
+		if _def.ridge_height <= 0.0:
+			break
+		var size := minf(a.distance_to(b) * 0.45, _def.ridge_height)
 		var peak := a.lerp(b, 0.6) + (_up_of(rings[i]) + _up_of(rings[i + 1])).normalized() * size
 		_tri2(a, b, peak, stations[i][3], stations[i + 1][3], stations[i + 1][3], _def.color_horn)
+	_tail_tip(stations[0][0], rig.points[&"tail_tip"], first[3])
+
+
+## The shape at the end of the tail (`DragonDef.tail_tip`).
+func _tail_tip(last: Vector3, tip: Vector3, bone: StringName) -> void:
+	var r := _def.body_radius
+	var back := (tip - last).normalized()
+	var side := Vector3.RIGHT
+	var up := back.cross(side).normalized()
+	match _def.tail_tip:
+		&"spade":
+			# Flat arrowhead lying across the tail.
+			var base := last.lerp(tip, 0.4)
+			var point := tip + back * r * 0.7
+			for s: float in [-1.0, 1.0]:
+				var wing := base + side * s * r * 0.55 + back * r * 0.1
+				_tri2(base, wing, point, bone, bone, bone, _def.color_horn)
+		&"fin":
+			# Upright fin above and below the tip.
+			var base := last.lerp(tip, 0.1)
+			_tri2(base, tip + back * r * 0.5, tip + up * r * 1.1 - back * r * 0.1, bone, bone, bone, _def.color_wing)
+			_tri2(base, tip + back * r * 0.5, tip - up * r * 0.7 - back * r * 0.1, bone, bone, bone, _def.color_wing.darkened(0.1))
+		&"club":
+			_prism(last.lerp(tip, 0.55), tip + back * r * 0.45, r * 0.42, r * 0.2, 5, bone, bone, _def.color_horn.darkened(0.2))
+		&"spikes":
+			var base := last.lerp(tip, 0.6)
+			for s: float in [-1.0, 1.0]:
+				_spike(base, base + (side * s * 0.8 + up * 0.5 + back * 0.3).normalized() * r * 0.8, r * 0.1, bone, _def.color_horn)
+			_spike(base, base + (up + back * 0.4).normalized() * r * 0.8, r * 0.1, bone, _def.color_horn)
 
 
 func _head_details() -> void:
@@ -96,7 +127,14 @@ func _head_details() -> void:
 	_prism(jaw + Vector3(0.0, -0.06, 0.1), tip + Vector3(0.0, -0.1, 0.08), r * 0.3, r * 0.12, 4, &"jaw", &"jaw", _def.color_belly)
 	for side: float in [-1.0, 1.0]:
 		var base := head + Vector3(side * r * 0.3, r * 0.34, 0.05)
-		_spike(base, base + Vector3(side * 0.16, 0.42, 0.62), r * 0.16, &"head", _def.color_horn)
+		if _def.horn_length > 0.0:
+			var rise := _def.horn_rise
+			var dir := Vector3(side * 0.21, lerpf(0.55, 0.97, rise), lerpf(0.81, 0.15, rise)).normalized()
+			_spike(base, base + dir * _def.horn_length, r * 0.16 * clampf(_def.horn_length / 0.78, 0.8, 1.5), &"head", _def.color_horn)
+		if _def.head_fins:
+			# Swept-back fin behind each cheek.
+			var cheek := head + Vector3(side * r * 0.42, 0.0, 0.1)
+			_tri2(cheek, cheek + Vector3(side * 0.5, 0.25, 0.55), cheek + Vector3(side * 0.15, -0.15, 0.6), &"head", &"head", &"head", _def.color_wing)
 		var eye := head.lerp(tip, 0.36) + Vector3(side * r * 0.47, r * 0.2, 0.0)
 		_spike(eye, eye + Vector3(side * 0.07, 0.02, 0.0), 0.085, &"head", _def.color_eye)
 
