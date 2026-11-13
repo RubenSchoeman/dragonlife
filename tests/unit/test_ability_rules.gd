@@ -19,7 +19,8 @@ func test_every_species_has_a_known_ability() -> void:
 	assert_false(_ab(&"rock_spit").is_breath())
 	assert_true(_ab(&"fire_breath").is_breath())
 	var d := Dragon.new(DragonDef.load_by_id(&"water"))
-	assert_eq(d.ability, _ab(&"water_jet"), "a dragon gets its species' ability")
+	assert_eq(d.ability.id, &"water_jet", "a dragon gets its species' ability")
+	assert_eq(d.ability.damage_per_second, _ab(&"water_jet").damage_per_second, "an adult's is unchanged")
 	d.free()
 
 

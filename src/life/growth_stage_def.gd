@@ -1,0 +1,46 @@
+class_name GrowthStageDef
+extends Resource
+## One stage of a dragon's life (`content/growth/*.tres`): from which age it
+## starts and ratios on the species' numbers (DragonDef). The defaults are an
+## adult (every ratio 1). Applied by GrowthRules. See
+## docs/design/life_cycle.md.
+
+@export var id: StringName
+@export var display_name := ""
+## Age (in-game days since the egg was laid) the stage starts at.
+@export var from_day := 0.0
+
+@export_group("Body")
+## Every length: body, neck, head, tail, legs, wings, horns, ridge, reaches,
+## dig radius, float depth.
+@export var size := 1.0
+## Extra on the head length and horns (young dragons have big heads).
+@export var head_scale := 1.0
+
+@export_group("Vitals")
+## Maximum health, its regen, starving and fall damage.
+@export var health := 1.0
+## Maximum food, water and ability bar, their drains, eat and drink rates.
+@export var capacity := 1.0
+## Extra on food and water drain.
+@export var hunger := 1.0
+## Maximum stamina and its regen.
+@export var stamina := 1.0
+
+@export_group("Abilities")
+## Walk, run, swim, flap, glide, dive and brake speeds.
+@export var speed := 1.0
+## Bite, claw and grip damage and carrying capacity.
+@export var strength := 1.0
+## Bites per second when digging.
+@export var dig := 1.0
+## Ability damage and effect strength; 0 = the ability key does nothing.
+@export var ability := 1.0
+## False: cannot flap (it can only glide down).
+@export var can_fly := true
+## Glide sink speed.
+@export var sink := 1.0
+
+@export_group("Care")
+## The mother brings food while her young are in this stage.
+@export var mother_feeds := false

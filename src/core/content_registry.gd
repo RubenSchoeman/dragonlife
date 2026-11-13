@@ -15,6 +15,7 @@ const KINDS := {
 	"fauna": preload("res://src/life/fauna_def.gd"),
 	"abilities": preload("res://src/abilities/ability_def.gd"),
 	"dragons": preload("res://src/dragon/dragon_def.gd"),
+	"growth": preload("res://src/life/growth_stage_def.gd"),
 }
 
 ## kind -> {id -> Resource}

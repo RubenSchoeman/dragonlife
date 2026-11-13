@@ -14,7 +14,15 @@ const FLOOR_SNAP := 0.6
 const BITE_ANIM := 0.3
 const CLAW_ANIM := 0.35
 
+## Its numbers grown to its stage (GrowthRules.grown_def; same id as the
+## species). Everything that moves, feeds or fights reads this.
 var def: DragonDef
+## The species as written in content (an adult).
+var species: DragonDef
+## Its life stage (server decides; see docs/design/life_cycle.md).
+var stage: GrowthStageDef
+## In-game days since its egg was laid (advanced by the server).
+var age_days := 0.0
 ## Its species' ability (from `def.ability`; null = none). The `ability`
 ## command can change it for tests.
 var ability: AbilityDef
@@ -85,13 +93,67 @@ var _ability_was := false
 var _breath_spent := false
 
 
-func _init(p_def: DragonDef = null, p_world: World = null) -> void:
-	def = p_def if p_def != null else DragonDef.new()
+func _init(p_def: DragonDef = null, p_world: World = null, p_stage: GrowthStageDef = null) -> void:
+	species = p_def if p_def != null else DragonDef.new()
+	stage = p_stage if p_stage != null else GrowthRules.adult()
+	def = GrowthRules.grown_def(species, stage)
 	world = p_world
 	motion = DragonMotion.new(def)
 	vitals = Vitals.new(def)
-	if def.ability != &"":
-		ability = AbilityDef.load_by_id(def.ability)
+	_refresh_ability()
+
+
+## The ability for its species and stage (none for a stage that cannot use
+## it). The `ability` command may still swap it for tests.
+func _refresh_ability() -> void:
+	var base := AbilityDef.load_by_id(species.ability) if species.ability != &"" else null
+	ability = GrowthRules.grown_ability(base, stage)
+
+
+## Grows (or shrinks) to `new_stage`: grown numbers, collision, look and
+## bars (each keeps its share). Does nothing if it is already that stage.
+func set_stage(new_stage: GrowthStageDef) -> void:
+	if new_stage == null or (stage != null and new_stage.id == stage.id):
+		return
+	stage = new_stage
+	def = GrowthRules.grown_def(species, stage)
+	motion.def = def
+	vitals.resize(def)
+	_refresh_ability()
+	if is_inside_tree():
+		_build_body()
+
+
+## Collision capsule and model for the current def.
+func _build_body() -> void:
+	var old_shape := get_node_or_null("Body")
+	if old_shape != null:
+		remove_child(old_shape)
+		old_shape.free()
+	# One upright capsule around the torso; neck, tail and wings do not collide.
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = def.body_radius * 1.4
+	capsule.height = def.leg_length + def.body_radius * 1.6
+	var shape := CollisionShape3D.new()
+	shape.name = "Body"
+	shape.shape = capsule
+	shape.position.y = capsule.height * 0.5
+	add_child(shape)
+	if not World.has_visuals():
+		return
+	if model != null:
+		remove_child(model)
+		model.queue_free()
+	model = DragonModel.new(def)
+	model.name = "Model"
+	# Posed every drawn frame, on top of the interpolated body.
+	model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(model)
+
+
+## How big it is next to an adult of its species (the stage's size).
+func size() -> float:
+	return stage.size if stage != null else 1.0
 
 
 func _ready() -> void:
@@ -104,21 +166,7 @@ func _ready() -> void:
 	collision_mask = LAYER_TERRAIN
 	floor_max_angle = deg_to_rad(55.0)
 	floor_snap_length = FLOOR_SNAP
-	# One upright capsule around the torso; neck, tail and wings do not collide.
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = def.body_radius * 1.4
-	capsule.height = def.leg_length + def.body_radius * 1.6
-	var shape := CollisionShape3D.new()
-	shape.name = "Body"
-	shape.shape = capsule
-	shape.position.y = capsule.height * 0.5
-	add_child(shape)
-	if World.has_visuals():
-		model = DragonModel.new(def)
-		model.name = "Model"
-		# Posed every drawn frame, on top of the interpolated body.
-		model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		add_child(model)
+	_build_body()
 
 
 func _physics_process(delta: float) -> void:
@@ -128,7 +176,7 @@ func _physics_process(delta: float) -> void:
 	# vitals decide; a client holds the copy it was sent.
 	var dead := vitals.dead
 	var tired := vitals.exhausted or dead
-	motion.flap_allowed = not tired
+	motion.flap_allowed = not tired and stage.can_fly
 	motion.sprint_allowed = not tired
 	motion.limp = dead
 	if dead:

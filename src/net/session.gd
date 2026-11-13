@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 6
+const PROTOCOL_VERSION := 7
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -294,6 +294,7 @@ func _update_vitals() -> void:
 			_update_dead(player)
 			continue
 		d.vitals.step(VitalsActivity.of_dragon(d), ratios, dt)
+		_grow(player, dt)
 		var impact := player.fall.observe(d.motion.mode, d.motion.velocity.y)
 		if impact > 0.0:
 			player.last_fall_impact = impact
@@ -307,6 +308,34 @@ func _update_vitals() -> void:
 			player.exhausted_tick = tick
 		if d.eating and not d.vitals.dead:
 			_feed(player, dt)
+
+
+## Ages a living player's dragon by one tick and moves it to the next stage
+## when it is old enough (server).
+func _grow(player: NetPlayer, dt: float) -> void:
+	var d := player.dragon
+	d.age_days += GrowthRules.age_step(dt, world.clock.time_scale, settings.growth_speed, world.clock.day_length)
+	var next := GrowthRules.next_stage(d.stage)
+	if next != null and d.age_days >= next.from_day:
+		set_player_age(player.peer_id, d.age_days)
+
+
+## Sets a player's age (days) and stage to match it, telling every peer
+## (server). Returns the stage.
+func set_player_age(peer: int, days: float) -> GrowthStageDef:
+	var player: NetPlayer = players.get(peer)
+	if player == null:
+		return null
+	var d := player.dragon
+	d.age_days = maxf(days, 0.0)
+	var stage := GrowthRules.stage_for(d.age_days)
+	if stage.id != d.stage.id:
+		d.set_stage(stage)
+		player.move_check = MoveCheck.new(d.def)
+		print("[life] %s grew: %s (day %.1f)" % [player.player_name, stage.id, d.age_days])
+		if config.mode != NetConfig.Mode.SINGLEPLAYER:
+			dragon_stage.rpc(d.net_id, String(stage.id))
+	return stage
 
 
 ## A dead player's dragon: start the countdown when it has just died (from
@@ -332,7 +361,7 @@ func respawn_player(peer: int) -> void:
 	var v := player.dragon.vitals
 	if v.dead:
 		# The body stays where it fell (Phase 8 makes the new life an egg).
-		make_dragon_corpse(player.dragon.def, player.dragon.global_position, player.dragon.motion.yaw)
+		make_dragon_corpse(player.dragon.species, player.dragon.global_position, player.dragon.motion.yaw, player.dragon.size())
 	v.reset()
 	player.respawn_tick = -1
 	player.exhausted_tick = -1
@@ -509,7 +538,7 @@ func _remember_player(player: NetPlayer) -> void:
 	# `position`, not global_position: also works while the tree is shutting
 	# down (dragons sit directly under Main, at the origin).
 	_saved_players[player.player_name] = {"dragon": String(d.def.id), "position": d.position, "yaw": d.motion.yaw,
-			"vitals": d.vitals.to_dict()}
+			"vitals": d.vitals.to_dict(), "age_days": snappedf(d.age_days, 0.0001)}
 
 
 # --- Shared -----------------------------------------------------------------
@@ -529,8 +558,8 @@ func _create_world(world_seed: int) -> void:
 
 ## Creates a dragon node. `simulated`: moved by its own rules here (the local
 ## player's own dragon) rather than by network states (a puppet).
-func _make_dragon(id: int, def: DragonDef, owner: int, p_name: String, simulated: bool) -> Dragon:
-	var d := Dragon.new(def, world)
+func _make_dragon(id: int, def: DragonDef, owner: int, p_name: String, simulated: bool, stage: GrowthStageDef = null) -> Dragon:
+	var d := Dragon.new(def, world, stage)
 	d.name = "Dragon%d" % id
 	d.net_id = id
 	d.owner_peer = owner
@@ -558,11 +587,15 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 	var id := _next_id
 	_next_id += 1
 	var local := peer == multiplayer.get_unique_id()
-	var d := _make_dragon(id, def, peer, p_name, local)
 	var saved: Dictionary = _saved_players.get(p_name, {})
 	var saved_vitals: Dictionary = saved.get("vitals", {})
 	var died := float(saved_vitals.get("health", 1.0)) <= 0.0
-	if not saved.is_empty() and saved["dragon"] == String(def.id) and not died:
+	var resume: bool = not saved.is_empty() and saved["dragon"] == String(def.id) and not died
+	# New players start as adults (until the new-game flow, Phase 8 task 3).
+	var age := float(saved.get("age_days", 0.0)) if resume else GrowthRules.adult(GrowthRules.stages()).from_day
+	var d := _make_dragon(id, def, peer, p_name, local, GrowthRules.stage_for(age))
+	d.age_days = age
+	if resume:
 		# Back where it left (it waits there until terrain and edits are
 		# loaded), as hungry as it was.
 		d.teleport(saved["position"], saved["yaw"])
@@ -741,7 +774,7 @@ func _send_snapshots() -> void:
 			despawn_dragon.rpc_id(player.peer_id, id)
 		for id: int in change["enter"]:
 			var d: Dragon = dragons[id]
-			spawn_dragon.rpc_id(player.peer_id, id, d.owner_peer, d.player_name, String(d.def.id), packed[id])
+			spawn_dragon.rpc_id(player.peer_id, id, d.owner_peer, d.player_name, String(d.def.id), String(d.stage.id), packed[id])
 		var bytes := PackedByteArray()
 		for id: int in player.interest.visible:
 			bytes.append_array(packed[id])
@@ -834,7 +867,7 @@ func hello(version: int, p_name: String, dragon_type: String) -> void:
 		return
 	var player := _add_player(peer, p_name.left(32), DragonDef.load_by_id(StringName(dragon_type)))
 	var d := player.dragon
-	welcome.rpc_id(peer, world.world_seed, tick, world.clock.seconds, d.net_id, d.global_position, d.motion.yaw)
+	welcome.rpc_id(peer, world.world_seed, tick, world.clock.seconds, d.net_id, d.global_position, d.motion.yaw, String(d.stage.id))
 	world_settings.rpc_id(peer, settings.to_dict())
 	_send_edit_log(peer)
 
@@ -847,7 +880,7 @@ func _on_connected() -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func welcome(world_seed: int, server_tick: int, world_seconds: float, dragon_id: int, pos: Vector3, yaw: float) -> void:
+func welcome(world_seed: int, server_tick: int, world_seconds: float, dragon_id: int, pos: Vector3, yaw: float, stage: String) -> void:
 	if world != null:
 		return
 	print("[net] welcome: seed %d, dragon %d" % [world_seed, dragon_id])
@@ -855,20 +888,31 @@ func welcome(world_seed: int, server_tick: int, world_seconds: float, dragon_id:
 	_create_world(world_seed)
 	world.clock.seconds = world_seconds
 	# The time scale arrives with the first sync_time (within 10 s).
-	local_dragon = _make_dragon(dragon_id, DragonDef.load_by_id(config.dragon_type), multiplayer.get_unique_id(), config.player_name, true)
+	local_dragon = _make_dragon(dragon_id, DragonDef.load_by_id(config.dragon_type), multiplayer.get_unique_id(), config.player_name, true,
+			GrowthRules.by_id(StringName(stage)))
 	local_dragon.teleport(pos, yaw)
 	combat.attach(local_dragon)
 	local_dragon_ready.emit(local_dragon)
 
 
 @rpc("authority", "call_remote", "reliable")
-func spawn_dragon(id: int, owner: int, p_name: String, dragon_type: String, bytes: PackedByteArray) -> void:
+func spawn_dragon(id: int, owner: int, p_name: String, dragon_type: String, stage: String, bytes: PackedByteArray) -> void:
 	var s := DragonState.unpack(bytes)
 	if world == null or dragons.has(id) or s == null:
 		return
-	var d := _make_dragon(id, DragonDef.load_by_id(StringName(dragon_type)), owner, p_name, false)
+	var d := _make_dragon(id, DragonDef.load_by_id(StringName(dragon_type)), owner, p_name, false, GrowthRules.by_id(StringName(stage)))
 	s.apply_to_puppet(d, 0.0)
 	d.reset_physics_interpolation()
+
+
+## A dragon moved to another life stage (sent to every peer; one that does
+## not see that dragon ignores it and gets the stage with `spawn_dragon`).
+@rpc("authority", "call_remote", "reliable")
+func dragon_stage(id: int, stage: String) -> void:
+	var d: Dragon = dragons.get(id)
+	var def := GrowthRules.by_id(StringName(stage))
+	if d != null and def != null:
+		d.set_stage(def)
 
 
 @rpc("authority", "call_remote", "reliable")

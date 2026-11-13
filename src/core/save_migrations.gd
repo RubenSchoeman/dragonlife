@@ -9,7 +9,7 @@ extends RefCounted
 ## Format 1 is the first.
 static var STEPS := {
 	"world": [_world_1_to_2],
-	"players": [_players_1_to_2],
+	"players": [_players_1_to_2, _players_2_to_3],
 	"entities": [_entities_1_to_2],
 	"edits": [],
 }
@@ -65,6 +65,18 @@ static func _players_1_to_2(d: Dictionary) -> Dictionary:
 			var p: Variant = players[player_name]
 			if p is Dictionary and not (p as Dictionary).has("vitals"):
 				p["vitals"] = {}
+	return d
+
+
+## Players 3 (Phase 8): each player has `age_days` (in-game days since its
+## egg was laid). Older players were all adults: they get 20 days.
+static func _players_2_to_3(d: Dictionary) -> Dictionary:
+	var players: Variant = d.get("players", {})
+	if players is Dictionary:
+		for player_name: String in players:
+			var p: Variant = players[player_name]
+			if p is Dictionary and not (p as Dictionary).has("age_days"):
+				p["age_days"] = 20.0
 	return d
 
 

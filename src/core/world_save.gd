@@ -45,7 +45,8 @@ func write() -> Error:
 	for player_name: String in players:
 		var p: Dictionary = players[player_name]
 		var pos: Vector3 = p["position"]
-		player_data[player_name] = {"dragon": p["dragon"], "position": [pos.x, pos.y, pos.z], "yaw": p["yaw"], "vitals": p.get("vitals", {})}
+		player_data[player_name] = {"dragon": p["dragon"], "position": [pos.x, pos.y, pos.z], "yaw": p["yaw"], "vitals": p.get("vitals", {}),
+				"age_days": float(p.get("age_days", 0.0))}
 	var files := {
 		"world.json": _json({
 			"format": SaveMigrations.current("world"),
@@ -93,7 +94,7 @@ static func read(p_dir: String) -> Dictionary:
 		var a: Array = p.get("position", [0, 0, 0])
 		var vitals: Variant = p.get("vitals", {})
 		s.players[player_name] = {"dragon": str(p.get("dragon", "")), "position": Vector3(a[0], a[1], a[2]), "yaw": float(p.get("yaw", 0.0)),
-				"vitals": vitals if vitals is Dictionary else {}}
+				"vitals": vitals if vitals is Dictionary else {}, "age_days": float(p.get("age_days", 0.0))}
 
 	var entities := _read_json(p_dir.path_join("entities.json"), "entities")
 	if entities.has("error"):

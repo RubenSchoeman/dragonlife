@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GrowthStageDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/life/growth_stage_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"adolescent"
+display_name = "Adolescent"
+from_day = 5.0
+size = 0.75
+head_scale = 1.1
+health = 0.7
+capacity = 0.75
+hunger = 1.1
+stamina = 0.9
+speed = 0.9
+strength = 0.75
+dig = 0.8
+ability = 0.8
+can_fly = true
+sink = 1.0
+mother_feeds = false

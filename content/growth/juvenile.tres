@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GrowthStageDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/life/growth_stage_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"juvenile"
+display_name = "Juvenile"
+from_day = 2.0
+size = 0.5
+head_scale = 1.25
+health = 0.45
+capacity = 0.5
+hunger = 1.25
+stamina = 0.8
+speed = 0.75
+strength = 0.45
+dig = 0.5
+ability = 0.5
+can_fly = true
+sink = 1.0
+mother_feeds = true

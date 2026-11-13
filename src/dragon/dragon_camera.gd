@@ -47,18 +47,21 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if target == null or not current:
 		return
-	var pivot := target.get_global_transform_interpolated().origin + Vector3.UP * height
+	# A young dragon is small: the camera comes in closer and lower.
+	var view_scale := clampf((target as Dragon).size(), 0.2, 1.0) if target is Dragon else 1.0
+	var pivot := target.get_global_transform_interpolated().origin + Vector3.UP * height * view_scale
 	var basis_now := Basis.from_euler(Vector3(pitch, yaw, 0.0))
 	var back := basis_now.z
+	var dist := distance * view_scale
 	# Terrain between the dragon and the camera pulls the camera in at once;
 	# it eases back out when the view is clear again.
-	var free := distance
-	var query := PhysicsRayQueryParameters3D.create(pivot, pivot + back * (distance + 1.0))
+	var free := dist
+	var query := PhysicsRayQueryParameters3D.create(pivot, pivot + back * (dist + 1.0))
 	if target is CollisionObject3D:
 		query.exclude = [(target as CollisionObject3D).get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
-		free = clampf(pivot.distance_to(hit["position"]) - 1.0, 1.5, distance)
+		free = clampf(pivot.distance_to(hit["position"]) - 1.0, minf(1.5, dist), dist)
 	_current_distance = free if free < _current_distance else move_toward(_current_distance, free, delta * 20.0)
 	global_transform = Transform3D(basis_now, pivot + back * _current_distance)
 

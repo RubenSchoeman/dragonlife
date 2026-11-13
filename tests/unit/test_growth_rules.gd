@@ -1,0 +1,110 @@
+extends GutTest
+## Growing up (GrowthRules, content/growth/): stages by age, grown numbers
+## and abilities, vitals keeping their share. See docs/design/life_cycle.md.
+
+
+func _stage(id: StringName) -> GrowthStageDef:
+	return GrowthRules.by_id(id)
+
+
+func test_stages_are_in_age_order_and_end_with_an_adult() -> void:
+	var list := GrowthRules.stages()
+	assert_gt(list.size(), 2)
+	for i in range(1, list.size()):
+		assert_gt(list[i].from_day, list[i - 1].from_day, "%s after %s" % [list[i].id, list[i - 1].id])
+	var adult := list[-1]
+	assert_eq(adult.id, &"adult")
+	for f: String in ["size", "health", "capacity", "hunger", "stamina", "speed", "strength", "dig", "ability", "sink"]:
+		assert_eq(float(adult.get(f)), 1.0, "adult %s is 1" % f)
+	assert_true(adult.can_fly)
+
+
+func test_stage_for_age() -> void:
+	assert_eq(GrowthRules.stage_for(0.5).id, &"hatchling")
+	assert_eq(GrowthRules.stage_for(2.0).id, &"juvenile")
+	assert_eq(GrowthRules.stage_for(4.99).id, &"juvenile")
+	assert_eq(GrowthRules.stage_for(7.0).id, &"adolescent")
+	assert_eq(GrowthRules.stage_for(500.0).id, &"adult")
+	assert_eq(GrowthRules.next_stage(_stage(&"juvenile")).id, &"adolescent")
+	assert_null(GrowthRules.next_stage(_stage(&"adult")))
+
+
+func test_stage_for_with_made_up_stages() -> void:
+	var a := GrowthStageDef.new()
+	a.id = &"a"
+	var b := GrowthStageDef.new()
+	b.id = &"b"
+	b.from_day = 3.0
+	var list: Array[GrowthStageDef] = [a, b]
+	assert_eq(GrowthRules.stage_for(2.9, list).id, &"a")
+	assert_eq(GrowthRules.stage_for(3.0, list).id, &"b")
+	assert_eq(GrowthRules.adult([] as Array[GrowthStageDef]).size, 1.0, "fallback adult")
+
+
+func test_age_step_follows_time_scale_and_growth_speed() -> void:
+	assert_almost_eq(GrowthRules.age_step(1200.0, 1.0, 1.0, 1200.0), 1.0, 0.0001, "a day per day")
+	assert_almost_eq(GrowthRules.age_step(60.0, 20.0, 1.0, 1200.0), 1.0, 0.0001, "time scale")
+	assert_almost_eq(GrowthRules.age_step(60.0, 1.0, 2.0, 1200.0), 0.1, 0.0001, "growth speed")
+	assert_eq(GrowthRules.age_step(60.0, 1.0, 0.0, 1200.0), 0.0, "growth off")
+
+
+func test_adult_numbers_equal_the_species() -> void:
+	var fire := DragonDef.load_by_id(&"fire")
+	var grown := GrowthRules.grown_def(fire, _stage(&"adult"))
+	assert_eq(grown.id, fire.id)
+	for f: StringName in GrowthRules.LENGTHS + GrowthRules.SPEEDS + GrowthRules.HEALTH + GrowthRules.CAPACITY + GrowthRules.STRENGTH:
+		assert_almost_eq(float(grown.get(f)), float(fire.get(f)), 0.0001, String(f))
+
+
+func test_hatchling_is_small_weak_and_slow() -> void:
+	var earth := DragonDef.load_by_id(&"earth")
+	var h := _stage(&"hatchling")
+	var g := GrowthRules.grown_def(earth, h)
+	assert_almost_eq(g.body_length, earth.body_length * h.size, 0.0001)
+	assert_almost_eq(g.head_length, earth.head_length * h.size * h.head_scale, 0.0001, "big head")
+	assert_almost_eq(g.max_health, earth.max_health * h.health, 0.0001)
+	assert_almost_eq(g.max_food, earth.max_food * h.capacity, 0.0001)
+	assert_almost_eq(g.food_drain, earth.food_drain * h.capacity * h.hunger, 0.000001, "empties faster")
+	assert_almost_eq(g.run_speed, earth.run_speed * h.speed, 0.0001)
+	assert_almost_eq(g.bite_damage, earth.bite_damage * h.strength, 0.0001)
+	assert_almost_eq(g.carry_capacity, earth.carry_capacity * h.strength, 0.0001)
+	assert_almost_eq(g.dig_rate, earth.dig_rate * h.dig, 0.0001)
+	assert_almost_eq(g.glide_sink, earth.glide_sink * h.sink, 0.0001)
+	assert_false(h.can_fly)
+	assert_eq(earth.body_length, DragonDef.load_by_id(&"earth").body_length, "the species is not changed")
+
+
+func test_grown_ability() -> void:
+	var fire := AbilityDef.load_by_id(&"fire_breath")
+	assert_null(GrowthRules.grown_ability(fire, _stage(&"hatchling")), "hatchlings have no ability")
+	assert_null(GrowthRules.grown_ability(null, _stage(&"adult")))
+	var j := _stage(&"juvenile")
+	var a := GrowthRules.grown_ability(fire, j)
+	assert_almost_eq(a.damage_per_second, fire.damage_per_second * j.ability, 0.0001)
+	assert_almost_eq(a.reach, fire.reach * j.size, 0.0001)
+	assert_almost_eq(a.energy_per_second, fire.energy_per_second * j.capacity, 0.0001, "bar empties in the same time")
+	assert_eq(a.id, fire.id)
+
+
+func test_vitals_keep_their_share_when_growing() -> void:
+	var fire := DragonDef.load_by_id(&"fire")
+	var v := Vitals.new(GrowthRules.grown_def(fire, _stage(&"hatchling")))
+	v.food.set_value(v.food.max_value * 0.5)
+	v.resize(GrowthRules.grown_def(fire, _stage(&"juvenile")))
+	assert_almost_eq(v.food.max_value, fire.max_food * _stage(&"juvenile").capacity, 0.0001)
+	assert_almost_eq(v.food.fraction(), 0.5, 0.0001)
+	assert_true(v.health.is_full())
+
+
+func test_dragon_set_stage() -> void:
+	var fire := DragonDef.load_by_id(&"fire")
+	var d := Dragon.new(fire, null, _stage(&"hatchling"))
+	assert_null(d.ability, "no breath yet")
+	assert_false(d.stage.can_fly)
+	assert_almost_eq(d.size(), 0.3, 0.0001)
+	d.set_stage(_stage(&"adult"))
+	assert_eq(d.def.run_speed, fire.run_speed)
+	assert_eq(d.motion.def, d.def, "movement uses the grown numbers")
+	assert_eq(d.ability.id, &"fire_breath")
+	assert_eq(d.species, fire)
+	d.free()

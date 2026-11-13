@@ -54,3 +54,10 @@ func test_players_1_to_2_gives_full_vitals() -> void:
 	v.from_dict(ann["vitals"])
 	for s in Vitals.STATS:
 		assert_true(v.stat(s).is_full(), "%s is full after migration" % s)
+
+
+func test_players_2_to_3_makes_old_players_adults() -> void:
+	var r := SaveMigrations.upgrade("players", {"format": 2, "players": {"Ann": {"dragon": "fire", "position": [0, 0, 0], "yaw": 0, "vitals": {}}}})
+	var ann: Dictionary = r["data"]["players"]["Ann"]
+	assert_eq(ann["age_days"], 20.0)
+	assert_eq(r["data"]["format"], 3)

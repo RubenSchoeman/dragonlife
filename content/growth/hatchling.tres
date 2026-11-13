@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GrowthStageDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/life/growth_stage_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hatchling"
+display_name = "Hatchling"
+from_day = 0.1
+size = 0.3
+head_scale = 1.4
+health = 0.25
+capacity = 0.3
+hunger = 1.5
+stamina = 0.6
+speed = 0.55
+strength = 0.2
+dig = 0.3
+ability = 0.0
+can_fly = false
+sink = 3.0
+mother_feeds = true

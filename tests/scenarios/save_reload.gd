@@ -81,6 +81,8 @@ func _phase_one() -> void:
 	w.clock.time_scale = 3.0
 	DebugConsole.execute("difficulty hard")
 	DebugConsole.execute("setting dig_power 1.5")
+	DebugConsole.execute("grow 5.5")
+	check(d.stage.id == &"adolescent", "grow 5.5 makes an adolescent")
 	DebugConsole.execute("setvital food 40")
 	DebugConsole.execute("setvital stamina 0")
 	var saved_pos := d.global_position
@@ -133,6 +135,9 @@ func _phase_two() -> void:
 	check(is_equal_approx(session.settings.hunger, 1.5) and is_equal_approx(session.settings.damage_dealt, 0.8), "The difficulty should come from the save (%s)" % session.settings.describe())
 	var v := main().dragon.vitals
 	note("vitals_after_load", v.describe())
+	var grown := main().dragon
+	note("age_after_load", grown.age_days)
+	check(grown.stage.id == &"adolescent" and grown.age_days >= 5.5 and grown.age_days < 5.7, "The dragon's age should come from the save (%s, day %.3f)" % [grown.stage.id, grown.age_days])
 	check(v.food.value < 41.0 and v.food.value > 35.0, "The dragon should be as hungry as when saved (%.1f)" % v.food.value)
 	check(v.water.value < 100.0, "Water should not be refilled by loading")
 	var items := w.items.items.values()

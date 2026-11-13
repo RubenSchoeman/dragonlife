@@ -39,6 +39,17 @@ func _init(p_def: DragonDef = null) -> void:
 	energy = Stat.new(def.max_energy)
 
 
+## Takes new maximums from `new_def` (a dragon grew); each bar keeps its
+## share of its maximum.
+func resize(new_def: DragonDef) -> void:
+	def = new_def
+	for s in STATS:
+		var st := stat(s)
+		var share := st.fraction()
+		st.max_value = maxf(float(def.get("max_" + s)), 0.001)
+		st.value = share * st.max_value
+
+
 func stat(stat_name: String) -> Stat:
 	match stat_name:
 		"health": return health
