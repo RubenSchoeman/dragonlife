@@ -30,6 +30,11 @@ func _init(p_id: int = 0, p_def: FoodDef = null, p_position: Vector3 = Vector3.Z
 	left = p_left
 
 
+## True once a rotting item (a corpse) has reached `rot_at` (world time, s).
+func is_rotten(world_seconds: float) -> bool:
+	return rot_at > 0.0 and world_seconds >= rot_at
+
+
 ## Food the whole (uneaten) item gives.
 func total_food() -> float:
 	return def.food * portions

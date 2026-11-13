@@ -112,3 +112,26 @@ func test_entities_migration_adds_item_fields() -> void:
 	var item := FoodItem.from_dict(e)
 	assert_not_null(item)
 	assert_eq(item.portions, 1.0)
+
+
+func test_corpse_rots_at_its_time() -> void:
+	var item := FoodItem.new(1, FoodDef.load_by_id(&"meat"), Vector3.ZERO)
+	assert_false(item.is_rotten(1e9), "rot_at 0 never rots")
+	item.rot_at = 100.0
+	assert_false(item.is_rotten(99.9))
+	assert_true(item.is_rotten(100.0))
+
+
+func test_corpse_drawn_at_animal_size_and_shrinks() -> void:
+	var item := FoodItem.new(1, FoodDef.load_by_id(&"meat"), Vector3.ZERO)
+	item.fauna = &"deer"
+	item.scale = 1.2
+	item.portions = 6.0
+	assert_almost_eq(FoodItems.draw_scale(item), 1.2, 0.001, "a whole corpse is its animal's size")
+	item.left = 0.125
+	assert_almost_eq(FoodItems.draw_scale(item), 0.6, 0.001, "an eighth left is half as big")
+	item.left = 0.0
+	assert_gt(FoodItems.draw_scale(item), 0.3, "never shrinks to nothing on screen")
+	var lump := FoodItem.new(2, FoodDef.load_by_id(&"meat"), Vector3.ZERO)
+	lump.portions = 8.0
+	assert_almost_eq(FoodItems.draw_scale(lump), 2.0, 0.001, "a lump grows with its portions")

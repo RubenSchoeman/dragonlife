@@ -53,6 +53,27 @@ static func register(session: Session) -> void:
 				fauna.spawner.active.size(), "on" if fauna.spawning else "off", fauna.max_tick_usec / 1000.0],
 		"fauna [on|off]: count the animals; switch spawning on or off (server)")
 
+	DebugConsole.register("corpse", func(a: PackedStringArray) -> String:
+		var fauna := session.fauna
+		if fauna.sim == null or session.local_dragon == null:
+			return "Only the server can make corpses (and it needs a local dragon)"
+		if a.is_empty() or not ContentRegistry.has("fauna", StringName(a[0])):
+			return "usage: corpse <%s> [scale] [rot seconds]" % "|".join(ContentRegistry.ids("fauna"))
+		var def := ContentRegistry.get_def("fauna", StringName(a[0])) as FaunaDef
+		var size := clampf(a[1].to_float(), 0.1, 10.0) if a.size() >= 2 and a[1].is_valid_float() else 1.0
+		var d := session.local_dragon
+		var p := d.mouth() + d.motion.forward() * (1.0 + def.length * size * 0.5)
+		var ground := session.world.ground_below(p + Vector3.UP * 3.0)
+		p.y = ground if not is_nan(ground) else p.y - 0.5
+		var item := fauna.make_corpse(def, size, p)
+		if item == null:
+			return "%s has no known meat" % def.display_name
+		if a.size() >= 3 and a[2].is_valid_float():
+			item.rot_at = session.world.clock.seconds + maxf(a[2].to_float(), 0.0)
+		return "A dead %s in front of you: %.0f food, rots in %.0f s (hold F to eat, Mouse 1 to carry)" % [def.display_name,
+				item.total_food(), item.rot_at - session.world.clock.seconds],
+		"corpse <fauna> [scale] [rot seconds]: put a dead animal in front of the dragon (server)")
+
 	DebugConsole.register("killall", func(_a: PackedStringArray) -> String:
 		var fauna := session.fauna
 		if fauna.sim == null:

@@ -13,6 +13,8 @@ const SIM_EVERY := 3
 const SPAWN_EVERY := 60
 ## Physics ticks between updates to each client (10 per second).
 const SEND_EVERY := 6
+## Physics ticks between checks for rotted corpses (1 per second).
+const ROT_EVERY := 60
 const ENTER_RANGE := 300.0
 const LEAVE_RANGE := 350.0
 ## The host draws animals within this distance of its camera focus.
@@ -72,6 +74,8 @@ func server_tick(tick: int) -> void:
 
 
 func _server_tick(tick: int) -> void:
+	if tick % ROT_EVERY == 0:
+		rot_items()
 	if tick % SPAWN_EVERY == 0 and spawning:
 		spawner.update(_viewers(), sim, session.server_seconds())
 	if tick % SIM_EVERY == 0:
@@ -142,16 +146,35 @@ func _apply(events: Array[Dictionary]) -> void:
 
 ## Puts the corpse of `c` where it died (server). Returns the item.
 func corpse_of(c: Creature) -> FoodItem:
-	var food := FoodDef.load_by_id(c.def.meat_food)
+	return make_corpse(c.def, c.scale, c.position)
+
+
+## Puts a fresh corpse of a `def` animal of this size at `pos` (the ground
+## under its middle; server). Returns the item, or null if its meat is unknown.
+func make_corpse(def: FaunaDef, scale: float, pos: Vector3) -> FoodItem:
+	var food := FoodDef.load_by_id(def.meat_food)
 	if food == null:
 		return null
-	var item := FoodItem.new(0, food, c.position)
-	item.fauna = c.def.id
-	item.scale = c.scale
-	item.portions = c.def.meat_for(c.scale) / maxf(food.food, 0.001)
-	item.rot_at = session.world.clock.seconds + c.def.rot_seconds
+	var item := FoodItem.new(0, food, pos)
+	item.fauna = def.id
+	item.scale = scale
+	item.portions = def.meat_for(scale) / maxf(food.food, 0.001)
+	item.rot_at = session.world.clock.seconds + def.rot_seconds
 	last_corpse = session.add_item(item)
 	return last_corpse
+
+
+## Removes the items whose time is up: rotted corpses, carried or not (server).
+## Returns how many went.
+func rot_items() -> int:
+	var now := session.world.clock.seconds
+	var gone: Array[int] = []
+	for item: FoodItem in session.world.items.items.values():
+		if item.is_rotten(now):
+			gone.append(item.id)
+	for id in gone:
+		session.remove_food(id)
+	return gone.size()
 
 
 ## The host's (or singleplayer's) own screen: show the animals near its focus.

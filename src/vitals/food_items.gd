@@ -21,12 +21,18 @@ func put(item: FoodItem) -> void:
 	if not World.has_visuals():
 		return
 	if had == null:
-		var mi := MeshInstance3D.new()
-		mi.name = "Food%d" % item.id
-		mi.mesh = _lump_mesh(item.def)
-		mi.rotation.y = float(item.id) * 2.39
-		add_child(mi)
-		_meshes[item.id] = mi
+		var fdef := ContentRegistry.get_def("fauna", item.fauna) as FaunaDef if item.fauna != &"" else null
+		var node: Node3D
+		if fdef != null:
+			node = corpse_node(fdef)
+		else:
+			var mi := MeshInstance3D.new()
+			mi.mesh = _lump_mesh(item.def)
+			node = mi
+		node.name = "Food%d" % item.id
+		node.rotation.y = float(item.id) * 2.39
+		add_child(node)
+		_meshes[item.id] = node
 	_place(item)
 
 
@@ -75,7 +81,7 @@ func _process(_delta: float) -> void:
 
 
 func _place(item: FoodItem) -> void:
-	var mi: MeshInstance3D = _meshes.get(item.id)
+	var mi: Node3D = _meshes.get(item.id)
 	if mi == null:
 		return
 	var pos := item.position
@@ -84,8 +90,56 @@ func _place(item: FoodItem) -> void:
 		if d != null:
 			pos = d.carry_point()
 	mi.position = pos
-	# Shrinks as it is eaten; bigger the more portions it holds.
-	mi.scale = Vector3.ONE * pow(maxf(item.left * item.portions, 0.05), 1.0 / 3.0)
+	mi.scale = Vector3.ONE * draw_scale(item)
+
+
+## How big an item is drawn: it shrinks as it is eaten (to a third of its
+## size when almost gone). A lump grows with its portions; a corpse is drawn
+## at its animal's size.
+static func draw_scale(item: FoodItem) -> float:
+	var eaten := pow(maxf(item.left, 0.04), 1.0 / 3.0)
+	if item.fauna != &"":
+		return item.scale * eaten
+	return pow(maxf(item.portions, 0.05), 1.0 / 3.0) * eaten
+
+
+## The animal `def` lying dead on its right side, legs out, at scale 1: the
+## origin is on the ground under its middle (as CreatureView's).
+static func corpse_node(def: FaunaDef) -> Node3D:
+	var meshes := CreatureMeshBuilder.build(def)
+	var material := FaunaLayer.shared_material()
+	var root := Node3D.new()
+	var body := Node3D.new()
+	body.name = "Body"
+	body.position.y = CreatureMeshBuilder.half_width(def)
+	body.rotation.z = PI * 0.5
+	root.add_child(body)
+	var centre_y := 0.0
+	if def.body != FaunaDef.FISH_BODY:
+		centre_y = def.leg_length + maxf(def.height - def.leg_length, 0.2) * 0.5
+	var mi := MeshInstance3D.new()
+	mi.position.y = -centre_y
+	mi.mesh = meshes["body"]
+	mi.material_override = material
+	body.add_child(mi)
+	if meshes.has("hips"):
+		var i := 0
+		for hip: Vector3 in meshes["hips"]:
+			var leg := MeshInstance3D.new()
+			leg.mesh = meshes["leg"]
+			leg.material_override = material
+			leg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			leg.position = hip - Vector3(0.0, centre_y, 0.0)
+			leg.rotation.x = 0.35 if i < 2 else -0.3  # stiff: fore legs forward, hind legs back
+			body.add_child(leg)
+			i += 1
+	else:
+		var tail := MeshInstance3D.new()
+		tail.mesh = meshes["tail"]
+		tail.material_override = material
+		tail.position = meshes["tail_at"]
+		body.add_child(tail)
+	return root
 
 
 func _lump_mesh(def: FoodDef) -> Mesh:
