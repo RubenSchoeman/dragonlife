@@ -119,14 +119,14 @@ Check them with `tools/screenshot.sh ability` (`out/ability_*.png`), the scenari
 
 ## Growth stage — `content/growth/<id>.tres` (`GrowthStageDef`)
 
-A stage of every dragon's life (all species share them). A dragon is in the last stage whose `from_day` is not after its age (in-game days since its egg was laid; `growth_speed` in the world settings speeds it up). The stages are ratios on the species' `DragonDef` numbers (`GrowthRules.grown_def`, `grown_ability`); the oldest stage should be all ones (the species as written). Four ship: `hatchling` (day 0.1), `juvenile` (2), `adolescent` (5), `adult` (9). Console: `age`, `grow <stage|days>`.
+A stage of every dragon's life (all species share them). A dragon is in the last stage whose `from_day` is not after its age (in-game days since its egg was laid; `growth_speed` in the world settings speeds it up). The stages are ratios on the species' `DragonDef` numbers (`GrowthRules.grown_def`, `grown_ability`); the oldest stage should be all ones (the species as written). Five ship: `egg` (day 0, `is_egg`), `hatchling` (0.1), `juvenile` (2), `adolescent` (5), `adult` (9). A stage with `is_egg` is drawn as an `EggModel` in the species' colours and cannot move, eat, bite, dig or use its ability (move keys rock it); set `hunger` 0 so it does not drain. Console: `age`, `grow <stage|days>`, `egg`.
 
 | Group | Fields | Meaning |
 |---|---|---|
 | — | `id`, `display_name`, `from_day` | Age (days) the stage starts at |
-| Body | `size`, `head_scale` | Every length and reach; extra on head and horns |
+| Body | `is_egg`, `size`, `head_scale` | Still an egg; every length and reach; extra on head and horns |
 | Vitals | `health`, `capacity`, `hunger`, `stamina` | Max health (and regen, starving and fall damage); max food, water and ability bar with their drains and eat/drink rates; extra food/water drain; max stamina and its regen |
 | Abilities | `speed`, `strength`, `dig`, `ability`, `can_fly`, `sink` | Movement speeds; bite/claw/grip damage and carrying; bites per second; ability damage and effect (0 = no ability; reach × `size`, cost × `capacity`); whether it can flap; glide sink |
 | Care | `mother_feeds` | The mother brings food while her young are in this stage (Phase 8 task 4) |
 
-Check with `tools/test.sh -gselect=test_growth_rules` and the `growth` scenario (`tools/screenshot.sh growth` → `out/growth_*.png`).
+Check with `tools/test.sh -gselect=test_growth_rules` and the `growth` and `egg` scenarios (`tools/screenshot.sh growth` → `out/growth_*.png`, `tools/screenshot.sh egg`).

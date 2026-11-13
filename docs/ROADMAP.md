@@ -107,7 +107,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 Design note: `docs/design/life_cycle.md`.
 
 - [x] Growth stages by in-game day with size/stat/ability scaling (task 1)
-- [ ] Egg stage (limited control) and hatching (task 2)
+- [x] Egg stage (limited control) and hatching (task 2)
 - [ ] New-game flow: pick type → egg in a suitable generated nest; death → new egg (task 3)
 - [ ] Mother NPC: guards nest, brings food on a schedule, stops at maturity (task 4)
 - [ ] Life scenario at accelerated time, multiplayer test, balance (task 5)

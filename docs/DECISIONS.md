@@ -307,4 +307,8 @@ Design note: `docs/design/life_cycle.md`.
 | Stage on the network | Server-decided; `welcome` and `spawn_dragon` carry the stage id, a reliable `dragon_stage` RPC tells every peer on a change; protocol 7 | Rare event; no per-snapshot cost |
 | Old saves | Players format 3 adds `age_days`; the migration gives old players 20 days (adults) | Rule 7; existing worlds keep their adult dragons |
 | Camera | Height and distance × the dragon's size (at least 0.2) | A hatchling is 3 m long; the adult framing showed a dot |
-
+| Egg | The egg is a growth stage (`egg.tres`, `is_egg`, day 0 → hatchling at 0.1 = 2 min): the same `Dragon` node and network path, drawn as an `EggModel` instead of the `DragonModel` (collision a capsule round the egg). `Dragon` ignores the egg's keys like a dead dragon's (look kept), and move/flap/dive keys set `wobbling`; the server also refuses an egg's bites, claws, digs and eating. Hunger 0 = no drain. Animals ignore eggs until Phase 9 | No second kind of player entity; every rule already reading `dragon.def` and the stage keeps working |
+| Wobble on the wire | `DragonState` grows a second flags byte (31 bytes), bit 1 = wobble; protocol 8 | The first flags byte is full |
+| Owner's age | `welcome` carries the age, a reliable `player_age` RPC goes to the owner whenever the server sets it, and the owner's copy runs on between (same formula) | The HUD's hatching countdown and `age` on a client need it; the server stays the authority (stages come from it) |
+| Shells | `EggShells` (two shell halves) left by every machine where it sees an egg hatch (`Dragon.set_stage` from an egg stage), gone after 90 s; not networked or saved | Pure visual; a hatch is already announced by `dragon_stage` |
+| Dead eggs | A dead egg leaves no body (no dragon corpse) | A hatchling-sized dragon corpse from an egg would look wrong; eggshell remains can come with predators (Phase 9) |

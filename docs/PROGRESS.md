@@ -5,16 +5,26 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–8, apply it first. Then do the next Phase 8 task (task 2: egg stage and hatching, see docs/design/life_cycle.md): test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–8, apply it first. Then do the next Phase 8 task (task 3: nest sites and the new-game flow, see docs/design/life_cycle.md): test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 8 — Life cycle: task 1 of 5 done** (growth stages). Design note: `docs/design/life_cycle.md` (tasks listed at its end). Phases 1–7 are still waiting for the owner's play-tests.
+**Phase 8 — Life cycle: tasks 1–2 of 5 done** (growth stages, egg and hatching). Design note: `docs/design/life_cycle.md` (tasks listed at its end). Phases 1–7 are still waiting for the owner's play-tests.
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–8).
-2. **Phase 8 task 2 — egg stage and hatching** (design note "Egg and hatching"): `content/growth/egg.tres` (day 0, `is_egg` flag), `EggModel` drawn instead of the dragon, limited control (movement keys only rock it; wobble flag in a second `DragonState` flags byte), no drain, hatches at day 0.1 into a hatchling, HUD "Hatching in m:ss", console `egg`, scenario `egg`. New players still start as adults until task 3.
+2. **Phase 8 task 3 — nest sites and the new-game flow** (design note "Nests and the new-game flow"): `NestSites` (plain, unit-tested: spiral of candidates 48 m apart out to 3 km from the world centre, species' `home_biomes`, land ≥ 2 m above sea, flat within 2.5 m over 8 m, drinkable water within 120 m), nest drawn as a ring of sticks and stones, new players (or a save of another species) start as an egg in their species' nest, death → new egg in the nest (body left as now), `--start=<stage>` (scenarios default `adult`, `const START_STAGE`), scenario `new_game`. Check that existing scenarios still start where they expect.
+
+## Phase 8 play-test checklist, part 2 (owner): the egg
+
+Run `tools/run.sh`. You still start as an adult; type `egg` in the console to become a fresh egg where you stand. `timescale 30` hatches it in 4 s. Pictures: `tools/screenshot.sh egg` → `out/egg_egg.png`, `egg_egg_rocking.png`, `egg_hatched.png`.
+
+- [ ] The egg: speckled, in your species' colours (also `-- --dragon=water`, `ice`, `earth`), about 1.3 m tall. Does it look like a dragon egg? Is the camera right for it?
+- [ ] W A S D (and Space, C) only rock the egg; nothing else works (eat, bite, claw, dig, Q). Is rocking enough to do for 2 minutes, or is 2 minutes too long?
+- [ ] The HUD shows "Hatching in m:ss" instead of the bars. Readable?
+- [ ] It hatches into a hatchling on the spot; the two shell halves lie there for 90 s. Good enough?
+- [ ] Two windows: the other player sees your egg, sees it rock, and sees it hatch (shells too). On the client, the countdown is right.
 
 ## Phase 8 play-test checklist, part 1 (owner): growing up
 
@@ -197,16 +207,19 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-13, Phase 8 task 1)
+## Last session (2026-11-13, Phase 8 task 2)
+
+- No play-test feedback had been given, so nothing was changed for Phases 1–8.
+- Egg stage: `content/growth/egg.tres` (`is_egg`), `EggModel`, `EggShells`, `Dragon.is_egg/wobbling/egg_model`, server refusals for eggs, `DragonState` second flags byte (31 bytes, protocol 8), owner's age copy (`welcome` + `player_age`), `Session.make_egg`, `hatch_seconds_left`, HUD countdown, console `egg`.
+- Tests: 4 new in `test_growth_rules`, wobble in `test_dragon_state`, scenario `egg`. 269 unit tests, 32 scenarios and the multiplayer test pass (`tools/check.sh`).
+
+## Previous session (2026-11-13, Phase 8 task 1)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–7.
 - Wrote `docs/design/life_cycle.md` (5 tasks) and split Phase 8 in `ROADMAP.md`.
 - Growth stages: `GrowthStageDef` (`content/growth/`: hatchling, juvenile, adolescent, adult), `GrowthRules`, `Dragon.species/stage/age_days/set_stage`, `Vitals.resize`, server ageing (`Session._grow`, `set_player_age`, `dragon_stage` RPC, protocol 7), players save format 3 (`age_days`), camera scales with size, console `age` / `grow`.
 - Tests: `test_growth_rules` (9 tests), scenario `growth`, `save_reload` checks the age. 265 unit tests, 31 scenarios and the multiplayer test pass (`tools/check.sh`; `save_reload` was fixed after the full run and re-run alone).
 
-## Previous session (2026-11-13, Phase 7 task 5)
-
-- Dead dragons and same-type recharge (Phase 7 done).
 
 ## Known issues / open questions
 
@@ -225,7 +238,8 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Feet are not pinned to the ground (they slide a little, and the body does not tilt on slopes).
 - Only the torso collides: neck, tail and wings pass through cliffs, cave walls and each other. Trees and rocks have no collision at all yet.
 - Folded wings are a simple shape (scaled down, membranes do not pleat).
-- Growth stages change size in steps (four times in a life), not smoothly. A hatchling's head is only a little bigger relative to its body. Only the host can use `grow`; a client's `age` shows its stage but the age it shows is not kept up to date (the server keeps the real one).
+- An egg has no predators yet (animals ignore it) and nothing to do but rock. A dead egg leaves no remains. The shell halves are not networked: a player who arrives after the hatch sees none.
+- Growth stages change size in steps (four times in a life), not smoothly. A hatchling's head is only a little bigger relative to its body. Only the host can use `grow` and `egg`.
 - A client sees its own rock a round trip late. Breath hits reach through walls and terrain (no line-of-sight test), and the puffs pass through terrain.
 - The breath is drawn from the head, aimed where the player looks (limited to how far the neck turns).
 - New flora (fire peppers, frost berries, crystal outcrops) moved where plants stand in existing worlds (plants are recomputed from the seed; harmless, nothing about plants is saved).
