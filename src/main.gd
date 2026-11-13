@@ -43,6 +43,7 @@ func _ready() -> void:
 	VitalsCommands.register(session)
 	SettingsCommands.register(session)
 	FaunaCommands.register(session)
+	AbilityCommands.register(session)
 	if session.start() != OK and not Cmdline.user_args().has("scenario"):
 		get_tree().quit(1)
 

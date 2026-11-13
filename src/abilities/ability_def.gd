@@ -1,0 +1,67 @@
+class_name AbilityDef
+extends Resource
+## One dragon ability as data (`content/abilities/*.tres`), named by
+## `DragonDef.ability`. It spends the ability bar (the `energy` vital).
+## See docs/design/abilities.md.
+
+const KINDS: Array[StringName] = [&"breath", &"projectile"]
+const EFFECTS: Array[StringName] = [&"none", &"burn", &"push", &"slow"]
+const PLANT_EFFECTS: Array[StringName] = [&"none", &"burn", &"water"]
+const CORPSE_EFFECTS: Array[StringName] = [&"none", &"cook", &"freeze"]
+
+@export var id: StringName
+@export var display_name := ""
+## `breath`: held, a cone in front of the mouth while energy lasts.
+## `projectile`: one shot per press, flies on a ballistic arc.
+@export var kind := &"breath"
+
+@export_group("Cost")
+## Breath: energy per second while held.
+@export var energy_per_second := 12.0
+## Projectile: energy per shot, and seconds between shots.
+@export var energy_per_use := 15.0
+@export var cooldown := 0.8
+
+@export_group("Reach")
+## Breath: reach from the mouth (m) and half-angle of the cone (rad).
+@export var reach := 14.0
+@export var cone_angle := 0.31
+## Projectile: launch speed (m/s), gravity (m/s²), longest flight (s).
+@export var speed := 35.0
+@export var gravity := 12.0
+@export var max_flight := 6.0
+
+@export_group("Hit")
+## Breath: damage per second to what is in the cone.
+@export var damage_per_second := 0.0
+## Projectile: damage on a hit, within `splash_radius` (m) of where it lands.
+@export var damage := 0.0
+@export var splash_radius := 0.0
+## What it does besides damage: one of EFFECTS. Strength: burn = damage per
+## second, push = speed (m/s) away from the mouth, slow = speed factor.
+@export var effect := &"none"
+@export var effect_strength := 0.0
+@export var effect_seconds := 0.0
+## What it does to edible plants (PLANT_EFFECTS) and corpses (CORPSE_EFFECTS).
+@export var plant_effect := &"none"
+@export var corpse_effect := &"none"
+## Projectile: radius (m) of the crater it knocks where it lands (0 = none).
+@export var crater_radius := 0.0
+## Multiplier on dig radius and rate while the ability key is held during
+## digging (1 = no boost; costs `energy_per_second`).
+@export var dig_boost := 1.0
+
+@export_group("Look")
+@export var color := Color(1.0, 0.55, 0.15)
+## Size (m) of one breath puff at the mouth (it grows on the way), or of the
+## projectile.
+@export var particle_size := 0.5
+
+
+func is_breath() -> bool:
+	return kind == &"breath"
+
+
+## The ability with this id, or null.
+static func load_by_id(wanted: StringName) -> AbilityDef:
+	return ContentRegistry.get_def("abilities", wanted) as AbilityDef

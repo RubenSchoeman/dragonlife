@@ -16,6 +16,7 @@ ridge_height = 0.24
 tail_tip = &"fin"
 head_fins = true
 home_biomes = Array[StringName]([&"coast", &"swamp"])
+ability = &"water_jet"
 body_radius = 0.55
 tail_length = 5.2
 leg_length = 1.4

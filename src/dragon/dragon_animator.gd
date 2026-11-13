@@ -34,6 +34,8 @@ var dead := false
 var biting := false
 var gripping := false
 var clawing := false
+## Breathing an ability: jaw held open.
+var breathing := false
 ## Yaw rate in rad/s; positive turns left.
 var turn_rate := 0.0
 ## Where to look, relative to the body's heading (rad). Positive yaw is left.
@@ -156,7 +158,10 @@ func _body(delta: float, in_air: bool) -> void:
 ## (right fore leg swipes forward and down), cling (fore legs up the trunk).
 func _strike() -> void:
 	var snap := sin(_bite * PI * 0.5)
-	rotations[&"jaw"] = Quaternion(Vector3.RIGHT, -0.7 * snap * (0.0 if gripping and not biting else 1.0))
+	var open := snap * (0.0 if gripping and not biting else 1.0)
+	if breathing:
+		open = maxf(open, 0.85)
+	rotations[&"jaw"] = Quaternion(Vector3.RIGHT, -0.7 * open)
 	var head: Quaternion = rotations.get(&"head", Quaternion.IDENTITY)
 	rotations[&"head"] = head * Quaternion(Vector3.RIGHT, -0.45 * _bite - 0.25 * (1.0 if gripping else 0.0))
 	if _claw > 0.0:

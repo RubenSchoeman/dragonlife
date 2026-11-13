@@ -10,12 +10,24 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feed
 
 ## Current phase
 
-**Phase 7 — Dragon types and abilities: task 1 of 5 done** (species as data). Design note: `docs/design/abilities.md`. Phases 1–6 are still waiting for the owner's play-tests.
+**Phase 7 — Dragon types and abilities: task 2 of 5 done** (species as data; the ability key and bar). Design note: `docs/design/abilities.md`. Phases 1–6 are still waiting for the owner's play-tests.
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–7).
-2. Phase 7 task 2: the `ability` action (default `Q`, held) draining the ability bar (`energy`, self-regen down to 0.2/s): `AbilityDef` content (`content/abilities/`, registry kind), `DragonDef.ability`, `DragonInput.ability` + `DragonState` flag, server `AbilityService` spending energy, client breath view (and rock spit projectile for earth). Effects on things are task 3.
+2. Phase 7 task 3: ability effects on fauna, dragons and the environment, following the tables in `docs/design/abilities.md`: breath cone damage (`AbilityRules.in_cone`, 10 times a second in `AbilityService._breathe`), `burn`/`push`/`slow` as `Creature` timers, PvP through `Vitals.damage` and `DragonMotion` (slow, push), plants burnt bare / regrown, corpses cooked / frozen, rock spit hit damage + splash and a crater dig op where it lands, earth dig boost while Q is held during digging. Scenarios `ability_fire/water/ice/earth`; mp test: a client's breath hurts an animal on the server.
+
+## Phase 7 play-test checklist, part 2 (owner): the ability key
+
+Run `tools/run.sh` (fire), `-- --dragon=water`, `ice`, `earth`. Hold **Q**. The bar is the violet one, now labelled "Ability". The breath does nothing to animals or plants yet (next task); this is about feel and look. Console: `ability` (bar, seconds breathed, shots), `abilities` (all numbers), `setvital energy 100` to refill, `ability water_jet` to try another breath on the same dragon. Pictures: `tools/screenshot.sh ability` → `out/ability_*.png`.
+
+- [ ] Fire: hold Q: orange puffs stream from the mouth where you look, jaw open. A full bar lasts about 8 s. Does it look like fire breath? Too big, too small, too sparse?
+- [ ] Water jet (narrow, long, blue) and frost breath (wide, short, white): different enough?
+- [ ] Hold Q until the bar is empty: the breath stops and does not restart until you let go and press again; with an empty bar a press only gives a small grey puff.
+- [ ] The bar comes back by itself very slowly (0.2/s, ~8 min empty to full). Eating the right food will be the real refill (task 4). Is the slow trickle acceptable meanwhile?
+- [ ] Earth: each press spits a rock (~15 from the bar, 0.8 s apart, six from full) on an arc toward where you look; dust where it lands. Aiming fine? Rock too big?
+- [ ] Creative mode: abilities cost nothing.
+- [ ] Two windows: the other player's breath and rocks are visible.
 
 ## Phase 7 play-test checklist, part 1 (owner)
 
@@ -143,17 +155,15 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-13, Phase 7 task 1)
+## Last session (2026-11-13, Phase 7 task 2)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–6.
-- Design note `docs/design/abilities.md` written (species, ability bar and key, the four abilities, recharge foods, dragon corpses).
-- Species as data: `water`, `ice`, `earth` dragon files beside `fire`; new `DragonDef` fields for the look (horns, ridge, tail tip, head fins) and `home_biomes` (checked by the registry); `dragontypes` command.
-- New unit test `test_dragon_types`, new scenario `dragon_types` (all four side by side). 225 unit tests, 25 scenarios and the multiplayer test pass (`tools/check.sh`).
-- The fire-tuned scenarios `dragon_flight` and `hunt` fail when run with `--dragon=ice/earth` (they test fire's numbers); that is expected, not a bug.
+- Ability key `Q` (`ability` action) and the ability bar (`energy`, HUD "Ability", self-refill 0.2/s): `AbilityDef` content (`fire_breath`, `water_jet`, `frost_breath`, `rock_spit`), `DragonDef.ability`, `AbilityRules`, `AbilityService` (server spends the bar; rock spit shot, flown and replayed on clients), `AbilityView` (breath puffs, rocks, dust, fizzle), `DragonState.FLAG_BREATH`, world ratio `ability_cost`, commands `ability` and `abilities`.
+- New unit test `test_ability_rules`, new scenario `ability`, breath check in the multiplayer test. 234 unit tests, 26 scenarios and the multiplayer test pass (`tools/check.sh`).
 
-## Previous session (2026-11-13, Phase 6 task 7)
+## Previous session (2026-11-13, Phase 7 task 1)
 
-- Corpses drawn as the animal on its side, shrinking as eaten; rot away; `corpse` command and scenario.
+- Species as data (`water`, `ice`, `earth`), look fields, `home_biomes`, `dragontypes`; design note `docs/design/abilities.md`.
 
 ## Known issues / open questions
 
@@ -172,6 +182,8 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Only the torso collides: neck, tail and wings pass through cliffs, cave walls and each other. Trees and rocks have no collision at all yet.
 - Folded wings are a simple shape (scaled down, membranes do not pleat).
 - Dragon size is fixed at adult; growth scaling comes in Phase 8.
+- Abilities have no effect on anything yet (task 3). Rock spit shots fly through animals and dragons (only the ground stops them); a client sees its own rock a round trip late.
+- The breath is drawn from the head, aimed where the player looks (limited to how far the neck turns); puffs pass through terrain.
 - The species is chosen on the command line only (`--dragon=`); a saved player does not remember it, so loading a save with another `--dragon` changes species.
 - No splash, no underwater look, camera can go under water. Water in dug holes is not swum in (water comes from the terrain formula).
 - No landing or take-off animation; landing fast just slides to a stop (hard landings do cost health now).

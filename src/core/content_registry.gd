@@ -13,6 +13,7 @@ const KINDS := {
 	"flora": preload("res://src/world/flora_def.gd"),
 	"foods": preload("res://src/vitals/food_def.gd"),
 	"fauna": preload("res://src/life/fauna_def.gd"),
+	"abilities": preload("res://src/abilities/ability_def.gd"),
 	"dragons": preload("res://src/dragon/dragon_def.gd"),
 }
 
@@ -135,6 +136,14 @@ func _validate() -> void:
 			_problems.append("%s: unknown tail_tip '%s'" % [what, dragon.tail_tip])
 		for biome_id in dragon.home_biomes:
 			_need("biomes", biome_id, what)
+		if dragon.ability != &"":
+			_need("abilities", dragon.ability, what)
+	for ability: AbilityDef in all_raw("abilities"):
+		var what := "ability %s" % ability.id
+		for pair: Array in [[AbilityDef.KINDS, ability.kind, "kind"], [AbilityDef.EFFECTS, ability.effect, "effect"],
+				[AbilityDef.PLANT_EFFECTS, ability.plant_effect, "plant_effect"], [AbilityDef.CORPSE_EFFECTS, ability.corpse_effect, "corpse_effect"]]:
+			if not (pair[0] as Array).has(pair[1]):
+				_problems.append("%s: unknown %s '%s'" % [what, pair[2], pair[1]])
 
 
 func all_raw(kind: String) -> Array:

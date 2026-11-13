@@ -63,6 +63,8 @@ var entities: EntitySync
 var fauna: FaunaService
 ## Bites, claws, gripping and carrying.
 var combat: CombatService
+## Abilities (breath, projectiles).
+var abilities: AbilityService
 ## Server: edible plants near a mouth, and how much is left on eaten ones.
 var plants: FloraFinder
 var harvest := PlantHarvest.new()
@@ -93,6 +95,9 @@ func _init(p_config: NetConfig = null) -> void:
 	combat = CombatService.new(self)
 	combat.name = "Combat"
 	add_child(combat)
+	abilities = AbilityService.new(self)
+	abilities.name = "Abilities"
+	add_child(abilities)
 
 
 ## Starts the chosen mode. Singleplayer, host and dedicated have their world
@@ -221,6 +226,7 @@ func _physics_process(_delta: float) -> void:
 	_update_local_dig()
 	if world != null:
 		combat.tick()
+		abilities.tick()
 	if is_server():
 		_update_vitals()
 		if world_save != null and tick % AUTOSAVE_EVERY == 0:
@@ -491,6 +497,7 @@ func _create_world(world_seed: int) -> void:
 		plants = FloraFinder.edible(world.shape, world.biomes, world.flora, world.edits.edit_log)
 	fauna.start(world)
 	combat.start(world)
+	abilities.start(world)
 	world_ready.emit(world)
 
 
@@ -721,6 +728,8 @@ func report_move(client_tick: int, seq: int, bytes: PackedByteArray) -> void:
 	s.id = player.dragon.net_id
 	# Whether it is dead is the server's call, not the client's copy.
 	s.dead = player.dragon.vitals.dead
+	# So is whether there is anything left in the bar to breathe with.
+	s.breathing = s.breathing and not s.dead and not player.dragon.vitals.energy.is_empty()
 	player.reports += 1
 	var rate := float(Engine.physics_ticks_per_second)
 	var server_ticks := tick - player.last_server_tick

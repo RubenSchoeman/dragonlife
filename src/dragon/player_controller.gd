@@ -37,6 +37,7 @@ func _physics_process(_delta: float) -> void:
 		input.look_pitch = camera.pitch - DragonCamera.REST_PITCH
 	input.dig = Input.is_action_pressed("dig")
 	input.eat = Input.is_action_pressed("eat")
+	input.ability = Input.is_action_pressed("ability")
 	# The click that captures the mouse is not a bite.
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	input.bite = captured and Input.is_action_pressed("bite")

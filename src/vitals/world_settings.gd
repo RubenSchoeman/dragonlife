@@ -5,7 +5,7 @@ extends RefCounted
 ## See docs/design/vitals.md.
 
 ## Ratio names, in the order they are listed.
-const RATIOS: Array[String] = ["hunger", "thirst", "stamina_cost", "damage_taken", "damage_dealt", "dig_power", "growth_speed"]
+const RATIOS: Array[String] = ["hunger", "thirst", "stamina_cost", "damage_taken", "damage_dealt", "dig_power", "ability_cost", "growth_speed"]
 const PRESETS := {
 	"easy": {"hunger": 0.5, "thirst": 0.5, "stamina_cost": 0.7, "damage_taken": 0.5, "damage_dealt": 1.0},
 	"normal": {"hunger": 1.0, "thirst": 1.0, "stamina_cost": 1.0, "damage_taken": 1.0, "damage_dealt": 1.0},
@@ -19,6 +19,8 @@ var stamina_cost := 1.0
 var damage_taken := 1.0
 var damage_dealt := 1.0
 var dig_power := 1.0
+## Ability bar spent by abilities.
+var ability_cost := 1.0
 var growth_speed := 1.0
 ## No drain and no damage (the ratios read as 0 through `effective()`).
 var creative := false
@@ -32,6 +34,7 @@ func effective() -> WorldSettings:
 		e.thirst = 0.0
 		e.stamina_cost = 0.0
 		e.damage_taken = 0.0
+		e.ability_cost = 0.0
 	return e
 
 

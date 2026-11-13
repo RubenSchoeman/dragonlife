@@ -31,6 +31,11 @@ extends Resource
 ## in later phases).
 @export var home_biomes: Array[StringName] = []
 
+@export_group("Ability")
+## Id of its ability (`content/abilities/`), used with the ability key; it
+## spends the ability bar (`energy`). Empty = none.
+@export var ability := &""
+
 @export_group("Proportions (adult)")
 ## Hips to chest.
 @export var body_length := 2.4
@@ -126,7 +131,9 @@ extends Resource
 @export var stamina_regen_delay := 1.0
 ## Exhaustion ends when stamina is back to this share of its maximum.
 @export var exhaustion_recover := 0.25
-@export var energy_regen := 2.0
+## Ability bar regained per second by itself (eating the right food is the
+## real way to refill it, Phase 7 tasks 4-5).
+@export var energy_regen := 0.2
 ## Food and water taken in per second while eating or drinking.
 @export var eat_rate := 25.0
 @export var drink_rate := 30.0

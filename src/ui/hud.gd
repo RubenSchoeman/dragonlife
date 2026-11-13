@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## On-screen bars for the local player's vitals (health, food, water,
-## stamina, energy), a death message, a "Creative" tag and a small aiming
+## stamina, the ability bar), a death message, a "Creative" tag and a small aiming
 ## dot at the screen centre. Only reads state; no game rules here.
 ## See docs/design/vitals.md.
 
@@ -15,7 +15,7 @@ const COLORS := {
 	"stamina": Color(0.95, 0.8, 0.2),
 	"energy": Color(0.65, 0.4, 0.95),
 }
-const LABELS := {"health": "Health", "food": "Food", "water": "Water", "stamina": "Stamina", "energy": "Energy"}
+const LABELS := {"health": "Health", "food": "Food", "water": "Water", "stamina": "Stamina", "energy": "Ability"}
 const BACK := Color(0.0, 0.0, 0.0, 0.45)
 const TEXT := Color(1.0, 1.0, 1.0, 0.9)
 const EXHAUSTED := Color(0.9, 0.3, 0.15)

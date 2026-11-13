@@ -15,6 +15,9 @@ const BITE_ANIM := 0.3
 const CLAW_ANIM := 0.35
 
 var def: DragonDef
+## Its species' ability (from `def.ability`; null = none). The `ability`
+## command can change it for tests.
+var ability: AbilityDef
 var world: World
 var motion: DragonMotion
 ## Health, food, water, stamina, energy. The server's copy is the real one;
@@ -45,6 +48,15 @@ var claw_anim := 0.0
 ## turns them into requests to the server).
 var bite_pressed := false
 var claw_pressed := false
+## Breathing its breath ability this tick (ability key held, alive, bar not
+## empty as far as this machine knows; puppets: the network flag).
+var breathing := false
+## This tick the ability key went down (simulated dragons; a projectile
+## ability turns it into a request to the server).
+var ability_pressed := false
+## Times the key was pressed with too little in the bar (the owner's screen
+## shows a puff).
+var fizzles := 0
 ## Whether there is an animal or food in reach to bite, and a tree trunk
 ## to cling to (set by the Session; plain functions of this dragon).
 var has_bite_target: Callable
@@ -63,6 +75,10 @@ var _puppet_dead := false
 var _no_input := DragonInput.new()
 var _bite_was := false
 var _claw_was := false
+var _ability_was := false
+## The key was held with (too) little in the bar: no breath until it is let
+## go, so a held key does not sputter on the bar's slow trickle back.
+var _breath_spent := false
 
 
 func _init(p_def: DragonDef = null, p_world: World = null) -> void:
@@ -70,6 +86,8 @@ func _init(p_def: DragonDef = null, p_world: World = null) -> void:
 	world = p_world
 	motion = DragonMotion.new(def)
 	vitals = Vitals.new(def)
+	if def.ability != &"":
+		ability = AbilityDef.load_by_id(def.ability)
 
 
 func _ready() -> void:
@@ -117,6 +135,7 @@ func _physics_process(delta: float) -> void:
 	claw_pressed = input.claw and not _claw_was and not dead
 	_bite_was = input.bite
 	_claw_was = input.claw
+	_update_ability(dead)
 	if bite_pressed:
 		bite_anim = BITE_ANIM
 		_try_cling()
@@ -153,9 +172,33 @@ func _process(_delta: float) -> void:
 	anim.biting = bite_anim > 0.0
 	anim.gripping = input.bite
 	anim.clawing = claw_anim > 0.0
+	anim.breathing = breathing
 	var look := look_relative()
 	anim.look_yaw = look.x
 	anim.look_pitch = look.y
+
+
+## The ability key: breathe while held and the bar lasts; a projectile
+## ability snaps the head on the press (the server decides the shot).
+func _update_ability(dead: bool) -> void:
+	var held := input.ability and not dead and ability != null
+	ability_pressed = held and not _ability_was
+	_ability_was = input.ability
+	var has_energy := vitals.energy.value >= AbilityRules.BREATH_MIN
+	if held and not has_energy:
+		_breath_spent = true
+	if not input.ability:
+		_breath_spent = false
+	breathing = held and ability.is_breath() and has_energy and not _breath_spent
+	if not ability_pressed:
+		return
+	if ability.is_breath():
+		if not has_energy:
+			fizzles += 1
+	elif vitals.energy.value < ability.energy_per_use:
+		fizzles += 1
+	else:
+		bite_anim = BITE_ANIM
 
 
 ## Bite pressed with nothing to bite in reach: hold on to a tree trunk

@@ -24,6 +24,8 @@ var eat := false
 var bite := false
 ## Held (Mouse 2): claw strike on press.
 var claw := false
+## Held (Q): use the species' ability (breath while held; a projectile per press).
+var ability := false
 
 
 func clear() -> void:
@@ -36,6 +38,7 @@ func clear() -> void:
 	eat = false
 	bite = false
 	claw = false
+	ability = false
 
 
 ## Horizontal world direction the move keys ask for (zero if none), length 0..1.

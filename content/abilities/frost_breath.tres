@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AbilityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/abilities/ability_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost_breath"
+display_name = "Frost breath"
+kind = &"breath"
+energy_per_second = 12.0
+reach = 12.0
+cone_angle = 0.35
+damage_per_second = 12.0
+effect = &"slow"
+effect_strength = 0.3
+effect_seconds = 5.0
+corpse_effect = &"freeze"
+color = Color(0.82, 0.93, 1, 1)
+particle_size = 0.55

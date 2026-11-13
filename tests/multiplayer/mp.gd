@@ -151,6 +151,20 @@ func _run_server() -> void:
 		check(items_seen.get("carried_by", {}).get(carried.id, -1) == 0, "BotB should see it dropped")
 		session.remove_food(carried.id)
 	session.fauna.paused = false
+	# BotA breathes fire: the server sees the breath and spends BotA's bar;
+	# BotB sees BotA breathing.
+	var bar := pa.dragon.vitals.energy.value
+	var breath_wait := ask_later(a, "breathe", {"hold": 1.5})
+	await wait_seconds(1.0)
+	check(pa.dragon.breathing, "The server should see BotA breathing")
+	var breath_seen := await ask(b, "breathing")
+	check(breath_seen.get(id_a, false), "BotB should see BotA breathing (%s)" % [breath_seen])
+	await _reply(breath_wait, 10.0)
+	await wait_seconds(0.5)
+	var spent := bar - pa.dragon.vitals.energy.value
+	note("bot_breath", [pa.breath_seconds, spent])
+	check(pa.breath_seconds > 1.0 and spent > 12.0, "The server should spend BotA's bar while it breathes (%.1f s, %.1f)" % [pa.breath_seconds, spent])
+	check(not pa.dragon.breathing, "and see it stop")
 	await wait_seconds(0.5)
 	seen = await ask(b, "creatures")
 	check(not seen.get("ids", []).has(deer.id), "A removed deer goes for BotB too")
@@ -454,6 +468,14 @@ func _run_bot() -> void:
 				for item: FoodItem in world().items.items.values():
 					carried[item.id] = item.carried_by
 				result["carried_by"] = carried
+			"breathe":
+				d.input.look_yaw = d.motion.yaw
+				d.input.ability = true
+				await wait_seconds(float(c["args"]["hold"]))
+				d.input.ability = false
+			"breathing":
+				for id: int in main().session.dragons:
+					result[id] = (main().session.dragons[id] as Dragon).breathing
 			"bite":
 				d.input.bite = true
 				await wait_seconds(float(c["args"]["hold"]))

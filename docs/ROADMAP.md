@@ -95,7 +95,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 ## 🟨 Phase 7 — Dragon types and abilities
 
 - [x] Fire, Water, Ice, Earth species as data (stats, colours, model variation, preferred biome)
-- [ ] `Q` ability (roadmap said `F`; `F` is eat) draining the ability bar: fire breath, water jet, frost breath, rock spit / dig boost
+- [x] `Q` ability (roadmap said `F`; `F` is eat) draining the ability bar: fire breath, water jet, frost breath, rock spit / dig boost
 - [ ] Ability effects on fauna, dragons and environment
 - [ ] Recharge from type-specific fauna/flora
 - [ ] Recharge from body parts of same-type dragons

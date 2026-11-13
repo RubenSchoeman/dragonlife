@@ -41,6 +41,10 @@ func test_pack_round_trip() -> void:
 	var d := DragonState.unpack(a.pack())
 	assert_true(d.dead and d.eating, "and the dead flag, without touching the others")
 	assert_true(d.duplicate_state().dead)
+	a.breathing = true
+	var e := DragonState.unpack(a.pack())
+	assert_true(e.breathing and e.dead and e.eating, "and the breath flag (the last free bit)")
+	assert_true(e.duplicate_state().breathing)
 
 
 func test_pack_all_and_unpack_all() -> void:

@@ -19,6 +19,8 @@ const KEYS := {
 	"dig": KEY_E,
 	# Dragon: hold to eat food in front of the mouth, or drink at water.
 	"eat": KEY_F,
+	# Dragon: hold to use the species' ability (breath; a shot per press).
+	"ability": KEY_Q,
 	"toggle_freecam": KEY_F3,
 	# Opens the on-screen debug console.
 	"toggle_console": KEY_QUOTELEFT,

@@ -44,6 +44,8 @@ These are first guesses for play-test.
 - `DragonInput.ability` (held) goes to the server with the other buttons (a `DragonState` flag); the server decides everything. Every peer sees the effect from the flag (breath particles from the mouth, aimed where the head looks).
 - Using an ability with an empty bar does nothing (a short "fizzle" puff on the owner's screen).
 
+**As built (task 2).** `Dragon.breathing` is decided by the owner (key held, alive, bar ≥ `AbilityRules.BREATH_MIN` 0.5; holding on with too little stops the breath until the key is let go) and travels as `DragonState.FLAG_BREATH`; the server re-checks it against its own bar and spends `energy_per_second × ability_cost` (`AbilityService._breathe`). A projectile ability snaps the head on the press and asks the server (`request_shoot`); the server shoots from `AbilityRules.mouth` along `AbilityRules.aim` (look direction, limited to how far the neck turns) plus the dragon's velocity, flies it on `World.terrain_sdf` and sends clients one `projectile_fired`; they replay the same arc for the picture. `AbilityView` (client only) draws every breath, landing dust and fizzle puff from one shared MultiMesh of flat hexagons; rocks are small low-poly spheres. Console: `ability [id]`, `abilities`. World ratio `ability_cost` (creative = free).
+
 ## Abilities (task 2–3)
 
 `AbilityDef` (`content/abilities/<id>.tres`), named by `DragonDef.ability`:

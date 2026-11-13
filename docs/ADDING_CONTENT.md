@@ -81,7 +81,7 @@ See `docs/design/fauna.md` for the behaviours.
 
 ## Dragon type — `content/dragons/<id>.tres` (`DragonDef`)
 
-Four species ship: `fire`, `water`, `ice`, `earth` (see `docs/design/abilities.md`). Play one with `tools/run.sh -- --dragon=<id>`; the console `dragontypes` lists them. A field left out of the file keeps the default, which is the fire dragon's number. Abilities and their recharge foods arrive later in Phase 7.
+Four species ship: `fire`, `water`, `ice`, `earth` (see `docs/design/abilities.md`). Play one with `tools/run.sh -- --dragon=<id>`; the console `dragontypes` lists them. A field left out of the file keeps the default, which is the fire dragon's number. Each names one ability (below); its recharge foods arrive later in Phase 7.
 
 | Group | Fields | Meaning |
 |---|---|---|
@@ -89,6 +89,7 @@ Four species ship: `fire`, `water`, `ice`, `earth` (see `docs/design/abilities.m
 | Colours | `color_body`, `color_belly`, `color_wing`, `color_horn`, `color_eye` | Vertex colours of the code-built model |
 | Look | `horn_length`, `horn_rise`, `ridge_height`, `tail_tip`, `head_fins` | Horn length (m, 0 = none) and angle (0 swept back … 1 upright); tallest back spike (m, 0 = no ridge); tail end `none`, `spade`, `fin`, `club` or `spikes`; fins on the head |
 | Habitat | `home_biomes` | Biome ids where the species is at home (eggs, wild dragons and nests in later phases); checked by the registry |
+| Ability | `ability` | Id of its ability (`content/abilities/`), used with the ability key (`Q`); checked by the registry |
 | Proportions | `body_length`, `body_radius`, `neck_length`, `head_length`, `tail_length`, `leg_length`, `wing_length` | Adult size in metres; the skeleton and mesh are built from these |
 | Ground | `walk_speed`, `run_speed`, `ground_accel`, `ground_turn_rate`, `gravity`, `fall_grace` | Walking and running |
 | Air | `takeoff_speed`, `flap_climb`, `flap_speed`, `flap_sprint_speed`, `glide_speed`, `glide_sink`, `dive_speed`, `dive_sink`, `brake_speed`, `brake_sink`, `stall_sink`, `air_accel`, `air_vertical_accel`, `air_turn_rate`, `swoop_drag`, `swoop_lift` | Flying (see `docs/design/dragon.md`) |
@@ -98,3 +99,17 @@ Four species ship: `fire`, `water`, `ice`, `earth` (see `docs/design/abilities.m
 | Combat | `bite_damage`, `bite_reach`, `bite_stamina`, `bite_cooldown`, `grip_damage`, `carry_capacity`, `claw_damage`, `claw_reach`, `claw_arc`, `claw_stamina`, `claw_cooldown`, `cling_reach` | Mouse 1 bite and grip (damage per second), heaviest load (kg), Mouse 2 claw (arc = half-width in rad); see `docs/design/fauna.md` |
 
 Speeds are m/s, turn rates rad/s. Glide ratio is `glide_speed / glide_sink` (8 by default). Check the look with `tools/screenshot.sh dragon_model` (pictures of every pose in `out/`) and `tools/screenshot.sh dragon_types` (all species side by side); `tools/test.sh -gselect=test_dragon_types` checks every species' model stays sane.
+
+## Ability — `content/abilities/<id>.tres` (`AbilityDef`)
+
+Named by `DragonDef.ability`; spends the ability bar (the `energy` vital, refilling by itself at only `energy_regen` 0.2/s). The console `abilities` lists them; `ability <id>` gives the player's dragon another one for testing. Four ship: `fire_breath`, `water_jet`, `frost_breath`, `rock_spit`. A new ability of an existing kind and effect is one file; a new kind or effect needs code (`AbilityService`).
+
+| Group | Fields | Meaning |
+|---|---|---|
+| — | `id`, `display_name`, `kind` | `breath` (held: a cone from the mouth while the bar lasts) or `projectile` (one shot per press on a ballistic arc) |
+| Cost | `energy_per_second`, `energy_per_use`, `cooldown` | Breath: bar per second held; projectile: bar per shot and seconds between shots (× the world's `ability_cost`; free in creative) |
+| Reach | `reach`, `cone_angle`, `speed`, `gravity`, `max_flight` | Breath: reach (m) and half-angle (rad); projectile: launch speed (m/s), gravity (m/s²), longest flight (s) |
+| Hit | `damage_per_second`, `damage`, `splash_radius`, `effect`, `effect_strength`, `effect_seconds`, `plant_effect`, `corpse_effect`, `crater_radius`, `dig_boost` | What it does (Phase 7 task 3): effect `none`/`burn`/`push`/`slow`, plant effect `none`/`burn`/`water`, corpse effect `none`/`cook`/`freeze` |
+| Look | `color`, `particle_size` | Breath puff colour and size at the mouth (puffs grow to the cone's width); rock size |
+
+Check them with `tools/screenshot.sh ability` (`out/ability_*.png`) and `tools/test.sh -gselect=test_ability_rules`.

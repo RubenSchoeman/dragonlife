@@ -51,6 +51,12 @@ var bites := 0
 var claws := 0
 var last_bite := ""
 var last_claw := ""
+## Abilities: tick when the next shot is allowed, shots, last shot result,
+## seconds spent breathing.
+var ability_ready_tick := 0
+var shots := 0
+var last_shot := ""
+var breath_seconds := 0.0
 ## What it carries in its mouth: a food item or corpse id, or a living
 ## animal id (0 = nothing).
 var carried_item := 0
