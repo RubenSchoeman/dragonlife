@@ -43,3 +43,20 @@ func test_pack_range_round_trip() -> void:
 	assert_eq(ops[0].center, log.ops[1].center)
 	assert_almost_eq(ops[2].radius, log.ops[3].radius, 0.0001)
 	assert_eq(log.pack_range(3, 99).size(), 2 * DigOp.SIZE, "range is clipped to the log")
+
+
+func test_flora_over_holes_is_dropped() -> void:
+	var biomes := BiomeSet.load_content()
+	var layer := FloraLayer.new(TerrainShape.new(1), biomes, FloraSet.load_content(biomes))
+	var log := EditLog.new()
+	layer.edit_log = log
+	var buffer := PackedFloat32Array()
+	for base: Vector3 in [Vector3(10, 5, 10), Vector3(40, 5, 40)]:
+		buffer.append_array([1, 0, 0, base.x - 64.0, 0, 1, 0, base.y, 0, 0, 1, base.z - 128.0])
+	var origin := Vector2(64, 128)
+	assert_eq(layer._without_dug(buffer, origin).size(), 24, "nothing dug yet")
+	log.add(DigOp.remove_sphere(Vector3(10, 6, 10), 1.8))
+	var kept := layer._without_dug(buffer, origin)
+	assert_eq(kept.size(), 12, "the plant in the hole goes")
+	assert_almost_eq(kept[3] + 64.0, 40.0, 0.001, "the other one stays")
+	layer.free()

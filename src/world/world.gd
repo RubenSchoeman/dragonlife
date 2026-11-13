@@ -70,6 +70,8 @@ func _ready() -> void:
 		add_child(map)
 		_add_water()
 		flora_layer = FloraLayer.new(shape, biomes, flora)
+		flora_layer.edit_log = edits.edit_log
+		edits.applied.connect(func(_i: int, op: DigOp, _live: bool) -> void: flora_layer.on_edit(op))
 		flora_layer.name = "Flora"
 		add_child(flora_layer)
 		debris = DigDebris.new(self)
@@ -118,6 +120,7 @@ func biome_at(x: float, z: float) -> BiomeDef:
 
 
 ## All plants and rocks in the 64 m cell containing (x, z); see FloraScatter.
+## Includes plants over dug holes (they are not drawn).
 func flora_in_cell_at(x: float, z: float) -> Dictionary:
 	return FloraScatter.scatter(shape, biomes, flora, flora.all(), FloraScatter.cell_of(x, z))
 

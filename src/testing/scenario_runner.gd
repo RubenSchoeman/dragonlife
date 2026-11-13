@@ -25,6 +25,9 @@ func _run(scenario_name: String, out_dir: String) -> void:
 		_finish(scenario_name, out_dir, null, ["Scenario not found: %s" % path])
 		return
 	var script: GDScript = load(path)
+	if script == null or not script.can_instantiate():
+		_finish(scenario_name, out_dir, null, ["Scenario script does not compile: %s" % path])
+		return
 	var scenario: Scenario = script.new()
 	scenario.name = "Scenario"
 	scenario.scenario_name = scenario_name

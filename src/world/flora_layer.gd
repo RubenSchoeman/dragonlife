@@ -9,10 +9,14 @@ const FAR_RADIUS := 640.0
 const NEAR_RADIUS := 192.0
 const MAX_TASKS := 8
 const MAX_CELLS_SHOWN_PER_FRAME := 2
+## A plant goes when its base is this close to a dug hole (m).
+const DUG_MARGIN := 0.3
 
 var shape: TerrainShape
 var biomes: BiomeSet
 var flora: FloraSet
+## Plants whose base has been dug away are not drawn (set by World).
+var edit_log: EditLog
 
 var _meshes := {}  # flora id -> ArrayMesh
 var _materials: Array[StandardMaterial3D] = []  # [one-sided, two-sided]
@@ -148,11 +152,38 @@ func _on_scattered(key: Vector3i, buffers: Dictionary) -> void:
 		_done.append([key, buffers])
 
 
+## A terrain edit landed: drop the plants it dug away in the cells it touches.
+func on_edit(op: DigOp) -> void:
+	for cell in edit_log.cells_of(op):
+		for tier in 2:
+			for node: MultiMeshInstance3D in _cells.get(Vector3i(cell.x, cell.y, tier), []):
+				var mm := node.multimesh
+				var kept := _without_dug(mm.buffer, Vector2(cell) * FloraScatter.CELL)
+				if kept.size() != mm.buffer.size():
+					_plant_count -= mm.instance_count - kept.size() / 12
+					mm.instance_count = kept.size() / 12
+					if not kept.is_empty():
+						mm.buffer = kept
+
+
+## A MultiMesh buffer without the plants standing in dug holes.
+func _without_dug(buffer: PackedFloat32Array, origin: Vector2) -> PackedFloat32Array:
+	if edit_log == null or edit_log.size() == 0:
+		return buffer
+	var kept := PackedFloat32Array()
+	for b in range(0, buffer.size(), 12):
+		var base := Vector3(buffer[b + 3] + origin.x, buffer[b + 7], buffer[b + 11] + origin.y)
+		if not edit_log.is_dug(base, -DUG_MARGIN):
+			kept.append_array(buffer.slice(b, b + 12))
+	return kept
+
+
 func _show(key: Vector3i, buffers: Dictionary) -> void:
 	var nodes: Array = []
+	var origin := Vector2(key.x, key.y) * FloraScatter.CELL
 	for id: StringName in buffers:
 		var def := flora.get_by_id(id)
-		var buffer: PackedFloat32Array = buffers[id]
+		var buffer: PackedFloat32Array = _without_dug(buffers[id], origin)
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.mesh = _meshes[id]
