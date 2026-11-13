@@ -1,20 +1,16 @@
 class_name BiomeSet
 extends RefCounted
 ## All biomes, in priority order, and the rule that picks one for a place.
-## Plain class. Loads `content/biomes/*.tres` until ContentRegistry exists (Phase 6).
-
-const CONTENT_DIR := "res://content/biomes"
+## Plain class.
 
 var _defs: Array[BiomeDef] = []
 var _by_id := {}
 
 
-static func load_content(dir_path: String = CONTENT_DIR) -> BiomeSet:
+## Every biome in the ContentRegistry.
+static func load_content() -> BiomeSet:
 	var defs: Array[BiomeDef] = []
-	for file in ContentFiles.list(dir_path):
-		var def := load(file) as BiomeDef
-		if def != null:
-			defs.append(def)
+	defs.assign(ContentRegistry.all("biomes"))
 	return BiomeSet.new(defs)
 
 

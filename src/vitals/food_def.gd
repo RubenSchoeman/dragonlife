@@ -1,9 +1,7 @@
 class_name FoodDef
 extends Resource
-## One kind of food as data (`content/foods/*.tres`). Placeholder until the
-## content framework of Phase 6. See docs/design/vitals.md.
-
-const CONTENT_DIR := "res://content/foods"
+## One kind of food as data (`content/foods/*.tres`). See docs/design/vitals.md
+## and docs/design/fauna.md.
 
 @export var id: StringName
 @export var display_name := ""
@@ -16,20 +14,14 @@ const CONTENT_DIR := "res://content/foods"
 
 
 static func exists(wanted: StringName) -> bool:
-	return ResourceLoader.exists(CONTENT_DIR.path_join(String(wanted) + ".tres"))
+	return ContentRegistry.has("foods", wanted)
 
 
 ## The food with this id, or null.
 static func load_by_id(wanted: StringName) -> FoodDef:
-	var path := CONTENT_DIR.path_join(String(wanted) + ".tres")
-	if not ResourceLoader.exists(path):
-		return null
-	return load(path) as FoodDef
+	return ContentRegistry.get_def("foods", wanted) as FoodDef
 
 
 ## Ids of every food in `content/foods/`.
 static func all_ids() -> PackedStringArray:
-	var out := PackedStringArray()
-	for path in ContentFiles.list(CONTENT_DIR):
-		out.append(path.get_file().get_basename())
-	return out
+	return ContentRegistry.ids("foods")

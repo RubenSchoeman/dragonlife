@@ -1,0 +1,140 @@
+extends Node
+## Autoload `ContentRegistry`: every piece of content (`Resource` files under
+## `res://content/<kind>/`), found by folder, checked once, looked up by kind
+## and id. Adding a file is enough to add content; adding a new *kind* is one
+## line in KINDS. Loads on first use, so plain classes and tests may call it
+## before the scene tree is ready. See docs/design/fauna.md and
+## docs/ADDING_CONTENT.md.
+
+const ROOT := "res://content"
+## Folder -> script of the resource class files there must use.
+const KINDS := {
+	"biomes": preload("res://src/world/biome_def.gd"),
+	"flora": preload("res://src/world/flora_def.gd"),
+	"foods": preload("res://src/vitals/food_def.gd"),
+	"fauna": preload("res://src/life/fauna_def.gd"),
+	"dragons": preload("res://src/dragon/dragon_def.gd"),
+}
+
+## kind -> {id -> Resource}
+var _defs := {}
+## kind -> Array of resources sorted by id
+var _sorted := {}
+var _problems := PackedStringArray()
+var _loaded := false
+var _root := ROOT
+
+
+func _ready() -> void:
+	ensure_loaded()
+	for p in _problems:
+		push_error("[content] " + p)
+
+
+## Reads every kind from `root` (default res://content), replacing what was
+## loaded. Tests point it at a fixture folder on a fresh instance.
+func scan(root: String = ROOT) -> void:
+	_root = root
+	_defs.clear()
+	_sorted.clear()
+	_problems.clear()
+	for kind: String in KINDS:
+		_load_kind(kind)
+	_validate()
+	_loaded = true
+
+
+func ensure_loaded() -> void:
+	if not _loaded:
+		scan(_root)
+
+
+## The resource of `kind` with `id`, or null.
+func get_def(kind: String, id: StringName) -> Resource:
+	ensure_loaded()
+	return _defs.get(kind, {}).get(id)
+
+
+func has(kind: String, id: StringName) -> bool:
+	return get_def(kind, id) != null
+
+
+## Every resource of `kind`, sorted by id.
+func all(kind: String) -> Array:
+	ensure_loaded()
+	return _sorted.get(kind, [])
+
+
+func ids(kind: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for def: Resource in all(kind):
+		out.append(String(def.get("id")))
+	return out
+
+
+## What is wrong with the content (empty when all is well).
+func problems() -> PackedStringArray:
+	ensure_loaded()
+	return _problems
+
+
+## One line per kind, plus any problems (the `content` command).
+func describe() -> String:
+	ensure_loaded()
+	var lines := PackedStringArray()
+	for kind: String in KINDS:
+		lines.append("%s (%d): %s" % [kind, all(kind).size(), ", ".join(ids(kind))])
+	if _problems.is_empty():
+		lines.append("No problems.")
+	else:
+		lines.append("%d problems:" % _problems.size())
+		lines.append_array(_problems)
+	return "\n".join(lines)
+
+
+func _load_kind(kind: String) -> void:
+	var by_id := {}
+	var script: Script = KINDS[kind]
+	for path in ContentFiles.list(_root.path_join(kind)):
+		var res := load(path)
+		if res == null or res.get_script() != script:
+			_problems.append("%s: not a %s resource" % [path, script.get_global_name()])
+			continue
+		var id: StringName = res.get("id")
+		var file_id := path.get_file().get_basename()
+		if String(id) != file_id:
+			_problems.append("%s: id '%s' does not match the file name" % [path, id])
+			continue
+		by_id[id] = res
+	_defs[kind] = by_id
+	var sorted := by_id.values()
+	sorted.sort_custom(func(a: Resource, b: Resource) -> bool: return String(a.get("id")) < String(b.get("id")))
+	_sorted[kind] = sorted
+
+
+## Cross-references between kinds must resolve.
+func _validate() -> void:
+	for biome: BiomeDef in all_raw("biomes"):
+		for flora_id: Variant in biome.flora:
+			_need("flora", StringName(flora_id), "biome %s" % biome.id)
+	for flora: FloraDef in all_raw("flora"):
+		if flora.get("food") != null and flora.get("food") != &"":
+			_need("foods", flora.get("food"), "flora %s" % flora.id)
+	for fauna: FaunaDef in all_raw("fauna"):
+		var what := "fauna %s" % fauna.id
+		if not FaunaDef.BEHAVIOURS.has(fauna.behaviour):
+			_problems.append("%s: unknown behaviour '%s'" % [what, fauna.behaviour])
+		_need("foods", fauna.meat_food, what)
+		for biome_id: Variant in fauna.habitats:
+			_need("biomes", StringName(biome_id), what)
+		for prey_id in fauna.prey:
+			_need("fauna", prey_id, what)
+
+
+func all_raw(kind: String) -> Array:
+	return _sorted.get(kind, [])
+
+
+func _need(kind: String, id: StringName, user: String) -> void:
+	if not _defs.get(kind, {}).has(id):
+		_problems.append("%s: unknown %s id '%s'" % [user, kind, id])

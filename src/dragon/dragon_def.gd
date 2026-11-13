@@ -4,8 +4,6 @@ extends Resource
 ## and movement numbers. Lengths in metres, speeds in m/s, angles in radians.
 ## See docs/design/dragon.md.
 
-const CONTENT_DIR := "res://content/dragons"
-
 @export var id: StringName
 @export var display_name := ""
 
@@ -122,16 +120,14 @@ const CONTENT_DIR := "res://content/dragons"
 
 ## True when `content/dragons/<id>.tres` exists.
 static func exists(wanted: StringName) -> bool:
-	return ResourceLoader.exists(CONTENT_DIR.path_join(String(wanted) + ".tres"))
+	return ContentRegistry.has("dragons", wanted)
 
 
 ## The def with this id from `content/dragons/`, or a default one.
 static func load_by_id(wanted: StringName) -> DragonDef:
-	var path := CONTENT_DIR.path_join(String(wanted) + ".tres")
-	if ResourceLoader.exists(path):
-		var def := load(path) as DragonDef
-		if def != null:
-			return def
+	var def := ContentRegistry.get_def("dragons", wanted) as DragonDef
+	if def != null:
+		return def
 	var fallback := DragonDef.new()
 	fallback.id = wanted
 	return fallback

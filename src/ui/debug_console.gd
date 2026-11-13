@@ -8,6 +8,8 @@ var registry := CommandRegistry.new()
 func _ready() -> void:
 	registry.register("help", func(_a: PackedStringArray) -> String: return registry.help_text(), "List commands")
 	registry.register("quit", _cmd_quit, "Quit the game")
+	registry.register("content", func(_a: PackedStringArray) -> String: return ContentRegistry.describe(),
+			"List the content (biomes, flora, foods, fauna, dragons) and any problems with it")
 
 
 func register(command_name: String, callable: Callable, help: String = "") -> void:

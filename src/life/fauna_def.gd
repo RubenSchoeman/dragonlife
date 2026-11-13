@@ -1,0 +1,101 @@
+class_name FaunaDef
+extends Resource
+## One kind of animal as data (`content/fauna/*.tres`): body, movement,
+## senses, behaviour and where it lives. See docs/design/fauna.md and
+## docs/ADDING_CONTENT.md.
+
+## Behaviours (`behaviour`).
+const GRAZER := &"grazer"
+const PREY := &"prey"
+const PREDATOR := &"predator"
+const FISH := &"fish"
+const BEHAVIOURS: Array[StringName] = [GRAZER, PREY, PREDATOR, FISH]
+## Body plans (`body`).
+const QUADRUPED := &"quadruped"
+const FISH_BODY := &"fish"
+
+@export var id: StringName
+@export var display_name := ""
+## grazer, prey, predator or fish.
+@export var behaviour: StringName = GRAZER
+
+@export_group("Body")
+## quadruped or fish (mesh builder in CreatureMeshBuilder).
+@export var body: StringName = QUADRUPED
+## Adult size in metres at scale 1: nose to rump, back height (top of body).
+@export var length := 1.6
+@export var height := 1.2
+@export var leg_length := 0.7
+@export var head_size := 0.35
+## Each animal gets a random scale in this range.
+@export var scale_min := 0.9
+@export var scale_max := 1.1
+@export var color_body := Color(0.55, 0.4, 0.25)
+@export var color_belly := Color(0.8, 0.7, 0.55)
+## Horns, antlers, fins, tail tip.
+@export var color_detail := Color(0.3, 0.22, 0.15)
+## Small decoration: antlers (deer), horns (goat), tusks (boar), ears
+## (rabbit), none.
+@export var feature: StringName = &""
+
+@export_group("Movement")
+@export var walk_speed := 1.5
+@export var run_speed := 10.0
+## rad/s.
+@export var turn_rate := 3.0
+## Fish: stays at least this far under the surface (m).
+@export var swim_depth_min := 1.0
+
+@export_group("Senses")
+## Flees a dragon this close (m).
+@export var flee_distance := 40.0
+## Stops fleeing when the dragon is this far.
+@export var calm_distance := 70.0
+## Can run away this long (s), then must walk for `rest_seconds`.
+@export var flee_seconds := 10.0
+@export var rest_seconds := 6.0
+
+@export_group("Life")
+@export var max_health := 40.0
+## Weight in kg at scale 1 (what a dragon can carry is in DragonDef).
+@export var mass := 60.0
+## Food in its corpse at scale 1.
+@export var meat := 50.0
+@export var meat_food: StringName = &"meat"
+## World seconds a corpse lies before it rots away.
+@export var rot_seconds := 600.0
+
+@export_group("Group")
+@export var group_min := 1
+@export var group_max := 1
+## Group members spawn and keep within about this distance (m) of each other.
+@export var group_radius := 12.0
+## Wanders within this distance (m) of where it was spawned.
+@export var home_radius := 60.0
+
+@export_group("Hunting")
+## Fauna ids this animal hunts (predators).
+@export var prey: Array[StringName] = []
+@export var bite_damage := 8.0
+@export var attack_range := 1.6
+@export var attack_interval := 1.0
+## Attacks dragons shorter (body_length, m) than this; bigger ones it flees.
+@export var attack_dragon_below := 0.0
+
+@export_group("Where")
+## Biome id -> animals per square kilometre.
+@export var habitats: Dictionary = {}
+
+
+## Weight (kg) of an animal of this scale.
+func mass_for(scale: float) -> float:
+	return mass * scale * scale * scale
+
+
+## Food in the corpse of an animal of this scale.
+func meat_for(scale: float) -> float:
+	return meat * scale * scale * scale
+
+
+func health_for(scale: float) -> float:
+	return max_health * scale * scale

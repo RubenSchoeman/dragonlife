@@ -1,6 +1,20 @@
 # Adding content
 
-Content is data: `Resource` files (`.tres`) under `content/`. Adding a file is enough — no core code changes. (The `ContentRegistry` autoload arrives in Phase 6; until then each system loads its own folder.)
+Content is data: `Resource` files (`.tres`) under `content/<kind>/`. Adding a file is enough — no core code changes. The `ContentRegistry` autoload finds every file at start, by folder:
+
+| Folder | Resource class |
+|---|---|
+| `content/biomes/` | `BiomeDef` |
+| `content/flora/` | `FloraDef` |
+| `content/foods/` | `FoodDef` |
+| `content/fauna/` | `FaunaDef` |
+| `content/dragons/` | `DragonDef` |
+
+Rules the registry checks (problems are printed as errors at start; the console command `content` lists everything it found and any problems; `tools/test.sh -gselect=test_content_registry` fails on any problem):
+
+- the file name is the id: `content/foods/meat.tres` must have `id = &"meat"`;
+- the file uses its folder's class;
+- every id it mentions exists (a biome's flora, a flora's food, a fauna's habitats, meat food and prey).
 
 Edit the files in the Godot editor (`tools/run.sh --editor`) or as text.
 
@@ -37,6 +51,31 @@ A biome can only reuse the land shapes the generator makes. A new land shape nee
 Then give it a density in one or more biomes' `flora` table. A new *shape* of plant needs a new `kind` in `src/world/flora_meshes.gd`.
 
 Changing densities or adding flora changes where plants stand in existing worlds (plants are not saved; they are recomputed from the seed).
+
+## Food — `content/foods/<id>.tres` (`FoodDef`)
+
+| Field | Meaning |
+|---|---|
+| `id`, `display_name` | Unique id and shown name |
+| `food`, `water` | Food and water one whole portion gives (a dragon's bars hold 100) |
+| `color`, `size` | Colour and size (m) of the lump drawn on the ground |
+
+Try one in game with the console: `food <id>` puts one in front of the dragon (hold F to eat).
+
+## Fauna — `content/fauna/<id>.tres` (`FaunaDef`)
+
+| Group | Fields | Meaning |
+|---|---|---|
+| — | `id`, `display_name`, `behaviour` | `grazer` (wanders, grazes, flees in groups), `prey` (flees early, zigzags), `predator` (hunts its `prey`, flees big dragons), `fish` (swims in water deeper than 2 m) |
+| Body | `body`, `length`, `height`, `leg_length`, `head_size`, `scale_min/max`, `color_body/belly/detail`, `feature` | `body` is `quadruped` or `fish`; sizes in m at scale 1; `feature` adds `antlers`, `horns`, `tusks` or `ears` |
+| Movement | `walk_speed`, `run_speed`, `turn_rate`, `swim_depth_min` | m/s, rad/s; fish keep at least `swim_depth_min` under the surface |
+| Senses | `flee_distance`, `calm_distance`, `flee_seconds`, `rest_seconds` | Flees a dragon closer than `flee_distance` until it is `calm_distance` away; can run `flee_seconds`, then walks for `rest_seconds` |
+| Life | `max_health`, `mass`, `meat`, `meat_food`, `rot_seconds` | At scale 1 (mass and meat grow with scale³); `meat_food` is the FoodDef of its corpse; corpses rot after `rot_seconds` |
+| Group | `group_min/max`, `group_radius`, `home_radius` | Spawned in groups; wanders within `home_radius` of its spawn point |
+| Hunting | `prey`, `bite_damage`, `attack_range`, `attack_interval`, `attack_dragon_below` | Predators: fauna ids it hunts; attacks dragons shorter than `attack_dragon_below` m |
+| Where | `habitats` | Biome id → animals per km² |
+
+See `docs/design/fauna.md` for the behaviours.
 
 ## Dragon type — `content/dragons/<id>.tres` (`DragonDef`)
 

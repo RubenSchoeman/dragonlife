@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="FaunaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/life/fauna_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"beast"
+behaviour = &"dancer"
+meat_food = &"steak"
+habitats = {
+&"nowhere": 3.0
+}
+prey = Array[StringName]([&"beast", &"unicorn"])
