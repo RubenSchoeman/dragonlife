@@ -50,5 +50,6 @@ Only `fire` exists so far; abilities, diet and preferred biome arrive with Phase
 | Ground | `walk_speed`, `run_speed`, `ground_accel`, `ground_turn_rate`, `gravity`, `fall_grace` | Walking and running |
 | Air | `takeoff_speed`, `flap_climb`, `flap_speed`, `flap_sprint_speed`, `glide_speed`, `glide_sink`, `dive_speed`, `dive_sink`, `brake_speed`, `brake_sink`, `stall_sink`, `air_accel`, `air_vertical_accel`, `air_turn_rate`, `swoop_drag`, `swoop_lift` | Flying (see `docs/design/dragon.md`) |
 | Water | `swim_speed`, `swim_sprint_speed`, `swim_vertical_speed`, `swim_accel`, `swim_turn_rate`, `float_depth` | Swimming |
+| Digging | `dig_radius`, `dig_rate`, `dig_reach` | Bite size (m), bites per second (× the world's `dig_power`), reach from the chest (m); see `docs/design/digging.md` |
 
 Speeds are m/s, turn rates rad/s. Glide ratio is `glide_speed / glide_sink` (8 by default). Check the look with `tools/screenshot.sh dragon_model` (pictures of every pose in `out/`).

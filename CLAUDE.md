@@ -39,10 +39,10 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 | Unit tests (headless) | `tools/test.sh` (`-gselect=<file>` for one script) |
 | Scenario test (scripted bot, headless) | `tools/run_scenario.sh <name>` → `out/<name>.json`, exit 0 = pass |
 | Scenario with real renderer + screenshots | `tools/screenshot.sh <name>` → `out/<name>_<label>.png` (opens a window on DISPLAY) |
-| Dedicated server (headless) | `tools/server.sh [--port=24555] [--seed=1]` |
+| Dedicated server (headless) | `tools/server.sh [--port=24555] [--seed=1] [--save=<name>]` (type `quit` + Enter to save and stop) |
 | Host / join a game | `tools/run.sh -- --host` / `tools/run.sh -- --connect=<ip>[:port]` |
 | Multiplayer test (1 server + 2 bots) | `tools/run_mp_test.sh` |
-| Run the game / open editor | `tools/run.sh` / `tools/run.sh --editor` |
+| Run the game / open editor | `tools/run.sh` (saves to `user://saves/seed<n>`; `-- --save=<name>`, `-- --nosave`) / `tools/run.sh --editor` |
 | Everything headless (unit tests + all scenarios) | `tools/check.sh` |
 
 After adding a new `class_name` script, run with `REIMPORT=1` once (e.g. `REIMPORT=1 tools/test.sh`) so Godot rebuilds its class cache.

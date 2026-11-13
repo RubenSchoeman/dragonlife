@@ -58,13 +58,13 @@ Status: ⬜ not started · 🟨 in progress · ✅ done
 
 **Play-test:** host a game, join from a second instance, fly around each other. Checklist in `docs/PROGRESS.md`.
 
-## ⬜ Phase 4 — Digging and terrain persistence
+## 🟨 Phase 4 — Digging and terrain persistence (tasks done; owner play-test pending)
 
-- [ ] Hold-to-dig with digging power; server-validated edit ops
-- [ ] Edit replication and late-join catch-up
-- [ ] Dig feedback (debris/particles)
-- [ ] World save folder format (versioned): seed, settings, time, players, entities, terrain edits
-- [ ] Save and reload edited chunks
+- [x] Hold-to-dig with digging power; server-validated edit ops
+- [x] Edit replication and late-join catch-up
+- [x] Dig feedback (debris/particles)
+- [x] World save folder format (versioned): seed, settings, time, players, entities, terrain edits
+- [x] Save and reload edited chunks
 
 **Play-test:** dig a tunnel and chamber, quit, reload, check it is still there; second player sees it.
 

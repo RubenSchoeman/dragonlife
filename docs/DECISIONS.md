@@ -154,3 +154,39 @@ Findings to carry forward:
 - Code that needs "the player's dragon" must use `Main.dragon` / `Session.local_dragon` (null on a dedicated server and on a client before `welcome`).
 - Spawned world-content (flora, fauna, NPC dragons) should reuse `Interest` and the snapshot loop rather than adding a second path.
 - Only tested on one machine (no real latency or packet loss).
+
+## Phase 4 — Digging and terrain persistence (2026-11-13)
+
+Design: `docs/design/digging.md`.
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Terrain truth | Seed + ordered **edit log** of ops (14 bytes each), owned by the server; one log for network, late join, save and reload | Smallest data; one code path; saves do not depend on the add-on's block format |
+| Block streams | Not used for saves (`VoxelStreamSQLite`/`RegionFiles` rejected). Terrain gets a `VoxelStreamMemory` only so applied edits survive unloading | Without a stream an edited block comes back undug after unloading (`spikes/dig_persist.gd`) |
+| Applying ops | Only where loaded; pending ops indexed by 64 m cell, applied near viewers within 1.5 ms per tick | Edits fail in unloaded areas; replay must not stall a frame (one op ~0.2 ms) |
+| Op kind | Only "remove sphere" at full strength (order-independent, idempotent) | Ops loading in different order give the same result. Ops that add material (nests) will need ordering |
+| Dig control | `dig` action (default `E`), aimed from the camera through the screen centre, bite = first surface within `dig_reach` of the chest | Still to be confirmed by the owner |
+| Dig power | Bites per second = `dig_rate × dig_power`; `dig_power` is a world setting (save) | Ratio, per CLAUDE.md rule 5; difficulty and growth multiply into it later |
+| Server check | Reach (+2 m slack), rate (one bite of credit), ground near target, above y = −300; client sends only the target point | Server computes the op itself |
+| Replication | Live ops broadcast to all clients regardless of range; whole log after `welcome` in 1000-op chunks; all on ordered channel 0 | Small and rare; ordering makes catch-up trivial |
+| Saves | `user://saves/<name>/`: world.json, players.json, entities.json, edits.bin (zstd); format number per file, `SaveMigrations` steps; written via .tmp + rename | Versioned and crash-safe |
+| Generator version | `TerrainShape.GENERATOR_VERSION` stored; a save with another version is refused | Edits would land on different ground |
+| Save name | `--save=<name>`, default `seed<seed>`; scenarios do not save unless asked; `--nosave` | Seeds do not overwrite each other; tests start fresh |
+| When saved | Quit (window close, `quit`), autosave every minute, `save` command; dedicated server reads commands on stdin (`ServerConsole`) | Ctrl+C/SIGTERM kill Godot without running any code |
+| Players in saves | By name; back at the saved place if the dragon type matches | No accounts yet |
+| Flora | Plants whose base is in a dug sphere are not drawn (filtered on the main thread when a cell is shown, and when an op lands) | Flora stays deterministic; no flora data in saves |
+| Dug walls | Terrain shader turns rock-coloured from 5 m below the (coarse) surface height instead of 14 m | Tunnels showed grass colour inside |
+
+Results: `dig` scenario — 9 s of digging took 10 bites and put the dragon 7.5 m down; `mp` test — voxels at early (late-join) and live edits are identical on server and both bots; `save_reload` — edits survive unloading, and a second process loading the save gets every edit, the dragon's place, time and settings.
+
+Findings to carry forward:
+
+- New ops that *add* material must keep log order where they overlap earlier ops (see design note "Op order").
+- `World.is_collision_ready()` is false while edits are pending near a point; anything that places itself on the ground should use it.
+- The server applies pending edits only near players (its viewers). An NPC or AI that digs or walks far from players needs a viewer.
+- Far, coarse terrain is generated without edits until an area has been loaded at full detail in this process.
+- Water still comes from the formula: dug holes below sea level stay dry, and the water plane can show inside tunnels below y = 0.
+- `Session._exit_tree` saves using `Dragon.position` (dragons sit under Main at the origin); keep dragons there or save before the tree exits.
+- A new `class_name` script needs `REIMPORT=1` once; until then scenarios fail with "does not compile" (the runner now reports it instead of hanging).
+- Godot ignores SIGINT when started as a background job from a non-interactive shell; use the stdin `quit` or the `quit` command in tests.
+- Saves grow by 14 bytes per bite (≈ 25 KB per hour of steady digging per player, before compression). Revisit (compaction) past ~100 000 ops.
