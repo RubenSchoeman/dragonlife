@@ -9,6 +9,8 @@ extends Node
 
 ## Physics ticks per simulation step (20 per second).
 const SIM_EVERY := 3
+## Physics ticks between spawner updates (once a second).
+const SPAWN_EVERY := 60
 ## Physics ticks between updates to each client (10 per second).
 const SEND_EVERY := 6
 const ENTER_RANGE := 300.0
@@ -20,8 +22,11 @@ const CHANNEL_STATES := 4
 var session: Session
 ## Server only.
 var sim: FaunaSim
+var spawner: FaunaSpawner
 ## Server: whether animals appear by themselves near players (FaunaSpawner).
 var spawning := true
+## Server: slowest server_tick so far (µs), for the `fauna` command and tests.
+var max_tick_usec := 0
 ## Server: animals stand still (still drawn) — for screenshots and tests.
 var paused := false
 ## Server: peer -> Interest.
@@ -42,6 +47,9 @@ func _init(p_session: Session = null) -> void:
 func start(world: World) -> void:
 	if session.is_server():
 		sim = FaunaSim.new(WorldCreatureTerrain.new(world))
+		var faunas: Array[FaunaDef] = []
+		faunas.assign(ContentRegistry.all("fauna"))
+		spawner = FaunaSpawner.new(world.world_seed, faunas, world.biome_at, sim.terrain)
 	if world.fauna_layer != null:
 		world.fauna_layer.find_dragon = func(id: int) -> Dragon: return session.dragons.get(id)
 
@@ -56,6 +64,14 @@ func layer() -> FaunaLayer:
 func server_tick(tick: int) -> void:
 	if sim == null:
 		return
+	var t0 := Time.get_ticks_usec()
+	_server_tick(tick)
+	max_tick_usec = maxi(max_tick_usec, Time.get_ticks_usec() - t0)
+
+
+func _server_tick(tick: int) -> void:
+	if tick % SPAWN_EVERY == 0 and spawning:
+		spawner.update(_viewers(), sim, session.server_seconds())
 	if tick % SIM_EVERY == 0:
 		if not paused:
 			_step(float(SIM_EVERY) / Engine.physics_ticks_per_second)
@@ -81,12 +97,19 @@ func damage(id: int, amount: float, killer: int = 0) -> bool:
 	return killed
 
 
+## Where the players' dragons are.
+func _viewers() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for player: NetPlayer in session.players.values():
+		out.append(player.dragon.global_position)
+	return out
+
+
 func _step(dt: float) -> void:
-	var viewers: Array[Vector3] = []
+	var viewers := _viewers()
 	var dragons: Array[Dictionary] = []
 	for player: NetPlayer in session.players.values():
 		var d := player.dragon
-		viewers.append(d.global_position)
 		if not d.vitals.dead:
 			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length})
 	var corpses: Array[Dictionary] = []
@@ -100,6 +123,7 @@ func _apply(events: Array[Dictionary]) -> void:
 	for e in events:
 		match e["type"]:
 			"died":
+				spawner.record_death(e["creature"], session.server_seconds())
 				corpse_of(e["creature"])
 			"bite_dragon":
 				var d: Dragon = session.dragons.get(e["dragon"])

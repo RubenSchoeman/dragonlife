@@ -21,6 +21,10 @@ func timeout_seconds() -> float:
 	return 240.0
 
 
+func wants_fauna() -> bool:
+	return true
+
+
 func run() -> void:
 	if main().config.mode == NetConfig.Mode.DEDICATED:
 		await _run_server()
@@ -110,6 +114,11 @@ func _run_server() -> void:
 	check(not items_b.get("ids", []).has(meat.id), "BotB should see the meat gone")
 	# Animals near BotB are seen by it (and move there as on the server);
 	# one far away is not.
+	note("server_fauna", DebugConsole.execute("fauna"))
+	check(session.fauna.sim.creatures.size() > 0, "Animals should have appeared round the players")
+	var known := await ask(b, "creatures")
+	check(known.get("ids", []).size() > 0 and known.get("ids", []).size() <= session.fauna.sim.creatures.size(),
+			"BotB should be told about the animals near it (%d of %d)" % [known.get("ids", []).size(), session.fauna.sim.creatures.size()])
 	session.fauna.spawning = false
 	var deer := session.fauna.spawn(ContentRegistry.get_def("fauna", &"deer"), 1.0, pa.dragon.global_position + Vector3(150.0, 0.0, 0.0))
 	var far_deer := session.fauna.spawn(ContentRegistry.get_def("fauna", &"deer"), 1.0, pa.dragon.global_position + Vector3(1500.0, 0.0, 0.0))

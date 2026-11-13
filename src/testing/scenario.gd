@@ -22,6 +22,12 @@ func timeout_seconds() -> float:
 	return 60.0
 
 
+## Override to return true when animals should appear by themselves near
+## the player (off by default so other scenarios are not disturbed).
+func wants_fauna() -> bool:
+	return false
+
+
 func check(condition: bool, message: String) -> void:
 	checks += 1
 	if not condition:

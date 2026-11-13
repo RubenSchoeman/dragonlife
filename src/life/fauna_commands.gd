@@ -49,7 +49,8 @@ static func register(session: Session) -> void:
 		var parts := PackedStringArray()
 		for id: StringName in census:
 			parts.append("%s %d" % [id, census[id]])
-		return "%d animals: %s. Spawning %s." % [fauna.sim.creatures.size(), ", ".join(parts), "on" if fauna.spawning else "off"],
+		return "%d animals: %s. %d spawn cells active. Spawning %s. Slowest tick %.2f ms." % [fauna.sim.creatures.size(), ", ".join(parts),
+				fauna.spawner.active.size(), "on" if fauna.spawning else "off", fauna.max_tick_usec / 1000.0],
 		"fauna [on|off]: count the animals; switch spawning on or off (server)")
 
 	DebugConsole.register("killall", func(_a: PackedStringArray) -> String:
