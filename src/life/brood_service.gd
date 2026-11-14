@@ -94,6 +94,60 @@ func needs_of(n: BuiltNest) -> Dictionary:
 		if not stage.is_egg:
 			out["eaters"] += 1
 		out["portions"] += stage.mother_portions
+	# Its player living on as one of its young (bloodline) is fed too.
+	var p := _owner_dragon(n.owner)
+	if p != null and p.species.id == n.species and p.stage.mother_feeds:
+		out["young"] += 1
+		if not p.is_egg():
+			out["eaters"] += 1
+		out["portions"] += p.stage.mother_portions
+	return out
+
+
+## The oldest living egg or young dragon of `owner`'s nest of `species_id`,
+## who its player lives on as (BloodlineRules): {"nest": BuiltNest, "rec":
+## its record}, or {} when there is none.
+func heir_of(owner: String, species_id: StringName) -> Dictionary:
+	var n := session.nesting.nest_of(owner)
+	if n == null or n.species != species_id:
+		return {}
+	var i := BloodlineRules.heir_index(n.young, species_id)
+	if i < 0:
+		return {}
+	var y: NestYoung = young.get("%d:%d" % [n.id, int(n.young[i]["id"])])
+	if y != null and (y.leaving or y.dragon.vitals.dead):
+		return {}
+	return {"nest": n, "rec": n.young[i]}
+
+
+## Server: takes the heir of `owner` out of its nest for its player to
+## become: its record goes and its dragon (if in the game) is removed.
+## Returns {"age", "health" (-1 = full), "hunger", "position", "yaw"}, or
+## {} when there is none.
+func take_heir(owner: String, species_id: StringName) -> Dictionary:
+	var h := heir_of(owner, species_id)
+	if h.is_empty():
+		return {}
+	var n: BuiltNest = h["nest"]
+	var rec: Dictionary = h["rec"]
+	var key := "%d:%d" % [n.id, int(rec["id"])]
+	var y: NestYoung = young.get(key)
+	var out := {"age": float(rec.get("age", 0.0)), "health": float(rec.get("health", -1.0)), "hunger": float(rec.get("hunger", 0.0))}
+	if y != null:
+		var v := y.dragon.vitals
+		out["health"] = -1.0 if v.health.is_full() else v.health.value
+		out["hunger"] = 0.0 if y.dragon.is_egg() else y.brain.hunger
+		out["position"] = y.pilot.position
+		out["yaw"] = y.pilot.yaw
+		_remove(y)
+	else:
+		var at := BroodRules.egg_spot(n.position, int(rec["id"]))
+		at.y = session.nesting.floor_at(at.x, at.z, n.position.y)
+		out["position"] = at
+		out["yaw"] = float(rec["id"]) * 1.7
+	n.young.erase(rec)
+	session.nesting.mark_changed()
+	print("[life] %s lives on as its young %d (day %.2f)" % [owner, int(rec["id"]), out["age"]])
 	return out
 
 
@@ -102,7 +156,7 @@ func needs_of(n: BuiltNest) -> Dictionary:
 func needs_brooding(n: BuiltNest) -> bool:
 	if n.egg_count() == 0:
 		return false
-	var d := _owner_dragon(n.owner)
+	var d := _parent_dragon(n.owner)
 	return d == null or d.global_position.distance_to(n.position) > BroodRules.WARM_RANGE
 
 
@@ -305,7 +359,7 @@ func _find_food(y: NestYoung) -> int:
 func _find_parent(y: NestYoung) -> int:
 	if not y.dragon.stage.follows_parent:
 		return 0
-	var p := _owner_dragon(y.owner)
+	var p := _parent_dragon(y.owner)
 	if p == null or p.vitals.dead or p.global_position.distance_to(y.pilot.position) > FOLLOW_RANGE:
 		return 0
 	return p.net_id
@@ -314,11 +368,19 @@ func _find_parent(y: NestYoung) -> int:
 ## Whether a parent (the nest's player or its mate, alive) is within
 ## BroodRules.WARM_RANGE of `at`.
 func _parent_near(n: BuiltNest, at: Vector3) -> bool:
-	var p := _owner_dragon(n.owner)
+	var p := _parent_dragon(n.owner)
 	if p != null and not p.vitals.dead and p.global_position.distance_to(at) <= BroodRules.WARM_RANGE:
 		return true
 	var g := session.mates.mate_of(n.owner)
 	return g != null and not g.dragon.vitals.dead and g.dragon.global_position.distance_to(at) <= BroodRules.WARM_RANGE
+
+
+## Its player's dragon when it is old enough to be a parent (a player
+## living on as one of the young is not: its brothers and sisters do not
+## follow it, and it does not warm the eggs).
+func _parent_dragon(owner: String) -> Dragon:
+	var d := _owner_dragon(owner)
+	return d if d != null and d.stage.can_nest else null
 
 
 func _owner_dragon(owner: String) -> Dragon:

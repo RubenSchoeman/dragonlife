@@ -467,22 +467,65 @@ func respawn_player(peer: int) -> void:
 		return
 	var d := player.dragon
 	var v := d.vitals
+	var died := v.dead
 	if v.dead and not d.is_egg():
 		make_dragon_corpse(d.species, d.global_position, d.motion.yaw, d.size())
 	combat.drop(player)
-	var start := start_stage()
-	set_player_age(peer, start.from_day)
-	v.reset()
 	player.respawn_tick = -1
 	player.exhausted_tick = -1
 	player.effects.clear()
 	d.effects.clear()
 	player.fall.clear()
-	teleport_player(peer, new_life_point(d.species, start, peer))
+	# Bloodline: a dead dragon lives on as the oldest of its young.
+	var heir := brood.take_heir(player.player_name, d.species.id) if died else {}
+	var lines := PackedStringArray()
+	if not heir.is_empty():
+		var stage := set_player_age(peer, heir["age"])
+		_take_over(d, heir)
+		player.generation = BloodlineRules.next_generation(player.generation, true)
+		var n := nesting.nest_of(player.player_name)
+		lines = BloodlineRules.continue_lines(stage, player.generation, n != null and n.has_mate())
+		teleport_player(peer, heir["position"])
+		print("[life] %s lives on as its young: %s, generation %d" % [player.player_name, stage.id, player.generation])
+	else:
+		var start := start_stage()
+		set_player_age(peer, start.from_day)
+		v.reset()
+		var had_nest := false
+		if died:
+			had_nest = _give_up_nest(player.player_name)
+			lines = BloodlineRules.new_line_lines(start, d.species, starts_in_nest(start), had_nest, player.generation)
+			player.generation = BloodlineRules.next_generation(player.generation, false)
+		teleport_player(peer, new_life_point(d.species, start, peer))
+		print("[life] %s starts again: %s%s" % [player.player_name, start.id, " in the nest" if starts_in_nest(start) else ""])
 	if not d.simulated:
 		# Tell the owner at once that it is alive again.
 		vitals.rpc_id(peer, v.pack())
-	print("[life] %s starts again: %s%s" % [player.player_name, start.id, " in the nest" if starts_in_nest(start) else ""])
+	if not lines.is_empty():
+		nesting.tell(peer, lines)
+
+
+## A player's dragon takes over a young dragon of its nest (`heir`, from
+## BroodService.take_heir): full bars but its health and hunger.
+func _take_over(d: Dragon, heir: Dictionary) -> void:
+	var v := d.vitals
+	v.reset()
+	var health := float(heir.get("health", -1.0))
+	if health >= 0.0:
+		v.health.set_value(clampf(health, 1.0, v.health.max_value))
+	v.food.set_value(v.food.max_value * BloodlineRules.food_share(float(heir.get("hunger", 0.0)), d.is_egg()))
+	d.motion.yaw = float(heir.get("yaw", d.motion.yaw))
+
+
+## A player's line ended: its built nest is given up (its mate leaves with
+## it). Whether it had one.
+func _give_up_nest(owner: String) -> bool:
+	var n := nesting.nest_of(owner)
+	if n == null:
+		return false
+	print("[life] %s's nest %d is given up" % [owner, n.id])
+	nesting.remove(n.id)
+	return true
 
 
 ## The stage new players and new lives start at (`--start`, default egg).
@@ -703,7 +746,7 @@ func _remember_player(player: NetPlayer) -> void:
 	# `position`, not global_position: also works while the tree is shutting
 	# down (dragons sit directly under Main, at the origin).
 	_saved_players[player.player_name] = {"dragon": String(d.def.id), "position": d.position, "yaw": d.motion.yaw,
-			"vitals": d.vitals.to_dict(), "age_days": snappedf(d.age_days, 0.0001)}
+			"vitals": d.vitals.to_dict(), "age_days": snappedf(d.age_days, 0.0001), "generation": player.generation}
 
 
 # --- Shared -----------------------------------------------------------------
@@ -804,10 +847,18 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 	var saved: Dictionary = _saved_players.get(p_name, {})
 	var saved_vitals: Dictionary = saved.get("vitals", {})
 	var died := float(saved_vitals.get("health", 1.0)) <= 0.0
-	var resume: bool = not saved.is_empty() and saved["dragon"] == String(def.id) and not died
+	var same: bool = not saved.is_empty() and saved["dragon"] == String(def.id)
+	var resume := same and not died
+	var generation := maxi(int(saved.get("generation", BloodlineRules.FIRST)), BloodlineRules.FIRST) if same else BloodlineRules.FIRST
+	# Left while dead: it lives on as its oldest young (bloodline), else
+	# its line ends.
+	var heir := brood.take_heir(p_name, def.id) if same and died else {}
+	var lines := PackedStringArray()
 	# New players start at the start stage (an egg unless `--start` says otherwise).
 	var start := start_stage()
 	var age := float(saved.get("age_days", 0.0)) if resume else start.from_day
+	if not heir.is_empty():
+		age = heir["age"]
 	var d := _make_dragon(id, def, peer, p_name, local, GrowthRules.stage_for(age))
 	d.age_days = age
 	if resume:
@@ -815,9 +866,19 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 		# loaded), as hungry as it was.
 		d.teleport(saved["position"], saved["yaw"])
 		d.vitals.from_dict(saved_vitals)
+	elif not heir.is_empty():
+		d.teleport(heir["position"], heir["yaw"])
+		_take_over(d, heir)
+		generation = BloodlineRules.next_generation(generation, true)
+		var n := nesting.nest_of(p_name)
+		lines = BloodlineRules.continue_lines(d.stage, generation, n != null and n.has_mate())
+		print("[life] %s lives on as its young: %s, generation %d" % [p_name, d.stage.id, generation])
 	else:
 		# New, another dragon type, or left while dead: a fresh start.
 		d.teleport(new_life_point(def, start), PI * 0.75)
+		if same and died:
+			lines = BloodlineRules.new_line_lines(start, def, starts_in_nest(start), _give_up_nest(p_name), generation)
+			generation = BloodlineRules.FIRST
 	_players_joined += 1
 	# No voxel viewer for remote players: VoxelLodTerrain loads full detail
 	# round one viewer only (a host's would follow a client instead of its
@@ -825,8 +886,11 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 	var player := NetPlayer.new(peer, p_name, d)
 	player.last_state = DragonState.capture(d, id)
 	player.last_server_tick = tick
+	player.generation = generation
 	players[peer] = player
 	print("[net] %s joined (peer %d, dragon %d)" % [p_name, peer, id])
+	if not lines.is_empty():
+		nesting.tell(peer, lines)
 	return player
 
 

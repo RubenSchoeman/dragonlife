@@ -127,6 +127,30 @@ static func register(session: Session) -> void:
 		return _young(session, a),
 		"young [lay | age <days> [id] | hungry | cold]: the eggs and young of your nest; lay = an egg now (no rules); age = set their age; hungry = the hatched ones empty; cold = the eggs nearly cold (server)")
 
+	DebugConsole.register("bloodline", func(a: PackedStringArray) -> String:
+		return _bloodline(session, a),
+		"bloodline [<generation>]: your generation and who you would live on as if you died (server); a number sets the generation")
+
+static func _bloodline(session: Session, a: PackedStringArray) -> String:
+	if not session.is_server() or session.world == null:
+		return "Only the server knows about lines"
+	var player: NetPlayer = session.players.get(session.multiplayer.get_unique_id())
+	if player == null:
+		return "bloodline needs a local dragon"
+	if a.size() > 0:
+		if not a[0].is_valid_int():
+			return "usage: bloodline [<generation>]"
+		player.generation = maxi(a[0].to_int(), BloodlineRules.FIRST)
+	var text := "Generation %d. " % player.generation
+	var h := session.brood.heir_of(player.player_name, player.dragon.species.id)
+	if h.is_empty():
+		var n := session.nesting.nest_of(player.player_name)
+		return text + "No young: if you die your line ends%s" % (" and your nest is given up" if n != null else "")
+	var rec: Dictionary = h["rec"]
+	var stage := GrowthRules.stage_for(float(rec.get("age", 0.0)))
+	return text + "If you die you live on as your %s %d (day %.2f)" % [stage.id, int(rec["id"]), float(rec.get("age", 0.0))]
+
+
 static func _young(session: Session, a: PackedStringArray) -> String:
 	var service := session.brood
 	if not session.is_server() or session.world == null:

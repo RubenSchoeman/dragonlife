@@ -60,7 +60,15 @@ func test_players_2_to_3_makes_old_players_adults() -> void:
 	var r := SaveMigrations.upgrade("players", {"format": 2, "players": {"Ann": {"dragon": "fire", "position": [0, 0, 0], "yaw": 0, "vitals": {}}}})
 	var ann: Dictionary = r["data"]["players"]["Ann"]
 	assert_eq(ann["age_days"], 20.0)
-	assert_eq(r["data"]["format"], 3)
+	assert_eq(r["data"]["format"], SaveMigrations.current("players"))
+
+
+func test_players_3_to_4_starts_every_line() -> void:
+	var r := SaveMigrations.upgrade("players", {"format": 3, "players": {"Ann": {"dragon": "fire", "position": [0, 0, 0], "yaw": 0, "vitals": {}, "age_days": 2.0}}})
+	var ann: Dictionary = r["data"]["players"]["Ann"]
+	assert_eq(ann["generation"], 1)
+	assert_eq(ann["age_days"], 2.0, "the rest is kept")
+	assert_eq(r["data"]["format"], 4)
 
 
 func test_nests_1_to_2_gives_every_nest_no_mate() -> void:

@@ -66,7 +66,7 @@ func needs_of(species_id: StringName) -> Dictionary:
 	var out := {"young": 0, "eaters": 0, "portions": 0.0}
 	for player: NetPlayer in session.players.values():
 		var d := player.dragon
-		if d.species.id != species_id or not d.stage.mother_feeds:
+		if d.species.id != species_id or not d.stage.mother_feeds or _has_own_nest(player):
 			continue
 		out["young"] += 1
 		if not d.is_egg():
@@ -75,11 +75,18 @@ func needs_of(species_id: StringName) -> Dictionary:
 	return out
 
 
+## A player living on as the young of its own built nest (bloodline): its
+## mate feeds it there, not the species' mother.
+func _has_own_nest(player: NetPlayer) -> bool:
+	var n := session.nesting.nest_of(player.player_name)
+	return n != null and n.species == player.dragon.species.id
+
+
 ## Brings a mother to every nest whose young need one.
 func _check_nests() -> void:
 	for player: NetPlayer in session.players.values():
 		var species := player.dragon.species
-		if mothers.has(species.id) or not player.dragon.stage.mother_feeds:
+		if mothers.has(species.id) or not player.dragon.stage.mother_feeds or _has_own_nest(player):
 			continue
 		if session.world.clock.seconds < float(orphaned_until.get(species.id, 0.0)):
 			continue  # she was killed; the young are on their own for now

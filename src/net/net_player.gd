@@ -32,6 +32,9 @@ var last_fall_impact := 0.0
 ## Server tick when a dead dragon comes back (-1 = alive).
 var respawn_tick := -1
 var deaths := 0
+## Its line: 1 for a new egg, one more each time it lives on as one of its
+## young (BloodlineRules). Saved.
+var generation := BloodlineRules.FIRST
 
 var reports := 0
 var rejected_moves := 0
