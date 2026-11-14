@@ -41,13 +41,14 @@ static func bite_point(def: DragonDef, pos: Vector3, mouth: Vector3, target: Vec
 	return Vector3(mouth.x, clampf(target.y, minf(mouth.y, top), top), mouth.z)
 
 
-## Whether a dragon can hurt another at all. `family`: the target is an NPC
-## dragon that counts the attacker's species as its own (a mother and her
-## young); `pvp`: the world's ratio on damage between players.
+## Whether a dragon can hurt another at all. `family`: one of them is an
+## NPC dragon that counts the other, a player's dragon of its species, as
+## its own (a mother and her young: neither hurts the other); `pvp`: the
+## world's ratio on damage between players.
 static func can_hurt(attacker_is_player: bool, target_is_player: bool, family: bool, pvp: float) -> bool:
 	if attacker_is_player and target_is_player:
 		return pvp > 0.0
-	return not (attacker_is_player and family)
+	return not family
 
 
 ## What damage done to a dragon is multiplied by on the attacker's side:

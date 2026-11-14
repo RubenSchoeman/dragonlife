@@ -17,6 +17,6 @@ var food_waiting := false
 ## An animal near the nest to drive off: its id (0 = none) and place.
 var threat_id := 0
 var threat_pos := Vector3.INF
-## Her claw can strike again, and how far it reaches from where she stands (m).
+## Her claw can strike again, and a strike now would hit the threat.
 var claw_ready := true
-var claw_reach := 5.0
+var threat_in_reach := false

@@ -5,9 +5,12 @@ extends RefCounted
 ## a player comes near and removed when all are far away, a few at a time
 ## at most. Each tick it fills the senses of every wild dragon, runs its
 ## WildBrain and NpcPilot and copies the result to its Dragon node (others
-## see it through the normal snapshots). A killed one stays dead for a
-## while (remembered for this run only). Nothing here is saved.
-## See docs/design/npc_dragons.md, "Wild dragons".
+## see it through the normal snapshots), and does what the brain asks:
+## strike with claw or teeth (CombatService.npc_claw, npc_bite), eat the
+## corpse at its mouth (it shrinks as a player's meal does), drink. A
+## killed one stays dead for a while (remembered for this run only).
+## Nothing here is saved.
+## See docs/design/npc_dragons.md, "Wild dragons" and "Hunting and eating".
 
 ## Physics ticks between checks of who should be in the game (twice a second).
 const CHECK_EVERY := 30
@@ -16,6 +19,20 @@ const MAX_LIVE := 6
 ## In-game days a territory stays empty after its dragon was killed.
 const DEAD_DAYS := 2.0
 const NAME := "Wild dragon"
+## Physics ticks between looks for prey and corpses (only while it wants food).
+const SENSE_EVERY := 6
+## It hunts animals within this distance of itself (m) that are inside its
+## territory, and keeps after one until it is this far outside it.
+const PREY_RANGE := 200.0
+const CHASE_SLACK := 60.0
+## An animal standing in water deeper than this (m) is left alone.
+const WADE_DEPTH := 0.8
+## It finds corpses within this distance of itself (m), inside its territory.
+const FOOD_RANGE := 150.0
+## Water is looked for along this many directions from the lair (one a
+## tick after it is brought in), this far out (m).
+const WATER_DIRECTIONS := 16
+const WATER_RANGE := 600.0
 
 var session: Session
 ## False: no wild dragons (scenarios that do not want any; console `wild off`).
@@ -53,7 +70,7 @@ func server_tick(tick: int) -> void:
 	var clock := session.world.clock
 	var hours := dt * clock.time_scale * 24.0 / maxf(clock.day_length, 0.001)
 	for w: WildDragon in wild.values():
-		_run(w, dt, hours)
+		_run(w, tick, dt, hours)
 
 
 ## The territories of this world (made on first use).
@@ -169,11 +186,134 @@ func _died(w: WildDragon) -> void:
 	print("[wild] the wild %s %s (dragon %d) was killed" % [w.territory.species.id, w.territory.stage.id, w.dragon.net_id])
 
 
-func _run(w: WildDragon, dt: float, hours: float) -> void:
+func _run(w: WildDragon, tick: int, dt: float, hours: float) -> void:
+	var d := w.dragon
+	var brain := w.brain
+	var combat := session.combat
+	var sim := session.fauna.sim
+	_scan_water(w)
+	if (tick + d.net_id) % SENSE_EVERY == 0:
+		_look_about(w)
 	var s := WildSenses.new()
 	s.position = w.pilot.position
 	s.yaw = w.pilot.yaw
 	s.on_ground = w.pilot.on_ground()
-	w.brain.step(s, dt, hours)
-	w.pilot.step(w.brain.target, w.brain.fly, w.brain.run, dt, w.brain.face_yaw)
-	w.npc.show(w.brain.look_yaw)
+	if w.water_scanned >= WATER_DIRECTIONS:
+		s.water = w.water
+	var prey := sim.get_creature(w.prey_id) if sim != null and w.prey_id != 0 else null
+	if prey == null:
+		w.prey_id = 0
+	else:
+		s.prey_id = prey.id
+		s.prey_pos = prey.position
+		s.prey_in_claw = combat.claw_would_hit(d, prey)
+		s.prey_in_bite = combat.bite_would_reach(d, prey)
+	s.claw_ready = tick >= w.npc.claw_ready_tick
+	s.bite_ready = tick >= w.npc.bite_ready_tick
+	var food := _food(w)
+	if food != null:
+		s.food_id = food.id
+		s.food_pos = food.position
+		s.food_stand = d.def.body_length * 0.5 + d.def.neck_length * 0.8 + food.reach_extra() * 0.7
+		s.food_in_reach = _mouth_reaches(d, food)
+	if brain.state == WildBrain.State.DRINK:
+		var mouth := d.mouth()
+		s.can_drink = FeedRules.can_drink(mouth, session.world.shape.water_depth_at(mouth.x, mouth.z))
+	brain.step(s, dt, hours)
+	# Strikes go from where it is seen to stand (as the senses were taken).
+	if brain.claw or brain.bite:
+		if brain.claw:
+			combat.npc_claw(w.npc)
+		else:
+			combat.npc_bite(w.npc)
+		if w.prey_id != 0 and sim.get_creature(w.prey_id) == null:
+			# Killed: its body is the meal.
+			w.prey_id = 0
+			_look_about(w)
+	if brain.eat and food != null:
+		_eat(w, food, dt)
+	if brain.drink:
+		brain.watered(d.def.drink_rate * dt / maxf(d.vitals.water.max_value, 1.0))
+	w.pilot.step(brain.target, brain.fly, brain.run, dt, brain.face_yaw)
+	d.eating = brain.head_down
+	w.npc.show(brain.look_yaw)
+
+
+## The corpse it knows of, if it still lies there (not eaten up, rotted
+## away or picked up), else null.
+func _food(w: WildDragon) -> FoodItem:
+	var item: FoodItem = session.world.items.items.get(w.food_id)
+	if item == null or item.carried_by != 0:
+		w.food_id = 0
+		return null
+	return item
+
+
+## Whether the dragon's lowered mouth reaches a food item (the players' rule).
+static func _mouth_reaches(d: Dragon, item: FoodItem) -> bool:
+	return item.position.distance_to(d.mouth()) - item.reach_extra() <= FeedRules.FOOD_REACH
+
+
+## One tick of eating: the corpse shrinks at the dragon's eating speed (as
+## a player's meal does) and its hunger goes down by what it ate.
+func _eat(w: WildDragon, item: FoodItem, dt: float) -> void:
+	var d := w.dragon
+	var share := minf(FeedRules.portions_per_tick(item.def, 0.0, d.def.eat_rate, dt) / maxf(item.portions, 0.001), item.left)
+	item.left -= share
+	item.version += 1
+	w.brain.fed(item.def.food * share * item.portions / maxf(d.vitals.food.max_value, 1.0))
+	w.eaten += item.def.food * share * item.portions
+	if item.left <= 0.0001:
+		session.remove_food(item.id)
+		w.food_id = 0
+
+
+## A few times a second, while it wants food: the corpse and the animal it
+## goes for. It keeps to the ones it has while they are still there.
+func _look_about(w: WildDragon) -> void:
+	if not w.brain.wants_food():
+		w.prey_id = 0
+		w.food_id = 0
+		return
+	var at := w.pilot.position
+	var t := w.territory
+	if _food(w) == null:
+		var best := FOOD_RANGE
+		for item: FoodItem in session.world.items.items.values():
+			if not item.is_corpse() or item.carried_by != 0 or Territories.flat(item.position, t.lair) > t.radius:
+				continue
+			var dist := Territories.flat(item.position, at)
+			if dist < best:
+				best = dist
+				w.food_id = item.id
+	var sim := session.fauna.sim
+	if sim == null:
+		return
+	var prey := sim.get_creature(w.prey_id) if w.prey_id != 0 else null
+	if prey != null and prey.state != Creature.State.HELD and Territories.flat(prey.position, t.lair) <= t.radius + CHASE_SLACK \
+			and prey.position.y >= TerrainShape.SEA_LEVEL - WADE_DEPTH:
+		return
+	w.prey_id = 0
+	var nearest := PREY_RANGE
+	for c: Creature in sim.creatures.values():
+		if c.is_fish() or c.state == Creature.State.HELD or Territories.flat(c.position, t.lair) > t.radius:
+			continue
+		if c.position.y < TerrainShape.SEA_LEVEL - WADE_DEPTH:
+			continue  # standing in water too deep to strike it in
+		var dist := Territories.flat(c.position, at)
+		if dist < nearest:
+			nearest = dist
+			w.prey_id = c.id
+
+
+## Looks for water along one more direction from the lair; after the last
+## one `w.water` is its drinking place (INF: no water near).
+func _scan_water(w: WildDragon) -> void:
+	if w.water_scanned >= WATER_DIRECTIONS:
+		return
+	var lair := w.territory.lair
+	var within := WATER_RANGE if w.water == Vector3.INF else Territories.flat(w.water, lair)
+	var found := Territories.water_along(session.world.shape, lair, TAU * float(w.water_scanned) / WATER_DIRECTIONS, within)
+	w.water_scanned += 1
+	if found != Vector3.INF:
+		w.water = found

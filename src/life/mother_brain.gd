@@ -53,7 +53,7 @@ var face_yaw := NAN
 var look_yaw := NAN
 ## Head down (putting the food in the nest).
 var head_down := false
-## This tick: strike this animal (creature id; 0 = none).
+## This tick: strike with the claw at this animal (creature id; 0 = none).
 var claw_target := 0
 ## This tick: the food goes down in the nest.
 var deliver := false
@@ -177,7 +177,8 @@ func _chase(s: MotherSenses) -> void:
 		return
 	_go(s.threat_pos, false)
 	run = true
-	if s.claw_ready and s.position.distance_to(s.threat_pos) <= s.claw_reach:
+	face_yaw = atan2(-(s.threat_pos.x - s.position.x), -(s.threat_pos.z - s.position.z))
+	if s.claw_ready and s.threat_in_reach:
 		claw_target = s.threat_id
 
 

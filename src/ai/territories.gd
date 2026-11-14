@@ -173,3 +173,39 @@ func _work_out(cell: Vector2i) -> Territory:
 		t.brain_seed = brain_seed
 		return t
 	return null
+
+
+## Water must be this deep (m) to count for drinking, and the drinking
+## place lies this far (m) into it from the shore.
+const WATER_DEPTH := 0.3
+const WATER_WADE := 2.0
+## Steps (m) along a line when looking for water.
+const WATER_STEP := 24.0
+
+
+## The drinking place nearest `from` along the direction `angle` (rad, as
+## the lairs' and patrols' angles): in the shallows just past the first
+## shore within `within` metres, at sea level. Vector3.INF if the line
+## stays dry.
+static func water_along(shape: TerrainShape, from: Vector3, angle: float, within: float) -> Vector3:
+	var dir := Vector3(cos(angle), 0.0, sin(angle))
+	var r := WATER_STEP
+	while r < within + WATER_STEP:
+		var p := from + dir * r
+		if shape.water_depth_at(p.x, p.z) >= WATER_DEPTH:
+			# The shore is somewhere in the last step.
+			var dry := r - WATER_STEP
+			var wet := r
+			for i in 5:
+				var mid := (dry + wet) * 0.5
+				var m := from + dir * mid
+				if shape.water_depth_at(m.x, m.z) >= WATER_DEPTH:
+					wet = mid
+				else:
+					dry = mid
+			if wet >= within:
+				return Vector3.INF
+			var at := from + dir * (wet + WATER_WADE)
+			return Vector3(at.x, TerrainShape.SEA_LEVEL, at.z)
+		r += WATER_STEP
+	return Vector3.INF

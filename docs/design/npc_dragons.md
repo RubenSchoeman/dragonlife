@@ -65,7 +65,22 @@ Until now bites and claws reached animals only, abilities reached animals and pl
 
 ## Hunting and eating (task 3)
 
-A wild dragon gets hungry (a plain clock in the brain, in in-game hours; no starving). Hungry, it looks for an animal within its territory, flies there, lands, runs it down and bites (the players' bite and claw rules through `CombatService`, with its own cooldowns), eats the corpse where it lies (it shrinks as a player's meal does) and goes home. It also eats corpses it finds, dead dragons included, and drinks at the nearest water. The mother's claw moves onto the same NPC attack code.
+A wild dragon gets hungry and thirsty (two plain clocks in the brain, in in-game hours; it never starves). Hungry, it looks for an animal within its territory, flies there, lands, runs it down and strikes with claw and teeth (the players' reach, arc and damage through `CombatService`, with its own cooldowns), eats the corpse where it lies (it shrinks as a player's meal does) and goes home. It also eats corpses it finds, dead dragons included, and drinks at the nearest water. The mother's claw is the same NPC strike.
+
+**As built (task 3).**
+
+- **Clocks** (`WildBrain`): `hunger` and `thirst` run from 0 to 1 in 36 and 24 in-game hours (as a player's bars standing still) and stop at 1. It looks for food from 0.5 on and for water from 0.5 on: about one meal and two drinks a day. Brought in, it is somewhere between 0.1 and 0.6 on both. Eating takes hunger down by the food eaten ÷ its food bar (a deer, 60 food, is 0.6 for an adult); drinking by `drink_rate` ÷ its water bar a second (a full drink takes ~3 s). It stops at 0.02. After a hunt, meal or drink that came to nothing it does not try again for 2 in-game hours.
+- **States** added to `REST`, `PATROL`, `RETURN`: `HUNT`, `EAT`, `TO_WATER`, `DRINK`. Resting, on its round or on the way home, a hungry dragon that knows of a corpse goes to eat it, else one that knows of an animal hunts it, else a thirsty one that has a drinking place goes there. Going anywhere (`_travel`): on the ground it takes off when the place is more than 70 m away, in the air it starts to land within 30 m (150 m for the lair), 25 m over the place while cruising.
+- **Hunt**: it follows the animal (flying, landing toward it, running on the ground) and strikes whenever the service says claw or teeth would reach and are ready, in the air too, so it often kills in the landing swoop. It gives up after 90 s, or when the animal is gone. A kill makes the body its meal.
+- **Eat**: it goes to the spot on its side of the body from which its lowered mouth is over it, faces it, and eats while the service says the mouth reaches (the players' rule, `FeedRules.FOOD_REACH`), until it has had enough or the body is gone. Standing there without reaching for 3 s (the body lies up a steep slope) it tries from a quarter turn round; after 30 s near the food without eating it gives up.
+- **Drink**: the drinking place is 2 m into the shallows past the nearest shore (`Territories.water_along`: 16 directions from the lair, 24 m steps to 600 m, one direction a tick after it is brought in; none found: it never drinks). It lands or walks there, faces out over the water, and drinks while its lowered mouth reaches water (`FeedRules.can_drink`).
+- **Service** (`WildDragonService._run`): fills `WildSenses` every tick (prey id and place, `prey_in_claw`, `prey_in_bite`, `claw_ready`, `bite_ready`; food id, place, `food_stand`, `food_in_reach`; `water`, `can_drink`); six times a second, and only while the brain wants food, picks the corpse (nearest within 150 m, inside the territory, not carried) and the animal (nearest within 200 m, inside the territory, no fish, none held in a mouth, none standing in water deeper than 0.8 m; kept until it is 60 m outside the territory). It applies `claw` and `bite` (`CombatService.npc_claw`, `npc_bite`), `eat` (the item's `left` goes down at `eat_rate`, as `Session._feed` does for a player) and `drink`.
+- **NPC strikes** (`CombatService`): `npc_claw(npc)` hits every animal and dragon in the arc in front of the chest (`_claw_strike`, shared with the players' `claw`), `npc_bite(npc)` the animal or dragon nearest the teeth (not held, not carried); cooldowns and counts (`claws`, `bites`, `kills`) are on the `NpcDragon` record, which also runs the strike animations down. `claw_would_hit` and `bite_would_reach` tell a brain when to strike. The mother uses `npc_claw` (her sense is `threat_in_reach`).
+- **Family both ways**: `CombatRules.can_hurt` now keeps a mother from hurting players of her species as well (her claw strikes all in its arc; her hatchlings stand in it).
+- Console: `wild hungry`, `wild thirsty` (all of them, now); `wild` shows hunger, thirst, hunts, kills, meals, drinks and the drinking place.
+- Tests: `test_wild_brain` (+10: clocks, fed it ignores food, a hunt of a fleeing deer with the kill eaten, eating its fill, stepping back from food under it, another side, food carried off, a failed hunt, the trip to the water, water it cannot drink at), `test_territories` (+1: `water_along`), `test_combat_rules` (family both ways), scenario `wild_hunt` (36 checks: drinking place known; fed, a deer is ignored; `wild hungry`: hunt, kill, body eaten, home; a dead dragon eaten to its fill; `wild thirsty`: to the water, drinks, home; screenshots eating, drinking).
+- Numbers seen: an adult earth dragon kills a deer 90 m away in 14 to 25 s with three claw strikes (it catches it when the deer tires, or in the landing swoop), eats it in ~2.5 s, eats 70 food of a dead dragon's 360; water 100 m from the lair: there, drunk and back in under 2 minutes.
+- Not yet: it does not hunt fish, carry food home, or guard a kill; other dragons standing in its claw's arc are hurt by the strike meant for the deer (the players' rule).
 
 ## Aggression by size (task 4)
 
@@ -95,13 +110,13 @@ Scenarios `chased` (a juvenile in an adult's territory is attacked, flees and ge
 
 ## Network and saves
 
-No new entity kind: NPC dragons are dragons in the snapshots. Task 1 needs no new message (protocol stays 8; the `pvp` ratio travels with the world settings, and old saves without it read 1). Wild dragons are not saved (territories come from the seed; losses are forgotten on a restart). Task 2 needs no new message either: a wild dragon is spawned, moved and despawned on clients like any dragon.
+No new entity kind: NPC dragons are dragons in the snapshots. Task 1 needs no new message (protocol stays 8; the `pvp` ratio travels with the world settings, and old saves without it read 1). Wild dragons are not saved (territories come from the seed; losses are forgotten on a restart). Task 2 needs no new message either: a wild dragon is spawned, moved and despawned on clients like any dragon. Nor does task 3: strikes, the lowered head and shrinking corpses already travel in the dragon states and item records.
 
 ## Tasks
 
 1. Dragons hurt dragons: one body for hits, bite and claw reach dragons, `NpcDragon` records with health, effects and death, the `pvp` ratio, the mother can be killed (orphan rule), console `npc`, scenario `dragon_combat`, multiplayer check.
 2. Wild dragons: territories from the seed, `WildDragonService`, `WildBrain` (rest, patrol), console `wild`, scenario `wild_dragon`.
-3. Hunting and eating: hunger clock, hunt animals, eat corpses, drink; shared NPC bite and claw.
+3. Hunting and eating: hunger and thirst clocks, hunt animals, eat corpses, drink; shared NPC bite and claw (`CombatService.npc_bite`, `npc_claw`), scenario `wild_hunt`.
 4. Aggression by size: `AggressionRules`, warn / attack / flee toward players and NPC dragons, NPC ability use, chase limits.
 5. Dangers at the nest: predators and eggs, the mother fights dragons and fights back, shells of a dead egg.
 6. Dragon parts.

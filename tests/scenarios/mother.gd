@@ -115,10 +115,10 @@ func run() -> void:
 	var gone := await _until(func() -> bool:
 		var c := session.fauna.sim.get_creature(wolf_id)
 		return c == null or _flat(c.position, nest) > MotherService.GUARD_RANGE, 30.0)
-	note("claws", m.claws)
-	note("kills", m.kills)
+	note("claws", m.npc.claws)
+	note("kills", m.npc.kills)
 	check(gone, "The wolf is killed or driven off")
-	check(m.claws > 0 or session.fauna.sim.get_creature(wolf_id) != null, "by her claws (%d strikes, %d kills)" % [m.claws, m.kills])
+	check(m.npc.claws > 0 or session.fauna.sim.get_creature(wolf_id) != null, "by her claws (%d strikes, %d kills)" % [m.npc.claws, m.npc.kills])
 	session.fauna.remove(wolf_id)
 	check(await _until(func() -> bool: return m.brain.state == MotherBrain.State.GUARD, 30.0), "and she goes back to her post (%s)" % m.brain.state_name())
 	DebugConsole.execute("creative off")

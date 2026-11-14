@@ -117,11 +117,11 @@ func test_drives_off_an_animal_and_returns() -> void:
 	var wolf := NEST + Vector3(-14.0, 0.0, 9.0)
 	_s.threat_id = 42
 	_s.threat_pos = wolf
-	_s.claw_reach = 5.0
 	var claws := 0
 	var first_claw_at := INF
 	var t := 0.0
 	while t < 20.0:
+		_s.threat_in_reach = _pilot.position.distance_to(wolf) <= 5.0
 		t += _run(DT)
 		assert_eq(_brain.state, MotherBrain.State.CHASE)
 		if _brain.claw_target == 42:

@@ -71,9 +71,15 @@ func dragon_targets(d: Dragon) -> Array[Dragon]:
 
 
 func can_hurt(attacker: Dragon, target: Dragon) -> bool:
-	var npc := session.npc_of(target)
 	return CombatRules.can_hurt(attacker.owner_peer != 0, target.owner_peer != 0,
-			npc != null and npc.family != &"" and npc.family == attacker.species.id, session.settings.pvp)
+			_is_family(target, attacker) or _is_family(attacker, target), session.settings.pvp)
+
+
+## Whether `npc_dragon` is an NPC dragon that counts the player's dragon
+## `other` as its own (a mother and the young of her species).
+func _is_family(npc_dragon: Dragon, other: Dragon) -> bool:
+	var npc := session.npc_of(npc_dragon)
+	return npc != null and npc.family != &"" and other.owner_peer != 0 and npc.family == other.species.id
 
 
 ## What `attacker`'s damage to `target` is multiplied by on its side.
@@ -184,27 +190,91 @@ func claw(peer: int) -> String:
 		player.claw_ready_tick = session.tick + CombatRules.cooldown_ticks(d.def.claw_cooldown, Engine.physics_ticks_per_second)
 		d.vitals.spend_stamina(d.def.claw_stamina, ratios)
 		player.claws += 1
-		var slack := 0.0 if d.simulated else CombatRules.REMOTE_SLACK
-		var chest := d.chest()
-		var hits := 0
-		var kills := 0
-		for c: Creature in session.fauna.sim.creatures.values():
-			if c.state == Creature.State.HELD or not CombatRules.claw_hits(d.def, chest, d.motion.yaw, CombatRules.centre(c), CombatRules.radius(c), slack):
-				continue
-			hits += 1
-			if session.fauna.damage(c.id, d.def.claw_damage * ratios.damage_dealt, -d.net_id):
-				kills += 1
-		for other in dragon_targets(d):
-			if not CombatRules.claw_hits(d.def, chest, d.motion.yaw, CombatRules.dragon_centre(other.def, other.global_position), CombatRules.dragon_radius(other.def), slack):
-				continue
-			hits += 1
-			player.dragon_hits += 1
-			hurt_dragon(other, d.def.claw_damage, d)
-			if other.vitals.dead:
-				kills += 1
-		result = "hit %d, killed %d" % [hits, kills]
+		var hit := _claw_strike(d, ratios.damage_dealt, 0.0 if d.simulated else CombatRules.REMOTE_SLACK)
+		player.dragon_hits += hit.z
+		result = "hit %d, killed %d" % [hit.x, hit.y]
 	player.last_claw = result
 	return result
+
+
+## One claw strike of `d` (server): every animal and every dragon it may
+## hurt in the arc in front of its chest. `animal_ratio`: what its damage
+## to animals is multiplied by (a player's `damage_dealt`; dragons get
+## theirs in `hurt_dragon`). Returns (bodies hit, of them killed, dragons hit).
+func _claw_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector3i:
+	var chest := d.chest()
+	var hits := 0
+	var kills := 0
+	var dragon_hits := 0
+	for c: Creature in session.fauna.sim.creatures.values():
+		if c.state == Creature.State.HELD or not CombatRules.claw_hits(d.def, chest, d.motion.yaw, CombatRules.centre(c), CombatRules.radius(c), slack):
+			continue
+		hits += 1
+		if session.fauna.damage(c.id, d.def.claw_damage * animal_ratio, -d.net_id):
+			kills += 1
+	for other in dragon_targets(d):
+		if not CombatRules.claw_hits(d.def, chest, d.motion.yaw, CombatRules.dragon_centre(other.def, other.global_position), CombatRules.dragon_radius(other.def), slack):
+			continue
+		hits += 1
+		dragon_hits += 1
+		hurt_dragon(other, d.def.claw_damage, d)
+		if other.vitals.dead:
+			kills += 1
+	return Vector3i(hits, kills, dragon_hits)
+
+
+## An NPC dragon strikes with its claw (server): the players' reach, arc
+## and damage, its own cooldown, no stamina. Returns what happened.
+func npc_claw(npc: NpcDragon) -> String:
+	var d := npc.dragon
+	if d.vitals.dead or d.is_egg():
+		return "cannot"
+	if session.tick < npc.claw_ready_tick:
+		return "too fast"
+	npc.claw_ready_tick = session.tick + CombatRules.cooldown_ticks(d.def.claw_cooldown, Engine.physics_ticks_per_second)
+	d.claw_anim = Dragon.CLAW_ANIM
+	npc.claws += 1
+	var hit := _claw_strike(d, 1.0, 0.0)
+	npc.kills += hit.y
+	return "hit %d, killed %d" % [hit.x, hit.y]
+
+
+## An NPC dragon bites (server): the animal or dragon nearest its teeth,
+## by the players' reach and damage, with its own cooldown. It does not
+## hold or carry what it bites. Returns what happened.
+func npc_bite(npc: NpcDragon) -> String:
+	var d := npc.dragon
+	if d.vitals.dead or d.is_egg():
+		return "cannot"
+	if session.tick < npc.bite_ready_tick:
+		return "too fast"
+	npc.bite_ready_tick = session.tick + CombatRules.cooldown_ticks(d.def.bite_cooldown, Engine.physics_ticks_per_second)
+	d.bite_anim = Dragon.BITE_ANIM
+	npc.bites += 1
+	var mouth := d.mouth()
+	var target := _nearest_creature(d, mouth, 0.0)
+	var foe := _nearest_dragon(d, mouth, 0.0)
+	if foe != null and (target == null or _bite_gap(d, mouth, foe) < mouth.distance_to(CombatRules.centre(target)) - CombatRules.radius(target)):
+		hurt_dragon(foe, d.def.bite_damage, d)
+		if foe.vitals.dead:
+			npc.kills += 1
+		return "%s %s" % ["killed" if foe.vitals.dead else "bit", foe.player_name]
+	if target == null:
+		return "nothing"
+	if session.fauna.damage(target.id, d.def.bite_damage, -d.net_id):
+		npc.kills += 1
+		return "killed %s" % target.def.id
+	return "bit %s" % target.def.id
+
+
+## Whether a claw strike of `d` now would hit the animal `c`, and whether
+## a bite would reach it (server; for the brains of NPC dragons).
+func claw_would_hit(d: Dragon, c: Creature) -> bool:
+	return CombatRules.claw_hits(d.def, d.chest(), d.motion.yaw, CombatRules.centre(c), CombatRules.radius(c))
+
+
+func bite_would_reach(d: Dragon, c: Creature) -> bool:
+	return CombatRules.bite_reaches(d.def, d.mouth(), CombatRules.centre(c), CombatRules.radius(c))
 
 
 ## Drops whatever the player carries, where its mouth is (server).

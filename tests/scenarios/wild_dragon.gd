@@ -47,6 +47,9 @@ func run() -> void:
 	var w := service.in_cell(t.cell)
 	if w == null:
 		return
+	# Fed and watered: this scenario is about resting and patrolling.
+	w.brain.hunger = 0.0
+	w.brain.thirst = 0.0
 	var wd := w.dragon
 	var wild_id := wd.net_id
 	await wait_physics_frames(3)
@@ -115,6 +118,8 @@ func run() -> void:
 	if w == null:
 		return
 	check(w.dragon.net_id != wild_id and w.dragon.species == t.species and w.dragon.stage == t.stage, "the same kind of dragon (a new node)")
+	w.brain.hunger = 0.0
+	w.brain.thirst = 0.0
 
 	# Killed, it leaves its body and its territory stays empty for two days.
 	wild_id = w.dragon.net_id

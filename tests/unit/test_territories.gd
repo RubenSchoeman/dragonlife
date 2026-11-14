@@ -158,3 +158,29 @@ func test_out_of_sight() -> void:
 	assert_true(Territories.is_out_of_sight(t, outside))
 	assert_true(Territories.is_out_of_sight(t, [] as Array[Vector3]), "nobody about")
 	assert_false(Territories.is_out_of_sight(t, [outside[0], inside[0]] as Array[Vector3]))
+
+
+func test_water_along_finds_the_shallows_past_the_shore() -> void:
+	var found := 0
+	var dry := 0
+	for t: Territory in _all.slice(0, 30):
+		var best := Vector3.INF
+		for i in 16:
+			var within := 600.0 if best == Vector3.INF else Territories.flat(best, t.lair)
+			var at := Territories.water_along(_shape, t.lair, TAU * i / 16.0, within)
+			if at == Vector3.INF:
+				continue
+			assert_lt(Territories.flat(at, t.lair), within + Territories.WATER_WADE + 0.01, "nearer than the one before")
+			best = at
+		if best == Vector3.INF:
+			dry += 1
+			continue
+		found += 1
+		var depth := _shape.water_depth_at(best.x, best.z)
+		assert_gt(depth, 0.0, "the drinking place is in water (%.2f m deep)" % depth)
+		assert_eq(best.y, TerrainShape.SEA_LEVEL)
+		var back := best + (t.lair - best).normalized() * (Territories.WATER_WADE + 3.0)
+		assert_lt(_shape.water_depth_at(back.x, back.z), Territories.WATER_DEPTH + 0.5, "just past the shore")
+	gut.p("%d of 30 lairs have water within 600 m, %d have none" % [found, dry])
+	assert_gt(found, 5)
+

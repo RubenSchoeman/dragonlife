@@ -9,13 +9,25 @@ var dragon: Dragon
 var npc: NpcDragon
 var brain: WildBrain
 var pilot: NpcPilot
+## The animal it hunts and the corpse it goes to eat (creature id, item
+## id; 0 = none), looked up a few times a second while it wants food.
+var prey_id := 0
+var food_id := 0
+## Its drinking place in the shallows of the nearest water (INF = none
+## within reach), and how many directions were looked along for it so far.
+var water := Vector3.INF
+var water_scanned := 0
+## Food points eaten so far (tests, the `wild` command).
+var eaten := 0.0
 
 
 func describe() -> String:
 	var p := dragon.global_position
-	return "%d: wild %s %s %s at (%.0f, %.0f, %.0f), %.0f m from its lair (%.0f, %.0f); health %.0f/%.0f; next round %s; %d rounds%s" % [
+	return "%d: wild %s %s %s at (%.0f, %.0f, %.0f), %.0f m from its lair (%.0f, %.0f); health %.0f/%.0f; hunger %.0f %%, thirst %.0f %%; next round %s; %d rounds, %d hunts, %d kills, %d meals, %d drinks; water %s%s" % [
 			dragon.net_id, territory.species.id, territory.stage.id, brain.state_name(), p.x, p.y, p.z,
 			Territories.flat(p, territory.lair), territory.lair.x, territory.lair.z,
-			dragon.vitals.health.value, dragon.vitals.health.max_value,
-			"now" if brain.state != WildBrain.State.REST else "in %.1f h" % maxf(brain.hours_to_patrol, 0.0), brain.patrols,
+			dragon.vitals.health.value, dragon.vitals.health.max_value, brain.hunger * 100.0, brain.thirst * 100.0,
+			"now" if brain.state == WildBrain.State.PATROL else "in %.1f h" % maxf(brain.hours_to_patrol, 0.0), brain.patrols,
+			brain.hunts, npc.kills, brain.meals, brain.drinks,
+			"none near" if water == Vector3.INF else "%.0f m from the lair" % Territories.flat(water, territory.lair),
 			"" if territory.from_seed else " (made by the console)"]

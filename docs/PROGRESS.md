@@ -5,17 +5,30 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then continue Phase 9 (NPC dragons, docs/design/npc_dragons.md) with task 3: hunting and eating (hunger clock in WildBrain, hunt animals in the territory, eat corpses, drink; NPC bite and claw shared with the mother). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then continue Phase 9 (NPC dragons, docs/design/npc_dragons.md) with task 4: aggression by size (AggressionRules; wild dragons warn, attack or flee from players and other NPC dragons by size ratio; fight back when hit; NPC ability use; chase limits). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 9 — NPC dragons: tasks 1 and 2 of 7 done** (dragons hurt dragons; wild dragons in territories). Design note with the task list: `docs/design/npc_dragons.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
+**Phase 9 — NPC dragons: tasks 1 to 3 of 7 done** (dragons hurt dragons; wild dragons in territories; hunting, eating and drinking). Design note with the task list: `docs/design/npc_dragons.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–9).
-2. **Phase 9 task 3 — hunting and eating** (design note, "Hunting and eating"): a hunger clock in `WildBrain` (in-game hours, no starving); hungry, it finds an animal in its territory (`WildSenses` gets the prey, as `MotherSenses` gets the threat), flies there, lands, runs it down, bites and claws (the players' rules through `CombatService`, own cooldowns; the mother's claw moves onto the same NPC attack code), eats the corpse where it lies (it shrinks as a player's meal does), also corpses it finds (dead dragons too), drinks at the nearest water, goes home. Scenario `wild_hunt`. Building blocks from task 2: `WildDragonService._run` (fills the senses each tick), `WildBrain` states `REST`, `PATROL`, `RETURN`, `Territory.radius`, console `wild`.
-3. Then tasks 4–7: aggression by size; dangers at the nest; dragon parts; scenarios, multiplayer test and tuning.
+2. **Phase 9 task 4 — aggression by size** (design note, "Aggression by size"): `AggressionRules` (plain): how an NPC dragon takes another dragon from the ratio of body sizes and where they are (attack the much smaller inside the territory, warn an equal and attack if it stays or strikes, flee the much bigger; hit by anyone it fights back unless the attacker is much bigger; flee below 30 % health; a chase ends at 1.5 × the territory's radius). New `WildBrain` states (warn, attack, flee) and senses (the other dragon; `NpcDragon.last_attacker` and `since_hurt` are there already). Attacks use `CombatService.npc_claw` and `npc_bite` (task 3; `_nearest_dragon` and `_claw_strike` already reach dragons); breath and shots for NPCs go through `AbilityService` (new). Building blocks from task 3: `WildBrain._travel`, the service's `claw_would_hit` pattern (make dragon versions), console `wild`.
+3. Then tasks 5–7: dangers at the nest; dragon parts; scenarios, multiplayer test and tuning.
+
+## Phase 9 play-test checklist, part 3 (owner): hunting, eating, drinking
+
+Run `tools/run.sh -- --nosave --start=adult`. Console: `wild earth` makes a wild dragon whose lair is where you stand (or `wild go` to the nearest real one); `spawn deer 2 60` puts deer 60 m in front of you; `wild hungry` makes every wild dragon hungry now, `wild thirsty` thirsty; `wild` shows hunger, thirst, hunts, kills, meals, drinks and how far its water is; `corpse deer` and `dragoncorpse fire` put bodies down. They still take no notice of you (aggression is next). Pictures: `tools/screenshot.sh wild_hunt` → `out/wild_hunt_eating.png`, `_drinking.png`.
+
+- [ ] `spawn deer 2 60`, then `wild hungry`: it takes off or runs at a deer, lands near it, runs it down and claws it (about 15 to 25 s for a deer), then lowers its head and eats the body (~2.5 s for a whole deer), then goes home. Does the hunt look like a hunt? Is eating too quick to see?
+- [ ] It often strikes while still landing (a swoop). Good, or does it look wrong without a swoop animation?
+- [ ] `corpse deer` near a hungry one: it walks over and eats it. It also eats your kills if you leave them in its territory, and dead dragons (its fill: about a fifth of an adult's body). Wanted?
+- [ ] `wild thirsty`: it flies to the nearest water (within 600 m of its lair), stands in the shallows, drinks for ~3 s and flies home. Too short a drink to notice?
+- [ ] Left alone it eats about once and drinks about twice an in-game day (hungry 18 hours after a full meal, thirsty every 12). With no animals in its territory it just stays hungry (it never starves). Too little hunting to ever see, too much?
+- [ ] Stand in front of it while it claws a deer: its strike hurts you too (the same rule as your own claw). Acceptable?
+- [ ] The mother still drives a wolf off the nest (`spawn wolf 1 15` as an egg or hatchling): she now strikes with the same claw rule and cannot hurt her own young.
+- [ ] Two windows (`-- --host --start=adult` and `-- --connect=127.0.0.1 --name=Two`): the client sees the hunt, the head go down, the body shrink.
 
 ## Phase 9 play-test checklist, part 2 (owner): wild dragons
 
@@ -266,20 +279,24 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-14, Phase 9 task 2)
+## Last session (2026-11-14, Phase 9 task 3)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–9.
-- Task 2 done: `Territory`, `Territories` (from the seed), `WildBrain` + `WildSenses` (rest, patrol, return), `WildDragonService` + `WildDragon` (`Session.wild`), console `wild`, `Scenario.wants_wild()`.
-- Found on the way: the xor cell seed used for flora and fauna gave odd stage shares, so territory cells use `hash([seed, x, z, salt])`.
-- Tests: 322 unit tests (new: `test_territories`, `test_wild_brain`), 37 scenarios (new: `wild_dragon`) and the multiplayer test pass (`tools/check.sh`); `tools/screenshot.sh wild_dragon` looked at (resting, patrol).
+- Task 3 done: hunger and thirst clocks and the states `HUNT`, `EAT`, `TO_WATER`, `DRINK` in `WildBrain`; `WildDragonService` picks prey and corpses, applies strikes, eating and drinking, finds the drinking place (`Territories.water_along`); `CombatService.npc_claw` / `npc_bite` (the mother uses `npc_claw`); family protects both ways; console `wild hungry`, `wild thirsty`.
+- Found on the way: a brain that adds hunger every tick never gets to exactly 0 (it stops at 0.02 now); a body up a steep slope is out of the lowered mouth's reach (it tries another side); an animal standing on the sea floor cannot be struck (left alone).
+- Tests: 333 unit tests (new: 10 in `test_wild_brain`, 1 in `test_territories`), 38 scenarios (new: `wild_hunt`) and the multiplayer test pass (`tools/check.sh`); `tools/screenshot.sh wild_hunt` looked at (eating: it stands over the dead dragon with its neck stretched out; drinking: in the shallows, head in the water).
 
-## Previous session (2026-11-14, Phase 9 task 1)
+## Previous sessions (2026-11-14)
 
-- Design note, dragons hurt dragons (`NpcDragon`, `CombatService.hurt_dragon`, `pvp` ratio, the mother can be killed, console `npc`, scenario `dragon_combat`).
+- Phase 9 task 2: `Territory`, `Territories` (from the seed), `WildBrain` + `WildSenses` (rest, patrol, return), `WildDragonService` + `WildDragon` (`Session.wild`), console `wild`, `Scenario.wants_wild()`.
+- Phase 9 task 1: design note, dragons hurt dragons (`NpcDragon`, `CombatService.hurt_dragon`, `pvp` ratio, the mother can be killed, console `npc`, scenario `dragon_combat`).
 
 ## Known issues / open questions
 
-- Wild dragons take no notice of anything yet: they do not eat, flee or fight back, and wolves may kill a wild juvenile (tasks 3 to 5). They walk and fly through trees, rocks and other dragons, as the mother does.
+- Wild dragons take no notice of other dragons yet: they do not flee or fight back, and wolves may kill a wild juvenile (tasks 4 and 5). They walk and fly through trees, rocks and other dragons, as the mother does.
+- A wild dragon's hunt has no swoop or pounce animation; it eats a deer in ~2.5 s and drinks in ~3 s (the players' rates), which is easy to miss. It does not hunt fish, carry food home or guard its kill; its hunger and thirst are not saved or kept when it is taken out and brought back. A dragon whose lair has no water within 600 m never drinks.
+- An NPC's claw hurts every dragon in its arc (a player standing between a wild dragon and its deer is hit). An animal that runs into water deeper than 0.8 m is left alone, and the hunt waits 2 in-game hours.
+- A wild dragon that cannot get its mouth to a body (very steep ground) gives up after 30 s and leaves it.
 - A wild dragon appears standing at its lair (600 m from the nearest player) and vanishes at 900 m, in plain sight in open land; brought back it is fresh (full health, the same first rest). A lair is not marked by anything in the world.
 - Killed wild dragons are remembered for the run only (a restart brings them back). At high time scales their rests shrink but their flights do not (as the mother's trips).
 - Wild dragons were not looked at on a real client yet (the multiplayer test gets them in task 7).

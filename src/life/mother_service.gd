@@ -4,7 +4,7 @@ extends RefCounted
 ## while a player's dragon of that species is in a stage the mother feeds.
 ## Each tick it fills her senses, runs her MotherBrain and NpcPilot, copies
 ## the result to her Dragon node (others see her through the normal
-## snapshots) and does what the brain asks: claw an animal, carry food home,
+## snapshots) and does what the brain asks: claw at an animal (CombatService.npc_claw), carry food home,
 ## put it in the nest. See docs/design/life_cycle.md, "Mother".
 
 ## Physics ticks between checks of who needs a mother (twice a second).
@@ -160,15 +160,17 @@ func _run(m: Mother, tick: int, dt: float) -> void:
 	if threat != null:
 		s.threat_id = threat.id
 		s.threat_pos = threat.position
-		s.claw_reach = d.def.body_length * 0.5 + d.def.claw_reach + CombatRules.radius(threat)
-	s.claw_ready = tick >= m.claw_ready_tick
+		s.threat_in_reach = session.combat.claw_would_hit(d, threat)
+	s.claw_ready = tick >= m.npc.claw_ready_tick
 	var clock := session.world.clock
 	brain.step(s, dt, dt * clock.time_scale * 24.0 / maxf(clock.day_length, 0.001))
 	pilot.step(brain.target, brain.fly, brain.run, dt, brain.face_yaw)
-	d.claw_anim = maxf(d.claw_anim - dt, 0.0)
 	d.eating = brain.head_down
 	if brain.claw_target != 0:
-		_claw(m, brain.claw_target, tick)
+		# The NPC strike every dragon nobody plays uses (the players' rules).
+		session.combat.npc_claw(m.npc)
+		if session.fauna.sim.get_creature(brain.claw_target) == null:
+			m.threat_id = 0
 	_show(m)
 	_carry(m, needs)
 
@@ -176,16 +178,6 @@ func _run(m: Mother, tick: int, dt: float) -> void:
 ## Copies the pilot's result to the Dragon node (what snapshots are made of).
 func _show(m: Mother) -> void:
 	m.npc.show(m.brain.look_yaw)
-
-
-func _claw(m: Mother, creature_id: int, tick: int) -> void:
-	var d := m.dragon
-	m.claw_ready_tick = tick + CombatRules.cooldown_ticks(d.def.claw_cooldown, Engine.physics_ticks_per_second)
-	d.claw_anim = Dragon.CLAW_ANIM
-	m.claws += 1
-	if session.fauna.damage(creature_id, d.def.claw_damage, -d.net_id):
-		m.kills += 1
-		m.threat_id = 0
 
 
 ## Food in her mouth: made when the brain says she has some, kept at her

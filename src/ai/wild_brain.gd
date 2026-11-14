@@ -3,14 +3,56 @@ extends RefCounted
 ## What a wild dragon does: plain state machine, no nodes. It rests at its
 ## lair and a few times a day flies a round of its territory (a circle
 ## round the lair), comes back and lands. One that cannot fly yet walks a
-## small round instead. Each tick `step()` reads WildSenses and sets the
-## order for its NpcPilot (`target`, `fly`, `run`, `face_yaw`). Later tasks
-## add states (hunting, warning, attacking, fleeing).
-## See docs/design/npc_dragons.md, "Wild dragons".
+## small round instead. It gets hungry and thirsty by two clocks (in-game
+## hours; it never starves): hungry, it eats a corpse it knows of or hunts
+## an animal (flies near, lands, runs it down, claws and bites) and eats
+## the body; thirsty, it goes to the nearest water and drinks. Each tick
+## `step()` reads WildSenses and sets the order for its NpcPilot (`target`,
+## `fly`, `run`, `face_yaw`) and what WildDragonService must do (`claw`,
+## `bite`, `eat`, `drink`). Later tasks add states (warning, attacking,
+## fleeing). See docs/design/npc_dragons.md, "Wild dragons" and "Hunting
+## and eating".
 
-enum State { REST, PATROL, RETURN }
+enum State { REST, PATROL, RETURN, HUNT, EAT, TO_WATER, DRINK }
 
-const STATE_NAMES: Array[String] = ["resting", "patrolling", "coming back"]
+const STATE_NAMES: Array[String] = ["resting", "patrolling", "coming back", "hunting", "eating", "going to drink", "drinking"]
+
+## In-game hours from a full stomach to an empty one, and from no thirst
+## to parched (as a player's bars standing still: 1.5 days and 1 day).
+const HUNGER_HOURS := 36.0
+const THIRST_HOURS := 24.0
+## It looks for food from this much hunger on (0 full .. 1 empty), and for
+## water from this much thirst: about one meal and two drinks a day.
+const HUNGRY_AT := 0.5
+const THIRSTY_AT := 0.5
+## It has had enough to eat, or to drink, below this.
+const ENOUGH := 0.02
+## In-game hours before it tries again after a hunt, a meal or a drink
+## that came to nothing.
+const RETRY_HOURS := 2.0
+## Seconds a hunt lasts at most, seconds it tries to get its mouth to food
+## it stands at, seconds a trip to the water takes at most, and seconds it
+## stands at the water without getting to drink.
+const HUNT_SECONDS := 90.0
+const EAT_GIVE_UP_SECONDS := 30.0
+const WATER_TRIP_SECONDS := 240.0
+const WATER_GIVE_UP_SECONDS := 15.0
+## Going somewhere: on the ground it takes off when the place is further
+## than FLY_RANGE (m); in the air it starts to land within LAND_RANGE (the
+## lair: HOME_LAND_RANGE). It travels this high over the place (m).
+const FLY_RANGE := 70.0
+const LAND_RANGE := 30.0
+const HOME_LAND_RANGE := 150.0
+const TRAVEL_HEIGHT := 25.0
+## It stands at food within this distance (m) of the spot its mouth
+## reaches it from, and runs to it from further than RUN_RANGE. Standing
+## there without reaching it (the body lies up a steep slope) for
+## OTHER_SIDE_SECONDS, it tries from a quarter turn round the food.
+const FOOD_SLACK := 1.0
+const RUN_RANGE := 15.0
+const OTHER_SIDE_SECONDS := 3.0
+## At the water within this distance of its drinking place (m).
+const WATER_ARRIVE := 2.0
 
 ## A flying round: this far from the lair (m), this high over it, in this
 ## many legs.
@@ -40,6 +82,13 @@ var state: int = State.REST
 var hours_to_patrol := 0.0
 ## Rounds flown or walked to the end (tests, the `wild` command).
 var patrols := 0
+## Hunger (0 = full .. 1 = an empty stomach) and thirst (0 .. 1).
+var hunger := 0.0
+var thirst := 0.0
+## Hunts begun, meals eaten and drinks taken (tests, the `wild` command).
+var hunts := 0
+var meals := 0
+var drinks := 0
 
 ## Order for the pilot.
 var target := Vector3.INF
@@ -48,6 +97,13 @@ var run := false
 var face_yaw := NAN
 ## Where its head looks (world yaw; NAN = straight ahead).
 var look_yaw := NAN
+## Head down (eating, drinking).
+var head_down := false
+## This tick: strike with the claw; bite; eat the food at its mouth; drink.
+var claw := false
+var bite := false
+var eat := false
+var drink := false
 
 var _rng := RandomNumberGenerator.new()
 var _start_angle := 0.0
@@ -55,6 +111,19 @@ var _turn := 1.0
 var _leg := 0
 var _look_in := 0.0
 var _rest_look := 0.0
+## Seconds in the current hunt, or without success at the food or water.
+var _timer := 0.0
+## In-game hours before it looks for food, or for water, again.
+var _food_wait := 0.0
+var _water_wait := 0.0
+## The way home ends a round of the territory (not a meal or a drink).
+var _round := false
+## It has eaten something in this meal.
+var _ate := false
+## The side of the food it eats from (unit vector from the food; ZERO =
+## not chosen yet), and seconds it has stood there without reaching it.
+var _eat_side := Vector3.ZERO
+var _no_reach := 0.0
 
 
 func _init(p_lair: Vector3 = Vector3.ZERO, p_seed: int = 0, p_can_fly: bool = true) -> void:
@@ -64,6 +133,9 @@ func _init(p_lair: Vector3 = Vector3.ZERO, p_seed: int = 0, p_can_fly: bool = tr
 	# Met for the first time, it may be anywhere in its rest.
 	hours_to_patrol = _rng.randf_range(0.0, REST_HOURS_MAX)
 	_rest_look = _rng.randf_range(-PI, PI)
+	# Nor is it met just fed and watered.
+	hunger = _rng.randf_range(0.1, HUNGRY_AT + 0.1)
+	thirst = _rng.randf_range(0.1, THIRSTY_AT + 0.1)
 
 
 func state_name() -> String:
@@ -87,24 +159,241 @@ func patrol_point(leg: int) -> Vector3:
 	return lair + Vector3(cos(a) * r, PATROL_HEIGHT if can_fly else 0.0, sin(a) * r)
 
 
+## Hungry enough to look for food (and not just back from a hunt that failed).
+func is_hungry() -> bool:
+	return hunger >= HUNGRY_AT and _food_wait <= 0.0
+
+
+func is_thirsty() -> bool:
+	return thirst >= THIRSTY_AT and _water_wait <= 0.0
+
+
+## Whether its service should look for animals and corpses for it.
+func wants_food() -> bool:
+	return is_hungry() or state == State.HUNT or state == State.EAT
+
+
+## Makes it hungry, or thirsty, now (console, tests).
+func hungry_now() -> void:
+	hunger = 1.0
+	_food_wait = 0.0
+
+
+func thirsty_now() -> void:
+	thirst = 1.0
+	_water_wait = 0.0
+
+
+## It ate, or drank, this share of a full stomach (its service says so).
+func fed(share: float) -> void:
+	hunger = maxf(hunger - share, 0.0)
+	_ate = true
+
+
+func watered(share: float) -> void:
+	thirst = maxf(thirst - share, 0.0)
+
+
 ## One tick: `delta` real seconds, `hours` in-game hours.
 func step(s: WildSenses, delta: float, hours: float) -> void:
 	run = false
 	face_yaw = NAN
 	look_yaw = NAN
+	head_down = false
+	claw = false
+	bite = false
+	eat = false
+	drink = false
+	hunger = minf(hunger + hours / HUNGER_HOURS, 1.0)
+	thirst = minf(thirst + hours / THIRST_HOURS, 1.0)
+	_food_wait = maxf(_food_wait - hours, 0.0)
+	_water_wait = maxf(_water_wait - hours, 0.0)
 	match state:
 		State.REST:
-			_rest(s, delta, hours)
+			if not _needs(s, delta):
+				_rest(s, delta, hours)
 		State.PATROL:
-			_patrol(s)
+			if not _needs(s, delta):
+				_patrol(s)
 		State.RETURN:
-			# In the air this lands at the lair; on the ground it walks there.
-			target = lair
-			fly = false
-			if s.on_ground and _flat(s.position, lair) < LAIR_ARRIVE:
-				state = State.REST
-				patrols += 1
-				hours_to_patrol = _rng.randf_range(REST_HOURS_MIN, REST_HOURS_MAX)
+			if not _needs(s, delta):
+				_return(s)
+		State.HUNT:
+			_hunt(s, delta)
+		State.EAT:
+			_eat(s, delta)
+		State.TO_WATER:
+			_to_water(s, delta)
+		State.DRINK:
+			_drink(s, delta)
+
+
+## Hungry with food or prey in sight, or thirsty with water known: it
+## leaves what it was doing. Returns true when it did.
+func _needs(s: WildSenses, delta: float) -> bool:
+	if is_hungry() and s.food_id != 0:
+		_begin(State.EAT)
+		_eat(s, delta)
+		return true
+	if is_hungry() and s.prey_id != 0:
+		_begin(State.HUNT)
+		hunts += 1
+		_hunt(s, delta)
+		return true
+	if is_thirsty() and s.water != Vector3.INF:
+		_begin(State.TO_WATER)
+		_to_water(s, delta)
+		return true
+	return false
+
+
+func _begin(new_state: int) -> void:
+	state = new_state
+	_timer = 0.0
+	_round = false
+	_ate = false
+	_eat_side = Vector3.ZERO
+	_no_reach = 0.0
+
+
+## Home: flying if it is far, landing at the lair.
+func _return(s: WildSenses) -> void:
+	_travel(s, lair, HOME_LAND_RANGE)
+	if s.on_ground and _flat(s.position, lair) < LAIR_ARRIVE:
+		state = State.REST
+		if _round:
+			patrols += 1
+			hours_to_patrol = _rng.randf_range(REST_HOURS_MIN, REST_HOURS_MAX)
+		_round = false
+
+
+func _go_home(s: WildSenses) -> void:
+	_begin(State.RETURN)
+	_return(s)
+
+
+## After its prey: flying while it is far, landing near it, running it
+## down, striking whenever claw or teeth reach.
+func _hunt(s: WildSenses, delta: float) -> void:
+	if s.prey_id == 0:
+		# Killed (its body lies there), or it got away.
+		if s.food_id != 0:
+			_begin(State.EAT)
+			_eat(s, delta)
+		else:
+			_food_wait = RETRY_HOURS
+			_go_home(s)
+		return
+	_timer += delta
+	if _timer > HUNT_SECONDS:
+		_food_wait = RETRY_HOURS
+		_go_home(s)
+		return
+	_travel(s, s.prey_pos)
+	run = true
+	face_yaw = _yaw_to(s.position, s.prey_pos)
+	if s.claw_ready and s.prey_in_claw:
+		claw = true
+	elif s.bite_ready and s.prey_in_bite:
+		bite = true
+
+
+## At a corpse: it stands where its lowered mouth reaches it, faces it and
+## eats until it is full or the food is gone.
+func _eat(s: WildSenses, delta: float) -> void:
+	if s.food_id == 0 or hunger <= ENOUGH:
+		# Eaten up, rotted or carried off; or it has had enough.
+		if _ate:
+			meals += 1
+		elif s.food_id == 0:
+			_food_wait = RETRY_HOURS
+		if s.food_id == 0 and is_hungry() and s.prey_id != 0:
+			_begin(State.HUNT)
+			hunts += 1
+			_hunt(s, delta)
+		elif is_thirsty() and s.water != Vector3.INF:
+			_begin(State.TO_WATER)
+			_to_water(s, delta)
+		else:
+			_go_home(s)
+		return
+	var toward := _yaw_to(s.position, s.food_pos)
+	if s.food_in_reach and s.on_ground:
+		target = Vector3.INF
+		fly = false
+		face_yaw = toward
+		head_down = true
+		eat = true
+		_timer = 0.0
+		return
+	var dist := _flat(s.position, s.food_pos)
+	if dist < RUN_RANGE:
+		_timer += delta
+		if _timer > EAT_GIVE_UP_SECONDS:
+			# It cannot get its mouth to it (a steep place).
+			if _ate:
+				meals += 1
+			_food_wait = RETRY_HOURS
+			_go_home(s)
+			return
+	if _eat_side == Vector3.ZERO:
+		# From the side it comes from.
+		_eat_side = Vector3(s.position.x - s.food_pos.x, 0.0, s.position.z - s.food_pos.z).normalized()
+		if _eat_side == Vector3.ZERO:
+			# Right on it: a few steps on, then it turns round.
+			_eat_side = Vector3(-sin(s.yaw), 0.0, -cos(s.yaw))
+	var spot := s.food_pos + _eat_side * s.food_stand
+	if not s.on_ground or _flat(s.position, spot) > FOOD_SLACK:
+		_travel(s, spot)
+		run = dist > RUN_RANGE
+		return
+	target = Vector3.INF
+	fly = false
+	face_yaw = toward
+	_no_reach += delta
+	if _no_reach > OTHER_SIDE_SECONDS:
+		_no_reach = 0.0
+		_eat_side = _eat_side.rotated(Vector3.UP, PI * 0.5)
+
+
+func _to_water(s: WildSenses, delta: float) -> void:
+	_timer += delta
+	if s.water == Vector3.INF or _timer > WATER_TRIP_SECONDS:
+		_water_wait = RETRY_HOURS
+		_go_home(s)
+		return
+	_travel(s, s.water)
+	if s.on_ground and _flat(s.position, s.water) < WATER_ARRIVE:
+		state = State.DRINK
+		_timer = 0.0
+
+
+## In the shallows, facing out over the water, head down until it has
+## had enough.
+func _drink(s: WildSenses, delta: float) -> void:
+	target = Vector3.INF
+	fly = false
+	face_yaw = _yaw_to(lair, s.water) if s.water != Vector3.INF else NAN
+	if thirst <= ENOUGH:
+		drinks += 1
+		_go_home(s)
+		return
+	if s.can_drink:
+		head_down = true
+		drink = true
+		return
+	_timer += delta
+	if _timer > WATER_GIVE_UP_SECONDS:
+		_water_wait = RETRY_HOURS
+		_go_home(s)
+
+
+## Orders the pilot to `to`: on foot when it is near, flying when it is
+## far, landing there once within `land_range`.
+func _travel(s: WildSenses, to: Vector3, land_range: float = LAND_RANGE) -> void:
+	var dist := _flat(s.position, to)
+	fly = can_fly and dist > (FLY_RANGE if s.on_ground else land_range)
+	target = to + Vector3.UP * TRAVEL_HEIGHT if fly else to
 
 
 func _rest(s: WildSenses, delta: float, hours: float) -> void:
@@ -133,8 +422,8 @@ func _patrol(s: WildSenses) -> void:
 		_leg += 1
 		if _leg > PATROL_POINTS:
 			state = State.RETURN
-			target = lair
-			fly = false
+			_round = true
+			_return(s)
 			return
 		point = patrol_point(_leg)
 	target = point
@@ -143,3 +432,8 @@ func _patrol(s: WildSenses) -> void:
 
 static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## The heading (rad) that faces `to` from `from`.
+static func _yaw_to(from: Vector3, to: Vector3) -> float:
+	return atan2(-(to.x - from.x), -(to.z - from.z))

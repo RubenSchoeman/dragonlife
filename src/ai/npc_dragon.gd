@@ -31,6 +31,13 @@ var last_attacker := 0
 var since_hurt := 1000.0
 ## Times it was hurt (tests, the `npc` command).
 var hits := 0
+## Server ticks when its bite and its claw can strike again, and what it
+## has done with them (CombatService.npc_bite, npc_claw).
+var bite_ready_tick := 0
+var claw_ready_tick := 0
+var bites := 0
+var claws := 0
+var kills := 0
 ## Called with no arguments when it has died, before its node is removed.
 var on_death := Callable()
 
@@ -57,6 +64,9 @@ func step(dt: float) -> bool:
 	if vitals.dead:
 		return true
 	since_hurt += dt
+	if dragon != null:
+		dragon.bite_anim = maxf(dragon.bite_anim - dt, 0.0)
+		dragon.claw_anim = maxf(dragon.claw_anim - dt, 0.0)
 	var burnt := effects.step(dt)
 	if burnt > 0.0:
 		hurt(burnt, -effects.burn_source)
