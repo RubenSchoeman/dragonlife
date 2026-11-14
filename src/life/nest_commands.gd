@@ -4,8 +4,8 @@ extends RefCounted
 ## `list`, `remove`, `spot` (the species' own nest stays in LifeCommands).
 ## See docs/design/nesting.md.
 
-const SUBCOMMANDS: Array[String] = ["check", "build", "list", "remove", "spot"]
-const USAGE := "nest [species] [go] | nest check [species] | nest build | nest list | nest remove | nest spot [metres away]"
+const SUBCOMMANDS: Array[String] = ["check", "build", "list", "remove", "spot", "give", "status"]
+const USAGE := "nest [species] [go] | nest check [species] | nest build | nest list | nest remove | nest spot [metres away] | nest give <material> [n] | nest status"
 ## `nest spot` tries places this far apart (m), out to this far.
 const SPOT_STEP := 16.0
 const SPOT_RADIUS := 3000.0
@@ -40,10 +40,26 @@ static func run(session: Session, a: PackedStringArray) -> String:
 			text.append("(%s: biome %s, temperature %.2f, %d %% enclosed, %.1f m down, water %s)" % [species.id, s.biome, s.temperature,
 					roundi(s.enclosure * 100.0), s.depth, "none found" if is_inf(s.water) else "%.0f m" % s.water])
 			return "\n".join(text)
+		"status":
+			var mine := service.nest_of(d.player_name) if d != null else null
+			return "\n".join(service.status(mine)) if mine != null else "You have no nest"
 	if d == null or not session.is_server():
 		return "Only the server can do that (and it needs a local dragon)"
 	var me := session.multiplayer.get_unique_id()
 	match a[0]:
+		"give":
+			var n := service.nest_of(d.player_name)
+			if n == null:
+				return "You have no nest"
+			var def := NestDef.of(n.species)
+			if a.size() < 2 or def == null:
+				return "usage: nest give <%s> [n]" % "|".join(def.materials.keys() if def != null else [])
+			var material := StringName(a[1])
+			var count := clampi(a[2].to_int(), 1, 100) if a.size() > 2 and a[2].is_valid_int() else 1
+			var took := service.give(n, material, count)
+			if took == 0:
+				return "Your nest wants no (more) %s" % material
+			return "Your nest took %d %s: comfort %d %%, quality %d %%" % [took, material, roundi(n.comfort() * 100.0), roundi(n.worth() * 100.0)]
 		"build":
 			return "\n".join(service.try_build(me))
 		"remove":

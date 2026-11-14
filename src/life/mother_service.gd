@@ -302,7 +302,7 @@ func _find_foe(m: Mother, young: bool) -> int:
 func _food_waiting(m: Mother) -> bool:
 	var nest := m.brain.nest
 	for item: FoodItem in session.world.items.items.values():
-		if item.carried_by == 0 and not item.is_corpse() and not item.is_part() and item.def.id == m.species.mother_food \
+		if item.carried_by == 0 and not item.is_corpse() and item.is_food() and item.def.id == m.species.mother_food \
 				and Vector2(item.position.x - nest.x, item.position.z - nest.z).length() <= FOOD_RANGE:
 			return true
 	return false

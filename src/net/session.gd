@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 10
+const PROTOCOL_VERSION := 11
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -68,6 +68,8 @@ var abilities: AbilityService
 ## Server: edible plants near a mouth, and how much is left on eaten ones.
 var plants: FloraFinder
 var harvest := PlantHarvest.new()
+## Server: dry grass and sticks knocked off plants (claw strikes).
+var gathered := ThingHarvest.new()
 ## Server: the mothers at the nests (NPC dragons).
 var mothers: MotherService
 ## Server: the wild dragons in their territories (NPC dragons).
@@ -566,6 +568,15 @@ func make_part(part: PartDef, species: DragonDef, pos: Vector3, size: float = 1.
 	item.part = part.id
 	item.part_of = species.id
 	item.scale = size
+	item.yaw = yaw
+	return add_item(item)
+
+
+## Puts a loose thing (dry grass, a stick) at `pos` (server), lying
+## along `yaw`. It is not food and does not rot.
+func make_thing(thing: ThingDef, pos: Vector3, yaw: float = 0.0) -> FoodItem:
+	var item := FoodItem.new(0, null, pos)
+	item.thing = thing.id
 	item.yaw = yaw
 	return add_item(item)
 

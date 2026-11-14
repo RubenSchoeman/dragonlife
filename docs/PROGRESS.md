@@ -5,16 +5,29 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–10, apply it first. Then do Phase 10 task 2 (nest materials and comfort; docs/design/nesting.md). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–10, apply it first. Then do Phase 10 task 3 (courtship with a wild dragon; docs/design/nesting.md). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 10 — Nests, courtship, offspring: task 1 of 7 done** (nest suitability and building a nest). Design note with the task list: `docs/design/nesting.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
+**Phase 10 — Nests, courtship, offspring: tasks 1 and 2 of 7 done** (nest suitability and building a nest; materials and comfort). Design note with the task list: `docs/design/nesting.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–10).
-2. **Phase 10 task 2 — materials and comfort** (`docs/design/nesting.md`): `NestDef.materials`; things brought to the nest and dropped inside its ring are taken into it (dragon parts; dry grass and sticks as new things found in the land: decide there whether `FoodItem` is renamed or gets a plain "thing" kind); comfort raises the quality later tasks use; the nest shows what it holds; `nests.json` already has the `materials` field; console `nest give`. Then task 3 (courtship with a wild dragon).
+2. **Phase 10 task 3 — courtship with a wild dragon** (`docs/design/nesting.md`): the `display` action (R; an animation flag in `DragonState`, costs stamina), `CourtshipRules` (interest from displays and gifts, capped at 0.5 without a nest, scaled by the nest's quality: `BuiltNest.worth()` from task 2), `WildBrain` state `COURTED`, gifts dropped in front of it (`PartDef.gift_value`, its favourite foods), acceptance at interest 1 (it follows the player home; becoming the mate is task 4). Then task 4 (the mate).
+
+## Phase 10 play-test checklist, part 2 (owner): nest materials
+
+Run `tools/run.sh -- --nosave --start=adult --dragon=fire` (also `earth`, `water`, `ice`), `nest spot`, hold N to build. Console: `nest status` (what your nest holds and wants), `nest give <material> [n]`, `thing dry_grass` / `thing stick` (one at your mouth), `part horn` (a horn). Pictures: `tools/screenshot.sh nest_materials` → `out/nest_materials_bare.png`, `_full.png`.
+
+- [ ] Tap N at your nest: "Your nest: place …, comfort 0 %, quality 50 %" and a line per material ("Dry grass 0 / 6"). Readable? Is half the worth for a bare nest right?
+- [ ] Strike a dry bush (desert), a bush or reeds with the claw (right mouse): a bundle of dry grass falls in front of you. A dead tree gives sticks (4), other trees one. Is the claw the right way to gather? Can you see which plants give something?
+- [ ] Bite to carry it home, let go inside the ring: "The nest takes the dry grass: comfort …", the bundle is gone and lies in the bed. Outside the ring (3.6 m from the middle) it stays on the ground.
+- [ ] A part your nest does not want (a scale in a fire nest): "This nest wants no more scale." and it stays.
+- [ ] The wishes: fire dry grass 6, horn 2, stick 2; water dry grass 8, scale 2, stick 2; ice stick 4, scale 4; earth dry grass 6, stick 4, claw 2. Too much carrying, too little? Horns need a dead dragon (`wild` or `dragoncorpse`).
+- [ ] With everything (`nest give dry_grass 9`, …): the bed is heaped, sticks lie on the ring, horns stand round it, claws lie on it, scales in the bed. Does it look furnished? (Comfort does nothing yet; courtship and eggs use it from task 3.)
+- [ ] Quit and start again without `--nosave`: the nest keeps its materials; loose sticks and grass lie where they were.
+- [ ] Two windows (`-- --host --start=adult` and `-- --connect=127.0.0.1 --name=Two`): the client knocks grass off a bush, carries it to its nest and both see the nest take it.
 
 ## Time menu play-test checklist (owner request, between Phase 10 tasks 1 and 2)
 
@@ -357,7 +370,14 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-14, Phase 10 task 1)
+## Last session (2026-11-14, Phase 10 task 2)
+
+- No play-test feedback had been given, so nothing was changed for Phases 1–10.
+- Task 2 done: `ThingDef` + `content/things/` (dry grass, stick), `FoodItem.thing` (a plain "thing" kind; not renamed), `ThingMesh`, `FloraDef.gives`, `ThingHarvest`, `CombatService.knock_off` (a claw strike at a plant knocks a thing off), `NestDef.materials` for the four species, `NestRules.comfort` / `nest_quality` / `inside_ring`, `BuiltNest.take` / `comfort` / `worth`, `NestService.take_in` (on a drop) and the nest status report, `NestModel` draws the materials, protocol 11, console `nest give`, `nest status`, `thing`.
+- Tests: `test_nest_materials` (10), scenario `nest_materials` (also with the real renderer: screenshots `bare`, `full`).
+- `tools/check.sh` passed in full: 416 unit tests, 47 scenarios and the multiplayer test.
+
+## Session before (2026-11-14, Phase 10 task 1)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–9.
 - Phase 10 started: design note `docs/design/nesting.md` (seven tasks: suitability and building, materials, courtship with a wild dragon, the mate, eggs and young, bloodline, players and balance).
@@ -376,6 +396,8 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Phase 9 task 1: design note, dragons hurt dragons (`NpcDragon`, `CombatService.hurt_dragon`, `pvp` ratio, the mother can be killed, console `npc`, scenario `dragon_combat`).
 
 ## Known issues / open questions
+
+- Nest materials: nothing in the world shows which plants give dry grass or sticks, or how many are left; a bare plant only says so when struck. Things knocked off fall in a heap at the plant. Horns in the nest are thin pale spikes, hard to see from afar. Comfort is used by nothing yet (tasks 3 and 5). Any dragon may add to any nest; nothing is ever taken out, worn or stolen. Things lying on the ground never go away (like loose parts). Clients see knocked-off things only through the item sync (not tried by hand on a client).
 
 - In a dug hollow the camera is squeezed between the walls (`out/nest_build_built.png`): a burrow nest is hard to look at. The nest's bed follows the round floor of a dug hole and looks like a mound there.
 - Built nests: a nest does nothing yet beyond existing (tasks 2 to 6). Digging under or beside a nest does not move or remove it (its drawn pieces stay where the floor was). The quality is measured once, when it is built; changing the place afterwards (digging it open) does not change it. Anyone may dig into another player's nest. The report is plain text at the top left, in English, with raw temperature numbers.

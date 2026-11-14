@@ -18,6 +18,7 @@ const KINDS := {
 	"growth": preload("res://src/life/growth_stage_def.gd"),
 	"parts": preload("res://src/combat/part_def.gd"),
 	"nests": preload("res://src/life/nest_def.gd"),
+	"things": preload("res://src/life/thing_def.gd"),
 }
 
 ## kind -> {id -> Resource}
@@ -124,6 +125,8 @@ func _validate() -> void:
 	for flora: FloraDef in all_raw("flora"):
 		if flora.get("food") != null and flora.get("food") != &"":
 			_need("foods", flora.get("food"), "flora %s" % flora.id)
+		if flora.get("gives") != null and flora.get("gives") != &"":
+			_need("things", flora.get("gives"), "flora %s" % flora.id)
 	for fauna: FaunaDef in all_raw("fauna"):
 		var what := "fauna %s" % fauna.id
 		if not FaunaDef.BEHAVIOURS.has(fauna.behaviour):
@@ -153,9 +156,20 @@ func _validate() -> void:
 			_need("biomes", biome_id, what)
 		if nest.temperature_min > nest.temperature_max or nest.enclosure_min > nest.enclosure_max or nest.depth_min > nest.depth_max:
 			_problems.append("%s: a wanted range is empty (min above max)" % what)
+		for material_id: Variant in nest.materials:
+			var mid := StringName(str(material_id))
+			if not _defs.get("parts", {}).has(mid) and not _defs.get("things", {}).has(mid):
+				_problems.append("%s: unknown material '%s' (not a part or a thing)" % [what, mid])
+			if int(nest.materials[material_id]) <= 0:
+				_problems.append("%s: material '%s' wants no count" % [what, mid])
 	for part: PartDef in all_raw("parts"):
 		if not PartDef.SHAPES.has(part.shape):
 			_problems.append("part %s: unknown shape '%s'" % [part.id, part.shape])
+		if _defs.get("things", {}).has(part.id):
+			_problems.append("part %s: a thing has the same id (nest materials name both by id)" % part.id)
+	for thing: ThingDef in all_raw("things"):
+		if not ThingDef.SHAPES.has(thing.shape):
+			_problems.append("thing %s: unknown shape '%s'" % [thing.id, thing.shape])
 	for ability: AbilityDef in all_raw("abilities"):
 		var what := "ability %s" % ability.id
 		for pair: Array in [[AbilityDef.KINDS, ability.kind, "kind"], [AbilityDef.EFFECTS, ability.effect, "effect"],

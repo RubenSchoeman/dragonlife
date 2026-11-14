@@ -8,3 +8,7 @@ id = &"ice"
 temperature_max = -0.2
 enclosure_min = 0.45
 water_max = 300.0
+materials = {
+&"scale": 4,
+&"stick": 4
+}

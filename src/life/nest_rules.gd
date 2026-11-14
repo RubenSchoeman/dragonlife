@@ -16,6 +16,13 @@ const DEPTH_MARGIN := 3.0
 const WATER_MARGIN := 0.5
 ## Nests keep at least this far apart (m): built ones and the species' nests.
 const SPACING := 25.0
+## A thing dropped this close to a nest's middle (m, level; the outside of
+## its ring of sticks) and within RING_HEIGHT of its floor is taken in.
+const RING_REACH := 3.6
+const RING_HEIGHT := 3.0
+## Without any of its wanted materials a nest is worth this share of its
+## site's quality; with all of them, the whole (task 2).
+const BARE_SHARE := 0.5
 
 
 ## 1 inside [lo, hi], falling to 0 at `margin` outside it.
@@ -117,3 +124,63 @@ static func builder_refusal(stage: GrowthStageDef, dead: bool, grounded: bool, c
 
 static func _line(p_name: String, score: float, text: String) -> Dictionary:
 	return {"name": p_name, "score": score, "text": text}
+
+
+# --- Materials and comfort (task 2) -----------------------------------------
+
+## Share (0..1) of the wanted materials the nest holds: every wanted piece
+## counts the same, pieces beyond the wanted count do not count. A species
+## that wants nothing is always comfortable.
+static func comfort(def: NestDef, materials: Dictionary) -> float:
+	var wanted := 0
+	var have := 0
+	for id: Variant in def.materials:
+		var want := int(def.materials[id])
+		wanted += want
+		have += mini(int(materials.get(String(id), 0)), want)
+	return 1.0 if wanted <= 0 else float(have) / float(wanted)
+
+
+## What a nest is worth to later tasks (courtship, incubation): the site's
+## quality, scaled from BARE_SHARE (bare) to 1 (fully furnished).
+static func nest_quality(site_quality: float, p_comfort: float) -> float:
+	return site_quality * (BARE_SHARE + (1.0 - BARE_SHARE) * clampf(p_comfort, 0.0, 1.0))
+
+
+## How many more of `material` the nest takes (0 = it wants none, or has
+## enough).
+static func still_wanted(def: NestDef, materials: Dictionary, material: StringName) -> int:
+	var want := int(def.materials.get(material, def.materials.get(String(material), 0)))
+	return maxi(want - int(materials.get(String(material), 0)), 0)
+
+
+## Whether something at `point` lies inside the ring of a nest whose floor
+## middle is `nest_position`.
+static func inside_ring(nest_position: Vector3, point: Vector3) -> bool:
+	var flat := Vector2(point.x - nest_position.x, point.z - nest_position.z).length()
+	return flat <= RING_REACH and absf(point.y - nest_position.y) <= RING_HEIGHT
+
+
+## Name of a material for the HUD (a part's or thing's display name).
+static func material_name(material: StringName) -> String:
+	var part := PartDef.load_by_id(material)
+	if part != null and part.display_name != "":
+		return part.display_name
+	var thing := ThingDef.load_by_id(material)
+	if thing != null and thing.display_name != "":
+		return thing.display_name
+	return String(material).capitalize()
+
+
+## One line per wanted material, "Sticks 2 / 6" (sorted by id), for the HUD.
+static func describe_materials(def: NestDef, materials: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var ids: Array[String] = []
+	for id: Variant in def.materials:
+		ids.append(String(id))
+	ids.sort()
+	for id: String in ids:
+		var want := int(def.materials.get(StringName(id), def.materials.get(id, 0)))
+		var have := int(materials.get(id, 0))
+		out.append("%s %d / %d" % [material_name(StringName(id)), mini(have, want), want])
+	return out

@@ -21,6 +21,16 @@ static func register(session: Session) -> void:
 		return "A %s at your mouth (%.1f kg; Mouse 1 to carry)" % [item.label(), item.mass()],
 		"part <id> [species] [size]: put a loose dragon part at your dragon's mouth (server)")
 
+	DebugConsole.register("thing", func(a: PackedStringArray) -> String:
+		var d := session.local_dragon
+		if d == null or not session.is_server():
+			return "Only the server can make things (and it needs a local dragon)"
+		if a.is_empty() or not ThingDef.exists(StringName(a[0])):
+			return "usage: thing <%s>" % "|".join(ContentRegistry.ids("things"))
+		var item := session.make_thing(ThingDef.load_by_id(StringName(a[0])), session.combat.ground_below(d.mouth()), d.motion.yaw)
+		return "A %s at your mouth (%.1f kg; Mouse 1 to carry)" % [item.label(), item.mass()],
+		"thing <id>: put a loose thing (dry grass, a stick) at your dragon's mouth (server)")
+
 
 static func describe(session: Session) -> String:
 	var d := session.local_dragon

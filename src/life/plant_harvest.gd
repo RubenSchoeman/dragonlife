@@ -20,19 +20,20 @@ static func key(cell: Vector2i, flora_id: StringName, index: int) -> String:
 
 ## Servings left on a plant at time `now` (s).
 func left(plant_key: String, def: FloraDef, now: float) -> float:
+	var full := _full(def)
 	var e: Array = _eaten.get(plant_key, [])
 	if e.is_empty():
-		return def.servings
-	var grown: float = e[0] + def.servings * (now - float(e[1])) / maxf(def.regrow_seconds, 0.001)
-	if grown >= def.servings:
+		return full
+	var grown: float = e[0] + full * (now - float(e[1])) / maxf(_regrow_time(def), 0.001)
+	if grown >= full:
 		_eaten.erase(plant_key)
-		return def.servings
+		return full
 	return grown
 
 
 ## True when there is enough on the plant to eat.
 func can_eat(plant_key: String, def: FloraDef, now: float) -> bool:
-	return left(plant_key, def, now) >= minf(MIN_SERVINGS, def.servings)
+	return left(plant_key, def, now) >= minf(MIN_SERVINGS, _full(def))
 
 
 ## Eats up to `servings` from the plant; returns how much was eaten.
@@ -46,7 +47,7 @@ func take(plant_key: String, def: FloraDef, servings: float, now: float) -> floa
 
 ## Strips a plant bare (burnt); returns the servings that were on it.
 func strip(plant_key: String, def: FloraDef, now: float) -> float:
-	return take(plant_key, def, def.servings, now)
+	return take(plant_key, def, _full(def), now)
 
 
 ## Makes an eaten plant full again at once (watered); true if it was not full.
@@ -57,3 +58,13 @@ func regrow(plant_key: String) -> bool:
 ## Plants not full right now (for tests and the `plants` command).
 func eaten_count() -> int:
 	return _eaten.size()
+
+
+## How much a full plant holds (servings here; a subclass may count
+## something else).
+func _full(def: FloraDef) -> float:
+	return def.servings
+
+
+func _regrow_time(def: FloraDef) -> float:
+	return def.regrow_seconds

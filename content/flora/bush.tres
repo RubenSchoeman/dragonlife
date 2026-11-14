@@ -14,3 +14,5 @@ scale_max = 1.8
 draw_distance = 180.0
 max_slope = 0.9
 casts_shadow = false
+gives = &"dry_grass"
+gives_count = 1.0

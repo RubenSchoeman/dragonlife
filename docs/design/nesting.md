@@ -76,6 +76,26 @@ Who may build: a living dragon in a stage with `GrowthStageDef.can_nest` (adult 
 
 A nest wants things brought to it: `NestDef.materials` (item id → count). Dragon parts (Phase 9: horn, claw, scale), and plain things found in the land (dry grass from bushes, sticks from dead trees: new `FoodDef`-like items that are not eaten; this is when `FoodItem` is renamed or gets a plain "thing" kind). An item dropped inside the nest ring is taken into the nest (it leaves the world's item list, the nest's count goes up and the model shows it: horns stuck round the ring, scales in the bed). `NestRules.comfort` = share of the wanted materials present; quality used by later tasks is site quality × (0.5 + 0.5 × comfort). The nest is drawn larger and fuller as comfort rises. Console `nest give <item> [n]`.
 
+**As built (task 2).**
+
+- *Things.* `FoodItem` was not renamed (it is in every system that handles items; a rename would touch them all for no gain): it gets a third kind beside food and parts, a plain **thing** (`FoodItem.thing`, `is_thing()`, `is_food()`, `material()`). `ThingDef` (`src/life/thing_def.gd`, registry kind `things`, shapes `bundle` and `stick`) with `content/things/dry_grass.tres` (1 kg) and `stick.tres` (3 kg); drawn by `ThingMesh`. A thing is carried, dropped and saved like a part (entities.json kind `thing`, no migration: an added kind), never eaten, never rots. The item record has one more field (`thing`): protocol 11. `FoodItems.FOOD` now means "has a FoodDef" and `PARTS` means "not food" (parts and things).
+- *Where they come from.* `FloraDef.gives`, `gives_count`, `gives_regrow_seconds` (600 s): dry bush 3 dry grass, bush 1, reed 1; dead tree 4 sticks; oak, pine, snow pine, swamp tree, palm 1 stick each. A **claw strike** that hits no animal or dragon knocks one off the plant in front of the dragon (`CombatService.knock_off`, the plant nearest a point 0.6 claw reaches ahead of the feet, within 0.7 reach); it falls between the plant and the dragon. A bite was not used: a bite at a tree with nothing to bite clings to it. What is left on plants is `ThingHarvest` (a `PlantHarvest` counting `gives_count`; server only, not saved, as eaten plants).
+- *Wishes* (first guesses; every thing wanted grows in the species' nesting land, `test_nest_materials` checks it):
+
+| Species | Wants |
+|---|---|
+| fire | dry grass 6, horn 2, stick 2 (dry bushes in the desert, dead trees in volcanic land) |
+| water | dry grass 8 (reeds), scale 2, stick 2 |
+| ice | stick 4 (snow pines), scale 4 |
+| earth | dry grass 6, stick 4, claw 2 |
+
+- *Bringing them.* When a carried part or thing is let go (`CombatService.drop`), `NestService.take_in` looks for a nest whose ring it lies in (`NestRules.inside_ring`: within 3.6 m of the middle, level, and 3 m up or down): if that nest's species still wants it (`BuiltNest.take`, `NestRules.still_wanted`) the item leaves the world and the count goes up, else it stays on the ground. Any dragon may bring things to any nest. The giver is told on the HUD ("The nest takes the dry grass: comfort 17 %", "This nest wants no more scale."). A part's species does not matter (an earth horn counts as a horn).
+- *Comfort and quality.* `NestRules.comfort` = wanted pieces present / wanted pieces (extras do not count); `NestRules.nest_quality` = place quality × (`BARE_SHARE` 0.5 + 0.5 × comfort); `BuiltNest.comfort()`, `worth()`. A species that wants nothing is always comfortable.
+- *Report.* Tapping N within 6 m of your own nest shows the nest instead of the spot: "Your nest: place 100 %, comfort 0 %, quality 50 %", a line per material ("Dry grass 0 / 6") and what to do.
+- *Look.* `NestModel` takes the materials: each dry grass heaps the bed 6 cm and lays a bundle on it, each stick lies along the ring, horns stand round the ring leaning out, claws lie on it, scales in the bed (parts in the nest species' colours, 1.8 × life size; at most 12 of a kind drawn). `NestService` redraws a nest when its materials change.
+- Console: `nest give <material> [n]` (server, your nest), `nest status`, `thing <id>`. Tests: `test_nest_materials` (10). Scenario `nest_materials` (fire: build, the status report, three dry grass knocked off a dry bush then bare, one carried home and taken in, a horn taken, a scale refused, filled with `nest give`, drawn, saved; screenshots `bare`, `full`).
+- Not done here: comfort is not used yet (courtship, incubation: tasks 3 and 5); materials never wear out or get stolen; a nest given up loses them; nothing tells a player which plants give things except trying.
+
 ## Courtship with a wild dragon (task 3)
 
 No sexes: any two grown dragons of one species can pair.

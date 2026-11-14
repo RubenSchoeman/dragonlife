@@ -15,10 +15,14 @@ const PICKUP_REACH := 2.5
 const GRIP_GRACE := 0.5
 ## A held fish dropped in water shallower than this dies.
 const FISH_DROP_WATER := 2.0
+## Things knocked off plants by claw strikes (server; tests, console).
+var things_knocked := 0
 
 var session: Session
 ## Every machine: finds tree trunks to cling to (created with the world).
 var trees: FloraFinder
+## Server: finds plants a claw strike knocks dry grass or sticks off.
+var givers: FloraFinder
 var _ground: WorldCreatureTerrain
 
 
@@ -29,6 +33,7 @@ func _init(p_session: Session = null) -> void:
 ## Called by the Session once the world exists.
 func start(world: World) -> void:
 	trees = FloraFinder.climbable(world.shape, world.biomes, world.flora, world.edits.edit_log)
+	givers = FloraFinder.new(world.shape, world.biomes, world.flora, func(f: FloraDef) -> bool: return f.gives != &"", world.edits.edit_log)
 	_ground = WorldCreatureTerrain.new(world)
 
 
@@ -228,8 +233,41 @@ func claw(peer: int) -> String:
 		var hit := _claw_strike(d, ratios.damage_dealt, 0.0 if d.simulated else CombatRules.REMOTE_SLACK)
 		player.dragon_hits += hit.z
 		result = "hit %d, killed %d" % [hit.x, hit.y]
+		if hit.x == 0:
+			var knocked := knock_off(d)
+			if knocked != "":
+				result = knocked
 	player.last_claw = result
 	return result
+
+
+## A claw strike that hit no animal or dragon knocks a thing (dry grass, a
+## stick: `FloraDef.gives`) off the plant in front of `d` (server); it
+## falls to the ground between the plant and the dragon. Returns what
+## happened, or "" when no such plant is in reach.
+func knock_off(d: Dragon) -> String:
+	if givers == null or givers.is_empty() or d.motion.mode == DragonMode.SWIM:
+		return ""
+	var forward := Vector3(-sin(d.motion.yaw), 0.0, -cos(d.motion.yaw))
+	var feet := d.global_position
+	var plant := givers.nearest(feet + forward * d.def.claw_reach * 0.6, d.def.claw_reach * 0.7)
+	if plant.is_empty():
+		return ""
+	var pdef: FloraDef = plant["def"]
+	var now := server_now()
+	if not session.gathered.give(plant["key"], pdef, now):
+		return "the %s is bare" % pdef.display_name.to_lower()
+	var base: Vector3 = plant["position"]
+	var toward := Vector3(feet.x - base.x, 0.0, feet.z - base.z)
+	var at := base + toward.normalized() * minf(1.2, toward.length() * 0.5) if toward.length() > 0.01 else base
+	var item := session.make_thing(ThingDef.load_by_id(pdef.gives), ground_below(at + Vector3.UP * 3.0), d.motion.yaw + 1.3)
+	things_knocked += 1
+	return "knocked %s off the %s" % [item.label(), pdef.display_name.to_lower()]
+
+
+## Server time (s) for regrowth of what was knocked off plants.
+func server_now() -> float:
+	return session.server_seconds()
 
 
 ## One claw strike of `d` (server): every animal and every dragon it may
@@ -327,11 +365,12 @@ func drop(player: NetPlayer) -> void:
 	var at := d.carry_point()
 	if player.carried_item != 0:
 		var item: FoodItem = session.world.items.items.get(player.carried_item)
+		player.carried_item = 0
 		if item != null:
 			item.carried_by = 0
 			item.position = ground_below(at)
 			item.version += 1
-		player.carried_item = 0
+			session.nesting.take_in(item, player.peer_id)
 	if player.held_creature != 0:
 		var c := session.fauna.sim.get_creature(player.held_creature)
 		player.held_creature = 0

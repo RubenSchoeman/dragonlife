@@ -7,3 +7,8 @@ script = ExtResource("1")
 id = &"water"
 depth_max = 2.0
 water_max = 30.0
+materials = {
+&"dry_grass": 8,
+&"scale": 2,
+&"stick": 2
+}

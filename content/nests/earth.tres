@@ -8,3 +8,8 @@ id = &"earth"
 enclosure_min = 0.6
 depth_min = 3.0
 water_max = 200.0
+materials = {
+&"claw": 2,
+&"dry_grass": 6,
+&"stick": 4
+}

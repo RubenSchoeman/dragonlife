@@ -7,3 +7,8 @@ script = ExtResource("1")
 id = &"fire"
 temperature_min = 0.15
 water_max = 400.0
+materials = {
+&"dry_grass": 6,
+&"horn": 2,
+&"stick": 2
+}

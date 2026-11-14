@@ -9,6 +9,9 @@ extends Node
 
 signal changed
 
+## Tapping the nest key this close to your own nest (m) shows the nest
+## instead of the spot.
+const OWN_NEST_REPORT := 6.0
 ## Holding the nest key this long builds (s).
 const HOLD_SECONDS := 1.5
 ## The report stays on the HUD this long (s).
@@ -24,6 +27,8 @@ var message_until := 0
 var built := 0
 var refused := 0
 var last_refusal := ""
+## Server: things taken into nests (tests, console).
+var taken := 0
 
 var _next_id := 1
 var _held := 0.0
@@ -76,8 +81,13 @@ func current_message() -> PackedStringArray:
 	return message if Time.get_ticks_msec() < message_until else PackedStringArray()
 
 
-## The spot under `d` as a nesting place for its species, on the HUD.
+## The spot under `d` as a nesting place for its species, on the HUD; at
+## its own nest, what the nest holds and still wants.
 func show_report(d: Dragon) -> void:
+	var own := nest_of(d.player_name)
+	if own != null and own.position.distance_to(d.global_position) <= OWN_NEST_REPORT:
+		say(status(own))
+		return
 	var def := NestDef.of(d.species.id)
 	if def == null:
 		say(PackedStringArray(["%ss build no nests" % d.species.display_name]))
@@ -90,6 +100,18 @@ func show_report(d: Dragon) -> void:
 	elif NestRules.is_buildable(lines):
 		text.append("Hold the nest key to build here.")
 	say(text)
+
+
+## What a nest is like and what it still wants, for the HUD.
+func status(n: BuiltNest) -> PackedStringArray:
+	var lines := PackedStringArray(["Your nest: place %d %%, comfort %d %%, quality %d %%" % [roundi(n.quality * 100.0),
+			roundi(n.comfort() * 100.0), roundi(n.worth() * 100.0)]])
+	var def := NestDef.of(n.species)
+	if def != null:
+		lines.append_array(NestRules.describe_materials(def, n.materials))
+		if n.comfort() < 1.0:
+			lines.append("Drop what it wants inside the ring.")
+	return lines
 
 
 ## Measures `pos` for a species' wishes (any machine).
@@ -175,6 +197,51 @@ func add(owner: String, species: StringName, pos: Vector3, yaw: float, quality: 
 	built += 1
 	_changed()
 	return n
+
+
+## Server: a thing let go at `item.position` (a dragon part or a plain
+## thing) is taken into the nest whose ring it lies in, if that nest wants
+## it: it leaves the world and the nest's count goes up. `giver`: the peer
+## told what happened (0 = nobody). Returns the nest, or null.
+func take_in(item: FoodItem, giver: int = 0) -> BuiltNest:
+	var material := item.material()
+	if material == &"" or item.carried_by != 0:
+		return null
+	for n: BuiltNest in nests.values():
+		if not NestRules.inside_ring(n.position, item.position):
+			continue
+		var what := NestRules.material_name(material).to_lower()
+		if not n.take(material):
+			_tell(giver, PackedStringArray(["This nest wants no more %s." % what]))
+			return null
+		session.remove_food(item.id)
+		taken += 1
+		_tell(giver, PackedStringArray(["The nest takes the %s: comfort %d %%." % [what, roundi(n.comfort() * 100.0)]]))
+		_changed()
+		return n
+	return null
+
+
+## Server: adds `count` of `material` to a nest directly (console); how
+## many it took.
+func give(n: BuiltNest, material: StringName, count: int) -> int:
+	var took := 0
+	for i in count:
+		if not n.take(material):
+			break
+		took += 1
+	if took > 0:
+		_changed()
+	return took
+
+
+func _tell(peer: int, lines: PackedStringArray) -> void:
+	if peer == 0:
+		return
+	if peer == multiplayer.get_unique_id():
+		say(lines)
+	else:
+		nest_answer.rpc_id(peer, lines)
 
 
 ## Server: takes a nest away.
@@ -268,14 +335,14 @@ func _redraw() -> void:
 	for id: int in _models.keys():
 		var n: BuiltNest = nests.get(id)
 		var model: NestModel = _models[id]
-		if n == null or not n.position.is_equal_approx(model.position):
+		if n == null or not n.position.is_equal_approx(model.position) or model.materials_hash != n.materials.hash():
 			model.queue_free()
 			_models.erase(id)
 	for n: BuiltNest in nests.values():
 		if _models.has(n.id) or not DragonDef.exists(n.species):
 			continue
 		var y := n.position.y
-		var model := NestModel.new(DragonDef.load_by_id(n.species), func(x: float, z: float) -> float: return floor_at(x, z, y))
+		var model := NestModel.new(DragonDef.load_by_id(n.species), func(x: float, z: float) -> float: return floor_at(x, z, y), n.materials)
 		model.name = "Nest%d" % n.id
 		model.position = n.position
 		_parent.add_child(model)

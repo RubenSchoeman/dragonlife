@@ -16,3 +16,5 @@ max_slope = 0.7
 max_water_depth = 0.8
 climbable = true
 trunk_height = 4.0
+gives = &"stick"
+gives_count = 4.0

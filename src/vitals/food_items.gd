@@ -35,6 +35,10 @@ func put(item: FoodItem) -> void:
 			var part_mesh := MeshInstance3D.new()
 			part_mesh.mesh = PartMesh.build(PartDef.load_by_id(item.part), DragonDef.load_by_id(item.part_of))
 			node = part_mesh
+		elif item.is_thing():
+			var thing_mesh := MeshInstance3D.new()
+			thing_mesh.mesh = ThingMesh.build(ThingDef.load_by_id(item.thing))
+			node = thing_mesh
 		elif fdef != null:
 			node = corpse_node(fdef)
 		else:
@@ -72,8 +76,8 @@ func clear() -> void:
 
 
 ## The item nearest `point` within `reach` that nobody carries, or null.
-## `kind`: ANY, FOOD (what can be eaten: no dragon parts) or PARTS (loose
-## dragon parts only).
+## `kind`: ANY, FOOD (what can be eaten: no dragon parts or things) or
+## PARTS (loose dragon parts and plain things: what is not food).
 enum { ANY, FOOD, PARTS }
 
 
@@ -81,7 +85,7 @@ func nearest(point: Vector3, reach: float, kind: int = ANY) -> FoodItem:
 	var best: FoodItem = null
 	var best_d := reach
 	for item: FoodItem in items.values():
-		if item.carried_by != 0 or (kind == FOOD and item.is_part()) or (kind == PARTS and not item.is_part()):
+		if item.carried_by != 0 or (kind == FOOD and not item.is_food()) or (kind == PARTS and item.is_food()):
 			continue
 		var d := item.position.distance_to(point) - item.reach_extra()
 		if d <= best_d:
@@ -158,6 +162,8 @@ static func draw_scale(item: FoodItem) -> float:
 	var eaten := pow(maxf(item.left, 0.04), 1.0 / 3.0)
 	if item.is_part():
 		return item.scale
+	if item.is_thing():
+		return 1.0
 	if item.is_corpse():
 		return item.scale * eaten
 	return pow(maxf(item.portions, 0.05), 1.0 / 3.0) * eaten

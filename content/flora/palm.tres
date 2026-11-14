@@ -15,3 +15,5 @@ draw_distance = 640.0
 max_slope = 0.5
 climbable = true
 trunk_height = 5.5
+gives = &"stick"
+gives_count = 1.0

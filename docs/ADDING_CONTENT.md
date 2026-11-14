@@ -52,6 +52,7 @@ A biome can only reuse the land shapes the generator makes. A new land shape nee
 | `sink`, `casts_shadow` | Base sunk into the ground; whether it casts a shadow |
 | `climbable`, `trunk_height` | A dragon can cling to its trunk (hold Mouse 1 next to it) up to `trunk_height` m (× scale) |
 | `food`, `servings`, `regrow_seconds` | Edible plants: the FoodDef id eaten from it (hold F at it), whole portions on a full plant, seconds to grow them back |
+| `gives`, `gives_count`, `gives_regrow_seconds` | Nest material: the ThingDef id a claw strike at the plant knocks off (dry grass, a stick), how many a full plant holds, seconds to grow them back (600) |
 
 Then give it a density in one or more biomes' `flora` table. A new *shape* of plant needs a new `kind` in `src/world/flora_meshes.gd`.
 
@@ -147,6 +148,18 @@ Three ship: `horn`, `claw`, `scale` (see `docs/design/npc_dragons.md` "Dragon pa
 | `mass` | Weight (kg) of one from an adult; a smaller dragon's weighs size³ of it |
 | `size` | How much bigger than life the loose part is drawn (1.6 for the claw, so it is seen in a mouth) |
 
+## Thing — `content/things/<id>.tres` (`ThingDef`)
+
+Plain things found in the land that are not eaten, brought to nests as materials. Two ship: `dry_grass` (from bushes, dry bushes and reeds) and `stick` (from dead trees and other trees). A plant gives one with its `gives` field; a claw strike at it knocks one off and a bite carries it. Console: `thing <id>`. An id must not also be a part's id (nest materials name both by id).
+
+| Field | Meaning |
+|---|---|
+| `id`, `display_name` | Unique id and shown name |
+| `shape` | `bundle` (a sheaf of blades) or `stick` (a forked branch): how it is drawn (`ThingMesh`) |
+| `mass` | Weight (kg) |
+| `size` | Length (m) as drawn |
+| `color` | Its colour |
+
 ## Nest wishes — `content/nests/<species id>.tres` (`NestDef`)
 
 What a species wants of the place it builds its nest in (see `docs/design/nesting.md`). The `id` must be a dragon type's id; a species without a file cannot build nests. Every field is a wanted range and the defaults ask for nothing. A spot scores 1 for a requirement inside its range and less the further outside (`NestRules`); the lowest score is the nest's quality and it needs 0.5. Console: `nest check [species]` (the spot you stand on), `nest spot` (go to a place that suits your species), `nest build`, `nest list`, `nest remove`.
@@ -159,9 +172,9 @@ What a species wants of the place it builds its nest in (see `docs/design/nestin
 | `enclosure_min`, `enclosure_max` | Share (0..1) of the directions from the nest, level and upward, that end in ground within 14 m: 0 open land, 1 a closed cave (a 3 m pit is about 0.3, a 10 m one 0.9) |
 | `depth_min`, `depth_max` | Metres of the nest floor below the land surface above it |
 | `water_max` | Drinkable water within this distance (m; at most 400 is looked for) |
-| `materials` | Item id → how many the nest wants brought (not used yet: Phase 10 task 2) |
+| `materials` | Part or thing id → how many the nest wants brought. Comfort is the share of these pieces present; a nest is worth its place's quality × (0.5 + 0.5 × comfort). Every material that is a thing must grow in the nest's land (`test_nest_materials` checks it); parts come from dead dragons. Console: `nest give <id> [n]`, `nest status` |
 
 A growth stage lets a dragon build with `can_nest` (`GrowthStageDef`, group Care; only `adult` ships with it).
 
-Check with `tools/test.sh -gselect=test_nest_rules` (it also holds that no species can build in another's kind of place: add your species' kind of place to `test_every_species_has_nest_wishes_that_tell_them_apart`) and the `nest_build` scenario.
+Check with `tools/test.sh -gselect=test_nest_rules` (it also holds that no species can build in another's kind of place: add your species' kind of place to `test_every_species_has_nest_wishes_that_tell_them_apart`) and the `nest_build` scenario; materials with `test_nest_materials` and the `nest_materials` scenario.
 

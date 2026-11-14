@@ -38,3 +38,12 @@ extends Resource
 @export var servings := 1.0
 ## Seconds an eaten-bare plant takes to grow its food back.
 @export var regrow_seconds := 300.0
+
+@export_group("Material")
+## ThingDef id a claw strike at this plant knocks off (dry grass, a stick),
+## "" = none. See docs/design/nesting.md "Materials and comfort".
+@export var gives: StringName = &""
+## How many one plant holds when full.
+@export var gives_count := 1.0
+## Seconds a stripped plant takes to grow them back.
+@export var gives_regrow_seconds := 600.0

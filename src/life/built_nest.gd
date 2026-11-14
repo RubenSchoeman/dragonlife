@@ -11,11 +11,13 @@ var species: StringName = &""
 ## The middle of the nest floor.
 var position := Vector3.ZERO
 var yaw := 0.0
-## How good the place is (NestRules.quality when it was built), 0..1.
+## How good the place is (NestRules.quality when it was built), 0..1;
+## `worth()` adds the comfort of its materials.
 var quality := 0.0
 ## In-game day it was founded on (WorldClock days, with fraction).
 var founded_day := 0.0
-## Item id (String) -> how many were brought (Phase 10 task 2).
+## Material id (String: a part or thing id) -> how many were brought
+## (NestRules.comfort).
 var materials := {}
 
 
@@ -65,5 +67,26 @@ static func from_record(r: Array) -> BuiltNest:
 
 
 func describe() -> String:
-	return "nest %d of %s (%s) at (%.0f, %.0f, %.0f), quality %d %%, founded on day %.1f" % [id, owner, species,
-			position.x, position.y, position.z, roundi(quality * 100.0), founded_day]
+	return "nest %d of %s (%s) at (%.0f, %.0f, %.0f), place %d %%, comfort %d %%, quality %d %%, founded on day %.1f" % [id, owner, species,
+			position.x, position.y, position.z, roundi(quality * 100.0), roundi(comfort() * 100.0), roundi(worth() * 100.0), founded_day]
+
+
+## Share (0..1) of its species' wanted materials it holds (NestRules.comfort).
+func comfort() -> float:
+	var def := NestDef.of(species)
+	return NestRules.comfort(def, materials) if def != null else 1.0
+
+
+## The site's quality scaled by its comfort: what later tasks use.
+func worth() -> float:
+	return NestRules.nest_quality(quality, comfort())
+
+
+## Takes in one `material` (part or thing id); false when its species does
+## not want (more of) it.
+func take(material: StringName) -> bool:
+	var def := NestDef.of(species)
+	if def == null or NestRules.still_wanted(def, materials, material) <= 0:
+		return false
+	materials[String(material)] = int(materials.get(String(material), 0)) + 1
+	return true
