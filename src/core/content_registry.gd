@@ -137,6 +137,7 @@ func _validate() -> void:
 			_problems.append("%s: unknown tail_tip '%s'" % [what, dragon.tail_tip])
 		for biome_id in dragon.home_biomes:
 			_need("biomes", biome_id, what)
+		_need("foods", dragon.mother_food, what)
 		if dragon.ability != &"":
 			_need("abilities", dragon.ability, what)
 		for food_id: Variant in dragon.energy_foods:

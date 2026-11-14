@@ -68,6 +68,8 @@ var abilities: AbilityService
 ## Server: edible plants near a mouth, and how much is left on eaten ones.
 var plants: FloraFinder
 var harvest := PlantHarvest.new()
+## Server: the mothers at the nests (NPC dragons).
+var mothers: MotherService
 
 ## Client: number of the last correction the server sent us.
 var _correction_seq := 0
@@ -98,6 +100,7 @@ func _init(p_config: NetConfig = null) -> void:
 	abilities = AbilityService.new(self)
 	abilities.name = "Abilities"
 	add_child(abilities)
+	mothers = MotherService.new(self)
 
 
 ## Starts the chosen mode. Singleplayer, host and dedicated have their world
@@ -231,6 +234,7 @@ func _physics_process(_delta: float) -> void:
 		_update_vitals()
 		if world_save != null and tick % AUTOSAVE_EVERY == 0:
 			save_world()
+		mothers.server_tick(tick)
 		if tick % SNAPSHOT_EVERY == 0:
 			_send_snapshots()
 		fauna.server_tick(tick)
@@ -651,6 +655,24 @@ func _make_dragon(id: int, def: DragonDef, owner: int, p_name: String, simulated
 	dragon_parent.add_child(d)
 	dragons[id] = d
 	return d
+
+
+## A dragon nobody owns (owner 0), moved on the server by whoever made it
+## (server). Clients are told of it like any other dragon (snapshots).
+func add_npc_dragon(def: DragonDef, p_name: String, pos: Vector3, yaw: float) -> Dragon:
+	var id := _next_id
+	_next_id += 1
+	var d := _make_dragon(id, def, 0, p_name, false)
+	# Not a puppet of network states here: its maker writes its place each tick.
+	d.net_buffer = null
+	d.teleport(pos, yaw)
+	return d
+
+
+## Takes an NPC dragon out of the game (server); clients that saw it are
+## told with the next snapshot.
+func remove_npc_dragon(id: int) -> void:
+	_remove_dragon(id)
 
 
 func _remove_dragon(id: int) -> void:

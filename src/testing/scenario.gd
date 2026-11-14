@@ -58,6 +58,12 @@ func wants_fauna() -> bool:
 	return false
 
 
+## Override to return true when mothers should come to the nests of young
+## dragons (off by default so other scenarios are not disturbed).
+func wants_mother() -> bool:
+	return false
+
+
 func check(condition: bool, message: String) -> void:
 	checks += 1
 	if not condition:

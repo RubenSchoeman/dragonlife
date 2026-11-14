@@ -1,6 +1,6 @@
 class_name LifeCommands
 extends RefCounted
-## Debug console commands for growing up: `age`, `grow`, `egg`, `nest`. They act on the
+## Debug console commands for growing up: `age`, `grow`, `egg`, `nest`, `mother`. They act on the
 ## local player's dragon; changing age is server only.
 ## See docs/design/life_cycle.md.
 
@@ -66,6 +66,24 @@ static func register(session: Session) -> void:
 			text += "; moved next to it"
 		return text,
 		"nest [species] [go]: where a species' nest is (go = move next to it)")
+
+	DebugConsole.register("mother", func(a: PackedStringArray) -> String:
+		var service := session.mothers
+		if not session.is_server() or session.world == null:
+			return "Only the server knows about mothers"
+		if a.has("on") or a.has("off"):
+			service.enabled = a.has("on")
+			return "Mothers are %s" % ("on (one comes to every nest with young within a second)" if service.enabled else "off")
+		if a.has("feed"):
+			for m: Mother in service.mothers.values():
+				m.brain.feed_now()
+		if service.mothers.is_empty():
+			return "No mothers (%s)" % ("no young dragon needs one" if service.enabled else "switched off")
+		var lines := PackedStringArray()
+		for m: Mother in service.mothers.values():
+			lines.append(m.describe())
+		return "\n".join(lines),
+		"mother [feed|on|off]: what the mothers are doing; feed = fetch food now (server)")
 
 static func stage_ids() -> PackedStringArray:
 	var out := PackedStringArray()

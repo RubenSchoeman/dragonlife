@@ -119,6 +119,9 @@ func _step(dt: float) -> void:
 		# Eggs are no threat (and no prey until Phase 9).
 		if not d.vitals.dead and not d.is_egg():
 			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length})
+	# Mothers at their nests: animals fear them as any grown dragon.
+	for d: Dragon in session.mothers.dragons():
+		dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length})
 	var corpses: Array[Dictionary] = []
 	for item: FoodItem in session.world.items.items.values():
 		if item.is_corpse() and item.carried_by == 0:

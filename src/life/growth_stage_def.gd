@@ -47,3 +47,6 @@ extends Resource
 @export_group("Care")
 ## The mother brings food while her young are in this stage.
 @export var mother_feeds := false
+## Portions of the species' `mother_food` she brings each trip for one
+## young dragon in this stage.
+@export var mother_portions := 0.0

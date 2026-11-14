@@ -46,6 +46,7 @@ func _run(scenario_name: String, out_dir: String) -> void:
 	var main := get_tree().current_scene as Main
 	if main != null and main.session != null:
 		main.session.fauna.spawning = scenario.wants_fauna()
+		main.session.mothers.enabled = scenario.wants_mother()
 	print("[scenario] start: ", scenario_name)
 	await scenario.run()
 	_finish(scenario_name, out_dir, scenario, [])

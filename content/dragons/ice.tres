@@ -16,6 +16,7 @@ horn_rise = 0.75
 ridge_height = 0.55
 tail_tip = &"spikes"
 home_biomes = Array[StringName]([&"snow"])
+mother_food = &"goat_meat"
 ability = &"frost_breath"
 energy_foods = {
 &"goat_meat": 45.0,

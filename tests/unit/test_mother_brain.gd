@@ -1,0 +1,171 @@
+extends GutTest
+## MotherBrain: comes home, guards, drives animals off, fetches food on a
+## schedule, leaves when nobody needs her. Flown here by an NpcPilot over
+## flat ground. See docs/design/life_cycle.md, "Mother".
+
+const DT := 1.0 / 60.0
+const NEST := Vector3(100.0, 0.0, -50.0)
+
+var _brain: MotherBrain
+var _pilot: NpcPilot
+var _s: MotherSenses
+var _deliveries := 0
+var _furthest := 0.0
+
+
+func before_each() -> void:
+	_brain = MotherBrain.new(NEST, 5)
+	_pilot = NpcPilot.new(DragonDef.load_by_id(&"fire"), CreatureTerrain.new())
+	_pilot.place(_brain.away, 0.0, true)
+	_s = MotherSenses.new()
+	_s.young = 1
+	_deliveries = 0
+	_furthest = 0.0
+
+
+## Runs brain and pilot until `done` returns true or `seconds` pass (at
+## `hours_per_second` in-game hours a second); returns the seconds taken.
+func _run(seconds: float, done: Callable = Callable(), hours_per_second: float = 24.0 / 1200.0) -> float:
+	var t := 0.0
+	while t < seconds:
+		_s.position = _pilot.position
+		_s.yaw = _pilot.yaw
+		_s.on_ground = _pilot.on_ground()
+		_brain.step(_s, DT, DT * hours_per_second)
+		_pilot.step(_brain.target, _brain.fly, _brain.run, DT, _brain.face_yaw)
+		if _brain.deliver:
+			_deliveries += 1
+		_furthest = maxf(_furthest, _pilot.distance_to(NEST))
+		t += DT
+		if done.is_valid() and done.call():
+			break
+	return t
+
+
+func _is(state: int) -> Callable:
+	return func() -> bool: return _brain.state == state
+
+
+func test_post_and_far_point() -> void:
+	assert_almost_eq(Vector2(_brain.post.x - NEST.x, _brain.post.z - NEST.z).length(), MotherBrain.POST_DISTANCE, 0.01)
+	assert_almost_eq(Vector2(_brain.away.x - NEST.x, _brain.away.z - NEST.z).length(), MotherBrain.FORAGE_DISTANCE, 0.01)
+	assert_almost_eq(_brain.away.y - NEST.y, MotherBrain.CRUISE_HEIGHT, 0.01)
+	assert_eq(MotherBrain.new(NEST, 5).post, _brain.post, "the same seed gives the same post")
+
+
+func test_flies_in_and_guards_eggs_without_foraging() -> void:
+	assert_eq(_brain.state, MotherBrain.State.COME_HOME)
+	var t := _run(90.0, _is(MotherBrain.State.GUARD))
+	gut.p("home in %.1f s" % t)
+	assert_eq(_brain.state, MotherBrain.State.GUARD, "she lands and guards")
+	assert_true(_pilot.on_ground())
+	assert_lt(_pilot.distance_to(_brain.post), MotherBrain.POST_ARRIVE, "at her post")
+	# Only eggs: nothing to feed, however long it takes.
+	_run(30.0, Callable(), 1.0)
+	assert_eq(_brain.state, MotherBrain.State.GUARD, "eggs do not eat: she stays")
+	assert_eq(_deliveries, 0)
+	assert_false(is_nan(_brain.look_yaw), "she looks about")
+
+
+func test_fetches_food_when_a_young_one_eats() -> void:
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	_s.eaters = 1
+	_run(1.0)
+	assert_eq(_brain.state, MotherBrain.State.FORAGE_OUT, "the first trip is due at once")
+	assert_true(_brain.fly)
+	_run(60.0, _is(MotherBrain.State.FORAGE_WAIT))
+	assert_eq(_brain.state, MotherBrain.State.FORAGE_WAIT)
+	assert_false(_brain.carrying, "nothing yet")
+	_run(MotherBrain.FORAGE_SECONDS + 1.0, _is(MotherBrain.State.COME_HOME))
+	assert_true(_brain.carrying, "she has food")
+	_run(90.0, _is(MotherBrain.State.DELIVER))
+	assert_eq(_brain.state, MotherBrain.State.DELIVER)
+	assert_eq(_deliveries, 0, "not put down before she faces the nest")
+	_run(10.0, _is(MotherBrain.State.GUARD))
+	assert_eq(_deliveries, 1, "the food goes down once")
+	assert_false(_brain.carrying)
+	assert_gt(_furthest, MotherBrain.FORAGE_DISTANCE - MotherBrain.FAR_ARRIVE - 1.0, "she went out of sight (%.0f m)" % _furthest)
+	var to_nest := atan2(-(NEST.x - _pilot.position.x), -(NEST.z - _pilot.position.z))
+	assert_lt(absf(angle_difference(_pilot.yaw, to_nest)), MotherBrain.FACE_TOLERANCE + 0.05, "facing the nest")
+	assert_almost_eq(_brain.hours_until_feed(), MotherBrain.FEED_INTERVAL_HOURS, 0.1, "the next trip is an interval away")
+
+
+func test_next_trip_after_the_interval_unless_food_is_left() -> void:
+	_s.eaters = 1
+	_brain.carrying = true  # she came with food
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	assert_eq(_deliveries, 1, "food she arrived with is delivered")
+	# Two in-game hours: not yet.
+	_run(2.0, Callable(), 1.0)
+	assert_eq(_brain.state, MotherBrain.State.GUARD)
+	# Past three hours, but the last food still lies there.
+	_s.food_waiting = true
+	_run(2.0, Callable(), 1.0)
+	assert_eq(_brain.state, MotherBrain.State.GUARD, "she waits while food is left")
+	_s.food_waiting = false
+	_run(0.1)
+	assert_eq(_brain.state, MotherBrain.State.FORAGE_OUT)
+	_brain.state = MotherBrain.State.GUARD
+	_brain.hours_since_feed = 0.0
+	_brain.feed_now()
+	_run(0.1)
+	assert_eq(_brain.state, MotherBrain.State.FORAGE_OUT, "feed_now makes a trip due")
+
+
+func test_drives_off_an_animal_and_returns() -> void:
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	var wolf := NEST + Vector3(-14.0, 0.0, 9.0)
+	_s.threat_id = 42
+	_s.threat_pos = wolf
+	_s.claw_reach = 5.0
+	var claws := 0
+	var first_claw_at := INF
+	var t := 0.0
+	while t < 20.0:
+		t += _run(DT)
+		assert_eq(_brain.state, MotherBrain.State.CHASE)
+		if _brain.claw_target == 42:
+			claws += 1
+			first_claw_at = minf(first_claw_at, _pilot.position.distance_to(wolf))
+			_s.claw_ready = false
+	assert_true(_brain.run, "she runs at it")
+	assert_eq(claws, 1, "one strike while the claw is not ready again")
+	assert_lte(first_claw_at, 5.0, "struck within reach (%.1f m)" % first_claw_at)
+	_s.threat_id = 0
+	_s.threat_pos = Vector3.INF
+	_run(30.0, _is(MotherBrain.State.GUARD))
+	assert_eq(_brain.state, MotherBrain.State.GUARD)
+	assert_lt(_pilot.distance_to(_brain.post), MotherBrain.POST_ARRIVE, "back at her post")
+	assert_eq(_deliveries, 0)
+
+
+func test_leaves_when_nobody_needs_her_and_comes_back_for_a_new_egg() -> void:
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	_s.young = 0
+	_run(3.0)
+	assert_eq(_brain.state, MotherBrain.State.LEAVE)
+	assert_false(_pilot.on_ground(), "she takes off")
+	# A new egg before she is gone: back home.
+	_s.young = 1
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	assert_eq(_brain.state, MotherBrain.State.GUARD, "a new egg brings her back")
+	_s.young = 0
+	var t := _run(90.0, _is(MotherBrain.State.GONE))
+	gut.p("gone in %.1f s" % t)
+	assert_eq(_brain.state, MotherBrain.State.GONE)
+	assert_gt(_pilot.distance_to(NEST), MotherBrain.FORAGE_DISTANCE - MotherBrain.FAR_ARRIVE - 1.0, "out of sight")
+	_s.young = 1
+	_run(1.0)
+	assert_eq(_brain.state, MotherBrain.State.GONE, "gone is gone (the service brings a new mother)")
+
+
+func test_gives_up_her_food_when_leaving() -> void:
+	_s.eaters = 1
+	_brain.carrying = true
+	_run(1.0)
+	_s.young = 0
+	_s.eaters = 0
+	_run(0.1)
+	assert_eq(_brain.state, MotherBrain.State.LEAVE)
+	assert_false(_brain.carrying)
+	assert_eq(_deliveries, 0)

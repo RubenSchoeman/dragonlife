@@ -1,0 +1,213 @@
+class_name MotherBrain
+extends RefCounted
+## What a mother dragon does: plain state machine, no nodes. She comes home
+## to her post beside the nest, guards it (drives off animals that come
+## near), flies out for food on a schedule, lays it in the nest, and leaves
+## when no young dragon needs her. Each tick `step()` reads MotherSenses and
+## sets the order for her NpcPilot (`target`, `fly`, `run`, `face_yaw`) and
+## what MotherService must do (`claw_target`, `deliver`, `carrying`).
+## See docs/design/life_cycle.md, "Mother".
+
+enum State { COME_HOME, GUARD, CHASE, DELIVER, FORAGE_OUT, FORAGE_WAIT, LEAVE, GONE }
+
+const STATE_NAMES: Array[String] = ["coming home", "guarding", "chasing", "delivering", "flying out", "foraging", "leaving", "gone"]
+
+## She stands this far from the nest's middle (m): at the ring, off the eggs.
+const POST_DISTANCE := 5.5
+## Foraging and leaving take her this far from the nest (m), this high over it.
+const FORAGE_DISTANCE := 250.0
+const CRUISE_HEIGHT := 40.0
+## She counts as there within this distance of the far point (m).
+const FAR_ARRIVE := 30.0
+## Real seconds she stays out of sight on a foraging trip.
+const FORAGE_SECONDS := 8.0
+## In-game hours between foraging trips.
+const FEED_INTERVAL_HOURS := 3.0
+## At her post within this distance (m).
+const POST_ARRIVE := 1.5
+## Facing the nest within this angle (rad) she puts the food down, after
+## this long with her head down (s).
+const FACE_TOLERANCE := 0.25
+const DELIVER_SECONDS := 1.0
+## Seconds between looking another way while guarding.
+const LOOK_SECONDS := 4.0
+
+var nest := Vector3.ZERO
+var post := Vector3.ZERO
+## The far point of the current trip (at cruise height).
+var away := Vector3.ZERO
+var state: int = State.COME_HOME
+var feed_interval := FEED_INTERVAL_HOURS
+## In-game hours since she last brought food (starts due: the first trip
+## is made as soon as a young one eats).
+var hours_since_feed := FEED_INTERVAL_HOURS
+## Food in her mouth.
+var carrying := false
+
+## Order for the pilot.
+var target := Vector3.INF
+var fly := false
+var run := false
+var face_yaw := NAN
+## Where her head looks (world yaw; NAN = straight ahead).
+var look_yaw := NAN
+## Head down (putting the food in the nest).
+var head_down := false
+## This tick: strike this animal (creature id; 0 = none).
+var claw_target := 0
+## This tick: the food goes down in the nest.
+var deliver := false
+
+var _rng := RandomNumberGenerator.new()
+var _timer := 0.0
+var _look_in := 0.0
+var _guard_look := 0.0
+
+
+func _init(p_nest: Vector3 = Vector3.ZERO, p_seed: int = 0) -> void:
+	nest = p_nest
+	_rng.seed = p_seed
+	var a := _rng.randf() * TAU
+	post = nest + Vector3(cos(a), 0.0, sin(a)) * POST_DISTANCE
+	_pick_away()
+	_guard_look = _rng.randf_range(-PI, PI)
+
+
+func state_name() -> String:
+	return STATE_NAMES[state]
+
+
+## In-game hours until the next foraging trip is due (0 = due).
+func hours_until_feed() -> float:
+	return maxf(feed_interval - hours_since_feed, 0.0)
+
+
+## Makes the next foraging trip due now (console, tests).
+func feed_now() -> void:
+	hours_since_feed = feed_interval
+
+
+## One tick: `delta` real seconds, `hours` in-game hours.
+func step(s: MotherSenses, delta: float, hours: float) -> void:
+	claw_target = 0
+	deliver = false
+	head_down = false
+	run = false
+	face_yaw = NAN
+	look_yaw = NAN
+	if state == State.GONE:
+		target = Vector3.INF
+		return
+	if s.eaters > 0:
+		hours_since_feed += hours
+	if s.young == 0 and state != State.LEAVE:
+		# Nobody needs her any more.
+		state = State.LEAVE
+		carrying = false
+		_pick_away()
+	match state:
+		State.COME_HOME:
+			_come_home(s)
+		State.GUARD:
+			_guard(s, delta)
+		State.CHASE:
+			_chase(s)
+		State.DELIVER:
+			_deliver(s, delta)
+		State.FORAGE_OUT:
+			_go(away, true)
+			if _flat(s.position, away) < FAR_ARRIVE:
+				state = State.FORAGE_WAIT
+				_timer = FORAGE_SECONDS
+		State.FORAGE_WAIT:
+			_go(away, true)
+			_timer -= delta
+			if _timer <= 0.0:
+				carrying = true
+				state = State.COME_HOME
+		State.LEAVE:
+			if s.young > 0:
+				# A new egg: back to the nest.
+				state = State.COME_HOME
+				_come_home(s)
+				return
+			_go(away, true)
+			if _flat(s.position, away) < FAR_ARRIVE:
+				state = State.GONE
+
+
+func _come_home(s: MotherSenses) -> void:
+	if s.on_ground and s.threat_id != 0:
+		state = State.CHASE
+		_chase(s)
+		return
+	# In the air this lands at the post; on the ground it walks there.
+	_go(post, false)
+	if s.on_ground and _flat(s.position, post) < POST_ARRIVE:
+		_timer = DELIVER_SECONDS
+		state = State.DELIVER if carrying else State.GUARD
+
+
+func _guard(s: MotherSenses, delta: float) -> void:
+	target = Vector3.INF
+	fly = false
+	if s.threat_id != 0:
+		state = State.CHASE
+		_chase(s)
+		return
+	if s.eaters > 0 and hours_since_feed >= feed_interval and not s.food_waiting:
+		state = State.FORAGE_OUT
+		_pick_away()
+		_go(away, true)
+		return
+	if _flat(s.position, post) > POST_ARRIVE * 2.0:
+		state = State.COME_HOME
+		return
+	_look_in -= delta
+	if _look_in <= 0.0:
+		_look_in = LOOK_SECONDS * _rng.randf_range(0.6, 1.4)
+		_guard_look = _rng.randf_range(-PI, PI)
+	look_yaw = _guard_look
+
+
+func _chase(s: MotherSenses) -> void:
+	if s.threat_id == 0:
+		state = State.COME_HOME
+		_come_home(s)
+		return
+	_go(s.threat_pos, false)
+	run = true
+	if s.claw_ready and s.position.distance_to(s.threat_pos) <= s.claw_reach:
+		claw_target = s.threat_id
+
+
+## At her post: turn to the nest, head down, put the food in it.
+func _deliver(s: MotherSenses, delta: float) -> void:
+	target = Vector3.INF
+	fly = false
+	face_yaw = atan2(-(nest.x - s.position.x), -(nest.z - s.position.z))
+	look_yaw = face_yaw
+	if absf(angle_difference(s.yaw, face_yaw)) > FACE_TOLERANCE:
+		return
+	head_down = true
+	_timer -= delta
+	if _timer <= 0.0:
+		deliver = carrying
+		carrying = false
+		hours_since_feed = 0.0
+		state = State.GUARD
+
+
+func _go(to: Vector3, p_fly: bool) -> void:
+	target = to
+	fly = p_fly
+
+
+## A far point in a new direction for this trip.
+func _pick_away() -> void:
+	var a := _rng.randf() * TAU
+	away = nest + Vector3(cos(a) * FORAGE_DISTANCE, CRUISE_HEIGHT, sin(a) * FORAGE_DISTANCE)
+
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()

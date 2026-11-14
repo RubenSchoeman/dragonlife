@@ -31,6 +31,10 @@ extends Resource
 ## in later phases).
 @export var home_biomes: Array[StringName] = []
 
+@export_group("Care")
+## Food id the mother of this species brings her young (her prey's meat).
+@export var mother_food := &"meat"
+
 @export_group("Ability")
 ## Id of its ability (`content/abilities/`), used with the ability key; it
 ## spends the ability bar (`energy`). Empty = none.
