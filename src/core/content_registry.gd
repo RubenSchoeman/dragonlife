@@ -16,6 +16,7 @@ const KINDS := {
 	"abilities": preload("res://src/abilities/ability_def.gd"),
 	"dragons": preload("res://src/dragon/dragon_def.gd"),
 	"growth": preload("res://src/life/growth_stage_def.gd"),
+	"parts": preload("res://src/combat/part_def.gd"),
 }
 
 ## kind -> {id -> Resource}
@@ -142,6 +143,11 @@ func _validate() -> void:
 			_need("abilities", dragon.ability, what)
 		for food_id: Variant in dragon.energy_foods:
 			_need("foods", StringName(food_id), what)
+		for part_id: Variant in dragon.parts:
+			_need("parts", StringName(str(part_id)), what)
+	for part: PartDef in all_raw("parts"):
+		if not PartDef.SHAPES.has(part.shape):
+			_problems.append("part %s: unknown shape '%s'" % [part.id, part.shape])
 	for ability: AbilityDef in all_raw("abilities"):
 		var what := "ability %s" % ability.id
 		for pair: Array in [[AbilityDef.KINDS, ability.kind, "kind"], [AbilityDef.EFFECTS, ability.effect, "effect"],

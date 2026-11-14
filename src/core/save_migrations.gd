@@ -10,7 +10,7 @@ extends RefCounted
 static var STEPS := {
 	"world": [_world_1_to_2],
 	"players": [_players_1_to_2, _players_2_to_3],
-	"entities": [_entities_1_to_2],
+	"entities": [_entities_1_to_2, _entities_2_to_3],
 	"edits": [],
 }
 
@@ -89,4 +89,16 @@ static func _entities_1_to_2(d: Dictionary) -> Dictionary:
 			if e is Dictionary and e.get("kind", "") == "food":
 				var item: Dictionary = e
 				item.merge({"portions": 1.0, "fauna": "", "scale": 1.0, "rot_at": 0.0})
+	return d
+
+
+## Entities 3 (Phase 9): dead dragons carry `parts` (part id -> how many are
+## left to tear off), and loose parts are entities of kind "part". Format-2
+## bodies have none left to take.
+static func _entities_2_to_3(d: Dictionary) -> Dictionary:
+	var list: Variant = d.get("entities", [])
+	if list is Array:
+		for e: Variant in list:
+			if e is Dictionary and e.get("kind", "") == "food" and str(e.get("dragon", "")) != "" and not (e as Dictionary).has("parts"):
+				e["parts"] = {}
 	return d

@@ -54,6 +54,10 @@ extends Resource
 @export var corpse_mass := 900.0
 ## Seconds of world time before a dead dragon rots away.
 @export var corpse_rot_seconds := 900.0
+## Parts a dead one holds for other dragons to tear off: part id
+## (`content/parts/`) -> how many. See docs/design/npc_dragons.md
+## "Dragon parts".
+@export var parts: Dictionary = {&"horn": 2, &"claw": 4, &"scale": 6}
 
 @export_group("Proportions (adult)")
 ## Hips to chest.

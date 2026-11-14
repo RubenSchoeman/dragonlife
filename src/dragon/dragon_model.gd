@@ -53,6 +53,12 @@ func _ready() -> void:
 	mesh_instance.extra_cull_margin = def.wing_length
 
 
+## Draws the body without the parts torn off it (a dead dragon): shape ->
+## how many are gone (PartRules.missing).
+func show_missing(missing: Dictionary) -> void:
+	mesh_instance.mesh = DragonMeshBuilder.build(rig, def, missing)
+
+
 func _process(delta: float) -> void:
 	animator.update(delta)
 	apply_pose()

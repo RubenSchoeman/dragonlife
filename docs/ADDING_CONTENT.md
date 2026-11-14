@@ -11,6 +11,7 @@ Content is data: `Resource` files (`.tres`) under `content/<kind>/`. Adding a fi
 | `content/dragons/` | `DragonDef` |
 | `content/abilities/` | `AbilityDef` |
 | `content/growth/` | `GrowthStageDef` |
+| `content/parts/` | `PartDef` |
 
 Rules the registry checks (problems are printed as errors at start; the console command `content` lists everything it found and any problems; `tools/test.sh -gselect=test_content_registry` fails on any problem):
 
@@ -93,6 +94,7 @@ Four species ship: `fire`, `water`, `ice`, `earth` (see `docs/design/abilities.m
 | Habitat | `home_biomes` | Biome ids where the species is at home; checked by the registry. Its nest (where new players start as eggs) is the nearest flat land in one of these, near water, within 3 km of the world centre (`NestSites`; check with `tools/test.sh -gselect=test_nest_sites` and console `nest`). Without such a spot its players start at the world spawn point |
 | Care | `mother_food` | Food id the mother brings to her young at the nest (the species' prey meat; default `meat`); checked by the registry |
 | Ability | `ability`, `energy_foods` | Id of its ability (`content/abilities/`), used with the ability key (`Q`); foods that refill the ability bar: food id → energy per whole portion eaten, on top of the food and water (other species get only those). Both checked by the registry. Give each species an animal (`meat_food`) and a plant in its `home_biomes` |
+| Parts | `parts` | What a dead one holds for other dragons to tear off: part id (`content/parts/`) → how many (default 2 horns, 4 claws, 6 scales; checked by the registry). Horns need `horn_length` above 0 |
 | Dead body | `same_type_energy`, `corpse_meat`, `corpse_mass`, `corpse_rot_seconds` | A dead dragon of this species leaves a corpse (food `dragon_meat`): its own species gets `same_type_energy` per portion eaten (60), others only the food. Meat (food points, 360), weight (kg, 900: too heavy to carry) and seconds before it rots (900) are for an adult |
 | Proportions | `body_length`, `body_radius`, `neck_length`, `head_length`, `tail_length`, `leg_length`, `wing_length` | Adult size in metres; the skeleton and mesh are built from these |
 | Ground | `walk_speed`, `run_speed`, `ground_accel`, `ground_turn_rate`, `gravity`, `fall_grace` | Walking and running |
@@ -132,3 +134,14 @@ A stage of every dragon's life (all species share them). A dragon is in the last
 | Care | `mother_feeds`, `mother_portions` | A mother stays at the nest while a young one is in this stage; portions of the species' `mother_food` she brings for it each trip (0 for an egg). While young are in such a stage she also fights dragons that are not family near the nest, and wild dragons leave dragons in such a stage alone at their own nest |
 
 Check with `tools/test.sh -gselect=test_growth_rules` and the `growth`, `egg` and `mother` scenarios (`tools/screenshot.sh growth` → `out/growth_*.png`, `tools/screenshot.sh egg`).
+
+## Dragon part — `content/parts/<id>.tres` (`PartDef`)
+
+Three ship: `horn`, `claw`, `scale` (see `docs/design/npc_dragons.md` "Dragon parts"). A dead dragon holds the parts its species names in `parts`; a dragon tears one off with a bite at the body and carries it. Console: `parts`, `part <id> [species] [size]`.
+
+| Field | Meaning |
+|---|---|
+| `id`, `display_name` | Unique id and shown name |
+| `shape` | `horn`, `claw` or `scale`: how the loose part looks (a spike, a small spike, a ridged plate, in the species' colours), where on the body it sits (head, feet, middle; a bite takes the kind nearest the teeth) and what the body loses (a horn, a foot's claw, a bare patch). A new part must use one of these shapes; a new shape needs code (`PartRules.places`, `PartMesh`, `DragonMeshBuilder`) |
+| `mass` | Weight (kg) of one from an adult; a smaller dragon's weighs size³ of it |
+| `size` | How much bigger than life the loose part is drawn (1.6 for the claw, so it is seen in a mouth) |

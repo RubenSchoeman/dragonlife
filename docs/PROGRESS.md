@@ -5,17 +5,31 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then continue Phase 9 (NPC dragons, docs/design/npc_dragons.md) with task 6: dragon parts (a dead dragon holds horns, claws and scales per species; a dragon at the body tears one off and carries it; the body shows it; parts are carried, dropped, saved and seen by other players; settle the item format first). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then finish Phase 9 (NPC dragons, docs/design/npc_dragons.md) with task 7: scenarios `chased` (a juvenile in an adult's territory is attacked, flees and gets away) and `fight` (an adult player kills a wild adolescent and eats it), the multiplayer test (a wild dragon, a mother's fight and a torn-off part on a real client), a balance test that holds the numbers, and tuning (the NPC strike and shot pauses are first guesses). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 9 — NPC dragons: tasks 1 to 5 of 7 done** (dragons hurt dragons; wild dragons in territories; hunting, eating and drinking; aggression by size; dangers at the nest). Design note with the task list: `docs/design/npc_dragons.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
+**Phase 9 — NPC dragons: tasks 1 to 6 of 7 done** (dragons hurt dragons; wild dragons in territories; hunting, eating and drinking; aggression by size; dangers at the nest; dragon parts). Design note with the task list: `docs/design/npc_dragons.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–9).
-2. **Phase 9 task 6 — dragon parts** (design note, "Dragon parts"): a dead dragon holds parts (horns, claws, scales; per species in `DragonDef`, the items as content files); a dragon at the body tears one off and carries it away; the body shows it. Parts exist, are carried, dropped, saved and seen by other players; what they are for comes in Phases 10 and 11. Settle the item format first (the food item system, `FoodItem` / `world.items`, carries them unless that proves wrong; a save format change needs a migration).
-3. Then task 7: scenarios `chased` and `fight`, multiplayer test (wild dragons and a mother's fight on a real client) and tuning (the NPC strike and shot pauses are first guesses).
+2. **Phase 9 task 7 — scenarios, multiplayer, balance** (design note, "Play-test, multiplayer, balance"): scenarios `chased` and `fight`; the multiplayer test checks a wild dragon, a mother's fight and a torn-off part on a real client; numbers held by a balance test (bites to kill by stage, time to flee, wild dragons met per kilometre); tuning (the NPC strike and shot pauses are first guesses). Then the phase is done: tell the owner to clear, and Phase 10 (nests, courtship, offspring) starts with its design note.
+
+## Phase 9 play-test checklist, part 6 (owner): dragon parts
+
+Run `tools/run.sh -- --nosave --start=adult`. Console: `dragoncorpse earth` puts a dead earth dragon in front of you (`dragoncorpse ice 0.5` a small one); `parts` shows what the nearest body still holds, what you carry and how many you tore off; `part horn` (or `claw`, `scale`, then a species and a size) puts a loose part at your mouth. Pictures: `tools/screenshot.sh dragon_parts` → `out/dragon_parts_whole.png`, `_horn.png`, `_stripped.png`, `_closeup.png` (a whole and a stripped body from above), `_loose.png` (scale, claw, horn on the ground).
+
+- [ ] Stand at the dead dragon's head and bite (hold left mouse): a horn comes off into your mouth and the body has one horn less. Let go: it lies on the ground. Is one bite per part too easy? Should tearing take time or stamina?
+- [ ] At the feet you get claws (four), at the middle of the body scales (six, each leaves a dark red patch on the flank). Can you tell where to stand for which part? When a kind is gone you get the next nearest.
+- [ ] A dropped part beside the body is picked up by the next bite, before anything else is torn off: to take a second part you must step away from the first (2.5 m) or carry it off. Annoying?
+- [ ] The parts are life-size (a horn about half a metre) and have no name on screen. Can you find a dropped one in grass? Do they need a glint, a label or a place on the HUD?
+- [ ] Carry a part while flying: it weighs nothing to speak of (6, 2 and 1 kg). Right?
+- [ ] Hold F at a loose part: nothing is eaten. Parts never rot; a body rots after 15 minutes and takes the parts still on it with it, and so does a body eaten up. Should horns be left behind when the body goes?
+- [ ] Every dragon now has a claw on each foot. Do they look right on the living ones (walking, in flight)?
+- [ ] Kill a wild dragon (`wild earth`, `creative on`) and strip it. `dragoncorpse ice 0.5`: a small body gives small, lighter parts; stripped, it can be carried off whole.
+- [ ] Quit and start again without `--nosave`: the body has the parts it had, loose parts lie where they lay.
+- [ ] Two windows (`-- --host --start=adult` and `-- --connect=127.0.0.1 --name=Two`): the other player sees the horn in your mouth, the part you drop, and the body without it; both can strip the same body.
 
 ## Phase 9 play-test checklist, part 5 (owner): dangers at the nest
 
@@ -305,15 +319,16 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-14, Phase 9 task 5)
+## Last session (2026-11-14, Phase 9 task 6)
 
-- No play-test feedback had been given, so nothing was changed for Phases 1–9.
-- Task 5 done: eggs are prey to predators (`FaunaService`, `FaunaSim`); egg health 0.3; a killed egg leaves a broken shell (`EggShells` broken form, left by `Dragon._process` on every machine); `AggressionRules.guards_against`; `MotherBrain` state `FIGHT`, `MotherService._find_foe`; shared `NpcFight`, `FoeView`, `StrikeTurn` (taken out of the wild dragons' code); nest peace narrowed to the young and the mother.
-- Found on the way: a wolf ran past a still egg again and again (13 m/s, four decisions a second) and bit it only by chance, so predators now slow down close to their target; with 10 health an egg died of the first bite; a wolf near a guarded nest runs from the mother before it bites (she becomes the nearest dragon), so she seldom gets to claw it; wolves cannot attack a wild juvenile (1.2 m is not under their limit), so the old known issue about that was wrong.
-- Tests: 359 unit tests (new: `test_strike_turn` 2, `test_mother_brain` +4, `test_aggression_rules` +1, `test_fauna` +1), 40 scenarios (new: `nest_danger`) and the multiplayer test pass (`tools/check.sh`); `tools/screenshot.sh nest_danger` looked at (broken: bowl and crushed ring of the shell in the nest, the wolf over them; fight: the mother 20 m off at the place of the strange juvenile, which is already dead in the picture).
+- The owner moved from the terminal to the desktop app; the earlier chats were read to catch up. No play-test feedback had been given, so nothing was changed for Phases 1–9.
+- Task 6 done: `PartDef` + `content/parts/` (horn, claw, scale), `DragonDef.parts`, `PartRules` (what a body holds, where each kind sits on the lying body, which one the mouth tears off, what is missing), `FoodItem.parts` / `part` / `part_of`, `CombatService._tear_part`, `Session.make_part`, `PartMesh`, claws on every dragon and the stripped body (`DragonMeshBuilder` `missing`), entities save format 3 with a migration, protocol 9, console `parts` and `part`.
+- Found on the way: picking the part by 3D distance gave a claw at the flank on a slope (mouth and body at different heights), so the distance is taken over the ground.
+- Tests: 372 unit tests (new: `test_part_rules` 13), 41 scenarios (new: `dragon_parts`) and the multiplayer test pass (`tools/check.sh`); `tools/screenshot.sh dragon_parts` looked at (closeup: the stripped body shows the red patches and no horns; loose: plate, claw and horn on the ground, small).
 
 ## Previous sessions (2026-11-14)
 
+- Phase 9 task 5: eggs are prey; a killed egg leaves a broken shell; `AggressionRules.guards_against`; `MotherBrain` state `FIGHT`; shared `NpcFight`, `FoeView`, `StrikeTurn`; nest peace narrowed to the young and the mother; predators slow down close to their target; egg health 0.3.
 - Phase 9 task 4: `AggressionRules`; `WildBrain` states `WARN`, `ATTACK`, `FLEE`; the foe senses; NPC breath and shots through `AbilityService`; `DragonDef.flee_health`, `warn_seconds`; console `wild calm`, `wild fierce`.
 - Phase 9 task 3: hunger and thirst clocks and the states `HUNT`, `EAT`, `TO_WATER`, `DRINK`; `CombatService.npc_claw` / `npc_bite`; family protects both ways; console `wild hungry`, `wild thirsty`.
 - Phase 9 task 2: `Territory`, `Territories` (from the seed), `WildBrain` + `WildSenses` (rest, patrol, return), `WildDragonService` + `WildDragon` (`Session.wild`), console `wild`, `Scenario.wants_wild()`.
@@ -321,6 +336,7 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 
 ## Known issues / open questions
 
+- Dragon parts: which part a bite takes depends only on where the teeth are over the ground (no sign on screen); a loose part in reach is always picked up before another is torn off; parts are small and unnamed in the world; NPC dragons take none; a body that rots or is eaten up takes its remaining parts with it; loose parts never go away (a long game could gather many); a real client tearing and carrying one is untested (task 7).
 - A wild dragon's warning shows only in its stance (it comes to 15 m, faces you, snaps its jaws): no sound, no HUD sign, and the 10 s are not shown. Leaving and coming back starts a new warning.
 - A wild dragon's fight is untuned (task 7): claw and bite in turn 0.9 s apart, rocks 2.5 s apart from up to 30 m (the first one flies the moment the attack begins), a breath until the bar is empty. It does not swoop at a dragon on the ground (it lands and runs in), stands inside the other dragon to strike, and its breath and rocks pass through terrain and trees.
 - A fleeing wild dragon comes home after 6 s without the bigger dragon in sight, so one whose lair you stay at flees, comes back and flees again. One fleeing at low health heals only after 10 s unhurt.

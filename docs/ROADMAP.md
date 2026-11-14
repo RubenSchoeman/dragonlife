@@ -121,7 +121,7 @@ Design note: `docs/design/life_cycle.md`.
 - [x] Hunting and eating: hunger and thirst clocks, hunts, meals of corpses, drinking; shared NPC bite and claw (task 3)
 - [x] Aggression scaled by size difference: warn, attack, flee, fight back, NPC ability use, chase limits (task 4)
 - [x] Dangers at the nest: predators of eggs and hatchlings, the mother fights, broken shells of a killed egg (task 5)
-- [ ] Harvestable dragon parts (task 6)
+- [x] Harvestable dragon parts: horns, claws and scales torn off a dead dragon, carried, dropped, saved (task 6)
 - [ ] Scenarios, multiplayer test, dragon-vs-dragon combat tuning (task 7)
 
 **Play-test:** get chased as a juvenile; win a fight as an adult.

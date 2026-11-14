@@ -14,6 +14,8 @@ var _meshes := {}
 var _materials := {}
 ## id -> look drawn (FoodItem.shown)
 var _looks := {}
+## id of a dead dragon -> its parts as drawn (hash of FoodItem.parts)
+var _parts_drawn := {}
 static var _corpse_tints := {}
 
 
@@ -29,6 +31,10 @@ func put(item: FoodItem) -> void:
 		if item.dragon_type != &"":
 			node = DragonModel.new(DragonDef.load_by_id(item.dragon_type))
 			(node as DragonModel).animator.pose_dead_now()
+		elif item.is_part():
+			var part_mesh := MeshInstance3D.new()
+			part_mesh.mesh = PartMesh.build(PartDef.load_by_id(item.part), DragonDef.load_by_id(item.part_of))
+			node = part_mesh
 		elif fdef != null:
 			node = corpse_node(fdef)
 		else:
@@ -36,7 +42,7 @@ func put(item: FoodItem) -> void:
 			mi.mesh = _lump_mesh(item.def)
 			node = mi
 		node.name = "Food%d" % item.id
-		node.rotation.y = item.yaw if not is_nan(item.yaw) else float(item.id) * 2.39
+		node.rotation.y = item.facing()
 		add_child(node)
 		if node is DragonModel:
 			# Posed once: a dead dragon does not move.
@@ -53,6 +59,7 @@ func add(item: FoodItem) -> void:
 func remove(id: int) -> void:
 	items.erase(id)
 	_looks.erase(id)
+	_parts_drawn.erase(id)
 	var mi: Node = _meshes.get(id)
 	if mi != null:
 		mi.queue_free()
@@ -65,11 +72,16 @@ func clear() -> void:
 
 
 ## The item nearest `point` within `reach` that nobody carries, or null.
-func nearest(point: Vector3, reach: float) -> FoodItem:
+## `kind`: ANY, FOOD (what can be eaten: no dragon parts) or PARTS (loose
+## dragon parts only).
+enum { ANY, FOOD, PARTS }
+
+
+func nearest(point: Vector3, reach: float, kind: int = ANY) -> FoodItem:
 	var best: FoodItem = null
 	var best_d := reach
 	for item: FoodItem in items.values():
-		if item.carried_by != 0:
+		if item.carried_by != 0 or (kind == FOOD and item.is_part()) or (kind == PARTS and not item.is_part()):
 			continue
 		var d := item.position.distance_to(point) - item.reach_extra()
 		if d <= best_d:
@@ -102,6 +114,11 @@ func _place(item: FoodItem) -> void:
 			pos = d.carry_point()
 	mi.position = pos
 	mi.scale = Vector3.ONE * draw_scale(item)
+	if item.dragon_type != &"" and int(_parts_drawn.get(item.id, 0)) != item.parts.hash():
+		# The body shows what was torn off it.
+		_parts_drawn[item.id] = item.parts.hash()
+		var model := mi as DragonModel
+		model.show_missing(PartRules.missing(model.def, item.parts))
 	if item.is_corpse() and int(_looks.get(item.id, -1)) != item.shown:
 		_looks[item.id] = item.shown
 		var m := dragon_corpse_material(item.shown) if item.dragon_type != &"" else corpse_material(item.shown)
@@ -139,6 +156,8 @@ static func dragon_corpse_material(look: int) -> StandardMaterial3D:
 ## at its animal's size.
 static func draw_scale(item: FoodItem) -> float:
 	var eaten := pow(maxf(item.left, 0.04), 1.0 / 3.0)
+	if item.is_part():
+		return item.scale
 	if item.is_corpse():
 		return item.scale * eaten
 	return pow(maxf(item.portions, 0.05), 1.0 / 3.0) * eaten

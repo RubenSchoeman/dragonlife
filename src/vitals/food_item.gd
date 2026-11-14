@@ -1,8 +1,10 @@
 class_name FoodItem
 extends RefCounted
-## One edible thing lying in the world or carried: a lump of food, or a
-## corpse (`fauna` set). The server's record is the real one; clients get
-## copies of the items near them (EntitySync). See docs/design/fauna.md.
+## One thing lying in the world or carried: a lump of food, a corpse
+## (`fauna` or `dragon_type` set), or a dragon part (`part` set; not food,
+## `def` is null). The server's record is the real one; clients get copies
+## of the items near them (EntitySync). See docs/design/fauna.md and
+## docs/design/npc_dragons.md "Dragon parts".
 
 var id := 0
 var def: FoodDef
@@ -18,7 +20,15 @@ var fauna: StringName = &""
 var dragon_type: StringName = &""
 ## Facing (rad) of a dead dragon, as it fell; NAN = drawn at a turn from its id.
 var yaw := NAN
-## Size of the animal or dragon (corpses), else 1.
+## A dead dragon's parts not yet torn off: part id -> how many (PartRules).
+var parts := {}
+## A loose dragon part (`content/parts/` id), or "". It cannot be eaten and
+## does not rot.
+var part: StringName = &""
+## Species of the dragon a loose part came from.
+var part_of: StringName = &""
+## Size of the animal or dragon (corpses, and the dragon a part came
+## from), else 1.
 var scale := 1.0
 ## Net id of the dragon carrying it in its mouth (0 = lying on the ground).
 var carried_by := 0
@@ -43,6 +53,20 @@ func _init(p_id: int = 0, p_def: FoodDef = null, p_position: Vector3 = Vector3.Z
 ## A dead animal or dragon (not a lump of food).
 func is_corpse() -> bool:
 	return fauna != &"" or dragon_type != &""
+
+
+## A loose dragon part (not food).
+func is_part() -> bool:
+	return part != &""
+
+
+## What it is called in messages: the animal, the dragon, the part or the food.
+func label() -> String:
+	if is_part():
+		return "%s %s" % [part_of, part]
+	if fauna != &"":
+		return String(fauna)
+	return String(dragon_type) if dragon_type != &"" else String(def.id)
 
 
 ## How much further than its position it can be reached (m): a dead
@@ -71,16 +95,19 @@ func look(world_seconds: float) -> int:
 
 ## Food the whole (uneaten) item gives.
 func total_food() -> float:
-	return def.food * portions
+	return def.food * portions if def != null else 0.0
 
 
 func total_water() -> float:
-	return def.water * portions
+	return def.water * portions if def != null else 0.0
 
 
 ## Weight (kg) for carrying: a corpse weighs what its animal (or dragon)
 ## did; a lump of food weighs 10 kg per portion.
 func mass() -> float:
+	if is_part():
+		var pdef := PartDef.load_by_id(part)
+		return PartRules.mass(pdef, scale) if pdef != null else 1.0
 	var fdef := ContentRegistry.get_def("fauna", fauna) as FaunaDef if fauna != &"" else null
 	var whole := fdef.mass_for(scale) if fdef != null else 10.0 * portions
 	if dragon_type != &"":
@@ -90,22 +117,46 @@ func mass() -> float:
 
 ## For entities.json.
 func to_dict() -> Dictionary:
+	if is_part():
+		return {"kind": "part", "part": String(part), "dragon": String(part_of), "position": [position.x, position.y, position.z],
+				"scale": snappedf(scale, 0.001), "yaw": snappedf(facing(), 0.001)}
 	var d := {"kind": "food", "food": String(def.id), "position": [position.x, position.y, position.z], "left": snappedf(left, 0.001),
 			"portions": snappedf(portions, 0.001), "fauna": String(fauna), "scale": snappedf(scale, 0.001), "rot_at": snappedf(rot_at, 0.1),
 			"cooked": cooked, "frozen_until": snappedf(frozen_until, 0.1)}
 	if dragon_type != &"":
 		d["dragon"] = String(dragon_type)  # optional keys: older saves have none
+		var kept := {}
+		for id: Variant in parts:
+			kept[String(id)] = int(parts[id])
+		d["parts"] = kept
 	if not is_nan(yaw):
 		d["yaw"] = snappedf(yaw, 0.001)
 	return d
 
 
-## From entities.json; null if it is not a known food.
+## The way it faces (rad): as it fell, or a turn from its id.
+func facing() -> float:
+	return yaw if not is_nan(yaw) else float(id) * 2.39
+
+
+## From entities.json; null if it is not a known food or part.
 static func from_dict(d: Dictionary) -> FoodItem:
+	var a: Array = d.get("position", [])
+	if d.get("kind", "") == "part":
+		var part_id := StringName(str(d.get("part", "")))
+		var species := StringName(str(d.get("dragon", "")))
+		if not PartDef.exists(part_id) or not DragonDef.exists(species) or a.size() != 3:
+			return null
+		var loose := FoodItem.new(0, null, Vector3(a[0], a[1], a[2]))
+		loose.part = part_id
+		loose.part_of = species
+		loose.scale = clampf(float(d.get("scale", 1.0)), 0.1, 10.0)
+		if d.has("yaw"):
+			loose.yaw = float(d["yaw"])
+		return loose
 	if d.get("kind", "") != "food":
 		return null
 	var food := FoodDef.load_by_id(StringName(str(d.get("food", ""))))
-	var a: Array = d.get("position", [])
 	if food == null or a.size() != 3:
 		return null
 	var item := FoodItem.new(0, food, Vector3(a[0], a[1], a[2]), clampf(float(d.get("left", 1.0)), 0.0, 1.0))
@@ -118,6 +169,11 @@ static func from_dict(d: Dictionary) -> FoodItem:
 		item.dragon_type = &""
 	if d.has("yaw"):
 		item.yaw = float(d["yaw"])
+	var saved_parts: Variant = d.get("parts", {})
+	if item.dragon_type != &"" and saved_parts is Dictionary:
+		for key: Variant in saved_parts:
+			if PartDef.exists(StringName(str(key))) and int(saved_parts[key]) > 0:
+				item.parts[StringName(str(key))] = int(saved_parts[key])
 	item.scale = clampf(float(d.get("scale", 1.0)), 0.1, 10.0)
 	item.rot_at = float(d.get("rot_at", 0.0))
 	item.cooked = bool(d.get("cooked", false))
@@ -132,7 +188,8 @@ var shown := 0
 
 
 func to_record() -> Array:
-	return [id, String(def.id), position, left, portions, String(fauna), scale, carried_by, shown, String(dragon_type), yaw]
+	return [id, String(def.id) if def != null else "", position, left, portions, String(fauna), scale, carried_by, shown, String(dragon_type), yaw,
+			parts, String(part), String(part_of)]
 
 
 ## A client's copy from `to_record()`; null if the food is unknown here.
@@ -140,7 +197,8 @@ static func from_record(r: Array) -> FoodItem:
 	if r.size() < 8:
 		return null
 	var food := FoodDef.load_by_id(StringName(str(r[1])))
-	if food == null:
+	var part_id := StringName(str(r[12])) if r.size() > 12 else &""
+	if food == null and not PartDef.exists(part_id):
 		return null
 	var item := FoodItem.new(int(r[0]), food, r[2], float(r[3]))
 	item.portions = float(r[4])
@@ -150,4 +208,8 @@ static func from_record(r: Array) -> FoodItem:
 	item.shown = int(r[8]) if r.size() > 8 else 0
 	item.dragon_type = StringName(str(r[9])) if r.size() > 9 else &""
 	item.yaw = float(r[10]) if r.size() > 10 else NAN
+	if r.size() > 13:
+		item.parts = (r[11] as Dictionary).duplicate()
+		item.part = part_id
+		item.part_of = StringName(str(r[13]))
 	return item

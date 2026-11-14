@@ -8,6 +8,8 @@ const SIDES := 6
 
 var _rig: DragonRig
 var _def: DragonDef
+## Parts torn off (a dead dragon): shape -> how many are gone.
+var _missing := {}
 var _verts := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _colors := PackedColorArray()
@@ -15,21 +17,26 @@ var _bones := PackedInt32Array()
 var _weights := PackedFloat32Array()
 
 
-static func build(rig: DragonRig, def: DragonDef) -> ArrayMesh:
+## `missing`: parts torn off a dead dragon (shape -> how many, see
+## PartRules.missing): horns and claws are left out, a lost scale is a bare
+## patch on the flank.
+static func build(rig: DragonRig, def: DragonDef, missing: Dictionary = {}) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, build_arrays(rig, def))
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, build_arrays(rig, def, missing))
 	return mesh
 
 
 ## Mesh arrays (see Mesh.ArrayType): vertices, normals, colours, bones, weights.
-static func build_arrays(rig: DragonRig, def: DragonDef) -> Array:
+static func build_arrays(rig: DragonRig, def: DragonDef, missing: Dictionary = {}) -> Array:
 	var b := DragonMeshBuilder.new()
 	b._rig = rig
 	b._def = def
+	b._missing = missing
 	b._spine()
 	b._head_details()
-	for leg in DragonRig.LEGS:
-		b._leg(leg)
+	for i in DragonRig.LEGS.size():
+		b._leg(DragonRig.LEGS[i], i >= int(missing.get(&"claw", 0)))
+	b._bare_patches(int(missing.get(&"scale", 0)))
 	b._wing(&"l", -1.0)
 	b._wing(&"r", 1.0)
 	var arrays := []
@@ -125,9 +132,11 @@ func _head_details() -> void:
 	var r := _def.body_radius
 	var jaw := _rig.position_of(&"jaw")
 	_prism(jaw + Vector3(0.0, -0.06, 0.1), tip + Vector3(0.0, -0.1, 0.08), r * 0.3, r * 0.12, 4, &"jaw", &"jaw", _def.color_belly)
+	var horns_gone := int(_missing.get(&"horn", 0))
 	for side: float in [-1.0, 1.0]:
 		var base := head + Vector3(side * r * 0.3, r * 0.34, 0.05)
-		if _def.horn_length > 0.0:
+		# The right horn goes first (the side that lies up on a dead dragon).
+		if _def.horn_length > 0.0 and horns_gone < (1 if side > 0.0 else 2):
 			var rise := _def.horn_rise
 			var dir := Vector3(side * 0.21, lerpf(0.55, 0.97, rise), lerpf(0.81, 0.15, rise)).normalized()
 			_spike(base, base + dir * _def.horn_length, r * 0.16 * clampf(_def.horn_length / 0.78, 0.8, 1.5), &"head", _def.color_horn)
@@ -139,7 +148,27 @@ func _head_details() -> void:
 		_spike(eye, eye + Vector3(side * 0.07, 0.02, 0.0), 0.085, &"head", _def.color_eye)
 
 
-func _leg(leg: StringName) -> void:
+## Where scales were torn off: dark bare patches on the right flank (the
+## side that lies up on a dead dragon), in two rows from hips to chest.
+func _bare_patches(count: int) -> void:
+	var hips := _rig.position_of(&"hips")
+	var chest := _rig.position_of(&"chest")
+	var r := _def.body_radius
+	var flesh := Color(0.42, 0.1, 0.1)
+	for i in mini(count, 8):
+		var t := (float(i / 2) + 0.5) / 4.0
+		var low := i % 2 == 1
+		var bulge := 1.0 - absf(2.0 * t - 1.0)
+		var at := hips.lerp(chest, t) + Vector3(r * lerpf(0.96, 1.07, bulge) * (0.93 if low else 1.0), r * (-0.3 if low else 0.22), 0.0)
+		var h := r * 0.24
+		var bone := &"hips" if t < 0.5 else &"chest"
+		var up := Vector3(-0.2 if not low else 0.25, 1.0, 0.0).normalized() * h
+		var along := Vector3(0.0, 0.0, h * 1.2)
+		_tri2(at - along, at + up, at + along, bone, bone, bone, flesh)
+		_tri2(at - along, at + along, at - up, bone, bone, bone, flesh.darkened(0.15))
+
+
+func _leg(leg: StringName, clawed: bool = true) -> void:
 	var upper := StringName("leg_%s_upper" % leg)
 	var lower := StringName("leg_%s_lower" % leg)
 	var foot := StringName("leg_%s_foot" % leg)
@@ -151,6 +180,8 @@ func _leg(leg: StringName) -> void:
 	_prism(top + Vector3(0.0, 0.25, 0.0), knee, r * 0.46, r * 0.3, 5, upper, lower, _def.color_body)
 	_prism(knee, ankle, r * 0.3, r * 0.2, 5, lower, foot, _def.color_body)
 	_prism(ankle + Vector3(0.0, 0.05, 0.12), toe, r * 0.26, r * 0.12, 4, foot, foot, _def.color_body.darkened(0.25))
+	if clawed:
+		_spike(toe + Vector3(0.0, 0.06, 0.04), toe + Vector3(0.0, -0.01, -r * 0.42), r * 0.1, foot, _def.color_horn)
 
 
 func _wing(tag: StringName, side: float) -> void:

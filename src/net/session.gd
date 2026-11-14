@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 8
+const PROTOCOL_VERSION := 9
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -474,7 +474,7 @@ func _feed(player: NetPlayer, dt: float) -> void:
 	var v := d.vitals
 	var mouth := d.mouth()
 	var slack := 0.0 if d.simulated else FeedRules.REACH_SLACK
-	var item := world.items.nearest(mouth, FeedRules.FOOD_REACH + slack)
+	var item := world.items.nearest(mouth, FeedRules.FOOD_REACH + slack, FoodItems.FOOD)
 	if item != null:
 		player.last_feed = "food:%s" % item.def.id
 		var item_energy := d.def.energy_for_item(item)
@@ -528,9 +528,21 @@ func make_dragon_corpse(def: DragonDef, pos: Vector3, yaw: float = 0.0, size: fl
 	item.yaw = yaw
 	item.portions = def.corpse_meat * pow(size, 3.0) / maxf(food.food, 0.001)
 	item.rot_at = world.clock.seconds + def.corpse_rot_seconds
+	item.parts = PartRules.whole(def)
 	add_item(item)
 	print("[food] a dead %s dragon at %s" % [def.id, pos.round()])
 	return item
+
+
+## Puts a loose dragon part at `pos` (server): from a `species` dragon
+## `size` times an adult, lying facing `yaw`. It is not food and does not rot.
+func make_part(part: PartDef, species: DragonDef, pos: Vector3, size: float = 1.0, yaw: float = 0.0) -> FoodItem:
+	var item := FoodItem.new(0, null, pos)
+	item.part = part.id
+	item.part_of = species.id
+	item.scale = size
+	item.yaw = yaw
+	return add_item(item)
 
 
 ## Gives an item record an id and puts it in the world (server).

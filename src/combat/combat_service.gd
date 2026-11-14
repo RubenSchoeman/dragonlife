@@ -168,12 +168,41 @@ func _bite_something(player: NetPlayer, ratios: WorldSettings) -> String:
 			player.grip_grace_tick = session.tick + roundi(GRIP_GRACE * Engine.physics_ticks_per_second)
 			return "bit %s, holding it" % target.def.id
 		return "bit %s" % target.def.id
-	var item := session.world.items.nearest(mouth, PICKUP_REACH + slack)
+	# A loose dragon part in reach is picked up before anything is torn off
+	# a body beside it.
+	var items := session.world.items
+	var item := items.nearest(mouth, PICKUP_REACH + slack, FoodItems.PARTS)
+	if item == null:
+		item = items.nearest(mouth, PICKUP_REACH + slack)
 	if item != null:
+		if item.dragon_type != &"" and _nothing_carried(player):
+			var torn := _tear_part(player, item, mouth)
+			if torn != "":
+				return torn
 		if _grab_item(player, item):
-			return "picked up %s" % (item.fauna if item.fauna != &"" else (item.dragon_type if item.dragon_type != &"" else item.def.id))
+			return "picked up %s" % item.label()
 		return "too heavy"
 	return "nothing"
+
+
+## Tears a part off the dead dragon `body` into the player's mouth
+## (server): the kind that sits nearest its teeth (PartRules.part_at).
+## Returns what happened, or "" when the body has none left.
+func _tear_part(player: NetPlayer, body: FoodItem, mouth: Vector3) -> String:
+	var d := player.dragon
+	var species := DragonDef.load_by_id(body.dragon_type)
+	var id := PartRules.part_at(species, body.parts, body.position, body.facing(), body.scale, mouth)
+	if id == &"":
+		return ""
+	var part := PartDef.load_by_id(id)
+	if not CombatRules.can_carry(d.def, PartRules.mass(part, body.scale)):
+		return "too heavy"
+	body.parts[id] = int(body.parts[id]) - 1
+	body.version += 1
+	var loose := session.make_part(part, species, d.carry_point(), body.scale, d.motion.yaw)
+	_grab_item(player, loose)
+	player.parts_torn += 1
+	return "tore off %s" % loose.label()
 
 
 ## A player's dragon strikes with its claw (server).

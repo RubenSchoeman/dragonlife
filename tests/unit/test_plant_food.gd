@@ -106,7 +106,7 @@ func test_food_item_record_round_trip() -> void:
 func test_entities_migration_adds_item_fields() -> void:
 	var r := SaveMigrations.upgrade("entities", {"format": 1, "entities": [{"kind": "food", "food": "meat", "position": [0, 0, 0], "left": 1.0}]})
 	var e: Dictionary = r["data"]["entities"][0]
-	assert_eq(r["data"]["format"], 2)
+	assert_eq(r["data"]["format"], SaveMigrations.current("entities"))
 	assert_eq(e["portions"], 1.0)
 	assert_eq(e["fauna"], "")
 	var item := FoodItem.from_dict(e)
