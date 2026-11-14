@@ -256,3 +256,42 @@ func test_fights_back_with_no_young_left_then_leaves() -> void:
 	_s.foe_id = 0
 	_run(0.5)
 	assert_eq(_brain.state, MotherBrain.State.LEAVE, "then she goes on leaving")
+
+
+# --- A resident guardian: the mate (docs/design/nesting.md, "The mate") ---
+
+func test_a_mate_stays_at_the_nest_with_no_young() -> void:
+	_brain.resident = true
+	_s.young = 0
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	assert_eq(_brain.state, MotherBrain.State.GUARD, "it comes home and guards")
+	_run(30.0, Callable(), 1.0)
+	assert_eq(_brain.state, MotherBrain.State.GUARD, "with no young it stays (a mother would leave)")
+	assert_eq(_deliveries, 0, "nobody to feed")
+
+
+func test_a_mate_fetches_food_when_asked() -> void:
+	_brain.resident = true
+	_s.young = 0
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	_brain.fetch_now()
+	_run(1.0)
+	assert_eq(_brain.state, MotherBrain.State.FORAGE_OUT, "it flies out")
+	_run(200.0, func() -> bool: return _deliveries > 0)
+	assert_eq(_deliveries, 1, "and brings food home")
+	_run(5.0, Callable(), 1.0)
+	assert_eq(_brain.state, MotherBrain.State.GUARD, "then guards again, no second trip")
+
+
+func test_a_mate_follows_a_new_nest() -> void:
+	_brain.resident = true
+	_s.young = 0
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	var off := _brain.post - NEST
+	var new_nest := NEST + Vector3(60.0, 0.0, 20.0)
+	_brain.move_nest(new_nest)
+	assert_eq(_brain.nest, new_nest)
+	assert_eq(_brain.post - new_nest, off, "its post keeps its side of the nest")
+	assert_eq(_brain.state, MotherBrain.State.COME_HOME)
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	assert_lt(_pilot.distance_to(_brain.post), MotherBrain.POST_ARRIVE, "at its new post")

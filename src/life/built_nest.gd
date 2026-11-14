@@ -19,11 +19,20 @@ var founded_day := 0.0
 ## Material id (String: a part or thing id) -> how many were brought
 ## (NestRules.comfort).
 var materials := {}
+## Its player's mate, the guardian of the nest ({} = none; MateService):
+## {"species": String, "health": float (-1 = full), "seed": int, "cell":
+## [x, y] of the wild territory it came from ([] = none: it stays empty
+## while the mate lives), "since_day": float}.
+var mate := {}
+
+
+func has_mate() -> bool:
+	return not mate.is_empty()
 
 
 func to_dict() -> Dictionary:
 	return {"id": id, "owner": owner, "species": String(species), "position": [position.x, position.y, position.z], "yaw": yaw,
-			"quality": quality, "founded_day": founded_day, "materials": materials.duplicate()}
+			"quality": quality, "founded_day": founded_day, "materials": materials.duplicate(), "mate": mate.duplicate(true)}
 
 
 ## A nest from a saved dictionary, or null when it is not one.
@@ -43,12 +52,15 @@ static func from_dict(d: Dictionary) -> BuiltNest:
 	if m is Dictionary:
 		for key: Variant in m:
 			n.materials[str(key)] = int(m[key])
+	var mate_d: Variant = d.get("mate", {})
+	if mate_d is Dictionary and str((mate_d as Dictionary).get("species", "")) != "":
+		n.mate = (mate_d as Dictionary).duplicate(true)
 	return n
 
 
 ## The record sent to clients.
 func to_record() -> Array:
-	return [id, owner, String(species), position, yaw, quality, founded_day, materials]
+	return [id, owner, String(species), position, yaw, quality, founded_day, materials, mate]
 
 
 static func from_record(r: Array) -> BuiltNest:
@@ -63,12 +75,14 @@ static func from_record(r: Array) -> BuiltNest:
 	n.quality = float(r[5])
 	n.founded_day = float(r[6])
 	n.materials = (r[7] as Dictionary).duplicate()
+	if r.size() > 8 and r[8] is Dictionary:
+		n.mate = (r[8] as Dictionary).duplicate(true)
 	return n
 
 
 func describe() -> String:
 	return "nest %d of %s (%s) at (%.0f, %.0f, %.0f), place %d %%, comfort %d %%, quality %d %%, founded on day %.1f" % [id, owner, species,
-			position.x, position.y, position.z, roundi(quality * 100.0), roundi(comfort() * 100.0), roundi(worth() * 100.0), founded_day]
+			position.x, position.y, position.z, roundi(quality * 100.0), roundi(comfort() * 100.0), roundi(worth() * 100.0), founded_day] + ("" if mate.is_empty() else ", a %s mate since day %.1f" % [mate.get("species", ""), float(mate.get("since_day", 0.0))])
 
 
 ## Share (0..1) of its species' wanted materials it holds (NestRules.comfort).

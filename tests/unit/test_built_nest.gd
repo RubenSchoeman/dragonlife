@@ -15,6 +15,7 @@ func _nest() -> BuiltNest:
 	n.quality = 0.75
 	n.founded_day = 12.34
 	n.materials = {"horn": 2}
+	n.mate = {"species": "earth", "health": 80.5, "seed": 12345, "cell": [2, -3], "since_day": 12.5}
 	return n
 
 
@@ -27,6 +28,12 @@ func _same(a: BuiltNest, b: BuiltNest) -> void:
 	assert_almost_eq(b.quality, a.quality, 0.0001)
 	assert_almost_eq(b.founded_day, a.founded_day, 0.0001)
 	assert_eq(b.materials, a.materials)
+	assert_eq(b.has_mate(), a.has_mate())
+	if a.has_mate():
+		assert_eq(str(b.mate["species"]), str(a.mate["species"]))
+		assert_almost_eq(float(b.mate["health"]), float(a.mate["health"]), 0.001)
+		assert_eq(int(b.mate["seed"]), int(a.mate["seed"]))
+		assert_eq(Vector2i(int(b.mate["cell"][0]), int(b.mate["cell"][1])), Vector2i(int(a.mate["cell"][0]), int(a.mate["cell"][1])))
 
 
 func test_dict_round_trip_through_json() -> void:
@@ -38,6 +45,17 @@ func test_dict_round_trip_through_json() -> void:
 func test_record_round_trip() -> void:
 	var n := _nest()
 	_same(n, BuiltNest.from_record(n.to_record()))
+
+
+func test_a_nest_without_a_mate() -> void:
+	var n := _nest()
+	n.mate = {}
+	var parsed: Variant = JSON.parse_string(JSON.stringify(n.to_dict()))
+	assert_false(BuiltNest.from_dict(parsed).has_mate())
+	assert_false(BuiltNest.from_record(n.to_record()).has_mate())
+	# A record from before the mate (eight fields) is still a nest.
+	var old := n.to_record().slice(0, 8)
+	assert_not_null(BuiltNest.from_record(old))
 
 
 func test_bad_data_gives_no_nest() -> void:

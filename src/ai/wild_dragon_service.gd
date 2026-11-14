@@ -178,8 +178,20 @@ func _check(viewers: Array[Vector3]) -> void:
 			_remove(w)
 	if not enabled or viewers.is_empty():
 		return
-	for t in map().to_spawn(viewers, live_cells, MAX_LIVE - live_cells.size(), is_dead):
+	for t in map().to_spawn(viewers, live_cells, MAX_LIVE - live_cells.size(), _is_empty):
 		spawn(t)
+
+
+## Whether a territory stays empty: its dragon was killed lately, or it is
+## a player's mate now (MateService).
+func _is_empty(cell: Vector2i) -> bool:
+	return is_dead(cell) or session.mates.claims(cell)
+
+
+## Takes a wild dragon out of the wild alive (it became a player's mate):
+## its territory is not marked dead.
+func release(w: WildDragon) -> void:
+	_remove(w)
 
 
 func _remove(w: WildDragon) -> void:

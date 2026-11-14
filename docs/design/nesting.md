@@ -120,6 +120,19 @@ No sexes: any two grown dragons of one species can pair.
 
 The mate is an NPC adult living at the player's nest (its wild territory stays empty). `MotherBrain` and `MotherService` are generalised to **guardians of a nest**: the species' nest has the mother, a built nest has the mate. The mate guards the nest (animals, strange dragons: `AggressionRules.guards_against`), fetches food for the young, never hurts the player or the young, and sits on the eggs while the player is away. It can be killed; then the player may court again. Saved with the nest (`nests.json` format 2).
 
+**As built (task 4).**
+
+- *Guardians.* `GuardianService` (`src/life/guardian_service.gd`) holds what every guardian of a nest does each tick (senses, `MotherBrain`, `NpcPilot`, threats, foes through `AggressionRules.guards_against`, food carried and put down); `MotherService` and the new `MateService` extend it. The record `Mother` is now `Guardian` (`nest_id`, `owner` for a mate). `MotherBrain` gained `resident` (with no young it guards on instead of leaving), `fetch_now()` (a trip with nobody to feed: console, tests) and `move_nest()`. Other guardians are no foes of a guardian.
+- *Settling.* `MateService` (`Session.mates`): a wild dragon in `FOLLOW` on the ground within 20 m (`SETTLE_RANGE`) of its player's nest (same species, no mate yet) settles: `WildDragonService.release` takes it out of the wild (not a death), `BuiltNest.mate` gets `{species, health, seed, cell, since_day}`, and a guardian (`NpcDragon.KIND_MATE`, named "<player>'s mate") stands where it stood, walks to its post (5.5 m off the middle) and guards. HUD: "Your mate settles at your nest and guards it."
+- *Guarding.* Always (young or not): animals within 25 m are driven off, any dragon it may hurt within 25 m of the nest is fought (chased to 40 m), one that hurt it anywhere in sight. It fetches food (`DragonDef.mother_food`) when the nest's young eat (none until task 5: `MateService.needs_of`).
+- *Its player.* `NpcDragon.mate_of` = the player's name: `CombatService.can_hurt` is false both ways, so it never fights its player and the player cannot hurt it. Any other dragon can kill it.
+- *In and out of the game.* It is in the game while a player is within 600 m of its nest (`Territories.SPAWN_RADIUS`) and taken out beyond 900 m, its health written to the record (also before every save: `MateService.store`). Brought back, it stands on the nest and walks to its post. Its wild territory (`cell`) stays empty while the record exists (`MateService.claims`).
+- *A new nest.* `NestService.add` carries the old nest's `mate` over; the guardian moves there (`move_nest`, its post on the same side). A nest removed (console) takes its mate away.
+- *Killed.* Its body is left as any dragon's; the record is cleared ("Your mate was killed. You may court again."). While a player has a mate (settled, or a wild dragon following it) wild dragons take no notice of its displays ("You have a mate already.").
+- *Saved and sent.* `nests.json` format 2 (`mate` per nest; migration gives `{}`); the nest record to clients has it as a ninth field (protocol 13). Console `mate [settle|fetch]`.
+- Tests: `test_mother_brain` (+3: resident, fetch, new nest), `test_built_nest` (mate round trips, old record), `test_save_migrations` (nests 1 → 2); scenario `mate` (screenshot `guard`).
+- Not done here: it does not sit on eggs (task 5); its player's death does nothing to it (task 6); it has no hunger; with nobody near it is out of the game and nothing happens to it there.
+
 ## Eggs, incubation and young (task 5)
 
 - With a mate, at the nest, holding the `nest` key lays an egg (one clutch of 1–2 at a time; a wait of some days between clutches).

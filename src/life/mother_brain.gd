@@ -1,6 +1,7 @@
 class_name MotherBrain
 extends RefCounted
-## What a mother dragon does: plain state machine, no nodes. She comes home
+## What a guardian of a nest does (a mother at her species' nest, a mate at
+## its player's built nest: `resident`): plain state machine, no nodes. She comes home
 ## to her post beside the nest, guards it (drives off animals that come
 ## near), flies out for food on a schedule, lays it in the nest, and leaves
 ## when no young dragon needs her. A dragon her service names as a foe (one
@@ -10,7 +11,9 @@ extends RefCounted
 ## sets the order for her NpcPilot (`target`, `fly`, `run`, `face_yaw`) and
 ## what MotherService must do (`claw_target`, `claw`, `bite`, `ability`,
 ## `deliver`, `carrying`).
-## See docs/design/life_cycle.md, "Mother".
+## A resident guardian (a mate) never leaves: with no young it guards the
+## nest all the same. See docs/design/life_cycle.md, "Mother", and
+## docs/design/nesting.md, "The mate".
 
 enum State { COME_HOME, GUARD, CHASE, DELIVER, FORAGE_OUT, FORAGE_WAIT, LEAVE, GONE, FIGHT }
 
@@ -53,6 +56,11 @@ var feed_interval := FEED_INTERVAL_HOURS
 var hours_since_feed := FEED_INTERVAL_HOURS
 ## Food in her mouth.
 var carrying := false
+## A resident guardian (a mate): it stays at the nest with no young.
+var resident := false
+## A foraging trip was asked for (console, tests): made at the next chance
+## even with nobody to feed.
+var fetch_asked := false
 
 ## Order for the pilot.
 var target := Vector3.INF
@@ -106,6 +114,21 @@ func feed_now() -> void:
 	hours_since_feed = feed_interval
 
 
+## Asks for a foraging trip now, fed or not (console, tests).
+func fetch_now() -> void:
+	fetch_asked = true
+
+
+## The nest moved (its player built a new one): a new post there, and home.
+func move_nest(p_nest: Vector3) -> void:
+	var off := post - nest
+	nest = p_nest
+	post = nest + off
+	_pick_away()
+	if state != State.FIGHT and state != State.FORAGE_OUT and state != State.FORAGE_WAIT:
+		state = State.COME_HOME
+
+
 ## One tick: `delta` real seconds, `hours` in-game hours.
 func step(s: MotherSenses, delta: float, hours: float) -> void:
 	claw_target = 0
@@ -136,7 +159,7 @@ func step(s: MotherSenses, delta: float, hours: float) -> void:
 		# It is dead or gone: back to the nest (or away, with no young left).
 		foe = 0
 		state = State.COME_HOME
-	if s.young == 0 and state != State.LEAVE:
+	if s.young == 0 and state != State.LEAVE and not resident:
 		# Nobody needs her any more.
 		state = State.LEAVE
 		carrying = false
@@ -191,7 +214,8 @@ func _guard(s: MotherSenses, delta: float) -> void:
 		state = State.CHASE
 		_chase(s)
 		return
-	if s.eaters > 0 and hours_since_feed >= feed_interval and not s.food_waiting:
+	if fetch_asked or (s.eaters > 0 and hours_since_feed >= feed_interval and not s.food_waiting):
+		fetch_asked = false
 		state = State.FORAGE_OUT
 		_pick_away()
 		_go(away, true)

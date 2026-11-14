@@ -13,7 +13,7 @@ static var STEPS := {
 	"entities": [_entities_1_to_2, _entities_2_to_3],
 	"edits": [],
 	# nests.json (Phase 10): the nests players built. Format 1 is the first.
-	"nests": [],
+	"nests": [_nests_1_to_2],
 }
 
 
@@ -103,4 +103,15 @@ static func _entities_2_to_3(d: Dictionary) -> Dictionary:
 		for e: Variant in list:
 			if e is Dictionary and e.get("kind", "") == "food" and str(e.get("dragon", "")) != "" and not (e as Dictionary).has("parts"):
 				e["parts"] = {}
+	return d
+
+
+## Nests 2 (Phase 10 task 4): each nest has `mate` (the player's mate that
+## guards it; {} = none). Format-1 nests had none.
+static func _nests_1_to_2(d: Dictionary) -> Dictionary:
+	var list: Variant = d.get("nests", [])
+	if list is Array:
+		for e: Variant in list:
+			if e is Dictionary and not (e as Dictionary).has("mate"):
+				e["mate"] = {}
 	return d

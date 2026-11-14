@@ -5,16 +5,28 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–10, apply it first. Then do Phase 10 task 4 (the mate: guardian of the player's nest; docs/design/nesting.md). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–10, apply it first. Then do Phase 10 task 5 (eggs, incubation and young; docs/design/nesting.md). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 10 — Nests, courtship, offspring: tasks 1 to 3 of 7 done** (nest suitability and building a nest; materials and comfort; courtship with a wild dragon). Design note with the task list: `docs/design/nesting.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
+**Phase 10 — Nests, courtship, offspring: tasks 1 to 4 of 7 done** (nest suitability and building a nest; materials and comfort; courtship with a wild dragon; the mate). Design note with the task list: `docs/design/nesting.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–10).
-2. **Phase 10 task 4 — the mate** (`docs/design/nesting.md`): the wild dragon that accepted the player (`WildBrain.mate`, state `FOLLOW`) becomes the guardian of the player's built nest: `MotherBrain` / `MotherService` generalised to guardians of a nest (the species' nest has the mother, a built nest the mate), it guards the nest (`AggressionRules.guards_against`), fetches food, never hurts the player, can be killed (then the player may court again), and is saved with the nest (`nests.json` format 2). Its wild territory stays empty. Then task 5 (eggs and young).
+2. **Phase 10 task 5 — eggs, incubation and young** (`docs/design/nesting.md`): with a mate, at the nest, holding the `nest` key lays an egg (clutch of 1–2, days between clutches); eggs are NPC dragons of the nest that need warmth (a parent within 4 m; cooling by nest quality; fire eggs like heat, ice eggs keep longest); young get a `YoungBrain` (stay, eat what lies in the nest, follow a parent, leave as adolescents), hunger, `DragonDef.young_foods`; the mate fetches the right food (`MateService.needs_of` counts them) and sits on the eggs while the player is away; saved with the nest. Then task 6 (bloodline).
+
+## Phase 10 play-test checklist, part 4 (owner): the mate
+
+Run `tools/run.sh -- --start=adult --dragon=fire` (with a save, to try reloading; also `earth`, `water`, `ice`). Console: `nest spot`, `nest build`, `nest give …`, `wild fire`, `court accept`, `mate` (what your mate is doing), `mate settle` (the follower settles now), `mate fetch` (it fetches food now), `npc earth` (a still stranger). Picture: `tools/screenshot.sh mate` → `out/mate_guard.png`.
+
+- [ ] Win a wild dragon (task 3), fly home: when it comes within 20 m of your nest it settles: "Your mate settles at your nest and guards it." It walks to a spot beside the nest and stands guard, looking about. The nest report (tap N at the nest) ends with "Your mate guards it."
+- [ ] It drives off animals near the nest and fights any other dragon that comes within 25 m (also a friend's), and one that strikes it. It never minds you, and your claws and teeth do nothing to it.
+- [ ] `mate fetch`: it flies out of sight and comes back with food, which it lays in the nest. (It feeds young from task 5 on; until then it only fetches when asked.)
+- [ ] Wild dragons of your species take no notice of your displays: "You have a mate already."
+- [ ] Quit and load again: the mate is back at the nest with the health it had. Fly over 900 m away and back: it is there again.
+- [ ] Build a new nest: the mate goes to it.
+- [ ] Let it be killed (`wild fierce`, a wild dragon near the nest, or strike it as another player): "Your mate was killed. You may court again." A display now courts again.
 
 ## Phase 10 play-test checklist, part 3 (owner): courting a wild dragon
 
@@ -384,7 +396,14 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-14, Phase 10 task 3)
+## Last session (2026-11-14, Phase 10 task 4)
+
+- No play-test feedback had been given, so nothing was changed for Phases 1–10.
+- Task 4 done: `GuardianService` (shared by `MotherService` and the new `MateService`, `Session.mates`), the record `Mother` renamed `Guardian`, `MotherBrain.resident` / `fetch_now` / `move_nest`, `NpcDragon.KIND_MATE` and `mate_of` (a mate and its player cannot hurt each other), `WildDragonService.release` and mates' territories kept empty, `BuiltNest.mate`, `NestService.add` carries the mate to a new nest, courtship refused while a player has a mate, `nests.json` format 2 (migration), protocol 13, console `mate`.
+- Tests: `test_mother_brain` (+3), `test_built_nest` (+1, mate in the round trips), `test_save_migrations` (+1); scenario `mate` (43 checks; the follower settled 12.5 s after the player reached home).
+- `tools/check.sh` passed in full: 434 unit tests, 49 scenarios and the multiplayer test.
+
+## Session before (2026-11-14, Phase 10 task 3)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 3 done: the `display` action (R; `Dragon.display_anim`, `DragonAnimator.displaying`, `DragonState.FLAG2_DISPLAY`, `DragonDef.display_stamina`), `CourtshipRules`, `PartDef.gift_value`, `WildBrain` states `COURTED` and `FOLLOW` (suitor, interest, mate), `CourtshipService` (`Session.courtship`: displays, stamina, gifts on a drop, HUD lines through `NestService.tell`), `WildDragonService` keeps a follower and minds its suitor first, protocol 12, console `court`.
@@ -392,14 +411,14 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Changed on the way: the displays' fade counts per meeting (it starts afresh when the wild dragon gives up and goes home); before that, displays made without a nest spoiled later ones (26 displays to win it).
 - `tools/check.sh` passed in full: 429 unit tests, 48 scenarios and the multiplayer test.
 
-## Session before (2026-11-14, Phase 10 task 2)
+## Two sessions before (2026-11-14, Phase 10 task 2)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 2 done: `ThingDef` + `content/things/` (dry grass, stick), `FoodItem.thing` (a plain "thing" kind; not renamed), `ThingMesh`, `FloraDef.gives`, `ThingHarvest`, `CombatService.knock_off` (a claw strike at a plant knocks a thing off), `NestDef.materials` for the four species, `NestRules.comfort` / `nest_quality` / `inside_ring`, `BuiltNest.take` / `comfort` / `worth`, `NestService.take_in` (on a drop) and the nest status report, `NestModel` draws the materials, protocol 11, console `nest give`, `nest status`, `thing`.
 - Tests: `test_nest_materials` (10), scenario `nest_materials` (also with the real renderer: screenshots `bare`, `full`).
 - `tools/check.sh` passed in full: 416 unit tests, 47 scenarios and the multiplayer test.
 
-## Two sessions before (2026-11-14, Phase 10 task 1)
+## Three sessions before (2026-11-14, Phase 10 task 1)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–9.
 - Phase 10 started: design note `docs/design/nesting.md` (seven tasks: suitability and building, materials, courtship with a wild dragon, the mate, eggs and young, bloodline, players and balance).
@@ -419,7 +438,9 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 
 ## Known issues / open questions
 
-- Courtship: the display rears the body about its middle, so the hind feet may lift a little off the ground (`out/courtship_wild_display.png`). The dragon that accepted you only follows you (it does nothing at the nest until task 4) and is not saved: quitting loses it. Far from its lair it does not fight back against a dragon that strikes it. A display in the air does nothing; the call has no sound. Gifts must land within 5 m of its mouth; nothing shows where. Any number of wild dragons may follow one player. The interest numbers are first guesses tuned by no one.
+- The mate: it settles only on the ground within 20 m of the nest (a follower that cannot reach a dug burrow nest would not settle; `mate settle` does it at once). It fights any dragon within 25 m of the nest, also a visiting friend, without warning (as the mother). It has no hunger and does not hunt for itself; it fetches food only when asked until young come (task 5). It is out of the game with nobody within 900 m, and nothing happens to it there. A new nest far away: it walks or flies there from the old one. When it settles or comes back into the game, the wild dragon's net id changes (clients see one dragon vanish and another appear in its place). Not tried with a client (the multiplayer test does not cover mates yet: task 7).
+
+- Courtship: the display rears the body about its middle, so the hind feet may lift a little off the ground (`out/courtship_wild_display.png`). A dragon that accepted you but has not yet settled at your nest is not saved: quitting before you bring it home loses it. Far from its lair it does not fight back against a dragon that strikes it. A display in the air does nothing; the call has no sound. Gifts must land within 5 m of its mouth; nothing shows where. Any number of wild dragons may follow one player. The interest numbers are first guesses tuned by no one.
 
 - Nest materials: nothing in the world shows which plants give dry grass or sticks, or how many are left; a bare plant only says so when struck. Things knocked off fall in a heap at the plant. Horns in the nest are thin pale spikes, hard to see from afar. Comfort is used by nothing yet (tasks 3 and 5). Any dragon may add to any nest; nothing is ever taken out, worn or stolen. Things lying on the ground never go away (like loose parts). Clients see knocked-off things only through the item sync (not tried by hand on a client).
 

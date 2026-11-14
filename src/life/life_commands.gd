@@ -80,7 +80,7 @@ static func register(session: Session) -> void:
 			service.enabled = a.has("on")
 			return "Mothers are %s" % ("on (one comes to every nest with young within a second)" if service.enabled else "off")
 		if a.has("feed"):
-			for m: Mother in service.mothers.values():
+			for m: Guardian in service.mothers.values():
 				m.brain.feed_now()
 		if service.mothers.is_empty():
 			if not service.enabled:
@@ -89,10 +89,39 @@ static func register(session: Session) -> void:
 				return "No mothers (killed: %s; `mother on` brings a new one)" % ", ".join(service.orphaned_until.keys())
 			return "No mothers (no young dragon needs one)"
 		var lines := PackedStringArray()
-		for m: Mother in service.mothers.values():
+		for m: Guardian in service.mothers.values():
 			lines.append(m.describe())
 		return "\n".join(lines),
 		"mother [feed|on|off]: what the mothers are doing; feed = fetch food now (server)")
+
+	DebugConsole.register("mate", func(a: PackedStringArray) -> String:
+		var service := session.mates
+		if not session.is_server() or session.world == null:
+			return "Only the server knows about mates"
+		var d := session.local_dragon
+		if d == null:
+			return "mate needs a local dragon"
+		var nest := session.nesting.nest_of(d.player_name)
+		if a.has("settle"):
+			if nest == null:
+				return "You have no nest"
+			for w: WildDragon in session.wild.wild.values():
+				if w.brain.mate == d.net_id:
+					service.settle(w, nest)
+					break
+		var m := service.mate_of(d.player_name)
+		if a.has("fetch") and m != null:
+			m.brain.fetch_now()
+		if m != null:
+			return m.describe()
+		if nest != null and nest.has_mate():
+			return "Your %s mate is at your nest, out of the game (nobody near)" % nest.mate.get("species", "")
+		var me: NetPlayer = session.players.get(d.owner_peer)
+		if me != null and service.has_mate(me):
+			return "A wild dragon follows you; it settles within %.0f m of your nest" % MateService.SETTLE_RANGE
+		return "You have no mate (court a wild adult of your species: `court`)"
+		,
+		"mate [settle|fetch]: your mate; settle = the wild dragon following you settles at your nest now; fetch = it fetches food now (server)")
 
 static func stage_ids() -> PackedStringArray:
 	var out := PackedStringArray()

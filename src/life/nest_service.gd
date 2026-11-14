@@ -111,6 +111,8 @@ func status(n: BuiltNest) -> PackedStringArray:
 		lines.append_array(NestRules.describe_materials(def, n.materials))
 		if n.comfort() < 1.0:
 			lines.append("Drop what it wants inside the ring.")
+	if n.has_mate():
+		lines.append("Your mate guards it.")
 	return lines
 
 
@@ -180,10 +182,14 @@ func _refused(why: String) -> void:
 ## Server: a new nest for `owner` (any older one of its is removed), told to
 ## every client.
 func add(owner: String, species: StringName, pos: Vector3, yaw: float, quality: float) -> BuiltNest:
+	var mate := {}
 	for old: BuiltNest in nests.values():
 		if old.owner == owner:
+			# Its mate moves with it (MateService takes it to the new nest).
+			mate = old.mate
 			nests.erase(old.id)
 	var n := BuiltNest.new()
+	n.mate = mate
 	n.id = _next_id
 	_next_id += 1
 	n.owner = owner
@@ -252,6 +258,11 @@ func remove(id: int) -> bool:
 		return false
 	_changed()
 	return true
+
+
+## Server: a nest's record changed (its mate came or died): tells everyone.
+func mark_changed() -> void:
+	_changed()
 
 
 func _changed() -> void:

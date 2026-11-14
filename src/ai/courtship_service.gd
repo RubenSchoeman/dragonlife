@@ -47,6 +47,14 @@ func displayed(player: NetPlayer) -> void:
 	var d := player.dragon
 	d.vitals.spend_stamina(d.def.display_stamina, session.settings.effective())
 	displays += 1
+	if session.mates.has_mate(player):
+		# One mate at a time: the wild dragons take no notice.
+		var near := false
+		for w: WildDragon in session.wild.wild.values():
+			near = near or (w.brain.mate == 0 and w.dragon.species.id == d.species.id and w.dragon.global_position.distance_to(d.global_position) <= COURT_RANGE)
+		if near:
+			session.nesting.tell(player.peer_id, PackedStringArray(["You have a mate already."]))
+		return
 	var nest := session.nesting.nest_of(player.player_name)
 	var factor := CourtshipRules.nest_factor(nest != null, nest.worth() if nest != null else 0.0)
 	var limit := CourtshipRules.cap(nest != null)

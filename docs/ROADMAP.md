@@ -131,7 +131,7 @@ Design note: `docs/design/life_cycle.md`.
 - [x] Nest building with per-species suitability: biome, temperature, enclosure, depth, water; the `nest` key and report; saved and networked (task 1)
 - [x] Nest materials and comfort: dry grass and sticks knocked off plants, dragon parts, taken in when dropped in the ring, the nest drawn fuller (task 2)
 - [x] Courtship with a wild dragon: display, gifts, interest scaled by the nest (task 3)
-- [ ] The mate: guardian of the player's nest, guards and feeds, saved (task 4)
+- [x] The mate: guardian of the player's nest, guards and feeds, saved (task 4)
 - [ ] Egg laying, incubation, young with type-specific diets (task 5)
 - [ ] Bloodline: continue as offspring on death, else a new egg; generations (task 6)
 - [ ] Courtship between players, multiplayer test, scenarios, balance (task 7)

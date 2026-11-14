@@ -36,7 +36,7 @@ func test_mother_food_covers_the_young() -> void:
 			assert_gt(share, used * 1.5, "%s: a share (%.0f) covers a busy wait for the next (%.1f)" % [label, share, used])
 			assert_lte(share, def.max_food, "%s: a share (%.0f) fits in its bar (%.0f)" % [label, share, def.max_food])
 			assert_gte(share, def.max_food * 0.5, "%s: a share fills at least half its bar" % label)
-			assert_gt(MotherService.FOOD_ROT_SECONDS, between_trips, "%s: the food keeps until the next trip" % label)
+			assert_gt(GuardianService.FOOD_ROT_SECONDS, between_trips, "%s: the food keeps until the next trip" % label)
 
 
 func test_young_do_not_starve_quickly() -> void:

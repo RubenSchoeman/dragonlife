@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 12
+const PROTOCOL_VERSION := 13
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -72,6 +72,8 @@ var harvest := PlantHarvest.new()
 var gathered := ThingHarvest.new()
 ## Server: the mothers at the nests (NPC dragons).
 var mothers: MotherService
+## Server: the players' mates at their built nests (NPC dragons).
+var mates: MateService
 ## Server: the wild dragons in their territories (NPC dragons).
 var wild: WildDragonService
 ## Server: players courting wild dragons (docs/design/nesting.md).
@@ -116,6 +118,7 @@ func _init(p_config: NetConfig = null) -> void:
 	nesting.name = "Nesting"
 	add_child(nesting)
 	mothers = MotherService.new(self)
+	mates = MateService.new(self)
 	wild = WildDragonService.new(self)
 	courtship = CourtshipService.new(self)
 
@@ -271,6 +274,7 @@ func _physics_process(_delta: float) -> void:
 			save_world()
 		_update_npcs()
 		mothers.server_tick(tick)
+		mates.server_tick(tick)
 		courtship.server_tick()
 		wild.server_tick(tick)
 		if tick % SNAPSHOT_EVERY == 0:
@@ -672,6 +676,7 @@ func save_world() -> String:
 			var p := combat.ground_below(item.position)
 			record["position"] = [p.x, p.y, p.z]
 		world_save.entities.append(record)
+	mates.store()
 	world_save.nests = nesting.to_save()
 	var err := world_save.write()
 	var msg := "Saved %s" % world_save.describe() if err == OK else "Saving failed (error %d)" % err

@@ -81,10 +81,13 @@ func can_hurt(attacker: Dragon, target: Dragon) -> bool:
 
 
 ## Whether `npc_dragon` is an NPC dragon that counts the player's dragon
-## `other` as its own (a mother and the young of her species).
+## `other` as its own (a mother and the young of her species; a mate and
+## its player).
 func _is_family(npc_dragon: Dragon, other: Dragon) -> bool:
 	var npc := session.npc_of(npc_dragon)
-	return npc != null and npc.family != &"" and other.owner_peer != 0 and npc.family == other.species.id
+	if npc == null or other.owner_peer == 0:
+		return false
+	return (npc.family != &"" and npc.family == other.species.id) or (npc.mate_of != "" and npc.mate_of == other.player_name)
 
 
 ## What `attacker`'s damage to `target` is multiplied by on its side.

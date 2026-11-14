@@ -10,6 +10,8 @@ extends RefCounted
 const KIND_STILL := &"still"
 const KIND_MOTHER := &"mother"
 const KIND_WILD := &"wild"
+## A player's mate, guardian of its built nest (MateService).
+const KIND_MATE := &"mate"
 ## Seconds without being hurt before its health comes back.
 const REGEN_WAIT := 10.0
 
@@ -25,6 +27,9 @@ var pilot: NpcPilot
 var effects := StatusEffects.new()
 ## Players of this species cannot hurt it (&"" = anyone can).
 var family: StringName = &""
+## A mate: the name of its player, who cannot hurt it and whom it cannot
+## hurt ("" = none).
+var mate_of := ""
 ## Net id of the dragon that hurt it last (0 = none, or an animal did), and
 ## seconds since it was last hurt.
 var last_attacker := 0
@@ -50,6 +55,11 @@ var on_death := Callable()
 func _init(p_dragon: Dragon = null, p_vitals: Vitals = null) -> void:
 	dragon = p_dragon
 	vitals = p_vitals if p_vitals != null else (p_dragon.vitals if p_dragon != null else Vitals.new())
+
+
+## A guardian of a nest (a mother or a mate).
+func is_guardian() -> bool:
+	return kind == KIND_MOTHER or kind == KIND_MATE
 
 
 ## Takes `amount` health (already times the attacker's ratios). Returns the
