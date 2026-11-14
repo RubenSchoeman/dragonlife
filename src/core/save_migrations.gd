@@ -13,7 +13,7 @@ static var STEPS := {
 	"entities": [_entities_1_to_2, _entities_2_to_3],
 	"edits": [],
 	# nests.json (Phase 10): the nests players built. Format 1 is the first.
-	"nests": [_nests_1_to_2, _nests_2_to_3],
+	"nests": [_nests_1_to_2, _nests_2_to_3, _nests_3_to_4],
 }
 
 
@@ -148,4 +148,15 @@ static func _nests_2_to_3(d: Dictionary) -> Dictionary:
 					n["clutch_laid"] = 0
 				if not n.has("raised"):
 					n["raised"] = 0
+	return d
+
+
+## Nests 4 (Phase 10 task 7): each nest has `partner` (the player it is
+## shared with; "" = none). Format-3 nests had one owner.
+static func _nests_3_to_4(d: Dictionary) -> Dictionary:
+	var list: Variant = d.get("nests", [])
+	if list is Array:
+		for e: Variant in list:
+			if e is Dictionary and not (e as Dictionary).has("partner"):
+				e["partner"] = ""
 	return d

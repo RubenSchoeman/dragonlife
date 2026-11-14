@@ -62,3 +62,17 @@ func test_hud_lines() -> void:
 	assert_string_contains(ended, "given up")
 	var plain := "\n".join(BloodlineRules.new_line_lines(egg, fire, true, false, 1))
 	assert_eq(plain, "You start again as a new egg in the fire dragons' nest.")
+
+
+func test_hud_lines_of_a_pair() -> void:
+	var hatchling := GrowthRules.by_id(&"hatchling")
+	var egg := GrowthRules.egg()
+	var fire := DragonDef.load_by_id(&"fire")
+	var fed := "\n".join(BloodlineRules.continue_lines(hatchling, 2, false, "Bob"))
+	assert_string_contains(fed, "Bob still keeps the nest: it must feed you")
+	assert_false(fed.contains("mate"))
+	assert_string_contains("\n".join(BloodlineRules.continue_lines(egg, 2, false, "Bob")), "keep you warm")
+	var left := "\n".join(BloodlineRules.new_line_lines(egg, fire, true, true, 2, "Bob"))
+	assert_string_contains(left, "no young")
+	assert_string_contains(left, "Your nest stays with Bob.")
+	assert_false(left.contains("given up"))

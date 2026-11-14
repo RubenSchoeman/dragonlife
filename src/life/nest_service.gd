@@ -107,6 +107,9 @@ func show_report(d: Dragon) -> void:
 func status(n: BuiltNest) -> PackedStringArray:
 	var lines := PackedStringArray(["Your nest: place %d %%, comfort %d %%, quality %d %%" % [roundi(n.quality * 100.0),
 			roundi(n.comfort() * 100.0), roundi(n.worth() * 100.0)]])
+	var me := session.local_dragon.player_name if session.local_dragon != null else n.owner
+	if n.has_partner():
+		lines.append("You share it with %s." % (n.other_of(me) if n.belongs_to(me) else n.partner))
 	var def := NestDef.of(n.species)
 	if def != null:
 		lines.append_array(NestRules.describe_materials(def, n.materials))
@@ -119,7 +122,7 @@ func status(n: BuiltNest) -> PackedStringArray:
 	if n.raised > 0:
 		lines.append("Young raised here: %d." % n.raised)
 	var clock := session.world.clock if session.world != null else null
-	if n.has_mate() and clock != null:
+	if (n.has_mate() or n.has_partner()) and clock != null:
 		var day := clock.seconds / clock.day_length
 		if BroodRules.clutch_open(n, day) or day - n.clutch_day >= BroodRules.CLUTCH_WAIT_DAYS:
 			lines.append("Hold the nest key to lay an egg.")
@@ -134,19 +137,31 @@ func survey(def: NestDef, pos: Vector3) -> NestSurvey:
 	return NestSurvey.measure(world.shape, world.biomes, world.terrain_sdf, pos, NestRules.search_reach(def))
 
 
-## The nest of a player (by name), or null.
-func nest_of(owner: String) -> BuiltNest:
+## The nest of a player (by name; its own, or the one it shares as one of
+## a pair), or null.
+func nest_of(player_name: String) -> BuiltNest:
 	for n: BuiltNest in nests.values():
-		if n.owner == owner:
+		if n.belongs_to(player_name):
 			return n
 	return null
+
+
+## Whether the players (or nest owners) `a` and `b` are one family: the
+## same, or the two of a pair.
+func same_family(a: String, b: String) -> bool:
+	if a == "" or b == "":
+		return false
+	if a == b:
+		return true
+	var n := nest_of(a)
+	return n != null and n.belongs_to(b)
 
 
 ## Why no nest may stand at `pos` because of the nests round it ("" = it
 ## may). The builder's own nest does not count: it is given up.
 func spacing_refusal(pos: Vector3, owner: String) -> String:
 	for n: BuiltNest in nests.values():
-		if n.owner != owner and n.position.distance_to(pos) < NestRules.SPACING:
+		if not n.belongs_to(owner) and n.position.distance_to(pos) < NestRules.SPACING:
 			return "Too close to %s's nest" % n.owner
 	for species: DragonDef in ContentRegistry.all("dragons"):
 		var site := session.world.nests.ground_of(species)
@@ -174,6 +189,8 @@ func try_build(peer: int) -> PackedStringArray:
 		why = "%ss build no nests" % d.species.display_name
 	else:
 		why = NestRules.builder_refusal(d.stage, d.is_dead(), d.motion.mode == DragonMode.GROUND, player.carried_item != 0 or player.held_creature != 0)
+	if why == "" and own != null and own.has_partner():
+		why = "You share a nest with %s: you cannot build another" % own.other_of(player.player_name)
 	if why == "" and own != null and not own.young.is_empty():
 		why = "Your nest holds %s: you cannot give it up" % own.describe_young()
 	if why == "":
@@ -268,6 +285,46 @@ func tell(peer: int, lines: PackedStringArray) -> void:
 		say(lines)
 	else:
 		nest_answer.rpc_id(peer, lines)
+
+
+## Server: `a` and `b` (player names) become a pair sharing the nest
+## `home`, which one of them owns; the other's own nest, if any, is given
+## up (its mate goes with it). Tells everyone.
+func pair(home: BuiltNest, a: String, b: String) -> void:
+	var other := b if home.owner == a else a
+	var old := nest_of(other)
+	if old != null and old != home:
+		nests.erase(old.id)
+	home.partner = other
+	print("[life] %s and %s are a pair at nest %d" % [home.owner, other, home.id])
+	_changed()
+
+
+## Server: a player leaves the pair it is one of; the nest stays with the
+## other (who owns it from now on). False when it shares no nest.
+func leave(player_name: String) -> bool:
+	var n := nest_of(player_name)
+	if n == null or not n.has_partner():
+		return false
+	if n.owner == player_name:
+		var keeper := n.partner
+		session.mates.rename_owner(player_name, keeper)
+		session.brood.rename_owner(n.id, keeper)
+		n.owner = keeper
+	n.partner = ""
+	print("[life] %s leaves the pair; nest %d stays with %s" % [player_name, n.id, n.owner])
+	_changed()
+	return true
+
+
+## Puts lines on the HUD of every player of a nest (by one of them, or the
+## owner's name) that is in the game.
+func tell_family(player_name: String, lines: PackedStringArray) -> void:
+	var n := nest_of(player_name)
+	var names := n.owners() if n != null else PackedStringArray([player_name])
+	for player: NetPlayer in session.players.values():
+		if player.player_name in names:
+			tell(player.peer_id, lines)
 
 
 ## Server: takes a nest away.

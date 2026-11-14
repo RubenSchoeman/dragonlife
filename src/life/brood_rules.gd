@@ -16,9 +16,9 @@ const LAY_FOOD := 0.25
 ## A parent within this distance (m) of an egg keeps it warm.
 const WARM_RANGE := 4.0
 ## In-game hours a cold egg needs under a parent to be fully warm again.
-const WARM_HOURS := 0.5
+const WARM_HOURS := 0.25
 ## A nest's worth counts between these in how long an egg keeps warm.
-const WORTH_MIN := 0.25
+const WORTH_MIN := 0.5
 const WORTH_MAX := 1.5
 ## Below this warmth the owner is told its egg is getting cold.
 const COLD_WARNING := 0.35

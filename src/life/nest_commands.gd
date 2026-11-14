@@ -4,8 +4,8 @@ extends RefCounted
 ## `list`, `remove`, `spot` (the species' own nest stays in LifeCommands).
 ## See docs/design/nesting.md.
 
-const SUBCOMMANDS: Array[String] = ["check", "build", "list", "remove", "spot", "give", "status"]
-const USAGE := "nest [species] [go] | nest check [species] | nest build | nest list | nest remove | nest spot [metres away] | nest give <material> [n] | nest status"
+const SUBCOMMANDS: Array[String] = ["check", "build", "list", "remove", "spot", "give", "status", "pair", "leave"]
+const USAGE := "nest [species] [go] | nest check [species] | nest build | nest list | nest remove | nest spot [metres away] | nest give <material> [n] | nest status | nest pair <player> | nest leave"
 ## `nest spot` tries places this far apart (m), out to this far.
 const SPOT_STEP := 16.0
 const SPOT_RADIUS := 3000.0
@@ -62,6 +62,26 @@ static func run(session: Session, a: PackedStringArray) -> String:
 			return "Your nest took %d %s: comfort %d %%, quality %d %%" % [took, material, roundi(n.comfort() * 100.0), roundi(n.worth() * 100.0)]
 		"build":
 			return "\n".join(service.try_build(me))
+		"pair":
+			# Pairs with another player at once, as if both had displayed
+			# (the rules still apply but for the distances).
+			if a.size() < 2:
+				return "usage: nest pair <player>"
+			var other: NetPlayer = null
+			for p: NetPlayer in session.players.values():
+				if p.player_name == a[1] and p.peer_id != me:
+					other = p
+			if other == null:
+				return "No player %s here" % a[1]
+			return "\n".join(session.courtship.try_pair(session.players[me], other, true))
+		"leave":
+			var n := service.nest_of(d.player_name)
+			if n == null or not n.has_partner():
+				return "You share no nest"
+			var keeper := n.other_of(d.player_name)
+			service.leave(d.player_name)
+			service.tell_family(keeper, PackedStringArray(["%s left the pair: the nest is yours alone." % d.player_name]))
+			return "You left the pair: the nest stays with %s" % keeper
 		"remove":
 			var n := service.nest_of(d.player_name)
 			if n == null:

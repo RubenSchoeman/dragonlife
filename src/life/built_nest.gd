@@ -6,6 +6,9 @@ extends RefCounted
 var id := 0
 ## Name of the player it belongs to.
 var owner := ""
+## Name of the player it shares it with: a pair of players (task 7; "" =
+## none). Both may lay, warm and feed; either lives on as its young.
+var partner := ""
 ## Species id of its builder.
 var species: StringName = &""
 ## The middle of the nest floor.
@@ -45,6 +48,27 @@ func has_mate() -> bool:
 	return not mate.is_empty()
 
 
+func has_partner() -> bool:
+	return partner != ""
+
+
+## Whether a player (by name) owns it, alone or as one of a pair.
+func belongs_to(player_name: String) -> bool:
+	return player_name != "" and (owner == player_name or partner == player_name)
+
+
+## Its players: the owner, and the partner of a pair.
+func owners() -> PackedStringArray:
+	return PackedStringArray([owner, partner]) if partner != "" else PackedStringArray([owner])
+
+
+## The other one of a pair to `player_name` ("" = none).
+func other_of(player_name: String) -> String:
+	if owner == player_name:
+		return partner
+	return owner if partner == player_name else ""
+
+
 ## How many of its young are still eggs.
 func egg_count() -> int:
 	var n := 0
@@ -80,7 +104,7 @@ func young_by_id(young_id: int) -> Dictionary:
 
 
 func to_dict() -> Dictionary:
-	return {"id": id, "owner": owner, "species": String(species), "position": [position.x, position.y, position.z], "yaw": yaw,
+	return {"id": id, "owner": owner, "partner": partner, "species": String(species), "position": [position.x, position.y, position.z], "yaw": yaw,
 			"quality": quality, "founded_day": founded_day, "materials": materials.duplicate(), "mate": mate.duplicate(true),
 			"young": young.duplicate(true), "next_young": next_young, "clutch_day": clutch_day, "clutch_laid": clutch_laid, "raised": raised}
 
@@ -93,6 +117,7 @@ static func from_dict(d: Dictionary) -> BuiltNest:
 	var n := BuiltNest.new()
 	n.id = int(d["id"])
 	n.owner = str(d.get("owner", ""))
+	n.partner = str(d.get("partner", ""))
 	n.species = StringName(str(d["species"]))
 	n.position = Vector3(a[0], a[1], a[2])
 	n.yaw = float(d.get("yaw", 0.0))
@@ -127,7 +152,7 @@ func _young_from(list: Variant) -> void:
 
 ## The record sent to clients.
 func to_record() -> Array:
-	return [id, owner, String(species), position, yaw, quality, founded_day, materials, mate, young, clutch_day, clutch_laid, raised]
+	return [id, owner, String(species), position, yaw, quality, founded_day, materials, mate, young, clutch_day, clutch_laid, raised, partner]
 
 
 static func from_record(r: Array) -> BuiltNest:
@@ -149,12 +174,14 @@ static func from_record(r: Array) -> BuiltNest:
 		n.clutch_day = float(r[10])
 		n.clutch_laid = int(r[11])
 		n.raised = int(r[12])
+	if r.size() > 13:
+		n.partner = str(r[13])
 	return n
 
 
 func describe() -> String:
 	return "nest %d of %s (%s) at (%.0f, %.0f, %.0f), place %d %%, comfort %d %%, quality %d %%, founded on day %.1f" % [id, owner, species,
-			position.x, position.y, position.z, roundi(quality * 100.0), roundi(comfort() * 100.0), roundi(worth() * 100.0), founded_day] + ("" if mate.is_empty() else ", a %s mate since day %.1f" % [mate.get("species", ""), float(mate.get("since_day", 0.0))])
+			position.x, position.y, position.z, roundi(quality * 100.0), roundi(comfort() * 100.0), roundi(worth() * 100.0), founded_day] + ("" if partner == "" else ", shared with %s" % partner) + ("" if mate.is_empty() else ", a %s mate since day %.1f" % [mate.get("species", ""), float(mate.get("since_day", 0.0))])
 
 
 ## Share (0..1) of its species' wanted materials it holds (NestRules.comfort).

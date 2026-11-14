@@ -145,7 +145,10 @@ static func _bloodline(session: Session, a: PackedStringArray) -> String:
 	var h := session.brood.heir_of(player.player_name, player.dragon.species.id)
 	if h.is_empty():
 		var n := session.nesting.nest_of(player.player_name)
-		return text + "No young: if you die your line ends%s" % (" and your nest is given up" if n != null else "")
+		var nest_fate := ""
+		if n != null:
+			nest_fate = " and your nest stays with %s" % n.other_of(player.player_name) if n.has_partner() else " and your nest is given up"
+		return text + "No young: if you die your line ends%s" % nest_fate
 	var rec: Dictionary = h["rec"]
 	var stage := GrowthRules.stage_for(float(rec.get("age", 0.0)))
 	return text + "If you die you live on as your %s %d (day %.2f)" % [stage.id, int(rec["id"]), float(rec.get("age", 0.0))]

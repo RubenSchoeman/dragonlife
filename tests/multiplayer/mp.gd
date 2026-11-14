@@ -7,7 +7,8 @@ extends Scenario
 ## server teleport, refused cheating moves, range, terrain edits (sent to
 ## late joiners and live), growth stages and the mother as others see them,
 ## the mother's fight, a wild dragon that warns and hurts a bot, a part torn
-## off its body, a nest built by a bot, and leaving.
+## off its body, a nest built by a bot, a family (two bots pair, lay, warm,
+## and one lives on as the egg), and leaving.
 
 const NEAR := 1.0
 
@@ -20,7 +21,7 @@ var _bots := {}
 
 
 func timeout_seconds() -> float:
-	return 360.0
+	return 450.0
 
 
 func wants_fauna() -> bool:
@@ -562,6 +563,15 @@ func _run_server() -> void:
 			check(held_part.carried_by == 0, "Let go, the part should be dropped on the server")
 			check(parts_a.get("carried_by", {}).get(held_part.id, -1) == 0, "BotA should see the part on the ground (%s)" % [parts_a.get("carried_by", {}).get(held_part.id)])
 
+	# Family (Phase 10 task 7): both bots grown, BotA has a nest. BotA
+	# displays to BotB, who is asked to answer, displays back, and they are
+	# a pair: the nest is theirs together (both clients know). BotB lays an
+	# egg with the nest key; each of them alone warms it; they cannot hurt
+	# each other nor the egg. BotB dies and lives on as the egg on its own
+	# client; dying again with no young, its line ends and the nest stays
+	# with BotA.
+	await _family(a, b, pa, pb, home)
+
 	# Leave.
 	ask_later(a, "leave")
 	check(await _wait_until(func() -> bool: return not session.players.has(a), 10.0), "The server should drop BotA when it leaves")
@@ -574,6 +584,100 @@ func _run_server() -> void:
 	check(clock_error < 0.5, "BotB's world clock should match the server's (off by %.2f s)" % clock_error)
 	note("net", session.describe())
 	await ask(b, "finish")
+
+
+func _family(a: int, b: int, pa: NetPlayer, pb: NetPlayer, home: Vector3) -> void:
+	var session := main().session
+	var adult := GrowthRules.adult(GrowthRules.stages())
+	for peer in [a, b]:
+		session.set_player_age(peer, adult.from_day)
+		(session.players[peer] as NetPlayer).dragon.vitals.reset()
+	var species := pa.dragon.species
+	var spot := NestCommands.find_spot(session, species, NestDef.of(species.id), Vector2(home.x + 60.0, home.z))
+	check(not spot.is_empty(), "There should be a nesting place for the family")
+	if spot.is_empty():
+		return
+	var floor_at: Vector3 = spot["floor"]
+	var nest := session.nesting.add("BotA", species.id, floor_at, 0.0, 1.0)
+	session.teleport_player(a, floor_at + Vector3(-2.0, 1.0, 0.0))
+	session.teleport_player(b, floor_at + Vector3(2.5, 1.0, 0.0))
+	await ask(a, "settle")
+	await ask(b, "settle")
+	var id_b := pb.dragon.net_id
+	var displays := session.courtship.displays
+	await ask(a, "display")
+	check(session.courtship.displays == displays + 1, "The server should see BotA display (%d)" % session.courtship.displays)
+	await wait_seconds(0.3)
+	var asked := await ask(b, "nests")
+	check(str(asked.get("message")).contains("BotA displays to you"), "BotB should be asked to answer (%s)" % [asked.get("message")])
+	check(not nest.has_partner(), "One display pairs nobody")
+	await ask(b, "display")
+	check(await _wait_until(func() -> bool: return nest.partner == "BotB", 3.0), "BotB's answer should make them a pair (%s)" % session.courtship.last_pair_refusal)
+	await wait_seconds(0.5)
+	var seen_a := await ask(a, "nests")
+	var seen_b := await ask(b, "nests")
+	note("pair", [seen_a, seen_b])
+	for seen: Dictionary in [seen_a, seen_b]:
+		check(str(seen.get("partners", {}).get(nest.id, "")) == "BotB" and str(seen.get("owners", {}).get(nest.id, "")) == "BotA",
+				"Both clients should know the nest is BotA's and BotB's (%s)" % [seen])
+		check(str(seen.get("message")).contains("are a pair"), "and be told they are a pair (%s)" % [seen.get("message")])
+	check(not session.combat.can_hurt(pa.dragon, pb.dragon) and not session.combat.can_hurt(pb.dragon, pa.dragon),
+			"The two of a pair should not hurt each other")
+
+	# BotB lays; the egg is on both clients.
+	var food_before := pb.dragon.vitals.food.fraction()
+	var laid := await ask(b, "nest_key", {"seconds": NestService.HOLD_SECONDS + 0.5})
+	await wait_seconds(0.5)
+	check(nest.young.size() == 1, "BotB should lay an egg in the shared nest (%s; %s)" % [session.brood.last_refusal, laid.get("message")])
+	if nest.young.is_empty():
+		return
+	check(pb.dragon.vitals.food.fraction() < food_before - BroodRules.LAY_FOOD * 0.9, "It should cost BotB food")
+	var egg := session.brood.of_nest(nest.id)[0]
+	var egg_id := egg.dragon.net_id
+	var stages_a := await ask(a, "stages")
+	check(stages_a.get(egg_id, {}).get("stage", "") == "egg", "BotA should see the egg (%s)" % [stages_a.get(egg_id)])
+	check(not session.combat.can_hurt(pa.dragon, egg.dragon) and not session.combat.can_hurt(pb.dragon, egg.dragon),
+			"Neither of the pair should hurt the egg")
+	# Each of them warms it alone.
+	var rec: Dictionary = nest.young[0]
+	for who: Array in [["BotB", a], ["BotA", b]]:
+		session.teleport_player(who[1], floor_at + Vector3(40.0, 1.0, 0.0))
+		await wait_seconds(0.5)
+		rec["warmth"] = 0.5
+		await wait_seconds(1.5)
+		check(float(rec["warmth"]) > 0.52, "%s alone should keep the egg warm (warmth %.3f)" % [who[0], float(rec["warmth"])])
+		session.teleport_player(who[1], floor_at + Vector3(-2.0 if who[0] == "BotB" else 2.5, 1.0, 0.0))
+		await ask(who[1], "settle")
+	rec["warmth"] = 1.0
+
+	# BotB dies and lives on as the egg, on its own client too.
+	pb.dragon.vitals.damage(10000.0, session.settings.effective())
+	check(await _wait_until(func() -> bool: return pb.dragon.is_egg() and not pb.dragon.vitals.dead, Session.RESPAWN_SECONDS + 4.0),
+			"BotB should live on as the egg (%s)" % pb.dragon.stage.id)
+	await wait_seconds(1.0)
+	var own_b := await ask(b, "stages")
+	var heard_b := await ask(b, "nests")
+	note("bloodline_b", heard_b.get("message"))
+	check(own_b.get(id_b, {}).get("stage", "") == "egg", "BotB's client should know it is the egg (%s)" % [own_b.get(id_b)])
+	check(str(heard_b.get("message")).contains("live on as your egg") and str(heard_b.get("message")).contains("BotA still keeps the nest"),
+			"BotB should be told (%s)" % [heard_b.get("message")])
+	check(pb.generation == 2 and nest.young.is_empty() and nest.partner == "BotB", "Generation 2; the egg's record is gone; the pair holds (%d, %s)" % [pb.generation, nest.describe()])
+	check(pb.dragon.global_position.distance_to(floor_at) < 2.0, "BotB is in the nest")
+
+	# Dies again with no young: its line ends; the nest stays with BotA.
+	pb.dragon.vitals.damage(10000.0, session.settings.effective())
+	check(await _wait_until(func() -> bool: return not pb.dragon.vitals.dead and pb.generation == 1, Session.RESPAWN_SECONDS + 4.0), "BotB starts a new line")
+	await wait_seconds(0.5)
+	var ended := await ask(b, "nests")
+	check(str(ended.get("message")).contains("Your nest stays with BotA"), "BotB should be told the nest stays with BotA (%s)" % [ended.get("message")])
+	check(session.nesting.nests.has(nest.id) and nest.owner == "BotA" and not nest.has_partner(), "The nest is BotA's alone (%s)" % nest.describe())
+	var after_a := await ask(a, "nests")
+	check(str(after_a.get("partners", {}).get(nest.id, "?")) == "", "BotA's client knows (%s)" % [after_a.get("partners")])
+	session.nesting.remove(nest.id)
+	session.teleport_player(a, home)
+	session.teleport_player(b, home + Vector3(8.0, 0.0, 0.0))
+	await ask(a, "settle")
+	await ask(b, "settle")
 
 
 ## Terrain values at `points` on the server (worked out from the formula and
@@ -739,11 +843,14 @@ func _run_bot() -> void:
 			"nests":
 				var where := {}
 				var owners := {}
+				var partners := {}
 				for n: BuiltNest in main().session.nesting.nests.values():
 					where[n.id] = n.position
 					owners[n.id] = n.owner
+					partners[n.id] = n.partner
 				result["nests"] = where
 				result["owners"] = owners
+				result["partners"] = partners
 				result["message"] = "\n".join(main().session.nesting.current_message())
 			"items":
 				result["ids"] = world().items.items.keys()
@@ -766,6 +873,11 @@ func _run_bot() -> void:
 				d.input.ability = true
 				await wait_seconds(float(c["args"]["hold"]))
 				d.input.ability = false
+			"display":
+				d.input.display = true
+				await wait_physics_frames(3)
+				d.input.display = false
+				await wait_seconds(Dragon.DISPLAY_ANIM + 0.2)
 			"breathing":
 				for id: int in main().session.dragons:
 					result[id] = (main().session.dragons[id] as Dragon).breathing

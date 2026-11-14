@@ -88,6 +88,7 @@ func test_who_can_hurt_whom() -> void:
 	# attacker is a player, target is a player, family, pvp
 	assert_true(CombatRules.can_hurt(true, true, false, 1.0), "players hurt each other")
 	assert_false(CombatRules.can_hurt(true, true, false, 0.0), "not with PvP off")
+	assert_false(CombatRules.can_hurt(true, true, true, 1.0), "nor the two of a pair")
 	assert_true(CombatRules.can_hurt(true, false, false, 0.0), "PvP off does not protect NPC dragons")
 	assert_false(CombatRules.can_hurt(true, false, true, 1.0), "a player cannot hurt its own mother")
 	assert_false(CombatRules.can_hurt(false, true, true, 1.0), "nor a mother her own young (her claw strikes all in its arc)")

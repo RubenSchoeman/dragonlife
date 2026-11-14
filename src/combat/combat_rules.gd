@@ -43,11 +43,12 @@ static func bite_point(def: DragonDef, pos: Vector3, mouth: Vector3, target: Vec
 
 ## Whether a dragon can hurt another at all. `family`: one of them is an
 ## NPC dragon that counts the other, a player's dragon of its species, as
-## its own (a mother and her young: neither hurts the other); `pvp`: the
-## world's ratio on damage between players.
+## its own (a mother and her young: neither hurts the other), or both are
+## players sharing a nest (a pair); `pvp`: the world's ratio on damage
+## between players.
 static func can_hurt(attacker_is_player: bool, target_is_player: bool, family: bool, pvp: float) -> bool:
 	if attacker_is_player and target_is_player:
-		return pvp > 0.0
+		return pvp > 0.0 and not family
 	return not family
 
 

@@ -84,7 +84,7 @@ func test_nests_1_to_2_gives_every_nest_no_mate() -> void:
 func test_nests_2_to_3_gives_every_nest_no_young() -> void:
 	var r := SaveMigrations.upgrade("nests", {"format": 2, "next_id": 2, "nests": [{"id": 1, "species": "fire", "position": [0, 0, 0], "mate": {}}]})
 	var n: Dictionary = r["data"]["nests"][0]
-	assert_eq(r["data"]["format"], 3)
+	assert_eq(r["data"]["format"], SaveMigrations.current("nests"))
 	assert_eq(n["young"], [], "a format-2 nest has no eggs")
 	assert_eq(int(n["next_young"]), 1)
 	assert_eq(float(n["clutch_day"]), BuiltNest.NO_CLUTCH)
@@ -93,3 +93,14 @@ func test_nests_2_to_3_gives_every_nest_no_young() -> void:
 	var back := BuiltNest.from_dict(n)
 	assert_not_null(back)
 	assert_true(back.young.is_empty())
+
+
+func test_nests_3_to_4_gives_every_nest_no_partner() -> void:
+	var r := SaveMigrations.upgrade("nests", {"format": 3, "next_id": 2, "nests": [{"id": 1, "owner": "Ann", "species": "fire", "position": [0, 0, 0],
+			"mate": {}, "young": []}]})
+	var n: Dictionary = r["data"]["nests"][0]
+	assert_eq(r["data"]["format"], 4)
+	assert_eq(n["partner"], "", "a format-3 nest is one player's")
+	var back := BuiltNest.from_dict(n)
+	assert_false(back.has_partner())
+	assert_true(back.belongs_to("Ann"))

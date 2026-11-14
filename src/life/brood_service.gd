@@ -94,13 +94,14 @@ func needs_of(n: BuiltNest) -> Dictionary:
 		if not stage.is_egg:
 			out["eaters"] += 1
 		out["portions"] += stage.mother_portions
-	# Its player living on as one of its young (bloodline) is fed too.
-	var p := _owner_dragon(n.owner)
-	if p != null and p.species.id == n.species and p.stage.mother_feeds:
-		out["young"] += 1
-		if not p.is_egg():
-			out["eaters"] += 1
-		out["portions"] += p.stage.mother_portions
+	# Its players living on as its young (bloodline) are fed too.
+	for owner in n.owners():
+		var p := _owner_dragon(owner)
+		if p != null and p.species.id == n.species and p.stage.mother_feeds:
+			out["young"] += 1
+			if not p.is_egg():
+				out["eaters"] += 1
+			out["portions"] += p.stage.mother_portions
 	return out
 
 
@@ -152,12 +153,15 @@ func take_heir(owner: String, species_id: StringName) -> Dictionary:
 
 
 ## Whether the mate should sit on the eggs of nest `n`: there are eggs and
-## its player is not with them.
+## none of its players is with them.
 func needs_brooding(n: BuiltNest) -> bool:
 	if n.egg_count() == 0:
 		return false
-	var d := _parent_dragon(n.owner)
-	return d == null or d.global_position.distance_to(n.position) > BroodRules.WARM_RANGE
+	for owner in n.owners():
+		var d := _parent_dragon(owner)
+		if d != null and not d.vitals.dead and d.global_position.distance_to(n.position) <= BroodRules.WARM_RANGE:
+			return false
+	return true
 
 
 ## Server: the player `peer` lays an egg in its nest `n` if it may.
@@ -166,7 +170,7 @@ func try_lay(player: NetPlayer, n: BuiltNest) -> PackedStringArray:
 	var d := player.dragon
 	var clock := session.world.clock
 	var day := clock.seconds / clock.day_length
-	var why := BroodRules.lay_refusal(d.stage, d.is_dead(), d.motion.mode == DragonMode.GROUND, d.vitals.food.fraction(), n.has_mate(), n, day)
+	var why := BroodRules.lay_refusal(d.stage, d.is_dead(), d.motion.mode == DragonMode.GROUND, d.vitals.food.fraction(), n.has_mate() or n.has_partner(), n, day)
 	if why == "" and (player.carried_item != 0 or player.held_creature != 0):
 		why = "Put down what you carry first"
 	if why != "":
@@ -176,7 +180,7 @@ func try_lay(player: NetPlayer, n: BuiltNest) -> PackedStringArray:
 	d.vitals.food.add(-BroodRules.LAY_FOOD * d.vitals.food.max_value)
 	lay(n)
 	var text := PackedStringArray(["You lay an egg (%d of %d in this clutch)." % [n.clutch_laid, BroodRules.CLUTCH_MAX]])
-	text.append("Keep it warm: stay by it, or your mate sits on it.")
+	text.append("Keep it warm: stay by it, or your mate sits on it." if n.has_mate() else "Keep it warm: one of you must stay by it.")
 	return text
 
 
@@ -354,23 +358,32 @@ func _find_food(y: NestYoung) -> int:
 	return best
 
 
-## Its player's dragon when it is a juvenile and the player is near enough
-## to follow (0 = none).
+## The nearest of its players' dragons when it is a juvenile and a player
+## is near enough to follow (0 = none).
 func _find_parent(y: NestYoung) -> int:
 	if not y.dragon.stage.follows_parent:
 		return 0
-	var p := _parent_dragon(y.owner)
-	if p == null or p.vitals.dead or p.global_position.distance_to(y.pilot.position) > FOLLOW_RANGE:
-		return 0
-	return p.net_id
+	var n: BuiltNest = session.nesting.nests.get(y.nest_id)
+	var best := 0
+	var best_d := FOLLOW_RANGE
+	for owner in (n.owners() if n != null else PackedStringArray([y.owner])):
+		var p := _parent_dragon(owner)
+		if p == null or p.vitals.dead:
+			continue
+		var dist := p.global_position.distance_to(y.pilot.position)
+		if dist <= best_d:
+			best_d = dist
+			best = p.net_id
+	return best
 
 
-## Whether a parent (the nest's player or its mate, alive) is within
+## Whether a parent (one of the nest's players or its mate, alive) is within
 ## BroodRules.WARM_RANGE of `at`.
 func _parent_near(n: BuiltNest, at: Vector3) -> bool:
-	var p := _parent_dragon(n.owner)
-	if p != null and not p.vitals.dead and p.global_position.distance_to(at) <= BroodRules.WARM_RANGE:
-		return true
+	for owner in n.owners():
+		var p := _parent_dragon(owner)
+		if p != null and not p.vitals.dead and p.global_position.distance_to(at) <= BroodRules.WARM_RANGE:
+			return true
 	var g := session.mates.mate_of(n.owner)
 	return g != null and not g.dragon.vitals.dead and g.dragon.global_position.distance_to(at) <= BroodRules.WARM_RANGE
 
@@ -529,8 +542,16 @@ func _died_of(key: String) -> void:
 	_tell(y.owner, line)
 
 
-## Puts a line on the HUD of the player named `owner`, if it is here.
+## Server: the nest `nest_id` belongs to `new` now (a pair split): its
+## eggs and young in the game are `new`'s.
+func rename_owner(nest_id: int, new: String) -> void:
+	for y: NestYoung in young.values():
+		if y.nest_id == nest_id:
+			y.owner = new
+			y.npc.mate_of = new
+
+
+## Puts a line on the HUD of the player named `owner` (and the other of its
+## pair), if it is here.
 func _tell(owner: String, line: String) -> void:
-	for player: NetPlayer in session.players.values():
-		if player.player_name == owner:
-			session.nesting.tell(player.peer_id, PackedStringArray([line]))
+	session.nesting.tell_family(owner, PackedStringArray([line]))

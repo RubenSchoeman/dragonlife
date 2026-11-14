@@ -56,11 +56,11 @@ func mate_of(owner: String) -> Guardian:
 	return mates.get(owner)
 
 
-## Whether a player has a mate: settled at its nest, or a wild dragon that
-## accepted it and follows it.
+## Whether a player has a mate: settled at its nest, a wild dragon that
+## accepted it and follows it, or another player it shares its nest with.
 func has_mate(player: NetPlayer) -> bool:
 	var n := session.nesting.nest_of(player.player_name)
-	if n != null and n.has_mate():
+	if n != null and (n.has_mate() or n.has_partner()):
 		return true
 	for w: WildDragon in session.wild.wild.values():
 		if w.brain.mate == player.dragon.net_id:
@@ -127,10 +127,48 @@ func _settle_followers() -> void:
 		if player == null or player.owner_peer == 0:
 			continue
 		var n := session.nesting.nest_of(player.player_name)
-		if n == null or n.has_mate() or n.species != w.dragon.species.id:
+		if n == null or n.has_mate() or n.has_partner() or n.species != w.dragon.species.id:
 			continue
 		if Territories.flat(w.pilot.position, n.position) <= SETTLE_RANGE:
 			settle(w, n)
+
+
+## Server: the nest of `old` belongs to `new` now (a pair split): its mate,
+## if in the game, is `new`'s.
+func rename_owner(old: String, new: String) -> void:
+	var g: Guardian = mates.get(old)
+	if g == null:
+		return
+	mates.erase(old)
+	g.owner = new
+	g.npc.mate_of = new
+	g.npc.on_death = _died_of.bind(new)
+	mates[new] = g
+
+
+## A player that lived on as its young (bloodline) has grown up: its
+## parent, the nest's mate, is not its mate and leaves (out of the game,
+## not a death; its wild territory fills again). The nest is the player's.
+func _parent_leaves(n: BuiltNest) -> void:
+	var g: Guardian = mates.get(n.owner)
+	if g != null:
+		_remove(g)
+	print("[life] %s is grown: its parent, the mate of nest %d, leaves" % [n.owner, n.id])
+	n.mate = {}
+	session.nesting.mark_changed()
+	_tell(n.owner, "You are grown: your parent leaves the nest. It is yours now; court a mate of your own.")
+
+
+## Whether the player a nest's mate is a parent of (`BuiltNest.mate`
+## "parent_of") is grown up and able to nest.
+func _grown_up(n: BuiltNest) -> bool:
+	var child := str(n.mate.get("parent_of", ""))
+	if child == "":
+		return false
+	for player: NetPlayer in session.players.values():
+		if player.player_name == child:
+			return not player.dragon.is_dead() and player.dragon.stage.can_nest
+	return false
 
 
 ## Brings in the mates of nests a player is near, takes out those nobody
@@ -157,6 +195,8 @@ func _check() -> void:
 			n.mate["health"] = snappedf(g.dragon.vitals.health.value, 0.01)
 			_remove(g)
 	for n: BuiltNest in session.nesting.nests.values():
+		if n.has_mate() and _grown_up(n):
+			_parent_leaves(n)
 		if n.has_mate() and not mates.has(n.owner) and _near(n.position, viewers, SPAWN_RADIUS):
 			_spawn(n, n.position + Vector3.UP * 0.5, n.yaw)
 
@@ -220,8 +260,7 @@ func _died_of(owner: String) -> void:
 	_tell(owner, "Your mate was killed. You may court again.")
 
 
-## Puts a line on the HUD of the player named `owner`, if it is here.
+## Puts a line on the HUD of the player named `owner` (and the other of its
+## pair), if it is here.
 func _tell(owner: String, line: String) -> void:
-	for player: NetPlayer in session.players.values():
-		if player.player_name == owner:
-			session.nesting.tell(player.peer_id, PackedStringArray([line]))
+	session.nesting.tell_family(owner, PackedStringArray([line]))

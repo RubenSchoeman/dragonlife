@@ -134,7 +134,7 @@ Design note: `docs/design/life_cycle.md`.
 - [x] The mate: guardian of the player's nest, guards and feeds, saved (task 4)
 - [x] Egg laying, incubation, young with type-specific diets (task 5)
 - [x] Bloodline: continue as offspring on death, else a new egg; generations (task 6)
-- [ ] Courtship between players, multiplayer test, scenarios, balance (task 7)
+- [x] Courtship between players, multiplayer test, scenarios, balance (task 7)
 
 **Play-test:** build a valid nest, court, raise a hatchling, die and continue as it.
 

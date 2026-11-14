@@ -43,11 +43,16 @@ static func food_share(hunger: float, is_egg: bool) -> float:
 
 
 ## The HUD lines for a player that lives on as its young (`stage`: the
-## heir's stage; `mate`: the nest has one).
-static func continue_lines(stage: GrowthStageDef, generation: int, mate: bool) -> PackedStringArray:
+## heir's stage; `mate`: the nest has one; `partner`: the player it shared
+## the nest with, "" = none).
+static func continue_lines(stage: GrowthStageDef, generation: int, mate: bool, partner: String = "") -> PackedStringArray:
 	var what := "egg" if stage.is_egg else ("young " + (stage.display_name.to_lower() if stage.display_name != "" else String(stage.id)))
 	var lines := PackedStringArray(["You live on as your %s: generation %d." % [what, generation]])
-	if mate and stage.is_egg:
+	if partner != "" and stage.is_egg:
+		lines.append("%s still keeps the nest: it must keep you warm." % partner)
+	elif partner != "" and stage.mother_feeds:
+		lines.append("%s still keeps the nest: it must feed you." % partner)
+	elif mate and stage.is_egg:
 		lines.append("Your mate still guards the nest.")
 	elif mate and stage.mother_feeds:
 		lines.append("Your mate still guards the nest and feeds you.")
@@ -55,9 +60,10 @@ static func continue_lines(stage: GrowthStageDef, generation: int, mate: bool) -
 
 
 ## The HUD lines for a player that starts a new line as `start` (`in_nest`:
-## in its species' nest; `had_nest`: its built nest is given up;
-## `generations`: how long the line was).
-static func new_line_lines(start: GrowthStageDef, species: DragonDef, in_nest: bool, had_nest: bool, generations: int) -> PackedStringArray:
+## in its species' nest; `had_nest`: it had a built nest, given up or, with
+## `kept_by` (the other of its pair), left to it; `generations`: how long
+## the line was).
+static func new_line_lines(start: GrowthStageDef, species: DragonDef, in_nest: bool, had_nest: bool, generations: int, kept_by: String = "") -> PackedStringArray:
 	var lines := PackedStringArray()
 	if had_nest:
 		lines.append("You left no young.")
@@ -66,6 +72,8 @@ static func new_line_lines(start: GrowthStageDef, species: DragonDef, in_nest: b
 	lines.append("You start again as %s%s." % [stage, where])
 	if generations > FIRST:
 		lines.append("Your line ended after %d generations." % generations)
-	if had_nest:
+	if had_nest and kept_by != "":
+		lines.append("Your nest stays with %s." % kept_by)
+	elif had_nest:
 		lines.append("Your nest is given up.")
 	return lines

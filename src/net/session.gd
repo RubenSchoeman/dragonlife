@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 14
+const PROTOCOL_VERSION := 15
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -483,18 +483,17 @@ func respawn_player(peer: int) -> void:
 		var stage := set_player_age(peer, heir["age"])
 		_take_over(d, heir)
 		player.generation = BloodlineRules.next_generation(player.generation, true)
-		var n := nesting.nest_of(player.player_name)
-		lines = BloodlineRules.continue_lines(stage, player.generation, n != null and n.has_mate())
+		lines = _continue_lines(player.player_name, stage, player.generation)
 		teleport_player(peer, heir["position"])
 		print("[life] %s lives on as its young: %s, generation %d" % [player.player_name, stage.id, player.generation])
 	else:
 		var start := start_stage()
 		set_player_age(peer, start.from_day)
 		v.reset()
-		var had_nest := false
 		if died:
-			had_nest = _give_up_nest(player.player_name)
-			lines = BloodlineRules.new_line_lines(start, d.species, starts_in_nest(start), had_nest, player.generation)
+			var kept_by := _nest_keeper(player.player_name)
+			var had_nest := _give_up_nest(player.player_name)
+			lines = BloodlineRules.new_line_lines(start, d.species, starts_in_nest(start), had_nest, player.generation, kept_by)
 			player.generation = BloodlineRules.next_generation(player.generation, false)
 		teleport_player(peer, new_life_point(d.species, start, peer))
 		print("[life] %s starts again: %s%s" % [player.player_name, start.id, " in the nest" if starts_in_nest(start) else ""])
@@ -518,14 +517,33 @@ func _take_over(d: Dragon, heir: Dictionary) -> void:
 
 
 ## A player's line ended: its built nest is given up (its mate leaves with
-## it). Whether it had one.
+## it); one it shares stays with the other of the pair. Whether it had one.
 func _give_up_nest(owner: String) -> bool:
 	var n := nesting.nest_of(owner)
 	if n == null:
 		return false
+	if n.has_partner():
+		nesting.leave(owner)
+		return true
 	print("[life] %s's nest %d is given up" % [owner, n.id])
 	nesting.remove(n.id)
 	return true
+
+
+## The other one of the pair whose nest a player shares ("" = none).
+func _nest_keeper(player_name: String) -> String:
+	var n := nesting.nest_of(player_name)
+	return n.other_of(player_name) if n != null else ""
+
+
+## A player lives on as its young: the HUD lines. A mate of the nest
+## becomes its parent (it leaves when the player is grown: MateService).
+func _continue_lines(p_name: String, stage: GrowthStageDef, generation: int) -> PackedStringArray:
+	var n := nesting.nest_of(p_name)
+	if n != null and n.has_mate():
+		n.mate["parent_of"] = p_name
+		nesting.mark_changed()
+	return BloodlineRules.continue_lines(stage, generation, n != null and n.has_mate(), n.other_of(p_name) if n != null else "")
 
 
 ## The stage new players and new lives start at (`--start`, default egg).
@@ -870,14 +888,14 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 		d.teleport(heir["position"], heir["yaw"])
 		_take_over(d, heir)
 		generation = BloodlineRules.next_generation(generation, true)
-		var n := nesting.nest_of(p_name)
-		lines = BloodlineRules.continue_lines(d.stage, generation, n != null and n.has_mate())
+		lines = _continue_lines(p_name, d.stage, generation)
 		print("[life] %s lives on as its young: %s, generation %d" % [p_name, d.stage.id, generation])
 	else:
 		# New, another dragon type, or left while dead: a fresh start.
 		d.teleport(new_life_point(def, start), PI * 0.75)
 		if same and died:
-			lines = BloodlineRules.new_line_lines(start, def, starts_in_nest(start), _give_up_nest(p_name), generation)
+			var kept_by := _nest_keeper(p_name)
+			lines = BloodlineRules.new_line_lines(start, def, starts_in_nest(start), _give_up_nest(p_name), generation, kept_by)
 			generation = BloodlineRules.FIRST
 	_players_joined += 1
 	# No voxel viewer for remote players: VoxelLodTerrain loads full detail

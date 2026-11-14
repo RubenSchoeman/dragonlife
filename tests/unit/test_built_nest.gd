@@ -28,6 +28,7 @@ func _nest() -> BuiltNest:
 func _same(a: BuiltNest, b: BuiltNest) -> void:
 	assert_eq(b.id, a.id)
 	assert_eq(b.owner, a.owner)
+	assert_eq(b.partner, a.partner)
 	assert_eq(b.species, a.species)
 	assert_eq(b.position, a.position)
 	assert_almost_eq(b.yaw, a.yaw, 0.0001)
@@ -137,3 +138,29 @@ func test_young_are_counted_by_stage() -> void:
 	assert_eq(n.describe_young(), "1 egg, 1 hatchling")
 	assert_eq(int(n.young_by_id(4)["seed"]), 100)
 	assert_true(n.young_by_id(9).is_empty())
+
+
+func test_a_nest_shared_by_a_pair() -> void:
+	var n := _nest()
+	n.mate = {}
+	assert_false(n.has_partner())
+	assert_eq(n.owners(), PackedStringArray(["Ann"]))
+	n.partner = "Bob"
+	assert_true(n.has_partner())
+	assert_true(n.belongs_to("Ann") and n.belongs_to("Bob"))
+	assert_false(n.belongs_to("Cid") or n.belongs_to(""))
+	assert_eq(n.owners(), PackedStringArray(["Ann", "Bob"]))
+	assert_eq(n.other_of("Ann"), "Bob")
+	assert_eq(n.other_of("Bob"), "Ann")
+	assert_eq(n.other_of("Cid"), "")
+	_same(n, BuiltNest.from_dict(JSON.parse_string(JSON.stringify(n.to_dict()))))
+	_same(n, BuiltNest.from_record(n.to_record()))
+	# A record from before pairs (13 fields) has no partner.
+	assert_false(BuiltNest.from_record(n.to_record().slice(0, 13)).has_partner())
+	var service := NestService.new()
+	service.nests[n.id] = n
+	assert_eq(service.nest_of("Bob"), n, "the partner's nest is the shared one")
+	assert_true(service.same_family("Ann", "Bob"))
+	assert_true(service.same_family("Bob", "Ann"))
+	assert_false(service.same_family("Ann", "Cid"))
+	assert_false(service.same_family("", ""))
