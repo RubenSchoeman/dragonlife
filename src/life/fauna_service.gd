@@ -119,9 +119,12 @@ func _step(dt: float) -> void:
 		# Eggs are no threat (and no prey until Phase 9).
 		if not d.vitals.dead and not d.is_egg():
 			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length})
-	# Mothers at their nests: animals fear them as any grown dragon.
-	for d: Dragon in session.mothers.dragons():
-		dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length})
+	# NPC dragons: animals take them as they take players' (fear the big,
+	# predators go for the small).
+	for npc: NpcDragon in session.npcs.values():
+		var d := npc.dragon
+		if not d.vitals.dead and not d.is_egg():
+			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length})
 	var corpses: Array[Dictionary] = []
 	for item: FoodItem in session.world.items.items.values():
 		if item.is_corpse() and item.carried_by == 0:
@@ -137,8 +140,8 @@ func _apply(events: Array[Dictionary]) -> void:
 				corpse_of(e["creature"])
 			"bite_dragon":
 				var d: Dragon = session.dragons.get(e["dragon"])
-				if d != null and not d.vitals.dead:
-					d.vitals.damage(e["damage"], session.settings.effective())
+				if d != null:
+					session.combat.hurt_dragon(d, e["damage"])
 			"eat":
 				var item: FoodItem = session.world.items.items.get(e["item"])
 				if item != null:

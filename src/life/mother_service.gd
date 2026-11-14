@@ -19,6 +19,8 @@ const FOOD_RANGE := 8.0
 const FOOD_ROT_SECONDS := 600.0
 ## Portions she brings when nobody's share adds up to more.
 const MIN_PORTIONS := 0.5
+## In-game days a nest stays without a mother after she was killed.
+const ORPHAN_DAYS := 1.0
 const NAME := "Mother"
 
 var session: Session
@@ -26,12 +28,18 @@ var session: Session
 var enabled := true:
 	set(value):
 		enabled = value
+		orphaned_until.clear()
 		if not enabled:
 			clear()
 ## Species id -> Mother.
 var mothers := {}
 ## Mothers that have come so far (tests).
 var arrivals := 0
+## Species id -> world clock seconds until which no new mother comes (the
+## last one was killed). Switching mothers off or on forgets it.
+var orphaned_until := {}
+## Mothers killed so far (tests).
+var deaths := 0
 
 
 func _init(p_session: Session = null) -> void:
@@ -55,14 +63,6 @@ func server_tick(tick: int) -> void:
 ## The mother of a species, or null.
 func mother_of(species_id: StringName) -> Mother:
 	return mothers.get(species_id)
-
-
-## Living mothers' dragons (animals see them as they see players').
-func dragons() -> Array[Dragon]:
-	var out: Array[Dragon] = []
-	for m: Mother in mothers.values():
-		out.append(m.dragon)
-	return out
 
 
 ## Removes every mother at once (what she carries is dropped).
@@ -92,6 +92,8 @@ func _check_nests() -> void:
 		var species := player.dragon.species
 		if mothers.has(species.id) or not player.dragon.stage.mother_feeds:
 			continue
+		if session.world.clock.seconds < float(orphaned_until.get(species.id, 0.0)):
+			continue  # she was killed; the young are on their own for now
 		var nest := session.world.nests.ground_of(species)
 		if nest != Vector3.INF:
 			_arrive(species, nest)
@@ -106,7 +108,12 @@ func _arrive(species: DragonDef, nest: Vector3) -> Mother:
 	var from := m.brain.away
 	var yaw := atan2(-(nest.x - from.x), -(nest.z - from.z))
 	m.pilot.place(from, yaw, true)
-	m.dragon = session.add_npc_dragon(species, NAME, m.pilot.position, yaw)
+	m.dragon = session.add_npc_dragon(species, NAME, m.pilot.position, yaw, null, NpcDragon.KIND_MOTHER)
+	m.npc = session.npc_of(m.dragon)
+	m.npc.pilot = m.pilot
+	# Her own young cannot hurt her.
+	m.npc.family = species.id
+	m.npc.on_death = _died.bind(m)
 	_show(m)
 	# Hungry young at home: she comes with food.
 	m.brain.carrying = needs_of(species.id)["eaters"] > 0
@@ -121,6 +128,17 @@ func _remove(m: Mother) -> void:
 	mothers.erase(m.species.id)
 	session.remove_npc_dragon(m.dragon.net_id)
 	print("[life] the %s mother has left" % m.species.id)
+
+
+## She was killed (her body is left by the Session, which removes her
+## dragon): what she carried falls, and her nest is orphaned for a while.
+func _died(m: Mother) -> void:
+	_put_down(m, m.dragon.carry_point())
+	mothers.erase(m.species.id)
+	deaths += 1
+	var clock := session.world.clock
+	orphaned_until[m.species.id] = clock.seconds + ORPHAN_DAYS * clock.day_length
+	print("[life] the %s mother was killed; no mother comes to her nest for %.1f days" % [m.species.id, ORPHAN_DAYS])
 
 
 func _run(m: Mother, tick: int, dt: float) -> void:
@@ -157,17 +175,7 @@ func _run(m: Mother, tick: int, dt: float) -> void:
 
 ## Copies the pilot's result to the Dragon node (what snapshots are made of).
 func _show(m: Mother) -> void:
-	var d := m.dragon
-	var pilot := m.pilot
-	d.global_position = pilot.position
-	d.rotation.y = pilot.yaw
-	d.motion.yaw = pilot.yaw
-	d.motion.velocity = pilot.velocity
-	d.motion.mode = pilot.mode
-	d.motion.flapping = pilot.flapping
-	d.motion.turn_rate = pilot.turn_rate
-	d.input.look_yaw = pilot.yaw if is_nan(m.brain.look_yaw) else m.brain.look_yaw
-	d.input.look_pitch = 0.0
+	m.npc.show(m.brain.look_yaw)
 
 
 func _claw(m: Mother, creature_id: int, tick: int) -> void:

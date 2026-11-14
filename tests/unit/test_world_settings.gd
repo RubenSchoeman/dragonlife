@@ -51,3 +51,19 @@ func test_dict_round_trip_ignores_bad_values() -> void:
 	copy.from_dict({"hunger": "x", "thirst": 5, "unknown": 1})
 	assert_eq(copy.hunger, 0.5)
 	assert_eq(copy.thirst, 5.0)
+
+
+func test_pvp_ratio() -> void:
+	var s := WorldSettings.new()
+	assert_eq(s.pvp, 1.0, "PvP is on by default")
+	assert_eq(s.preset_name(), "normal")
+	assert_eq(s.set_text("pvp", "0"), "")
+	assert_eq(s.pvp, 0.0)
+	assert_eq(s.effective().pvp, 0.0)
+	assert_eq(s.preset_name(), "normal", "PvP is not part of the difficulty")
+	var old := WorldSettings.new()
+	old.from_dict({"hunger": 2.0})
+	assert_eq(old.pvp, 1.0, "a save from before PvP reads as on")
+	var back := WorldSettings.new()
+	back.from_dict(s.to_dict())
+	assert_eq(back.pvp, 0.0, "saved with the world")

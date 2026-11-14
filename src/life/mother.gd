@@ -5,6 +5,8 @@ extends RefCounted
 
 var species: DragonDef
 var dragon: Dragon
+## Her record as an NPC dragon (health, effects, who hurt her).
+var npc: NpcDragon
 var brain: MotherBrain
 var pilot: NpcPilot
 ## The food item in her mouth (0 = none).
@@ -23,6 +25,7 @@ var kills := 0
 
 func describe() -> String:
 	var p := dragon.global_position
-	return "%s mother (dragon %d) %s at (%.0f, %.0f, %.0f), %.0f m from the nest; next trip %s; %d deliveries, %d claw strikes, %d kills" % [
+	return "%s mother (dragon %d) %s at (%.0f, %.0f, %.0f), %.0f m from the nest; health %.0f/%.0f; next trip %s; %d deliveries, %d claw strikes, %d kills" % [
 			species.id, dragon.net_id, brain.state_name(), p.x, p.y, p.z, Vector2(p.x - brain.nest.x, p.z - brain.nest.z).length(),
+			dragon.vitals.health.value, dragon.vitals.health.max_value,
 			"due" if brain.hours_until_feed() <= 0.0 else "in %.1f h" % brain.hours_until_feed(), deliveries, claws, kills]

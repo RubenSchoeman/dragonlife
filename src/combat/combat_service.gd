@@ -4,7 +4,8 @@ extends Node
 ## on every machine. The player's own machine notices the key presses
 ## (Dragon.bite_pressed / claw_pressed) and asks the server; the server
 ## decides what is hit, grabbed and dropped (CombatRules) and moves carried
-## things with their carrier. Clinging to trees is decided by the dragon
+## things with their carrier. Bites and claws reach animals and other
+## dragons; every hurt done to a dragon goes through `hurt_dragon`. Clinging to trees is decided by the dragon
 ## itself (Dragon._try_cling). See docs/design/fauna.md.
 
 ## Food or a corpse lying in a mouth's reach can be picked up (m).
@@ -59,6 +60,50 @@ func tick() -> void:
 
 # --- Server -------------------------------------------------------------------
 
+## Living dragons `d` may hurt (server): every other one, unless the rules
+## say it cannot (PvP off, a mother and her own young).
+func dragon_targets(d: Dragon) -> Array[Dragon]:
+	var out: Array[Dragon] = []
+	for other: Dragon in session.dragons.values():
+		if other != d and not other.vitals.dead and can_hurt(d, other):
+			out.append(other)
+	return out
+
+
+func can_hurt(attacker: Dragon, target: Dragon) -> bool:
+	var npc := session.npc_of(target)
+	return CombatRules.can_hurt(attacker.owner_peer != 0, target.owner_peer != 0,
+			npc != null and npc.family != &"" and npc.family == attacker.species.id, session.settings.pvp)
+
+
+## What `attacker`'s damage to `target` is multiplied by on its side.
+func dealt_ratio(attacker: Dragon, target: Dragon) -> float:
+	return CombatRules.dealt_ratio(attacker.owner_peer != 0, target.owner_peer != 0, session.settings.effective())
+
+
+## Hurts a dragon (server). `amount`: the plain damage of the bite, claw or
+## ability; `attacker`: the dragon that did it (null = an animal or the
+## world), whose ratios are applied here. Returns the health lost.
+func hurt_dragon(target: Dragon, amount: float, attacker: Dragon = null) -> float:
+	if target.vitals.dead:
+		return 0.0
+	if attacker == null:
+		return apply_damage(target, amount)
+	if not can_hurt(attacker, target):
+		return 0.0
+	return apply_damage(target, amount * dealt_ratio(attacker, target), attacker.net_id)
+
+
+## Takes health from a dragon (server): `amount` already carries the
+## attacker's ratios (burning does). A player's dragon takes it times the
+## world's `damage_taken`; an NPC dragon as it is, and remembers who did it.
+func apply_damage(target: Dragon, amount: float, attacker_id: int = 0) -> float:
+	var npc := session.npc_of(target)
+	if npc != null:
+		return npc.hurt(amount, attacker_id)
+	return target.vitals.damage(amount, session.settings.effective())
+
+
 ## A player's dragon bites (server). Returns what happened, for tests.
 func bite(peer: int) -> String:
 	var player: NetPlayer = session.players.get(peer)
@@ -89,6 +134,12 @@ func _bite_something(player: NetPlayer, ratios: WorldSettings) -> String:
 	var mouth := d.mouth()
 	var slack := 0.0 if d.simulated else CombatRules.REMOTE_SLACK
 	var target := _nearest_creature(d, mouth, slack)
+	var foe := _nearest_dragon(d, mouth, slack)
+	if foe != null and (target == null or _bite_gap(d, mouth, foe) < mouth.distance_to(CombatRules.centre(target)) - CombatRules.radius(target)):
+		# Another dragon is nearer the teeth than any animal. It is not held.
+		hurt_dragon(foe, d.def.bite_damage, d)
+		player.dragon_hits += 1
+		return "%s %s" % ["killed" if foe.vitals.dead else "bit", foe.player_name]
 	if target != null:
 		var fauna := session.fauna
 		var killed := fauna.damage(target.id, d.def.bite_damage * ratios.damage_dealt, -d.net_id)
@@ -142,6 +193,14 @@ func claw(peer: int) -> String:
 				continue
 			hits += 1
 			if session.fauna.damage(c.id, d.def.claw_damage * ratios.damage_dealt, -d.net_id):
+				kills += 1
+		for other in dragon_targets(d):
+			if not CombatRules.claw_hits(d.def, chest, d.motion.yaw, CombatRules.dragon_centre(other.def, other.global_position), CombatRules.dragon_radius(other.def), slack):
+				continue
+			hits += 1
+			player.dragon_hits += 1
+			hurt_dragon(other, d.def.claw_damage, d)
+			if other.vitals.dead:
 				kills += 1
 		result = "hit %d, killed %d" % [hits, kills]
 	player.last_claw = result
@@ -248,14 +307,37 @@ func _nearest_creature(d: Dragon, mouth: Vector3, slack: float) -> Creature:
 	return best
 
 
+## The living dragon nearest the teeth that `d` may hurt and its bite
+## reaches (server), or null.
+func _nearest_dragon(d: Dragon, mouth: Vector3, slack: float) -> Dragon:
+	var best: Dragon = null
+	var best_gap := INF
+	for other in dragon_targets(d):
+		var gap := _bite_gap(d, mouth, other)
+		if gap <= d.def.bite_reach + slack and gap < best_gap:
+			best_gap = gap
+			best = other
+	return best
+
+
+## Distance (m) from `d`'s teeth to another dragon's body (the head rises
+## toward it).
+static func _bite_gap(d: Dragon, mouth: Vector3, target: Dragon) -> float:
+	var centre := CombatRules.dragon_centre(target.def, target.global_position)
+	return CombatRules.bite_point(d.def, d.global_position, mouth, centre).distance_to(centre) - CombatRules.dragon_radius(target.def)
+
+
 # --- Any machine --------------------------------------------------------------
 
-## Whether the dragon has an animal or food in bite reach, as far as this
-## machine knows (for deciding to cling instead).
+## Whether the dragon has an animal, a dragon or food in bite reach, as far
+## as this machine knows (for deciding to cling instead).
 func _something_to_bite(d: Dragon) -> bool:
 	var mouth := d.mouth()
 	if session.world.items.nearest(mouth, PICKUP_REACH) != null:
 		return true
+	for other: Dragon in session.dragons.values():
+		if other != d and not other.is_dead() and _bite_gap(d, mouth, other) <= d.def.bite_reach:
+			return true
 	var fauna := session.fauna
 	if fauna.sim != null:
 		return _nearest_creature(d, mouth, 0.0) != null

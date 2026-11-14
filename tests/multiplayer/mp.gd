@@ -197,6 +197,30 @@ func _run_server() -> void:
 	check(pb.dragon.vitals.health.value < b_health - 10.0, "BotA's breath should burn BotB (%.1f)" % (b_health - pb.dragon.vitals.health.value))
 	pb.dragon.vitals.reset()
 	pb.effects.clear()
+	# BotA's claw reaches BotB standing in front of it; not with PvP off.
+	session.teleport_player(b, _ground_point(pa.dragon.global_position + fwd * 4.0))
+	await wait_seconds(1.0)
+	# The server saw BotA's breath a few ticks longer than BotA held it.
+	pb.effects.clear()
+	pb.dragon.vitals.reset()
+	b_health = pb.dragon.vitals.health.value
+	var dragon_hits := pa.dragon_hits
+	await ask(a, "claw")
+	await wait_seconds(0.3)
+	var claw_lost := b_health - pb.dragon.vitals.health.value
+	note("bot_claw_pvp", [claw_lost, pa.last_claw])
+	check(absf(claw_lost - pa.dragon.def.claw_damage) < 0.5 and pa.dragon_hits == dragon_hits + 1,
+			"BotA's claw should hurt BotB by its claw damage (%.1f, %s)" % [claw_lost, pa.last_claw])
+	var vb := await ask(b, "vitals")
+	check(absf(float(vb.get("health", 0.0)) - pb.dragon.vitals.health.value) < 3.0, "BotB should know it was hurt (%s)" % [vb.get("health")])
+	session.settings.pvp = 0.0
+	await wait_seconds(pa.dragon.def.claw_cooldown + 0.2)
+	b_health = pb.dragon.vitals.health.value
+	await ask(a, "claw")
+	await wait_seconds(0.3)
+	check(pb.dragon.vitals.health.value >= b_health and pa.dragon_hits == dragon_hits + 1, "With PvP off the claw should not reach BotB (%s)" % pa.last_claw)
+	session.settings.pvp = 1.0
+	pb.dragon.vitals.reset()
 	session.teleport_player(b, b_home)
 	await ask(b, "settle")
 	await wait_seconds(0.5)
@@ -572,6 +596,10 @@ func _run_bot() -> void:
 			"breathing":
 				for id: int in main().session.dragons:
 					result[id] = (main().session.dragons[id] as Dragon).breathing
+			"claw":
+				d.input.claw = true
+				await wait_physics_frames(3)
+				d.input.claw = false
 			"bite":
 				d.input.bite = true
 				await wait_seconds(float(c["args"]["hold"]))

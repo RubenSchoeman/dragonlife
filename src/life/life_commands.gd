@@ -78,7 +78,11 @@ static func register(session: Session) -> void:
 			for m: Mother in service.mothers.values():
 				m.brain.feed_now()
 		if service.mothers.is_empty():
-			return "No mothers (%s)" % ("no young dragon needs one" if service.enabled else "switched off")
+			if not service.enabled:
+				return "No mothers (switched off)"
+			if not service.orphaned_until.is_empty():
+				return "No mothers (killed: %s; `mother on` brings a new one)" % ", ".join(service.orphaned_until.keys())
+			return "No mothers (no young dragon needs one)"
 		var lines := PackedStringArray()
 		for m: Mother in service.mothers.values():
 			lines.append(m.describe())

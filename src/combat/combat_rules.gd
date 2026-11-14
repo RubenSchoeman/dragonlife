@@ -21,6 +21,44 @@ static func radius(c: Creature) -> float:
 	return c.def.length * 0.4 * c.scale
 
 
+## Middle of a dragon's torso: what bites, claws, breath and shots hit.
+## `def` is its grown def, `pos` where it stands.
+static func dragon_centre(def: DragonDef, pos: Vector3) -> Vector3:
+	return pos + Vector3.UP * (def.leg_length + def.body_radius)
+
+
+## Radius (m) of the ball a dragon is hit as: half its torso length.
+static func dragon_radius(def: DragonDef) -> float:
+	return def.body_length * 0.5
+
+
+## Where a dragon's teeth are when it bites at another dragon: the lowered
+## mouth (`mouth`, as for eating), raised toward the target as far as the
+## neck lifts the head (to half the neck's length over the back). `pos`:
+## where the biter stands.
+static func bite_point(def: DragonDef, pos: Vector3, mouth: Vector3, target: Vector3) -> Vector3:
+	var top := pos.y + def.leg_length + def.body_radius * 2.0 + def.neck_length * 0.5
+	return Vector3(mouth.x, clampf(target.y, minf(mouth.y, top), top), mouth.z)
+
+
+## Whether a dragon can hurt another at all. `family`: the target is an NPC
+## dragon that counts the attacker's species as its own (a mother and her
+## young); `pvp`: the world's ratio on damage between players.
+static func can_hurt(attacker_is_player: bool, target_is_player: bool, family: bool, pvp: float) -> bool:
+	if attacker_is_player and target_is_player:
+		return pvp > 0.0
+	return not (attacker_is_player and family)
+
+
+## What damage done to a dragon is multiplied by on the attacker's side:
+## players deal `damage_dealt`, and `pvp` on top against another player.
+## (The target's `damage_taken` is applied by its vitals.)
+static func dealt_ratio(attacker_is_player: bool, target_is_player: bool, ratios: WorldSettings) -> float:
+	if not attacker_is_player:
+		return 1.0
+	return ratios.damage_dealt * (ratios.pvp if target_is_player else 1.0)
+
+
 ## True when a bite from `mouth` reaches a body at `target` of `target_radius`.
 static func bite_reaches(def: DragonDef, mouth: Vector3, target: Vector3, target_radius: float, slack: float = 0.0) -> bool:
 	return mouth.distance_to(target) - target_radius <= def.bite_reach + slack

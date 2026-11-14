@@ -51,6 +51,8 @@ var bites := 0
 var claws := 0
 var last_bite := ""
 var last_claw := ""
+## Bites and claw strikes of its that reached another dragon.
+var dragon_hits := 0
 ## Abilities: tick when the next shot is allowed, shots, last shot result,
 ## seconds spent breathing.
 var ability_ready_tick := 0

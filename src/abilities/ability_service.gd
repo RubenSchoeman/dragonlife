@@ -7,7 +7,7 @@ extends Node
 ## for on the press; the server shoots it, flies it and tells clients the
 ## launch, which they replay for the picture. The server decides what is
 ## hit: 10 times a second everything in a breath cone (animals, other
-## dragons, corpses, edible plants), and whatever a shot touches or lands
+## dragons whether played or not, corpses, edible plants), and whatever a shot touches or lands
 ## next to (with a crater where it hits the ground). Slow and push on a
 ## dragon are sent to the machine that moves it. See docs/design/abilities.md.
 
@@ -95,17 +95,14 @@ func _breath_hits(player: NetPlayer, ratios: WorldSettings, dt: float) -> void:
 		hit.append(String(c.def.id))
 		if dmg > 0.0:
 			session.fauna.damage(c.id, dmg, -d.net_id)
-	for other: NetPlayer in session.players.values():
-		var od := other.dragon
-		if od == d or od.vitals.dead:
-			continue
-		var at := od.chest()
-		if not AbilityRules.in_cone(ab, origin, dir, at, od.def.body_length * 0.5):
+	for od in session.combat.dragon_targets(d):
+		var at := CombatRules.dragon_centre(od.def, od.global_position)
+		if not AbilityRules.in_cone(ab, origin, dir, at, CombatRules.dragon_radius(od.def)):
 			continue
 		hit.append(od.player_name)
-		_affect_dragon(other, ab, origin, (at - origin).normalized(), d.net_id, ratios)
+		_affect_dragon(od, ab, origin, (at - origin).normalized(), d)
 		if dmg > 0.0:
-			od.vitals.damage(dmg, ratios)
+			session.combat.hurt_dragon(od, AbilityRules.breath_damage(ab, dt, 1.0), d)
 	var now := session.world.clock.seconds
 	for item: FoodItem in session.world.items.items.values():
 		if not item.is_corpse() or ab.corpse_effect == &"none":
@@ -140,16 +137,23 @@ func _affect_creature(c: Creature, ab: AbilityDef, from: Vector3, dir: Vector3, 
 	c.think_in = minf(c.think_in, 0.0)
 
 
-## An ability's effect on another player's dragon (server): burning stays
-## here; slow and push go to the machine that moves it.
-func _affect_dragon(target: NetPlayer, ab: AbilityDef, from: Vector3, dir: Vector3, net_id: int, ratios: WorldSettings) -> void:
+## An ability's effect on another dragon (server). An NPC dragon keeps all
+## of it here (its record). A player's: burning stays here; slow and push
+## go to the machine that moves it.
+func _affect_dragon(d: Dragon, ab: AbilityDef, from: Vector3, dir: Vector3, attacker: Dragon) -> void:
 	if ab.effect == &"none":
 		return
-	if ab.effect == &"burn":
-		target.effects.apply(ab, from, dir, -net_id, ratios.damage_dealt)
+	var power := session.combat.dealt_ratio(attacker, d)
+	var npc := session.npc_of(d)
+	if npc != null:
+		npc.effects.apply(ab, from, dir, -attacker.net_id, power)
 		return
-	var d := target.dragon
-	if d.simulated:
+	var target: NetPlayer = session.players.get(d.owner_peer)
+	if target == null:
+		return
+	if ab.effect == &"burn":
+		target.effects.apply(ab, from, dir, -attacker.net_id, power)
+	elif d.simulated:
 		d.effects.apply(ab, from, dir)
 	elif _connected():
 		ability_hit.rpc_id(target.peer_id, String(ab.id), from, dir)
@@ -259,11 +263,16 @@ func _shot_touches(p: Projectile, at: Vector3) -> bool:
 		for c: Creature in session.fauna.sim.creatures.values():
 			if c.state != Creature.State.HELD and AbilityRules.shot_hits(p.ability, at, CombatRules.centre(c), CombatRules.radius(c)):
 				return true
-	for player: NetPlayer in session.players.values():
-		var d := player.dragon
-		if d.net_id != p.owner_id and not d.vitals.dead and AbilityRules.shot_hits(p.ability, at, d.chest(), d.def.body_length * 0.5):
+	for d in _shot_targets(p):
+		if AbilityRules.shot_hits(p.ability, at, CombatRules.dragon_centre(d.def, d.global_position), CombatRules.dragon_radius(d.def)):
 			return true
 	return false
+
+
+## The dragons a shot can hit (server): those its shooter may hurt.
+func _shot_targets(p: Projectile) -> Array[Dragon]:
+	var shooter: Dragon = session.dragons.get(p.owner_id)
+	return session.combat.dragon_targets(shooter) if shooter != null else ([] as Array[Dragon])
 
 
 ## A shot came down at `p.position` (server): damage to everything in the
@@ -281,12 +290,12 @@ func _impact(p: Projectile, ground: bool) -> void:
 			c.effects.hit_from = p.position
 			c.scared = maxf(c.scared, 2.0)
 			session.fauna.damage(c.id, dmg, -p.owner_id)
-	for player: NetPlayer in session.players.values():
-		var d := player.dragon
-		if d.net_id == p.owner_id or d.vitals.dead or not AbilityRules.in_splash(ab, p.position, d.chest(), d.def.body_length * 0.5):
+	var shot_by: Dragon = session.dragons.get(p.owner_id)
+	for d in _shot_targets(p):
+		if not AbilityRules.in_splash(ab, p.position, CombatRules.dragon_centre(d.def, d.global_position), CombatRules.dragon_radius(d.def)):
 			continue
 		hit.append(d.player_name)
-		d.vitals.damage(dmg, ratios)
+		session.combat.hurt_dragon(d, ab.damage, shot_by)
 	if not hit.is_empty():
 		_count("shot_hits")
 		var shooter := _player_of(p.owner_id)

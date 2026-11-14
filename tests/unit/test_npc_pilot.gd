@@ -113,3 +113,29 @@ func test_cruises_over_a_ridge() -> void:
 			break
 	assert_gt(p.position.x, 300.0, "it gets across")
 	assert_gt(lowest, 3.0, "well clear of the ridge (%.1f m)" % lowest)
+
+
+func test_slowed_it_walks_slower() -> void:
+	var p := _pilot(CreatureTerrain.new())
+	p.speed_factor = 0.3
+	var top := 0.0
+	for i in 60 * 4:
+		p.step(Vector3(0.0, 0.0, -200.0), false, true, DT)
+		top = maxf(top, p.velocity.length())
+	assert_almost_eq(top, p.def.run_speed * 0.3, 0.2, "frost slows an NPC dragon as it slows a player")
+
+
+func test_a_push_moves_it_where_it_stands() -> void:
+	var p := _pilot(SlopeTerrain.new())
+	p.knock = Vector3(6.0, 4.0, 0.0)
+	for i in 60:
+		p.step(Vector3.INF, false, false, DT)
+	assert_almost_eq(p.position.x, 6.0, 0.05, "shoved 6 m in a second")
+	assert_almost_eq(p.position.y, p.position.x * 0.2 + 10.0, 0.001, "still on the ground")
+	assert_almost_eq(p.velocity.length(), 0.0, 0.001, "the push is not its own speed")
+	var flying := NpcPilot.new(DragonDef.load_by_id(&"fire"), CreatureTerrain.new())
+	flying.place(Vector3(0.0, 50.0, 0.0), 0.0, true)
+	flying.knock = Vector3(5.0, 0.0, 0.0)
+	for i in 60:
+		flying.step(Vector3(0.0, 50.0, -500.0), true, false, DT)
+	assert_almost_eq(flying.position.x, 5.0, 0.3, "and in the air")

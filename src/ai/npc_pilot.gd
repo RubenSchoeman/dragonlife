@@ -30,6 +30,11 @@ var mode: int = DragonMode.GROUND
 var flapping := false
 ## How fast the heading changed in the last step, rad/s (for animation).
 var turn_rate := 0.0
+## Set by its owner before each step: times its speeds (slowed by frost),
+## and a velocity (m/s) that shoves it along (a water jet), as
+## StatusEffects gives them.
+var speed_factor := 1.0
+var knock := Vector3.ZERO
 
 
 func _init(p_def: DragonDef = null, p_terrain: CreatureTerrain = null) -> void:
@@ -92,13 +97,13 @@ func _walk(target: Vector3, run: bool, delta: float, face_yaw: float) -> void:
 	if target != Vector3.INF and distance_to(target) > ARRIVE:
 		var to := Vector3(target.x - position.x, 0.0, target.z - position.z)
 		var off := _turn_toward(atan2(-to.x, -to.z), def.swim_turn_rate if swimming else def.ground_turn_rate, delta)
-		var top := (def.swim_sprint_speed if run else def.swim_speed) if swimming else (def.run_speed if run else def.walk_speed)
+		var top := ((def.swim_sprint_speed if run else def.swim_speed) if swimming else (def.run_speed if run else def.walk_speed)) * speed_factor
 		# It walks the way it faces, and slows down to stop on the spot.
 		want = minf(top * maxf(cos(off), 0.0), to.length() * 4.0)
 	elif not is_nan(face_yaw):
 		_turn_toward(face_yaw, def.ground_turn_rate, delta)
 	var flat := Vector3(velocity.x, 0.0, velocity.z).move_toward(forward() * want, (def.swim_accel if swimming else def.ground_accel) * delta)
-	position += flat * delta
+	position += (flat + Vector3(knock.x, 0.0, knock.z)) * delta
 	velocity = flat
 	_stand()
 
@@ -139,11 +144,11 @@ func _fly(target: Vector3, cruise: bool, delta: float) -> void:
 		# Landing: slower and lower the nearer the target is.
 		want_speed = minf(def.flap_speed, dist * 0.6 + 1.0) if dist > ARRIVE else 0.0
 		want_y = here + minf(dist * LAND_SLOPE, CLEARANCE * 2.0)
-	speed = move_toward(speed, want_speed, def.air_accel * delta)
+	speed = move_toward(speed, want_speed * speed_factor, def.air_accel * delta)
 	# Landing, it keeps sinking a little to the end, so it does touch down.
 	var climb := clampf((want_y - position.y) * 2.0 - (0.0 if cruise else TOUCH_DOWN_SINK), -LAND_SINK, def.flap_climb)
 	velocity = forward() * speed + Vector3.UP * move_toward(velocity.y, climb, def.air_vertical_accel * delta)
-	position += velocity * delta
+	position += (velocity + knock) * delta
 	var floor := floor_at(position.x, position.z)
 	if position.y <= floor:
 		position.y = floor

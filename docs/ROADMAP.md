@@ -114,12 +114,15 @@ Design note: `docs/design/life_cycle.md`.
 
 **Play-test:** play from egg to juvenile at accelerated time; survive on mother's food.
 
-## ⬜ Phase 9 — NPC dragons
+## 🟨 Phase 9 — NPC dragons (in progress; design note `docs/design/npc_dragons.md`)
 
-- [ ] Wild dragons of all types and ages; territories; hunting; flight AI
-- [ ] Aggression scaled by size difference (bigger attack smaller)
-- [ ] Dragon-vs-dragon combat tuning; PvP
-- [ ] Harvestable dragon parts
+- [x] Dragons hurt dragons: bite, claw and abilities on players' and NPC dragons, NPC health and death, `pvp` ratio (task 1)
+- [ ] Wild dragons of all types and ages; territories; flight AI (task 2)
+- [ ] Hunting and eating (task 3)
+- [ ] Aggression scaled by size difference (bigger attack smaller) (task 4)
+- [ ] Dangers at the nest: predators of eggs and hatchlings, the mother fights (task 5)
+- [ ] Harvestable dragon parts (task 6)
+- [ ] Scenarios, multiplayer test, dragon-vs-dragon combat tuning (task 7)
 
 **Play-test:** get chased as a juvenile; win a fight as an adult.
 

@@ -70,6 +70,8 @@ var plants: FloraFinder
 var harvest := PlantHarvest.new()
 ## Server: the mothers at the nests (NPC dragons).
 var mothers: MotherService
+## Server: every dragon nobody plays, net id -> NpcDragon.
+var npcs := {}
 
 ## Client: number of the last correction the server sent us.
 var _correction_seq := 0
@@ -234,6 +236,7 @@ func _physics_process(_delta: float) -> void:
 		_update_vitals()
 		if world_save != null and tick % AUTOSAVE_EVERY == 0:
 			save_world()
+		_update_npcs()
 		mothers.server_tick(tick)
 		if tick % SNAPSHOT_EVERY == 0:
 			_send_snapshots()
@@ -659,20 +662,50 @@ func _make_dragon(id: int, def: DragonDef, owner: int, p_name: String, simulated
 
 ## A dragon nobody owns (owner 0), moved on the server by whoever made it
 ## (server). Clients are told of it like any other dragon (snapshots).
-func add_npc_dragon(def: DragonDef, p_name: String, pos: Vector3, yaw: float) -> Dragon:
+## It gets an NpcDragon record (`npcs`): health, effects, who hurt it.
+## `stage`: its age stage (null = adult).
+func add_npc_dragon(def: DragonDef, p_name: String, pos: Vector3, yaw: float, stage: GrowthStageDef = null, kind: StringName = &"") -> Dragon:
 	var id := _next_id
 	_next_id += 1
-	var d := _make_dragon(id, def, 0, p_name, false)
+	var d := _make_dragon(id, def, 0, p_name, false, stage)
 	# Not a puppet of network states here: its maker writes its place each tick.
 	d.net_buffer = null
 	d.teleport(pos, yaw)
+	var npc := NpcDragon.new(d)
+	npc.kind = kind
+	npcs[id] = npc
 	return d
 
 
 ## Takes an NPC dragon out of the game (server); clients that saw it are
 ## told with the next snapshot.
 func remove_npc_dragon(id: int) -> void:
+	npcs.erase(id)
 	_remove_dragon(id)
+
+
+## The record of an NPC dragon, or null (a player's dragon, or gone).
+func npc_of(d: Dragon) -> NpcDragon:
+	return npcs.get(d.net_id) if d != null else null
+
+
+## NPC dragons, every tick (server): burning, slow and push, health coming
+## back; a dead one leaves its body and is removed. Still ones (the `npc`
+## command) are moved here; the others by their services.
+func _update_npcs() -> void:
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	for npc: NpcDragon in npcs.values():
+		var d := npc.dragon
+		if npc.step(dt):
+			if not d.is_egg():
+				make_dragon_corpse(d.species, combat.ground_below(d.global_position), d.motion.yaw, d.size())
+			print("[npc] %s (%s %s, dragon %d) died" % [d.player_name, d.species.id, d.stage.id, d.net_id])
+			if npc.on_death.is_valid():
+				npc.on_death.call()
+			remove_npc_dragon(d.net_id)
+		elif npc.kind == NpcDragon.KIND_STILL and npc.pilot != null:
+			npc.pilot.step(Vector3.INF, false, false, dt)
+			npc.show()
 
 
 func _remove_dragon(id: int) -> void:

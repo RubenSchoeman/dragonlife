@@ -114,6 +114,7 @@ The `kill`, `hurt <n>` and `respawn` commands exist for tests. Damage goes throu
 | `damage_dealt` | 1 | damage players do (Phase 7) |
 | `dig_power` | 1 | digging speed (Phase 4) |
 | `growth_speed` | 1 | growing up (Phase 8) |
+| `pvp` | 1 | damage players' dragons do to each other, on top of `damage_dealt`; 0 = none, and no burning, slowing or pushing either (Phase 9) |
 | `creative` | false | see below |
 
 Presets via `difficulty <easy|normal|hard>`: easy = hunger/thirst 0.5, damage_taken 0.5, stamina_cost 0.7; hard = 1.5, 1.5, 1.2 (dealt 0.8). Single settings with `setting <name> <value>`; `settings` lists them. Server only; the change is saved with the world and sent to every client (`world_settings` message, also after `welcome`) because clients need `dig_power` (dig rate) and `creative` (HUD).

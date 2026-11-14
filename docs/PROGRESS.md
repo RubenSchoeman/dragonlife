@@ -5,16 +5,29 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–8, apply it first. Then start Phase 9 (NPC dragons, see docs/ROADMAP.md): write the design note docs/design/npc_dragons.md with a task list first, then do its first task: test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then continue Phase 9 (NPC dragons, docs/design/npc_dragons.md) with task 2: wild dragons (territories from the seed, WildDragonService, WildBrain rest and patrol, console `wild`, scenario `wild_dragon`). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 8 — Life cycle: all 5 tasks done**, waiting for the owner's play-test (checklists below, parts 1–5). Design note: `docs/design/life_cycle.md`. Phases 1–7 are still waiting for the owner's play-tests too.
+**Phase 9 — NPC dragons: task 1 of 7 done** (dragons hurt dragons). Design note with the task list: `docs/design/npc_dragons.md`. Phases 1–8 are still waiting for the owner's play-tests (checklists below).
 
 ## Next task
 
-1. Apply any play-test feedback (Phases 1–8).
-2. **Phase 9 — NPC dragons** (`docs/ROADMAP.md`): write `docs/design/npc_dragons.md` first (wild dragons of all types and ages, territories, hunting, flight AI, aggression by size, dragon-vs-dragon combat, dragon parts), split it into tasks, then do task 1. Building blocks that exist: `NpcPilot` (kinematic walk/swim/fly on a dedicated server), `Session.add_npc_dragon` (owner 0, shown through the normal snapshots), `MotherBrain`/`MotherService` as the pattern (plain brain + senses, service applies it). Open points to settle in the note: NPC dragons can be hurt (the mother cannot yet), eggs and hatchlings get predators, the mother should then fight for the nest.
+1. Apply any play-test feedback (Phases 1–9).
+2. **Phase 9 task 2 — wild dragons** (design note, "Wild dragons"): territories worked out from the seed (cells, lair, species from the biome, age stage), `WildDragonService` (`Session.wild`: bring in within 600 m of a player, remove beyond 900 m, at most 6, killed ones stay dead two days), `WildBrain` + `WildSenses` (rest at the lair, patrol flights) on `NpcPilot`, `Scenario.wants_wild()`, console `wild`, scenario `wild_dragon`. Building blocks from task 1: `NpcDragon` record (`Session.npcs`, `on_death`, `last_attacker`), `Session.add_npc_dragon(def, name, pos, yaw, stage, kind)`, `CombatService.hurt_dragon`. The mother (`MotherService`) is the pattern for a service.
+3. Then tasks 3–7: hunting and eating; aggression by size; dangers at the nest; dragon parts; scenarios, multiplayer test and tuning.
+
+## Phase 9 play-test checklist, part 1 (owner): dragons hurt dragons
+
+Run `tools/run.sh -- --nosave --start=adult`. Console: `npc earth` puts a still earth dragon 12 m in front of you (`npc ice juvenile`, `npc fire hatchling 6` for other species, ages and distances); `npc` lists them with their health; `npc clear` removes them. They do not fight back yet (wild dragons come next). Pictures: `tools/screenshot.sh dragon_combat` → `out/dragon_combat_still.png`, `_burning.png`, `_body.png`.
+
+- [ ] Walk up to the still dragon and bite (left mouse) and claw (right mouse): `npc` shows its health go down (bite 25, claw 18 for a fire adult). Is it easy enough to be in reach? You can stand inside it (dragons do not collide).
+- [ ] An adult takes about 6 hits (130 health for earth, 100 fire and water, 110 ice); a juvenile about 3; a hatchling one or two. Too quick, too slow?
+- [ ] Breath and rocks hurt it (Q): fire sets it burning, frost slows it, the water jet shoves it along the ground. It shows no sign of being hit or burning (no flash, no tint, no health bar): how much does that matter for now?
+- [ ] Kill it: it is replaced at once by its body (a dead dragon you can eat). Acceptable without a death animation?
+- [ ] Left alone for 10 s it heals slowly.
+- [ ] Two windows (`-- --host --start=adult` and `-- --connect=127.0.0.1 --name=Two`): bite and claw the other player; it loses health. `setting pvp 0` on the host: nothing you do hurts, burns, slows or pushes the other player; `setting pvp 0.5` halves it. Should PvP be on or off by default?
+- [ ] The mother can be killed, but not by players of her own species. Two windows: the host starts as an egg (`tools/run.sh -- --host --nosave`), a visitor of another species joins (`-- --connect=127.0.0.1 --name=Two --dragon=ice`; it is an egg in its own nest and cannot be made an adult from the host's console yet, so wait until it can fly, or use `timescale 120` on the host) and kills the host's mother: her body stays and no mother comes for one in-game day (`mother` says so, `mother on` brings one). Too harsh?
 
 ## Phase 8 play-test checklist, part 5 (owner): a whole young life
 
@@ -240,17 +253,16 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-14, Phase 8 task 5)
+## Last session (2026-11-14, Phase 9 task 1)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–8.
-- Scenario `life` (egg → guarded → hatch → mother's food → juvenile at time scale 120 → first flight; 28 checks).
-- Multiplayer test: mothers on; a bot made a hatchling is seen as one by both bots (also after meeting it again), the mother is seen by both where the server has her, and goes when removed (120 checks on the server).
-- Balance: numbers worked out and written down (design note, "Play-test and balance"); first guesses kept, `test_life_balance` holds them together. One rule changed: eating speed counts only what the dragon has room for (`FeedRules.portions_per_tick_for`), so a hatchling eats its share in 2.7 s instead of 8 s.
-- Tests: 293 unit tests, 35 scenarios and the multiplayer test pass (`tools/check.sh`).
+- Design note `docs/design/npc_dragons.md` written: seven tasks (dragons hurt dragons; wild dragons; hunting; aggression by size; dangers at the nest; parts; scenarios and tuning).
+- Task 1 done: bites, claws and abilities reach other dragons (players' and NPC); `NpcDragon` records give NPC dragons health, effects and a death that leaves a body; world ratio `pvp`; the mother can be killed (nest orphaned for a day); console `npc`; rule found by the scenario: the head rises to bite a dragon standing higher.
+- Tests: 305 unit tests, 36 scenarios (new: `dragon_combat`) and the multiplayer test pass (`tools/check.sh`).
 
-## Previous session (2026-11-14, Phase 8 task 4)
+## Previous session (2026-11-14, Phase 8 task 5)
 
-- The mother: `NpcPilot`, `MotherBrain` + `MotherSenses`, `MotherService` + `Mother`, `Session.add_npc_dragon`, `DragonDef.mother_food`, `GrowthStageDef.mother_portions`, console `mother [feed|on|off]`. Tests: `test_npc_pilot`, `test_mother_brain`, scenario `mother`.
+- Scenario `life`, mothers in the multiplayer test, balance numbers and `test_life_balance`, eating speed counts only what the dragon has room for.
 
 ## Known issues / open questions
 
@@ -302,7 +314,12 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Saves are by player name; two players with the same name share one saved place (and vitals).
 - Every death starts a new egg in the nest (offspring come in Phase 10). The server does not check that a dead remote dragon stays still.
 - Nests are not changed by digging (a nest over a dug hole floats) and have no collision. Nests of species with no home biome within 3 km fall back to the spawn point. Siblings' places count dragons standing in the nest, so a returning player may lie on a hatchling.
-- The mother cannot be hurt, ignores other players and dragons, and walks and flies through trees, rocks and other dragons (as animals do). Her flight is simple (no gliding, no banking into the landing); she may land a few metres short and walk the rest. She is not saved: after a load she flies in again and her trip clock starts due.
+- NPC dragons show nothing when hit (no flash, no burn or frost tint, no health bar; `npc` in the console shows health) and die without an animation: the node is swapped for the body in one tick; one killed in the air leaves its body on the ground below at once.
+- Dragons still do not collide with each other: to bite or claw one you may stand inside it. A bite on a dragon is aimed by standing in front of it, not by the camera.
+- Animals are still bitten from the lowered mouth only (an animal standing well above the dragon on a steep slope is out of reach); only dragons get the raised head.
+- A rock passes through a dragon its shooter may not hurt (PvP off, a mother and her young), and a rock whose shooter left the game while it flew hurts no dragon.
+- The orphan time of a nest is not saved (a restart brings a new mother).
+- The mother does not fight back, ignores other players and dragons (Phase 9 task 5), and walks and flies through trees, rocks and other dragons (as animals do). Her flight is simple (no gliding, no banking into the landing); she may land a few metres short and walk the rest. She is not saved: after a load she flies in again and her trip clock starts due.
 - A mother is tied to the species, not to a player: she stays while any player of the species is young, and brings one lump for all of them to the one nest. A young dragon far from the nest (a juvenile that flew off) is still counted.
 - A hatchling still gets ability energy from its mother's meat that it cannot use (its bar is always full); harmless since task 5 (it no longer slows the eating).
 - The mother brings far more food than her young need (a share every ~3 minutes if eaten, against a bar that lasts 20 minutes); kept until play-tested (checklist part 5). Nothing makes a young dragon drink: a player who forgets the water dies of thirst in the nest.

@@ -1,0 +1,96 @@
+# NPC dragons (Phase 9)
+
+Goal: the world has other dragons in it. Wild dragons of every species and age hold territories, hunt, and judge you by your size: a big one chases a juvenile off or kills it, an adult's equal warns first, a smaller one flees. Dragons can hurt each other (players too), a dead dragon can be eaten and stripped of parts, and the nest is no longer safe by itself: eggs and hatchlings have predators and the mother fights for them.
+
+Play-test of the phase: get chased as a juvenile; win a fight as an adult.
+
+What exists already (Phase 8): `Session.add_npc_dragon` (a `Dragon` node with owner 0 that the server moves; clients see it through the normal snapshots), `NpcPilot` (kinematic walking, swimming and flying over the terrain formula, no voxel collision needed), and the mother as the pattern: a plain brain reads plain senses and orders the pilot; a service on the server fills the senses and applies what the brain asks.
+
+## Dragons hurt dragons (task 1)
+
+Until now bites and claws reached animals only, abilities reached animals and players' dragons, and nothing could hurt an NPC dragon.
+
+**One body for hits.** A dragon is hit as a ball round its torso: `CombatRules.dragon_centre` (middle of the torso) and `dragon_radius` (half the torso length; both from the grown def, so a hatchling is a small target). Bites, claws, breath cones, shots and splashes all use it.
+
+**Bite and claw.** A bite takes the nearest body in reach of the mouth, animal or dragon; a claw strike hits every animal and dragon in its arc. A dragon cannot be held in the jaws (only animals can); carrying small dragons is left out.
+
+**Who can hurt whom** (`CombatRules.can_hurt`, `dealt_ratio`; `CombatService.hurt_dragon` applies them):
+
+| Attacker → target | Damage × | Notes |
+|---|---|---|
+| player → animal | `damage_dealt` | as before |
+| player → NPC dragon | `damage_dealt` | not if the NPC is *family*: a mother cannot be hurt by players of her own species |
+| player → player | `damage_dealt` × `pvp` × target's `damage_taken` | new world ratio `pvp` (default 1; 0 = players cannot hurt, burn, slow or push each other) |
+| NPC dragon or animal → player | target's `damage_taken` | creative mode still protects |
+| NPC dragon or animal → NPC dragon | 1 | world ratios are about players |
+
+**NPC dragons as fighters.** Every NPC dragon has a record on the server, `NpcDragon` (`Session.npcs`, by net id): its `Dragon`, its `StatusEffects` (burning, slowed, pushed), who hurt it last and when (for the brains of later tasks), the species that counts as family, and a callback for its death. Its health is its `Vitals` (the same bar a player has; it regenerates as a resting dragon's, nothing else drains). `NpcPilot` takes a speed factor and a push velocity so frost and water work on NPCs as on players. When an NPC dragon dies its body is left as a dead dragon (the Phase 7 corpse, sized by stage) and its node is removed; its owner is told.
+
+**The mother** can now be hurt (not by her own young). If she dies, her nest is orphaned: no new mother comes for one in-game day. She does not fight back yet (task 5).
+
+**Console.** `npc <species> [stage] [distance]` puts a still NPC dragon in front of you (a target to try bites, claws and abilities on); `npc` lists every NPC dragon with its health; `npc clear` removes the still ones. `setting pvp 0` switches PvP off.
+
+**As built (task 1).**
+
+- `CombatRules`: `dragon_centre`, `dragon_radius`, `bite_point` (biting a dragon, the teeth rise from the lowered mouth toward the target, up to half the neck's length over the back: a dragon standing higher on a slope is reached), `can_hurt`, `dealt_ratio`.
+- `CombatService`: `dragon_targets(d)` (living dragons `d` may hurt), `can_hurt`, `dealt_ratio`, `hurt_dragon(target, amount, attacker)` (plain damage in, ratios applied) and `apply_damage` (amount already scaled; burning uses it). A bite takes the dragon or animal nearest the teeth (result `bit <name>` / `killed <name>`); a claw strike counts dragons in its `hit n, killed n`. `NetPlayer.dragon_hits` counts them. A dragon in reach also stops a bite from clinging to a tree.
+- `AbilityService`: breath cones, shots and splashes go over `dragon_targets` (NPC dragons included, family and PvP respected); an NPC keeps burn, slow and push in its record; players as before.
+- `NpcDragon` (`src/ai/npc_dragon.gd`), `Session.npcs`, `npc_of`, `add_npc_dragon(def, name, pos, yaw, stage, kind)`, `_update_npcs` (effects, regeneration after 10 s unhurt, death: body left, `on_death`, removed; still ones are moved here). Animals see every NPC dragon as they see players' (wolves go for small ones) and their bites go through `hurt_dragon`.
+- `NpcPilot.speed_factor` and `knock`.
+- `WorldSettings.pvp` (in `RATIOS`: saved, sent to clients, `setting pvp <ratio>`).
+- `MotherService`: her record is kind `mother`, family = her species; `_died` drops her food and orphans the nest for `ORPHAN_DAYS` (1 in-game day; `mother on` forgets it); `mother` shows her health and says when a nest is orphaned.
+- `NpcCommands` (`npc`), `NpcCommands.spawn_still`.
+- Tests: `test_combat_rules` (+4), `test_world_settings.test_pvp_ratio`, `test_npc_dragon` (5), `test_npc_pilot` (+2), scenario `dragon_combat` (38 checks: bite, claw, creative mode, fire and burning, death and body, hatchling, family, water push, mother killed and orphan rule; screenshots still, burning, body), multiplayer test (BotA's claw hurts BotB by the claw's damage, BotB knows, not with `pvp` 0).
+- Numbers seen: an adult fire dragon's bite takes 25 and its claw 18 from an adult earth dragon's 130 health (about 6 hits, 4 s of claws); a hatchling (25–33 health) dies of a bite or two; a second of fire takes ~25 and 20 more burning.
+
+## Wild dragons (task 2)
+
+**Territories** are worked out from the seed, never saved or sent (rule 2). The world is cut into territory cells (first guess 768 m). A hash of the cell decides whether it holds a dragon (about 2 in 5), its age stage (adult 50 %, adolescent 30 %, juvenile 20 %) and its lair: a dry, fairly flat spot near the cell's middle. Its species is one whose `home_biomes` include the biome at the lair (none: the cell is empty). Cells within 300 m of any nest site stay empty, so a new game does not start beside a wild adult.
+
+**Spawning** follows the fauna pattern: `WildDragonService` (`Session.wild`, server) brings a territory's dragon in (at its lair) when a player comes within 600 m and removes it when none is within 900 m; at most 6 live at once. A killed one stays dead for two in-game days (remembered per cell for the run, not saved). Scenarios get none unless they ask (`wants_wild()`), like fauna and mothers.
+
+**Brain.** `WildBrain` + `WildSenses` (plain, unit-tested), run through `NpcPilot`: rest at the lair, patrol (fly a circle round the territory, ~200 m out, 40 m up, a few times a day), come back and land. Later tasks add states to it. Console `wild` (list), `wild <species> [stage]` (one here, with its lair where you stand), `wild on|off`.
+
+## Hunting and eating (task 3)
+
+A wild dragon gets hungry (a plain clock in the brain, in in-game hours; no starving). Hungry, it looks for an animal within its territory, flies there, lands, runs it down and bites (the players' bite and claw rules through `CombatService`, with its own cooldowns), eats the corpse where it lies (it shrinks as a player's meal does) and goes home. It also eats corpses it finds, dead dragons included, and drinks at the nearest water. The mother's claw moves onto the same NPC attack code.
+
+## Aggression by size (task 4)
+
+`AggressionRules` (plain): how an NPC dragon takes another dragon, from the ratio of body sizes (other ÷ self, grown defs) and where they are.
+
+| Other dragon is | Inside the territory (or within 40 m) | Elsewhere |
+|---|---|---|
+| much smaller (ratio ≤ 0.7) | attack | ignore |
+| about its size | warn (face it, roar, step toward); attack if it stays 10 s or strikes | ignore |
+| much bigger (ratio ≥ 1.3) | flee | flee if within 40 m |
+
+Hit by anyone: fight back unless the attacker is much bigger; flee below 30 % health. A chase ends at the territory's edge (1.5 × its radius). Eggs are not attacked by dragons. Attacking: on the ground run in, claw and bite; in the air fly at the target and bite in passing; use the breath or shot when in reach and the ability bar allows. Fleeing: fly to the far side of the territory, or away from it if cornered. NPC dragons take each other the same way, so two wild dragons can fight.
+
+All thresholds are numbers in one place (and per species where it matters, in `DragonDef`), so tuning is data.
+
+## Dangers at the nest (task 5)
+
+Animals stop ignoring eggs: predators treat an egg as the smallest dragon (wolves come for it). The mother fights whatever threatens the nest: animals as now, and dragons that are not family within the guard range, whatever their size, as long as young are there; hurt by a dragon, she turns on it. A dead egg leaves broken shells. Mothers of wild dragons (wild eggs and young) wait for Phase 10.
+
+## Dragon parts (task 6)
+
+A dead dragon holds parts (horns, claws, scales; per species in `DragonDef`, the items as content files). A dragon at the body can tear one off and carry it away; the body shows it. What parts are for comes later (nest materials and courtship gifts in Phase 10, maybe upgrades in Phase 11), so this task only makes them exist, be carried, dropped, saved and seen by other players. The item format is settled when the task starts (the food item system carries them unless that proves wrong).
+
+## Play-test, multiplayer, balance (task 7)
+
+Scenarios `chased` (a juvenile in an adult's territory is attacked, flees and gets away) and `fight` (an adult player kills a wild adolescent and eats it); the multiplayer test checks a wild dragon and a fight on a real client; numbers written down and held by a balance test (bites to kill by stage, time to flee, how many wild dragons a player meets per kilometre).
+
+## Network and saves
+
+No new entity kind: NPC dragons are dragons in the snapshots. Task 1 needs no new message (protocol stays 8; the `pvp` ratio travels with the world settings, and old saves without it read 1). Wild dragons are not saved (territories come from the seed; losses are forgotten on a restart).
+
+## Tasks
+
+1. Dragons hurt dragons: one body for hits, bite and claw reach dragons, `NpcDragon` records with health, effects and death, the `pvp` ratio, the mother can be killed (orphan rule), console `npc`, scenario `dragon_combat`, multiplayer check.
+2. Wild dragons: territories from the seed, `WildDragonService`, `WildBrain` (rest, patrol), console `wild`, scenario `wild_dragon`.
+3. Hunting and eating: hunger clock, hunt animals, eat corpses, drink; shared NPC bite and claw.
+4. Aggression by size: `AggressionRules`, warn / attack / flee toward players and NPC dragons, NPC ability use, chase limits.
+5. Dangers at the nest: predators and eggs, the mother fights dragons and fights back, shells of a dead egg.
+6. Dragon parts.
+7. Scenarios `chased` and `fight`, multiplayer test, balance, docs.
