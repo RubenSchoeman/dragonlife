@@ -136,7 +136,9 @@ func spawn(t: Territory) -> WildDragon:
 	w.pilot.place(t.lair, yaw, false)
 	w.npc = session.npc_of(w.dragon)
 	w.npc.pilot = w.pilot
-	w.npc.on_death = _died.bind(w)
+	# Bound to the id, not to `w`: w holds the NPC, so an NPC holding w would
+	# be a reference cycle and never be freed.
+	w.npc.on_death = _died_id.bind(w.dragon.net_id)
 	w.npc.show()
 	wild[w.dragon.net_id] = w
 	if t.from_seed:
@@ -192,6 +194,12 @@ func _forget(w: WildDragon) -> void:
 
 ## It was killed (its body is left by the Session, which removes its
 ## dragon): its territory stays empty for a while.
+func _died_id(net_id: int) -> void:
+	var w: WildDragon = wild.get(net_id)
+	if w != null:
+		_died(w)
+
+
 func _died(w: WildDragon) -> void:
 	_forget(w)
 	deaths += 1

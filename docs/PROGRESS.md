@@ -24,6 +24,8 @@ Run `tools/run.sh` (or `-- --save=playtest-2026-11-14`). Top right: the day and 
 - [ ] Pause: everything stops (the dragon, animals, the clock) and the mouse is free; play or P goes on.
 - [ ] Host or join a game: only the clock shows, no buttons.
 
+Also fixed: "ObjectDB instances were leaked at exit" on quitting. Every mother and wild dragon stayed in memory (also when removed during play) because its NPC's `on_death` callback held it; it is now bound to a key. The warning should no longer appear when you quit.
+
 ## Phase 10 play-test checklist, part 1 (owner): building a nest
 
 Run `tools/run.sh -- --nosave --start=adult --dragon=earth` (also `fire`, `water`, `ice`). New key: **N**. Tap it: the top left of the screen shows what the spot you stand on is like as a nesting place for your species (8 s). Hold it 1.5 s: you build a nest there if the spot is good enough (50 %). Console: `nest check` (the same report, with the measured numbers; `nest check water` for another species), `nest spot` (moves you to the nearest place that suits your species; for earth and ice it digs a hollow for you), `nest spot 100` (one at least 100 m away), `nest build`, `nest list`, `nest remove`. Pictures: `tools/screenshot.sh nest_build` → `out/nest_build_report.png`, `_built.png`.

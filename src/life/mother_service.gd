@@ -118,7 +118,9 @@ func _arrive(species: DragonDef, nest: Vector3) -> Mother:
 	m.npc.pilot = m.pilot
 	# Her own young cannot hurt her.
 	m.npc.family = species.id
-	m.npc.on_death = _died.bind(m)
+	# Bound to the species, not to `m`: m holds the NPC, so an NPC holding m
+	# would be a reference cycle and never be freed.
+	m.npc.on_death = _died_of.bind(species.id)
 	_show(m)
 	# Hungry young at home: she comes with food.
 	m.brain.carrying = needs_of(species.id)["eaters"] > 0
@@ -133,6 +135,12 @@ func _remove(m: Mother) -> void:
 	mothers.erase(m.species.id)
 	session.remove_npc_dragon(m.dragon.net_id)
 	print("[life] the %s mother has left" % m.species.id)
+
+
+func _died_of(species_id: StringName) -> void:
+	var m: Mother = mothers.get(species_id)
+	if m != null:
+		_died(m)
 
 
 ## She was killed (her body is left by the Session, which removes her
