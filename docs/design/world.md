@@ -78,9 +78,19 @@ The server will use `FloraScatter` directly when flora gets gameplay (Phase 6: h
 
 `WorldClock` (plain class): total seconds, day length 20 min (from the decision log), time scale. `SkyRig` (node) turns the sun, and blends sky, fog, ambient and sun colours by sun height. The clock will be owned by the server and synced in Phase 3.
 
+## Time menu (singleplayer)
+
+Owner request after a play-test. Top right of the screen (`TimeMenu`, a node that keeps running while the game is paused): the day and hour, and in singleplayer five buttons: play (x1), pause, x2, x4, x8; the current one is orange. Keys (InputMap): `time_pause` P (pause / play again at the same speed), `time_faster` `]`, `time_slower` `[`. Console: `speed [pause|play|faster|slower|1|2|4|8]`.
+
+- `TimeControl` (plain class) holds paused and speed; `Session.apply_time_control()` puts it into effect.
+- **Fast forward speeds up in-game time, not the simulation.** `WorldClock.speed` multiplies `time_scale`; `WorldClock.rate()` (= time scale × speed) is what everything on in-game time reads: the day and night, growth (age), rotting, the mother's and wild dragons' hours. Movement, physics, fights and the drain of vitals stay real-time, so the dragon is still controllable at x8 and the physics ticks are not multiplied.
+- **Pause stops the whole game** (`SceneTree.paused`): physics, AI, vitals, the clock, autosave. The HUD, console and time menu keep running (`PROCESS_MODE_ALWAYS`); pausing lets the mouse go so the buttons can be clicked.
+- Not in a shared game (host, client, dedicated): one player would change time for everyone; there the menu shows only the clock. The world's own `time_scale` (saved, `timescale` command) is the shared, difficulty-style setting.
+- The speed is not saved: a game always starts at x1, not paused.
+
 ## Debug commands
 
-`tp <x> <z>`, `time <hour>`, `timescale <x>`, `where` (position, height, biome), `findbiome <id>`.
+`tp <x> <z>`, `time <hour>`, `timescale <x>`, `speed <x>`, `where` (position, height, biome), `findbiome <id>`.
 
 ## Loading order facts (learned the hard way)
 
@@ -95,6 +105,7 @@ The server will use `FloraScatter` directly when flora gets gameplay (Phase 6: h
 | `biomes` | all seven biomes are found near the origin; screenshot of each |
 | `flora` | flora appears around the viewer; none in water |
 | `daynight` | clock drives sun; screenshots at noon, dusk and night |
+| `time_menu` | five buttons top right; x8 runs the clock and growth 8× as fast; pause stops the clock, growth and the dragon; keys and `speed` do the same; time scale × speed; screenshots menu, paused |
 | `flythrough` | 60 s flight at 40 m/s; frame time against the budget (real renderer only) |
 
 `tools/check.sh` runs the unit tests and every scenario headless.

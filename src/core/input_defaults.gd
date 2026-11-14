@@ -23,6 +23,10 @@ const KEYS := {
 	"ability": KEY_Q,
 	# Dragon: tap to look at the spot as a nesting place, hold to build a nest.
 	"nest": KEY_N,
+	# Time menu (singleplayer): pause / play, faster, slower.
+	"time_pause": KEY_P,
+	"time_faster": KEY_BRACKETRIGHT,
+	"time_slower": KEY_BRACKETLEFT,
 	"toggle_freecam": KEY_F3,
 	# Opens the on-screen debug console.
 	"toggle_console": KEY_QUOTELEFT,

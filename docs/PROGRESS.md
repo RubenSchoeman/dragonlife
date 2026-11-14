@@ -16,6 +16,14 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feed
 1. Apply any play-test feedback (Phases 1–10).
 2. **Phase 10 task 2 — materials and comfort** (`docs/design/nesting.md`): `NestDef.materials`; things brought to the nest and dropped inside its ring are taken into it (dragon parts; dry grass and sticks as new things found in the land: decide there whether `FoodItem` is renamed or gets a plain "thing" kind); comfort raises the quality later tasks use; the nest shows what it holds; `nests.json` already has the `materials` field; console `nest give`. Then task 3 (courtship with a wild dragon).
 
+## Time menu play-test checklist (owner request, between Phase 10 tasks 1 and 2)
+
+Run `tools/run.sh` (or `-- --save=playtest-2026-11-14`). Top right: the day and hour, and five buttons: play, pause, x2, x4, x8 (the current one is orange). Keys: P pauses / plays again, `]` faster, `[` slower. Press Esc first to free the mouse for clicking. Console: `speed`, `speed 4`, `speed pause`. Pictures: `tools/screenshot.sh time_menu` → `out/time_menu_menu.png`, `_paused.png`.
+
+- [ ] x8: the sun moves, the egg's "Hatching in" counts down 8 times as fast, the mother brings food more often. Your food and water drain at the normal rate (only in-game time is sped up, not movement or vitals). Is that what you wanted, or should hunger speed up too?
+- [ ] Pause: everything stops (the dragon, animals, the clock) and the mouse is free; play or P goes on.
+- [ ] Host or join a game: only the clock shows, no buttons.
+
 ## Phase 10 play-test checklist, part 1 (owner): building a nest
 
 Run `tools/run.sh -- --nosave --start=adult --dragon=earth` (also `fire`, `water`, `ice`). New key: **N**. Tap it: the top left of the screen shows what the spot you stand on is like as a nesting place for your species (8 s). Hold it 1.5 s: you build a nest there if the spot is good enough (50 %). Console: `nest check` (the same report, with the measured numbers; `nest check water` for another species), `nest spot` (moves you to the nearest place that suits your species; for earth and ice it digs a hollow for you), `nest spot 100` (one at least 100 m away), `nest build`, `nest list`, `nest remove`. Pictures: `tools/screenshot.sh nest_build` → `out/nest_build_report.png`, `_built.png`.

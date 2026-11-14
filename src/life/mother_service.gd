@@ -181,7 +181,7 @@ func _run(m: Mother, tick: int, dt: float) -> void:
 	s.foe_in_ability = view.in_ability
 	s.ability_ready = view.ability_ready
 	var clock := session.world.clock
-	brain.step(s, dt, dt * clock.time_scale * 24.0 / maxf(clock.day_length, 0.001))
+	brain.step(s, dt, dt * clock.rate() * 24.0 / maxf(clock.day_length, 0.001))
 	pilot.step(brain.target, brain.fly, brain.run, dt, brain.face_yaw)
 	d.eating = brain.head_down
 	if brain.claw_target != 0:

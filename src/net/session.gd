@@ -76,6 +76,8 @@ var wild: WildDragonService
 var nesting: NestService
 ## Server: every dragon nobody plays, net id -> NpcDragon.
 var npcs := {}
+## The time menu (pause, fast forward); singleplayer only.
+var time_control := TimeControl.new()
 
 ## Client: number of the last correction the server sent us.
 var _correction_seq := 0
@@ -166,6 +168,24 @@ func is_server() -> bool:
 	return config.is_server()
 
 
+## Whether this game may be paused and sped up (singleplayer only).
+func can_control_time() -> bool:
+	return TimeControl.allowed(config.mode)
+
+
+## Puts `time_control` into effect: pausing stops the whole game (the time
+## menu, HUD and console keep running), the speed runs in-game time faster.
+## Does nothing in a shared game. Returns what it did, for the console.
+func apply_time_control() -> String:
+	if not can_control_time():
+		time_control = TimeControl.new()
+		return "Time can only be paused or sped up in singleplayer"
+	if world != null:
+		world.clock.speed = time_control.speed
+	get_tree().paused = time_control.paused
+	return "Time: %s" % time_control.label()
+
+
 ## Moves the local player's dragon (debug `tp`). The server decides where
 ## dragons are, so a client asks it.
 func teleport_local(pos: Vector3) -> void:
@@ -254,7 +274,7 @@ func _physics_process(_delta: float) -> void:
 		if tick % VITALS_EVERY == 0:
 			_send_vitals()
 		if tick % TIME_SYNC_EVERY == 0 and config.mode != NetConfig.Mode.SINGLEPLAYER:
-			sync_time.rpc(world.clock.seconds, world.clock.time_scale)
+			sync_time.rpc(world.clock.seconds, world.clock.rate())
 	elif local_dragon != null and _is_connected():
 		_age_local(1.0 / Engine.physics_ticks_per_second)
 		report_move.rpc_id(1, tick, _correction_seq, DragonState.capture(local_dragon, local_dragon.net_id).pack())
@@ -331,7 +351,7 @@ func _update_vitals() -> void:
 ## when it is old enough (server).
 func _grow(player: NetPlayer, dt: float) -> void:
 	var d := player.dragon
-	d.age_days += GrowthRules.age_step(dt, world.clock.time_scale, settings.growth_speed, world.clock.day_length)
+	d.age_days += GrowthRules.age_step(dt, world.clock.rate(), settings.growth_speed, world.clock.day_length)
 	var next := GrowthRules.next_stage(d.stage)
 	if next != null and d.age_days >= next.from_day:
 		set_player_age(player.peer_id, d.age_days)
@@ -388,7 +408,7 @@ func hatch_seconds_left(d: Dragon) -> float:
 	if d == null or not d.is_egg() or world == null:
 		return INF
 	var clock := world.clock
-	return GrowthRules.seconds_until(d.age_days, GrowthRules.hatch_day(d.stage), clock.time_scale, settings.growth_speed, clock.day_length)
+	return GrowthRules.seconds_until(d.age_days, GrowthRules.hatch_day(d.stage), clock.rate(), settings.growth_speed, clock.day_length)
 
 
 ## Client: the local dragon's age copy runs on as the server's does (the
@@ -397,7 +417,7 @@ func _age_local(dt: float) -> void:
 	var d := local_dragon
 	if d.vitals.dead:
 		return
-	d.age_days += GrowthRules.age_step(dt, world.clock.time_scale, settings.growth_speed, world.clock.day_length)
+	d.age_days += GrowthRules.age_step(dt, world.clock.rate(), settings.growth_speed, world.clock.day_length)
 
 
 ## A dead player's dragon: start the countdown when it has just died (from

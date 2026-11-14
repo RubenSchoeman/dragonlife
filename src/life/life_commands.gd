@@ -109,6 +109,6 @@ static func describe(d: Dragon, session: Session) -> String:
 	if next == null:
 		return text + "; fully grown"
 	var clock := session.world.clock
-	var left := GrowthRules.seconds_until(d.age_days, next.from_day, clock.time_scale, session.settings.growth_speed, clock.day_length)
+	var left := GrowthRules.seconds_until(d.age_days, next.from_day, clock.rate(), session.settings.growth_speed, clock.day_length)
 	var verb := "hatches" if d.is_egg() else "%s" % next.id
 	return text + "; %s on day %.1f (in %s)" % [verb, next.from_day, "never (growth stopped)" if is_inf(left) else "%d min %02d s" % [int(left) / 60, int(left) % 60]]

@@ -16,6 +16,7 @@ var dragon_camera: DragonCamera
 var free_camera: FreeFlyCamera
 var controller: PlayerController
 var hud: Hud
+var time_menu: TimeMenu
 var console: ConsoleOverlay
 var _controller_was_enabled := true
 ## Terrain loads around this node; it follows whatever the player controls.
@@ -92,9 +93,14 @@ func _on_local_dragon_ready(p_dragon: Dragon) -> void:
 
 	hud = Hud.new(session)
 	hud.name = "Hud"
+	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(hud)
+	time_menu = TimeMenu.new(session)
+	time_menu.name = "TimeMenu"
+	add_child(time_menu)
 	console = ConsoleOverlay.new()
 	console.name = "Console"
+	console.process_mode = Node.PROCESS_MODE_ALWAYS
 	console.toggled.connect(_on_console_toggled)
 	add_child(console)
 

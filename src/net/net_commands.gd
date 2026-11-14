@@ -18,6 +18,12 @@ static func register(session: Session) -> void:
 		return "\n".join(lines),
 		"List the dragons this machine knows about")
 
+	DebugConsole.register("speed", func(a: PackedStringArray) -> String:
+		if a.size() >= 1 and not session.time_control.apply_word(a[0]):
+			return "usage: speed [pause|play|faster|slower|1|2|4|8]"
+		return session.apply_time_control(),
+		"speed [pause|play|faster|slower|1|2|4|8]: the time menu (singleplayer): pause, or run in-game time faster")
+
 	DebugConsole.register("save", func(_a: PackedStringArray) -> String:
 		return session.save_world() if session.is_server() else "Only the server saves",
 		"Save the world now (server)")

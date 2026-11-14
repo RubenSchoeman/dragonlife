@@ -8,7 +8,11 @@ const DEFAULT_DAY_LENGTH := 1200.0
 ## Real seconds per in-game day.
 var day_length := DEFAULT_DAY_LENGTH
 ## Multiplier on the passing of time (debug and difficulty; 0 freezes time).
+## Saved with the world.
 var time_scale := 1.0
+## Fast forward from the time menu (singleplayer: 1, 2, 4 or 8). Not saved:
+## a game always starts again at normal speed.
+var speed := 1.0
 ## In-game time since the world began, in real seconds at scale 1. Hour 0 of
 ## day 0 is second 0.
 var seconds := 0.0
@@ -19,7 +23,13 @@ func _init(start_hour: float = 8.0) -> void:
 
 
 func advance(delta: float) -> void:
-	seconds += delta * time_scale
+	seconds += delta * rate()
+
+
+## How fast in-game time passes now: the time scale times the fast forward.
+## Everything that runs on in-game time (growth, rotting, NPC hours) uses this.
+func rate() -> float:
+	return time_scale * speed
 
 
 ## Whole days since the world began.

@@ -80,7 +80,7 @@ func server_tick(tick: int) -> void:
 		_check(_viewers())
 	var dt := 1.0 / Engine.physics_ticks_per_second
 	var clock := session.world.clock
-	var hours := dt * clock.time_scale * 24.0 / maxf(clock.day_length, 0.001)
+	var hours := dt * clock.rate() * 24.0 / maxf(clock.day_length, 0.001)
 	for w: WildDragon in wild.values():
 		_run(w, tick, dt, hours)
 
