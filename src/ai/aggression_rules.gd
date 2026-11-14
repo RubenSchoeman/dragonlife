@@ -24,6 +24,12 @@ const KEEP_SIGHT := 200.0
 ## Seconds it holds a strike against the dragon that dealt it.
 const GRUDGE_SECONDS := 30.0
 
+## A mother with young attacks any dragon that is not family within
+## GUARD_RANGE (m) of her nest, whatever its size, and keeps after one she
+## fights until it is GUARD_CHASE from the nest.
+const GUARD_RANGE := 40.0
+const GUARD_CHASE := 80.0
+
 
 ## Body size of `other` over that of `me` (their grown defs).
 static func size_ratio(me: DragonDef, other: DragonDef) -> float:
@@ -71,3 +77,14 @@ static func rank(p_stance: int) -> int:
 ## A chase is over when hunter or hunted is this far from the lair.
 static func chase_over(from_lair: float, territory_radius: float) -> bool:
 	return from_lair > territory_radius * CHASE_RADII
+
+
+## Whether a mother fights another dragon (one that is not family).
+## `from_nest`, `from_self`: metres from her nest and from herself;
+## `young`: she has young at the nest; `provoked`: it hurt her lately (then
+## she needs no young, and no nest near: within KEEP_SIGHT of herself);
+## `fighting`: it is the one she fights already.
+static func guards_against(from_nest: float, from_self: float, young: bool, provoked: bool, fighting: bool = false) -> bool:
+	if provoked and from_self <= KEEP_SIGHT:
+		return true
+	return young and from_nest <= (GUARD_CHASE if fighting else GUARD_RANGE)

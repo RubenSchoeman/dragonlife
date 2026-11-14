@@ -11,6 +11,9 @@ const THINK_INTERVAL := 0.25
 ## SMALL_DRAGON_RANGE.
 const HUNT_RANGE := 60.0
 const SMALL_DRAGON_RANGE := 30.0
+## Chasing, a predator runs no faster (m/s) than this times its distance
+## to the target (m), down to its walking speed.
+const CLOSE_IN := 2.0
 ## Seconds a predator eats after a kill, then is full.
 const EAT_SECONDS := 15.0
 const FULL_SECONDS := 90.0
@@ -169,6 +172,9 @@ static func _chase_or_attack(c: Creature, where: Vector3, dist: float, target: i
 			c.want_dir = to.normalized()
 		return
 	_chase(c, Vector3(where.x - c.position.x, 0.0, where.z - c.position.z), target)
+	# Close in, it slows so as not to run past something that stands still
+	# (an egg) between two decisions.
+	c.want_speed = minf(c.want_speed, maxf(dist * CLOSE_IN, c.def.walk_speed))
 
 
 static func _chase(c: Creature, to: Vector3, target: int) -> void:

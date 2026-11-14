@@ -36,7 +36,7 @@ const FLEE_FLY_RANGE := 15.0
 const FLEE_SAFE_SECONDS := 6.0
 ## Fighting a dragon, it leaves this long (s) between two strikes, claw
 ## and teeth in turn (a player's fastest is a strike every 0.25 s).
-const STRIKE_PAUSE := 0.9
+const STRIKE_PAUSE := StrikeTurn.PAUSE
 
 ## In-game hours from a full stomach to an empty one, and from no thirst
 ## to parched (as a player's bars standing still: 1.5 days and 1 day).
@@ -163,9 +163,8 @@ var _eat_side := Vector3.ZERO
 var _no_reach := 0.0
 ## Where it flees to.
 var _flee_to := Vector3.INF
-## Seconds before its next strike at a dragon, and whether that is a bite.
-var _strike_in := 0.0
-var _bite_next := false
+## Its strikes at a dragon: claw and teeth in turn.
+var _strikes := StrikeTurn.new()
 
 
 func _init(p_lair: Vector3 = Vector3.ZERO, p_seed: int = 0, p_can_fly: bool = true) -> void:
@@ -252,7 +251,7 @@ func step(s: WildSenses, delta: float, hours: float) -> void:
 	thirst = minf(thirst + hours / THIRST_HOURS, 1.0)
 	_food_wait = maxf(_food_wait - hours, 0.0)
 	_water_wait = maxf(_water_wait - hours, 0.0)
-	_strike_in = maxf(_strike_in - delta, 0.0)
+	_strikes.tick(delta)
 	if _react(s, delta):
 		return
 	match state:
@@ -359,14 +358,9 @@ func _attack(s: WildSenses) -> void:
 		target = Vector3.INF
 	else:
 		_travel(s, s.foe_pos)
-	if _strike_in <= 0.0:
-		var can_claw := s.claw_ready and s.foe_in_claw
-		var can_bite := s.bite_ready and s.foe_in_bite
-		bite = can_bite and (_bite_next or not can_claw)
-		claw = can_claw and not bite
-		if claw or bite:
-			_strike_in = STRIKE_PAUSE
-			_bite_next = claw
+	_strikes.pick(s.claw_ready and s.foe_in_claw, s.bite_ready and s.foe_in_bite)
+	claw = _strikes.claw
+	bite = _strikes.bite
 	ability = s.foe_in_ability and s.ability_ready
 
 

@@ -4,8 +4,13 @@ extends RefCounted
 ## while a player's dragon of that species is in a stage the mother feeds.
 ## Each tick it fills her senses, runs her MotherBrain and NpcPilot, copies
 ## the result to her Dragon node (others see her through the normal
-## snapshots) and does what the brain asks: claw at an animal (CombatService.npc_claw), carry food home,
-## put it in the nest. See docs/design/life_cycle.md, "Mother".
+## snapshots) and does what the brain asks: claw at an animal
+## (CombatService.npc_claw), carry food home, put it in the nest. It also
+## names the dragon she must fight (AggressionRules.guards_against: one
+## that is not family near the nest while she has young, or one that hurt
+## her) and applies her strikes and ability on it (NpcFight).
+## See docs/design/life_cycle.md, "Mother", and docs/design/npc_dragons.md,
+## "Dangers at the nest".
 
 ## Physics ticks between checks of who needs a mother (twice a second).
 const CHECK_EVERY := 30
@@ -149,6 +154,8 @@ func _run(m: Mother, tick: int, dt: float) -> void:
 		m.threat_id = _find_threat(m)
 		m.food_waiting = _food_waiting(m)
 	var needs := needs_of(m.species.id)
+	if tick % SENSE_EVERY == 0:
+		m.foe_id = _find_foe(m, needs["young"] > 0)
 	var s := MotherSenses.new()
 	s.position = pilot.position
 	s.yaw = pilot.yaw
@@ -162,6 +169,17 @@ func _run(m: Mother, tick: int, dt: float) -> void:
 		s.threat_pos = threat.position
 		s.threat_in_reach = session.combat.claw_would_hit(d, threat)
 	s.claw_ready = tick >= m.npc.claw_ready_tick
+	s.bite_ready = tick >= m.npc.bite_ready_tick
+	var foe: Dragon = session.dragons.get(m.foe_id) if m.foe_id != 0 else null
+	var view := NpcFight.look(session, m.npc, foe, tick)
+	m.foe_id = view.id
+	s.foe_id = view.id
+	s.foe_pos = view.pos
+	s.foe_airborne = view.airborne
+	s.foe_in_claw = view.in_claw
+	s.foe_in_bite = view.in_bite
+	s.foe_in_ability = view.in_ability
+	s.ability_ready = view.ability_ready
 	var clock := session.world.clock
 	brain.step(s, dt, dt * clock.time_scale * 24.0 / maxf(clock.day_length, 0.001))
 	pilot.step(brain.target, brain.fly, brain.run, dt, brain.face_yaw)
@@ -171,7 +189,15 @@ func _run(m: Mother, tick: int, dt: float) -> void:
 		session.combat.npc_claw(m.npc)
 		if session.fauna.sim.get_creature(brain.claw_target) == null:
 			m.threat_id = 0
-	_show(m)
+	if brain.claw:
+		session.combat.npc_claw(m.npc)
+	elif brain.bite:
+		session.combat.npc_bite(m.npc)
+	NpcFight.act(session, m.npc, view, brain.ability, tick)
+	if brain.foe != 0 and not is_nan(view.aim_yaw):
+		m.npc.show(view.aim_yaw, view.aim_pitch)
+	else:
+		_show(m)
 	_carry(m, needs)
 
 
@@ -235,6 +261,32 @@ func _find_threat(m: Mother) -> int:
 		if score < best_score:
 			best_score = score
 			best = c.id
+	return best
+
+
+## The dragon she must fight (0 = none): one that hurt her lately before
+## any other, then the nearest to the nest. Eggs, the dead, her family
+## (players of her species) and other mothers are no foes.
+func _find_foe(m: Mother, young: bool) -> int:
+	var nest := m.brain.nest
+	var at := m.pilot.position
+	var best := 0
+	var best_score := INF
+	for other: Dragon in session.dragons.values():
+		if other == m.dragon or other.vitals.dead or other.is_egg() or not session.combat.can_hurt(m.dragon, other):
+			continue
+		var npc := session.npc_of(other)
+		if npc != null and npc.kind == NpcDragon.KIND_MOTHER:
+			continue
+		var p := other.global_position
+		var provoked := NpcFight.provoked(m.npc, other)
+		var from_nest := p.distance_to(nest)
+		if not AggressionRules.guards_against(from_nest, p.distance_to(at), young, provoked, other.net_id == m.foe_id):
+			continue
+		var score := from_nest - (1000.0 if provoked else 0.0)
+		if score < best_score:
+			best_score = score
+			best = other.net_id
 	return best
 
 

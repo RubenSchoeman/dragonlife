@@ -120,7 +120,7 @@ Design note: `docs/design/life_cycle.md`.
 - [x] Wild dragons of all types and ages; territories; flight AI (task 2)
 - [x] Hunting and eating: hunger and thirst clocks, hunts, meals of corpses, drinking; shared NPC bite and claw (task 3)
 - [x] Aggression scaled by size difference: warn, attack, flee, fight back, NPC ability use, chase limits (task 4)
-- [ ] Dangers at the nest: predators of eggs and hatchlings, the mother fights (task 5)
+- [x] Dangers at the nest: predators of eggs and hatchlings, the mother fights, broken shells of a killed egg (task 5)
 - [ ] Harvestable dragon parts (task 6)
 - [ ] Scenarios, multiplayer test, dragon-vs-dragon combat tuning (task 7)
 

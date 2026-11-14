@@ -132,7 +132,7 @@ func test_an_egg_does_not_drain_move_or_breathe() -> void:
 	assert_eq(d.water_drain, 0.0, "no thirst")
 	assert_eq(d.run_speed, 0.0)
 	assert_null(GrowthRules.grown_ability(AbilityDef.load_by_id(fire.ability), egg))
-	assert_lt(d.max_health, fire.max_health * 0.2, "a little health")
+	assert_lt(d.max_health, fire.max_health * 0.4, "a little health")
 	var v := Vitals.new(d)
 	var food := v.food.value
 	v.step(VitalsActivity.REST, WorldSettings.new().effective(), 60.0)

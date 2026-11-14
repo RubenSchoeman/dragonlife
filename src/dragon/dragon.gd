@@ -95,6 +95,8 @@ var _ability_was := false
 ## The key was held with (too) little in the bar: no breath until it is let
 ## go, so a held key does not sputter on the bar's slow trickle back.
 var _breath_spent := false
+## The egg drawn here was seen dead (its broken shell has been left).
+var _egg_broken := false
 
 
 func _init(p_def: DragonDef = null, p_world: World = null, p_stage: GrowthStageDef = null) -> void:
@@ -137,9 +139,10 @@ func is_egg() -> bool:
 
 
 ## Hatched: the two shell halves stay on the ground for a while (visual).
-func _leave_shells() -> void:
-	var shells := EggShells.new(species)
-	shells.name = "EggShells"
+## `broken`: the egg was killed, its pieces lie there instead.
+func _leave_shells(broken: bool = false) -> void:
+	var shells := EggShells.new(species, broken)
+	shells.name = "BrokenShells" if broken else "EggShells"
 	get_parent().add_child(shells)
 	shells.global_position = global_position
 	shells.rotation.y = motion.yaw
@@ -257,7 +260,14 @@ func _physics_process(delta: float) -> void:
 
 func _process(_delta: float) -> void:
 	if egg_model != null:
-		egg_model.wobbling = wobbling and not is_dead()
+		# A killed egg is gone: its broken shell lies there (every machine
+		# leaves its own when it sees the death).
+		var dead := is_dead()
+		if dead and not _egg_broken:
+			_leave_shells(true)
+		_egg_broken = dead
+		egg_model.visible = not dead
+		egg_model.wobbling = wobbling and not dead
 	if model == null:
 		return
 	var anim := model.animator

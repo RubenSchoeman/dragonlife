@@ -220,3 +220,29 @@ func test_meshes_build_for_every_animal() -> void:
 		var m := CreatureMeshBuilder.build(def)
 		assert_not_null(m.get("body"), "%s has a body" % def.id)
 		assert_gt((m["body"] as ArrayMesh).get_surface_count(), 0)
+
+
+func test_sim_predator_bites_an_egg_and_grazers_ignore_it() -> void:
+	var viewers: Array[Vector3] = [Vector3(10, 0, 0)]
+	var dragons: Array[Dictionary] = [{"id": 3, "position": Vector3(10, 0, 0), "length": 0.72, "egg": true}]
+	var none: Array[Dictionary] = []
+	var sim := FaunaSim.new(CreatureTerrain.new())
+	sim.spawn(_def(&"wolf"), 1.0, Vector3(0, 0, 0))
+	var bites := 0
+	for i in 200:
+		for e in sim.step(0.05, viewers, dragons, none):
+			if e["type"] == "bite_dragon" and e["dragon"] == 3:
+				bites += 1
+	assert_gt(bites, 2, "a wolf bites an egg as it bites a hatchling (%d)" % bites)
+	var calm := FaunaSim.new(CreatureTerrain.new())
+	var deer := calm.spawn(_def(&"deer"), 1.0, Vector3(13, 0, 2))
+	var fled := false
+	for i in 100:
+		calm.step(0.05, viewers, dragons, none)
+		fled = fled or deer.state == Creature.State.FLEE
+	assert_false(fled, "a deer takes no notice of an egg")
+	dragons[0]["egg"] = false
+	for i in 20:
+		calm.step(0.05, viewers, dragons, none)
+		fled = fled or deer.state == Creature.State.FLEE
+	assert_true(fled, "but it runs from a hatched dragon")

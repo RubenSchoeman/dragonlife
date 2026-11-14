@@ -55,3 +55,13 @@ func test_rank_and_chase() -> void:
 	assert_eq(AggressionRules.rank(S.IGNORE), 0)
 	assert_false(AggressionRules.chase_over(500.0, 384.0))
 	assert_true(AggressionRules.chase_over(600.0, 384.0), "a chase ends 1.5 radii from the lair")
+
+
+func test_a_mother_guards_her_nest_against_any_dragon() -> void:
+	assert_true(AggressionRules.guards_against(30.0, 30.0, true, false), "a dragon near the nest with young in it")
+	assert_false(AggressionRules.guards_against(30.0, 30.0, false, false), "no young: no fight")
+	assert_false(AggressionRules.guards_against(50.0, 45.0, true, false), "beyond the guard range")
+	assert_true(AggressionRules.guards_against(50.0, 10.0, true, false, true), "the one she fights is followed further")
+	assert_false(AggressionRules.guards_against(90.0, 10.0, true, false, true), "but not for ever")
+	assert_true(AggressionRules.guards_against(300.0, 20.0, false, true), "one that hurt her, anywhere, young or not")
+	assert_false(AggressionRules.guards_against(300.0, 250.0, false, true), "unless it is out of her sight")

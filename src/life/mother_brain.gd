@@ -3,14 +3,18 @@ extends RefCounted
 ## What a mother dragon does: plain state machine, no nodes. She comes home
 ## to her post beside the nest, guards it (drives off animals that come
 ## near), flies out for food on a schedule, lays it in the nest, and leaves
-## when no young dragon needs her. Each tick `step()` reads MotherSenses and
+## when no young dragon needs her. A dragon her service names as a foe (one
+## that is not family near the nest, or one that hurt her) comes before all
+## of that: she drops what she carries and fights it (runs or flies at it,
+## claw and teeth in turn, her ability) until it is dead or gone. Each tick `step()` reads MotherSenses and
 ## sets the order for her NpcPilot (`target`, `fly`, `run`, `face_yaw`) and
-## what MotherService must do (`claw_target`, `deliver`, `carrying`).
+## what MotherService must do (`claw_target`, `claw`, `bite`, `ability`,
+## `deliver`, `carrying`).
 ## See docs/design/life_cycle.md, "Mother".
 
-enum State { COME_HOME, GUARD, CHASE, DELIVER, FORAGE_OUT, FORAGE_WAIT, LEAVE, GONE }
+enum State { COME_HOME, GUARD, CHASE, DELIVER, FORAGE_OUT, FORAGE_WAIT, LEAVE, GONE, FIGHT }
 
-const STATE_NAMES: Array[String] = ["coming home", "guarding", "chasing", "delivering", "flying out", "foraging", "leaving", "gone"]
+const STATE_NAMES: Array[String] = ["coming home", "guarding", "chasing", "delivering", "flying out", "foraging", "leaving", "gone", "fighting"]
 
 ## She stands this far from the nest's middle (m): at the ring, off the eggs.
 const POST_DISTANCE := 5.5
@@ -31,6 +35,12 @@ const FACE_TOLERANCE := 0.25
 const DELIVER_SECONDS := 1.0
 ## Seconds between looking another way while guarding.
 const LOOK_SECONDS := 4.0
+## Fighting a dragon: on the ground she takes off when it is further than
+## FLY_RANGE (m), in the air she starts to land within LAND_RANGE, and
+## flies this high over it on the way.
+const FLY_RANGE := 70.0
+const LAND_RANGE := 30.0
+const TRAVEL_HEIGHT := 25.0
 
 var nest := Vector3.ZERO
 var post := Vector3.ZERO
@@ -57,11 +67,20 @@ var head_down := false
 var claw_target := 0
 ## This tick: the food goes down in the nest.
 var deliver := false
+## This tick: strike the dragon she fights with the claw; bite it; use her
+## ability on it.
+var claw := false
+var bite := false
+var ability := false
+## The dragon she fights (net id; 0 = none), and fights begun so far.
+var foe := 0
+var fights := 0
 
 var _rng := RandomNumberGenerator.new()
 var _timer := 0.0
 var _look_in := 0.0
 var _guard_look := 0.0
+var _strikes := StrikeTurn.new()
 
 
 func _init(p_nest: Vector3 = Vector3.ZERO, p_seed: int = 0) -> void:
@@ -95,11 +114,28 @@ func step(s: MotherSenses, delta: float, hours: float) -> void:
 	run = false
 	face_yaw = NAN
 	look_yaw = NAN
+	claw = false
+	bite = false
+	ability = false
+	_strikes.tick(delta)
 	if state == State.GONE:
 		target = Vector3.INF
 		return
 	if s.eaters > 0:
 		hours_since_feed += hours
+	if s.foe_id != 0:
+		if state != State.FIGHT or foe != s.foe_id:
+			fights += 1
+		state = State.FIGHT
+		foe = s.foe_id
+		# What she carried falls where she is.
+		carrying = false
+		_fight(s)
+		return
+	if state == State.FIGHT:
+		# It is dead or gone: back to the nest (or away, with no young left).
+		foe = 0
+		state = State.COME_HOME
 	if s.young == 0 and state != State.LEAVE:
 		# Nobody needs her any more.
 		state = State.LEAVE
@@ -180,6 +216,27 @@ func _chase(s: MotherSenses) -> void:
 	face_yaw = atan2(-(s.threat_pos.x - s.position.x), -(s.threat_pos.z - s.position.z))
 	if s.claw_ready and s.threat_in_reach:
 		claw_target = s.threat_id
+
+
+## At the dragon she fights: on the ground she runs in, one in the air she
+## flies at; she strikes whenever claw or teeth reach, in turn, and uses
+## her ability when that reaches (as a wild dragon attacks).
+func _fight(s: MotherSenses) -> void:
+	run = true
+	face_yaw = atan2(-(s.foe_pos.x - s.position.x), -(s.foe_pos.z - s.position.z))
+	look_yaw = face_yaw
+	if s.foe_airborne:
+		_go(s.foe_pos, true)
+	elif s.on_ground and (s.foe_in_claw or s.foe_in_bite):
+		target = Vector3.INF
+		fly = false
+	else:
+		var far := _flat(s.position, s.foe_pos) > (FLY_RANGE if s.on_ground else LAND_RANGE)
+		_go(s.foe_pos + Vector3.UP * TRAVEL_HEIGHT if far else s.foe_pos, far)
+	_strikes.pick(s.claw_ready and s.foe_in_claw, s.bite_ready and s.foe_in_bite)
+	claw = _strikes.claw
+	bite = _strikes.bite
+	ability = s.foe_in_ability and s.ability_ready
 
 
 ## At her post: turn to the nest, head down, put the food in it.

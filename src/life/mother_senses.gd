@@ -20,3 +20,17 @@ var threat_pos := Vector3.INF
 ## Her claw can strike again, and a strike now would hit the threat.
 var claw_ready := true
 var threat_in_reach := false
+## Her teeth can strike again.
+var bite_ready := true
+## A dragon to fight (MotherService picks it with
+## AggressionRules.guards_against): its net id (0 = none) and place,
+## whether it is up in the air, and whether a claw strike, a bite or her
+## ability now would reach it.
+var foe_id := 0
+var foe_pos := Vector3.INF
+var foe_airborne := false
+var foe_in_claw := false
+var foe_in_bite := false
+var foe_in_ability := false
+## Her ability bar (and the time since her last shot) allows the ability.
+var ability_ready := false

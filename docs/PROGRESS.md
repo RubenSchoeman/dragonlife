@@ -5,17 +5,30 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then continue Phase 9 (NPC dragons, docs/design/npc_dragons.md) with task 5: dangers at the nest (predators treat an egg as the smallest dragon; the mother fights dragons that are not family near the nest and fights back when hurt; a dead egg leaves broken shells; look again at the "nest peace" rule of task 4). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then continue Phase 9 (NPC dragons, docs/design/npc_dragons.md) with task 6: dragon parts (a dead dragon holds horns, claws and scales per species; a dragon at the body tears one off and carries it; the body shows it; parts are carried, dropped, saved and seen by other players; settle the item format first). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 9 — NPC dragons: tasks 1 to 4 of 7 done** (dragons hurt dragons; wild dragons in territories; hunting, eating and drinking; aggression by size). Design note with the task list: `docs/design/npc_dragons.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
+**Phase 9 — NPC dragons: tasks 1 to 5 of 7 done** (dragons hurt dragons; wild dragons in territories; hunting, eating and drinking; aggression by size; dangers at the nest). Design note with the task list: `docs/design/npc_dragons.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–9).
-2. **Phase 9 task 5 — dangers at the nest** (design note, "Dangers at the nest"): predators treat an egg as the smallest dragon (wolves come for it); the mother fights dragons that are not family within her guard range whatever their size while young are there, and turns on a dragon that hurts her; a dead egg leaves broken shells. Building blocks from task 4: `AggressionRules` (stance, rank), the foe senses and `_attack` of `WildBrain` (the mother's brain needs the same against dragons: `CombatService.claw_would_hit_dragon`, `bite_would_reach_dragon`, `NpcDragon.last_attacker`), NPC ability use (`Dragon.breathing` on an NPC, `AbilityService.npc_shoot`). Decide what becomes of `WildDragonService.NEST_PEACE` (wild dragons leave dragons at their own nest alone) once the mother defends it.
-3. Then tasks 6–7: dragon parts; scenarios `chased` and `fight`, multiplayer test and tuning (the NPC strike and shot pauses are first guesses).
+2. **Phase 9 task 6 — dragon parts** (design note, "Dragon parts"): a dead dragon holds parts (horns, claws, scales; per species in `DragonDef`, the items as content files); a dragon at the body tears one off and carries it away; the body shows it. Parts exist, are carried, dropped, saved and seen by other players; what they are for comes in Phases 10 and 11. Settle the item format first (the food item system, `FoodItem` / `world.items`, carries them unless that proves wrong; a save format change needs a migration).
+3. Then task 7: scenarios `chased` and `fight`, multiplayer test (wild dragons and a mother's fight on a real client) and tuning (the NPC strike and shot pauses are first guesses).
+
+## Phase 9 play-test checklist, part 5 (owner): dangers at the nest
+
+Run `tools/run.sh -- --nosave` (you are an egg in your nest; your mother flies in within 20 s). Console: `mother off` sends her away (`mother on` brings one back), `spawn wolf 1 15` puts a wolf 15 m in front of you, `npc ice juvenile 20` a still dragon of another species 20 m in front of you (`npc ice adult 30`, `npc clear`), `mother` shows what she does (fights, bites, the dragon she is at), `timescale 30` hatches the egg in 4 s. Pictures: `tools/screenshot.sh nest_danger` → `out/nest_danger_broken.png`, `_fight.png`.
+
+- [ ] `mother off`, then `spawn wolf 1 15`: the wolf runs up and bites the egg; four bites (under 5 s) kill it. The egg is gone, pieces of shell lie in the nest (90 s), "You died", and 5 s later you are a new egg beside them. Do the pieces read as a broken egg? Is dying as an egg, with nothing you can do, acceptable (it only happens without a mother)?
+- [ ] `spawn deer 2 10` as an egg: the deer are not afraid of you.
+- [ ] `mother on`, wait until she stands at the nest, `spawn wolf 1 20`: she runs at it and it flees or is clawed; the egg lives. Does the nest feel guarded? With several wolves (`spawn wolf 3 20`)?
+- [ ] `npc ice juvenile 20`: she goes for it at once and kills it in a few seconds (claw, bite, her breath or rocks). `npc ice adult 30`: the same against an adult, no warning. Right that she never warns? Is 40 m round the nest the right range?
+- [ ] `npc ice adult 60`: she leaves it alone (beyond 40 m).
+- [ ] Hatch (`timescale 30`, then `timescale 1`) and walk about: she never turns on you. A strange dragon standing near you is still attacked; her claw and breath do not hurt you.
+- [ ] Two windows with different species (`tools/run.sh -- --host --nosave` and `-- --connect=127.0.0.1 --name=Two --dragon=ice`; grow the visitor with `timescale 120` on the host until it flies): the visitor that comes within 40 m of the host's nest is attacked by the host's mother, and she follows it to 80 m; a visitor that strikes her from further off is chased as long as it keeps hurting her. She fights to the death (hers leaves the nest orphaned for a day). Too fierce for friends who play different species together?
+- [ ] As a juvenile at your nest, with a wild adult about (`wild earth` 100 m from the nest): it leaves you and your mother alone. `grow adult` at the nest: now it warns and attacks you there (the nest shelters only the young).
 
 ## Phase 9 play-test checklist, part 4 (owner): aggression by size
 
@@ -27,7 +40,7 @@ Run `tools/run.sh -- --nosave --start=adult`. Console: `wild earth` makes a wild
 - [ ] `grow juvenile`, then go near a wild adult: it attacks at once. Fly away: can you get away? It gives up 576 m from its lair, or when you are 200 m ahead of it.
 - [ ] As an adult, go near a wild juvenile or adolescent (`wild ice juvenile`): it flees from you, and comes back when you are gone. Chase it: is it catchable? Should it be?
 - [ ] `npc fire juvenile 40` near a wild adult: the wild one kills it. Two wild dragons (`wild earth`, walk 60 m, `wild fire adolescent`): the smaller flees or they fight.
-- [ ] At your own species' nest (within 60 m) wild dragons leave you alone unless you struck them. Acceptable until the mother fights (next task)?
+- [ ] At your own species' nest (within 60 m) wild dragons leave you alone unless you struck them; since task 5 only while you are young (egg, hatchling, juvenile).
 - [ ] Two windows (`-- --host --start=adult` and `-- --connect=127.0.0.1 --name=Two`): the client sees the warning, the attack, the wild dragon's breath or rocks, and is hurt by them.
 
 ## Phase 9 play-test checklist, part 3 (owner): hunting, eating, drinking
@@ -292,15 +305,16 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-14, Phase 9 task 4)
+## Last session (2026-11-14, Phase 9 task 5)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–9.
-- Task 4 done: `AggressionRules`; `WildBrain` states `WARN`, `ATTACK`, `FLEE` (before every other state); `WildDragonService` picks the dragon that matters most and fills the foe senses; NPC breath and shots through `AbilityService`; `DragonDef.flee_health`, `warn_seconds`; console `wild calm`, `wild fierce`.
-- Found on the way: with the players' cooldowns and no stamina an NPC killed a standing adult in about a second (strike and shot pauses added); a rock kill was not counted (kills now counted in `hurt_dragon`); fleeing "to the far side" ran past the attacker when that stood between (cornered rule); the earth nest is beside the start, so a still earth dragon there is under the nest peace.
-- Tests: 351 unit tests (new: `test_aggression_rules` 6, `test_wild_brain` +11, `test_ability_rules` +1), 39 scenarios (new: `wild_aggression`) and the multiplayer test pass (`tools/check.sh`); `tools/screenshot.sh wild_aggression` looked at (warning: the earth dragon faces the player from 15 m; attack: it runs in; fleeing: the juvenile flies off over the lake).
+- Task 5 done: eggs are prey to predators (`FaunaService`, `FaunaSim`); egg health 0.3; a killed egg leaves a broken shell (`EggShells` broken form, left by `Dragon._process` on every machine); `AggressionRules.guards_against`; `MotherBrain` state `FIGHT`, `MotherService._find_foe`; shared `NpcFight`, `FoeView`, `StrikeTurn` (taken out of the wild dragons' code); nest peace narrowed to the young and the mother.
+- Found on the way: a wolf ran past a still egg again and again (13 m/s, four decisions a second) and bit it only by chance, so predators now slow down close to their target; with 10 health an egg died of the first bite; a wolf near a guarded nest runs from the mother before it bites (she becomes the nearest dragon), so she seldom gets to claw it; wolves cannot attack a wild juvenile (1.2 m is not under their limit), so the old known issue about that was wrong.
+- Tests: 359 unit tests (new: `test_strike_turn` 2, `test_mother_brain` +4, `test_aggression_rules` +1, `test_fauna` +1), 40 scenarios (new: `nest_danger`) and the multiplayer test pass (`tools/check.sh`); `tools/screenshot.sh nest_danger` looked at (broken: bowl and crushed ring of the shell in the nest, the wolf over them; fight: the mother 20 m off at the place of the strange juvenile, which is already dead in the picture).
 
 ## Previous sessions (2026-11-14)
 
+- Phase 9 task 4: `AggressionRules`; `WildBrain` states `WARN`, `ATTACK`, `FLEE`; the foe senses; NPC breath and shots through `AbilityService`; `DragonDef.flee_health`, `warn_seconds`; console `wild calm`, `wild fierce`.
 - Phase 9 task 3: hunger and thirst clocks and the states `HUNT`, `EAT`, `TO_WATER`, `DRINK`; `CombatService.npc_claw` / `npc_bite`; family protects both ways; console `wild hungry`, `wild thirsty`.
 - Phase 9 task 2: `Territory`, `Territories` (from the seed), `WildBrain` + `WildSenses` (rest, patrol, return), `WildDragonService` + `WildDragon` (`Session.wild`), console `wild`, `Scenario.wants_wild()`.
 - Phase 9 task 1: design note, dragons hurt dragons (`NpcDragon`, `CombatService.hurt_dragon`, `pvp` ratio, the mother can be killed, console `npc`, scenario `dragon_combat`).
@@ -310,8 +324,11 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - A wild dragon's warning shows only in its stance (it comes to 15 m, faces you, snaps its jaws): no sound, no HUD sign, and the 10 s are not shown. Leaving and coming back starts a new warning.
 - A wild dragon's fight is untuned (task 7): claw and bite in turn 0.9 s apart, rocks 2.5 s apart from up to 30 m (the first one flies the moment the attack begins), a breath until the bar is empty. It does not swoop at a dragon on the ground (it lands and runs in), stands inside the other dragon to strike, and its breath and rocks pass through terrain and trees.
 - A fleeing wild dragon comes home after 6 s without the bigger dragon in sight, so one whose lair you stay at flees, comes back and flees again. One fleeing at low health heals only after 10 s unhurt.
-- Wild dragons leave any dragon within 60 m of its own species' nest alone unless it struck first (an adult can shelter there); to be settled in task 5. They attack the mother away from that, and she does not fight back yet.
-- Wild dragons take no notice of animals that attack them (wolves may kill a wild juvenile; task 5). They walk and fly through trees, rocks and other dragons, as the mother does.
+- Wild dragons leave the young (egg, hatchling, juvenile) and the mother alone within 60 m of their own species' nest unless these struck first; away from the nest they attack them, and the mother fights back. A nest inside a wild dragon's territory was not played through over a long time.
+- The mother attacks every dragon that is not family within 40 m of the nest without warning and does not flee, also with `pvp` 0 and also a visiting friend of another species; nothing shows a visitor that a nest is guarded. Her fight is the wild dragons' (untuned, task 7); she drops her food where she is when a fight begins.
+- A wolf near a guarded nest mostly runs from the mother before it bites; a pack against one egg, or wolves while she is away for food, were not tried. An unguarded egg can do nothing against a wolf.
+- The broken shell is not networked (as the hatched shell): a player who arrives later sees none. The pieces lie where the new egg appears (beside it).
+- Wild dragons take no notice of animals (no animal attacks one: wolves go only for dragons under 1.2 m, eggs and hatchlings). They walk and fly through trees, rocks and other dragons, as the mother does.
 - A wild dragon's hunt has no swoop or pounce animation; it eats a deer in ~2.5 s and drinks in ~3 s (the players' rates), which is easy to miss. It does not hunt fish, carry food home or guard its kill; its hunger and thirst are not saved or kept when it is taken out and brought back. A dragon whose lair has no water within 600 m never drinks.
 - An NPC's claw hurts every dragon in its arc (a player standing between a wild dragon and its deer is hit). An animal that runs into water deeper than 0.8 m is left alone, and the hunt waits 2 in-game hours.
 - A wild dragon that cannot get its mouth to a body (very steep ground) gives up after 30 s and leaves it.
@@ -334,7 +351,7 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Feet are not pinned to the ground (they slide a little, and the body does not tilt on slopes).
 - Only the torso collides: neck, tail and wings pass through cliffs, cave walls and each other. Trees and rocks have no collision at all yet.
 - Folded wings are a simple shape (scaled down, membranes do not pleat).
-- An egg has no predators yet (animals ignore it) and nothing to do but rock. A dead egg leaves no remains. The shell halves are not networked: a player who arrives after the hatch sees none.
+- An egg has nothing to do but rock. The shell halves are not networked: a player who arrives after the hatch sees none.
 - Growth stages change size in steps (four times in a life), not smoothly. A hatchling's head is only a little bigger relative to its body. Only the host can use `grow` and `egg`.
 - A client sees its own rock a round trip late. Breath hits reach through walls and terrain (no line-of-sight test), and the puffs pass through terrain.
 - The breath is drawn from the head, aimed where the player looks (limited to how far the neck turns).
@@ -372,7 +389,7 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Animals are still bitten from the lowered mouth only (an animal standing well above the dragon on a steep slope is out of reach); only dragons get the raised head.
 - A rock passes through a dragon its shooter may not hurt (PvP off, a mother and her young), and a rock whose shooter left the game while it flew hurts no dragon.
 - The orphan time of a nest is not saved (a restart brings a new mother).
-- The mother does not fight back, ignores other players and dragons (Phase 9 task 5), and walks and flies through trees, rocks and other dragons (as animals do). Her flight is simple (no gliding, no banking into the landing); she may land a few metres short and walk the rest. She is not saved: after a load she flies in again and her trip clock starts due.
+- The mother walks and flies through trees, rocks and other dragons (as animals do). Her flight is simple (no gliding, no banking into the landing); she may land a few metres short and walk the rest. She is not saved: after a load she flies in again and her trip clock starts due.
 - A mother is tied to the species, not to a player: she stays while any player of the species is young, and brings one lump for all of them to the one nest. A young dragon far from the nest (a juvenile that flew off) is still counted.
 - A hatchling still gets ability energy from its mother's meat that it cannot use (its bar is always full); harmless since task 5 (it no longer slows the eating).
 - The mother brings far more food than her young need (a share every ~3 minutes if eaten, against a bar that lasts 20 minutes); kept until play-tested (checklist part 5). Nothing makes a young dragon drink: a player who forgets the water dies of thirst in the nest.

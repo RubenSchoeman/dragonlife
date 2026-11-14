@@ -76,7 +76,7 @@ Try one in game with the console: `food <id>` puts one in front of the dragon (h
 | Senses | `flee_distance`, `calm_distance`, `flee_seconds`, `rest_seconds` | Flees a dragon closer than `flee_distance` until it is `calm_distance` away; can run `flee_seconds`, then walks for `rest_seconds` |
 | Life | `max_health`, `mass`, `meat`, `meat_food`, `rot_seconds` | At scale 1 (mass and meat grow with scale³); `meat_food` is the FoodDef of its corpse; corpses rot after `rot_seconds` |
 | Group | `group_min/max`, `group_radius`, `home_radius` | Spawned in groups; wanders within `home_radius` of its spawn point |
-| Hunting | `prey`, `bite_damage`, `attack_range`, `attack_interval`, `attack_dragon_below` | Predators: fauna ids it hunts; attacks dragons shorter than `attack_dragon_below` m |
+| Hunting | `prey`, `bite_damage`, `attack_range`, `attack_interval`, `attack_dragon_below` | Predators: fauna ids it hunts; attacks dragons shorter than `attack_dragon_below` m, eggs included (an egg and a hatchling are 0.3 × the species' `body_length`: 0.72 m) |
 | Where | `habitats` | Biome id → animals per km² |
 
 See `docs/design/fauna.md` for the behaviours.
@@ -129,6 +129,6 @@ A stage of every dragon's life (all species share them). A dragon is in the last
 | Body | `is_egg`, `size`, `head_scale` | Still an egg; every length and reach; extra on head and horns |
 | Vitals | `health`, `capacity`, `hunger`, `stamina` | Max health (and regen, starving and fall damage); max food, water and ability bar with their drains and eat/drink rates; extra food/water drain; max stamina and its regen |
 | Abilities | `speed`, `strength`, `dig`, `ability`, `can_fly`, `sink` | Movement speeds; bite/claw/grip damage and carrying; bites per second; ability damage and effect (0 = no ability; reach × `size`, cost × `capacity`); whether it can flap; glide sink |
-| Care | `mother_feeds`, `mother_portions` | A mother stays at the nest while a young one is in this stage; portions of the species' `mother_food` she brings for it each trip (0 for an egg) |
+| Care | `mother_feeds`, `mother_portions` | A mother stays at the nest while a young one is in this stage; portions of the species' `mother_food` she brings for it each trip (0 for an egg). While young are in such a stage she also fights dragons that are not family near the nest, and wild dragons leave dragons in such a stage alone at their own nest |
 
 Check with `tools/test.sh -gselect=test_growth_rules` and the `growth`, `egg` and `mother` scenarios (`tools/screenshot.sh growth` → `out/growth_*.png`, `tools/screenshot.sh egg`).

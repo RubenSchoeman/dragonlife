@@ -1,6 +1,7 @@
 extends GutTest
 ## MotherBrain: comes home, guards, drives animals off, fetches food on a
-## schedule, leaves when nobody needs her. Flown here by an NpcPilot over
+## schedule, leaves when nobody needs her, fights a dragon her service
+## names as a foe. Flown here by an NpcPilot over
 ## flat ground. See docs/design/life_cycle.md, "Mother".
 
 const DT := 1.0 / 60.0
@@ -169,3 +170,89 @@ func test_gives_up_her_food_when_leaving() -> void:
 	assert_eq(_brain.state, MotherBrain.State.LEAVE)
 	assert_false(_brain.carrying)
 	assert_eq(_deliveries, 0)
+
+
+## Runs a fight with a dragon standing at `foe` (a ball of 2 m: claw
+## within 4.5 m, teeth within 3.5 m of it). Returns [claws, bites, ticks
+## with the ability].
+func _fight(foe: Vector3, seconds: float, airborne: bool = false) -> Array[int]:
+	var out: Array[int] = [0, 0, 0]
+	_s.foe_id = 77
+	_s.foe_pos = foe
+	_s.foe_airborne = airborne
+	var t := 0.0
+	while t < seconds:
+		var dist := _pilot.position.distance_to(foe)
+		_s.foe_in_claw = dist <= 4.5
+		_s.foe_in_bite = dist <= 3.5
+		_s.foe_in_ability = dist <= 12.0
+		_s.ability_ready = true
+		t += _run(DT)
+		out[0] += 1 if _brain.claw else 0
+		out[1] += 1 if _brain.bite else 0
+		out[2] += 1 if _brain.ability else 0
+	return out
+
+
+func test_fights_a_dragon_at_the_nest_and_goes_back_to_her_post() -> void:
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	var foe := NEST + Vector3(20.0, 0.0, -12.0)
+	var done := _fight(foe, 12.0)
+	assert_eq(_brain.state, MotherBrain.State.FIGHT)
+	assert_eq(_brain.foe, 77)
+	assert_eq(_brain.fights, 1)
+	assert_true(_pilot.on_ground(), "a dragon this near is run at")
+	assert_lt(_pilot.position.distance_to(foe), 4.5, "she stands at it (%.1f m)" % _pilot.position.distance_to(foe))
+	assert_gt(done[0], 2, "claw strikes (%d)" % done[0])
+	assert_gt(done[1], 2, "and bites (%d)" % done[1])
+	assert_lte(absi(done[0] - done[1]), 1, "in turn")
+	assert_lt(done[0] + done[1], int(12.0 / StrikeTurn.PAUSE) + 2, "with a pause between strikes")
+	assert_gt(done[2], 0, "her ability when it reaches")
+	assert_eq(_brain.claw_target, 0, "no animal is meant")
+	# It is dead or gone.
+	_s.foe_id = 0
+	_run(0.1)
+	assert_ne(_brain.state, MotherBrain.State.FIGHT)
+	assert_false(_brain.claw or _brain.bite or _brain.ability)
+	_run(30.0, _is(MotherBrain.State.GUARD))
+	assert_eq(_brain.state, MotherBrain.State.GUARD, "back on guard")
+	assert_lt(_pilot.distance_to(_brain.post), MotherBrain.POST_ARRIVE, "at her post")
+
+
+func test_a_dragon_comes_before_an_animal_and_before_food() -> void:
+	_s.eaters = 1
+	_brain.carrying = true
+	_run(2.0)
+	_s.threat_id = 42
+	_s.threat_pos = NEST + Vector3(-10.0, 0.0, 0.0)
+	_fight(NEST + Vector3(15.0, 0.0, 0.0), 1.0)
+	assert_eq(_brain.state, MotherBrain.State.FIGHT, "the dragon first")
+	assert_false(_brain.carrying, "what she carried is dropped")
+	assert_eq(_deliveries, 0)
+
+
+func test_flies_at_a_dragon_in_the_air_and_at_one_far_off() -> void:
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	_fight(NEST + Vector3(10.0, 30.0, 10.0), 3.0, true)
+	assert_true(_brain.fly, "one in the air is flown at")
+	assert_false(_pilot.on_ground())
+	_s.foe_id = 0
+	_run(60.0, _is(MotherBrain.State.GUARD))
+	# One that hurt her from afar (her service says so): she flies there.
+	var far := NEST + Vector3(150.0, 0.0, 0.0)
+	_fight(far, 1.0)
+	assert_true(_brain.fly, "further than %d m she takes off" % int(MotherBrain.FLY_RANGE))
+	_fight(far, 40.0)
+	assert_lt(_pilot.position.distance_to(far), 6.0, "and lands at it (%.1f m)" % _pilot.position.distance_to(far))
+
+
+func test_fights_back_with_no_young_left_then_leaves() -> void:
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	_s.young = 0
+	_run(1.0)
+	assert_eq(_brain.state, MotherBrain.State.LEAVE)
+	_fight(_pilot.position + Vector3(8.0, 0.0, 0.0), 2.0)
+	assert_eq(_brain.state, MotherBrain.State.FIGHT, "hurt on her way out she turns on it")
+	_s.foe_id = 0
+	_run(0.5)
+	assert_eq(_brain.state, MotherBrain.State.LEAVE, "then she goes on leaving")

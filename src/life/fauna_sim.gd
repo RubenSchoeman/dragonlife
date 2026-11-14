@@ -68,7 +68,8 @@ func damage(id: int, amount: float, killer: int = 0) -> bool:
 
 
 ## One server step of `dt` seconds. `viewers`: player dragon positions.
-## `dragons`: [{"id", "position", "length"}] of living dragons. `corpses`:
+## `dragons`: [{"id", "position", "length"[, "egg"]}] of living dragons (an
+## egg is prey to predators; other animals take no notice of it). `corpses`:
 ## [{"id", "position"}] of corpses lying about. Returns the events since the
 ## last step: {"type": "died", "creature", "killer"}, {"type": "bite_dragon",
 ## "dragon", "damage", "creature"}, {"type": "eat", "item", "food"}.
@@ -140,7 +141,10 @@ func _attack(c: Creature, dragons: Array[Dictionary]) -> void:
 
 func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary], grid: Dictionary, groups: Dictionary) -> CreatureSenses:
 	var s := CreatureSenses.new()
+	var hunts := c.def.behaviour == FaunaDef.PREDATOR and not c.is_fish()
 	for d in dragons:
+		if not hunts and d.get("egg", false):
+			continue
 		var p: Vector3 = d["position"]
 		var dist := p.distance_to(c.position)
 		if dist < s.dragon_dist:
