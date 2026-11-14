@@ -98,7 +98,6 @@ func run() -> void:
 		d.input.move = Vector2(0.0, 1.0)
 	d.input.clear()
 	d.input.eat = true
-	# (Its species' meat is rich in ability energy, so it eats slowly.)
 	await wait_seconds(5.0)
 	d.input.clear()
 	note("ate", d.vitals.food.value - before)

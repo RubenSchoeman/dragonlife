@@ -473,7 +473,7 @@ func _feed(player: NetPlayer, dt: float) -> void:
 		var item_energy := d.def.energy_for_item(item)
 		if not FeedRules.wants(v, item.def, item_energy):
 			return  # full: leave it
-		var share := minf(FeedRules.portions_per_tick(item.def, item_energy, d.def.eat_rate, dt) / maxf(item.portions, 0.001), item.left)
+		var share := minf(FeedRules.portions_per_tick_for(v, item.def, item_energy, d.def.eat_rate, dt) / maxf(item.portions, 0.001), item.left)
 		FeedRules.take_in(v, item.def, item_energy, share * item.portions)
 		item.left -= share
 		item.version += 1
@@ -492,7 +492,7 @@ func _feed(player: NetPlayer, dt: float) -> void:
 		var plant_energy := d.def.energy_per_portion(food.id)
 		if not FeedRules.wants(v, food, plant_energy):
 			return
-		var servings := harvest.take(plant["key"], pdef, FeedRules.portions_per_tick(food, plant_energy, d.def.eat_rate, dt), now)
+		var servings := harvest.take(plant["key"], pdef, FeedRules.portions_per_tick_for(v, food, plant_energy, d.def.eat_rate, dt), now)
 		FeedRules.take_in(v, food, plant_energy, servings)
 	elif FeedRules.can_drink(mouth, world.shape.water_depth_at(mouth.x, mouth.z)):
 		player.last_feed = "water"

@@ -5,7 +5,8 @@ extends Scenario
 ## RPC (this node is /root/ScenarioRunner/Scenario on every machine) and
 ## checks join, late join, seeing each other in the right place, flying,
 ## server teleport, refused cheating moves, range, terrain edits (sent to
-## late joiners and live) and leaving.
+## late joiners and live), growth stages and the mother as others see them,
+## and leaving.
 
 const NEAR := 1.0
 
@@ -18,10 +19,15 @@ var _bots := {}
 
 
 func timeout_seconds() -> float:
-	return 240.0
+	return 270.0
 
 
 func wants_fauna() -> bool:
+	return true
+
+
+## No mother comes until the server makes BotA young (the bots start as adults).
+func wants_mother() -> bool:
 	return true
 
 
@@ -326,6 +332,62 @@ func _run_server() -> void:
 	check(pa.refused_digs == refused + 1, "A bite 50 m from the dragon should be refused")
 	check(world().edits.edit_log.size() == ops.size(), "A refused bite should not become an edit")
 
+	# Life: the server makes BotA a hatchling. Both bots see the new stage,
+	# and the mother that comes for it (an ordinary dragon, owner 0).
+	var species_id := pa.dragon.species.id
+	check(session.mothers.mothers.is_empty(), "No mother while every player is an adult")
+	session.set_player_age(a, GrowthRules.by_id(&"hatchling").from_day)
+	check(pa.dragon.stage.id == &"hatchling", "The server should make BotA a hatchling (%s)" % pa.dragon.stage.id)
+	check(await _wait_until(func() -> bool: return session.mothers.mother_of(species_id) != null, 3.0), "A mother should come for the hatchling")
+	await wait_seconds(1.0)
+	var stages_a := await ask(a, "stages")
+	var stages_b := await ask(b, "stages")
+	note("stages_b", stages_b)
+	check(stages_a.get(id_a, {}).get("stage", "") == "hatchling", "BotA should know it is a hatchling (%s)" % [stages_a.get(id_a)])
+	check(stages_b.get(id_a, {}).get("stage", "") == "hatchling", "BotB should see BotA as a hatchling (%s)" % [stages_b.get(id_a)])
+	check(stages_b.get(id_b, {}).get("stage", "") == "adult", "BotB itself stays an adult")
+	var mother := session.mothers.mother_of(species_id)
+	if mother != null:
+		var mother_id := mother.dragon.net_id
+		for bot: String in ["BotA", "BotB"]:
+			var seen_mother: Dictionary = (stages_a if bot == "BotA" else stages_b).get(mother_id, {})
+			check(not seen_mother.is_empty(), "%s should see the mother" % bot)
+			check(seen_mother.get("owner", -1) == 0 and seen_mother.get("name", "") == MotherService.NAME,
+					"%s: she is nobody's dragon (%s)" % [bot, seen_mother])
+			check(seen_mother.get("stage", "") == "adult" and seen_mother.get("type", "") == String(species_id),
+					"%s: an adult of BotA's species (%s)" % [bot, seen_mother])
+			check(seen_mother.get("flying", false), "%s: flying in (%s)" % [bot, seen_mother])
+		# She moves for BotB as on the server (she flies at up to 30 m/s, and
+		# the bot's answer takes a moment).
+		var mother_before := mother.dragon.global_position
+		view_b = await ask(b, "view")
+		var mother_error := minf(_distance(view_b, mother_id, mother_before), _distance(view_b, mother_id, mother.dragon.global_position))
+		note("mother_error_m", mother_error)
+		note("mother", DebugConsole.execute("mother"))
+		check(mother_error < 15.0, "BotB should see the mother where the server has her (off by %.1f m)" % mother_error)
+		# A player who meets the hatchling later is told its stage with the dragon.
+		var hatch_home := pa.dragon.global_position
+		session.teleport_player(a, _ground_point(hatch_home + Vector3(3000.0, 0.0, 0.0)))
+		await wait_seconds(2.0)
+		stages_b = await ask(b, "stages")
+		check(not stages_b.has(id_a) and stages_b.has(mother_id), "BotB should forget the far hatchling but still see the mother")
+		session.teleport_player(a, hatch_home)
+		await ask(a, "settle")
+		await wait_seconds(1.0)
+		stages_b = await ask(b, "stages")
+		check(stages_b.get(id_a, {}).get("stage", "") == "hatchling", "BotB should meet BotA again as a hatchling (%s)" % [stages_b.get(id_a)])
+		# Grown up again: the stage goes back for everyone, the mother leaves
+		# and (switched off, to save her the flight) is gone for the bots too.
+		session.set_player_age(a, GrowthRules.by_id(&"adult").from_day)
+		check(await _wait_until(func() -> bool: return mother.brain.state == MotherBrain.State.LEAVE, 3.0), "The mother should leave when BotA is grown (%s)" % mother.brain.state_name())
+		session.mothers.enabled = false
+		await wait_seconds(1.0)
+		stages_b = await ask(b, "stages")
+		check(stages_b.get(id_a, {}).get("stage", "") == "adult", "BotB should see BotA grown up again (%s)" % [stages_b.get(id_a)])
+		check(not stages_b.has(mother_id), "BotB should see the mother go")
+		check(not session.dragons.has(mother_id), "and she is gone on the server")
+		await ask(a, "settle")
+
 	# Leave.
 	ask_later(a, "leave")
 	check(await _wait_until(func() -> bool: return not session.players.has(a), 10.0), "The server should drop BotA when it leaves")
@@ -479,6 +541,11 @@ func _run_bot() -> void:
 			"deaths":
 				for id: int in main().session.dragons:
 					result[id] = (main().session.dragons[id] as Dragon).is_dead()
+			"stages":
+				for id: int in main().session.dragons:
+					var other := main().session.dragons[id] as Dragon
+					result[id] = {"stage": String(other.stage.id), "type": String(other.species.id), "owner": other.owner_peer,
+							"name": other.player_name, "flying": other.motion.mode == DragonMode.AIR}
 			"cheat_flap":
 				# Ignores the server's "exhausted" and keeps flapping upward.
 				d.input.flap = true

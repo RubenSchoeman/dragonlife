@@ -35,6 +35,20 @@ static func portions_per_tick(food: FoodDef, energy_per_portion: float, eat_rate
 	return eat_rate * dt / maxf(maxf(food.food, food.water), maxf(energy_per_portion, 1.0))
 
 
+## As `portions_per_tick`, counting only what the dragon still has room
+## for: with a full ability bar its own species' food is eaten as fast as
+## plain food (a hatchling cannot use its bar, so it stays full).
+static func portions_per_tick_for(v: Vitals, food: FoodDef, energy_per_portion: float, eat_rate: float, dt: float) -> float:
+	var most := 1.0
+	if not v.food.is_full():
+		most = maxf(most, food.food)
+	if not v.water.is_full():
+		most = maxf(most, food.water)
+	if not v.energy.is_full():
+		most = maxf(most, energy_per_portion)
+	return eat_rate * dt / most
+
+
 ## Whether a dragon still has room for something this food gives (else it
 ## leaves the food alone).
 static func wants(v: Vitals, food: FoodDef, energy_per_portion: float) -> bool:

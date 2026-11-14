@@ -89,6 +89,28 @@ Water: the nest is near water (task 3); hatchlings walk to drink.
 
 A `life` scenario plays egg → hatch → eat the mother's food → juvenile at high time scale; the multiplayer test checks a client sees another player's stage and the mother. Owner checklist: start a new game, hatch, survive on the mother's food, grow to juvenile with `timescale 20`.
 
+**The numbers** (time scale 1, a day = 20 real minutes; every species has the same bars, so the table holds for all four):
+
+| Stage | Lasts (real) | Food bar | Full → empty at rest | Water bar | Full → empty at rest | Mother's share | Share eaten in |
+|---|---|---|---|---|---|---|---|
+| egg | 2 min | — | never | — | never | — | — |
+| hatchling | 38 min | 30 | 20 min | 30 | 13 min | 0.5 portion = 20 food | 2.7 s |
+| juvenile | 60 min | 50 | 24 min | 50 | 16 min | 1 portion = 40 food | 3.2 s (9.6 s while its ability bar has room) |
+| adolescent | 80 min | 75 | 27 min | 75 | 18 min | — (hunts for itself) | |
+| adult | from 3 h | 100 | 30 min | 100 | 20 min | — | |
+
+- The mother's trip is due every 3 in-game hours (2.5 real minutes) but she does not go while her last food lies in the nest, and it keeps for 10 minutes. Between two trips even a young one that never stops running or flapping uses 6 (hatchling) or 10 (juvenile) food, so a share covers it three to four times over: a young dragon that goes home to eat cannot starve. What it must do itself is drink (water is at most 120 m from the nest, 40 m for the fire nest on seed 1; a hatchling walks there and back in a minute or two).
+- One share fills two thirds of an empty hatchling's bar and four fifths of a juvenile's, so nothing is wasted and a starving one needs two meals.
+- These first guesses were kept; nothing in the content files changed. `test_life_balance` holds them together for every species and fed stage (a share covers a busy wait for the next trip 1.5 times over, fits in the bar and fills at least half of it; the food keeps longer than the wait; bars last 15–40 min (food) and 10–30 min (water) at rest; the egg hatches in 1–5 min, the first flight is after 20–60 min, adult after 2–5 hours), so a new species or a changed stage that breaks them fails a test.
+
+**Eating speed.** One rule changed: a dragon eats `eat_rate` points a second of whatever the food gives most of *that it still has room for* (`FeedRules.portions_per_tick_for`). Before, its own species' food was always eaten at the pace of its ability energy (120 a portion against 40 food), so a hatchling, whose ability bar is full because it cannot use it, needed 8 s for its half portion. Now it takes 2.7 s. For grown dragons nothing changes while the ability bar has room; with a full bar their own food is eaten as fast as plain meat.
+
+**As built (task 5).**
+
+- Scenario `life` (`wants_mother()`, starts as an egg): egg in the nest, mother comes and guards, hatch at time scale 60, she fetches food (44 s), the hatchling walks to it and eats its share (20 food in 2.7 s), time scale 120 until it is a juvenile (19 s), alive with full health, the mother stays and its share is a whole portion, first flight and landing. Screenshots: hatchling_fed, juvenile.
+- Multiplayer test (`tests/multiplayer/mp.gd`, mothers on): the server makes BotA a hatchling; BotA and BotB both see the stage; a mother comes and both bots see her (owner 0, "Mother", adult of BotA's species, flying) where the server has her (under 1 m off); BotA is moved 3 km away and back and BotB meets it again as a hatchling (the stage in `spawn_dragon`); grown up again, BotB sees the adult, the mother turns to leave, and when she is removed she goes for BotB too.
+- `test_life_balance` (3 tests), `test_feed_rules.test_eating_speed_counts_only_what_there_is_room_for`.
+
 ## Tasks
 
 1. Age and growth stages: `GrowthStageDef` content, `GrowthRules`, `Dragon.set_stage`, network, save migration, camera, commands, `growth` scenario.

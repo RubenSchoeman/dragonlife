@@ -82,6 +82,30 @@ func test_eating_speed_counts_energy() -> void:
 	assert_almost_eq(FeedRules.portions_per_tick(rock, 0.0, 25.0, 0.1), 2.5, 0.0001, "never divides by zero")
 
 
+func test_eating_speed_counts_only_what_there_is_room_for() -> void:
+	var fire := DragonDef.load_by_id(&"fire")
+	var lizard := FoodDef.load_by_id(&"lizard_meat")
+	var per := fire.energy_per_portion(&"lizard_meat")
+	var v := Vitals.new(fire)
+	v.food.value = 10.0
+	v.water.value = 10.0
+	v.energy.value = 10.0
+	assert_almost_eq(FeedRules.portions_per_tick_for(v, lizard, per, 25.0, 1.0), 25.0 / per, 0.0001, "room in the ability bar: at the energy's pace")
+	v.energy.fill()
+	assert_almost_eq(FeedRules.portions_per_tick_for(v, lizard, per, 25.0, 1.0), 25.0 / lizard.food, 0.0001, "ability bar full: as fast as plain meat")
+	v.food.fill()
+	assert_almost_eq(FeedRules.portions_per_tick_for(v, lizard, per, 25.0, 1.0), 25.0 / lizard.water, 0.0001, "only thirsty: at the water's pace")
+	v.water.fill()
+	assert_almost_eq(FeedRules.portions_per_tick_for(v, lizard, per, 25.0, 0.1), 2.5, 0.0001, "never divides by zero")
+	# A hatchling (ability bar full, cannot use it) eats its mother's half
+	# portion in under 4 s.
+	var hatchling := GrowthRules.grown_def(fire, GrowthRules.by_id(&"hatchling"))
+	var hv := Vitals.new(hatchling)
+	hv.food.value = 2.0
+	var seconds := 0.5 / FeedRules.portions_per_tick_for(hv, lizard, per, hatchling.eat_rate, 1.0)
+	assert_lt(seconds, 4.0, "a hatchling's share takes %.1f s" % seconds)
+
+
 func test_wants_while_any_bar_has_room() -> void:
 	var def := DragonDef.load_by_id(&"earth")
 	var v := Vitals.new(def)

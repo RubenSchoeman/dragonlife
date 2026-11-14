@@ -5,16 +5,27 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–8, apply it first. Then do the next Phase 8 task (task 5: the life scenario, the multiplayer test and balance, see docs/design/life_cycle.md): test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–8, apply it first. Then start Phase 9 (NPC dragons, see docs/ROADMAP.md): write the design note docs/design/npc_dragons.md with a task list first, then do its first task: test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 8 — Life cycle: tasks 1–4 of 5 done** (growth stages, egg and hatching, nests and the new-game flow, the mother). Design note: `docs/design/life_cycle.md` (tasks listed at its end). Phases 1–7 are still waiting for the owner's play-tests.
+**Phase 8 — Life cycle: all 5 tasks done**, waiting for the owner's play-test (checklists below, parts 1–5). Design note: `docs/design/life_cycle.md`. Phases 1–7 are still waiting for the owner's play-tests too.
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–8).
-2. **Phase 8 task 5 — life scenario, multiplayer test, balance** (design note "Play-test and balance"): a `life` scenario that plays egg → hatch → eat the mother's food → juvenile at a high time scale (`wants_mother()`); the multiplayer test checks that a client sees another player's stage and the mother (she is an ordinary dragon in snapshots, owner 0; `mp.gd` must switch mothers on); look at the numbers (days per stage, hunger of the young, feed interval, portions; note that a species' own meat is eaten slowly because of its ability energy, see known issues); final docs and the owner checklist for the whole phase. Then Phase 8 is done.
+2. **Phase 9 — NPC dragons** (`docs/ROADMAP.md`): write `docs/design/npc_dragons.md` first (wild dragons of all types and ages, territories, hunting, flight AI, aggression by size, dragon-vs-dragon combat, dragon parts), split it into tasks, then do task 1. Building blocks that exist: `NpcPilot` (kinematic walk/swim/fly on a dedicated server), `Session.add_npc_dragon` (owner 0, shown through the normal snapshots), `MotherBrain`/`MotherService` as the pattern (plain brain + senses, service applies it). Open points to settle in the note: NPC dragons can be hurt (the mother cannot yet), eggs and hatchlings get predators, the mother should then fight for the nest.
+
+## Phase 8 play-test checklist, part 5 (owner): a whole young life
+
+Run `tools/run.sh -- --nosave`. You are an egg in your nest; your mother flies in. Play it through without `grow`: `timescale 20` makes the egg hatch in 6 s and a day pass in a minute (hunger and thirst stay at normal speed, so growing is the only thing that speeds up); `timescale 1` to play at the real pace. `age` shows when you grow next, `mother` what she is doing. Pictures: `tools/screenshot.sh life` → `out/life_hatchling_fed.png`, `out/life_juvenile.png`.
+
+- [ ] The play-test of the phase: egg → hatch → eat what your mother brings → walk to the water and drink → juvenile (day 2; at `timescale 20` about 2 minutes after hatching) → first flight. Does it hang together? Anything confusing without the console?
+- [ ] Eating your mother's meat as a hatchling now takes under 3 s (it was 8 s). Right?
+- [ ] At normal speed (`timescale 1`) a hatchling's food bar lasts 20 minutes and its water 13 minutes standing still; one meal from the mother fills two thirds of an empty food bar and she always has the next one there within ~3 minutes of you eating. So food is easy while you stay near the nest and water is your own job. Too easy? Should the mother bring less, or less often?
+- [ ] Times at normal speed: egg 2 min, hatchling (cannot fly) 38 min, juvenile 60 min, adolescent 80 min, adult after 3 hours. Is 38 minutes on foot too long? Would you rather play young stages at a faster growth speed by default (`setting growth_speed 2`)?
+- [ ] A juvenile's meal takes ~10 s while its ability bar has room (its own species' meat refills the bar) and ~3 s when the bar is full. OK?
+- [ ] Two windows (`-- --host` and `-- --connect=127.0.0.1 --name=Two`): both start as eggs in one nest with one mother. Type `grow adult` on the host and watch the other window's egg from outside: it hatches, the mother feeds it, it grows (use `timescale 20` on the host). Does the mother look right on the client's screen too?
 
 ## Phase 8 play-test checklist, part 4 (owner): the mother
 
@@ -75,7 +86,7 @@ Run `tools/run.sh` (fire), `-- --dragon=water`, `ice`, `earth`. Console: `setvit
 
 - [ ] Fire: lizards (desert, volcanic) give ~30 each; fire pepper bushes (red, volcanic and desert) ~36 a bush. Water: fish ~30 each; reeds (swamp, coast) ~30. Ice: a goat (snow) ~45; frost berry bushes (pale blue, snow) ~36. Earth: a boar (swamp, forest) ~44; crystal outcrops (grey rock with green crystals, forest and plains) ~36. Enough? Too easy to find?
 - [ ] Eating your own food while full of food and water still works (for the bar); other species' food gives food only. Crystal is eaten only by earth dragons.
-- [ ] Energy-rich food takes longer to eat (25 energy a second). OK?
+- [ ] Energy-rich food takes longer to eat (25 energy a second) while the ability bar has room; with a full bar it is eaten as fast as plain meat (changed in Phase 8 task 5). OK?
 - [ ] Do the new plants look like what they are? Are they too rare or too common?
 
 ## Phase 7 play-test checklist, part 3 (owner): what abilities do
@@ -229,15 +240,17 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-14, Phase 8 task 4)
+## Last session (2026-11-14, Phase 8 task 5)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–8.
-- The mother: `NpcPilot` (`src/ai/`, kinematic walk/swim/fly over `CreatureTerrain`), `MotherBrain` + `MotherSenses` (plain state machine), `MotherService` + `Mother` (`Session.mothers`, server), `Session.add_npc_dragon/remove_npc_dragon`, `DragonDef.mother_food` (four species set), `GrowthStageDef.mother_portions` (hatchling 0.5, juvenile 1), animals fear mothers (`FaunaService._step`), `Scenario.wants_mother()`, console `mother [feed|on|off]`. No protocol or save change.
-- Tests: `test_npc_pilot` (6), `test_mother_brain` (7), scenario `mother` (37 checks). 289 unit tests, 34 scenarios and the multiplayer test pass (`tools/check.sh`).
+- Scenario `life` (egg → guarded → hatch → mother's food → juvenile at time scale 120 → first flight; 28 checks).
+- Multiplayer test: mothers on; a bot made a hatchling is seen as one by both bots (also after meeting it again), the mother is seen by both where the server has her, and goes when removed (120 checks on the server).
+- Balance: numbers worked out and written down (design note, "Play-test and balance"); first guesses kept, `test_life_balance` holds them together. One rule changed: eating speed counts only what the dragon has room for (`FeedRules.portions_per_tick_for`), so a hatchling eats its share in 2.7 s instead of 8 s.
+- Tests: 293 unit tests, 35 scenarios and the multiplayer test pass (`tools/check.sh`).
 
-## Previous session (2026-11-13, Phase 8 task 3)
+## Previous session (2026-11-14, Phase 8 task 4)
 
-- Nests: `NestSites` (`World.nests`), `NestModel`, `--start=<stage>`, new players start as eggs in their nest, death = next life; console `nest [species] [go]`. Tests: `test_nest_sites`, scenario `new_game`.
+- The mother: `NpcPilot`, `MotherBrain` + `MotherSenses`, `MotherService` + `Mother`, `Session.add_npc_dragon`, `DragonDef.mother_food`, `GrowthStageDef.mother_portions`, console `mother [feed|on|off]`. Tests: `test_npc_pilot`, `test_mother_brain`, scenario `mother`.
 
 ## Known issues / open questions
 
@@ -291,6 +304,8 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Nests are not changed by digging (a nest over a dug hole floats) and have no collision. Nests of species with no home biome within 3 km fall back to the spawn point. Siblings' places count dragons standing in the nest, so a returning player may lie on a hatchling.
 - The mother cannot be hurt, ignores other players and dragons, and walks and flies through trees, rocks and other dragons (as animals do). Her flight is simple (no gliding, no banking into the landing); she may land a few metres short and walk the rest. She is not saved: after a load she flies in again and her trip clock starts due.
 - A mother is tied to the species, not to a player: she stays while any player of the species is young, and brings one lump for all of them to the one nest. A young dragon far from the nest (a juvenile that flew off) is still counted.
-- A species' own meat (the mother's food) is eaten slowly because eating speed counts its ability energy (120 a portion): a hatchling needs ~8 s for its half portion and gets energy it cannot use yet. Look at this in task 5.
+- A hatchling still gets ability energy from its mother's meat that it cannot use (its bar is always full); harmless since task 5 (it no longer slows the eating).
+- The mother brings far more food than her young need (a share every ~3 minutes if eaten, against a bar that lasts 20 minutes); kept until play-tested (checklist part 5). Nothing makes a young dragon drink: a player who forgets the water dies of thirst in the nest.
+- In the multiplayer test the mother and stages are checked from the server and two headless bots; nobody has watched a mother on a client's screen yet.
 - At high time scales the mother's 3-hour clock runs fast but her flights do not: she is away most of the time (hunger does not speed up with the time scale either).
 - A dragon teleported into the air spends a tick in ground mode first (stale `is_on_floor()`); harmless.
