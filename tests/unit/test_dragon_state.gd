@@ -40,6 +40,10 @@ func test_pack_round_trip() -> void:
 	assert_false(DragonState.unpack(a.pack()).wobbling)
 	a.wobbling = true
 	assert_true(DragonState.unpack(a.pack()).wobbling, "and an egg's rocking (second flags byte)")
+	a.displaying = true
+	var shown := DragonState.unpack(a.pack())
+	assert_true(shown.displaying and shown.wobbling, "and a courtship display beside it")
+	assert_true(shown.duplicate_state().displaying)
 	a.dead = true
 	var d := DragonState.unpack(a.pack())
 	assert_true(d.dead and d.eating, "and the dead flag, without touching the others")

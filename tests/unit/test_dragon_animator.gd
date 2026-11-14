@@ -37,6 +37,20 @@ func test_wings_fold_on_the_ground_and_spread_in_the_air() -> void:
 	assert_almost_eq(anim.wing_scale, 1.0, 0.001)
 
 
+func test_a_display_rears_up_and_spreads_the_wings() -> void:
+	run_for(1.0)
+	var pitch := anim.body_pitch
+	anim.displaying = true
+	run_for(1.0)
+	assert_gt(anim.body_pitch, pitch + 0.4, "reared up")
+	assert_almost_eq(anim.wing_fold(), 0.0, 0.001, "wings spread")
+	assert_gt(angle_of(&"jaw"), 0.3, "calling (jaw open)")
+	anim.displaying = false
+	run_for(1.5)
+	assert_almost_eq(anim.wing_fold(), 1.0, 0.001, "folded again after")
+	assert_almost_eq(anim.body_pitch, pitch, 0.05)
+
+
 func test_flapping_moves_the_wings_and_gliding_holds_them() -> void:
 	anim.mode = DragonMode.AIR
 	run_for(1.0)

@@ -17,6 +17,8 @@ const FLAG_CLAW := 64
 const FLAG_BREATH := 128
 ## Second flags byte: an egg being rocked.
 const FLAG2_WOBBLE := 1
+## Second flags byte: a courtship display running.
+const FLAG2_DISPLAY := 2
 
 ## Network id of the dragon.
 var id := 0
@@ -37,6 +39,7 @@ var grip := false
 var clawing := false
 var breathing := false
 var wobbling := false
+var displaying := false
 
 
 static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
@@ -57,6 +60,7 @@ static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
 	s.clawing = dragon.claw_anim > 0.0
 	s.breathing = dragon.breathing
 	s.wobbling = dragon.wobbling
+	s.displaying = dragon.display_anim > 0.0
 	return s
 
 
@@ -80,6 +84,7 @@ func apply_to_puppet(dragon: Dragon, delta: float) -> void:
 	dragon.breathing = breathing
 	dragon.input.ability = breathing
 	dragon.wobbling = wobbling
+	dragon.display_anim = Dragon.DISPLAY_ANIM if displaying else 0.0
 	dragon.input.look_yaw = look_yaw
 	dragon.input.look_pitch = look_pitch
 
@@ -98,7 +103,7 @@ func write(buf: PackedByteArray, at: int) -> void:
 	buf.encode_u8(at + 28, mode)
 	buf.encode_u8(at + 29, (FLAG_FLAPPING if flapping else 0) | (FLAG_DIGGING if digging else 0) | (FLAG_EATING if eating else 0) | (FLAG_DEAD if dead else 0) \
 			| (FLAG_BITE if biting else 0) | (FLAG_GRIP if grip else 0) | (FLAG_CLAW if clawing else 0) | (FLAG_BREATH if breathing else 0))
-	buf.encode_u8(at + 30, FLAG2_WOBBLE if wobbling else 0)
+	buf.encode_u8(at + 30, (FLAG2_WOBBLE if wobbling else 0) | (FLAG2_DISPLAY if displaying else 0))
 
 
 static func read(buf: PackedByteArray, at: int) -> DragonState:
@@ -119,6 +124,7 @@ static func read(buf: PackedByteArray, at: int) -> DragonState:
 	s.clawing = (buf.decode_u8(at + 29) & FLAG_CLAW) != 0
 	s.breathing = (buf.decode_u8(at + 29) & FLAG_BREATH) != 0
 	s.wobbling = (buf.decode_u8(at + 30) & FLAG2_WOBBLE) != 0
+	s.displaying = (buf.decode_u8(at + 30) & FLAG2_DISPLAY) != 0
 	return s
 
 
@@ -169,6 +175,7 @@ func duplicate_state() -> DragonState:
 	s.clawing = clawing
 	s.breathing = breathing
 	s.wobbling = wobbling
+	s.displaying = displaying
 	return s
 
 

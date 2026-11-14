@@ -45,3 +45,7 @@ var foe_in_bite := false
 var foe_in_ability := false
 ## Its ability bar (and the time since its last shot) allows the ability.
 var ability_ready := false
+## Its mate (WildBrain.mate): where it is (INF = not known) and whether it
+## is up in the air.
+var mate_pos := Vector3.INF
+var mate_airborne := false

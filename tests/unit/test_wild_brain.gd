@@ -607,3 +607,118 @@ func test_a_dragon_comes_before_a_meal() -> void:
 	_s.foe_id = 0
 	_run(2.0)
 	assert_eq(_brain.state, WildBrain.State.EAT, "then back to its food")
+
+
+# --- Courtship (docs/design/nesting.md) ----------------------------------------
+
+func test_a_display_while_it_warns_makes_it_watch_instead() -> void:
+	_resting()
+	_foe(LAIR + Vector3(40.0, 0.0, 0.0), 1.0)
+	_run(3.0)
+	assert_eq(_brain.state, WildBrain.State.WARN)
+	assert_false(_brain.court(8, 0.1, 1.0), "only the dragon it warns can court it")
+	assert_true(_brain.court(7, 0.1, 1.0))
+	assert_eq(_brain.state, WildBrain.State.COURTED)
+	assert_eq(_brain.suitor, 7)
+	assert_almost_eq(_brain.interest, 0.1, 0.001)
+	var answered := false
+	var t := 0.0
+	while t < 20.0:
+		_run(0.1)
+		answered = answered or _brain.display
+		t += 0.1
+		assert_false(_brain.threat or _brain.claw or _brain.bite, "it does not threaten or strike")
+	assert_eq(_brain.state, WildBrain.State.COURTED, "it keeps watching past the warning time")
+	assert_true(answered, "it answers the display")
+	assert_eq(_brain.attacks, 0)
+	assert_almost_eq(_pilot.distance_to(_s.foe_pos), WildBrain.WARN_DISTANCE, 2.0, "from the warning distance")
+	assert_almost_eq(angle_difference(_pilot.yaw, WildBrain._yaw_to(_pilot.position, _s.foe_pos)), 0.0, 0.1, "facing it")
+	assert_lt(_brain.interest, 0.1, "interest falls with time")
+
+
+func test_a_display_from_afar_without_a_warning_is_nothing() -> void:
+	_resting()
+	assert_false(_brain.court(7, 0.1, 1.0), "resting, unwarned")
+	assert_eq(_brain.state, WildBrain.State.REST)
+
+
+func test_gifts_and_displays_win_it_and_it_follows() -> void:
+	_resting()
+	_foe(LAIR + Vector3(40.0, 0.0, 0.0), 1.0)
+	_run(2.0)
+	assert_true(_brain.court(7, 0.3, 1.0))
+	assert_false(_brain.gift(8, 0.3, 1.0), "only from its suitor")
+	assert_true(_brain.gift(7, 0.4, 1.0))
+	assert_eq(_brain.gifts, 1)
+	assert_eq(_brain.mate, 0)
+	assert_true(_brain.court(7, 0.35, 1.0))
+	assert_eq(_brain.mate, 7, "at full interest it accepts")
+	assert_eq(_brain.state, WildBrain.State.FOLLOW)
+	# The mate walks off: it follows, keeping a few metres behind.
+	_s.mate_pos = LAIR + Vector3(-60.0, 0.0, 30.0)
+	_s.foe_id = 0
+	_run(30.0)
+	assert_eq(_brain.state, WildBrain.State.FOLLOW)
+	assert_almost_eq(_pilot.distance_to(_s.mate_pos), WildBrain.FOLLOW_DISTANCE, 2.0, "it is %.1f m behind" % _pilot.distance_to(_s.mate_pos))
+	# Far out of its territory, still.
+	_s.mate_pos = LAIR + Vector3(_brain.radius * 3.0, 0.0, 0.0)
+	_run(150.0)
+	assert_eq(_brain.state, WildBrain.State.FOLLOW)
+	assert_lt(_pilot.distance_to(_s.mate_pos), 20.0, "it came along (%.0f m off)" % _pilot.distance_to(_s.mate_pos))
+	# Another dragon that does not strike it: no matter now.
+	_foe(_pilot.position + Vector3(20.0, 0.0, 0.0), 1.0, 9)
+	_run(2.0)
+	assert_eq(_brain.state, WildBrain.State.FOLLOW)
+	# The mate dies: it goes home.
+	_s.foe_id = 0
+	_brain.mate_lost()
+	_run(1.0)
+	assert_eq(_brain.state, WildBrain.State.RETURN)
+	assert_eq(_brain.suitor, 0)
+
+
+func test_without_a_nest_it_never_accepts() -> void:
+	_resting()
+	_foe(LAIR + Vector3(40.0, 0.0, 0.0), 1.0)
+	_run(2.0)
+	for i in 20:
+		_brain.court(7, 0.2, CourtshipRules.NO_NEST_CAP)
+	assert_almost_eq(_brain.interest, CourtshipRules.NO_NEST_CAP, 0.001)
+	assert_eq(_brain.mate, 0)
+
+
+func test_struck_by_its_suitor_it_forgets_it_and_fights() -> void:
+	_resting()
+	_foe(LAIR + Vector3(40.0, 0.0, 0.0), 1.0)
+	_run(2.0)
+	_brain.court(7, 0.4, 1.0)
+	_s.foe_provoked = true
+	_run(0.5)
+	assert_eq(_brain.state, WildBrain.State.ATTACK)
+	assert_eq(_brain.interest, 0.0)
+	assert_eq(_brain.suitor, 0)
+
+
+func test_a_suitor_that_leaves_is_given_up_and_remembered_a_while() -> void:
+	_resting()
+	_foe(LAIR + Vector3(40.0, 0.0, 0.0), 1.0)
+	_run(2.0)
+	_brain.court(7, 0.4, 1.0)
+	_s.foe_id = 0
+	_run(WildBrain.SUITOR_LOST_SECONDS + 1.0)
+	assert_ne(_brain.state, WildBrain.State.COURTED, "gone home")
+	assert_eq(_brain.suitor, 7, "but it remembers")
+	assert_eq(_brain.displays_seen, 0, "a new meeting counts displays afresh")
+	_run(30.0, _is(WildBrain.State.REST))
+	# Back: watched again at once, no new warning.
+	var warnings := _brain.warnings
+	_foe(LAIR + Vector3(40.0, 0.0, 0.0), 1.0)
+	_run(1.0)
+	assert_eq(_brain.state, WildBrain.State.COURTED)
+	assert_eq(_brain.warnings, warnings)
+	# Hours later the interest is gone, and so is the suitor.
+	_s.foe_id = 0
+	_run(WildBrain.SUITOR_LOST_SECONDS + 1.0)
+	_run(10.0, Callable(), 1.0)
+	assert_eq(_brain.suitor, 0)
+	assert_eq(_brain.interest, 0.0)

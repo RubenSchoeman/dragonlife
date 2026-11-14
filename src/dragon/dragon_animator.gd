@@ -17,6 +17,9 @@ const FOLDED_WING_SCALE := 0.6
 const DIG_RATE := 2.0  # claw rakes per second
 ## How far a dead dragon rolls onto its side (rad, +Z rolls the right side up).
 const DEAD_ROLL := 1.45
+## How far a displaying dragon rears up (rad), and how high its wings go.
+const DISPLAY_REAR := 0.6
+const DISPLAY_WING_UP := 0.75
 
 # --- State, set by the owner before update() ---
 var mode: int = DragonMode.GROUND
@@ -36,6 +39,8 @@ var gripping := false
 var clawing := false
 ## Breathing an ability: jaw held open.
 var breathing := false
+## Courtship display: reared up, wings spread high, head up, calling.
+var displaying := false
 ## Yaw rate in rad/s; positive turns left.
 var turn_rate := 0.0
 ## Where to look, relative to the body's heading (rad). Positive yaw is left.
@@ -67,6 +72,7 @@ var _bite := 0.0
 var _claw := 0.0
 var _claw_phase := 0.0
 var _cling := 0.0
+var _display := 0.0
 var _tail_swing := 0.0
 var _head_yaw := 0.0
 var _head_pitch := 0.0
@@ -97,7 +103,7 @@ func update(delta: float) -> void:
 	var in_water := mode == DragonMode.SWIM
 	_air = move_toward(_air, 1.0 if in_air else 0.0, delta * 3.0)
 	_swim = move_toward(_swim, 1.0 if in_water else 0.0, delta * 2.5)
-	_fold = move_toward(_fold, 0.0 if in_air else 1.0, delta * 2.8)
+	_fold = move_toward(_fold, 0.0 if in_air or (displaying and not dead) else 1.0, delta * 2.8)
 	_flap = move_toward(_flap, 1.0 if flapping and in_air else 0.0, delta * 4.0)
 	_flap_phase = fmod(_flap_phase + delta * TAU * FLAP_RATE, TAU)
 	_dig = move_toward(_dig, 1.0 if digging and not in_air else 0.0, delta * 6.0)
@@ -107,6 +113,7 @@ func update(delta: float) -> void:
 	_claw = move_toward(_claw, 1.0 if clawing else 0.0, delta * 10.0)
 	_claw_phase = _claw_phase + delta / 0.35 if clawing else 0.0
 	_cling = move_toward(_cling, 1.0 if mode == DragonMode.CLING else 0.0, delta * 4.0)
+	_display = move_toward(_display, 1.0 if displaying and not in_air and not dead else 0.0, delta * 4.0)
 	if dead:
 		# No more wing beats or strides.
 		_flap = move_toward(_flap, 0.0, delta * 4.0)
@@ -145,6 +152,8 @@ func _body(delta: float, in_air: bool) -> void:
 		roll = clampf(turn_rate * 0.45, -0.7, 0.7)
 	# Clinging to a trunk: reared up against it.
 	pitch = lerpf(pitch, 1.0, _cling)
+	# Displaying: reared up on the hind legs.
+	pitch = lerpf(pitch, DISPLAY_REAR, _display)
 	var blend := 1.0 - exp(-delta * 5.0)
 	body_pitch = lerpf(body_pitch, pitch, blend)
 	body_roll = lerpf(body_roll, roll, blend)
@@ -168,6 +177,17 @@ func _strike() -> void:
 		var swing := sin(clampf(_claw_phase, 0.0, 1.0) * PI)
 		rotations[&"leg_fr_upper"] = Quaternion(Vector3.RIGHT, (1.5 * swing) * _claw) * Quaternion(Vector3.BACK, 0.3 * swing * _claw)
 		rotations[&"leg_fr_lower"] = Quaternion(Vector3.RIGHT, -0.6 * swing * _claw)
+	if _display > 0.0:
+		# Displaying: the jaw opens wide in a call, the head is thrown up,
+		# the fore legs lift off the ground.
+		var call := _display * (0.6 + 0.4 * absf(sin(_time * 5.0)))
+		rotations[&"jaw"] = (rotations[&"jaw"] as Quaternion).slerp(Quaternion(Vector3.RIGHT, -0.7), call)
+		rotations[&"head"] = (rotations[&"head"] as Quaternion) * Quaternion(Vector3.RIGHT, 0.35 * _display)
+		for leg: StringName in [&"fl", &"fr"]:
+			var upper := StringName("leg_%s_upper" % leg)
+			var lower := StringName("leg_%s_lower" % leg)
+			rotations[upper] = (rotations.get(upper, Quaternion.IDENTITY) as Quaternion).slerp(Quaternion(Vector3.RIGHT, 0.9), _display)
+			rotations[lower] = (rotations.get(lower, Quaternion.IDENTITY) as Quaternion).slerp(Quaternion(Vector3.RIGHT, 1.1), _display)
 	if _cling > 0.0:
 		for leg: StringName in [&"fl", &"fr"]:
 			var upper := StringName("leg_%s_upper" % leg)
@@ -238,6 +258,8 @@ func _wings() -> void:
 	# Spread: a slight upward V when gliding; flapping bends the wing in a wave
 	# from shoulder to tip.
 	var arm_up := 0.1 + beat * sin(_flap_phase) + sin(_time * 0.9) * 0.02
+	# Displaying: spread and raised high, with a slow shiver.
+	arm_up = lerpf(arm_up, DISPLAY_WING_UP + sin(_time * 9.0) * 0.05, _display)
 	var fore_up := beat * 0.55 * sin(_flap_phase - 0.8)
 	var hand_up := beat * 0.6 * sin(_flap_phase - 1.6)
 	# Folded: the wing is turned so the membrane hangs down the flank, swept

@@ -13,6 +13,10 @@ const FLOOR_SNAP := 0.6
 ## Seconds the bite and claw animations last.
 const BITE_ANIM := 0.3
 const CLAW_ANIM := 0.35
+## Seconds a courtship display lasts (it stands still meanwhile), and
+## seconds after one before the next may start.
+const DISPLAY_ANIM := 1.6
+const DISPLAY_REST := 0.5
 
 ## Its numbers grown to its stage (GrowthRules.grown_def; same id as the
 ## species). Everything that moves, feeds or fights reads this.
@@ -60,6 +64,12 @@ var eating := false
 ## the network state).
 var bite_anim := 0.0
 var claw_anim := 0.0
+## Seconds left of a courtship display (simulated dragons: started on a
+## press of the display key; puppets: the network flag; NPCs: their
+## service).
+var display_anim := 0.0
+## This tick a display began (simulated dragons).
+var display_pressed := false
 ## This tick the bite / claw key went down (simulated dragons; the Session
 ## turns them into requests to the server).
 var bite_pressed := false
@@ -92,6 +102,8 @@ var _no_input := DragonInput.new()
 var _bite_was := false
 var _claw_was := false
 var _ability_was := false
+var _display_was := false
+var _display_rest := 0.0
 ## The key was held with (too) little in the bar: no breath until it is let
 ## go, so a held key does not sputter on the bar's slow trickle back.
 var _breath_spent := false
@@ -236,6 +248,7 @@ func _physics_process(delta: float) -> void:
 	_bite_was = input.bite
 	_claw_was = input.claw
 	_update_ability(inert)
+	_update_display(inert or tired, delta)
 	if bite_pressed:
 		bite_anim = BITE_ANIM
 		_try_cling()
@@ -245,11 +258,13 @@ func _physics_process(delta: float) -> void:
 		# Frozen while terrain loads: no wing beats (reports must not say so).
 		motion.flapping = false
 		return
-	# Dead or an egg: the input is ignored (look direction kept for the head).
-	if inert:
+	# Dead or an egg: the input is ignored (look direction kept for the
+	# head). Displaying, it stands where it is.
+	var still := inert or display_anim > 0.0
+	if still:
 		_no_input.look_yaw = input.look_yaw
 		_no_input.look_pitch = input.look_pitch
-	motion.step(_no_input if inert else input, is_on_floor(), submersion(), delta)
+	motion.step(_no_input if still else input, is_on_floor(), submersion(), delta)
 	rotation.y = motion.yaw
 	var knock := effects.knock_velocity()
 	velocity = motion.velocity + knock
@@ -283,6 +298,7 @@ func _process(_delta: float) -> void:
 	anim.gripping = input.bite
 	anim.clawing = claw_anim > 0.0
 	anim.breathing = breathing
+	anim.displaying = display_anim > 0.0
 	var look := look_relative()
 	anim.look_yaw = look.x
 	anim.look_pitch = look.y
@@ -310,6 +326,23 @@ func _update_ability(dead: bool) -> void:
 		fizzles += 1
 	else:
 		bite_anim = BITE_ANIM
+
+
+## The display key: a press on the ground, rested and not displaying
+## already, starts a display (the server charges its stamina when it sees
+## it begin).
+func _update_display(unable: bool, delta: float) -> void:
+	var was_displaying := display_anim > 0.0
+	display_anim = maxf(display_anim - delta, 0.0)
+	if was_displaying and display_anim == 0.0:
+		_display_rest = DISPLAY_REST
+	_display_rest = maxf(_display_rest - delta, 0.0)
+	var pressed := input.display and not _display_was
+	_display_was = input.display
+	display_pressed = pressed and not unable and display_anim == 0.0 and _display_rest == 0.0 \
+			and motion.mode == DragonMode.GROUND
+	if display_pressed:
+		display_anim = DISPLAY_ANIM
 
 
 ## Bite pressed with nothing to bite in reach: hold on to a tree trunk

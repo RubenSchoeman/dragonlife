@@ -18,6 +18,10 @@ const SHAPES: Array[StringName] = [&"horn", &"claw", &"scale"]
 ## How much bigger than life the loose part is drawn (small parts must be
 ## seen in a mouth).
 @export var size := 1.0
+## What it is worth as a courtship gift to a wild dragon (interest, before
+## the suitor's nest factor; a part of the wild dragon's own kind counts
+## half). See docs/design/nesting.md, "Courtship with a wild dragon".
+@export var gift_value := 0.1
 
 
 static func exists(wanted: StringName) -> bool:

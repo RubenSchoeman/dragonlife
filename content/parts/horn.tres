@@ -9,3 +9,4 @@ display_name = "Horn"
 shape = &"horn"
 mass = 6.0
 size = 1.0
+gift_value = 0.3

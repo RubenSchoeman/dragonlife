@@ -72,6 +72,7 @@ func step(dt: float) -> bool:
 	if dragon != null:
 		dragon.bite_anim = maxf(dragon.bite_anim - dt, 0.0)
 		dragon.claw_anim = maxf(dragon.claw_anim - dt, 0.0)
+		dragon.display_anim = maxf(dragon.display_anim - dt, 0.0)
 	var burnt := effects.step(dt)
 	if burnt > 0.0:
 		hurt(burnt, -effects.burn_source)

@@ -9,3 +9,4 @@ display_name = "Scale"
 shape = &"scale"
 mass = 1.0
 size = 1.3
+gift_value = 0.12

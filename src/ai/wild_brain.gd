@@ -13,13 +13,19 @@ extends RefCounted
 ## all of that: by AggressionRules it warns it (faces it, snaps its jaws,
 ## steps toward it; attacks if it stays), attacks it (runs or flies at it,
 ## claws, bites, breathes or shoots) or flees from it (to the far side of
-## its territory). See docs/design/npc_dragons.md, "Wild dragons",
-## "Hunting and eating" and "Aggression by size".
+## its territory). An adult of the player's species it warns may be
+## courted instead: a display (WildDragonService/CourtshipService tells it,
+## `court()`) makes it watch the suitor (COURTED) and answer its displays;
+## its interest (CourtshipRules) rises with displays and gifts and falls
+## with time; at 1 it follows the suitor home (FOLLOW; the mate is task 4).
+## See docs/design/npc_dragons.md, "Wild dragons", "Hunting and eating"
+## and "Aggression by size", and docs/design/nesting.md, "Courtship with a
+## wild dragon".
 
-enum State { REST, PATROL, RETURN, HUNT, EAT, TO_WATER, DRINK, WARN, ATTACK, FLEE }
+enum State { REST, PATROL, RETURN, HUNT, EAT, TO_WATER, DRINK, WARN, ATTACK, FLEE, COURTED, FOLLOW }
 
 const STATE_NAMES: Array[String] = ["resting", "patrolling", "coming back", "hunting", "eating", "going to drink", "drinking",
-		"warning", "attacking", "fleeing"]
+		"warning", "attacking", "fleeing", "watching a suitor", "following its mate"]
 
 ## Warning, it stands this far (m) from the other dragon.
 const WARN_DISTANCE := 15.0
@@ -41,6 +47,17 @@ const STRIKE_PAUSE := StrikeTurn.PAUSE
 ## smaller dragon that keeps flying gets away from it (a juvenile flies at
 ## 0.75 of an adult's speed), one that lands or turns back does not.
 const CHASE_PACE := 0.9
+
+## Courted: it answers a display this long after it began (s); with the
+## suitor out of its sight this long (s) it goes home (its interest stays,
+## falling with time).
+const ANSWER_SECONDS := 0.7
+const SUITOR_LOST_SECONDS := 10.0
+## Following its mate: it keeps about this far behind it (m), runs to
+## catch up from further than FOLLOW_RUN, and flies when the mate flies or
+## is further than FLY_RANGE.
+const FOLLOW_DISTANCE := 7.0
+const FOLLOW_RUN := 15.0
 
 ## In-game hours from a full stomach to an empty one, and from no thirst
 ## to parched (as a player's bars standing still: 1.5 days and 1 day).
@@ -126,6 +143,18 @@ var attacks := 0
 var flees := 0
 ## The dragon it warns, attacks or flees from (net id; 0 = none).
 var foe := 0
+## Courtship: the dragon courting it (net id; 0 = none), its interest
+## (0..1), the displays of that suitor it has seen, the gifts it took, and
+## times it was courted (a display from WARN or REST). Its mate (net id; 0
+## = none) once it accepted.
+var suitor := 0
+var interest := 0.0
+var displays_seen := 0
+var gifts := 0
+var courtships := 0
+var mate := 0
+## This tick: answer a display with one of its own.
+var display := false
 
 ## Order for the pilot.
 var target := Vector3.INF
@@ -171,6 +200,8 @@ var _no_reach := 0.0
 var _flee_to := Vector3.INF
 ## Its strikes at a dragon: claw and teeth in turn.
 var _strikes := StrikeTurn.new()
+## Seconds until it answers the suitor's display (INF = none to answer).
+var _answer_in := INF
 
 
 func _init(p_lair: Vector3 = Vector3.ZERO, p_seed: int = 0, p_can_fly: bool = true) -> void:
@@ -254,6 +285,11 @@ func step(s: WildSenses, delta: float, hours: float) -> void:
 	drink = false
 	ability = false
 	threat = false
+	display = false
+	if mate == 0 and suitor != 0:
+		interest = CourtshipRules.decay(interest, hours)
+		if interest <= 0.0 and state != State.COURTED:
+			_forget_suitor()
 	hunger = minf(hunger + hours / HUNGER_HOURS, 1.0)
 	thirst = minf(thirst + hours / THIRST_HOURS, 1.0)
 	_food_wait = maxf(_food_wait - hours, 0.0)
@@ -279,14 +315,97 @@ func step(s: WildSenses, delta: float, hours: float) -> void:
 			_to_water(s, delta)
 		State.DRINK:
 			_drink(s, delta)
+		State.FOLLOW:
+			_follow(s)
+
+
+## A display of the dragon `who` reached it with `gain` interest (already
+## scaled by CourtshipRules for its nest), held at `limit`. Taken only while
+## it warns that dragon, or is courted by it already, or rests or roams
+## with that suitor's interest still alive. Returns true when it took it.
+func court(who: int, gain: float, limit: float) -> bool:
+	if mate != 0 or who == 0:
+		return false
+	var mine := who == suitor
+	var warning_it := state == State.WARN and foe == who
+	if not (warning_it or (mine and state == State.COURTED)):
+		return false
+	if not mine:
+		_forget_suitor()
+		suitor = who
+	if state != State.COURTED:
+		_begin(State.COURTED)
+		courtships += 1
+	foe = who
+	displays_seen += 1
+	interest = CourtshipRules.add(interest, gain, limit)
+	_answer_in = ANSWER_SECONDS
+	_check_accept()
+	return true
+
+
+## The suitor dropped a gift worth `gain` (already scaled) in front of it.
+func gift(who: int, gain: float, limit: float) -> bool:
+	if mate != 0 or who != suitor or state != State.COURTED or gain <= 0.0:
+		return false
+	gifts += 1
+	interest = CourtshipRules.add(interest, gain, limit)
+	_check_accept()
+	return true
+
+
+## Makes `who` its suitor with this interest outright (console, tests):
+## it watches that dragon, or follows it at 1.
+func set_interest(who: int, value: float) -> void:
+	if who != suitor or mate != 0:
+		mate = 0
+		_forget_suitor()
+		suitor = who
+	interest = clampf(value, 0.0, 1.0)
+	foe = who
+	if state != State.COURTED:
+		_begin(State.COURTED)
+		courtships += 1
+	_check_accept()
+
+
+func _check_accept() -> void:
+	if CourtshipRules.accepts(interest):
+		mate = suitor
+		foe = 0
+		_begin(State.FOLLOW)
+
+
+## Its mate is gone (dead, left the game): back to its own life.
+func mate_lost() -> void:
+	if mate == 0:
+		return
+	mate = 0
+	_forget_suitor()
+	if state == State.FOLLOW:
+		_begin(State.RETURN)
+
+
+func _forget_suitor() -> void:
+	suitor = 0
+	interest = 0.0
+	displays_seen = 0
+	gifts = 0
+	_answer_in = INF
 
 
 ## Another dragon comes first: by AggressionRules it flees from it, attacks
 ## it or warns it. Returns true when it is busy with one.
 func _react(s: WildSenses, delta: float) -> bool:
-	var busy := state == State.WARN or state == State.ATTACK or state == State.FLEE
+	var busy := state == State.WARN or state == State.ATTACK or state == State.FLEE or state == State.COURTED
 	var stance: int = AggressionRules.Stance.IGNORE
-	if s.foe_id != 0:
+	if s.foe_id != 0 and s.foe_id == suitor and s.foe_provoked:
+		# Struck by its suitor: that is the end of it.
+		_forget_suitor()
+	if mate != 0 and not s.foe_provoked:
+		# With a mate it minds only those that strike it.
+		pass
+	elif s.foe_id != 0:
 		var foe_out := _flat(s.foe_pos, lair)
 		stance = AggressionRules.stance(s.foe_ratio, foe_out <= radius, s.position.distance_to(s.foe_pos), s.foe_provoked, s.health, flee_health)
 		if state == State.ATTACK and s.foe_id == foe and stance != AggressionRules.Stance.FLEE:
@@ -294,6 +413,15 @@ func _react(s: WildSenses, delta: float) -> bool:
 			stance = AggressionRules.Stance.ATTACK
 		if stance != AggressionRules.Stance.FLEE and AggressionRules.chase_over(maxf(foe_out, _flat(s.position, lair)), radius):
 			stance = AggressionRules.Stance.IGNORE
+	if state == State.COURTED and stance != AggressionRules.Stance.FLEE and stance != AggressionRules.Stance.ATTACK:
+		_watch(s, delta)
+		return true
+	if stance == AggressionRules.Stance.WARN and s.foe_id == suitor and suitor != 0:
+		# Its suitor back: it watches it again (no new warning).
+		_begin(State.COURTED)
+		foe = suitor
+		_watch(s, delta)
+		return true
 	if state == State.FLEE and stance != AggressionRules.Stance.FLEE:
 		# Nothing to flee from any more: it keeps going a little while.
 		_timer += delta
@@ -335,10 +463,39 @@ func _react(s: WildSenses, delta: float) -> bool:
 	return true
 
 
+## Courted: it stands WARN_DISTANCE from its suitor facing it, without
+## showing its teeth, and answers its displays. With the suitor out of
+## sight a while, it goes home.
+func _watch(s: WildSenses, delta: float) -> void:
+	var seen := s.foe_id == suitor and suitor != 0
+	if not seen:
+		_timer += delta
+		target = Vector3.INF if s.on_ground else s.position
+		fly = false
+		if _timer >= SUITOR_LOST_SECONDS or suitor == 0:
+			foe = 0
+			_answer_in = INF
+			# A new meeting begins afresh: its displays count fully again.
+			displays_seen = 0
+			_go_home(s)
+		return
+	_timer = 0.0
+	_stand_off(s)
+	_answer_in -= delta
+	if _answer_in <= 0.0:
+		_answer_in = INF
+		display = true
+
+
 ## It faces the other dragon and shows its teeth, from WARN_DISTANCE.
 func _warn(s: WildSenses) -> void:
-	fly = false
 	threat = true
+	_stand_off(s)
+
+
+## On the ground WARN_DISTANCE from the other dragon, facing it.
+func _stand_off(s: WildSenses) -> void:
+	fly = false
 	face_yaw = _yaw_to(s.position, s.foe_pos)
 	look_yaw = face_yaw
 	var off := Vector3(s.position.x - s.foe_pos.x, 0.0, s.position.z - s.foe_pos.z)
@@ -437,8 +594,39 @@ func _return(s: WildSenses) -> void:
 
 
 func _go_home(s: WildSenses) -> void:
+	if mate != 0:
+		_begin(State.FOLLOW)
+		_follow(s)
+		return
 	_begin(State.RETURN)
 	_return(s)
+
+
+## After its mate: a few metres behind it, flying when it flies or is far,
+## landing near it when it lands.
+func _follow(s: WildSenses) -> void:
+	if mate == 0:
+		_go_home(s)
+		return
+	if s.mate_pos == Vector3.INF:
+		# Out of its knowing for the moment: it waits.
+		target = Vector3.INF if s.on_ground else s.position
+		return
+	var off := Vector3(s.position.x - s.mate_pos.x, 0.0, s.position.z - s.mate_pos.z)
+	var dist := off.length()
+	if s.mate_airborne and can_fly:
+		fly = true
+		target = s.mate_pos + (off.normalized() * FOLLOW_DISTANCE if dist > 0.01 else Vector3.ZERO)
+		return
+	if dist <= FOLLOW_DISTANCE + 1.0 and s.on_ground:
+		target = Vector3.INF
+		fly = false
+		face_yaw = _yaw_to(s.position, s.mate_pos)
+		look_yaw = face_yaw
+		return
+	var spot := s.mate_pos + (off / maxf(dist, 0.01)) * FOLLOW_DISTANCE
+	_travel(s, Vector3(spot.x, s.mate_pos.y, spot.z))
+	run = dist > FOLLOW_RUN
 
 
 ## After its prey: flying while it is far, landing near it, running it

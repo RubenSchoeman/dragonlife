@@ -23,6 +23,8 @@ const KEYS := {
 	"ability": KEY_Q,
 	# Dragon: tap to look at the spot as a nesting place, hold to build a nest.
 	"nest": KEY_N,
+	# Dragon: courtship display (rear, spread the wings, call).
+	"display": KEY_R,
 	# Time menu (singleplayer): pause / play, faster, slower.
 	"time_pause": KEY_P,
 	"time_faster": KEY_BRACKETRIGHT,

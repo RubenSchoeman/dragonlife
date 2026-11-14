@@ -370,7 +370,8 @@ func drop(player: NetPlayer) -> void:
 			item.carried_by = 0
 			item.position = ground_below(at)
 			item.version += 1
-			session.nesting.take_in(item, player.peer_id)
+			if session.nesting.take_in(item, player.peer_id) == null and session.world.items.items.has(item.id):
+				session.courtship.offer(item, player)
 	if player.held_creature != 0:
 		var c := session.fauna.sim.get_creature(player.held_creature)
 		player.held_creature = 0

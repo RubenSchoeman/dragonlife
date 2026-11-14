@@ -173,7 +173,8 @@ func _viewers() -> Array[Vector3]:
 ## Takes out the dragons nobody is near and brings in those somebody is.
 func _check(viewers: Array[Vector3]) -> void:
 	for w: WildDragon in wild.values():
-		if Territories.is_out_of_sight(w.territory, viewers):
+		# One following its mate goes where the mate goes.
+		if w.brain.mate == 0 and Territories.is_out_of_sight(w.territory, viewers):
 			_remove(w)
 	if not enabled or viewers.is_empty():
 		return
@@ -253,6 +254,13 @@ func _run(w: WildDragon, tick: int, dt: float, hours: float) -> void:
 	s.foe_in_bite = view.in_bite
 	s.foe_in_ability = view.in_ability
 	s.ability_ready = view.ability_ready
+	if brain.mate != 0:
+		var mate: Dragon = session.dragons.get(brain.mate)
+		if mate == null or mate.is_dead():
+			brain.mate_lost()
+		else:
+			s.mate_pos = mate.global_position
+			s.mate_airborne = mate.motion.mode == DragonMode.AIR
 	if brain.state == WildBrain.State.DRINK:
 		var mouth := d.mouth()
 		s.can_drink = FeedRules.can_drink(mouth, session.world.shape.water_depth_at(mouth.x, mouth.z))
@@ -274,6 +282,8 @@ func _run(w: WildDragon, tick: int, dt: float, hours: float) -> void:
 	NpcFight.act(session, w.npc, view, brain.ability, tick)
 	if brain.threat and (tick + d.net_id) % THREAT_EVERY == 0:
 		d.bite_anim = Dragon.BITE_ANIM
+	if brain.display and d.display_anim <= 0.0 and w.pilot.on_ground():
+		d.display_anim = Dragon.DISPLAY_ANIM
 	w.pilot.pace = brain.pace
 	w.pilot.step(brain.target, brain.fly, brain.run, dt, brain.face_yaw)
 	d.eating = brain.head_down
@@ -297,7 +307,7 @@ func _look_for_foe(w: WildDragon) -> void:
 	var best_dist := INF
 	var others: Array = session.dragons.values() if aggressive else []
 	for other: Dragon in others:
-		if other == d or other.vitals.dead or other.is_egg():
+		if other == d or other.vitals.dead or other.is_egg() or other.net_id == w.brain.mate:
 			continue
 		var known := other.net_id == w.foe_id
 		var dist := at.distance_to(other.global_position)
@@ -313,6 +323,9 @@ func _look_for_foe(w: WildDragon) -> void:
 			# The one it is after stays the one, out of the territory too
 			# (the brain ends the chase).
 			rank = maxi(rank, AggressionRules.rank(AggressionRules.Stance.ATTACK))
+		if rank == AggressionRules.rank(AggressionRules.Stance.WARN) and other.net_id == w.brain.suitor:
+			# Of those it would warn, its suitor matters most.
+			dist = 0.0
 		if rank > best_rank or (rank == best_rank and rank > 0 and dist < best_dist):
 			best = other.net_id
 			best_rank = rank

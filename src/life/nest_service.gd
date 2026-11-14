@@ -212,11 +212,11 @@ func take_in(item: FoodItem, giver: int = 0) -> BuiltNest:
 			continue
 		var what := NestRules.material_name(material).to_lower()
 		if not n.take(material):
-			_tell(giver, PackedStringArray(["This nest wants no more %s." % what]))
+			tell(giver, PackedStringArray(["This nest wants no more %s." % what]))
 			return null
 		session.remove_food(item.id)
 		taken += 1
-		_tell(giver, PackedStringArray(["The nest takes the %s: comfort %d %%." % [what, roundi(n.comfort() * 100.0)]]))
+		tell(giver, PackedStringArray(["The nest takes the %s: comfort %d %%." % [what, roundi(n.comfort() * 100.0)]]))
 		_changed()
 		return n
 	return null
@@ -235,7 +235,9 @@ func give(n: BuiltNest, material: StringName, count: int) -> int:
 	return took
 
 
-func _tell(peer: int, lines: PackedStringArray) -> void:
+## Puts lines on the HUD of player `peer` (this machine or a client; 0 =
+## nobody).
+func tell(peer: int, lines: PackedStringArray) -> void:
 	if peer == 0:
 		return
 	if peer == multiplayer.get_unique_id():

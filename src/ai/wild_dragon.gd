@@ -26,7 +26,7 @@ var eaten := 0.0
 
 func describe() -> String:
 	var p := dragon.global_position
-	return "%d: wild %s %s %s at (%.0f, %.0f, %.0f), %.0f m from its lair (%.0f, %.0f); health %.0f/%.0f; hunger %.0f %%, thirst %.0f %%; next round %s; %d rounds, %d hunts, %d kills, %d meals, %d drinks; %d warnings, %d attacks, %d flights%s; water %s%s" % [
+	return "%d: wild %s %s %s at (%.0f, %.0f, %.0f), %.0f m from its lair (%.0f, %.0f); health %.0f/%.0f; hunger %.0f %%, thirst %.0f %%; next round %s; %d rounds, %d hunts, %d kills, %d meals, %d drinks; %d warnings, %d attacks, %d flights%s; water %s%s%s" % [
 			dragon.net_id, territory.species.id, territory.stage.id, brain.state_name(), p.x, p.y, p.z,
 			Territories.flat(p, territory.lair), territory.lair.x, territory.lair.z,
 			dragon.vitals.health.value, dragon.vitals.health.max_value, brain.hunger * 100.0, brain.thirst * 100.0,
@@ -34,4 +34,13 @@ func describe() -> String:
 			brain.hunts, npc.kills, brain.meals, brain.drinks, brain.warnings, brain.attacks, brain.flees,
 			"" if foe_id == 0 else " (minds dragon %d)" % foe_id,
 			"none near" if water == Vector3.INF else "%.0f m from the lair" % Territories.flat(water, territory.lair),
-			"" if territory.from_seed else " (made by the console)"]
+			"" if territory.from_seed else " (made by the console)", courtship()]
+
+
+## How a courtship stands ("" = none).
+func courtship() -> String:
+	if brain.mate != 0:
+		return "; follows its mate, dragon %d" % brain.mate
+	if brain.suitor == 0:
+		return ""
+	return "; courted by dragon %d: interest %.0f %%, %d displays, %d gifts" % [brain.suitor, brain.interest * 100.0, brain.displays_seen, brain.gifts]

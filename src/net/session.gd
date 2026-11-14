@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 11
+const PROTOCOL_VERSION := 12
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -74,6 +74,8 @@ var gathered := ThingHarvest.new()
 var mothers: MotherService
 ## Server: the wild dragons in their territories (NPC dragons).
 var wild: WildDragonService
+## Server: players courting wild dragons (docs/design/nesting.md).
+var courtship: CourtshipService
 ## The nests players built (docs/design/nesting.md).
 var nesting: NestService
 ## Server: every dragon nobody plays, net id -> NpcDragon.
@@ -115,6 +117,7 @@ func _init(p_config: NetConfig = null) -> void:
 	add_child(nesting)
 	mothers = MotherService.new(self)
 	wild = WildDragonService.new(self)
+	courtship = CourtshipService.new(self)
 
 
 ## Starts the chosen mode. Singleplayer, host and dedicated have their world
@@ -268,6 +271,7 @@ func _physics_process(_delta: float) -> void:
 			save_world()
 		_update_npcs()
 		mothers.server_tick(tick)
+		courtship.server_tick()
 		wild.server_tick(tick)
 		if tick % SNAPSHOT_EVERY == 0:
 			_send_snapshots()

@@ -9,3 +9,4 @@ display_name = "Claw"
 shape = &"claw"
 mass = 2.0
 size = 1.6
+gift_value = 0.2

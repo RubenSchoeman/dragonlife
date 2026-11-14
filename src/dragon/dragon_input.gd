@@ -28,6 +28,8 @@ var claw := false
 var ability := false
 ## Held (N): a tap looks at the spot as a nesting place, a hold builds a nest.
 var nest := false
+## Held (R): a press starts a courtship display.
+var display := false
 
 
 func clear() -> void:
@@ -42,6 +44,7 @@ func clear() -> void:
 	claw = false
 	ability = false
 	nest = false
+	display = false
 
 
 ## Horizontal world direction the move keys ask for (zero if none), length 0..1.
