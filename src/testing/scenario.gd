@@ -64,6 +64,12 @@ func wants_mother() -> bool:
 	return false
 
 
+## Override to return true when wild dragons should live in their
+## territories (off by default so other scenarios are not disturbed).
+func wants_wild() -> bool:
+	return false
+
+
 func check(condition: bool, message: String) -> void:
 	checks += 1
 	if not condition:

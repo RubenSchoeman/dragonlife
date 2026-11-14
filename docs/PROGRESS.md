@@ -5,17 +5,30 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then continue Phase 9 (NPC dragons, docs/design/npc_dragons.md) with task 2: wild dragons (territories from the seed, WildDragonService, WildBrain rest and patrol, console `wild`, scenario `wild_dragon`). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then continue Phase 9 (NPC dragons, docs/design/npc_dragons.md) with task 3: hunting and eating (hunger clock in WildBrain, hunt animals in the territory, eat corpses, drink; NPC bite and claw shared with the mother). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 9 — NPC dragons: task 1 of 7 done** (dragons hurt dragons). Design note with the task list: `docs/design/npc_dragons.md`. Phases 1–8 are still waiting for the owner's play-tests (checklists below).
+**Phase 9 — NPC dragons: tasks 1 and 2 of 7 done** (dragons hurt dragons; wild dragons in territories). Design note with the task list: `docs/design/npc_dragons.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–9).
-2. **Phase 9 task 2 — wild dragons** (design note, "Wild dragons"): territories worked out from the seed (cells, lair, species from the biome, age stage), `WildDragonService` (`Session.wild`: bring in within 600 m of a player, remove beyond 900 m, at most 6, killed ones stay dead two days), `WildBrain` + `WildSenses` (rest at the lair, patrol flights) on `NpcPilot`, `Scenario.wants_wild()`, console `wild`, scenario `wild_dragon`. Building blocks from task 1: `NpcDragon` record (`Session.npcs`, `on_death`, `last_attacker`), `Session.add_npc_dragon(def, name, pos, yaw, stage, kind)`, `CombatService.hurt_dragon`. The mother (`MotherService`) is the pattern for a service.
-3. Then tasks 3–7: hunting and eating; aggression by size; dangers at the nest; dragon parts; scenarios, multiplayer test and tuning.
+2. **Phase 9 task 3 — hunting and eating** (design note, "Hunting and eating"): a hunger clock in `WildBrain` (in-game hours, no starving); hungry, it finds an animal in its territory (`WildSenses` gets the prey, as `MotherSenses` gets the threat), flies there, lands, runs it down, bites and claws (the players' rules through `CombatService`, own cooldowns; the mother's claw moves onto the same NPC attack code), eats the corpse where it lies (it shrinks as a player's meal does), also corpses it finds (dead dragons too), drinks at the nearest water, goes home. Scenario `wild_hunt`. Building blocks from task 2: `WildDragonService._run` (fills the senses each tick), `WildBrain` states `REST`, `PATROL`, `RETURN`, `Territory.radius`, console `wild`.
+3. Then tasks 4–7: aggression by size; dangers at the nest; dragon parts; scenarios, multiplayer test and tuning.
+
+## Phase 9 play-test checklist, part 2 (owner): wild dragons
+
+Run `tools/run.sh -- --nosave --start=adult`. Wild dragons now live in every normal game (not only with the console). Console: `wild` lists the ones near you and says where the nearest territory is; `wild go` puts you 30 m from the nearest lair; `wild patrol` sends every wild dragon on its round now; `wild earth juvenile` makes one whose lair is where you stand; `wild off` / `on`. They take no notice of you yet and do not fight back (hunting is next, aggression after). Pictures: `tools/screenshot.sh wild_dragon` → `out/wild_dragon_resting.png`, `_patrol.png`.
+
+- [ ] `wild go`: a dragon stands at its lair and looks about. The lair itself is not marked by anything. Does a resting dragon need more to do (lie down, sleep at night)?
+- [ ] `wild patrol`: it takes off, flies a circle 200 m out and 40 m up (about 2 minutes), comes back and lands. Does the flight look acceptable from the ground and from the air beside it?
+- [ ] Left alone it flies a round after every 4 to 8 in-game hours of rest (3 to 7 minutes), about three a day. Too often, too seldom?
+- [ ] Fly across the land from the start (seed 1: the nearest is a fire adolescent 680 m away, lair at x -401, z 550): about one territory per 2.5 km², 2 in 5 cells of 768 m. Too many dragons, too few? Half are adults, a third adolescents, a quarter juveniles.
+- [ ] They appear standing at the lair when you are within 600 m and vanish when you are 900 m away. Do you see them pop in?
+- [ ] Species by biome: fire in desert and volcanic land, water on coasts and in swamps, ice in snow, earth in forest and plains. No lair within 300 m of a nest.
+- [ ] Kill one (it does not fight back): its body stays, and no dragon lives there for two in-game days (40 minutes). Right?
+- [ ] Two windows (`-- --host --start=adult` and `-- --connect=127.0.0.1 --name=Two`): the client sees the same wild dragons rest and fly.
 
 ## Phase 9 play-test checklist, part 1 (owner): dragons hurt dragons
 
@@ -253,18 +266,23 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-14, Phase 9 task 1)
+## Last session (2026-11-14, Phase 9 task 2)
 
-- No play-test feedback had been given, so nothing was changed for Phases 1–8.
-- Design note `docs/design/npc_dragons.md` written: seven tasks (dragons hurt dragons; wild dragons; hunting; aggression by size; dangers at the nest; parts; scenarios and tuning).
-- Task 1 done: bites, claws and abilities reach other dragons (players' and NPC); `NpcDragon` records give NPC dragons health, effects and a death that leaves a body; world ratio `pvp`; the mother can be killed (nest orphaned for a day); console `npc`; rule found by the scenario: the head rises to bite a dragon standing higher.
-- Tests: 305 unit tests, 36 scenarios (new: `dragon_combat`) and the multiplayer test pass (`tools/check.sh`).
+- No play-test feedback had been given, so nothing was changed for Phases 1–9.
+- Task 2 done: `Territory`, `Territories` (from the seed), `WildBrain` + `WildSenses` (rest, patrol, return), `WildDragonService` + `WildDragon` (`Session.wild`), console `wild`, `Scenario.wants_wild()`.
+- Found on the way: the xor cell seed used for flora and fauna gave odd stage shares, so territory cells use `hash([seed, x, z, salt])`.
+- Tests: 322 unit tests (new: `test_territories`, `test_wild_brain`), 37 scenarios (new: `wild_dragon`) and the multiplayer test pass (`tools/check.sh`); `tools/screenshot.sh wild_dragon` looked at (resting, patrol).
 
-## Previous session (2026-11-14, Phase 8 task 5)
+## Previous session (2026-11-14, Phase 9 task 1)
 
-- Scenario `life`, mothers in the multiplayer test, balance numbers and `test_life_balance`, eating speed counts only what the dragon has room for.
+- Design note, dragons hurt dragons (`NpcDragon`, `CombatService.hurt_dragon`, `pvp` ratio, the mother can be killed, console `npc`, scenario `dragon_combat`).
 
 ## Known issues / open questions
+
+- Wild dragons take no notice of anything yet: they do not eat, flee or fight back, and wolves may kill a wild juvenile (tasks 3 to 5). They walk and fly through trees, rocks and other dragons, as the mother does.
+- A wild dragon appears standing at its lair (600 m from the nearest player) and vanishes at 900 m, in plain sight in open land; brought back it is fresh (full health, the same first rest). A lair is not marked by anything in the world.
+- Killed wild dragons are remembered for the run only (a restart brings them back). At high time scales their rests shrink but their flights do not (as the mother's trips).
+- Wild dragons were not looked at on a real client yet (the multiplayer test gets them in task 7).
 
 - Corpses do not look different while they rot; a rotting corpse just vanishes at its time.
 - Every death (except an egg's) leaves a dead dragon at the spot; a player dying often leaves many. A dead dragon has no collision (walked through) and is drawn whole while it shrinks as eaten.

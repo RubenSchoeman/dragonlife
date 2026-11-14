@@ -117,7 +117,7 @@ Design note: `docs/design/life_cycle.md`.
 ## 🟨 Phase 9 — NPC dragons (in progress; design note `docs/design/npc_dragons.md`)
 
 - [x] Dragons hurt dragons: bite, claw and abilities on players' and NPC dragons, NPC health and death, `pvp` ratio (task 1)
-- [ ] Wild dragons of all types and ages; territories; flight AI (task 2)
+- [x] Wild dragons of all types and ages; territories; flight AI (task 2)
 - [ ] Hunting and eating (task 3)
 - [ ] Aggression scaled by size difference (bigger attack smaller) (task 4)
 - [ ] Dangers at the nest: predators of eggs and hatchlings, the mother fights (task 5)

@@ -55,6 +55,7 @@ func _ready() -> void:
 	AbilityCommands.register(session)
 	LifeCommands.register(session)
 	NpcCommands.register(session)
+	WildCommands.register(session)
 	if session.start() != OK and not Cmdline.user_args().has("scenario"):
 		get_tree().quit(1)
 

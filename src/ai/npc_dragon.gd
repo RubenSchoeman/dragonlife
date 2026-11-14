@@ -9,6 +9,7 @@ extends RefCounted
 ## A still one made with the `npc` command.
 const KIND_STILL := &"still"
 const KIND_MOTHER := &"mother"
+const KIND_WILD := &"wild"
 ## Seconds without being hurt before its health comes back.
 const REGEN_WAIT := 10.0
 

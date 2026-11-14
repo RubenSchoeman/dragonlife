@@ -70,6 +70,8 @@ var plants: FloraFinder
 var harvest := PlantHarvest.new()
 ## Server: the mothers at the nests (NPC dragons).
 var mothers: MotherService
+## Server: the wild dragons in their territories (NPC dragons).
+var wild: WildDragonService
 ## Server: every dragon nobody plays, net id -> NpcDragon.
 var npcs := {}
 
@@ -103,6 +105,7 @@ func _init(p_config: NetConfig = null) -> void:
 	abilities.name = "Abilities"
 	add_child(abilities)
 	mothers = MotherService.new(self)
+	wild = WildDragonService.new(self)
 
 
 ## Starts the chosen mode. Singleplayer, host and dedicated have their world
@@ -238,6 +241,7 @@ func _physics_process(_delta: float) -> void:
 			save_world()
 		_update_npcs()
 		mothers.server_tick(tick)
+		wild.server_tick(tick)
 		if tick % SNAPSHOT_EVERY == 0:
 			_send_snapshots()
 		fauna.server_tick(tick)

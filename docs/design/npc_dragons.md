@@ -51,6 +51,18 @@ Until now bites and claws reached animals only, abilities reached animals and pl
 
 **Brain.** `WildBrain` + `WildSenses` (plain, unit-tested), run through `NpcPilot`: rest at the lair, patrol (fly a circle round the territory, ~200 m out, 40 m up, a few times a day), come back and land. Later tasks add states to it. Console `wild` (list), `wild <species> [stage]` (one here, with its lair where you stand), `wild on|off`.
 
+**As built (task 2).**
+
+- `Territory` (`src/ai/territory.gd`): cell, lair (a point on the ground), species, stage, radius (half a cell, 384 m; used from task 4), `from_seed`, `brain_seed`.
+- `Territories` (`src/ai/territories.gd`; plain): `territory_of(cell)` (cached; the cell's rolls come from `hash([seed, x, z, salt])`; up to 8 spots within 190 m of the cell's middle are tried for the lair: 2 m over the sea, not in a cave-mouth zone, at most 3.5 m of bump over 8 m, a biome some species is at home in; within 300 m of a nest the cell is empty), `nearest(from)`, `to_spawn(viewers, live, room, is_dead, new_cells)` (lair within 600 m of a viewer; at most 2 cells not seen before are worked out per call) and `is_out_of_sight` (no viewer within 900 m of the lair).
+- `WildBrain` + `WildSenses` (`src/ai`; plain): `REST` (stands at the lair, the head looks another way every ~5 s, walks back if more than 1 m off), `PATROL` (8 legs round a circle 200 m out and 40 m over the lair, starting anywhere, either way round; a leg ends within 30 m of its point), `RETURN` (lands at the lair; then rests 4 to 8 in-game hours). The first round comes 0 to 8 hours after it is brought in. One that cannot fly walks a 40 m circle instead (only the console makes those).
+- `WildDragonService` (`Session.wild`, server) + `WildDragon`: checks twice a second; brings a dragon in standing at its lair (`NpcDragon` kind `wild`, name "Wild dragon"), removes it when nobody is within 900 m, at most 6 from territories at once; killed, its cell stays empty for `DEAD_DAYS` (2 in-game days, for this run). `spawn_at(species, stage, at)` makes one that is not from the seed (not counted in the 6, its death not remembered; it goes like the others when nobody is near).
+- Console `wild`: lists the living ones (state, health, next round) and the nearest territory; `wild <species> [stage]` makes one with its lair where you stand; `wild patrol` sends all on a round now; `wild go` moves you 30 m from the nearest lair whose dragon is alive; `wild on|off`.
+- Scenarios get none unless `wants_wild()` returns true.
+- Tests: `test_territories` (10), `test_wild_brain` (7), scenario `wild_dragon` (52 checks: the nearest territory is the same worked out again; its dragon is not there from 660 m, is there from 500 m, at its lair, the territory's species and stage; rests; `wild patrol`: takes off, flies the round, lands at the lair; removed from 1050 m and back again near; killed: body at the lair, no new one for two days, one after; `wild ice juvenile`; `wild off` and `on`; screenshots resting, patrol).
+- Numbers seen (seed 1): 105 territories in the 441 cells of the middle 16 km square (about one per 2.5 km²; many cells are sea): 38 earth, 29 fire, 20 ice, 18 water; 44 adults, 34 adolescents, 27 juveniles. The nearest to the start is a fire adolescent 680 m away (lair at -401, 550). A round takes 83 s over flat ground and 110 s there (188 m out at most, 40 m over the lair); about 3 rounds an in-game day. A new cell costs 0.02 ms on average.
+- Not yet: a wild dragon takes no notice of anything (tasks 3 to 5).
+
 ## Hunting and eating (task 3)
 
 A wild dragon gets hungry (a plain clock in the brain, in in-game hours; no starving). Hungry, it looks for an animal within its territory, flies there, lands, runs it down and bites (the players' bite and claw rules through `CombatService`, with its own cooldowns), eats the corpse where it lies (it shrinks as a player's meal does) and goes home. It also eats corpses it finds, dead dragons included, and drinks at the nearest water. The mother's claw moves onto the same NPC attack code.
@@ -83,7 +95,7 @@ Scenarios `chased` (a juvenile in an adult's territory is attacked, flees and ge
 
 ## Network and saves
 
-No new entity kind: NPC dragons are dragons in the snapshots. Task 1 needs no new message (protocol stays 8; the `pvp` ratio travels with the world settings, and old saves without it read 1). Wild dragons are not saved (territories come from the seed; losses are forgotten on a restart).
+No new entity kind: NPC dragons are dragons in the snapshots. Task 1 needs no new message (protocol stays 8; the `pvp` ratio travels with the world settings, and old saves without it read 1). Wild dragons are not saved (territories come from the seed; losses are forgotten on a restart). Task 2 needs no new message either: a wild dragon is spawned, moved and despawned on clients like any dragon.
 
 ## Tasks
 
