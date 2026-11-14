@@ -60,9 +60,11 @@ func _ready() -> void:
 	# Collision only for the two finest detail levels (within ~130 m of a
 	# viewer); building it for far terrain caused frame hitches.
 	terrain.collision_lod_count = 2
-	# Keeps edited blocks while they are unloaded; without a stream they
-	# would come back from the generator undug.
-	terrain.stream = VoxelStreamMemory.new()
+	# Edited blocks stay in memory while their area is unloaded (without
+	# this they come back from the generator undug). Not a memory stream:
+	# with one, full detail round a dug block was never built again after
+	# a trip of a few hundred metres (docs/DECISIONS.md, Phase 10).
+	terrain.full_load_mode_enabled = true
 	if has_visuals():
 		var material := ShaderMaterial.new()
 		material.shader = TERRAIN_SHADER

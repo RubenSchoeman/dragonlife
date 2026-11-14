@@ -42,6 +42,8 @@ static func register(session: Session) -> void:
 	DebugConsole.register("nest", func(a: PackedStringArray) -> String:
 		if session.world == null:
 			return "no world"
+		if a.size() > 0 and NestCommands.SUBCOMMANDS.has(a[0]):
+			return NestCommands.run(session, a)
 		var d := session.local_dragon
 		var go := a.has("go")
 		var species: DragonDef = d.species if d != null else null
@@ -64,8 +66,11 @@ static func register(session: Session) -> void:
 		if go:
 			session.teleport_local(p + Vector3(0.0, 1.5, NestModel.RING_OUTER + 2.0))
 			text += "; moved next to it"
+		var mine := session.nesting.nest_of(d.player_name) if d != null else null
+		if mine != null:
+			text += "\nYour %s" % mine.describe()
 		return text,
-		"nest [species] [go]: where a species' nest is (go = move next to it)")
+		"%s: where a species' nest is (go = move next to it); check = the spot you stand on as a nesting place; build, remove, spot (find a good place and go there) are server only" % NestCommands.USAGE)
 
 	DebugConsole.register("mother", func(a: PackedStringArray) -> String:
 		var service := session.mothers

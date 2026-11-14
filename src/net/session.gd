@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 9
+const PROTOCOL_VERSION := 10
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -72,6 +72,8 @@ var harvest := PlantHarvest.new()
 var mothers: MotherService
 ## Server: the wild dragons in their territories (NPC dragons).
 var wild: WildDragonService
+## The nests players built (docs/design/nesting.md).
+var nesting: NestService
 ## Server: every dragon nobody plays, net id -> NpcDragon.
 var npcs := {}
 
@@ -104,6 +106,9 @@ func _init(p_config: NetConfig = null) -> void:
 	abilities = AbilityService.new(self)
 	abilities.name = "Abilities"
 	add_child(abilities)
+	nesting = NestService.new(self)
+	nesting.name = "Nesting"
+	add_child(nesting)
 	mothers = MotherService.new(self)
 	wild = WildDragonService.new(self)
 
@@ -608,6 +613,7 @@ func _apply_save() -> void:
 		var item := FoodItem.from_dict(e) if e is Dictionary else null
 		if item != null:
 			add_item(item)
+	nesting.from_save(world_save.nests)
 	_saved_players = world_save.players.duplicate(true)
 
 
@@ -631,6 +637,7 @@ func save_world() -> String:
 			var p := combat.ground_below(item.position)
 			record["position"] = [p.x, p.y, p.z]
 		world_save.entities.append(record)
+	world_save.nests = nesting.to_save()
 	var err := world_save.write()
 	var msg := "Saved %s" % world_save.describe() if err == OK else "Saving failed (error %d)" % err
 	print("[save] ", msg)
@@ -657,6 +664,7 @@ func _create_world(world_seed: int) -> void:
 	fauna.start(world)
 	combat.start(world)
 	abilities.start(world)
+	nesting.start(world)
 	world_ready.emit(world)
 
 
@@ -1025,6 +1033,7 @@ func hello(version: int, p_name: String, dragon_type: String) -> void:
 	welcome.rpc_id(peer, world.world_seed, tick, world.clock.seconds, d.net_id, d.global_position, d.motion.yaw, String(d.stage.id), d.age_days)
 	world_settings.rpc_id(peer, settings.to_dict())
 	_send_edit_log(peer)
+	nesting.send_all(peer)
 
 
 # --- Client -----------------------------------------------------------------

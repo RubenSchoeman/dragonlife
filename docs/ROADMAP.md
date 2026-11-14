@@ -128,7 +128,7 @@ Design note: `docs/design/life_cycle.md`.
 
 ## 🟨 Phase 10 — Nests, courtship, offspring
 
-- [ ] Nest building with per-species suitability (biome, temperature, enclosure, depth, water, materials)
+- [ ] Nest building with per-species suitability (biome, temperature, enclosure, depth, water, materials) — task 1 done (suitability, building, saved, networked); materials are task 2
 - [ ] Courtship with NPCs (display/gift) and between players
 - [ ] Mate NPC helps guard and feed
 - [ ] Egg laying, incubation, babies with type-specific diets

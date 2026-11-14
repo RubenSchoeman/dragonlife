@@ -50,3 +50,5 @@ extends Resource
 ## Portions of the species' `mother_food` she brings each trip for one
 ## young dragon in this stage.
 @export var mother_portions := 0.0
+## A dragon in this stage may build a nest (docs/design/nesting.md).
+@export var can_nest := false

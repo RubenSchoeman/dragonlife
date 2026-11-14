@@ -52,6 +52,8 @@ func _draw_hud() -> void:
 	_canvas.draw_circle(size * 0.5, 2.5, Color(1, 1, 1, 0.6))
 	_canvas.draw_arc(size * 0.5, 3.5, 0.0, TAU, 12, Color(0, 0, 0, 0.4), 1.0)
 
+	_draw_message(font, session.nesting.current_message())
+
 	var d := session.local_dragon
 	if d != null and d.is_egg() and not v.dead:
 		_draw_egg(font, size, session.hatch_seconds_left(d))
@@ -78,6 +80,15 @@ func _draw_hud() -> void:
 	if v.dead:
 		var msg := "You died" if v.respawn_in <= 0.0 else "You died. Back in %d s" % ceili(v.respawn_in)
 		_canvas.draw_string(font, Vector2(0.0, size.y * 0.4), msg, HORIZONTAL_ALIGNMENT_CENTER, size.x, 36, Color(1, 0.85, 0.8))
+
+
+## Lines of text at the top left (the nesting report).
+func _draw_message(font: Font, lines: PackedStringArray) -> void:
+	var at := MARGIN + Vector2(0.0, 16.0)
+	for line in lines:
+		_canvas.draw_string(font, at + Vector2(1.0, 1.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0, 0, 0, 0.6))
+		_canvas.draw_string(font, at, line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, TEXT)
+		at.y += 20.0
 
 
 ## An egg has no bars to watch: only when it hatches.

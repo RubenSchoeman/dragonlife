@@ -26,6 +26,8 @@ var bite := false
 var claw := false
 ## Held (Q): use the species' ability (breath while held; a projectile per press).
 var ability := false
+## Held (N): a tap looks at the spot as a nesting place, a hold builds a nest.
+var nest := false
 
 
 func clear() -> void:
@@ -39,6 +41,7 @@ func clear() -> void:
 	bite = false
 	claw = false
 	ability = false
+	nest = false
 
 
 ## Horizontal world direction the move keys ask for (zero if none), length 0..1.

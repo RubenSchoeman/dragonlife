@@ -162,7 +162,7 @@ Design: `docs/design/digging.md`.
 | Topic | Decision | Reason |
 |---|---|---|
 | Terrain truth | Seed + ordered **edit log** of ops (14 bytes each), owned by the server; one log for network, late join, save and reload | Smallest data; one code path; saves do not depend on the add-on's block format |
-| Block streams | Not used for saves (`VoxelStreamSQLite`/`RegionFiles` rejected). Terrain gets a `VoxelStreamMemory` only so applied edits survive unloading | Without a stream an edited block comes back undug after unloading (`spikes/dig_persist.gd`) |
+| Block streams | Not used for saves (`VoxelStreamSQLite`/`RegionFiles` rejected). Terrain gets a `VoxelStreamMemory` only so applied edits survive unloading (replaced in Phase 10 by full load mode, see there) | Without a stream an edited block comes back undug after unloading (`spikes/dig_persist.gd`) |
 | Applying ops | Only where loaded; pending ops indexed by 64 m cell, applied near viewers within 1.5 ms per tick | Edits fail in unloaded areas; replay must not stall a frame (one op ~0.2 ms) |
 | Op kind | Only "remove sphere" at full strength (order-independent, idempotent) | Ops loading in different order give the same result. Ops that add material (nests) will need ordering |
 | Dig control | `dig` action (default `E`), aimed from the camera through the screen centre, bite = first surface within `dig_reach` of the chest | Still to be confirmed by the owner |
@@ -388,3 +388,24 @@ Design note: `docs/design/life_cycle.md`.
 | NPC strike pause 1.2 s | `StrikeTurn.PAUSE` 0.9 → 1.2 (wild dragons and the mother) | An adult that strikes first must win against a wild adult with health to spare (the play-test: "win a fight as an adult"); held by `test_npc_balance` |
 | An adolescent stands up to an adult | `AggressionRules.BIGGER` 1.3 → 1.4: to an adolescent an adult (ratio 1.33) is about its size, so it warns and attacks instead of fleeing; a juvenile flees from adolescents (1.5) and adults (2) | The design note's `fight` scenario is an adult against a wild adolescent, and an adult needs an opponent it can beat that does not run. Three in ten territories hold an adolescent |
 | A fight won | In the `fight` scenario a wild dragon killed or driven off (fleeing, 60 m away) counts as beaten | It flees below 30 % health by design; an earth adult (130 health) gets away, the others die of the last strikes |
+
+## Phase 10 — Nests, courtship, offspring
+
+Design note: `docs/design/nesting.md`.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Two kinds of nest | The species' nest (Phase 8, from the seed, where new players start) stays; nests players build are separate server records (`BuiltNest`, `NestService`, `Session.nesting`) | New players need a start without anyone having built; a built nest is state (saved, sent), a species' nest is not |
+| What a species wants | `NestDef` files in `content/nests/`, id = the species' id; ranges for biome, temperature, enclosure, depth, water (materials in task 2). A species without a file cannot build | Rule 3; a new species gets its nesting wishes with one file |
+| Scoring | Each requirement scores 1 inside its range, falling in a straight line to 0 over a margin outside (temperature 0.3, enclosure 0.3, depth 3 m, water half the distance again; biome 1 or 0). Quality = the lowest score; a nest needs 0.5 (`NestRules`) | The weakest point deciding is easy to explain on a HUD ("too open") and cannot be bought off by a good value elsewhere; the margin makes "nearly right" a worse nest instead of a refusal |
+| Enclosure | Share of 26 rays (level, 35° and 65° up, two near the zenith) from 1.5 m above the floor that end in ground within 14 m, on `World.terrain_sdf` (formula plus dug holes) | Same answer on the server and every client without loaded voxels (a dedicated server has none); 0.8 ms a survey. A 3 m pit scores 0.31, a 10 m one 0.92 |
+| First wishes | Fire: hot open land (volcanic, desert; temperature ≥ 0.15). Water: a shore (coast, swamp; water within 30 m, at most 2 m down). Ice: snow, ≤ −0.2, at least 45 % enclosed. Earth: forest or plains, 60 % enclosed and 3 m down | Each species needs a different kind of place, and earth (the digger) must dig its home. `test_nest_rules` holds that none can build in another's kind of place |
+| The nest key | One action `nest` (N): a tap shows the report of the spot (worked out on the player's machine), holding 1.5 s asks the server, which surveys again and builds or refuses | One key, no menu; the report tells the player what to change before anything is built. The hold keeps a slip of the finger from giving up a nest |
+| One nest a player | Building a new nest gives up the old one. Nests keep 25 m apart (other players' built nests and the species' nests) | A home, not a chain of camps; the later tasks hang mate, eggs and bloodline on "the player's nest" |
+| Who builds | Stages with `GrowthStageDef.can_nest` (adult), alive, on the ground, mouth empty | Data, not a list of stage ids |
+| Nest sync | The whole list to every client on joining and after each change (`NestService.nest_list`, reliable), no interest ranges | A handful of small records that change rarely; every client can then also show whose nests exist anywhere |
+| Nest save | New file `nests.json`, kind `nests`, format 1 (`{"next_id", "nests": [...]}`); a save without the file has no built nests | Keeps `entities.json` for things lying in the world; old saves load unchanged without a migration step (a missing file is not a format) |
+| Protocol 10 | `NestService` RPCs (`request_nest`, `nest_answer`, `nest_list`) | A version-9 client has no node at that path |
+| **Terrain: full load mode instead of a memory stream** | `VoxelLodTerrain.full_load_mode_enabled = true`, no stream (was `VoxelStreamMemory`, Phase 4) | Found with the first nest test: with the memory stream, after digging somewhere, going about 340 m away and coming back, full detail round the dug block was never built again (LOD 1 stayed; `is_area_meshed(…, 0)` false for 40 s and more), so the dragon stood frozen "waiting for terrain" at its own burrow, with the real renderer too; a second trip cured it. In full load mode edited blocks simply stay in memory: holes survive trips of 340 m, 700 m and 3 km and the ground loads every time (scenario `dig_return`). Memory still grows only with edited blocks |
+| No sexes | Any two grown dragons of one species can pair (tasks 3 to 7) | Nothing else in the game would use a sex; it would only halve the wild dragons one can court |
+

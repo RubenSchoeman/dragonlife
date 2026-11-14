@@ -7,7 +7,7 @@ extends Scenario
 ## server teleport, refused cheating moves, range, terrain edits (sent to
 ## late joiners and live), growth stages and the mother as others see them,
 ## the mother's fight, a wild dragon that warns and hurts a bot, a part torn
-## off its body, and leaving.
+## off its body, a nest built by a bot, and leaving.
 
 const NEAR := 1.0
 
@@ -275,6 +275,41 @@ func _run_server() -> void:
 	view_b = await ask(b, "view")
 	check(_near(view_b, id_a, pa.dragon.global_position, NEAR), "BotB should see BotA again when it comes back: %s" % _miss(view_b, id_a, pa.dragon.global_position))
 	check(pa.rejected_moves == 2, "Coming back by server teleport should not be rejected")
+
+	# Nests (Phase 10): BotA is moved to land that suits its species, taps
+	# the nest key (a report), holds it (the server builds), and BotB, who
+	# is nowhere near, is told about the nest and about its removal.
+	var nest_def := NestDef.of(pa.dragon.species.id)
+	var nest_spot := NestCommands.find_spot(session, pa.dragon.species, nest_def, Vector2(home.x, home.z))
+	check(not nest_spot.is_empty(), "There should be a nesting place for BotA's species")
+	if not nest_spot.is_empty():
+		session.teleport_player(a, (nest_spot["floor"] as Vector3) + Vector3.UP)
+		await ask(a, "settle")
+		var tapped := await ask(a, "nest_key", {"seconds": 0.3})
+		note("nest_report", tapped)
+		check(str(tapped.get("message")).contains("Hold the nest key"), "BotA's tap should show a good nesting place (%s)" % [tapped.get("message")])
+		check(session.nesting.nests.is_empty(), "A tap should build nothing")
+		await ask(a, "nest_key", {"seconds": NestService.HOLD_SECONDS + 0.5})
+		await wait_seconds(0.5)
+		var bot_nest := session.nesting.nest_of("BotA")
+		check(bot_nest != null, "Holding the key should build BotA's nest on the server (%s)" % session.nesting.last_refusal)
+		if bot_nest != null:
+			check(bot_nest.position.distance_to(pa.dragon.global_position) < 2.0, "where BotA stands")
+			var nests_a := await ask(a, "nests")
+			check(str(nests_a.get("message")).contains("You built a nest"), "BotA should be told it built one (%s)" % [nests_a.get("message")])
+			var nests_b := await ask(b, "nests")
+			note("nests_b", nests_b)
+			check(nests_b.get("nests", {}).has(bot_nest.id) and (nests_b["nests"][bot_nest.id] as Vector3).distance_to(bot_nest.position) < 0.01,
+					"BotB should know BotA's nest and where it is (%s)" % [nests_b])
+			check(str(nests_b.get("owners", {}).get(bot_nest.id)) == "BotA", "and whose it is")
+			session.nesting.remove(bot_nest.id)
+			await wait_seconds(0.5)
+			nests_b = await ask(b, "nests")
+			check(nests_b.get("nests", {}).is_empty(), "A removed nest should go for BotB too (%s)" % [nests_b])
+		session.teleport_player(a, home)
+		var back_home := await ask(a, "settle")
+		check(back_home.get("landed", false), "BotA should stand at home again after the trip (ground near a dug hole loads again)")
+		check(pa.rejected_moves == 2, "Nest building should reject no moves")
 
 	# Stamina: the server empties BotA's stamina mid-flight. An honest client
 	# stops flapping when told and is never corrected...
@@ -696,6 +731,20 @@ func _run_bot() -> void:
 				d.input.move = Vector2(0.0, -1.0)
 				result["landed"] = await wait_for_landing(30.0)
 				d.input.clear()
+			"nest_key":
+				d.input.nest = true
+				await wait_seconds(float(c["args"]["seconds"]))
+				d.input.nest = false
+				result["message"] = "\n".join(main().session.nesting.current_message())
+			"nests":
+				var where := {}
+				var owners := {}
+				for n: BuiltNest in main().session.nesting.nests.values():
+					where[n.id] = n.position
+					owners[n.id] = n.owner
+				result["nests"] = where
+				result["owners"] = owners
+				result["message"] = "\n".join(main().session.nesting.current_message())
 			"items":
 				result["ids"] = world().items.items.keys()
 				var carried := {}

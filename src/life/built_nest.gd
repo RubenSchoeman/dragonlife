@@ -1,0 +1,69 @@
+class_name BuiltNest
+extends RefCounted
+## A nest a player built: the server's record, copied to every client and
+## saved in nests.json. Plain data. See docs/design/nesting.md.
+
+var id := 0
+## Name of the player it belongs to.
+var owner := ""
+## Species id of its builder.
+var species: StringName = &""
+## The middle of the nest floor.
+var position := Vector3.ZERO
+var yaw := 0.0
+## How good the place is (NestRules.quality when it was built), 0..1.
+var quality := 0.0
+## In-game day it was founded on (WorldClock days, with fraction).
+var founded_day := 0.0
+## Item id (String) -> how many were brought (Phase 10 task 2).
+var materials := {}
+
+
+func to_dict() -> Dictionary:
+	return {"id": id, "owner": owner, "species": String(species), "position": [position.x, position.y, position.z], "yaw": yaw,
+			"quality": quality, "founded_day": founded_day, "materials": materials.duplicate()}
+
+
+## A nest from a saved dictionary, or null when it is not one.
+static func from_dict(d: Dictionary) -> BuiltNest:
+	var a: Variant = d.get("position")
+	if not (a is Array) or (a as Array).size() != 3 or int(d.get("id", 0)) <= 0 or str(d.get("species", "")) == "":
+		return null
+	var n := BuiltNest.new()
+	n.id = int(d["id"])
+	n.owner = str(d.get("owner", ""))
+	n.species = StringName(str(d["species"]))
+	n.position = Vector3(a[0], a[1], a[2])
+	n.yaw = float(d.get("yaw", 0.0))
+	n.quality = float(d.get("quality", 0.0))
+	n.founded_day = float(d.get("founded_day", 0.0))
+	var m: Variant = d.get("materials", {})
+	if m is Dictionary:
+		for key: Variant in m:
+			n.materials[str(key)] = int(m[key])
+	return n
+
+
+## The record sent to clients.
+func to_record() -> Array:
+	return [id, owner, String(species), position, yaw, quality, founded_day, materials]
+
+
+static func from_record(r: Array) -> BuiltNest:
+	if r.size() < 8 or not (r[0] is int and r[3] is Vector3 and r[7] is Dictionary):
+		return null
+	var n := BuiltNest.new()
+	n.id = r[0]
+	n.owner = str(r[1])
+	n.species = StringName(str(r[2]))
+	n.position = r[3]
+	n.yaw = float(r[4])
+	n.quality = float(r[5])
+	n.founded_day = float(r[6])
+	n.materials = (r[7] as Dictionary).duplicate()
+	return n
+
+
+func describe() -> String:
+	return "nest %d of %s (%s) at (%.0f, %.0f, %.0f), quality %d %%, founded on day %.1f" % [id, owner, species,
+			position.x, position.y, position.z, roundi(quality * 100.0), founded_day]

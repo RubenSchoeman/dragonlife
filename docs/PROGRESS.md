@@ -5,16 +5,31 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then start Phase 10 (nests, courtship, offspring; docs/ROADMAP.md): write the design note docs/design/nesting.md with a task list first, then do its first task. Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–10, apply it first. Then do Phase 10 task 2 (nest materials and comfort; docs/design/nesting.md). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 9 — NPC dragons: all 7 tasks done**, waiting for the owner's play-test. Design note: `docs/design/npc_dragons.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
+**Phase 10 — Nests, courtship, offspring: task 1 of 7 done** (nest suitability and building a nest). Design note with the task list: `docs/design/nesting.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
 
 ## Next task
 
-1. Apply any play-test feedback (Phases 1–9).
-2. **Phase 10 — Nests, courtship, offspring** (`docs/ROADMAP.md`): write the design note `docs/design/nesting.md` first (nest building with per-species suitability, courtship with NPCs and between players, the mate, egg laying and incubation, bloodline), with a task list; dragon parts (Phase 9 task 6) are to be nest materials and courtship gifts. Then its first task.
+1. Apply any play-test feedback (Phases 1–10).
+2. **Phase 10 task 2 — materials and comfort** (`docs/design/nesting.md`): `NestDef.materials`; things brought to the nest and dropped inside its ring are taken into it (dragon parts; dry grass and sticks as new things found in the land: decide there whether `FoodItem` is renamed or gets a plain "thing" kind); comfort raises the quality later tasks use; the nest shows what it holds; `nests.json` already has the `materials` field; console `nest give`. Then task 3 (courtship with a wild dragon).
+
+## Phase 10 play-test checklist, part 1 (owner): building a nest
+
+Run `tools/run.sh -- --nosave --start=adult --dragon=earth` (also `fire`, `water`, `ice`). New key: **N**. Tap it: the top left of the screen shows what the spot you stand on is like as a nesting place for your species (8 s). Hold it 1.5 s: you build a nest there if the spot is good enough (50 %). Console: `nest check` (the same report, with the measured numbers; `nest check water` for another species), `nest spot` (moves you to the nearest place that suits your species; for earth and ice it digs a hollow for you), `nest spot 100` (one at least 100 m away), `nest build`, `nest list`, `nest remove`. Pictures: `tools/screenshot.sh nest_build` → `out/nest_build_report.png`, `_built.png`.
+
+- [ ] Earth, on open forest or plains ground, tap N: "Shelter: too open", "Depth: not deep enough", "Not good enough". Is the report readable and in a good place on the screen? Do you understand what to do?
+- [ ] Dig yourself a home (hold E, look down): an earth dragon needs to be 3 m down and 60 % enclosed (a pit about 7 m wide and 6 m or more deep, or a tunnel with a chamber). Tap N as you go: the percentages rise. Is it too much digging, too little? (`nest spot` shows a hollow that is good enough: 9 m deep.)
+- [ ] Hold N in the hollow: "You built a nest here", and the nest (the same ring of sticks and stones as your species' nest) lies on the floor. Is 1.5 s of holding right? Should building take time, or cost something?
+- [ ] Build a second nest elsewhere: the first disappears ("Your old nest is given up"). One nest a player: right?
+- [ ] The other species (`--dragon=fire`: hot open land in the desert or volcanic land; `water`: within 30 m of water on the coast or in a swamp, not underground; `ice`: in the snow, 45 % enclosed, e.g. a cleft, a cave mouth or a dug hollow). `nest spot` takes you to one. Are the four different enough? Is any too easy (fire and water need no digging) or too hard?
+- [ ] As a juvenile (`grow juvenile`): "Too young to build a nest". Within 25 m of your species' nest or another player's nest: "Too close".
+- [ ] Quit and start again without `--nosave` (a throw-away save: `-- --save=nesttest --start=adult --dragon=earth`): the nest is still there.
+- [ ] The nest does nothing yet (you still start again as an egg in the species' nest when you die). Materials, a mate, eggs and living on as your offspring come in the next tasks.
+- [ ] Two windows (`-- --host --start=adult` and `-- --connect=127.0.0.1 --name=Two`): the client taps and holds N the same way; each sees the other's nest.
+- [ ] An older problem fixed on the way: dig a hole, fly about 350 m away and come back. Before, you could be stuck unable to move beside your hole; now you should never be. If you ever stand frozen after flying back to a dug place, tell me.
 
 ## Phase 9 play-test checklist, part 7 (owner): chased and fighting
 
@@ -332,15 +347,17 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-14, Phase 9 task 7)
+## Last session (2026-11-14, Phase 10 task 1)
 
-- No play-test feedback had been given, so nothing was changed for Phases 1–9. The context was not cleared between tasks 6 and 7.
-- Task 7 done: scenarios `chased` and `fight`; multiplayer test with the mother's fight, a wild dragon that warns and hurts a bot, and a part torn off its body (24 new checks, some run for both bots); `test_npc_balance` (8); tuning: `WildBrain.CHASE_PACE` 0.9 (`NpcPilot.pace`), no NPC shots at a dragon in the air or in reach of claw or teeth, `StrikeTurn.PAUSE` 1.2 s, `AggressionRules.BIGGER` 1.4 (an adolescent stands up to an adult).
-- Found on the way: before tuning a fleeing juvenile died in every run (caught, or one rock from 23 m), and a wild earth adult killed an adult player that struck first in 2.0 s; a juvenile cannot flap for more than 10 s (it must glide), and one that flees uphill is caught; a wild earth adult flees after 5 hits and gets away from a player on foot.
-- Tests: 380 unit tests, 43 scenarios and the multiplayer test pass (`tools/check.sh`).
+- No play-test feedback had been given, so nothing was changed for Phases 1–9.
+- Phase 10 started: design note `docs/design/nesting.md` (seven tasks: suitability and building, materials, courtship with a wild dragon, the mate, eggs and young, bloodline, players and balance).
+- Task 1 done: `NestDef` + `content/nests/`, `NestSurvey`, `NestRules`, `BuiltNest`, `NestService` (`Session.nesting`), the `nest` key (N) and its HUD report, built nests drawn, `nests.json`, protocol 10, console `nest check|build|list|remove|spot`, `GrowthStageDef.can_nest`.
+- Found and fixed on the way: with the terrain's memory stream, a dug area lost full detail after a 340 m round trip and the dragon froze there (real renderer too). The terrain now uses the add-on's full load mode (`World._ready`); new scenario `dig_return`.
+- Tests: 398 unit tests, 45 scenarios and the multiplayer test pass. `tools/check.sh` was run once in full after the terrain change: everything passed but `dig_return` (its own walking check was too strict) and `save_reload` (two checks that expected a far area to be uneditable); both scenarios were corrected and pass, together with `dig` and `nest_build`, run singly afterwards (the full check was not run a second time: it took 35 minutes with the game open beside it).
 
 ## Previous sessions (2026-11-14)
 
+- Phase 9 task 7: scenarios `chased` and `fight`, multiplayer checks for the mother's fight, a wild dragon and a torn part, `test_npc_balance`; tuning (`WildBrain.CHASE_PACE` 0.9, no NPC shots at a dragon in the air or in reach, `StrikeTurn.PAUSE` 1.2 s, `AggressionRules.BIGGER` 1.4).
 - Phase 9 task 6: `PartDef` + `content/parts/`, `DragonDef.parts`, `PartRules`, `FoodItem.parts` / `part` / `part_of`, `CombatService._tear_part`, `PartMesh`, claws on every dragon and the stripped body, entities save format 3, protocol 9, console `parts` and `part`.
 - Phase 9 task 5: eggs are prey; a killed egg leaves a broken shell; `AggressionRules.guards_against`; `MotherBrain` state `FIGHT`; shared `NpcFight`, `FoeView`, `StrikeTurn`; nest peace narrowed to the young and the mother; predators slow down close to their target; egg health 0.3.
 - Phase 9 task 4: `AggressionRules`; `WildBrain` states `WARN`, `ATTACK`, `FLEE`; the foe senses; NPC breath and shots through `AbilityService`; `DragonDef.flee_health`, `warn_seconds`; console `wild calm`, `wild fierce`.
@@ -349,6 +366,12 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Phase 9 task 1: design note, dragons hurt dragons (`NpcDragon`, `CombatService.hurt_dragon`, `pvp` ratio, the mother can be killed, console `npc`, scenario `dragon_combat`).
 
 ## Known issues / open questions
+
+- In a dug hollow the camera is squeezed between the walls (`out/nest_build_built.png`): a burrow nest is hard to look at. The nest's bed follows the round floor of a dug hole and looks like a mound there.
+- Built nests: a nest does nothing yet beyond existing (tasks 2 to 6). Digging under or beside a nest does not move or remove it (its drawn pieces stay where the floor was). The quality is measured once, when it is built; changing the place afterwards (digging it open) does not change it. Anyone may dig into another player's nest. The report is plain text at the top left, in English, with raw temperature numbers.
+- The four species' nest wishes are first guesses, tuned by no one: fire and water need no digging at all, ice needs 45 % enclosure (not tried by hand on real snow land: natural clefts may or may not be enough), earth needs a hollow about 6 m deep. Natural caves were not surveyed.
+- `nest spot` digs a 7 m wide, 9 m deep shaft for earth and ice dragons; a hatchling could not get out of such a hole (matters from task 5).
+- Terrain full load mode (replacing the memory stream) was checked by `dig_return`, `dig`, `save_reload` and the multiplayer test only; memory use with very many edits and the dedicated server over a long game were not measured.
 
 - Dragon parts: which part a bite takes depends only on where the teeth are over the ground (no sign on screen); a loose part in reach is always picked up before another is torn off; parts are small and unnamed in the world; NPC dragons take none; a body that rots or is eaten up takes its remaining parts with it; loose parts never go away (a long game could gather many); a real client tearing, carrying and dropping one is checked by the multiplayer test.
 - A wild dragon's warning shows only in its stance (it comes to 15 m, faces you, snaps its jaws): no sound, no HUD sign, and the 10 s are not shown. Leaving and coming back starts a new warning.

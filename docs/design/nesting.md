@@ -1,0 +1,116 @@
+# Nests, courtship, offspring (Phase 10)
+
+Goal: a grown dragon makes a home and a family. It finds or digs a place that suits its species, builds a nest there, furnishes it, wins a mate, lays an egg, raises the young, and when it dies the player goes on as its offspring. Without offspring a death is still a new egg in the species' nest (Phase 8).
+
+Play-test of the phase: **build a valid nest, court, raise a hatchling, die and continue as it.**
+
+Two kinds of nest exist from now on:
+
+- the **species' nest** (Phase 8, `NestSites`): one per species, from the seed, where new players start. Unchanged.
+- **built nests** (this phase): made by players, server state, saved, sent to clients.
+
+Everything that says what a species wants is data (rule 3): `NestDef` files in `content/nests/`. The rules are plain classes (rule 4).
+
+## Nest suitability and founding a nest (task 1)
+
+**What a species wants** is a `NestDef` (`content/nests/<species id>.tres`, registry kind `nests`; the id is the species' id, a species without a file cannot build). Each field is a wanted range; a field left at its default asks for nothing.
+
+| Field | Meaning |
+|---|---|
+| `biomes` | Biomes the nest may be in (empty = the species' `home_biomes`) |
+| `temperature_min`, `temperature_max` | Effective temperature of the place (the climate value, about −1..1, colder higher up) |
+| `enclosure_min`, `enclosure_max` | Share (0..1) of the directions from the nest, level and upward, that end in rock or soil within 14 m: 0 = open land, 1 = a closed cave |
+| `depth_min`, `depth_max` | Metres of the nest floor below the land surface above it (0 = on the surface; a burrow is deep) |
+| `water_max` | Drinkable water (0.5 m deep) must be within this distance (m) |
+| `materials` | Item id → how many the nest wants (task 2) |
+
+**The survey.** `NestSurvey` (plain) measures a spot: biome, temperature, enclosure, depth, distance to water. It needs only the `TerrainShape`, the `BiomeSet` and a terrain function (`World.terrain_sdf`: formula plus the dug holes), so the server and every client get the same answer, and a dedicated server needs no voxels.
+
+- *Enclosure*: 26 rays from 1.5 m above the nest floor (8 level, 8 at 35° up, 8 at 65° up, 2 near straight up), each marched in 1 m steps to 14 m; the share that hit solid ground.
+- *Depth*: land surface height from the formula at (x, z) minus the nest floor height, not below 0.
+- *Water*: `NestSites.water_near` rings widened to the def's `water_max` (at most 300 m).
+
+**The score.** `NestRules.report(def, species, survey)` gives one line per requirement with a score 0..1: 1 inside the wanted range, falling in a straight line to 0 over a margin outside it (temperature 0.3, enclosure 0.3, depth 3 m, water half the allowed distance again; the biome is 1 or 0). The nest's **quality** is the lowest score (the weakest point decides). A nest may be founded where the quality is at least `NestRules.MIN_QUALITY` (0.5). Quality is kept on the nest; later tasks use it (courtship, incubation).
+
+First guesses for the four species:
+
+| Species | Biomes | Temperature | Enclosure | Depth | Water within |
+|---|---|---|---|---|---|
+| fire | volcanic, desert | ≥ 0.15 | any | any | 400 m (hot land is dry) |
+| water | coast, swamp | any | any | ≤ 2 m | 30 m |
+| ice | snow | ≤ −0.2 | ≥ 0.45 (an ice cave, a cleft, a dug hollow) | any | 300 m |
+| earth | forest, plains | any | ≥ 0.6 | ≥ 3 m (a burrow it digs) | 200 m |
+
+So a water dragon nests on an open shore, a fire dragon on hot open ground, an ice dragon needs shelter, and an earth dragon must dig.
+
+**Founding.** A new action `nest` (default key **N**):
+
+- *tap*: the HUD shows the survey of the spot where the dragon stands for 8 s: each requirement, what was measured, good or what is wrong ("Too open: 20 % enclosed, wants 60 %"), and the quality. Worked out on the player's machine.
+- *hold 1.5 s*: asks the server to build (`request_nest`). The server surveys the spot itself and builds or refuses with a reason, shown on the HUD.
+
+Who may build: a living dragon in a stage with `GrowthStageDef.can_nest` (adult only), standing on the ground (not flying, swimming or carrying), at least 25 m from every other nest (built or a species' nest). A player has **one** nest: building a new one gives up the old one (from task 5: refused while the old one holds eggs or young).
+
+**The nest** is a `BuiltNest` record (plain): id, owner (player name), species, position (the nest floor), yaw, quality, the day it was founded, materials (task 2). `NestService` (`Session.nesting`, a node so its RPCs have a path) holds them on every machine: the server decides, clients mirror. There are few nests, so the whole list goes to every client on joining and after each change (`nest_list`, reliable); no interest ranges. Protocol 10.
+
+**Look.** The `NestModel` of Phase 8 at the built nest's place, on the real floor (found with `terrain_sdf`, so it lies on a burrow's floor); the same size as a species' nest (task 2 makes it show its furnishing).
+
+**Save.** A new file `nests.json` (kind `nests`, format 1): the list of nests and the next id. A save without the file has no built nests (older saves load unchanged).
+
+**Console.** `nest check` (the survey where you stand, for your species or `nest check <species>`), `nest build` (build here, server), `nest list`, `nest remove`, `nest spot` (server: finds and moves you to a place that suits your species, for testing; an earth dragon gets a hollow dug for it).
+
+**Tests.** `test_nest_rules` (scores, margins, weakest point, the four species' files), `test_nest_survey` (open ground, a dug chamber, depth, water), `test_built_nest` (dict and record round trips), `test_world_save` (nests file, a save without one). Scenario `nest_build`.
+
+**As built (task 1).**
+
+- `src/life/nest_def.gd` (`NestDef`, registry kind `nests`, checked: the id is a dragon type, biomes exist, no empty range) and `content/nests/fire|water|ice|earth.tres`. `GrowthStageDef.can_nest` (adult).
+- `src/life/nest_survey.gd` (`NestSurvey.measure`, `floor_height`, `enclosure_at`, `ray_directions`, `water_distance`): 26 rays in 1 m steps to 14 m; the floor is the ground met within 4 m below the point (or the first air within 2 m above a point inside the ground); water on rings 20 m apart, 16 points each, out to the def's reach (at most 400 m). 0.8 ms a survey on seed 1. A pit 7 m wide scores 0.31 at 3 m deep and 0.92 at 10 m.
+- `src/life/nest_rules.gd` (`NestRules.report`, `quality`, `is_buildable`, `describe`, `builder_refusal`, `range_score`, `search_reach`; `MIN_QUALITY` 0.5, `SPACING` 25 m). Report lines are named Land, Warmth, Shelter, Depth, Water; a requirement a def does not make gives no line.
+- `src/life/built_nest.gd` (`BuiltNest`: dict for the save, record for the network). `src/life/nest_service.gd` (`NestService`, node `Session/Nesting`): `try_build(peer)`, `add`, `remove`, `nest_of(owner)`, `spacing_refusal`, `survey`, `to_save` / `from_save`, RPCs `request_nest`, `nest_answer`, `nest_list`; the `nest` key of the local dragon (`DragonInput.nest`, filled by `PlayerController`; a scenario or bot writes it) and the HUD message (`current_message`, 8 s; `Hud._draw_message`, top left). It draws a `NestModel` per nest under `World/BuiltNests`.
+- `WorldSave.nests` and `nests.json` (`SaveMigrations` kind `nests`, format 1). Protocol 10. Input action `nest` (N).
+- Console (`src/life/nest_commands.gd`): `nest check [species]`, `nest build`, `nest list`, `nest remove`, `nest spot [metres away]` (the nearest flat spot in the right land that scores 1 for land, warmth and water; for a species that wants shelter or depth it digs a hollow 7 m wide and at least 9 m deep there and puts the dragon on its floor). `nest` alone still shows the species' nest, and now also the player's own.
+- Tests: `test_nest_rules` (7), `test_nest_survey` (6), `test_built_nest` (5: also the save file and a save without one). Scenario `nest_build` (earth: report and refusal on open ground, a hollow, too young, built on the hollow's floor, drawn, in the save, a second nest replaces the first, spacing, `nest remove`; screenshots report, built). Multiplayer test: BotA is moved to land that suits it, taps (report), holds (the server builds), BotB far away knows the nest, its place and owner, and its removal.
+- Found on the way: the terrain's memory stream left a dug area without full detail after a 340 m round trip (the dragon froze at home). The terrain now runs in full load mode; scenario `dig_return` (see `docs/DECISIONS.md`).
+- Not done here: a nest is not hurt by digging under it (the model stays where it was); a nest does nothing yet (no start point, no shelter): materials, mate, eggs and bloodline come in tasks 2 to 6.
+
+## Materials and comfort (task 2)
+
+A nest wants things brought to it: `NestDef.materials` (item id → count). Dragon parts (Phase 9: horn, claw, scale), and plain things found in the land (dry grass from bushes, sticks from dead trees: new `FoodDef`-like items that are not eaten; this is when `FoodItem` is renamed or gets a plain "thing" kind). An item dropped inside the nest ring is taken into the nest (it leaves the world's item list, the nest's count goes up and the model shows it: horns stuck round the ring, scales in the bed). `NestRules.comfort` = share of the wanted materials present; quality used by later tasks is site quality × (0.5 + 0.5 × comfort). The nest is drawn larger and fuller as comfort rises. Console `nest give <item> [n]`.
+
+## Courtship with a wild dragon (task 3)
+
+No sexes: any two grown dragons of one species can pair.
+
+- New action `display` (default key **R**): the dragon rears, spreads its wings and calls (an animation flag in `DragonState`). Costs stamina.
+- A wild adult of the player's species that would **warn** an adult player (`AggressionRules`) instead **watches** a player who displays before the warning runs out: `WildBrain` state `COURTED`. It stays 15 m off, faces the player, answers displays.
+- `CourtshipRules` (plain): its interest 0..1 rises with each display (less each time), with gifts dropped in front of it (a gift's worth: `PartDef.gift_value`, its favourite foods from `DragonDef.energy_foods`, bigger for another species' horn than its own kind's scale), and is scaled by the suitor's nest quality (no nest: interest cannot pass 0.5). It falls slowly with time and to zero if struck.
+- At interest 1 it accepts: it becomes the player's **mate** and follows the player home.
+
+## The mate (task 4)
+
+The mate is an NPC adult living at the player's nest (its wild territory stays empty). `MotherBrain` and `MotherService` are generalised to **guardians of a nest**: the species' nest has the mother, a built nest has the mate. The mate guards the nest (animals, strange dragons: `AggressionRules.guards_against`), fetches food for the young, never hurts the player or the young, and sits on the eggs while the player is away. It can be killed; then the player may court again. Saved with the nest (`nests.json` format 2).
+
+## Eggs, incubation and young (task 5)
+
+- With a mate, at the nest, holding the `nest` key lays an egg (one clutch of 1–2 at a time; a wait of some days between clutches).
+- An egg is an NPC dragon in the `egg` stage belonging to the nest. It needs **warmth**: a parent within 4 m keeps it warm; alone it cools (faster in a poor nest, slower in a good one: quality), and a cold egg dies. Fire eggs like heat (a breath warms them), ice eggs keep longest. It hatches at the usual age.
+- Young are NPC dragons with a `YoungBrain`: stay in the nest as hatchlings, eat what lies in the nest, follow a parent as juveniles, leave as adolescents (or stay until the player dies, see task 6). Hunger as the wild dragons' clock; starving young die.
+- **Type-specific diets**: `DragonDef.young_foods` (food ids a hatchling accepts; e.g. fire: lizard meat and cooked meat, water: fish, ice: goat meat or frozen meat, earth: boar meat). The mate brings the right food; the player must hunt the right prey.
+- Eggs and young are saved with the nest.
+
+## Bloodline (task 6)
+
+When a player's dragon dies: if a living young dragon of its nest exists, the player **continues as the oldest**: the NPC is removed and the player's dragon takes its place, age, health and hunger; the nest and the remaining family stay theirs (the mate becomes its parent and still feeds it while young). Otherwise: a new egg in the species' nest, as before, and the built nest is given up. The HUD says which. A lineage count (generation) is kept per player and saved.
+
+## Courtship between players, multiplayer, balance (task 7)
+
+Two adult players of one species pair by displaying to each other within 10 m near a nest one of them owns; the nest then belongs to both, both may lay, feed and warm, and either continues as offspring on death (the oldest free young). Multiplayer test for all of the phase; scenarios `courtship`, `family`, `bloodline`; balance test for incubation, feeding load and time to raise a hatchling; docs and play-test checklist.
+
+## Tasks
+
+1. Nest suitability and founding a nest: `NestDef` content, `NestSurvey`, `NestRules`, `BuiltNest`, `NestService`, the `nest` key and HUD report, the nest drawn, `nests.json`, console, scenario `nest_build`.
+2. Materials and comfort: nest materials (dragon parts, grass, sticks), bringing them, comfort and the nest's look.
+3. Courtship with a wild dragon: `display` action, `CourtshipRules`, `WildBrain` state `COURTED`, gifts, acceptance.
+4. The mate: guardian of a built nest (generalised mother), guards and feeds, saved.
+5. Eggs, incubation and young: laying, warmth, `YoungBrain`, diets, growth, saved.
+6. Bloodline: continue as offspring on death, else a new egg; generations.
+7. Courtship between players, multiplayer test, scenarios, balance, docs.

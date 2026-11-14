@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="NestDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/life/nest_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ice"
+temperature_max = -0.2
+enclosure_min = 0.45
+water_max = 300.0

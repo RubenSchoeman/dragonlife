@@ -20,3 +20,4 @@ ability = 1.0
 can_fly = true
 sink = 1.0
 mother_feeds = false
+can_nest = true

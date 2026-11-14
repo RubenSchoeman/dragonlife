@@ -17,6 +17,7 @@ const KINDS := {
 	"dragons": preload("res://src/dragon/dragon_def.gd"),
 	"growth": preload("res://src/life/growth_stage_def.gd"),
 	"parts": preload("res://src/combat/part_def.gd"),
+	"nests": preload("res://src/life/nest_def.gd"),
 }
 
 ## kind -> {id -> Resource}
@@ -145,6 +146,13 @@ func _validate() -> void:
 			_need("foods", StringName(food_id), what)
 		for part_id: Variant in dragon.parts:
 			_need("parts", StringName(str(part_id)), what)
+	for nest: NestDef in all_raw("nests"):
+		var what := "nest %s" % nest.id
+		_need("dragons", nest.id, what)
+		for biome_id in nest.biomes:
+			_need("biomes", biome_id, what)
+		if nest.temperature_min > nest.temperature_max or nest.enclosure_min > nest.enclosure_max or nest.depth_min > nest.depth_max:
+			_problems.append("%s: a wanted range is empty (min above max)" % what)
 	for part: PartDef in all_raw("parts"):
 		if not PartDef.SHAPES.has(part.shape):
 			_problems.append("part %s: unknown shape '%s'" % [part.id, part.shape])

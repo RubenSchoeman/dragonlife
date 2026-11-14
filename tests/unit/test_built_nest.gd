@@ -1,0 +1,97 @@
+extends GutTest
+## BuiltNest: the record of a nest a player built, as saved and as sent.
+## See docs/design/nesting.md.
+
+const DIR := "user://test_saves/nests"
+
+
+func _nest() -> BuiltNest:
+	var n := BuiltNest.new()
+	n.id = 7
+	n.owner = "Ann"
+	n.species = &"earth"
+	n.position = Vector3(12.5, -3.25, 400.0)
+	n.yaw = 1.5
+	n.quality = 0.75
+	n.founded_day = 12.34
+	n.materials = {"horn": 2}
+	return n
+
+
+func _same(a: BuiltNest, b: BuiltNest) -> void:
+	assert_eq(b.id, a.id)
+	assert_eq(b.owner, a.owner)
+	assert_eq(b.species, a.species)
+	assert_eq(b.position, a.position)
+	assert_almost_eq(b.yaw, a.yaw, 0.0001)
+	assert_almost_eq(b.quality, a.quality, 0.0001)
+	assert_almost_eq(b.founded_day, a.founded_day, 0.0001)
+	assert_eq(b.materials, a.materials)
+
+
+func test_dict_round_trip_through_json() -> void:
+	var n := _nest()
+	var parsed: Variant = JSON.parse_string(JSON.stringify(n.to_dict()))
+	_same(n, BuiltNest.from_dict(parsed))
+
+
+func test_record_round_trip() -> void:
+	var n := _nest()
+	_same(n, BuiltNest.from_record(n.to_record()))
+
+
+func test_bad_data_gives_no_nest() -> void:
+	assert_null(BuiltNest.from_dict({}))
+	assert_null(BuiltNest.from_dict({"id": 1, "species": "fire", "position": [1, 2]}))
+	assert_null(BuiltNest.from_dict({"id": 0, "species": "fire", "position": [1, 2, 3]}))
+	assert_null(BuiltNest.from_record([1, "Ann"]))
+	assert_null(BuiltNest.from_record(["x", "Ann", "fire", Vector3.ZERO, 0.0, 1.0, 0.0, {}]))
+
+
+func test_the_service_saves_and_loads_its_nests() -> void:
+	var service := NestService.new()
+	var n := _nest()
+	service.nests[n.id] = n
+	service._next_id = 8
+	var saved := service.to_save()
+	var other := NestService.new()
+	other.from_save(JSON.parse_string(JSON.stringify(saved)))
+	assert_eq(other.nests.size(), 1)
+	_same(n, other.nests[7])
+	assert_eq(other._next_id, 8)
+	assert_eq(other.nest_of("Ann").id, 7)
+	assert_null(other.nest_of("Bob"))
+	# A next id that is too low is put right.
+	other.from_save({"next_id": 1, "nests": [n.to_dict(), "rubbish"]})
+	assert_eq(other.nests.size(), 1)
+	assert_eq(other._next_id, 8)
+	service.free()
+	other.free()
+
+
+func test_nests_are_in_the_world_save_and_old_saves_have_none() -> void:
+	if DirAccess.dir_exists_absolute(DIR):
+		for old in DirAccess.get_files_at(DIR):
+			DirAccess.remove_absolute(DIR.path_join(old))
+	var s := WorldSave.new(DIR)
+	s.nests = {"next_id": 8, "nests": [_nest().to_dict()]}
+	assert_eq(s.write(), OK)
+	var r := WorldSave.read(DIR)
+	assert_false(r.has("error"), str(r.get("error")))
+	var back: WorldSave = r["save"]
+	assert_eq(int(back.nests["next_id"]), 8)
+	assert_eq((back.nests["nests"] as Array).size(), 1)
+	_same(_nest(), BuiltNest.from_dict(back.nests["nests"][0]))
+	assert_string_contains(back.describe(), "1 nests")
+	# A save from before Phase 10: no nests.json.
+	DirAccess.remove_absolute(DIR.path_join("nests.json"))
+	r = WorldSave.read(DIR)
+	assert_false(r.has("error"), str(r.get("error")))
+	assert_eq((r["save"].nests["nests"] as Array).size(), 0)
+	# One from a newer game is refused.
+	var f := FileAccess.open(DIR.path_join("nests.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify({"format": SaveMigrations.current("nests") + 1, "nests": []}))
+	f.close()
+	assert_true(WorldSave.read(DIR).has("error"))
+	for file in DirAccess.get_files_at(DIR):
+		DirAccess.remove_absolute(DIR.path_join(file))

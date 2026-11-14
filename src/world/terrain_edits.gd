@@ -2,8 +2,10 @@ class_name TerrainEdits
 extends Node
 ## Applies the world's edit log to the voxel terrain. Ops are applied only
 ## where the terrain is loaded; the rest wait (pending) and are applied when
-## a viewer comes near, a little per physics tick. The terrain's memory
-## stream keeps applied edits while their area is unloaded.
+## a viewer comes near, a little per physics tick. Since Phase 10 the
+## terrain runs in full load mode: every area can be edited at any time, so
+## live ops apply at once wherever they are, edited blocks stay in memory,
+## and only ops read from a log or save wait for a viewer.
 ## See docs/design/digging.md.
 
 ## An op changed the terrain here. `live`: it just happened (dig feedback),

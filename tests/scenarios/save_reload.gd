@@ -53,10 +53,11 @@ func _phase_one() -> void:
 	if plant != Vector3.INF:
 		session.dig_at(DigOp.remove_sphere(plant, 2.0))
 		check(log.is_dug(plant, -FloraLayer.DUG_MARGIN), "The plant's base should be in a dug hole")
-	# An edit far away, where nothing is loaded: it waits in the log.
+	# An edit far away, where nothing is drawn: since Phase 10 (terrain in
+	# full load mode) it is applied at once too.
 	var far := Vector3(start.x + 2500.0, w.shape.height_at(start.x + 2500.0, start.z), start.z)
 	session.dig_at(DigOp.remove_sphere(far, 3.0))
-	check(log.pending_count == 1, "An edit far from any viewer should wait")
+	check(log.pending_count == 0 and w.voxel_sdf(far + Vector3.DOWN) > 0.0, "An edit far from any viewer is applied at once (%d waiting)" % log.pending_count)
 
 	var probes: Array[Vector3] = []
 	for op in log.ops.slice(0, log.size() - 1):
@@ -67,8 +68,10 @@ func _phase_one() -> void:
 	# Away until the dug area unloads, then back.
 	var home := d.global_position
 	session.teleport_local(home + Vector3(-4000.0, 200.0, 0.0))
-	var unloaded := await _wait_until(func() -> bool: return not w.is_area_loaded(probes[0], 2.0), 30.0)
-	check(unloaded, "The dug area should unload when the dragon is far away")
+	var box := AABB(probes[0] - Vector3.ONE * 2.0, Vector3.ONE * 4.0)
+	var unloaded := await _wait_until(func() -> bool: return not w.terrain.is_area_meshed(box, 0), 30.0)
+	check(unloaded, "The dug area should lose its full detail when the dragon is far away")
+	await wait_seconds(2.0)
 	session.teleport_local(home)
 	check(await wait_for_area(probes[0], 4.0), "The dug area should load again")
 	await wait_physics_frames(10)

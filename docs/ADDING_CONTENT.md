@@ -131,6 +131,7 @@ A stage of every dragon's life (all species share them). A dragon is in the last
 | Body | `is_egg`, `size`, `head_scale` | Still an egg; every length and reach; extra on head and horns |
 | Vitals | `health`, `capacity`, `hunger`, `stamina` | Max health (and regen, starving and fall damage); max food, water and ability bar with their drains and eat/drink rates; extra food/water drain; max stamina and its regen |
 | Abilities | `speed`, `strength`, `dig`, `ability`, `can_fly`, `sink` | Movement speeds; bite/claw/grip damage and carrying; bites per second; ability damage and effect (0 = no ability; reach × `size`, cost × `capacity`); whether it can flap; glide sink |
+| Care | `can_nest` | A dragon in this stage may build a nest (Phase 10) |
 | Care | `mother_feeds`, `mother_portions` | A mother stays at the nest while a young one is in this stage; portions of the species' `mother_food` she brings for it each trip (0 for an egg). While young are in such a stage she also fights dragons that are not family near the nest, and wild dragons leave dragons in such a stage alone at their own nest |
 
 Check with `tools/test.sh -gselect=test_growth_rules` and the `growth`, `egg` and `mother` scenarios (`tools/screenshot.sh growth` → `out/growth_*.png`, `tools/screenshot.sh egg`).
@@ -145,3 +146,22 @@ Three ship: `horn`, `claw`, `scale` (see `docs/design/npc_dragons.md` "Dragon pa
 | `shape` | `horn`, `claw` or `scale`: how the loose part looks (a spike, a small spike, a ridged plate, in the species' colours), where on the body it sits (head, feet, middle; a bite takes the kind nearest the teeth) and what the body loses (a horn, a foot's claw, a bare patch). A new part must use one of these shapes; a new shape needs code (`PartRules.places`, `PartMesh`, `DragonMeshBuilder`) |
 | `mass` | Weight (kg) of one from an adult; a smaller dragon's weighs size³ of it |
 | `size` | How much bigger than life the loose part is drawn (1.6 for the claw, so it is seen in a mouth) |
+
+## Nest wishes — `content/nests/<species id>.tres` (`NestDef`)
+
+What a species wants of the place it builds its nest in (see `docs/design/nesting.md`). The `id` must be a dragon type's id; a species without a file cannot build nests. Every field is a wanted range and the defaults ask for nothing. A spot scores 1 for a requirement inside its range and less the further outside (`NestRules`); the lowest score is the nest's quality and it needs 0.5. Console: `nest check [species]` (the spot you stand on), `nest spot` (go to a place that suits your species), `nest build`, `nest list`, `nest remove`.
+
+| Field | Meaning |
+|---|---|
+| `id` | The species' id |
+| `biomes` | Biome ids the nest may be in; empty = the species' `home_biomes` |
+| `temperature_min`, `temperature_max` | Effective temperature (about −1 cold .. 1 hot, colder higher up); 0.3 outside still scores above 0 |
+| `enclosure_min`, `enclosure_max` | Share (0..1) of the directions from the nest, level and upward, that end in ground within 14 m: 0 open land, 1 a closed cave (a 3 m pit is about 0.3, a 10 m one 0.9) |
+| `depth_min`, `depth_max` | Metres of the nest floor below the land surface above it |
+| `water_max` | Drinkable water within this distance (m; at most 400 is looked for) |
+| `materials` | Item id → how many the nest wants brought (not used yet: Phase 10 task 2) |
+
+A growth stage lets a dragon build with `can_nest` (`GrowthStageDef`, group Care; only `adult` ships with it).
+
+Check with `tools/test.sh -gselect=test_nest_rules` (it also holds that no species can build in another's kind of place: add your species' kind of place to `test_every_species_has_nest_wishes_that_tell_them_apart`) and the `nest_build` scenario.
+
