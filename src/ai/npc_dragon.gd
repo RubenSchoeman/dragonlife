@@ -38,6 +38,11 @@ var claw_ready_tick := 0
 var bites := 0
 var claws := 0
 var kills := 0
+## Server tick when its projectile ability can shoot again, shots fired,
+## and seconds it has breathed its breath (AbilityService).
+var ability_ready_tick := 0
+var shots := 0
+var breath_seconds := 0.0
 ## Called with no arguments when it has died, before its node is removed.
 var on_death := Callable()
 
@@ -72,6 +77,8 @@ func step(dt: float) -> bool:
 		hurt(burnt, -effects.burn_source)
 	elif since_hurt >= REGEN_WAIT:
 		vitals.health.add(vitals.def.health_regen * dt)
+	# Its ability bar comes back by itself, as a player's does.
+	vitals.energy.add(vitals.def.energy_regen * dt)
 	if pilot != null:
 		pilot.speed_factor = effects.speed_factor()
 		pilot.knock = effects.knock_velocity()
@@ -79,8 +86,8 @@ func step(dt: float) -> bool:
 
 
 ## Copies the pilot's result to the Dragon node (what snapshots are made
-## of). `look_yaw`: where the head looks (NAN = straight ahead).
-func show(look_yaw: float = NAN) -> void:
+## of). `look_yaw`, `look_pitch`: where the head looks (NAN = straight ahead).
+func show(look_yaw: float = NAN, look_pitch: float = 0.0) -> void:
 	if pilot == null or dragon == null:
 		return
 	var d := dragon
@@ -92,7 +99,7 @@ func show(look_yaw: float = NAN) -> void:
 	d.motion.flapping = pilot.flapping
 	d.motion.turn_rate = pilot.turn_rate
 	d.input.look_yaw = pilot.yaw if is_nan(look_yaw) else look_yaw
-	d.input.look_pitch = 0.0
+	d.input.look_pitch = look_pitch
 
 
 func describe() -> String:

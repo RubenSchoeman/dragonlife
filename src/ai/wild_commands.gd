@@ -27,6 +27,9 @@ static func register(session: Session) -> void:
 						w.brain.thirsty_now()
 				return "%d wild dragons are %s now (%s)" % [service.wild.size(), a[0],
 						"they hunt an animal or eat a corpse within %.0f m, inside their territory" % WildDragonService.PREY_RANGE if a[0] == "hungry" else "they go to the nearest water within %.0f m of the lair" % WildDragonService.WATER_RANGE]
+			"calm", "fierce":
+				service.aggressive = a[0] == "fierce"
+				return "Wild dragons %s" % ("warn, attack or flee from other dragons by their size" if service.aggressive else "take no notice of other dragons")
 			"go":
 				if d == null:
 					return "wild go needs a local dragon"
@@ -37,14 +40,14 @@ static func register(session: Session) -> void:
 				return "Moved 30 m from the lair of a wild %s" % t.describe()
 		var def := DragonDef.load_by_id(StringName(a[0]))
 		if def == null or d == null:
-			return "usage: wild [<%s> [%s] | patrol | hungry | thirsty | go | on | off] (needs a local dragon)" % ["|".join(ContentRegistry.ids("dragons")), "|".join(LifeCommands.stage_ids())]
+			return "usage: wild [<%s> [%s] | patrol | hungry | thirsty | calm | fierce | go | on | off] (needs a local dragon)" % ["|".join(ContentRegistry.ids("dragons")), "|".join(LifeCommands.stage_ids())]
 		var stage := GrowthRules.by_id(StringName(a[1])) if a.size() >= 2 else GrowthRules.adult(GrowthRules.stages())
 		if stage == null or stage.id == &"egg":
 			return "Unknown stage %s (known: %s; not an egg)" % [a[1], ", ".join(LifeCommands.stage_ids())]
 		var w := service.spawn_at(def, stage, d.global_position)
 		return "A wild %s %s lives here now (dragon %d, health %.0f): its lair is where you stand; `wild patrol` sends it round" % [
 				def.id, stage.id, w.dragon.net_id, w.dragon.vitals.health.max_value],
-		"wild [<species> [stage] | patrol | hungry | thirsty | go | on | off]: list wild dragons; make one with its lair here; send all on a round; make all hungry or thirsty; go to the nearest lair (server)")
+		"wild [<species> [stage] | patrol | hungry | thirsty | calm | fierce | go | on | off]: list wild dragons; make one with its lair here; send all on a round; make all hungry or thirsty; make them take no notice of dragons, or notice them again; go to the nearest lair (server)")
 
 
 ## The wild dragons in the game, and the nearest territory from the seed.

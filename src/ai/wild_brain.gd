@@ -9,13 +9,34 @@ extends RefCounted
 ## the body; thirsty, it goes to the nearest water and drinks. Each tick
 ## `step()` reads WildSenses and sets the order for its NpcPilot (`target`,
 ## `fly`, `run`, `face_yaw`) and what WildDragonService must do (`claw`,
-## `bite`, `eat`, `drink`). Later tasks add states (warning, attacking,
-## fleeing). See docs/design/npc_dragons.md, "Wild dragons" and "Hunting
-## and eating".
+## `bite`, `eat`, `drink`, `ability`, `threat`). Another dragon comes before
+## all of that: by AggressionRules it warns it (faces it, snaps its jaws,
+## steps toward it; attacks if it stays), attacks it (runs or flies at it,
+## claws, bites, breathes or shoots) or flees from it (to the far side of
+## its territory). See docs/design/npc_dragons.md, "Wild dragons",
+## "Hunting and eating" and "Aggression by size".
 
-enum State { REST, PATROL, RETURN, HUNT, EAT, TO_WATER, DRINK }
+enum State { REST, PATROL, RETURN, HUNT, EAT, TO_WATER, DRINK, WARN, ATTACK, FLEE }
 
-const STATE_NAMES: Array[String] = ["resting", "patrolling", "coming back", "hunting", "eating", "going to drink", "drinking"]
+const STATE_NAMES: Array[String] = ["resting", "patrolling", "coming back", "hunting", "eating", "going to drink", "drinking",
+		"warning", "attacking", "fleeing"]
+
+## Warning, it stands this far (m) from the other dragon.
+const WARN_DISTANCE := 15.0
+## Fleeing, it makes for the point this share of the territory's radius
+## beyond the lair from the other dragon; already within CORNERED_RANGE (m)
+## of it, or with the other nearer to it than itself, it goes FLEE_STEP
+## (m) straight away from the other instead. It
+## takes off when it has further than FLEE_FLY_RANGE to go, and has got
+## away after FLEE_SAFE_SECONDS without a dragon to flee from.
+const FLEE_SHARE := 0.8
+const CORNERED_RANGE := 60.0
+const FLEE_STEP := 150.0
+const FLEE_FLY_RANGE := 15.0
+const FLEE_SAFE_SECONDS := 6.0
+## Fighting a dragon, it leaves this long (s) between two strikes, claw
+## and teeth in turn (a player's fastest is a strike every 0.25 s).
+const STRIKE_PAUSE := 0.9
 
 ## In-game hours from a full stomach to an empty one, and from no thirst
 ## to parched (as a player's bars standing still: 1.5 days and 1 day).
@@ -77,6 +98,12 @@ const LOOK_SECONDS := 5.0
 
 var lair := Vector3.ZERO
 var can_fly := true
+## How far its territory reaches from the lair (m).
+var radius := 384.0
+## Its species' temper (DragonDef): the share of its health below which it
+## flees, and seconds it warns an equal before it attacks.
+var flee_health := 0.3
+var warn_seconds := 10.0
 var state: int = State.REST
 ## In-game hours until the next round.
 var hours_to_patrol := 0.0
@@ -89,6 +116,12 @@ var thirst := 0.0
 var hunts := 0
 var meals := 0
 var drinks := 0
+## Warnings given, attacks begun and times it fled.
+var warnings := 0
+var attacks := 0
+var flees := 0
+## The dragon it warns, attacks or flees from (net id; 0 = none).
+var foe := 0
 
 ## Order for the pilot.
 var target := Vector3.INF
@@ -104,6 +137,10 @@ var claw := false
 var bite := false
 var eat := false
 var drink := false
+## This tick: use the ability (breath or shot) on the other dragon; show
+## its teeth (a warning).
+var ability := false
+var threat := false
 
 var _rng := RandomNumberGenerator.new()
 var _start_angle := 0.0
@@ -124,6 +161,11 @@ var _ate := false
 ## not chosen yet), and seconds it has stood there without reaching it.
 var _eat_side := Vector3.ZERO
 var _no_reach := 0.0
+## Where it flees to.
+var _flee_to := Vector3.INF
+## Seconds before its next strike at a dragon, and whether that is a bite.
+var _strike_in := 0.0
+var _bite_next := false
 
 
 func _init(p_lair: Vector3 = Vector3.ZERO, p_seed: int = 0, p_can_fly: bool = true) -> void:
@@ -204,10 +246,15 @@ func step(s: WildSenses, delta: float, hours: float) -> void:
 	bite = false
 	eat = false
 	drink = false
+	ability = false
+	threat = false
 	hunger = minf(hunger + hours / HUNGER_HOURS, 1.0)
 	thirst = minf(thirst + hours / THIRST_HOURS, 1.0)
 	_food_wait = maxf(_food_wait - hours, 0.0)
 	_water_wait = maxf(_water_wait - hours, 0.0)
+	_strike_in = maxf(_strike_in - delta, 0.0)
+	if _react(s, delta):
+		return
 	match state:
 		State.REST:
 			if not _needs(s, delta):
@@ -226,6 +273,125 @@ func step(s: WildSenses, delta: float, hours: float) -> void:
 			_to_water(s, delta)
 		State.DRINK:
 			_drink(s, delta)
+
+
+## Another dragon comes first: by AggressionRules it flees from it, attacks
+## it or warns it. Returns true when it is busy with one.
+func _react(s: WildSenses, delta: float) -> bool:
+	var busy := state == State.WARN or state == State.ATTACK or state == State.FLEE
+	var stance: int = AggressionRules.Stance.IGNORE
+	if s.foe_id != 0:
+		var foe_out := _flat(s.foe_pos, lair)
+		stance = AggressionRules.stance(s.foe_ratio, foe_out <= radius, s.position.distance_to(s.foe_pos), s.foe_provoked, s.health, flee_health)
+		if state == State.ATTACK and s.foe_id == foe and stance != AggressionRules.Stance.FLEE:
+			# It keeps after the one it attacks, out of the territory too.
+			stance = AggressionRules.Stance.ATTACK
+		if stance != AggressionRules.Stance.FLEE and AggressionRules.chase_over(maxf(foe_out, _flat(s.position, lair)), radius):
+			stance = AggressionRules.Stance.IGNORE
+	if state == State.FLEE and stance != AggressionRules.Stance.FLEE:
+		# Nothing to flee from any more: it keeps going a little while.
+		_timer += delta
+		if _timer < FLEE_SAFE_SECONDS:
+			_flee(s, false)
+			return true
+	match stance:
+		AggressionRules.Stance.FLEE:
+			if state != State.FLEE:
+				_begin(State.FLEE)
+				flees += 1
+			foe = s.foe_id
+			_timer = 0.0
+			_flee(s, true)
+		AggressionRules.Stance.ATTACK:
+			if state != State.ATTACK or foe != s.foe_id:
+				_begin(State.ATTACK)
+				attacks += 1
+			foe = s.foe_id
+			_attack(s)
+		AggressionRules.Stance.WARN:
+			if state != State.WARN or foe != s.foe_id:
+				_begin(State.WARN)
+				warnings += 1
+			foe = s.foe_id
+			_timer += delta
+			if _timer >= warn_seconds:
+				# It stayed.
+				_begin(State.ATTACK)
+				attacks += 1
+				_attack(s)
+			else:
+				_warn(s)
+		_:
+			if not busy:
+				return false
+			foe = 0
+			_go_home(s)
+	return true
+
+
+## It faces the other dragon and shows its teeth, from WARN_DISTANCE.
+func _warn(s: WildSenses) -> void:
+	fly = false
+	threat = true
+	face_yaw = _yaw_to(s.position, s.foe_pos)
+	look_yaw = face_yaw
+	var off := Vector3(s.position.x - s.foe_pos.x, 0.0, s.position.z - s.foe_pos.z)
+	if off.length() > WARN_DISTANCE + 1.0 or not s.on_ground:
+		var stand := s.foe_pos + off.normalized() * WARN_DISTANCE
+		target = Vector3(stand.x, s.position.y, stand.z)
+	else:
+		target = Vector3.INF
+
+
+## At the other dragon: on the ground it runs in, in the air it flies at
+## it; it strikes whenever claw or teeth reach and uses its ability when
+## that reaches.
+func _attack(s: WildSenses) -> void:
+	run = true
+	face_yaw = _yaw_to(s.position, s.foe_pos)
+	look_yaw = face_yaw
+	if s.foe_airborne and can_fly:
+		fly = true
+		target = s.foe_pos
+	elif s.on_ground and (s.foe_in_claw or s.foe_in_bite):
+		# In reach: it stands and strikes.
+		fly = false
+		target = Vector3.INF
+	else:
+		_travel(s, s.foe_pos)
+	if _strike_in <= 0.0:
+		var can_claw := s.claw_ready and s.foe_in_claw
+		var can_bite := s.bite_ready and s.foe_in_bite
+		bite = can_bite and (_bite_next or not can_claw)
+		claw = can_claw and not bite
+		if claw or bite:
+			_strike_in = STRIKE_PAUSE
+			_bite_next = claw
+	ability = s.foe_in_ability and s.ability_ready
+
+
+## Away: to the far side of its territory from the other dragon, or, when
+## it is there already or the other stands in the way (cornered), straight
+## away from it. `seen`: it knows
+## where the other is now.
+func _flee(s: WildSenses, seen: bool) -> void:
+	if seen:
+		var away := Vector3(lair.x - s.foe_pos.x, 0.0, lair.z - s.foe_pos.z)
+		var off := Vector3(s.position.x - s.foe_pos.x, 0.0, s.position.z - s.foe_pos.z)
+		if off.length() < 0.01:
+			off = Vector3(-sin(s.yaw), 0.0, -cos(s.yaw))
+		if away.length() < 1.0:
+			away = off
+		var far := lair + away.normalized() * radius * FLEE_SHARE
+		if _flat(s.position, far) < CORNERED_RANGE or _flat(s.foe_pos, far) < _flat(s.position, far):
+			# There already, or the other is in the way: cornered.
+			far = s.position + off.normalized() * FLEE_STEP
+		_flee_to = far
+	if _flee_to == Vector3.INF:
+		_flee_to = lair
+	run = true
+	fly = can_fly and (not s.on_ground or _flat(s.position, _flee_to) > FLEE_FLY_RANGE)
+	target = _flee_to + Vector3.UP * TRAVEL_HEIGHT if fly else _flee_to
 
 
 ## Hungry with food or prey in sight, or thirsty with water known: it
@@ -254,6 +420,7 @@ func _begin(new_state: int) -> void:
 	_ate = false
 	_eat_side = Vector3.ZERO
 	_no_reach = 0.0
+	_flee_to = Vector3.INF
 
 
 ## Home: flying if it is far, landing at the lair.

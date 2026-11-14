@@ -7,10 +7,13 @@ extends RefCounted
 ## WildBrain and NpcPilot and copies the result to its Dragon node (others
 ## see it through the normal snapshots), and does what the brain asks:
 ## strike with claw or teeth (CombatService.npc_claw, npc_bite), eat the
-## corpse at its mouth (it shrinks as a player's meal does), drink. A
-## killed one stays dead for a while (remembered for this run only).
-## Nothing here is saved.
-## See docs/design/npc_dragons.md, "Wild dragons" and "Hunting and eating".
+## corpse at its mouth (it shrinks as a player's meal does), drink, use
+## its ability (AbilityService). It also picks the other dragon that
+## matters most to each (AggressionRules): the brain warns it, attacks it
+## or flees from it. A killed one stays dead for a while (remembered for
+## this run only). Nothing here is saved.
+## See docs/design/npc_dragons.md, "Wild dragons", "Hunting and eating"
+## and "Aggression by size".
 
 ## Physics ticks between checks of who should be in the game (twice a second).
 const CHECK_EVERY := 30
@@ -33,6 +36,20 @@ const FOOD_RANGE := 150.0
 ## tick after it is brought in), this far out (m).
 const WATER_DIRECTIONS := 16
 const WATER_RANGE := 600.0
+## A dragon within this distance (m) of its own species' nest is left
+## alone unless it struck first (the mother gets her fight in task 5).
+const NEST_PEACE := 60.0
+## A dragon this high (m) over the ground or the water is up in the air.
+const AIRBORNE_HEIGHT := 6.0
+## It shoots its projectile ability at a dragon within this distance (m).
+const SHOT_RANGE := 30.0
+## Seconds it leaves between two shots (a player's ability allows more).
+const SHOT_PAUSE := 2.5
+## It starts to breathe with at least this share of its ability bar (and
+## goes on until the bar is empty).
+const BREATH_START := 0.2
+## Physics ticks between jaw snaps while it warns.
+const THREAT_EVERY := 70
 
 var session: Session
 ## False: no wild dragons (scenarios that do not want any; console `wild off`).
@@ -41,6 +58,9 @@ var enabled := true:
 		enabled = value
 		if not enabled:
 			clear()
+## False: wild dragons take no notice of other dragons (console `wild
+## calm`; scenarios about something else).
+var aggressive := true
 var territories: Territories
 ## Dragon net id -> WildDragon.
 var wild := {}
@@ -115,6 +135,9 @@ func spawn(t: Territory) -> WildDragon:
 	w.territory = t
 	var stage := t.stage if t.stage != null else GrowthRules.adult(GrowthRules.stages())
 	w.brain = WildBrain.new(t.lair, t.brain_seed, stage.can_fly)
+	w.brain.radius = t.radius
+	w.brain.flee_health = t.species.flee_health
+	w.brain.warn_seconds = t.species.warn_seconds
 	var yaw := wrapf(float(t.brain_seed % 6283) / 1000.0, -PI, PI)
 	w.dragon = session.add_npc_dragon(t.species, NAME, t.lair, yaw, stage, NpcDragon.KIND_WILD)
 	w.pilot = NpcPilot.new(w.dragon.def, WorldCreatureTerrain.new(session.world))
@@ -194,6 +217,7 @@ func _run(w: WildDragon, tick: int, dt: float, hours: float) -> void:
 	_scan_water(w)
 	if (tick + d.net_id) % SENSE_EVERY == 0:
 		_look_about(w)
+		_look_for_foe(w)
 	var s := WildSenses.new()
 	s.position = w.pilot.position
 	s.yaw = w.pilot.yaw
@@ -216,6 +240,38 @@ func _run(w: WildDragon, tick: int, dt: float, hours: float) -> void:
 		s.food_pos = food.position
 		s.food_stand = d.def.body_length * 0.5 + d.def.neck_length * 0.8 + food.reach_extra() * 0.7
 		s.food_in_reach = _mouth_reaches(d, food)
+	s.health = d.vitals.health.value / maxf(d.vitals.health.max_value, 1.0)
+	var ab := d.ability
+	var foe: Dragon = session.dragons.get(w.foe_id) if w.foe_id != 0 else null
+	var aim_yaw := NAN
+	var aim_pitch := 0.0
+	if foe == null or foe.vitals.dead:
+		w.foe_id = 0
+		foe = null
+	else:
+		var at := foe.global_position
+		s.foe_id = foe.net_id
+		s.foe_pos = at
+		s.foe_ratio = AggressionRules.size_ratio(d.def, foe.def)
+		s.foe_provoked = _provoked(w, foe)
+		s.foe_airborne = at.y - w.pilot.floor_at(at.x, at.z) > AIRBORNE_HEIGHT
+		s.foe_in_claw = combat.claw_would_hit_dragon(d, foe)
+		s.foe_in_bite = combat.bite_would_reach_dragon(d, foe)
+		if ab != null:
+			# Its head turns to the other dragon as far as it can.
+			var origin := AbilityRules.mouth(d.def, d.global_position, d.motion.yaw)
+			var centre := CombatRules.dragon_centre(foe.def, at)
+			var to := centre - origin
+			aim_yaw = atan2(-to.x, -to.z)
+			var energy := d.vitals.energy.value
+			if ab.is_breath():
+				aim_pitch = atan2(to.y, Vector2(to.x, to.z).length())
+				s.foe_in_ability = AbilityRules.in_cone(ab, origin, AbilityRules.aim(d.motion.yaw, aim_yaw, aim_pitch), centre, CombatRules.dragon_radius(foe.def))
+				s.ability_ready = energy >= (AbilityRules.BREATH_MIN if d.breathing else maxf(d.vitals.energy.max_value * BREATH_START, AbilityRules.BREATH_MIN))
+			else:
+				aim_pitch = AbilityRules.lob_pitch(ab, to)
+				s.foe_in_ability = to.length() <= SHOT_RANGE and absf(angle_difference(d.motion.yaw, aim_yaw)) <= AbilityRules.AIM_YAW_MAX
+				s.ability_ready = tick >= w.npc.ability_ready_tick and AbilityRules.can_shoot(ab, energy, 1.0)
 	if brain.state == WildBrain.State.DRINK:
 		var mouth := d.mouth()
 		s.can_drink = FeedRules.can_drink(mouth, session.world.shape.water_depth_at(mouth.x, mouth.z))
@@ -234,9 +290,68 @@ func _run(w: WildDragon, tick: int, dt: float, hours: float) -> void:
 		_eat(w, food, dt)
 	if brain.drink:
 		brain.watered(d.def.drink_rate * dt / maxf(d.vitals.water.max_value, 1.0))
+	var use := brain.ability and ab != null and foe != null
+	d.breathing = use and ab.is_breath()
+	if use:
+		d.input.look_yaw = aim_yaw
+		d.input.look_pitch = aim_pitch
+		if not ab.is_breath() and session.abilities.npc_shoot(w.npc) == "shot":
+			w.npc.ability_ready_tick = maxi(w.npc.ability_ready_tick, tick + roundi(SHOT_PAUSE * Engine.physics_ticks_per_second))
+	if brain.threat and (tick + d.net_id) % THREAT_EVERY == 0:
+		d.bite_anim = Dragon.BITE_ANIM
 	w.pilot.step(brain.target, brain.fly, brain.run, dt, brain.face_yaw)
 	d.eating = brain.head_down
-	w.npc.show(brain.look_yaw)
+	if brain.foe != 0 and not is_nan(aim_yaw):
+		w.npc.show(aim_yaw, aim_pitch)
+	else:
+		w.npc.show(brain.look_yaw)
+
+
+## Whether `other` hurt this dragon lately.
+static func _provoked(w: WildDragon, other: Dragon) -> bool:
+	return w.npc.last_attacker == other.net_id and w.npc.since_hurt < AggressionRules.GRUDGE_SECONDS
+
+
+## A few times a second: the other dragon that matters most to it now (one
+## to flee from before one to attack before one to warn; the nearest of
+## those). Eggs, the dead and dragons at their own nest are left alone.
+func _look_for_foe(w: WildDragon) -> void:
+	var d := w.dragon
+	var at := w.pilot.position
+	var t := w.territory
+	var health := d.vitals.health.value / maxf(d.vitals.health.max_value, 1.0)
+	var best := 0
+	var best_rank := 0
+	var best_dist := INF
+	var others: Array = session.dragons.values() if aggressive else []
+	for other: Dragon in others:
+		if other == d or other.vitals.dead or other.is_egg():
+			continue
+		var known := other.net_id == w.foe_id
+		var dist := at.distance_to(other.global_position)
+		if dist > (AggressionRules.KEEP_SIGHT if known else AggressionRules.SIGHT):
+			continue
+		var provoked := _provoked(w, other)
+		if not provoked and _at_its_nest(other):
+			continue
+		var stance := AggressionRules.stance(AggressionRules.size_ratio(d.def, other.def), Territories.flat(other.global_position, t.lair) <= t.radius,
+				dist, provoked, health, w.brain.flee_health)
+		var rank := AggressionRules.rank(stance)
+		if known and w.brain.state == WildBrain.State.ATTACK and w.brain.foe == other.net_id:
+			# The one it is after stays the one, out of the territory too
+			# (the brain ends the chase).
+			rank = maxi(rank, AggressionRules.rank(AggressionRules.Stance.ATTACK))
+		if rank > best_rank or (rank == best_rank and rank > 0 and dist < best_dist):
+			best = other.net_id
+			best_rank = rank
+			best_dist = dist
+	w.foe_id = best
+
+
+## Whether a dragon is at the nest of its own species.
+func _at_its_nest(other: Dragon) -> bool:
+	var site := session.world.nests.site_of(other.species)
+	return site != Vector2.INF and Vector2(other.global_position.x - site.x, other.global_position.z - site.y).length() <= NEST_PEACE
 
 
 ## The corpse it knows of, if it still lies there (not eaten up, rotted

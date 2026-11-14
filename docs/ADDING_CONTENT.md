@@ -100,6 +100,7 @@ Four species ship: `fire`, `water`, `ice`, `earth` (see `docs/design/abilities.m
 | Water | `swim_speed`, `swim_sprint_speed`, `swim_vertical_speed`, `swim_accel`, `swim_turn_rate`, `float_depth` | Swimming |
 | Digging | `dig_radius`, `dig_rate`, `dig_reach` | Bite size (m), bites per second (× the world's `dig_power`), reach from the chest (m); see `docs/design/digging.md` |
 | Vitals | `max_health` … `fall_damage_per_speed` | See `docs/design/vitals.md` |
+| Temper | `flee_health`, `warn_seconds` | As an NPC: flees a fight below this share of its health (0.3); seconds it warns a dragon of about its size before attacking (10); see `docs/design/npc_dragons.md` |
 | Combat | `bite_damage`, `bite_reach`, `bite_stamina`, `bite_cooldown`, `grip_damage`, `carry_capacity`, `claw_damage`, `claw_reach`, `claw_arc`, `claw_stamina`, `claw_cooldown`, `cling_reach` | Mouse 1 bite and grip (damage per second), heaviest load (kg), Mouse 2 claw (arc = half-width in rad); see `docs/design/fauna.md` |
 
 Speeds are m/s, turn rates rad/s. Glide ratio is `glide_speed / glide_sink` (8 by default). Check the look with `tools/screenshot.sh dragon_model` (pictures of every pose in `out/`) and `tools/screenshot.sh dragon_types` (all species side by side); `tools/test.sh -gselect=test_dragon_types` checks every species' model stays sane.

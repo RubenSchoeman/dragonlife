@@ -5,17 +5,30 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then continue Phase 9 (NPC dragons, docs/design/npc_dragons.md) with task 4: aggression by size (AggressionRules; wild dragons warn, attack or flee from players and other NPC dragons by size ratio; fight back when hit; NPC ability use; chase limits). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then continue Phase 9 (NPC dragons, docs/design/npc_dragons.md) with task 5: dangers at the nest (predators treat an egg as the smallest dragon; the mother fights dragons that are not family near the nest and fights back when hurt; a dead egg leaves broken shells; look again at the "nest peace" rule of task 4). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 9 — NPC dragons: tasks 1 to 3 of 7 done** (dragons hurt dragons; wild dragons in territories; hunting, eating and drinking). Design note with the task list: `docs/design/npc_dragons.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
+**Phase 9 — NPC dragons: tasks 1 to 4 of 7 done** (dragons hurt dragons; wild dragons in territories; hunting, eating and drinking; aggression by size). Design note with the task list: `docs/design/npc_dragons.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–9).
-2. **Phase 9 task 4 — aggression by size** (design note, "Aggression by size"): `AggressionRules` (plain): how an NPC dragon takes another dragon from the ratio of body sizes and where they are (attack the much smaller inside the territory, warn an equal and attack if it stays or strikes, flee the much bigger; hit by anyone it fights back unless the attacker is much bigger; flee below 30 % health; a chase ends at 1.5 × the territory's radius). New `WildBrain` states (warn, attack, flee) and senses (the other dragon; `NpcDragon.last_attacker` and `since_hurt` are there already). Attacks use `CombatService.npc_claw` and `npc_bite` (task 3; `_nearest_dragon` and `_claw_strike` already reach dragons); breath and shots for NPCs go through `AbilityService` (new). Building blocks from task 3: `WildBrain._travel`, the service's `claw_would_hit` pattern (make dragon versions), console `wild`.
-3. Then tasks 5–7: dangers at the nest; dragon parts; scenarios, multiplayer test and tuning.
+2. **Phase 9 task 5 — dangers at the nest** (design note, "Dangers at the nest"): predators treat an egg as the smallest dragon (wolves come for it); the mother fights dragons that are not family within her guard range whatever their size while young are there, and turns on a dragon that hurts her; a dead egg leaves broken shells. Building blocks from task 4: `AggressionRules` (stance, rank), the foe senses and `_attack` of `WildBrain` (the mother's brain needs the same against dragons: `CombatService.claw_would_hit_dragon`, `bite_would_reach_dragon`, `NpcDragon.last_attacker`), NPC ability use (`Dragon.breathing` on an NPC, `AbilityService.npc_shoot`). Decide what becomes of `WildDragonService.NEST_PEACE` (wild dragons leave dragons at their own nest alone) once the mother defends it.
+3. Then tasks 6–7: dragon parts; scenarios `chased` and `fight`, multiplayer test and tuning (the NPC strike and shot pauses are first guesses).
+
+## Phase 9 play-test checklist, part 4 (owner): aggression by size
+
+Run `tools/run.sh -- --nosave --start=adult`. Console: `wild earth` makes a wild adult whose lair is where you stand (walk 30 m off first, or it starts on top of you); `wild fire juvenile`, `wild ice adolescent` for other species and ages; `grow juvenile` makes you small; `npc fire juvenile 40` puts a still dragon 40 m in front of you for it to attack; `wild` shows what each does (warnings, attacks, flights, whom it minds); `wild calm` makes them all take no notice of dragons, `wild fierce` ends that; `creative on` keeps you alive. Pictures: `tools/screenshot.sh wild_aggression` → `out/wild_aggression_warning.png`, `_attack.png`, `_fleeing.png`.
+
+- [ ] As an adult, come within ~120 m of a wild adult inside its territory: it walks or flies up to 15 m from you, faces you and snaps its jaws. Can you tell it is a warning? (No sound or HUD sign yet.) Leave its territory (384 m from the lair) or get out of its sight: it goes home.
+- [ ] Stay 10 s: it attacks: runs in, claw and bite in turn (0.9 s apart), fire, frost or water breath in reach, an earth dragon spits rocks from up to 30 m (2.5 s apart, 45 each). Too deadly, too tame? Can you win as an adult (`npc` and `wild` show its health)?
+- [ ] Hit it first: it attacks at once, no warning. At 30 % health it flees (flies to the far side of its territory); after ~10 s unhurt it heals slowly.
+- [ ] `grow juvenile`, then go near a wild adult: it attacks at once. Fly away: can you get away? It gives up 576 m from its lair, or when you are 200 m ahead of it.
+- [ ] As an adult, go near a wild juvenile or adolescent (`wild ice juvenile`): it flees from you, and comes back when you are gone. Chase it: is it catchable? Should it be?
+- [ ] `npc fire juvenile 40` near a wild adult: the wild one kills it. Two wild dragons (`wild earth`, walk 60 m, `wild fire adolescent`): the smaller flees or they fight.
+- [ ] At your own species' nest (within 60 m) wild dragons leave you alone unless you struck them. Acceptable until the mother fights (next task)?
+- [ ] Two windows (`-- --host --start=adult` and `-- --connect=127.0.0.1 --name=Two`): the client sees the warning, the attack, the wild dragon's breath or rocks, and is hurt by them.
 
 ## Phase 9 play-test checklist, part 3 (owner): hunting, eating, drinking
 
@@ -279,27 +292,32 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-14, Phase 9 task 3)
+## Last session (2026-11-14, Phase 9 task 4)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–9.
-- Task 3 done: hunger and thirst clocks and the states `HUNT`, `EAT`, `TO_WATER`, `DRINK` in `WildBrain`; `WildDragonService` picks prey and corpses, applies strikes, eating and drinking, finds the drinking place (`Territories.water_along`); `CombatService.npc_claw` / `npc_bite` (the mother uses `npc_claw`); family protects both ways; console `wild hungry`, `wild thirsty`.
-- Found on the way: a brain that adds hunger every tick never gets to exactly 0 (it stops at 0.02 now); a body up a steep slope is out of the lowered mouth's reach (it tries another side); an animal standing on the sea floor cannot be struck (left alone).
-- Tests: 333 unit tests (new: 10 in `test_wild_brain`, 1 in `test_territories`), 38 scenarios (new: `wild_hunt`) and the multiplayer test pass (`tools/check.sh`); `tools/screenshot.sh wild_hunt` looked at (eating: it stands over the dead dragon with its neck stretched out; drinking: in the shallows, head in the water).
+- Task 4 done: `AggressionRules`; `WildBrain` states `WARN`, `ATTACK`, `FLEE` (before every other state); `WildDragonService` picks the dragon that matters most and fills the foe senses; NPC breath and shots through `AbilityService`; `DragonDef.flee_health`, `warn_seconds`; console `wild calm`, `wild fierce`.
+- Found on the way: with the players' cooldowns and no stamina an NPC killed a standing adult in about a second (strike and shot pauses added); a rock kill was not counted (kills now counted in `hurt_dragon`); fleeing "to the far side" ran past the attacker when that stood between (cornered rule); the earth nest is beside the start, so a still earth dragon there is under the nest peace.
+- Tests: 351 unit tests (new: `test_aggression_rules` 6, `test_wild_brain` +11, `test_ability_rules` +1), 39 scenarios (new: `wild_aggression`) and the multiplayer test pass (`tools/check.sh`); `tools/screenshot.sh wild_aggression` looked at (warning: the earth dragon faces the player from 15 m; attack: it runs in; fleeing: the juvenile flies off over the lake).
 
 ## Previous sessions (2026-11-14)
 
+- Phase 9 task 3: hunger and thirst clocks and the states `HUNT`, `EAT`, `TO_WATER`, `DRINK`; `CombatService.npc_claw` / `npc_bite`; family protects both ways; console `wild hungry`, `wild thirsty`.
 - Phase 9 task 2: `Territory`, `Territories` (from the seed), `WildBrain` + `WildSenses` (rest, patrol, return), `WildDragonService` + `WildDragon` (`Session.wild`), console `wild`, `Scenario.wants_wild()`.
 - Phase 9 task 1: design note, dragons hurt dragons (`NpcDragon`, `CombatService.hurt_dragon`, `pvp` ratio, the mother can be killed, console `npc`, scenario `dragon_combat`).
 
 ## Known issues / open questions
 
-- Wild dragons take no notice of other dragons yet: they do not flee or fight back, and wolves may kill a wild juvenile (tasks 4 and 5). They walk and fly through trees, rocks and other dragons, as the mother does.
+- A wild dragon's warning shows only in its stance (it comes to 15 m, faces you, snaps its jaws): no sound, no HUD sign, and the 10 s are not shown. Leaving and coming back starts a new warning.
+- A wild dragon's fight is untuned (task 7): claw and bite in turn 0.9 s apart, rocks 2.5 s apart from up to 30 m (the first one flies the moment the attack begins), a breath until the bar is empty. It does not swoop at a dragon on the ground (it lands and runs in), stands inside the other dragon to strike, and its breath and rocks pass through terrain and trees.
+- A fleeing wild dragon comes home after 6 s without the bigger dragon in sight, so one whose lair you stay at flees, comes back and flees again. One fleeing at low health heals only after 10 s unhurt.
+- Wild dragons leave any dragon within 60 m of its own species' nest alone unless it struck first (an adult can shelter there); to be settled in task 5. They attack the mother away from that, and she does not fight back yet.
+- Wild dragons take no notice of animals that attack them (wolves may kill a wild juvenile; task 5). They walk and fly through trees, rocks and other dragons, as the mother does.
 - A wild dragon's hunt has no swoop or pounce animation; it eats a deer in ~2.5 s and drinks in ~3 s (the players' rates), which is easy to miss. It does not hunt fish, carry food home or guard its kill; its hunger and thirst are not saved or kept when it is taken out and brought back. A dragon whose lair has no water within 600 m never drinks.
 - An NPC's claw hurts every dragon in its arc (a player standing between a wild dragon and its deer is hit). An animal that runs into water deeper than 0.8 m is left alone, and the hunt waits 2 in-game hours.
 - A wild dragon that cannot get its mouth to a body (very steep ground) gives up after 30 s and leaves it.
 - A wild dragon appears standing at its lair (600 m from the nearest player) and vanishes at 900 m, in plain sight in open land; brought back it is fresh (full health, the same first rest). A lair is not marked by anything in the world.
 - Killed wild dragons are remembered for the run only (a restart brings them back). At high time scales their rests shrink but their flights do not (as the mother's trips).
-- Wild dragons were not looked at on a real client yet (the multiplayer test gets them in task 7).
+- Wild dragons were not looked at on a real client yet (the multiplayer test gets them in task 7): a client being warned, attacked, burnt or shot by one is untested.
 
 - Corpses do not look different while they rot; a rotting corpse just vanishes at its time.
 - Every death (except an egg's) leaves a dead dragon at the spot; a player dying often leaves many. A dead dragon has no collision (walked through) and is drawn whole while it shrinks as eaten.

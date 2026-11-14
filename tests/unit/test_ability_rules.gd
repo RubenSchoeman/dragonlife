@@ -129,3 +129,23 @@ func test_creative_zeroes_ability_cost() -> void:
 	assert_eq(s.set_text("ability_cost", "2"), "")
 	s.creative = false
 	assert_eq(s.effective().ability_cost, 2.0)
+
+
+func test_lob_pitch_brings_a_shot_down_on_the_point() -> void:
+	var rock := AbilityDef.new()
+	rock.kind = &"projectile"
+	rock.speed = 35.0
+	rock.gravity = 12.0
+	for to: Vector3 in [Vector3(0.0, 0.0, -20.0), Vector3(15.0, -2.0, -20.0), Vector3(-8.0, 3.0, 6.0)]:
+		var pitch := AbilityRules.lob_pitch(rock, to)
+		var flat := Vector2(to.x, to.z).length()
+		var dir := Vector3(to.x / flat * cos(pitch), sin(pitch), to.z / flat * cos(pitch))
+		var pos := Vector3.ZERO
+		var vel := AbilityRules.launch_velocity(rock, dir, Vector3.ZERO)
+		var nearest := INF
+		for i in 240:
+			var step := AbilityRules.projectile_step(rock, pos, vel, 1.0 / 60.0)
+			pos = step[0]
+			vel = step[1]
+			nearest = minf(nearest, pos.distance_to(to))
+		assert_lt(nearest, 1.2, "a shot at %s passes within %.2f m" % [to, nearest])

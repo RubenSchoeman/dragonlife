@@ -56,42 +56,58 @@ func tick() -> void:
 		var ratios := session.settings.effective()
 		var hit_pass := session.tick % HIT_EVERY == 0
 		for player: NetPlayer in session.players.values():
-			_breathe(player, ratios.ability_cost, dt)
+			if _breathe(player.dragon, ratios.ability_cost, dt):
+				player.breath_seconds += dt
 			if hit_pass:
-				_breath_hits(player, ratios, dt * HIT_EVERY)
+				var hit := _breath_hits(player.dragon, ratios.damage_dealt, dt * HIT_EVERY)
+				if not hit.is_empty():
+					player.ability_hits += 1
+					player.last_ability_hit = ", ".join(hit)
 			_burn(player, ratios, dt)
+		# NPC dragons breathe when whoever runs them sets `breathing`.
+		for npc: NpcDragon in session.npcs.values():
+			var nd := npc.dragon
+			if not nd.breathing:
+				continue
+			if not _breathe(nd, 1.0, dt):
+				nd.breathing = false
+				continue
+			npc.breath_seconds += dt
+			if hit_pass:
+				_breath_hits(nd, 1.0, dt * HIT_EVERY)
 	_fly(dt)
 
 
 # --- Server -------------------------------------------------------------------
 
-## One tick of a held breath: spends the bar (server).
-func _breathe(player: NetPlayer, ratio: float, dt: float) -> void:
-	var d := player.dragon
+## One tick of a held breath: spends the bar (server). Returns true when
+## the dragon breathed.
+func _breathe(d: Dragon, ratio: float, dt: float) -> bool:
 	var ab := d.ability
 	if ab == null or not ab.is_breath() or not d.breathing or d.vitals.dead or d.vitals.energy.is_empty():
-		return
+		return false
 	d.vitals.energy.add(-AbilityRules.breath_cost(ab, dt, ratio))
-	player.breath_seconds += dt
+	return true
 
 
 ## One pass of a breath's hits (server): everything in the cone in front
 ## of the mouth takes `dt` seconds of damage and the ability's effect.
-func _breath_hits(player: NetPlayer, ratios: WorldSettings, dt: float) -> void:
-	var d := player.dragon
+## `dealt`: what its damage to animals is multiplied by (a player's
+## `damage_dealt`; dragons get theirs in `hurt_dragon`). Returns what was hit.
+func _breath_hits(d: Dragon, dealt: float, dt: float) -> PackedStringArray:
+	var hit := PackedStringArray()
 	var ab := d.ability
 	if ab == null or not ab.is_breath() or not d.breathing or d.vitals.dead:
-		return
+		return hit
 	var origin := AbilityRules.mouth(d.def, d.global_position, d.motion.yaw)
 	var dir := AbilityRules.aim(d.motion.yaw, d.input.look_yaw, d.input.look_pitch)
-	var dmg := AbilityRules.breath_damage(ab, dt, ratios.damage_dealt)
-	var hit := PackedStringArray()
+	var dmg := AbilityRules.breath_damage(ab, dt, dealt)
 	var creatures: Array = session.fauna.sim.creatures.values() if session.fauna.sim != null else []
 	for c: Creature in creatures:
 		var at := CombatRules.centre(c)
 		if c.state == Creature.State.HELD or not AbilityRules.in_cone(ab, origin, dir, at, CombatRules.radius(c)):
 			continue
-		_affect_creature(c, ab, origin, (at - origin).normalized(), d.net_id, ratios)
+		_affect_creature(c, ab, origin, (at - origin).normalized(), d.net_id, dealt)
 		hit.append(String(c.def.id))
 		if dmg > 0.0:
 			session.fauna.damage(c.id, dmg, -d.net_id)
@@ -125,14 +141,12 @@ func _breath_hits(player: NetPlayer, ratios: WorldSettings, dt: float) -> void:
 				_count("plants_burnt")
 			elif ab.plant_effect == &"water" and session.harvest.regrow(plant["key"]):
 				_count("plants_watered")
-	if not hit.is_empty():
-		player.ability_hits += 1
-		player.last_ability_hit = ", ".join(hit)
+	return hit
 
 
 ## An ability's effect on an animal (server): the effect, and it runs.
-func _affect_creature(c: Creature, ab: AbilityDef, from: Vector3, dir: Vector3, net_id: int, ratios: WorldSettings) -> void:
-	c.effects.apply(ab, from, dir, -net_id, ratios.damage_dealt)
+func _affect_creature(c: Creature, ab: AbilityDef, from: Vector3, dir: Vector3, net_id: int, dealt: float) -> void:
+	c.effects.apply(ab, from, dir, -net_id, dealt)
 	c.scared = maxf(c.scared, maxf(ab.effect_seconds, 2.0))
 	c.think_in = minf(c.think_in, 0.0)
 
@@ -196,15 +210,41 @@ func shoot(peer: int) -> String:
 		player.ability_ready_tick = session.tick + AbilityRules.cooldown_ticks(ab, Engine.physics_ticks_per_second)
 		d.vitals.energy.add(-ab.energy_per_use * ratio)
 		player.shots += 1
-		var origin := AbilityRules.mouth(d.def, d.global_position, d.motion.yaw)
-		var dir := AbilityRules.aim(d.motion.yaw, d.input.look_yaw, d.input.look_pitch)
-		var p := _launch(_next_projectile, ab, d.net_id, origin, AbilityRules.launch_velocity(ab, dir, d.motion.velocity))
-		_next_projectile += 1
-		if session.config.mode != NetConfig.Mode.SINGLEPLAYER:
-			projectile_fired.rpc(p.id, String(ab.id), d.net_id, p.position, p.velocity)
+		_fire(d)
 		result = "shot"
 	player.last_shot = result
 	return result
+
+
+## An NPC dragon shoots its projectile ability where its head points
+## (server): the players' cost and cooldown. Returns what happened.
+func npc_shoot(npc: NpcDragon) -> String:
+	var d := npc.dragon
+	var ab := d.ability
+	if d.vitals.dead or ab == null or ab.is_breath():
+		return "cannot"
+	if session.tick < npc.ability_ready_tick:
+		return "too fast"
+	if not AbilityRules.can_shoot(ab, d.vitals.energy.value, 1.0):
+		return "no energy"
+	npc.ability_ready_tick = session.tick + AbilityRules.cooldown_ticks(ab, Engine.physics_ticks_per_second)
+	d.vitals.energy.add(-ab.energy_per_use)
+	npc.shots += 1
+	d.bite_anim = Dragon.BITE_ANIM
+	_fire(d)
+	return "shot"
+
+
+## Launches `d`'s projectile from its mouth along its aim, and tells clients.
+func _fire(d: Dragon) -> Projectile:
+	var ab := d.ability
+	var origin := AbilityRules.mouth(d.def, d.global_position, d.motion.yaw)
+	var dir := AbilityRules.aim(d.motion.yaw, d.input.look_yaw, d.input.look_pitch)
+	var p := _launch(_next_projectile, ab, d.net_id, origin, AbilityRules.launch_velocity(ab, dir, d.motion.velocity))
+	_next_projectile += 1
+	if session.config.mode != NetConfig.Mode.SINGLEPLAYER:
+		projectile_fired.rpc(p.id, String(ab.id), d.net_id, p.position, p.velocity)
+	return p
 
 
 # --- Any machine --------------------------------------------------------------
@@ -280,7 +320,9 @@ func _shot_targets(p: Projectile) -> Array[Dragon]:
 func _impact(p: Projectile, ground: bool) -> void:
 	var ab := p.ability
 	var ratios := session.settings.effective()
-	var dmg := ab.damage * ratios.damage_dealt
+	var shot_by: Dragon = session.dragons.get(p.owner_id)
+	# World ratios are about players: an NPC's shot hurts animals as it is.
+	var dmg := ab.damage * (1.0 if shot_by != null and shot_by.owner_peer == 0 else ratios.damage_dealt)
 	var hit := PackedStringArray()
 	if session.fauna.sim != null and dmg > 0.0:
 		for c: Creature in session.fauna.sim.creatures.values():
@@ -290,7 +332,6 @@ func _impact(p: Projectile, ground: bool) -> void:
 			c.effects.hit_from = p.position
 			c.scared = maxf(c.scared, 2.0)
 			session.fauna.damage(c.id, dmg, -p.owner_id)
-	var shot_by: Dragon = session.dragons.get(p.owner_id)
 	for d in _shot_targets(p):
 		if not AbilityRules.in_splash(ab, p.position, CombatRules.dragon_centre(d.def, d.global_position), CombatRules.dragon_radius(d.def)):
 			continue

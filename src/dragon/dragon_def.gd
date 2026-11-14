@@ -183,6 +183,14 @@ extends Resource
 @export var cling_reach := 3.0
 
 
+@export_group("Temper")
+## As an NPC it flees a fight when its health is below this share (0..1),
+## and it warns a dragon of about its size this many seconds before it
+## attacks (AggressionRules; docs/design/npc_dragons.md).
+@export var flee_health := 0.3
+@export var warn_seconds := 10.0
+
+
 const TAIL_TIPS: Array[StringName] = [&"none", &"spade", &"fin", &"club", &"spikes"]
 
 

@@ -14,6 +14,8 @@ func run() -> void:
 	var d := dragon()
 	var s := session()
 	var service := s.wild
+	# Not about how it takes other dragons (scenario wild_aggression is).
+	service.aggressive = false
 	var shape := world().shape
 	check(await wait_for_landing(60.0), "The dragon should land after spawning")
 	DebugConsole.execute("creative on")

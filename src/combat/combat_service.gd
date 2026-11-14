@@ -97,7 +97,13 @@ func hurt_dragon(target: Dragon, amount: float, attacker: Dragon = null) -> floa
 		return apply_damage(target, amount)
 	if not can_hurt(attacker, target):
 		return 0.0
-	return apply_damage(target, amount * dealt_ratio(attacker, target), attacker.net_id)
+	var lost := apply_damage(target, amount * dealt_ratio(attacker, target), attacker.net_id)
+	if target.vitals.dead:
+		# An NPC dragon's kills are counted on its record, however it struck.
+		var by := session.npc_of(attacker)
+		if by != null:
+			by.kills += 1
+	return lost
 
 
 ## Takes health from a dragon (server): `amount` already carries the
@@ -234,8 +240,10 @@ func npc_claw(npc: NpcDragon) -> String:
 	npc.claw_ready_tick = session.tick + CombatRules.cooldown_ticks(d.def.claw_cooldown, Engine.physics_ticks_per_second)
 	d.claw_anim = Dragon.CLAW_ANIM
 	npc.claws += 1
+	var kills := npc.kills
 	var hit := _claw_strike(d, 1.0, 0.0)
-	npc.kills += hit.y
+	# Animals and dragons (the dragons were counted by `hurt_dragon` too).
+	npc.kills = kills + hit.y
 	return "hit %d, killed %d" % [hit.x, hit.y]
 
 
@@ -256,8 +264,6 @@ func npc_bite(npc: NpcDragon) -> String:
 	var foe := _nearest_dragon(d, mouth, 0.0)
 	if foe != null and (target == null or _bite_gap(d, mouth, foe) < mouth.distance_to(CombatRules.centre(target)) - CombatRules.radius(target)):
 		hurt_dragon(foe, d.def.bite_damage, d)
-		if foe.vitals.dead:
-			npc.kills += 1
 		return "%s %s" % ["killed" if foe.vitals.dead else "bit", foe.player_name]
 	if target == null:
 		return "nothing"
@@ -275,6 +281,15 @@ func claw_would_hit(d: Dragon, c: Creature) -> bool:
 
 func bite_would_reach(d: Dragon, c: Creature) -> bool:
 	return CombatRules.bite_reaches(d.def, d.mouth(), CombatRules.centre(c), CombatRules.radius(c))
+
+
+## The same for another dragon (the ball it is hit as).
+func claw_would_hit_dragon(d: Dragon, other: Dragon) -> bool:
+	return CombatRules.claw_hits(d.def, d.chest(), d.motion.yaw, CombatRules.dragon_centre(other.def, other.global_position), CombatRules.dragon_radius(other.def))
+
+
+func bite_would_reach_dragon(d: Dragon, other: Dragon) -> bool:
+	return _bite_gap(d, d.mouth(), other) <= d.def.bite_reach
 
 
 ## Drops whatever the player carries, where its mouth is (server).

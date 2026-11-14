@@ -29,3 +29,19 @@ var food_in_reach := false
 ## near, or not found yet), and whether its lowered mouth reaches water now.
 var water := Vector3.INF
 var can_drink := false
+## Its own health as a share of the full bar (0..1).
+var health := 1.0
+## The dragon that matters most to it now (its service picks it with
+## AggressionRules): its net id (0 = none) and place, its body size over
+## this one's, whether it hurt this one lately, whether it is up in the
+## air, and whether a claw strike, a bite or the ability now would reach it.
+var foe_id := 0
+var foe_pos := Vector3.INF
+var foe_ratio := 1.0
+var foe_provoked := false
+var foe_airborne := false
+var foe_in_claw := false
+var foe_in_bite := false
+var foe_in_ability := false
+## Its ability bar (and the time since its last shot) allows the ability.
+var ability_ready := false

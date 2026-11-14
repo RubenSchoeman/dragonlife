@@ -63,6 +63,14 @@ static func in_cone(ability: AbilityDef, origin: Vector3, dir: Vector3, target: 
 	return angle - atan2(target_radius, dist) <= ability.cone_angle
 
 
+## The pitch (rad) to shoot at for the low arc that comes down on a point
+## `to` away from the mouth (an NPC's aim).
+static func lob_pitch(ability: AbilityDef, to: Vector3) -> float:
+	var flat := Vector2(to.x, to.z).length()
+	var straight := atan2(to.y, maxf(flat, 0.01))
+	return straight + 0.5 * asin(clampf(ability.gravity * flat / maxf(ability.speed * ability.speed, 0.01), 0.0, 1.0))
+
+
 ## A shot's launch velocity: the aim direction at the ability's speed, plus
 ## the dragon's own velocity.
 static func launch_velocity(ability: AbilityDef, dir: Vector3, carrier_velocity: Vector3) -> Vector3:

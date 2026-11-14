@@ -415,3 +415,195 @@ func test_water_it_cannot_drink_at_is_given_up() -> void:
 	assert_false(_brain.is_thirsty(), "it tries again later")
 	assert_eq(_brain.drinks, 0)
 
+
+
+# --- Other dragons (aggression by size) ---------------------------------------
+
+## A dragon of `ratio` times its size at `at`, as its service would tell it.
+func _foe(at: Vector3, ratio: float, id: int = 7) -> void:
+	_s.foe_id = id
+	_s.foe_pos = at
+	_s.foe_ratio = ratio
+
+
+func _resting() -> void:
+	_brain.hours_to_patrol = 1000.0
+	_s.health = 1.0
+
+
+func test_an_equal_is_warned_then_attacked_if_it_stays() -> void:
+	_resting()
+	_foe(LAIR + Vector3(40.0, 0.0, 0.0), 1.0)
+	_run(1.0)
+	assert_eq(_brain.state, WildBrain.State.WARN)
+	assert_eq(_brain.warnings, 1)
+	assert_true(_brain.threat, "it shows its teeth")
+	assert_false(_brain.claw or _brain.bite or _brain.ability, "it does not strike yet")
+	_run(6.0)
+	assert_eq(_brain.state, WildBrain.State.WARN, "still warning after 7 s")
+	assert_almost_eq(_pilot.distance_to(_s.foe_pos), WildBrain.WARN_DISTANCE, 2.0, "it steps up to it")
+	assert_almost_eq(angle_difference(_pilot.yaw, WildBrain._yaw_to(_pilot.position, _s.foe_pos)), 0.0, 0.1, "and faces it")
+	var t := _run(10.0, _is(WildBrain.State.ATTACK))
+	assert_eq(_brain.state, WildBrain.State.ATTACK, "after %.0f s it attacks" % _brain.warn_seconds)
+	assert_almost_eq(t + 7.0, _brain.warn_seconds, 0.2)
+	assert_eq(_brain.attacks, 1)
+
+
+func test_a_warned_dragon_that_leaves_is_left_alone() -> void:
+	_resting()
+	_foe(LAIR + Vector3(40.0, 0.0, 0.0), 1.0)
+	_run(4.0)
+	assert_eq(_brain.state, WildBrain.State.WARN)
+	_s.foe_pos = LAIR + Vector3(_brain.radius + 80.0, 0.0, 0.0)
+	_run(0.5)
+	assert_ne(_brain.state, WildBrain.State.WARN, "out of the territory: no matter")
+	_run(30.0, _is(WildBrain.State.REST))
+	assert_eq(_brain.state, WildBrain.State.REST)
+	assert_eq(_brain.attacks, 0)
+	# Back again, the warning starts anew.
+	_foe(LAIR + Vector3(40.0, 0.0, 0.0), 1.0)
+	_run(5.0)
+	assert_eq(_brain.state, WildBrain.State.WARN)
+	assert_eq(_brain.warnings, 2)
+
+
+func test_the_much_smaller_is_attacked_at_once() -> void:
+	_resting()
+	var at := LAIR + Vector3(0.0, 0.0, -30.0)
+	_foe(at, 0.5)
+	var strikes := [0, 0, 0]
+	var last := [-10.0, 0.0, INF]
+	_run(15.0, func() -> bool:
+		# Its service: in reach within 3 m, the ability within 12 m.
+		var dist := _pilot.distance_to(at)
+		_s.foe_in_claw = dist < 3.0
+		_s.foe_in_bite = dist < 2.0
+		_s.foe_in_ability = dist < 12.0
+		_s.ability_ready = true
+		last[1] += DT
+		if _brain.claw or _brain.bite:
+			strikes[0] += 1
+			strikes[2] += int(_brain.bite)
+			last[2] = minf(last[2], last[1] - last[0])
+			last[0] = last[1]
+		strikes[1] += int(_brain.ability)
+		return false)
+	assert_eq(_brain.state, WildBrain.State.ATTACK)
+	assert_eq(_brain.warnings, 0, "no warning")
+	assert_lt(_pilot.distance_to(at), 3.5, "it ran in")
+	assert_gt(strikes[0], 2, "and strikes when in reach")
+	assert_almost_eq(float(strikes[2]), strikes[0] * 0.5, 1.0, "claw and teeth in turn")
+	assert_gt(last[2], WildBrain.STRIKE_PAUSE - 0.05, "with a pause between strikes (%.2f s)" % last[2])
+	assert_gt(strikes[1], 0, "and uses its ability when that reaches")
+	assert_true(_pilot.on_ground(), "on foot for 30 m")
+	# Dead (its service knows of no dragon any more): home.
+	_s.foe_id = 0
+	_run(60.0, _is(WildBrain.State.REST))
+	assert_eq(_brain.state, WildBrain.State.REST)
+
+
+func test_one_in_the_air_is_flown_at() -> void:
+	_resting()
+	var at := LAIR + Vector3(60.0, 30.0, 0.0)
+	_foe(at, 0.5)
+	_s.foe_airborne = true
+	_run(12.0, func() -> bool: return _pilot.position.distance_to(at) < 6.0)
+	assert_eq(_brain.state, WildBrain.State.ATTACK)
+	assert_lt(_pilot.position.distance_to(at), 6.0, "it comes up to it in the air")
+
+
+func test_the_much_bigger_is_fled_from_to_the_far_side() -> void:
+	_resting()
+	var at := LAIR + Vector3(50.0, 0.0, 0.0)
+	_foe(at, 2.0)
+	_run(1.0)
+	assert_eq(_brain.state, WildBrain.State.FLEE)
+	assert_eq(_brain.flees, 1)
+	assert_true(_brain.fly, "it takes to the air")
+	_run(20.0)
+	assert_lt(_pilot.position.x, LAIR.x - 100.0, "away from it, over the lair's far side (x %.0f)" % (_pilot.position.x - LAIR.x))
+	assert_gt(_pilot.position.distance_to(at), 150.0)
+	# Out of its sight it keeps going a little, then comes home.
+	_s.foe_id = 0
+	_run(WildBrain.FLEE_SAFE_SECONDS - 1.0)
+	assert_eq(_brain.state, WildBrain.State.FLEE)
+	_run(2.0)
+	assert_ne(_brain.state, WildBrain.State.FLEE)
+	assert_false(_brain.claw or _brain.bite)
+
+
+func test_cornered_on_the_far_side_it_leaves_the_territory() -> void:
+	_resting()
+	var far := LAIR + Vector3(-_brain.radius * WildBrain.FLEE_SHARE, 0.0, 0.0)
+	_pilot.place(far, 0.0, false)
+	_run(40.0, func() -> bool:
+		# The big one stays 30 m behind it, on the lair's side.
+		_foe(_pilot.position + Vector3(30.0, 0.0, 0.0), 2.0)
+		return false)
+	assert_eq(_brain.state, WildBrain.State.FLEE)
+	assert_gt(_pilot.distance_to(LAIR), _brain.radius, "out of its territory (%.0f m from the lair)" % _pilot.distance_to(LAIR))
+
+
+func test_struck_by_an_equal_it_fights_back_without_warning() -> void:
+	_resting()
+	_foe(LAIR + Vector3(20.0, 0.0, 0.0), 1.0)
+	_s.foe_provoked = true
+	_run(0.5)
+	assert_eq(_brain.state, WildBrain.State.ATTACK)
+	assert_eq(_brain.warnings, 0)
+
+
+func test_struck_by_a_much_bigger_one_it_flees() -> void:
+	_resting()
+	_foe(LAIR + Vector3(20.0, 0.0, 0.0), 1.4)
+	_s.foe_provoked = true
+	_run(0.5)
+	assert_eq(_brain.state, WildBrain.State.FLEE)
+
+
+func test_badly_hurt_it_gives_up_the_fight() -> void:
+	_resting()
+	_foe(LAIR + Vector3(20.0, 0.0, 0.0), 1.0)
+	_s.foe_provoked = true
+	_run(2.0)
+	assert_eq(_brain.state, WildBrain.State.ATTACK)
+	_s.health = _brain.flee_health - 0.05
+	_run(0.5)
+	assert_eq(_brain.state, WildBrain.State.FLEE)
+	assert_false(_brain.claw or _brain.bite or _brain.ability)
+
+
+func test_a_chase_ends_a_radius_and_a_half_from_the_lair() -> void:
+	_resting()
+	var at := [LAIR + Vector3(30.0, 0.0, 0.0)]
+	_foe(at[0], 0.5)
+	var furthest := [0.0]
+	_run(240.0, func() -> bool:
+		# It flees along the ground a little faster than the hunter flies.
+		at[0] += Vector3(16.0 * DT, 0.0, 0.0)
+		_s.foe_pos = at[0]
+		if _brain.state == WildBrain.State.ATTACK:
+			furthest[0] = maxf(furthest[0], _pilot.distance_to(LAIR))
+		return _brain.attacks > 0 and _brain.state != WildBrain.State.ATTACK)
+	assert_ne(_brain.state, WildBrain.State.ATTACK, "it lets it go")
+	assert_gt(furthest[0], _brain.radius, "it chased it out of the territory (%.0f m)" % furthest[0])
+	assert_lt(furthest[0], _brain.radius * AggressionRules.CHASE_RADII + 5.0, "but no further than 1.5 radii")
+	# Still in sight out there, it is left alone.
+	_run(5.0)
+	assert_eq(_brain.attacks, 1)
+	assert_eq(_brain.state, WildBrain.State.RETURN)
+
+
+func test_a_dragon_comes_before_a_meal() -> void:
+	_brain.hours_to_patrol = 1000.0
+	_brain.hungry_now()
+	_s.food_id = 3
+	_s.food_pos = LAIR + Vector3(20.0, 0.0, 0.0)
+	_run(1.0)
+	assert_eq(_brain.state, WildBrain.State.EAT)
+	_foe(LAIR + Vector3(0.0, 0.0, 30.0), 0.5)
+	_run(0.5)
+	assert_eq(_brain.state, WildBrain.State.ATTACK)
+	_s.foe_id = 0
+	_run(2.0)
+	assert_eq(_brain.state, WildBrain.State.EAT, "then back to its food")
