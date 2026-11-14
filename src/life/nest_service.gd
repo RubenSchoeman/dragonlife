@@ -4,7 +4,8 @@ extends Node
 ## on every machine: its RPCs need the same path). The server decides what
 ## exists and saves it; clients hold a copy of the whole list (there are
 ## few) and draw it. Also the `nest` key of this machine's player: a tap
-## shows what the spot is like as a nesting place, a hold builds.
+## shows what the spot is like as a nesting place, a hold builds; at its
+## own nest a tap shows the nest and a hold lays an egg (BroodService).
 ## See docs/design/nesting.md.
 
 signal changed
@@ -113,6 +114,17 @@ func status(n: BuiltNest) -> PackedStringArray:
 			lines.append("Drop what it wants inside the ring.")
 	if n.has_mate():
 		lines.append("Your mate guards it.")
+	if not n.young.is_empty():
+		lines.append("In it: %s." % n.describe_young())
+	if n.raised > 0:
+		lines.append("Young raised here: %d." % n.raised)
+	var clock := session.world.clock if session.world != null else null
+	if n.has_mate() and clock != null:
+		var day := clock.seconds / clock.day_length
+		if BroodRules.clutch_open(n, day) or day - n.clutch_day >= BroodRules.CLUTCH_WAIT_DAYS:
+			lines.append("Hold the nest key to lay an egg.")
+		else:
+			lines.append("Your next clutch is due on day %.1f." % (n.clutch_day + BroodRules.CLUTCH_WAIT_DAYS))
 	return lines
 
 
@@ -150,6 +162,10 @@ func try_build(peer: int) -> PackedStringArray:
 	if player == null or not session.is_server():
 		return PackedStringArray(["Only the server builds nests"])
 	var d := player.dragon
+	var own := nest_of(player.player_name)
+	if own != null and own.position.distance_to(d.global_position) <= OWN_NEST_REPORT:
+		# At its own nest the key lays an egg (BroodService).
+		return session.brood.try_lay(player, own)
 	var def := NestDef.of(d.species.id)
 	var why := ""
 	var lines: Array[Dictionary] = []
@@ -158,6 +174,8 @@ func try_build(peer: int) -> PackedStringArray:
 		why = "%ss build no nests" % d.species.display_name
 	else:
 		why = NestRules.builder_refusal(d.stage, d.is_dead(), d.motion.mode == DragonMode.GROUND, player.carried_item != 0 or player.held_creature != 0)
+	if why == "" and own != null and not own.young.is_empty():
+		why = "Your nest holds %s: you cannot give it up" % own.describe_young()
 	if why == "":
 		s = survey(def, d.global_position)
 		lines = NestRules.report(def, d.species, s)

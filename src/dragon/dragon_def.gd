@@ -34,6 +34,18 @@ extends Resource
 @export_group("Care")
 ## Food id the mother of this species brings her young (her prey's meat).
 @export var mother_food := &"meat"
+## Food ids its young (NPC hatchlings and juveniles of a player's nest) eat;
+## anything else lying in the nest they leave. The mate brings
+## `mother_food`, so it belongs here too. See docs/design/nesting.md,
+## "Eggs, incubation and young".
+@export var young_foods: Array[StringName] = []
+## In-game hours a fully warm egg of this species keeps warm alone in a
+## nest worth 1 (BroodRules.cool_step; a poorer nest less, a fuller one
+## more). Ice eggs keep longest.
+@export var egg_keep_hours := 1.0
+## A breath of its own species warms its eggs instead of hurting them
+## (fire eggs like heat).
+@export var egg_breath_warms := false
 
 @export_group("Ability")
 ## Id of its ability (`content/abilities/`), used with the ability key; it

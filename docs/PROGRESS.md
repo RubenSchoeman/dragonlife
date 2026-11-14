@@ -5,16 +5,29 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–10, apply it first. Then do Phase 10 task 5 (eggs, incubation and young; docs/design/nesting.md). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–10, apply it first. Then do Phase 10 task 6 (bloodline; docs/design/nesting.md). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 10 — Nests, courtship, offspring: tasks 1 to 4 of 7 done** (nest suitability and building a nest; materials and comfort; courtship with a wild dragon; the mate). Design note with the task list: `docs/design/nesting.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
+**Phase 10 — Nests, courtship, offspring: tasks 1 to 5 of 7 done** (nest suitability and building a nest; materials and comfort; courtship with a wild dragon; the mate; eggs, incubation and young). Design note with the task list: `docs/design/nesting.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–10).
-2. **Phase 10 task 5 — eggs, incubation and young** (`docs/design/nesting.md`): with a mate, at the nest, holding the `nest` key lays an egg (clutch of 1–2, days between clutches); eggs are NPC dragons of the nest that need warmth (a parent within 4 m; cooling by nest quality; fire eggs like heat, ice eggs keep longest); young get a `YoungBrain` (stay, eat what lies in the nest, follow a parent, leave as adolescents), hunger, `DragonDef.young_foods`; the mate fetches the right food (`MateService.needs_of` counts them) and sits on the eggs while the player is away; saved with the nest. Then task 6 (bloodline).
+2. **Phase 10 task 6 — bloodline** (`docs/design/nesting.md`): when a player's dragon dies and a living young dragon of its nest exists (`BroodService`, `BuiltNest.young`), the player continues as the oldest: the NPC is removed and the player's dragon takes its place, age, health and hunger; the nest and the rest of the family stay its own (the mate still feeds it while young). Otherwise a new egg in the species' nest as before, and the built nest is given up. The HUD says which. A generation count per player, saved. Then task 7 (players pairing, multiplayer test, balance).
+
+## Phase 10 play-test checklist, part 5 (owner): eggs and young
+
+Run `tools/run.sh -- --start=adult --dragon=fire` (with a save, to try reloading; also `ice`, `earth`, `water`). Console: `nest spot`, `nest build`, `nest give …`, `wild fire`, `court accept`, `mate settle`, then `young` (your eggs and young), `young age <days>` (0.1 hatches, 2 a juvenile, 5 grown), `young hungry`, `young cold`, `young lay`, `mate fetch`. Pictures: `tools/screenshot.sh brood` → `out/brood_eggs.png`, `out/brood_hatchling.png`.
+
+- [ ] Without a mate, holding N at your nest says you need one. With a mate, holding N in the nest lays an egg ("You lay an egg (1 of 2 in this clutch)") and costs a quarter of your food; a second egg the same day; a third is refused ("Your next clutch is due on day …"). Tapping N at the nest lists the eggs.
+- [ ] Your claws, teeth and breath do not hurt your eggs; a fire breath on a fire egg warms it.
+- [ ] Walk away from the nest: the mate goes and stands on the eggs. Send it for food (`mate fetch`) and stay away: after a while "Your egg is getting cold!", and later "Your egg went cold and died." (an ice egg keeps about three times as long as a fire egg). Come back in time and it warms again.
+- [ ] An egg hatches about two minutes after it was laid ("An egg hatched!…"). The hatchling stays in the nest, wanders a little, and when hungry eats the meat your mate brings; it leaves other food alone. Kill its prey (lizard for fire) and drop it in the nest: it eats that too. Unfed for long it starves.
+- [ ] As a juvenile (`young age 2`) it follows you about within 60 m, flying when you fly, and goes home when you leave it behind.
+- [ ] Quit and load again: the eggs and young are back with their age. Fly over 900 m away and back: they are there again (nothing happened to them meanwhile).
+- [ ] While the nest holds eggs or young, building a nest elsewhere is refused.
+- [ ] Grown (`young age 5`) it leaves: "Your young fire dragon is grown and leaves the nest (1 raised)", and flies off. The nest report counts it.
 
 ## Phase 10 play-test checklist, part 4 (owner): the mate
 
@@ -396,14 +409,21 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-14, Phase 10 task 4)
+## Last session (2026-11-14, Phase 10 task 5)
+
+- No play-test feedback had been given, so nothing was changed for Phases 1–10.
+- Task 5 done: `BroodRules`, `BroodService` (`Session.brood`), `NestYoung`, `YoungBrain` + `YoungSenses`, `NpcDragon.KIND_YOUNG`, `BuiltNest.young` / `next_young` / `clutch_day` / `clutch_laid` / `raised`, `DragonDef.young_foods` / `egg_keep_hours` / `egg_breath_warms`, `GrowthStageDef.follows_parent` / `leaves_nest`, `MotherBrain.brood` (the mate sits on the eggs), `MateService.needs_of` from the brood, `CombatService._is_family` between NPCs of one nest, `Session.set_npc_stage`, the nest key lays at your own nest, no new nest while it holds young, `nests.json` format 3 (migration), protocol 14, console `young`.
+- Tests: `test_brood_rules` (9), `test_young_brain` (8), `test_mother_brain` (+1), `test_built_nest` (+1, young in the round trips), `test_save_migrations` (+1); scenario `brood` (47 checks; also with the real renderer: screenshots `eggs`, `hatchling`).
+- `tools/check.sh` passed in full except one check of the `mate` scenario (it expected the mate line to be the last of the nest report, which now ends with the laying hint); the check was corrected and `mate` passes alone: 454 unit tests, 50 scenarios and the multiplayer test.
+
+## Session before (2026-11-14, Phase 10 task 4)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 4 done: `GuardianService` (shared by `MotherService` and the new `MateService`, `Session.mates`), the record `Mother` renamed `Guardian`, `MotherBrain.resident` / `fetch_now` / `move_nest`, `NpcDragon.KIND_MATE` and `mate_of` (a mate and its player cannot hurt each other), `WildDragonService.release` and mates' territories kept empty, `BuiltNest.mate`, `NestService.add` carries the mate to a new nest, courtship refused while a player has a mate, `nests.json` format 2 (migration), protocol 13, console `mate`.
 - Tests: `test_mother_brain` (+3), `test_built_nest` (+1, mate in the round trips), `test_save_migrations` (+1); scenario `mate` (43 checks; the follower settled 12.5 s after the player reached home).
 - `tools/check.sh` passed in full: 434 unit tests, 49 scenarios and the multiplayer test.
 
-## Session before (2026-11-14, Phase 10 task 3)
+## Two sessions before (2026-11-14, Phase 10 task 3)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 3 done: the `display` action (R; `Dragon.display_anim`, `DragonAnimator.displaying`, `DragonState.FLAG2_DISPLAY`, `DragonDef.display_stamina`), `CourtshipRules`, `PartDef.gift_value`, `WildBrain` states `COURTED` and `FOLLOW` (suitor, interest, mate), `CourtshipService` (`Session.courtship`: displays, stamina, gifts on a drop, HUD lines through `NestService.tell`), `WildDragonService` keeps a follower and minds its suitor first, protocol 12, console `court`.
@@ -411,14 +431,14 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Changed on the way: the displays' fade counts per meeting (it starts afresh when the wild dragon gives up and goes home); before that, displays made without a nest spoiled later ones (26 displays to win it).
 - `tools/check.sh` passed in full: 429 unit tests, 48 scenarios and the multiplayer test.
 
-## Two sessions before (2026-11-14, Phase 10 task 2)
+## Three sessions before (2026-11-14, Phase 10 task 2)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 2 done: `ThingDef` + `content/things/` (dry grass, stick), `FoodItem.thing` (a plain "thing" kind; not renamed), `ThingMesh`, `FloraDef.gives`, `ThingHarvest`, `CombatService.knock_off` (a claw strike at a plant knocks a thing off), `NestDef.materials` for the four species, `NestRules.comfort` / `nest_quality` / `inside_ring`, `BuiltNest.take` / `comfort` / `worth`, `NestService.take_in` (on a drop) and the nest status report, `NestModel` draws the materials, protocol 11, console `nest give`, `nest status`, `thing`.
 - Tests: `test_nest_materials` (10), scenario `nest_materials` (also with the real renderer: screenshots `bare`, `full`).
 - `tools/check.sh` passed in full: 416 unit tests, 47 scenarios and the multiplayer test.
 
-## Three sessions before (2026-11-14, Phase 10 task 1)
+## Four sessions before (2026-11-14, Phase 10 task 1)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–9.
 - Phase 10 started: design note `docs/design/nesting.md` (seven tasks: suitability and building, materials, courtship with a wild dragon, the mate, eggs and young, bloodline, players and balance).
@@ -438,7 +458,9 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 
 ## Known issues / open questions
 
-- The mate: it settles only on the ground within 20 m of the nest (a follower that cannot reach a dug burrow nest would not settle; `mate settle` does it at once). It fights any dragon within 25 m of the nest, also a visiting friend, without warning (as the mother). It has no hunger and does not hunt for itself; it fetches food only when asked until young come (task 5). It is out of the game with nobody within 900 m, and nothing happens to it there. A new nest far away: it walks or flies there from the old one. When it settles or comes back into the game, the wild dragon's net id changes (clients see one dragon vanish and another appear in its place). Not tried with a client (the multiplayer test does not cover mates yet: task 7).
+- Eggs and young: out of the game (no player within 900 m of the nest) nothing happens to them: eggs neither cool nor hatch, young neither grow nor hunger. Young have no thirst and do not hunt; they stand on the ground under a heaped bed (a hatchling in a full nest is half hidden in it, `out/brood_hatchling.png`) and walk through the mate and each other. Only the player and its mate warm eggs. Hatching takes 2.4 in-game hours (the Phase 8 egg stage), so an egg is at risk only when left alone for most of an in-game hour. A young dragon taken out and brought back starts at its egg spot in the nest, also a juvenile that was following its player. The cold warning and the deaths are HUD lines only (no sound, no sign on the egg). Not tried with a client (task 7); clients see the young as NPC dragons and the counts in the nest report.
+
+- The mate: it settles only on the ground within 20 m of the nest (a follower that cannot reach a dug burrow nest would not settle; `mate settle` does it at once). It fights any dragon within 25 m of the nest, also a visiting friend, without warning (as the mother). It has no hunger and does not hunt for itself; it fetches food when the nest has hatched young (or when asked), and while it is out its eggs are alone. It is out of the game with nobody within 900 m, and nothing happens to it there. A new nest far away: it walks or flies there from the old one. When it settles or comes back into the game, the wild dragon's net id changes (clients see one dragon vanish and another appear in its place). Not tried with a client (the multiplayer test does not cover mates yet: task 7).
 
 - Courtship: the display rears the body about its middle, so the hind feet may lift a little off the ground (`out/courtship_wild_display.png`). A dragon that accepted you but has not yet settled at your nest is not saved: quitting before you bring it home loses it. Far from its lair it does not fight back against a dragon that strikes it. A display in the air does nothing; the call has no sound. Gifts must land within 5 m of its mouth; nothing shows where. Any number of wild dragons may follow one player. The interest numbers are first guesses tuned by no one.
 

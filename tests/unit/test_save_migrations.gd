@@ -67,7 +67,21 @@ func test_nests_1_to_2_gives_every_nest_no_mate() -> void:
 	var r := SaveMigrations.upgrade("nests", {"format": 1, "next_id": 3, "nests": [{"id": 1, "species": "fire", "position": [0, 0, 0]},
 			{"id": 2, "species": "ice", "position": [1, 0, 0], "mate": {"species": "ice"}}]})
 	var nests: Array = r["data"]["nests"]
-	assert_eq(r["data"]["format"], 2)
+	assert_eq(r["data"]["format"], SaveMigrations.current("nests"))
 	assert_eq(nests[0]["mate"], {}, "a format-1 nest has no mate")
 	assert_eq(nests[1]["mate"], {"species": "ice"}, "one already there is kept")
 	assert_eq(r["data"]["next_id"], 3)
+
+
+func test_nests_2_to_3_gives_every_nest_no_young() -> void:
+	var r := SaveMigrations.upgrade("nests", {"format": 2, "next_id": 2, "nests": [{"id": 1, "species": "fire", "position": [0, 0, 0], "mate": {}}]})
+	var n: Dictionary = r["data"]["nests"][0]
+	assert_eq(r["data"]["format"], 3)
+	assert_eq(n["young"], [], "a format-2 nest has no eggs")
+	assert_eq(int(n["next_young"]), 1)
+	assert_eq(float(n["clutch_day"]), BuiltNest.NO_CLUTCH)
+	assert_eq(int(n["clutch_laid"]), 0)
+	assert_eq(int(n["raised"]), 0)
+	var back := BuiltNest.from_dict(n)
+	assert_not_null(back)
+	assert_true(back.young.is_empty())

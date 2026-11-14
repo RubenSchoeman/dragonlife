@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 13
+const PROTOCOL_VERSION := 14
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -74,6 +74,8 @@ var gathered := ThingHarvest.new()
 var mothers: MotherService
 ## Server: the players' mates at their built nests (NPC dragons).
 var mates: MateService
+## Server: eggs and young of the players' built nests (NPC dragons).
+var brood: BroodService
 ## Server: the wild dragons in their territories (NPC dragons).
 var wild: WildDragonService
 ## Server: players courting wild dragons (docs/design/nesting.md).
@@ -119,6 +121,7 @@ func _init(p_config: NetConfig = null) -> void:
 	add_child(nesting)
 	mothers = MotherService.new(self)
 	mates = MateService.new(self)
+	brood = BroodService.new(self)
 	wild = WildDragonService.new(self)
 	courtship = CourtshipService.new(self)
 
@@ -275,6 +278,7 @@ func _physics_process(_delta: float) -> void:
 		_update_npcs()
 		mothers.server_tick(tick)
 		mates.server_tick(tick)
+		brood.server_tick(tick)
 		courtship.server_tick()
 		wild.server_tick(tick)
 		if tick % SNAPSHOT_EVERY == 0:
@@ -386,6 +390,15 @@ func set_player_age(peer: int, days: float) -> GrowthStageDef:
 		# The owner keeps a copy of its age (for its HUD and `age`).
 		player_age.rpc_id(peer, d.age_days)
 	return stage
+
+
+## Moves an NPC dragon to another life stage, telling every peer (server).
+func set_npc_stage(d: Dragon, stage: GrowthStageDef) -> void:
+	if stage == null or stage.id == d.stage.id:
+		return
+	d.set_stage(stage)
+	if config.mode != NetConfig.Mode.SINGLEPLAYER:
+		dragon_stage.rpc(d.net_id, String(stage.id))
 
 
 ## Makes a player's dragon a fresh egg where it stands: age 0, full bars,
@@ -677,6 +690,7 @@ func save_world() -> String:
 			record["position"] = [p.x, p.y, p.z]
 		world_save.entities.append(record)
 	mates.store()
+	brood.store()
 	world_save.nests = nesting.to_save()
 	var err := world_save.write()
 	var msg := "Saved %s" % world_save.describe() if err == OK else "Saving failed (error %d)" % err

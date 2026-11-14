@@ -123,6 +123,52 @@ static func register(session: Session) -> void:
 		,
 		"mate [settle|fetch]: your mate; settle = the wild dragon following you settles at your nest now; fetch = it fetches food now (server)")
 
+	DebugConsole.register("young", func(a: PackedStringArray) -> String:
+		return _young(session, a),
+		"young [lay | age <days> [id] | hungry | cold]: the eggs and young of your nest; lay = an egg now (no rules); age = set their age; hungry = the hatched ones empty; cold = the eggs nearly cold (server)")
+
+static func _young(session: Session, a: PackedStringArray) -> String:
+	var service := session.brood
+	if not session.is_server() or session.world == null:
+		return "Only the server knows about young"
+	var d := session.local_dragon
+	if d == null:
+		return "young needs a local dragon"
+	var n := session.nesting.nest_of(d.player_name)
+	if n == null:
+		return "You have no nest"
+	if a.size() > 0:
+		match a[0]:
+			"lay":
+				service.lay(n)
+			"age":
+				if a.size() < 2 or not a[1].is_valid_float():
+					return "usage: young age <days> [id]"
+				for y in service.of_nest(n.id):
+					if a.size() < 3 or y.young_id == a[2].to_int():
+						service.set_age(y, a[1].to_float())
+			"hungry":
+				for y in service.of_nest(n.id):
+					if not y.dragon.is_egg():
+						y.brain.hunger = 1.0
+			"cold":
+				for rec in n.young:
+					if GrowthRules.stage_for(float(rec.get("age", 0.0))).is_egg:
+						rec["warmth"] = 0.1
+			_:
+				return "usage: young [lay | age <days> [id] | hungry | cold]"
+	if n.young.is_empty():
+		return "Your nest holds no eggs or young (%d raised)" % n.raised
+	var lines := PackedStringArray(["Your nest: %s; %d raised; clutch of day %.1f (%d laid)" % [n.describe_young(), n.raised, n.clutch_day, n.clutch_laid]])
+	for rec in n.young:
+		var y: NestYoung = service.young.get("%d:%d" % [n.id, int(rec["id"])])
+		if y != null:
+			lines.append(y.describe(rec))
+		else:
+			lines.append("%d: day %.2f, out of the game (nobody near)" % [int(rec["id"]), float(rec.get("age", 0.0))])
+	return "\n".join(lines)
+
+
 static func stage_ids() -> PackedStringArray:
 	var out := PackedStringArray()
 	for s in GrowthRules.stages():

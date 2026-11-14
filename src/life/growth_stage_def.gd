@@ -52,3 +52,8 @@ extends Resource
 @export var mother_portions := 0.0
 ## A dragon in this stage may build a nest (docs/design/nesting.md).
 @export var can_nest := false
+## Young of a player's nest (NPCs) follow a parent in this stage instead
+## of staying in the nest.
+@export var follows_parent := false
+## Young of a player's nest reaching this stage are grown: they leave it.
+@export var leaves_nest := false

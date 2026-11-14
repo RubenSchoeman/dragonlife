@@ -115,10 +115,19 @@ func _breath_hits(d: Dragon, dealt: float, dt: float) -> PackedStringArray:
 		var at := CombatRules.dragon_centre(od.def, od.global_position)
 		if not AbilityRules.in_cone(ab, origin, dir, at, CombatRules.dragon_radius(od.def)):
 			continue
+		if session.brood.breath_warms(od, d):
+			# A fire egg of a player's nest: the breath warms it.
+			continue
 		hit.append(od.player_name)
 		_affect_dragon(od, ab, origin, (at - origin).normalized(), d)
 		if dmg > 0.0:
 			session.combat.hurt_dragon(od, AbilityRules.breath_damage(ab, dt, 1.0), d)
+	# Eggs of the players' nests that this breath warms (also its own: its
+	# family is not in `dragon_targets`).
+	for y: NestYoung in session.brood.young.values():
+		var egg := y.dragon
+		if egg.is_egg() and AbilityRules.in_cone(ab, origin, dir, CombatRules.dragon_centre(egg.def, egg.global_position), CombatRules.dragon_radius(egg.def)):
+			session.brood.breath_warms(egg, d)
 	var now := session.world.clock.seconds
 	for item: FoodItem in session.world.items.items.values():
 		if not item.is_corpse() or ab.corpse_effect == &"none":

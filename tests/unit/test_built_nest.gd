@@ -16,6 +16,12 @@ func _nest() -> BuiltNest:
 	n.founded_day = 12.34
 	n.materials = {"horn": 2}
 	n.mate = {"species": "earth", "health": 80.5, "seed": 12345, "cell": [2, -3], "since_day": 12.5}
+	n.young = [{"id": 3, "species": "earth", "age": 0.05, "health": -1.0, "hunger": 0.0, "warmth": 0.6, "seed": 99, "laid_day": 12.4},
+			{"id": 4, "species": "earth", "age": 1.5, "health": 4.5, "hunger": 0.25, "warmth": 1.0, "seed": 100, "laid_day": 11.0}]
+	n.next_young = 5
+	n.clutch_day = 11.0
+	n.clutch_laid = 2
+	n.raised = 1
 	return n
 
 
@@ -29,6 +35,16 @@ func _same(a: BuiltNest, b: BuiltNest) -> void:
 	assert_almost_eq(b.founded_day, a.founded_day, 0.0001)
 	assert_eq(b.materials, a.materials)
 	assert_eq(b.has_mate(), a.has_mate())
+	assert_eq(b.young.size(), a.young.size())
+	for i in a.young.size():
+		assert_eq(int(b.young[i]["id"]), int(a.young[i]["id"]))
+		assert_almost_eq(float(b.young[i]["age"]), float(a.young[i]["age"]), 0.0001)
+		assert_almost_eq(float(b.young[i]["warmth"]), float(a.young[i]["warmth"]), 0.0001)
+		assert_almost_eq(float(b.young[i]["hunger"]), float(a.young[i]["hunger"]), 0.0001)
+	assert_eq(b.next_young, a.next_young)
+	assert_almost_eq(b.clutch_day, a.clutch_day, 0.0001)
+	assert_eq(b.clutch_laid, a.clutch_laid)
+	assert_eq(b.raised, a.raised)
 	if a.has_mate():
 		assert_eq(str(b.mate["species"]), str(a.mate["species"]))
 		assert_almost_eq(float(b.mate["health"]), float(a.mate["health"]), 0.001)
@@ -113,3 +129,11 @@ func test_nests_are_in_the_world_save_and_old_saves_have_none() -> void:
 	assert_true(WorldSave.read(DIR).has("error"))
 	for file in DirAccess.get_files_at(DIR):
 		DirAccess.remove_absolute(DIR.path_join(file))
+
+
+func test_young_are_counted_by_stage() -> void:
+	var n := _nest()
+	assert_eq(n.egg_count(), 1, "one of the two is still an egg")
+	assert_eq(n.describe_young(), "1 egg, 1 hatchling")
+	assert_eq(int(n.young_by_id(4)["seed"]), 100)
+	assert_true(n.young_by_id(9).is_empty())

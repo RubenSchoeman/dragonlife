@@ -6,7 +6,8 @@ extends GuardianService
 ## territory stays empty while it lives) and becomes the nest's guardian,
 ## an NPC adult run like a mother (GuardianService, MotherBrain with
 ## `resident`: it never leaves). It guards the nest against animals and
-## strange dragons, fetches food for the young, and its player and it
+## strange dragons, fetches food for the young, sits on the eggs while its
+## player is away from them (`MotherBrain.brood`), and its player and it
 ## cannot hurt each other. It is kept in the nest's record
 ## (`BuiltNest.mate`, saved in nests.json) and is in the game while a
 ## player is near the nest; it moves with the nest when its player builds
@@ -46,6 +47,7 @@ func server_tick(tick: int) -> void:
 	for g: Guardian in mates.values():
 		var n: BuiltNest = session.nesting.nests.get(g.nest_id)
 		if n != null:
+			g.brain.brood = session.brood.needs_brooding(n)
 			_run(g, tick, dt, needs_of(n), true)
 
 
@@ -75,10 +77,10 @@ func claims(cell: Vector2i) -> bool:
 	return false
 
 
-## {"young", "eaters", "portions"} of the dragons a mate feeds at nest `n`.
-## None until eggs and young come (task 5).
-func needs_of(_n: BuiltNest) -> Dictionary:
-	return {"young": 0, "eaters": 0, "portions": 0.0}
+## {"young", "eaters", "portions"} of the dragons a mate feeds at nest `n`:
+## its eggs and young (BroodService).
+func needs_of(n: BuiltNest) -> Dictionary:
+	return session.brood.needs_of(n)
 
 
 ## Writes the health of the mates in the game into their nests' records

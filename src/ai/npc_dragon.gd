@@ -12,6 +12,8 @@ const KIND_MOTHER := &"mother"
 const KIND_WILD := &"wild"
 ## A player's mate, guardian of its built nest (MateService).
 const KIND_MATE := &"mate"
+## An egg or young dragon of a player's built nest (BroodService).
+const KIND_YOUNG := &"young"
 ## Seconds without being hurt before its health comes back.
 const REGEN_WAIT := 10.0
 
@@ -27,8 +29,9 @@ var pilot: NpcPilot
 var effects := StatusEffects.new()
 ## Players of this species cannot hurt it (&"" = anyone can).
 var family: StringName = &""
-## A mate: the name of its player, who cannot hurt it and whom it cannot
-## hurt ("" = none).
+## A mate or a young dragon of a player's nest: the name of that player,
+## who cannot hurt it and whom it cannot hurt; the mate and the young of
+## one nest cannot hurt each other either ("" = none).
 var mate_of := ""
 ## Net id of the dragon that hurt it last (0 = none, or an animal did), and
 ## seconds since it was last hurt.

@@ -295,3 +295,20 @@ func test_a_mate_follows_a_new_nest() -> void:
 	assert_eq(_brain.state, MotherBrain.State.COME_HOME)
 	_run(90.0, _is(MotherBrain.State.GUARD))
 	assert_lt(_pilot.distance_to(_brain.post), MotherBrain.POST_ARRIVE, "at its new post")
+
+
+func test_a_brooding_mate_sits_on_the_eggs_and_goes_back_to_its_post() -> void:
+	_brain.resident = true
+	_s.young = 1
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	assert_gt(_pilot.distance_to(NEST), MotherBrain.POST_DISTANCE - 1.0, "at its post first")
+	_brain.brood = true
+	_run(30.0, func() -> bool: return _brain.state == MotherBrain.State.GUARD and _pilot.distance_to(NEST) < 2.6)
+	assert_eq(_brain.state, MotherBrain.State.GUARD, "it guards from the nest")
+	assert_lt(_pilot.distance_to(NEST), MotherBrain.BROOD_DISTANCE + MotherBrain.POST_ARRIVE + 0.1, "on the eggs (%.1f m)" % _pilot.distance_to(NEST))
+	assert_lt(_pilot.distance_to(NEST) + 0.7, BroodRules.WARM_RANGE, "near enough to keep them warm")
+	_run(5.0)
+	assert_eq(_brain.state, MotherBrain.State.GUARD, "it stays there")
+	_brain.brood = false
+	_run(30.0, func() -> bool: return _brain.state == MotherBrain.State.GUARD and _pilot.distance_to(NEST) > 4.0)
+	assert_gt(_pilot.distance_to(NEST), 4.0, "not brooding, back at its post")

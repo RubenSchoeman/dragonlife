@@ -13,7 +13,7 @@ static var STEPS := {
 	"entities": [_entities_1_to_2, _entities_2_to_3],
 	"edits": [],
 	# nests.json (Phase 10): the nests players built. Format 1 is the first.
-	"nests": [_nests_1_to_2],
+	"nests": [_nests_1_to_2, _nests_2_to_3],
 }
 
 
@@ -114,4 +114,26 @@ static func _nests_1_to_2(d: Dictionary) -> Dictionary:
 		for e: Variant in list:
 			if e is Dictionary and not (e as Dictionary).has("mate"):
 				e["mate"] = {}
+	return d
+
+
+## Nests 3 (Phase 10 task 5): each nest has `young` (its eggs and young),
+## `next_young`, `clutch_day`, `clutch_laid` and `raised`. Format-2 nests
+## had no eggs.
+static func _nests_2_to_3(d: Dictionary) -> Dictionary:
+	var list: Variant = d.get("nests", [])
+	if list is Array:
+		for e: Variant in list:
+			if e is Dictionary:
+				var n := e as Dictionary
+				if not n.has("young"):
+					n["young"] = []
+				if not n.has("next_young"):
+					n["next_young"] = 1
+				if not n.has("clutch_day"):
+					n["clutch_day"] = BuiltNest.NO_CLUTCH
+				if not n.has("clutch_laid"):
+					n["clutch_laid"] = 0
+				if not n.has("raised"):
+					n["raised"] = 0
 	return d

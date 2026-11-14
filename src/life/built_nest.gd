@@ -24,15 +24,65 @@ var materials := {}
 ## [x, y] of the wild territory it came from ([] = none: it stays empty
 ## while the mate lives), "since_day": float}.
 var mate := {}
+## Its eggs and young (BroodService), oldest first: {"id": int, "species":
+## String, "age": float days, "health": float (-1 = full), "hunger": float,
+## "warmth": float, "seed": int, "laid_day": float}.
+var young: Array[Dictionary] = []
+## The id the next egg gets (unique in this nest).
+var next_young := 1
+## The day its current clutch began (NO_CLUTCH = never) and eggs laid in it
+## (BroodRules).
+var clutch_day := NO_CLUTCH
+var clutch_laid := 0
+## Young raised in it that grew up and left.
+var raised := 0
+
+## `clutch_day` of a nest that never had a clutch.
+const NO_CLUTCH := -1000.0
 
 
 func has_mate() -> bool:
 	return not mate.is_empty()
 
 
+## How many of its young are still eggs.
+func egg_count() -> int:
+	var n := 0
+	for y in young:
+		if GrowthRules.stage_for(float(y.get("age", 0.0))).is_egg:
+			n += 1
+	return n
+
+
+## "2 eggs, 1 hatchling" (empty with none).
+func describe_young() -> String:
+	var counts := {}
+	var order: Array[String] = []
+	for y in young:
+		var stage := GrowthRules.stage_for(float(y.get("age", 0.0)))
+		var name := stage.display_name.to_lower() if stage.display_name != "" else String(stage.id)
+		if not counts.has(name):
+			order.append(name)
+		counts[name] = int(counts.get(name, 0)) + 1
+	var parts := PackedStringArray()
+	for name in order:
+		var c: int = counts[name]
+		parts.append("%d %s%s" % [c, name, "" if c == 1 else "s"])
+	return ", ".join(parts)
+
+
+## Its young record with this id, or {}.
+func young_by_id(young_id: int) -> Dictionary:
+	for y in young:
+		if int(y.get("id", 0)) == young_id:
+			return y
+	return {}
+
+
 func to_dict() -> Dictionary:
 	return {"id": id, "owner": owner, "species": String(species), "position": [position.x, position.y, position.z], "yaw": yaw,
-			"quality": quality, "founded_day": founded_day, "materials": materials.duplicate(), "mate": mate.duplicate(true)}
+			"quality": quality, "founded_day": founded_day, "materials": materials.duplicate(), "mate": mate.duplicate(true),
+			"young": young.duplicate(true), "next_young": next_young, "clutch_day": clutch_day, "clutch_laid": clutch_laid, "raised": raised}
 
 
 ## A nest from a saved dictionary, or null when it is not one.
@@ -55,12 +105,29 @@ static func from_dict(d: Dictionary) -> BuiltNest:
 	var mate_d: Variant = d.get("mate", {})
 	if mate_d is Dictionary and str((mate_d as Dictionary).get("species", "")) != "":
 		n.mate = (mate_d as Dictionary).duplicate(true)
+	n._young_from(d.get("young", []))
+	n.next_young = maxi(int(d.get("next_young", 1)), 1)
+	n.clutch_day = float(d.get("clutch_day", NO_CLUTCH))
+	n.clutch_laid = int(d.get("clutch_laid", 0))
+	n.raised = int(d.get("raised", 0))
 	return n
+
+
+func _young_from(list: Variant) -> void:
+	young.clear()
+	if not (list is Array):
+		return
+	for e: Variant in list:
+		if e is Dictionary and int((e as Dictionary).get("id", 0)) > 0 and str((e as Dictionary).get("species", "")) != "":
+			var y := (e as Dictionary).duplicate(true)
+			y["id"] = int(y["id"])
+			young.append(y)
+			next_young = maxi(next_young, int(y["id"]) + 1)
 
 
 ## The record sent to clients.
 func to_record() -> Array:
-	return [id, owner, String(species), position, yaw, quality, founded_day, materials, mate]
+	return [id, owner, String(species), position, yaw, quality, founded_day, materials, mate, young, clutch_day, clutch_laid, raised]
 
 
 static func from_record(r: Array) -> BuiltNest:
@@ -77,6 +144,11 @@ static func from_record(r: Array) -> BuiltNest:
 	n.materials = (r[7] as Dictionary).duplicate()
 	if r.size() > 8 and r[8] is Dictionary:
 		n.mate = (r[8] as Dictionary).duplicate(true)
+	if r.size() > 12:
+		n._young_from(r[9])
+		n.clutch_day = float(r[10])
+		n.clutch_laid = int(r[11])
+		n.raised = int(r[12])
 	return n
 
 

@@ -67,7 +67,7 @@ func run() -> void:
 	check(await _until(func() -> bool: return g.brain.state == MotherBrain.State.GUARD, 60.0), "It guards the nest (%s)" % g.brain.state_name())
 	check(Territories.flat(md.global_position, nest.position) < MotherBrain.POST_DISTANCE + 2.0, "beside it (%.1f m)" % Territories.flat(md.global_position, nest.position))
 	check(DebugConsole.execute("mate").contains("mate of"), "`mate` shows it")
-	check(nesting.status(nest)[nesting.status(nest).size() - 1].contains("mate"), "and the nest report names it")
+	check("\n".join(nesting.status(nest)).contains("Your mate guards it"), "and the nest report names it")
 	if not is_headless():
 		await _shot("guard", md)
 

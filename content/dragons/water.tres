@@ -17,6 +17,8 @@ tail_tip = &"fin"
 head_fins = true
 home_biomes = Array[StringName]([&"coast", &"swamp"])
 mother_food = &"fish_meat"
+young_foods = Array[StringName]([&"fish_meat"])
+egg_keep_hours = 1.2
 ability = &"water_jet"
 energy_foods = {
 &"fish_meat": 100.0,

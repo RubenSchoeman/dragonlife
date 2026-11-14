@@ -12,7 +12,8 @@ extends RefCounted
 ## what MotherService must do (`claw_target`, `claw`, `bite`, `ability`,
 ## `deliver`, `carrying`).
 ## A resident guardian (a mate) never leaves: with no young it guards the
-## nest all the same. See docs/design/life_cycle.md, "Mother", and
+## nest all the same. Told to `brood`, it guards from the middle of the nest
+## instead of its post: it sits on the eggs and keeps them warm. See docs/design/life_cycle.md, "Mother", and
 ## docs/design/nesting.md, "The mate".
 
 enum State { COME_HOME, GUARD, CHASE, DELIVER, FORAGE_OUT, FORAGE_WAIT, LEAVE, GONE, FIGHT }
@@ -21,6 +22,8 @@ const STATE_NAMES: Array[String] = ["coming home", "guarding", "chasing", "deliv
 
 ## She stands this far from the nest's middle (m): at the ring, off the eggs.
 const POST_DISTANCE := 5.5
+## Brooding, it sits this far from the nest's middle (m), on the eggs.
+const BROOD_DISTANCE := 1.0
 ## Foraging and leaving take her this far from the nest (m), this high over it.
 const FORAGE_DISTANCE := 250.0
 const CRUISE_HEIGHT := 40.0
@@ -58,6 +61,9 @@ var hours_since_feed := FEED_INTERVAL_HOURS
 var carrying := false
 ## A resident guardian (a mate): it stays at the nest with no young.
 var resident := false
+## Sits on the eggs (its service says so: there are eggs and nobody else
+## with them).
+var brood := false
 ## A foraging trip was asked for (console, tests): made at the next chance
 ## even with nobody to feed.
 var fetch_asked := false
@@ -201,8 +207,9 @@ func _come_home(s: MotherSenses) -> void:
 		_chase(s)
 		return
 	# In the air this lands at the post; on the ground it walks there.
-	_go(post, false)
-	if s.on_ground and _flat(s.position, post) < POST_ARRIVE:
+	var spot := guard_spot()
+	_go(spot, false)
+	if s.on_ground and _flat(s.position, spot) < POST_ARRIVE:
 		_timer = DELIVER_SECONDS
 		state = State.DELIVER if carrying else State.GUARD
 
@@ -220,7 +227,7 @@ func _guard(s: MotherSenses, delta: float) -> void:
 		_pick_away()
 		_go(away, true)
 		return
-	if _flat(s.position, post) > POST_ARRIVE * 2.0:
+	if _flat(s.position, guard_spot()) > POST_ARRIVE * 2.0:
 		state = State.COME_HOME
 		return
 	_look_in -= delta
@@ -278,6 +285,14 @@ func _deliver(s: MotherSenses, delta: float) -> void:
 		carrying = false
 		hours_since_feed = 0.0
 		state = State.GUARD
+
+
+## Where it stands guard: its post, or on the eggs while it broods.
+func guard_spot() -> Vector3:
+	if not brood:
+		return post
+	var off := Vector3(post.x - nest.x, 0.0, post.z - nest.z)
+	return nest + (off.normalized() if off.length() > 0.01 else Vector3.RIGHT) * BROOD_DISTANCE
 
 
 func _go(to: Vector3, p_fly: bool) -> void:
