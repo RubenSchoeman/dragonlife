@@ -6,7 +6,8 @@ extends Scenario
 ## checks join, late join, seeing each other in the right place, flying,
 ## server teleport, refused cheating moves, range, terrain edits (sent to
 ## late joiners and live), growth stages and the mother as others see them,
-## and leaving.
+## the mother's fight, a wild dragon that warns and hurts a bot, a part torn
+## off its body, and leaving.
 
 const NEAR := 1.0
 
@@ -19,7 +20,7 @@ var _bots := {}
 
 
 func timeout_seconds() -> float:
-	return 270.0
+	return 360.0
 
 
 func wants_fauna() -> bool:
@@ -389,6 +390,42 @@ func _run_server() -> void:
 		note("mother_error_m", mother_error)
 		note("mother", DebugConsole.execute("mother"))
 		check(mother_error < 15.0, "BotB should see the mother where the server has her (off by %.1f m)" % mother_error)
+		# She fights a strange dragon that hurt her; the bots see it gone and
+		# its body lying there (Phase 9).
+		var strange_species := &"ice" if species_id != &"ice" else &"earth"
+		var stranger := NpcCommands.spawn_still(session, DragonDef.load_by_id(strange_species), GrowthRules.by_id(&"juvenile"),
+				_ground_point(mother.dragon.global_position + Vector3(15.0, 0.0, 0.0)), 0.0)
+		var stranger_id := stranger.net_id
+		await wait_seconds(0.5)
+		stages_b = await ask(b, "stages")
+		check(stages_b.get(stranger_id, {}).get("type", "") == String(strange_species), "BotB should see the strange dragon (%s)" % [stages_b.get(stranger_id)])
+		mother.npc.hurt(1.0, stranger_id)
+		check(await _wait_until(func() -> bool: return mother.brain.state == MotherBrain.State.FIGHT or not session.dragons.has(stranger_id), 3.0),
+				"Hurt by it, the mother should fight the strange dragon (%s)" % mother.brain.state_name())
+		check(await _wait_until(func() -> bool: return not session.dragons.has(stranger_id), 40.0), "and kill it (%d claws, %d bites, %.1f s of breath)" % [
+				mother.npc.claws, mother.npc.bites, mother.npc.breath_seconds])
+		note("mother_fight", DebugConsole.execute("mother"))
+		await wait_seconds(1.0)
+		stages_b = await ask(b, "stages")
+		check(not stages_b.has(stranger_id), "BotB should see the strange dragon gone")
+		check(stages_b.has(mother_id), "and the mother still there")
+		# Its body: seen by every bot within the range items are sent at.
+		var strange_body: FoodItem = null
+		for item: FoodItem in world().items.items.values():
+			if item.dragon_type == strange_species:
+				strange_body = item
+		check(strange_body != null, "The strange dragon's body should lie there")
+		if strange_body != null:
+			var saw_body := 0
+			for bot_player: NetPlayer in [pa, pb]:
+				if bot_player.dragon.global_position.distance_to(strange_body.position) > EntitySync.ITEM_ENTER - 50.0:
+					continue
+				saw_body += 1
+				var fight_items := await ask(bot_player.peer_id, "items")
+				check(fight_items.get("bodies", {}).get(strange_body.id, {}).get("type", "") == String(strange_species),
+						"%s should see its body (%s)" % [bot_player.player_name, fight_items.get("bodies")])
+			note("bots_near_strange_body", saw_body)
+			session.remove_food(strange_body.id)
 		# A player who meets the hatchling later is told its stage with the dragon.
 		var hatch_home := pa.dragon.global_position
 		session.teleport_player(a, _ground_point(hatch_home + Vector3(3000.0, 0.0, 0.0)))
@@ -411,6 +448,84 @@ func _run_server() -> void:
 		check(not stages_b.has(mother_id), "BotB should see the mother go")
 		check(not session.dragons.has(mother_id), "and she is gone on the server")
 		await ask(a, "settle")
+
+	# A wild dragon on real clients (Phase 9): both bots see it; it warns the
+	# adult it minds; struck in that bot's name it attacks and hurts it, and
+	# the bot is told; killed, it is gone for both and its body lies there.
+	session.teleport_player(a, _ground_point(pb.dragon.global_position + Vector3(40.0, 0.0, 0.0)))
+	await ask(a, "settle")
+	pa.dragon.vitals.reset()
+	pb.dragon.vitals.reset()
+	var w := session.wild.spawn_at(DragonDef.load_by_id(&"fire"), GrowthRules.adult(GrowthRules.stages()),
+			_ground_point(pb.dragon.global_position + Vector3(0.0, 0.0, 30.0)))
+	var wild_id := w.dragon.net_id
+	w.brain.hunger = 0.0
+	w.brain.thirst = 0.0
+	w.brain.hours_to_patrol = 1000.0
+	await wait_seconds(1.0)
+	for bot: String in ["BotA", "BotB"]:
+		var seen_wild: Dictionary = (await ask(_bots[bot], "stages")).get(wild_id, {})
+		check(seen_wild.get("owner", -1) == 0 and seen_wild.get("type", "") == "fire" and seen_wild.get("stage", "") == "adult", "%s should see the wild dragon (%s)" % [bot, seen_wild])
+	check(await _wait_until(func() -> bool: return w.brain.state == WildBrain.State.WARN and (w.foe_id == id_a or w.foe_id == id_b), 5.0),
+			"The wild adult should warn an adult bot near its lair (%s)" % w.brain.state_name())
+	var victim := pa if w.foe_id == id_a else pb
+	var watcher := b if victim == pa else a
+	note("wild_minds", victim.player_name)
+	w.npc.hurt(5.0, victim.dragon.net_id)
+	check(await _wait_until(func() -> bool: return w.brain.state == WildBrain.State.ATTACK, 2.0), "Struck, it should attack (%s)" % w.brain.state_name())
+	var full := victim.dragon.vitals.health.max_value
+	check(await _wait_until(func() -> bool: return victim.dragon.vitals.health.value < full - 1.0 or victim.dragon.vitals.dead, 30.0),
+			"It should hurt %s (%d claws, %d bites, %.1f s of breath)" % [victim.player_name, w.npc.claws, w.npc.bites, w.npc.breath_seconds])
+	var wild_where := w.dragon.global_position
+	var watched := await ask(watcher, "view")
+	var told := await ask(victim.peer_id, "vitals")
+	note("wild_attack", [w.npc.claws, w.npc.bites, w.npc.breath_seconds, told.get("health")])
+	check(float(told.get("health", full)) < full - 1.0 or told.get("dead", false), "%s should be told it was hurt (%s)" % [victim.player_name, told.get("health")])
+	var wild_error := minf(_distance(watched, wild_id, wild_where), _distance(watched, wild_id, w.dragon.global_position))
+	note("wild_error_m", wild_error)
+	check(wild_error < 15.0, "The other bot should see the wild dragon where the server has it (off by %.1f m)" % wild_error)
+	session.combat.hurt_dragon(w.dragon, 10000.0, victim.dragon)
+	check(await _wait_until(func() -> bool: return not session.dragons.has(wild_id), 2.0), "Killed, the wild dragon should be gone on the server")
+	if victim.dragon.vitals.dead:
+		await _wait_until(func() -> bool: return not victim.dragon.vitals.dead, 8.0)
+		session.teleport_player(victim.peer_id, _ground_point(wild_where + Vector3(20.0, 0.0, 0.0)))
+	victim.dragon.vitals.reset()
+	await ask(victim.peer_id, "settle")
+	var wild_body: FoodItem = null
+	for item: FoodItem in world().items.items.values():
+		if item.dragon_type == &"fire" and item.position.distance_to(wild_where) < 30.0 and (wild_body == null or item.id > wild_body.id):
+			wild_body = item
+	check(wild_body != null and PartRules.count(wild_body.parts) == 12, "Its body should lie there with all its parts")
+	if wild_body != null:
+		await wait_seconds(0.5)
+		for bot: String in ["BotA", "BotB"]:
+			var bot_items := await ask(_bots[bot], "items")
+			check(not (await ask(_bots[bot], "stages")).has(wild_id), "%s should see the wild dragon gone" % bot)
+			check(bot_items.get("bodies", {}).get(wild_body.id, {}).get("parts", 0) == 12, "%s should see its body with 12 parts (%s)" % [bot, bot_items.get("bodies")])
+		# Dragon parts on real clients: BotB bites at the body and holds a
+		# part; BotA sees it in BotB's mouth, the body with one less, and the
+		# part on the ground when BotB lets go.
+		var to_mouth := pb.dragon.mouth() - pb.dragon.global_position
+		session.teleport_player(b, _ground_point(wild_body.position - Vector3(to_mouth.x, 0.0, to_mouth.z)) + Vector3.UP * 0.5)
+		await ask(b, "settle")
+		var torn_before := pb.parts_torn
+		var part_wait := ask_later(b, "bite", {"hold": 1.5})
+		check(await _wait_until(func() -> bool: return pb.parts_torn > torn_before, 1.2), "BotB's bite should tear a part off the body (%s)" % pb.last_bite)
+		var held_part := world().items.carried_by(id_b)
+		check(held_part != null and held_part.is_part() and held_part.part_of == &"fire", "BotB should hold a part of the fire dragon (%s)" % pb.last_bite)
+		note("part_torn", pb.last_bite)
+		await wait_seconds(0.4)
+		var parts_a := await ask(a, "items")
+		if held_part != null:
+			check(parts_a.get("parts", {}).get(held_part.id, "") == held_part.label(), "BotA should see the part (%s)" % [parts_a.get("parts")])
+			check(parts_a.get("carried_by", {}).get(held_part.id, -1) == id_b, "in BotB's mouth (%s)" % [parts_a.get("carried_by", {}).get(held_part.id)])
+		check(parts_a.get("bodies", {}).get(wild_body.id, {}).get("parts", 0) == 11, "BotA should see the body with one part less (%s)" % [parts_a.get("bodies")])
+		await _reply(part_wait, 10.0)
+		await wait_seconds(0.5)
+		parts_a = await ask(a, "items")
+		if held_part != null:
+			check(held_part.carried_by == 0, "Let go, the part should be dropped on the server")
+			check(parts_a.get("carried_by", {}).get(held_part.id, -1) == 0, "BotA should see the part on the ground (%s)" % [parts_a.get("carried_by", {}).get(held_part.id)])
 
 	# Leave.
 	ask_later(a, "leave")
@@ -587,6 +702,15 @@ func _run_bot() -> void:
 				for item: FoodItem in world().items.items.values():
 					carried[item.id] = item.carried_by
 				result["carried_by"] = carried
+				var loose := {}
+				var bodies := {}
+				for item: FoodItem in world().items.items.values():
+					if item.is_part():
+						loose[item.id] = item.label()
+					elif item.dragon_type != &"":
+						bodies[item.id] = {"type": String(item.dragon_type), "parts": PartRules.count(item.parts)}
+				result["parts"] = loose
+				result["bodies"] = bodies
 			"breathe":
 				d.input.look_yaw = d.motion.yaw
 				d.input.look_pitch = float(c["args"].get("pitch", d.input.look_pitch))

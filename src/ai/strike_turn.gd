@@ -6,7 +6,7 @@ extends RefCounted
 ## See docs/design/npc_dragons.md, "Aggression by size".
 
 ## Seconds between two strikes.
-const PAUSE := 0.9
+const PAUSE := 1.2
 
 ## This tick: strike with the claw; bite.
 var claw := false

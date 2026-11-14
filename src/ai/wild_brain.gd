@@ -37,6 +37,10 @@ const FLEE_SAFE_SECONDS := 6.0
 ## Fighting a dragon, it leaves this long (s) between two strikes, claw
 ## and teeth in turn (a player's fastest is a strike every 0.25 s).
 const STRIKE_PAUSE := StrikeTurn.PAUSE
+## Share of its flight speed it chases a dragon through the air at: a
+## smaller dragon that keeps flying gets away from it (a juvenile flies at
+## 0.75 of an adult's speed), one that lands or turns back does not.
+const CHASE_PACE := 0.9
 
 ## In-game hours from a full stomach to an empty one, and from no thirst
 ## to parched (as a player's bars standing still: 1.5 days and 1 day).
@@ -126,6 +130,8 @@ var foe := 0
 ## Order for the pilot.
 var target := Vector3.INF
 var fly := false
+## Share of its flight speed to fly at (NpcPilot.pace).
+var pace := 1.0
 var run := false
 var face_yaw := NAN
 ## Where its head looks (world yaw; NAN = straight ahead).
@@ -238,6 +244,7 @@ func watered(share: float) -> void:
 ## One tick: `delta` real seconds, `hours` in-game hours.
 func step(s: WildSenses, delta: float, hours: float) -> void:
 	run = false
+	pace = 1.0
 	face_yaw = NAN
 	look_yaw = NAN
 	head_down = false
@@ -351,6 +358,7 @@ func _attack(s: WildSenses) -> void:
 	look_yaw = face_yaw
 	if s.foe_airborne and can_fly:
 		fly = true
+		pace = CHASE_PACE
 		target = s.foe_pos
 	elif s.on_ground and (s.foe_in_claw or s.foe_in_bite):
 		# In reach: it stands and strikes.

@@ -52,7 +52,10 @@ static func look(session: Session, npc: NpcDragon, foe: Dragon, tick: int) -> Fo
 		v.ability_ready = energy >= (AbilityRules.BREATH_MIN if d.breathing else maxf(d.vitals.energy.max_value * BREATH_START, AbilityRules.BREATH_MIN))
 	else:
 		v.aim_pitch = AbilityRules.lob_pitch(ab, to)
-		v.in_ability = to.length() <= SHOT_RANGE and absf(angle_difference(d.motion.yaw, v.aim_yaw)) <= AbilityRules.AIM_YAW_MAX
+		# Not at a dragon in the air: a lobbed shot is for one on the ground,
+		# and one that flees by air is safe from it.
+		# Nor at one its claw or teeth reach: it strikes with those.
+		v.in_ability = not v.airborne and not v.in_claw and not v.in_bite and to.length() <= SHOT_RANGE and absf(angle_difference(d.motion.yaw, v.aim_yaw)) <= AbilityRules.AIM_YAW_MAX
 		v.ability_ready = tick >= npc.ability_ready_tick and AbilityRules.can_shoot(ab, energy, 1.0)
 	return v
 

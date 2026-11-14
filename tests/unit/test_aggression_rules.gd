@@ -17,7 +17,8 @@ func test_size_ratio_is_other_over_self() -> void:
 	assert_true(AggressionRules.is_much_bigger(AggressionRules.size_ratio(juvenile, adult)), "an adult is much bigger than a juvenile")
 	var near := AggressionRules.size_ratio(adult, adolescent)
 	assert_false(AggressionRules.is_much_smaller(near) or AggressionRules.is_much_bigger(near), "an adolescent is about an adult's size (%.2f)" % near)
-	assert_true(AggressionRules.is_much_bigger(AggressionRules.size_ratio(adolescent, adult)), "but an adult is much bigger to an adolescent")
+	assert_false(AggressionRules.is_much_bigger(AggressionRules.size_ratio(adolescent, adult)), "and an adult is not much bigger to an adolescent: it stands up to one")
+	assert_true(AggressionRules.is_much_bigger(AggressionRules.size_ratio(juvenile, adolescent)), "an adolescent is much bigger to a juvenile")
 
 
 func test_inside_the_territory() -> void:

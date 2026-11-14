@@ -266,6 +266,7 @@ func _run(w: WildDragon, tick: int, dt: float, hours: float) -> void:
 	NpcFight.act(session, w.npc, view, brain.ability, tick)
 	if brain.threat and (tick + d.net_id) % THREAT_EVERY == 0:
 		d.bite_anim = Dragon.BITE_ANIM
+	w.pilot.pace = brain.pace
 	w.pilot.step(brain.target, brain.fly, brain.run, dt, brain.face_yaw)
 	d.eating = brain.head_down
 	if brain.foe != 0 and not is_nan(view.aim_yaw):

@@ -12,7 +12,7 @@ const STANCE_NAMES: Array[String] = ["ignores", "warns", "attacks", "flees"]
 ## The other is much smaller at or below this ratio of body sizes (other ÷
 ## self), much bigger at or above that one.
 const SMALLER := 0.7
-const BIGGER := 1.3
+const BIGGER := 1.4
 ## A dragon this near (m) matters wherever it is.
 const NEAR := 40.0
 ## A chase ends this many territory radii from the lair.

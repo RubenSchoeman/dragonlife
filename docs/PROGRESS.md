@@ -5,16 +5,29 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then finish Phase 9 (NPC dragons, docs/design/npc_dragons.md) with task 7: scenarios `chased` (a juvenile in an adult's territory is attacked, flees and gets away) and `fight` (an adult player kills a wild adolescent and eats it), the multiplayer test (a wild dragon, a mother's fight and a torn-off part on a real client), a balance test that holds the numbers, and tuning (the NPC strike and shot pauses are first guesses). Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–9, apply it first. Then start Phase 10 (nests, courtship, offspring; docs/ROADMAP.md): write the design note docs/design/nesting.md with a task list first, then do its first task. Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
 
-**Phase 9 — NPC dragons: tasks 1 to 6 of 7 done** (dragons hurt dragons; wild dragons in territories; hunting, eating and drinking; aggression by size; dangers at the nest; dragon parts). Design note with the task list: `docs/design/npc_dragons.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
+**Phase 9 — NPC dragons: all 7 tasks done**, waiting for the owner's play-test. Design note: `docs/design/npc_dragons.md`. Phases 1–9 are still waiting for the owner's play-tests (checklists below).
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–9).
-2. **Phase 9 task 7 — scenarios, multiplayer, balance** (design note, "Play-test, multiplayer, balance"): scenarios `chased` and `fight`; the multiplayer test checks a wild dragon, a mother's fight and a torn-off part on a real client; numbers held by a balance test (bites to kill by stage, time to flee, wild dragons met per kilometre); tuning (the NPC strike and shot pauses are first guesses). Then the phase is done: tell the owner to clear, and Phase 10 (nests, courtship, offspring) starts with its design note.
+2. **Phase 10 — Nests, courtship, offspring** (`docs/ROADMAP.md`): write the design note `docs/design/nesting.md` first (nest building with per-species suitability, courtship with NPCs and between players, the mate, egg laying and incubation, bloodline), with a task list; dragon parts (Phase 9 task 6) are to be nest materials and courtship gifts. Then its first task.
+
+## Phase 9 play-test checklist, part 7 (owner): chased and fighting
+
+The phase's play-test: **get chased as a juvenile; win a fight as an adult.** Console: `wild earth` makes a wild adult whose lair is where you stand (`wild fire adolescent` for another species and age); `wild` shows what each does; `npc` shows health. Pictures: `tools/screenshot.sh chased` → `out/chased_chase_earth.png`, `_chase_fire.png`; `tools/screenshot.sh fight` → `out/fight_fight.png`, `_won.png`.
+
+- [ ] Chased: `tools/run.sh -- --nosave --start=juvenile`, type `wild fire`, walk or fly 100 m off and come back into its sight (120 m). It attacks at once. Fly away and keep flying (flap up, glide, flap again; your stamina lasts 10 s of flapping): it follows a little slower than you glide and gives up 576 m from its lair, about 40 s. Is that a chase? Too easy, too long?
+- [ ] Land, turn back or fly at a hillside while chased: it catches you and you die in a few seconds. Fair?
+- [ ] On the ground within 30 m of a wild earth adult a juvenile dies of the first rock (45 damage, your health is 45). In the air it does not spit rocks at you. Is the rock too much against the small?
+- [ ] Fight: `tools/run.sh -- --nosave --start=adult`, `wild ice adolescent`, walk 25 m off. It warns you (it no longer flees from an adult). Attack it: it fights back with claw, teeth and frost; four hits kill it and cost you about a quarter of your health. Is that a fight or a slaughter?
+- [ ] `wild fire` (an equal): strike first and keep striking (left and right mouse in turn): you win in about 4 s with half your health; it flees at 30 % health and usually dies of your last hits. Stand still instead: its strikes come 1.2 s apart and kill you in about 5 s, sooner with its fire. Can you win without knowing the numbers? Should an equal be this beatable?
+- [ ] `wild earth` (130 health, 7 hits): it flees after 5 and flies off; you cannot follow fast enough on foot. Chase it by air: can you finish it? Should you be able to?
+- [ ] Eat from the body (hold F) and take a horn (left mouse at its head).
+- [ ] Two windows (`-- --host --start=adult` and `-- --connect=127.0.0.1 --name=Two`): the client is warned, attacked and hurt by the wild dragon like the host; both can fight it together (not tested: it minds one of you at a time).
 
 ## Phase 9 play-test checklist, part 6 (owner): dragon parts
 
@@ -49,10 +62,10 @@ Run `tools/run.sh -- --nosave` (you are an egg in your nest; your mother flies i
 Run `tools/run.sh -- --nosave --start=adult`. Console: `wild earth` makes a wild adult whose lair is where you stand (walk 30 m off first, or it starts on top of you); `wild fire juvenile`, `wild ice adolescent` for other species and ages; `grow juvenile` makes you small; `npc fire juvenile 40` puts a still dragon 40 m in front of you for it to attack; `wild` shows what each does (warnings, attacks, flights, whom it minds); `wild calm` makes them all take no notice of dragons, `wild fierce` ends that; `creative on` keeps you alive. Pictures: `tools/screenshot.sh wild_aggression` → `out/wild_aggression_warning.png`, `_attack.png`, `_fleeing.png`.
 
 - [ ] As an adult, come within ~120 m of a wild adult inside its territory: it walks or flies up to 15 m from you, faces you and snaps its jaws. Can you tell it is a warning? (No sound or HUD sign yet.) Leave its territory (384 m from the lair) or get out of its sight: it goes home.
-- [ ] Stay 10 s: it attacks: runs in, claw and bite in turn (0.9 s apart), fire, frost or water breath in reach, an earth dragon spits rocks from up to 30 m (2.5 s apart, 45 each). Too deadly, too tame? Can you win as an adult (`npc` and `wild` show its health)?
+- [ ] Stay 10 s: it attacks: runs in, claw and bite in turn (1.2 s apart since task 7), fire, frost or water breath in reach, an earth dragon spits rocks from up to 30 m (2.5 s apart, 45 each). Too deadly, too tame? Can you win as an adult (`npc` and `wild` show its health)?
 - [ ] Hit it first: it attacks at once, no warning. At 30 % health it flees (flies to the far side of its territory); after ~10 s unhurt it heals slowly.
 - [ ] `grow juvenile`, then go near a wild adult: it attacks at once. Fly away: can you get away? It gives up 576 m from its lair, or when you are 200 m ahead of it.
-- [ ] As an adult, go near a wild juvenile or adolescent (`wild ice juvenile`): it flees from you, and comes back when you are gone. Chase it: is it catchable? Should it be?
+- [ ] As an adult, go near a wild juvenile (`wild ice juvenile`): it flees from you, and comes back when you are gone (since task 7 an adolescent stands up to you instead: it warns, then attacks). Chase it: is it catchable? Should it be?
 - [ ] `npc fire juvenile 40` near a wild adult: the wild one kills it. Two wild dragons (`wild earth`, walk 60 m, `wild fire adolescent`): the smaller flees or they fight.
 - [ ] At your own species' nest (within 60 m) wild dragons leave you alone unless you struck them; since task 5 only while you are young (egg, hatchling, juvenile).
 - [ ] Two windows (`-- --host --start=adult` and `-- --connect=127.0.0.1 --name=Two`): the client sees the warning, the attack, the wild dragon's breath or rocks, and is hurt by them.
@@ -319,15 +332,16 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-14, Phase 9 task 6)
+## Last session (2026-11-14, Phase 9 task 7)
 
-- The owner moved from the terminal to the desktop app; the earlier chats were read to catch up. No play-test feedback had been given, so nothing was changed for Phases 1–9.
-- Task 6 done: `PartDef` + `content/parts/` (horn, claw, scale), `DragonDef.parts`, `PartRules` (what a body holds, where each kind sits on the lying body, which one the mouth tears off, what is missing), `FoodItem.parts` / `part` / `part_of`, `CombatService._tear_part`, `Session.make_part`, `PartMesh`, claws on every dragon and the stripped body (`DragonMeshBuilder` `missing`), entities save format 3 with a migration, protocol 9, console `parts` and `part`.
-- Found on the way: picking the part by 3D distance gave a claw at the flank on a slope (mouth and body at different heights), so the distance is taken over the ground.
-- Tests: 372 unit tests (new: `test_part_rules` 13), 41 scenarios (new: `dragon_parts`) and the multiplayer test pass (`tools/check.sh`); `tools/screenshot.sh dragon_parts` looked at (closeup: the stripped body shows the red patches and no horns; loose: plate, claw and horn on the ground, small).
+- No play-test feedback had been given, so nothing was changed for Phases 1–9. The context was not cleared between tasks 6 and 7.
+- Task 7 done: scenarios `chased` and `fight`; multiplayer test with the mother's fight, a wild dragon that warns and hurts a bot, and a part torn off its body (24 new checks, some run for both bots); `test_npc_balance` (8); tuning: `WildBrain.CHASE_PACE` 0.9 (`NpcPilot.pace`), no NPC shots at a dragon in the air or in reach of claw or teeth, `StrikeTurn.PAUSE` 1.2 s, `AggressionRules.BIGGER` 1.4 (an adolescent stands up to an adult).
+- Found on the way: before tuning a fleeing juvenile died in every run (caught, or one rock from 23 m), and a wild earth adult killed an adult player that struck first in 2.0 s; a juvenile cannot flap for more than 10 s (it must glide), and one that flees uphill is caught; a wild earth adult flees after 5 hits and gets away from a player on foot.
+- Tests: 380 unit tests, 43 scenarios and the multiplayer test pass (`tools/check.sh`).
 
 ## Previous sessions (2026-11-14)
 
+- Phase 9 task 6: `PartDef` + `content/parts/`, `DragonDef.parts`, `PartRules`, `FoodItem.parts` / `part` / `part_of`, `CombatService._tear_part`, `PartMesh`, claws on every dragon and the stripped body, entities save format 3, protocol 9, console `parts` and `part`.
 - Phase 9 task 5: eggs are prey; a killed egg leaves a broken shell; `AggressionRules.guards_against`; `MotherBrain` state `FIGHT`; shared `NpcFight`, `FoeView`, `StrikeTurn`; nest peace narrowed to the young and the mother; predators slow down close to their target; egg health 0.3.
 - Phase 9 task 4: `AggressionRules`; `WildBrain` states `WARN`, `ATTACK`, `FLEE`; the foe senses; NPC breath and shots through `AbilityService`; `DragonDef.flee_health`, `warn_seconds`; console `wild calm`, `wild fierce`.
 - Phase 9 task 3: hunger and thirst clocks and the states `HUNT`, `EAT`, `TO_WATER`, `DRINK`; `CombatService.npc_claw` / `npc_bite`; family protects both ways; console `wild hungry`, `wild thirsty`.
@@ -336,9 +350,9 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 
 ## Known issues / open questions
 
-- Dragon parts: which part a bite takes depends only on where the teeth are over the ground (no sign on screen); a loose part in reach is always picked up before another is torn off; parts are small and unnamed in the world; NPC dragons take none; a body that rots or is eaten up takes its remaining parts with it; loose parts never go away (a long game could gather many); a real client tearing and carrying one is untested (task 7).
+- Dragon parts: which part a bite takes depends only on where the teeth are over the ground (no sign on screen); a loose part in reach is always picked up before another is torn off; parts are small and unnamed in the world; NPC dragons take none; a body that rots or is eaten up takes its remaining parts with it; loose parts never go away (a long game could gather many); a real client tearing, carrying and dropping one is checked by the multiplayer test.
 - A wild dragon's warning shows only in its stance (it comes to 15 m, faces you, snaps its jaws): no sound, no HUD sign, and the 10 s are not shown. Leaving and coming back starts a new warning.
-- A wild dragon's fight is untuned (task 7): claw and bite in turn 0.9 s apart, rocks 2.5 s apart from up to 30 m (the first one flies the moment the attack begins), a breath until the bar is empty. It does not swoop at a dragon on the ground (it lands and runs in), stands inside the other dragon to strike, and its breath and rocks pass through terrain and trees.
+- A wild dragon's fight was tuned from two scripted scenarios only (task 7), not by a person: claw and bite in turn 1.2 s apart, rocks 2.5 s apart from up to 30 m at a dragon on the ground out of reach of its claws (the first one flies the moment the attack begins, and is a juvenile's whole health), a breath until the bar is empty. It chases through the air at 0.9 of its flight speed, so any dragon that keeps flying over open ground gets away, an adult easily. It does not swoop at a dragon on the ground (it lands and runs in), and it stands inside the other dragon to strike. A wild earth adult that flees at 30 % health gets away from a player on foot.
 - A fleeing wild dragon comes home after 6 s without the bigger dragon in sight, so one whose lair you stay at flees, comes back and flees again. One fleeing at low health heals only after 10 s unhurt.
 - Wild dragons leave the young (egg, hatchling, juvenile) and the mother alone within 60 m of their own species' nest unless these struck first; away from the nest they attack them, and the mother fights back. A nest inside a wild dragon's territory was not played through over a long time.
 - The mother attacks every dragon that is not family within 40 m of the nest without warning and does not flee, also with `pvp` 0 and also a visiting friend of another species; nothing shows a visitor that a nest is guarded. Her fight is the wild dragons' (untuned, task 7); she drops her food where she is when a fight begins.
@@ -350,7 +364,7 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - A wild dragon that cannot get its mouth to a body (very steep ground) gives up after 30 s and leaves it.
 - A wild dragon appears standing at its lair (600 m from the nearest player) and vanishes at 900 m, in plain sight in open land; brought back it is fresh (full health, the same first rest). A lair is not marked by anything in the world.
 - Killed wild dragons are remembered for the run only (a restart brings them back). At high time scales their rests shrink but their flights do not (as the mother's trips).
-- Wild dragons were not looked at on a real client yet (the multiplayer test gets them in task 7): a client being warned, attacked, burnt or shot by one is untested.
+- On a real client a wild dragon was checked by numbers only (seen, in the right place, the client's health goes down, the body and a torn part are seen): nobody has watched its breath, rocks or warning there. The mother's fight was checked on the server and by the foe vanishing for a client; its body was out of item range of both bots.
 
 - Corpses do not look different while they rot; a rotting corpse just vanishes at its time.
 - Every death (except an egg's) leaves a dead dragon at the spot; a player dying often leaves many. A dead dragon has no collision (walked through) and is drawn whole while it shrinks as eaten.

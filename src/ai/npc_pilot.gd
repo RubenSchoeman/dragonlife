@@ -34,6 +34,9 @@ var turn_rate := 0.0
 ## and a velocity (m/s) that shoves it along (a water jet), as
 ## StatusEffects gives them.
 var speed_factor := 1.0
+## Set by its owner before each step: share of its flight speed it flies at
+## (a wild dragon chasing another through the air holds back).
+var pace := 1.0
 var knock := Vector3.ZERO
 
 
@@ -130,7 +133,7 @@ func _fly(target: Vector3, cruise: bool, delta: float) -> void:
 	var want_speed := 0.0
 	var want_y := here
 	if cruise and target != Vector3.INF:
-		want_speed = def.flap_speed
+		want_speed = def.flap_speed * pace
 		# Over whatever rises ahead as well.
 		var high := here
 		for i: int in [1, 2]:
