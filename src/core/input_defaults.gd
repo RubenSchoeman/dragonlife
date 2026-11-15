@@ -29,6 +29,8 @@ const KEYS := {
 	"time_pause": KEY_P,
 	"time_faster": KEY_BRACKETRIGHT,
 	"time_slower": KEY_BRACKETLEFT,
+	# Opens and closes the upgrade screen.
+	"upgrades": KEY_U,
 	"toggle_freecam": KEY_F3,
 	# Opens the on-screen debug console.
 	"toggle_console": KEY_QUOTELEFT,
@@ -67,3 +69,17 @@ static func actions() -> PackedStringArray:
 	var out := PackedStringArray(KEYS.keys())
 	out.append_array(PackedStringArray(MOUSE_BUTTONS.keys()))
 	return out
+
+
+## The key (or button) first bound to `action`, as text ("U"), for hints.
+static func key_name(action: String) -> String:
+	if InputMap.has_action(action):
+		for event in InputMap.action_get_events(action):
+			var key := event as InputEventKey
+			if key != null:
+				var code := key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+				return OS.get_keycode_string(code)
+			return event.as_text()
+	if KEYS.has(action):
+		return OS.get_keycode_string(KEYS[action])
+	return action

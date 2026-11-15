@@ -127,3 +127,33 @@ func test_experience_round_trip_keeps_ranks() -> void:
 	var back := Experience.new()
 	back.from_dict(e.to_dict())
 	assert_eq(back.upgrades, {"tough_hide": 2})
+
+
+func test_blocked_leaves_points_out() -> void:
+	var list := _list()
+	var hide: UpgradeDef = list[0]
+	var fire: UpgradeDef = list[2]
+	assert_eq(UpgradeRules.blocked(hide, 0.0, {}, true), "", "short of points is not a block")
+	assert_string_contains(UpgradeRules.refusal(hide, 0.0, {}, true, list), "costs")
+	assert_string_contains(UpgradeRules.blocked(hide, 0.0, {"hide": 5}, true), "last rank")
+	assert_string_contains(UpgradeRules.blocked(fire, 0.0, {}, true), "level 4")
+
+
+func test_preview_now_and_next() -> void:
+	var list := _list()
+	var species := DragonDef.new()
+	var stage := GrowthRules.adult()
+	assert_eq(UpgradeRules.group_of(list[0]), &"health")
+	var p := UpgradeRules.preview(list[0], species, stage, {"hide": 1}, list)
+	assert_eq(p[0], "Health")
+	assert_almost_eq(float(p[1]), species.max_health * 1.1, 0.001)
+	assert_almost_eq(float(p[2]), species.max_health * 1.2, 0.001)
+	p = UpgradeRules.preview(list[0], species, stage, {"hide": 5}, list)
+	assert_eq(p[1], p[2], "at the last rank next is now")
+	p = UpgradeRules.preview(list[3], species, stage, {}, list)
+	assert_almost_eq(float(p[2]), float(p[1]) * 0.94, 0.0001, "lean: less food a minute")
+
+
+func test_key_name() -> void:
+	InputDefaults.apply()
+	assert_eq(InputDefaults.key_name("upgrades"), "U")

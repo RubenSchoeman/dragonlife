@@ -17,6 +17,7 @@ var free_camera: FreeFlyCamera
 var controller: PlayerController
 var hud: Hud
 var time_menu: TimeMenu
+var upgrade_screen: UpgradeScreen
 var console: ConsoleOverlay
 var _controller_was_enabled := true
 ## Terrain loads around this node; it follows whatever the player controls.
@@ -100,6 +101,9 @@ func _on_local_dragon_ready(p_dragon: Dragon) -> void:
 	time_menu = TimeMenu.new(session)
 	time_menu.name = "TimeMenu"
 	add_child(time_menu)
+	upgrade_screen = UpgradeScreen.new(session)
+	upgrade_screen.name = "UpgradeScreen"
+	add_child(upgrade_screen)
 	console = ConsoleOverlay.new()
 	console.name = "Console"
 	console.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -121,6 +125,9 @@ func _process(_delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if dragon == null or console.is_open():
+		return
+	# The upgrade screen keeps the mouse free while it is open.
+	if upgrade_screen != null and upgrade_screen.is_open():
 		return
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

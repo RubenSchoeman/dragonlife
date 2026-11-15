@@ -142,7 +142,7 @@ Design note: `docs/design/life_cycle.md`.
 
 - [x] XP sources: eating, hunting, surviving days, raising young; levels, the HUD bar, saved (task 1)
 - [x] Upgrades as data: ability, health, stamina, dig power, melee damage, hunger/thirst drain (task 2)
-- [ ] Upgrade screen (task 3)
+- [x] Upgrade screen (task 3)
 - [ ] Bloodline inheritance, multiplayer test, balance (task 4)
 
 **Play-test:** earn a level, spend points, feel the difference.

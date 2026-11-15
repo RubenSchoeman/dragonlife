@@ -656,7 +656,8 @@ func give_xp(player: NetPlayer, amount: float, why: String = "", loud: bool = tr
 	if after > before:
 		print("[xp] %s reached level %d" % [player.player_name, after])
 		var points := LevelRules.points(d.experience.xp) - LevelRules.points(LevelRules.xp_for_level(before))
-		nesting.tell(player.peer_id, PackedStringArray(["Level %d! You have %d new upgrade point%s." % [after, points, "" if points == 1 else "s"]]), true)
+		nesting.tell(player.peer_id, PackedStringArray(["Level %d! You have %d new upgrade point%s: press %s to spend %s." % [after, points,
+				"" if points == 1 else "s", InputDefaults.key_name("upgrades"), "it" if points == 1 else "them"]]), true)
 		player.sent_xp = -1.0  # tell the client at once
 	return gain
 
@@ -704,6 +705,17 @@ func buy_upgrade(peer: int, id: StringName) -> String:
 	var rank := int(d.experience.upgrades[String(id)])
 	print("[xp] %s bought %s rank %d" % [player.player_name, id, rank])
 	return "%s rank %d (%d point%s left)" % [up.display_name, rank, upgrade_points(d), "" if upgrade_points(d) == 1 else "s"]
+
+
+## The local player buys the next rank of `id`: at once on the server
+## (returns the answer), else asked of the server (returns "", the answer
+## comes as a HUD line). Used by the upgrade screen and the console.
+func ask_upgrade(id: StringName) -> String:
+	if is_server():
+		return buy_upgrade(multiplayer.get_unique_id(), id)
+	if _is_connected():
+		request_upgrade.rpc_id(1, String(id))
+	return ""
 
 
 ## Takes back every upgrade of a player's dragon (server; the console).

@@ -40,10 +40,8 @@ static func register(session: Session) -> void:
 			return describe_upgrades(d.experience.xp, d.experience.upgrades)
 		if UpgradeRules.by_id(StringName(a[0])) == null:
 			return "unknown upgrade '%s' (%s)" % [a[0], ", ".join(ContentRegistry.ids("upgrades"))]
-		if not session.is_server():
-			session.request_upgrade.rpc_id(1, a[0])
-			return "asked the server"
-		return session.buy_upgrade(peer, StringName(a[0])),
+		var said := session.ask_upgrade(StringName(a[0]))
+		return said if said != "" else "asked the server",
 		"upgrade [<id>|reset]: list upgrades and points, buy the next rank of one, or take all back (reset: server)")
 
 

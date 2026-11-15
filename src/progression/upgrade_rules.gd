@@ -88,18 +88,26 @@ static func points_left(xp: float, ranks: Dictionary, list: Array[UpgradeDef] = 
 ## Why the next rank of `u` cannot be bought ("" = it can). `has_ability`:
 ## the dragon has an ability its upgrade could change.
 static func refusal(u: UpgradeDef, xp: float, ranks: Dictionary, has_ability: bool, list: Array[UpgradeDef] = all()) -> String:
+	var why := blocked(u, xp, ranks, has_ability)
+	if why != "":
+		return why
+	var left := points_left(xp, ranks, list)
+	if left < u.cost:
+		return "%s costs %d point%s, you have %d" % [u.display_name, u.cost, "" if u.cost == 1 else "s", left]
+	return ""
+
+
+## Why the next rank of `u` cannot be bought whatever the points ("" =
+## only points can stand in its way): last rank, level, no ability.
+static func blocked(u: UpgradeDef, xp: float, ranks: Dictionary, has_ability: bool) -> String:
 	if u == null:
 		return "No such upgrade"
-	var rank := int(ranks.get(String(u.id), 0))
-	if rank >= u.max_rank:
+	if int(ranks.get(String(u.id), 0)) >= u.max_rank:
 		return "%s is at its last rank" % u.display_name
 	if LevelRules.level_for(xp) < u.min_level:
 		return "%s needs level %d" % [u.display_name, u.min_level]
 	if u.ability != 0.0 and not has_ability:
 		return "%s needs an ability (yours has none)" % u.display_name
-	var left := points_left(xp, ranks, list)
-	if left < u.cost:
-		return "%s costs %d point%s, you have %d" % [u.display_name, u.cost, "" if u.cost == 1 else "s", left]
 	return ""
 
 
@@ -108,3 +116,44 @@ static func bought(u: UpgradeDef, ranks: Dictionary) -> Dictionary:
 	var out := ranks.duplicate()
 	out[String(u.id)] = int(ranks.get(String(u.id), 0)) + 1
 	return out
+
+
+## The group `u` changes (its first non-zero one), or &"" for none.
+static func group_of(u: UpgradeDef) -> StringName:
+	for g in UpgradeDef.GROUPS:
+		if u.per_rank(g) != 0.0:
+			return g
+	return &""
+
+
+## Name and number shown for a group's effect on a dragon with `d` and
+## `ability` (the upgrade screen's "now -> next").
+static func shown(group: StringName, d: DragonDef, ability: AbilityDef) -> Array:
+	match group:
+		&"health": return ["Health", d.max_health]
+		&"stamina": return ["Stamina", d.max_stamina]
+		&"dig": return ["Bites a second", d.dig_rate]
+		&"strength": return ["Bite damage", d.bite_damage]
+		&"hunger": return ["Food a minute", d.food_drain * 60.0]
+		&"ability":
+			if ability == null:
+				return ["Ability", 0.0]
+			if ability.damage_per_second > 0.0:
+				return ["Ability damage a second", ability.damage_per_second]
+			if ability.damage > 0.0:
+				return ["Ability damage", ability.damage]
+			return ["Ability effect", ability.effect_strength]
+	return ["", 0.0]
+
+
+## [name, now, next] of what one more rank of `u` changes for a dragon of
+## `species` at `stage` with `ranks` (next = now at the last rank).
+static func preview(u: UpgradeDef, species: DragonDef, stage: GrowthStageDef, ranks: Dictionary, list: Array[UpgradeDef] = all()) -> Array:
+	var group := group_of(u)
+	var grown := GrowthRules.grown_def(species, stage)
+	var base := AbilityDef.load_by_id(species.ability) if species.ability != &"" else null
+	var grown_ability := GrowthRules.grown_ability(base, stage)
+	var now: Array = shown(group, apply(grown, ranks, list), apply_ability(grown_ability, ranks, list))
+	var after := ranks if int(ranks.get(String(u.id), 0)) >= u.max_rank else bought(u, ranks)
+	var next: Array = shown(group, apply(grown, after, list), apply_ability(grown_ability, after, list))
+	return [now[0], now[1], next[1]]
