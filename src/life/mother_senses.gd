@@ -12,6 +12,8 @@ var on_ground := true
 var young := 0
 ## Those of them that eat (not eggs).
 var eaters := 0
+## Those of them with room for their next share (MotherBrain.is_hungry).
+var hungry := 0
 ## Food she brought earlier still lies at the nest.
 var food_waiting := false
 ## An animal near the nest to drive off: its id (0 = none) and place.

@@ -434,7 +434,9 @@ func _grow(player: NetPlayer, dt: float) -> void:
 		give_xp(player, LevelRules.days_xp(days), "%d day%s survived" % [days, "" if days == 1 else "s"])
 	var next := GrowthRules.next_stage(d.stage)
 	if next != null and d.age_days >= next.from_day:
-		set_player_age(player.peer_id, d.age_days)
+		var stage := set_player_age(player.peer_id, d.age_days)
+		if stage != null:
+			give_xp(player, LevelRules.stage_xp(), "grew into a %s" % stage.display_name.to_lower())
 
 
 ## Sets a player's age (days) and stage to match it, telling every peer

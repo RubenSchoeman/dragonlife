@@ -48,6 +48,7 @@ func _run(m: Guardian, tick: int, dt: float, needs: Dictionary, guards: bool) ->
 	s.on_ground = pilot.on_ground()
 	s.young = needs["young"]
 	s.eaters = needs["eaters"]
+	s.hungry = needs.get("hungry", needs["eaters"])
 	s.food_waiting = m.food_waiting
 	var threat := session.fauna.sim.get_creature(m.threat_id) if m.threat_id != 0 and session.fauna.sim != null else null
 	if threat != null:

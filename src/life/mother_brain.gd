@@ -31,8 +31,12 @@ const CRUISE_HEIGHT := 40.0
 const FAR_ARRIVE := 30.0
 ## Real seconds she stays out of sight on a foraging trip.
 const FORAGE_SECONDS := 8.0
-## In-game hours between foraging trips.
+## In-game hours between foraging trips (at least).
 const FEED_INTERVAL_HOURS := 3.0
+## After the first meal, a trip waits until a young one has room for this
+## part of its share (balance pass: she used to bring ~5 times what a
+## young player eats).
+const HUNGRY_ROOM := 0.5
 ## At her post within this distance (m).
 const POST_ARRIVE := 1.5
 ## Facing the nest within this angle (rad) she puts the food down, after
@@ -59,6 +63,9 @@ var feed_interval := FEED_INTERVAL_HOURS
 var hours_since_feed := FEED_INTERVAL_HOURS
 ## Food in her mouth.
 var carrying := false
+## A first meal was brought since the last new mouth to feed (a hatch):
+## later trips wait for hunger.
+var fed_once := false
 ## A resident guardian (a mate): it stays at the nest with no young.
 var resident := false
 ## Sits on the eggs (its service says so: there are eggs and nobody else
@@ -91,6 +98,7 @@ var foe := 0
 var fights := 0
 
 var _rng := RandomNumberGenerator.new()
+var _last_eaters := 0
 var _timer := 0.0
 var _look_in := 0.0
 var _guard_look := 0.0
@@ -110,14 +118,22 @@ func state_name() -> String:
 	return STATE_NAMES[state]
 
 
+## A young one with `room` food free in its bar wants a share of `share`
+## food now.
+static func is_hungry(room: float, share: float) -> bool:
+	return room >= share * HUNGRY_ROOM
+
+
 ## In-game hours until the next foraging trip is due (0 = due).
 func hours_until_feed() -> float:
 	return maxf(feed_interval - hours_since_feed, 0.0)
 
 
-## Makes the next foraging trip due now (console, tests).
+## Makes the next foraging trip due now, hungry young or not (console,
+## tests).
 func feed_now() -> void:
 	hours_since_feed = feed_interval
+	fed_once = false
 
 
 ## Asks for a foraging trip now, fed or not (console, tests).
@@ -152,6 +168,9 @@ func step(s: MotherSenses, delta: float, hours: float) -> void:
 		return
 	if s.eaters > 0:
 		hours_since_feed += hours
+	if s.eaters > _last_eaters:
+		fed_once = false  # a new mouth (a hatch): its first meal comes at once
+	_last_eaters = s.eaters
 	if s.foe_id != 0:
 		if state != State.FIGHT or foe != s.foe_id:
 			fights += 1
@@ -221,7 +240,7 @@ func _guard(s: MotherSenses, delta: float) -> void:
 		state = State.CHASE
 		_chase(s)
 		return
-	if fetch_asked or (s.eaters > 0 and hours_since_feed >= feed_interval and not s.food_waiting):
+	if fetch_asked or (s.eaters > 0 and (s.hungry > 0 or not fed_once) and hours_since_feed >= feed_interval and not s.food_waiting):
 		fetch_asked = false
 		state = State.FORAGE_OUT
 		_pick_away()
@@ -282,6 +301,8 @@ func _deliver(s: MotherSenses, delta: float) -> void:
 	_timer -= delta
 	if _timer <= 0.0:
 		deliver = carrying
+		if carrying:
+			fed_once = true
 		carrying = false
 		hours_since_feed = 0.0
 		state = State.GUARD

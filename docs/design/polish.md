@@ -104,3 +104,95 @@ The tunings so far came from models and scripted bots. The pass gathers every nu
 - `PerfStats` (static: per part calls, average and worst call, ms per second of play, `frame_parts()` for one frame), console `perf [reset]`. Measured parts: the session's tick in laps (`puppets`, `combat`, `abilities`, `vitals`, `npcs`, `mothers`, `mates_brood`, `courtship`, `wild`, `snapshots`, `fauna`, `entities`; inside fauna `fauna_spawn`, `fauna_step`, `fauna_send`; `wild_check`), and per node `dragon_physics`, `dragon_anim`, `dragon_pose`, `animal_views`, `items`, `nests`, `world_focus`, `sky`, `hud`, `dragon_sounds`, `ambience`, `music`.
 - Scenario `perf_full` (headless: the server's tick and all logic under their budgets; with the renderer, `tools/screenshot.sh perf_full`: the frame budgets) and the server measurement `tools/run_perf_server.sh` (`tests/multiplayer/perf.gd`, 4 bots by default, `PERF_BOTS=<n>`). `flythrough` lists its slow frames.
 - Results and the fixes (animals 10 steps a second near players, one terrain sample per animal step, animal states packed once per send, the game-start sound bake in parallel) are in DECISIONS (Phase 13 task 5). Everything was within budget before the fixes; they cut the biggest server cost, which grows with players.
+
+### Task 6: balance pass
+
+- No play-test feedback had been given; the pass worked from the content and the design notes' promises.
+- `BalanceTable` (plain, `src/progression/`): every number a player meets in one life worked out from the content: stages (bars, minutes full to empty, speed, bite, claw, fight power = health × best hit, the ability), foods and prey (meat, kill XP, how long a kill feeds an adult), the mother's food, levels along a typical life (drain × 1.3, the mother's food, then deer: the model `test_levelling_balance` used, now shared), and fights against wild dragons by stage. Console `balance [stages|foods|mother|levels|fight] [species]` prints it as markdown tables (the table below).
+- `test_balance_table` checks the relations on it for every species: each stage has more health, bars, speed and fight power than the last (a juvenile under half an adult's power, an adolescent 30–80 %); the mother goes again while her young is over half full, a busy young one does not go empty before her worst trip is back, what it has no room for is eaten before it rots, at rest its hunger and not her clock sets the pace; level 2 within 30 real minutes of hatching; a deer feeds an adult 8–25 minutes, small prey is a snack, no single kill is a level; an older wild dragon (or player) wins clearly (power ×1.5), a younger one should flee (×0.67), equals are not killed in under 4 strikes.
+- Outliers fixed:
+  - **The mother's food.** She flew every 3 in-game hours (2.5 real min) whenever the last share was eaten: a hatchling was brought ~3× and a juvenile ~4.5× what it uses (more if it ate every share). Now, after the first meal of each new mouth (a hatch; `feed_now`), a trip waits until some young one has room for half its share (`MotherBrain.HUNGRY_ROOM` 0.5, `is_hungry`; the needs carry a `hungry` count: players by their food bar, a nest's NPC young by their hunger). So she brings what they eat: a hatchling's share every ~6.7 min at rest, a juvenile's every ~9.6 min. The 3-hour clock stays as the least gap. The same rule holds for a mate feeding its nest.
+  - **The first level.** A new player's first level came only at the end of the hatchling stage (~40 real minutes in: 59 XP of 60 by day 2). New `LevellingDef.xp_stage` (30): XP for growing into each new stage, hatching too (`Session._grow`; the `grow` command gives none). Level 2 now comes ~21 minutes after hatching (ice ~25: it drains slower and so eats less); a hunting life is level 5 on the adult day for every species (ice was 4), a quiet one level 4 (was 3).
+- Looked at and kept: fight power by stage (5 %, 20 %, 52 %, 100 % of an adult), the food bars and their minutes, prey values, an adult's XP a day (~99, ice ~86), the wild dragons (the Phase 9 balance test still holds).
+
+### Balance table (fire; `balance` in the console)
+
+The other species have the same numbers except where their content differs (ice: slower food drain).
+
+*Stages (fire; real minutes at time scale 1, bars at rest)*
+
+| Stage | From day | Lasts min | Size | Health | Food | Food min | Water | Water min | Run m/s | Flies | Bite | Claw | Fight power | Of adult | Ability |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| egg | 0.0 | 2 | 0.30 | 30 | 30 | – | 30 | – | 0.0 | no | 0.0 | 0.0 | 0 | 0 % | 0.0 |
+| hatchling | 0.1 | 38 | 0.30 | 25 | 30 | 20 | 30 | 13 | 6.1 | no | 5.0 | 3.6 | 125 | 5 % | 0.0 |
+| juvenile | 2.0 | 60 | 0.50 | 45 | 50 | 24 | 50 | 16 | 8.2 | yes | 11.2 | 8.1 | 506 | 20 % | 10.0 |
+| adolescent | 5.0 | 80 | 0.75 | 70 | 75 | 27 | 75 | 18 | 9.9 | yes | 18.8 | 13.5 | 1312 | 52 % | 16.0 |
+| adult | 9.0 | – | 1.00 | 100 | 100 | 30 | 100 | 20 | 11.0 | yes | 25.0 | 18.0 | 2500 | 100 % | 20.0 |
+
+*Foods*
+
+| Food | Food | Water |
+|---|---|---|
+| berries | 10 | 8 |
+| boar_meat | 40 | 5 |
+| cactus_pulp | 4 | 15 |
+| crystal | 0 | 0 |
+| dragon_meat | 40 | 6 |
+| fire_pepper | 6 | 3 |
+| fish_meat | 40 | 10 |
+| frost_berries | 8 | 8 |
+| goat_meat | 40 | 5 |
+| lizard_meat | 40 | 5 |
+| meat | 40 | 5 |
+| reed_shoots | 3 | 6 |
+
+*Prey (one kill, scale 1; against an adult fire)*
+
+| Animal | Health | Meat | Food | Kill XP | Adult bars | Adult min |
+|---|---|---|---|---|---|---|
+| boar | 60 | 70 | boar_meat | 45 | 0.70 | 16.2 |
+| deer | 50 | 60 | meat | 40 | 0.60 | 13.8 |
+| fish | 6 | 12 | fish_meat | 2 | 0.12 | 2.8 |
+| goat | 35 | 40 | goat_meat | 25 | 0.40 | 9.2 |
+| lizard | 10 | 10 | lizard_meat | 3 | 0.10 | 2.3 |
+| rabbit | 8 | 8 | meat | 1 | 0.08 | 1.8 |
+| wolf | 45 | 30 | meat | 20 | 0.30 | 6.9 |
+
+*The mother's food (fire; real minutes; per real hour at a typical drain ×1.3; before: the clock alone, every trip eaten)*
+
+| Stage | Share | Bar | Goes again at | Full→hungry rest min | busy min | Trip min | Food left busy min | Leftover eaten in min | Rots in min | Brought = used /h | Before /h |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| hatchling | 20 | 30 | 20 | 6.7 | 3.3 | 3.3 | 6.7 | 5.1 | 10 | 117 | 364 |
+| juvenile | 40 | 50 | 30 | 9.6 | 4.8 | 3.3 | 7.2 | 7.4 | 10 | 163 | 727 |
+
+*Levels (a typical hunting life: mother's food, then deer)*
+
+| Day | Stage | XP | Level |
+|---|---|---|---|
+| 0.1 | hatchling | 30 | 1 |
+| 2.0 | juvenile | 119 | 2 |
+| 5.0 | adolescent | 249 | 3 |
+| 9.0 | adult | 621 | 5 |
+| 14.0 | adult | 1119 | 8 |
+| 19.0 | adult | 1616 | 9 |
+| 29.0 | adult | 2610 | 13 |
+| 49.0 | adult | 4599 | 19 |
+
+XP for level 2: 60, 3: 170, 5: 480, 7: 882, 10: 1620, 15: 3143, 20: 4969, 30: 9370
+
+*Fights (fire player against a wild fire, no upgrades; power ratio > 1: the player wins a trade of blows)*
+
+| Wild | Player | Power ratio | Player's strikes to kill | Wild's strikes to kill |
+|---|---|---|---|---|
+| adult | hatchling | 0.05 | 24 | 1 |
+| adult | juvenile | 0.20 | 11 | 3 |
+| adult | adolescent | 0.53 | 7 | 4 |
+| adult | adult | 1.00 | 5 | 5 |
+| adolescent | hatchling | 0.10 | 17 | 2 |
+| adolescent | juvenile | 0.39 | 8 | 3 |
+| adolescent | adolescent | 1.00 | 5 | 5 |
+| adolescent | adult | 1.90 | 4 | 7 |
+| juvenile | hatchling | 0.25 | 11 | 3 |
+| juvenile | juvenile | 1.00 | 5 | 5 |
+| juvenile | adolescent | 2.59 | 3 | 8 |
+| juvenile | adult | 4.94 | 3 | 11 |

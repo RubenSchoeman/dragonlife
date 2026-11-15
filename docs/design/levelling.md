@@ -17,6 +17,7 @@ All numbers are data (rule 3) and every effect is a ratio on the dragon's number
 | `xp_min_kill` | 1 | Least XP for any kill |
 | `xp_dragon_kill` | 80 | XP for killing another dragon (NPC or player), × the victim's stage `size` (an adult 80, a juvenile 40) |
 | `xp_per_day` | 20 | XP for each whole in-game day of age reached while alive |
+| `xp_stage` | 30 (Phase 13 balance pass) | XP for growing into each new stage, hatching too (a new player's first level came ~40 real minutes in; now ~21) |
 | `xp_hatch` | 25 | XP to each parent in the game when an egg of its nest hatches |
 | `xp_raised` | 150 | XP to each parent in the game when a young of its nest grows up and leaves |
 | `level_base`, `level_power` | 60, 1.5 | Total XP for level L: `level_base × (L − 1)^level_power` (L2 60, L3 170, L4 312, L5 480, L10 1620) |

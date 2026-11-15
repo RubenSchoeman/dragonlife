@@ -60,10 +60,12 @@ func clear() -> void:
 		_remove(m)
 
 
-## {"young", "eaters", "portions"} of the players' dragons of a species
-## that a mother feeds. A dead one still counts: it is an egg again soon.
+## {"young", "eaters", "hungry", "portions"} of the players' dragons of a
+## species that a mother feeds. A dead one still counts: it is an egg again
+## soon.
 func needs_of(species_id: StringName) -> Dictionary:
-	var out := {"young": 0, "eaters": 0, "portions": 0.0}
+	var out := {"young": 0, "eaters": 0, "hungry": 0, "portions": 0.0}
+	var food := FoodDef.load_by_id(DragonDef.load_by_id(species_id).mother_food)
 	for player: NetPlayer in session.players.values():
 		var d := player.dragon
 		if d.species.id != species_id or not d.stage.mother_feeds or _has_own_nest(player):
@@ -71,6 +73,9 @@ func needs_of(species_id: StringName) -> Dictionary:
 		out["young"] += 1
 		if not d.is_egg():
 			out["eaters"] += 1
+			var share := d.stage.mother_portions * (food.food if food != null else 0.0)
+			if not d.vitals.dead and MotherBrain.is_hungry(d.vitals.food.max_value - d.vitals.food.value, share):
+				out["hungry"] += 1
 		out["portions"] += d.stage.mother_portions
 	return out
 

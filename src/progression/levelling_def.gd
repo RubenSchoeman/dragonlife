@@ -17,6 +17,9 @@ extends Resource
 @export var xp_dragon_kill := 80.0
 ## XP for each whole in-game day of age reached while alive.
 @export var xp_per_day := 20.0
+## XP for growing into each new stage, hatching too (balance pass: a new
+## player's first level came only after ~40 real minutes).
+@export var xp_stage := 30.0
 ## XP to each parent in the game when an egg of its nest hatches.
 @export var xp_hatch := 25.0
 ## XP to each parent in the game when a young of its nest grows up.

@@ -8,43 +8,12 @@ extends GutTest
 
 ## Real seconds of one in-game day at time scale 1.
 var _day := WorldClock.new().day_length
-## A typical mix of resting, walking and flying (VitalsActivity.DRAIN).
-const TYPICAL_DRAIN := 1.3
-## Steps per in-game day when summing the food a life uses.
-const STEPS := 40
+## The model of a typical life is BalanceTable's (drain × 1.3, the
+## mother's food, then hunting).
 
 
-## Food a dragon of `species` uses from day `from` to day `to`, split into
-## what the mother brings (stages she feeds) and what it hunts.
-func _food_used(species: DragonDef, from: float, to: float) -> Dictionary:
-	var fed := 0.0
-	var hunted := 0.0
-	var step := 1.0 / STEPS
-	var t := from
-	while t < to - 0.0001:
-		var stage := GrowthRules.stage_for(t + step * 0.5)
-		if not stage.is_egg:
-			var def := GrowthRules.grown_def(species, stage)
-			var used := def.food_drain * TYPICAL_DRAIN * step * _day
-			if stage.mother_feeds:
-				fed += used
-			else:
-				hunted += used
-		t += step
-	return {"fed": fed, "hunted": hunted}
-
-
-## XP from day `from` to `to` for a dragon that eats what it uses and
-## hunts animals of `prey` for the food the mother does not bring
-## (`hunts` false: it eats things it does not kill).
 func _xp(species: DragonDef, from: float, to: float, prey: FaunaDef, hunts: bool) -> float:
-	var food := _food_used(species, from, to)
-	var xp := LevelRules.food_xp(food["fed"] + food["hunted"])
-	xp += LevelRules.days_xp(LevelRules.days_crossed(from, to))
-	if hunts:
-		var kills := float(food["hunted"]) / prey.meat_for(1.0)
-		xp += kills * LevelRules.kill_xp(prey.mass_for(1.0))
-	return xp
+	return BalanceTable.life_xp(species, from, to, prey, hunts)
 
 
 func _deer() -> FaunaDef:

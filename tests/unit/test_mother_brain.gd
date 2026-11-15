@@ -93,6 +93,7 @@ func test_fetches_food_when_a_young_one_eats() -> void:
 
 func test_next_trip_after_the_interval_unless_food_is_left() -> void:
 	_s.eaters = 1
+	_s.hungry = 1
 	_brain.carrying = true  # she came with food
 	_run(90.0, _is(MotherBrain.State.GUARD))
 	assert_eq(_deliveries, 1, "food she arrived with is delivered")
@@ -111,6 +112,36 @@ func test_next_trip_after_the_interval_unless_food_is_left() -> void:
 	_brain.feed_now()
 	_run(0.1)
 	assert_eq(_brain.state, MotherBrain.State.FORAGE_OUT, "feed_now makes a trip due")
+
+
+func test_after_the_first_meal_she_waits_for_hunger() -> void:
+	_s.eaters = 1
+	_s.hungry = 0
+	_brain.carrying = true  # she came with food
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	assert_eq(_deliveries, 1, "the first meal comes, hungry or not")
+	_run(4.0, Callable(), 1.0)
+	assert_eq(_brain.state, MotherBrain.State.GUARD, "past the interval a full young one gets nothing more")
+	_s.hungry = 1
+	_run(0.1)
+	assert_eq(_brain.state, MotherBrain.State.FORAGE_OUT, "a hungry one gets its next share")
+
+
+func test_a_new_hatch_gets_its_first_meal_at_once() -> void:
+	_s.eaters = 1
+	_brain.carrying = true
+	_run(90.0, _is(MotherBrain.State.GUARD))
+	_run(4.0, Callable(), 1.0)
+	assert_eq(_brain.state, MotherBrain.State.GUARD)
+	_s.eaters = 2  # a second egg hatched
+	_run(0.1)
+	assert_eq(_brain.state, MotherBrain.State.FORAGE_OUT, "a new mouth is fed at once")
+
+
+func test_hungry_means_room_for_half_a_share() -> void:
+	assert_false(MotherBrain.is_hungry(9.0, 20.0))
+	assert_true(MotherBrain.is_hungry(10.0, 20.0))
+	assert_true(MotherBrain.is_hungry(0.0, 0.0), "no share: always")
 
 
 func test_drives_off_an_animal_and_returns() -> void:

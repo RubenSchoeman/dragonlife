@@ -82,10 +82,14 @@ func of_nest(nest_id: int) -> Array[NestYoung]:
 	return out
 
 
-## {"young", "eaters", "portions"} of the young a mate feeds at nest `n`
-## (eggs count as young, not as eaters).
+## {"young", "eaters", "hungry", "portions"} of the young a mate feeds at
+## nest `n` (eggs count as young, not as eaters; hungry: room for their next
+## share, MotherBrain.is_hungry).
 func needs_of(n: BuiltNest) -> Dictionary:
-	var out := {"young": 0, "eaters": 0, "portions": 0.0}
+	var out := {"young": 0, "eaters": 0, "hungry": 0, "portions": 0.0}
+	var species := DragonDef.load_by_id(n.species)
+	var food := FoodDef.load_by_id(species.mother_food)
+	var food_value := food.food if food != null else 0.0
 	for rec in n.young:
 		var stage := GrowthRules.stage_for(float(rec.get("age", 0.0)))
 		if not stage.mother_feeds:
@@ -93,6 +97,11 @@ func needs_of(n: BuiltNest) -> Dictionary:
 		out["young"] += 1
 		if not stage.is_egg:
 			out["eaters"] += 1
+			var y: NestYoung = young.get("%d:%d" % [n.id, int(rec["id"])])
+			var hunger := y.brain.hunger if y != null else float(rec.get("hunger", 0.0))
+			var max_food := GrowthRules.grown_def(species, stage).max_food
+			if MotherBrain.is_hungry(hunger * max_food, stage.mother_portions * food_value):
+				out["hungry"] += 1
 		out["portions"] += stage.mother_portions
 	# Its players living on as its young (bloodline) are fed too.
 	for owner in n.owners():
@@ -101,6 +110,8 @@ func needs_of(n: BuiltNest) -> Dictionary:
 			out["young"] += 1
 			if not p.is_egg():
 				out["eaters"] += 1
+				if not p.vitals.dead and MotherBrain.is_hungry(p.vitals.food.max_value - p.vitals.food.value, p.stage.mother_portions * food_value):
+					out["hungry"] += 1
 			out["portions"] += p.stage.mother_portions
 	return out
 

@@ -164,7 +164,7 @@ Design note: `docs/design/life_cycle.md`.
 - [x] Ambience: wind, water, birds and insects, caves (task 3)
 - [x] Music, generated in code (task 4)
 - [x] Performance pass against budgets (task 5)
-- [ ] Balance pass (task 6)
+- [x] Balance pass (task 6)
 - [ ] Linux and Windows exports; dedicated-server start script (task 7)
 
 **Play-test:** a whole life with the sound on; a hosted game from the Windows build joined from Linux; a dedicated server started from the release folder.

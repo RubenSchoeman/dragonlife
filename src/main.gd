@@ -156,6 +156,7 @@ func start_game(c: NetConfig) -> Error:
 	LevelCommands.register(session)
 	SoundCommands.register(self)
 	PerfCommands.register()
+	BalanceCommands.register()
 	return session.start()
 
 

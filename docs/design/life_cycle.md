@@ -70,7 +70,7 @@ The egg is the first stage (`egg`, flag `is_egg`). The player is the egg: the sa
 The mother is an NPC adult dragon of the nest's species, present while at least one dragon of that nest is in a `mother_feeds` stage. She is a `Dragon` node owned by nobody (`owner_peer` 0), moved on the server by a `MotherBrain` (plain class: state machine, unit-tested) through a kinematic pilot that follows the ground from `World.terrain_sdf` (a dedicated server has no voxel collision; Phase 9's wild dragons reuse the pilot). Everyone else sees her through the normal snapshots.
 
 - **Guard**: stands at the nest, turns to look round; an animal that comes within 25 m is chased and clawed (wolves first) and she returns.
-- **Forage**: every `feed_interval` (3 in-game hours) she takes off, flies 250 m away (out of sight), waits a while and flies back.
+- **Forage**: every `feed_interval` (3 in-game hours at least; since the Phase 13 balance pass, after a new young one's first meal only when one of them has room for half its share, `MotherBrain.HUNGRY_ROOM`) she takes off, flies 250 m away (out of sight), waits a while and flies back.
 - **Deliver**: lands at the nest and drops food from `DragonDef.mother_food` (food id; her species' meat), enough for every young dragon of the nest (portions per child by stage).
 - **Leave**: when no young dragon of the nest needs her any more she flies off and is removed. A new egg in the nest brings her back (she flies in).
 

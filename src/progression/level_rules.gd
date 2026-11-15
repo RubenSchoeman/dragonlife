@@ -68,6 +68,20 @@ static func days_crossed(old_age: float, new_age: float) -> int:
 	return maxi(floori(new_age) - floori(old_age), 0)
 
 
+## XP for growing into a new stage.
+static func stage_xp(d: LevellingDef = def()) -> float:
+	return maxf(d.xp_stage, 0.0)
+
+
+## Growth stages entered going from age `old_age` to `new_age` (days).
+static func stages_crossed(old_age: float, new_age: float, list: Array[GrowthStageDef] = GrowthRules.stages()) -> int:
+	var n := 0
+	for s in list:
+		if s.from_day > old_age and s.from_day <= new_age:
+			n += 1
+	return n
+
+
 ## XP for `days` whole days of age.
 static func days_xp(days: int, d: LevellingDef = def()) -> float:
 	return maxf(float(days), 0.0) * d.xp_per_day

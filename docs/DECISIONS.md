@@ -526,3 +526,10 @@ Findings to carry forward:
 - Per frame on a machine with a screen: a dragon's pose ~40 µs (skeleton bones), an animal's view ~5 µs, the ambience ~18 µs, the music ~8 µs. Tens of dragons are fine; hundreds would want pose updates skipped for far dragons.
 - Worst-tick numbers on a machine running several game processes are dominated by the OS scheduling (spikes show in every part at once, even ones that average 8 µs); `run_perf_server.sh` runs the bots at `nice 15` for a clean server reading.
 - Draw calls in the full scene: ~350 at the nest, ~420 in flight; ~0.7–1.0 M primitives.
+
+### Phase 13 task 6 — balance pass (2026-11-15)
+
+- One table of a life's numbers (`BalanceTable`, console `balance`, `docs/design/polish.md` "Balance table") instead of numbers spread over five balance tests; `test_levelling_balance` now uses its life model.
+- The mother (and a mate) fetch by hunger, not by the clock alone: after a new young one's first meal, a trip waits until some young one has room for half its share (`MotherBrain.HUNGRY_ROOM` 0.5). Before, she brought a hatchling ~3× and a juvenile ~4.5× what it used. Chosen over a longer clock because a young one that runs about all the time eats faster and is fed sooner, and one that sleeps is not buried in food. The first meal of each new mouth stays at once (the hatch ritual of the `life` and `mother` scenarios).
+- New XP source `xp_stage` (30 per stage reached, hatching too) so the first level comes ~21 real minutes after hatching instead of ~40. Kept out of the `grow` console command (only growing by age gives it).
+
