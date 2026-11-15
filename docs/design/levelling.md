@@ -13,7 +13,7 @@ All numbers are data (rule 3) and every effect is a ratio on the dragon's number
 | Field | First guess | Meaning |
 |---|---|---|
 | `xp_per_food` | 0.25 | XP per point of food that went into the food bar (water, energy and food eaten while full give none) |
-| `xp_per_kg` | 0.25 | XP for killing an animal, per kg of its mass (rabbit 2.5 kg → 1, deer 80 kg → 20, boar 90 kg → 22) |
+| `xp_per_kg` | 0.5 (was 0.25 until task 4) | XP for killing an animal, per kg of its mass (rabbit 2.5 kg → 1.25, deer 80 kg → 40, boar 90 kg → 45) |
 | `xp_min_kill` | 1 | Least XP for any kill |
 | `xp_dragon_kill` | 80 | XP for killing another dragon (NPC or player), × the victim's stage `size` (an adult 80, a juvenile 40) |
 | `xp_per_day` | 20 | XP for each whole in-game day of age reached while alive |
@@ -67,6 +67,8 @@ Action `upgrades` (default key **U**, InputMap). A panel (Godot `Control`s, draw
 ## Bloodline, multiplayer, balance (task 4)
 
 The heir's share checked end to end (scenario `bloodline` extended), XP and buying from a client in the multiplayer test, `test_levelling_balance` (levels reached by the adult day from typical eating and hunting for each species; no upgrade makes a juvenile beat an adult), tuning, docs (`ADDING_CONTENT.md`: adding an upgrade).
+
+*As built:* scenario `bloodline` now levels the parent (1700 XP) and buys an upgrade before it dies: the hatchling it lives on as has 25 % of the XP, no ranks and a plain hatchling's health; the save keeps the hatchling's XP and the egg it lives on as after loading has 25 % of that; a new line starts at 0. The multiplayer test gives BotA level 3 on the server: its client gets the XP and the level line (BotB hears nothing), buys two ranks of tough hide through `Session.ask_upgrade` (the screen's path), a third buy is refused for points, and the client has the server's ranks, health and bar; BotB living on as the egg keeps its share on its client, and a new line has 0 there. `test_levelling_balance` (unit, content check) sums a typical life per species: drain × 1.3, the mother's food until the adolescent stage, then deer for all its food. Tuning: `xp_per_kg` 0.25 → 0.5, so a hunter is level 5 on the adult day (ice 4), a quiet one level 3, a hunting adult ~90–100 XP a day (level 10 some 11–14 days after the adult day). Fight power (health × best hit) of a juvenile with every rank stays under 75 % of a plain adult's; an adolescent with a typical life's points under a plain adult's (a much-levelled heir that grows to an adolescent can pass a plain adult: accepted, it is nearly grown).
 
 ## Tasks
 

@@ -10,7 +10,7 @@ extends Resource
 ## XP per point of food that went into the food bar.
 @export var xp_per_food := 0.25
 ## XP for killing an animal, per kg of its mass.
-@export var xp_per_kg := 0.25
+@export var xp_per_kg := 0.5
 ## Least XP for any animal killed.
 @export var xp_min_kill := 1.0
 ## XP for killing another dragon, times the victim's stage size.

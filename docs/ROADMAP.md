@@ -126,7 +126,7 @@ Design note: `docs/design/life_cycle.md`.
 
 **Play-test:** get chased as a juvenile; win a fight as an adult. Checklists in `docs/PROGRESS.md`.
 
-## 🟨 Phase 10 — Nests, courtship, offspring (design note `docs/design/nesting.md`)
+## 🟨 Phase 10 — Nests, courtship, offspring (tasks done; owner play-test pending; design note `docs/design/nesting.md`)
 
 - [x] Nest building with per-species suitability: biome, temperature, enclosure, depth, water; the `nest` key and report; saved and networked (task 1)
 - [x] Nest materials and comfort: dry grass and sticks knocked off plants, dragon parts, taken in when dropped in the ring, the nest drawn fuller (task 2)
@@ -138,12 +138,12 @@ Design note: `docs/design/life_cycle.md`.
 
 **Play-test:** build a valid nest, court, raise a hatchling, die and continue as it.
 
-## 🟨 Phase 11 — Levelling (design note `docs/design/levelling.md`)
+## 🟨 Phase 11 — Levelling (tasks done; owner play-test pending; design note `docs/design/levelling.md`)
 
 - [x] XP sources: eating, hunting, surviving days, raising young; levels, the HUD bar, saved (task 1)
 - [x] Upgrades as data: ability, health, stamina, dig power, melee damage, hunger/thirst drain (task 2)
 - [x] Upgrade screen (task 3)
-- [ ] Bloodline inheritance, multiplayer test, balance (task 4)
+- [x] Bloodline inheritance, multiplayer test, balance (task 4)
 
 **Play-test:** earn a level, spend points, feel the difference.
 

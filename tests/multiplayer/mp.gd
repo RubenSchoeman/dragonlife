@@ -8,7 +8,8 @@ extends Scenario
 ## late joiners and live), growth stages and the mother as others see them,
 ## the mother's fight, a wild dragon that warns and hurts a bot, a part torn
 ## off its body, a nest built by a bot, a family (two bots pair, lay, warm,
-## and one lives on as the egg), and leaving.
+## and one lives on as the egg with a share of its XP), levelling (XP and
+## buying upgrades from a client), and leaving.
 
 const NEAR := 1.0
 
@@ -572,6 +573,11 @@ func _run_server() -> void:
 	# with BotA.
 	await _family(a, b, pa, pb, home)
 
+	# Levelling (Phase 11 task 4): XP reaches BotA's client with a level
+	# line; BotA buys upgrades from its client until its points run out;
+	# its client gets the same numbers. BotB sees nothing of it.
+	await _levelling(a, b, pa, pb)
+
 	# Leave.
 	ask_later(a, "leave")
 	check(await _wait_until(func() -> bool: return not session.players.has(a), 10.0), "The server should drop BotA when it leaves")
@@ -584,6 +590,35 @@ func _run_server() -> void:
 	check(clock_error < 0.5, "BotB's world clock should match the server's (off by %.2f s)" % clock_error)
 	note("net", session.describe())
 	await ask(b, "finish")
+
+
+func _levelling(a: int, b: int, pa: NetPlayer, pb: NetPlayer) -> void:
+	var session := main().session
+	var health_before := pa.dragon.def.max_health
+	var gain := session.give_xp(pa, LevelRules.xp_for_level(3), "the multiplayer test")
+	check(pa.dragon.experience.level() == 3, "BotA should reach level 3 on the server (%.0f XP)" % pa.dragon.experience.xp)
+	await wait_seconds(0.5)
+	var seen := await ask(a, "xp")
+	note("xp_a", seen)
+	check(absf(float(seen.get("xp", -1.0)) - pa.dragon.experience.xp) < 0.01, "BotA's client should get its XP (%s, server %.1f)" % [seen.get("xp"), pa.dragon.experience.xp])
+	check(int(seen.get("level", 0)) == 3 and str(seen.get("message")).contains("Level 3"), "and be told of its level (%s: %s)" % [seen.get("level"), seen.get("message")])
+	check(gain > 0.0 and int(seen.get("points", 0)) == 2, "with 2 points to spend (%s)" % [seen.get("points")])
+	var other := await ask(b, "xp")
+	check(not str(other.get("message")).contains("Level 3"), "BotB should not hear of BotA's level")
+	# Buys from the client (the upgrade screen's path: Session.ask_upgrade).
+	for i in 2:
+		var bought := await ask(a, "buy", {"id": "tough_hide"})
+		check(str(bought.get("message")).contains("rank %d" % (i + 1)), "BotA's buy %d should be answered (%s)" % [i + 1, bought.get("message")])
+	check(int(pa.dragon.experience.upgrades.get("tough_hide", 0)) == 2, "The server should give BotA rank 2 (%s)" % [pa.dragon.experience.upgrades])
+	check(pa.dragon.def.max_health > health_before * 1.15, "BotA's health should grow on the server (%.0f → %.0f)" % [health_before, pa.dragon.def.max_health])
+	var refused := await ask(a, "buy", {"id": "strong_claws"})
+	check(str(refused.get("message")).contains("point") and not pa.dragon.experience.upgrades.has("strong_claws"), "With no points left a buy is refused (%s)" % [refused.get("message")])
+	seen = await ask(a, "xp")
+	check(int((seen.get("upgrades", {}) as Dictionary).get("tough_hide", 0)) == 2 and int(seen.get("points", -1)) == 0, "BotA's client should know its ranks (%s, %s points)" % [seen.get("upgrades"), seen.get("points")])
+	check(absf(float(seen.get("max_health", 0.0)) - pa.dragon.def.max_health) < 0.01, "and use the server's numbers (health %s, server %.1f)" % [seen.get("max_health"), pa.dragon.def.max_health])
+	check(absf(float(seen.get("health_bar", 0.0)) - pa.dragon.vitals.health.max_value) < 0.5, "its health bar too (%s, server %.1f)" % [seen.get("health_bar"), pa.dragon.vitals.health.max_value])
+	session.reset_upgrades(a)
+	session.set_player_xp(a, 0.0)
 
 
 func _family(a: int, b: int, pa: NetPlayer, pb: NetPlayer, home: Vector3) -> void:
@@ -650,7 +685,9 @@ func _family(a: int, b: int, pa: NetPlayer, pb: NetPlayer, home: Vector3) -> voi
 		await ask(who[1], "settle")
 	rec["warmth"] = 1.0
 
-	# BotB dies and lives on as the egg, on its own client too.
+	# BotB dies and lives on as the egg, on its own client too, with a
+	# share of its XP.
+	session.set_player_xp(b, 400.0)
 	pb.dragon.vitals.damage(10000.0, session.settings.effective())
 	check(await _wait_until(func() -> bool: return pb.dragon.is_egg() and not pb.dragon.vitals.dead, Session.RESPAWN_SECONDS + 4.0),
 			"BotB should live on as the egg (%s)" % pb.dragon.stage.id)
@@ -663,6 +700,10 @@ func _family(a: int, b: int, pa: NetPlayer, pb: NetPlayer, home: Vector3) -> voi
 			"BotB should be told (%s)" % [heard_b.get("message")])
 	check(pb.generation == 2 and nest.young.is_empty() and nest.partner == "BotB", "Generation 2; the egg's record is gone; the pair holds (%d, %s)" % [pb.generation, nest.describe()])
 	check(pb.dragon.global_position.distance_to(floor_at) < 2.0, "BotB is in the nest")
+	var heir_xp := LevelRules.heir_xp(400.0)
+	var xp_b := await ask(b, "xp")
+	check(absf(pb.dragon.experience.xp - heir_xp) < 0.5 and absf(float(xp_b.get("xp", -1.0)) - heir_xp) < 0.5,
+			"BotB's egg keeps %.0f XP, on its client too (server %.1f, client %s)" % [heir_xp, pb.dragon.experience.xp, xp_b.get("xp")])
 
 	# Dies again with no young: its line ends; the nest stays with BotA.
 	pb.dragon.vitals.damage(10000.0, session.settings.effective())
@@ -670,6 +711,8 @@ func _family(a: int, b: int, pa: NetPlayer, pb: NetPlayer, home: Vector3) -> voi
 	await wait_seconds(0.5)
 	var ended := await ask(b, "nests")
 	check(str(ended.get("message")).contains("Your nest stays with BotA"), "BotB should be told the nest stays with BotA (%s)" % [ended.get("message")])
+	xp_b = await ask(b, "xp")
+	check(float(xp_b.get("xp", -1.0)) == 0.0, "A new line: BotB's client has no XP (%s)" % [xp_b.get("xp")])
 	check(session.nesting.nests.has(nest.id) and nest.owner == "BotA" and not nest.has_partner(), "The nest is BotA's alone (%s)" % nest.describe())
 	var after_a := await ask(a, "nests")
 	check(str(after_a.get("partners", {}).get(nest.id, "?")) == "", "BotA's client knows (%s)" % [after_a.get("partners")])
@@ -924,6 +967,19 @@ func _run_bot() -> void:
 			"cheat":
 				# Moves without asking the server, as a cheating client would.
 				d.teleport(d.global_position + (c["args"]["offset"] as Vector3))
+			"xp":
+				var mine := main().session.local_dragon
+				result["xp"] = mine.experience.xp
+				result["level"] = mine.experience.level()
+				result["points"] = main().session.upgrade_points(mine)
+				result["upgrades"] = mine.experience.upgrades.duplicate()
+				result["max_health"] = mine.def.max_health
+				result["health_bar"] = main().session.local_vitals().health.max_value
+				result["message"] = "\n".join(main().session.nesting.current_message())
+			"buy":
+				main().session.ask_upgrade(StringName(c["args"]["id"]))
+				await wait_seconds(0.6)
+				result["message"] = "\n".join(main().session.nesting.current_message())
 			"leave":
 				bot_reply.rpc_id(1, c["id"], result)
 				await wait_seconds(0.2)

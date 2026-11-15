@@ -1,9 +1,9 @@
 extends AbilityScenario
-## Phase 10 task 6: bloodline. A fire adult builds a full nest, wins a mate
+## Phase 10 task 6: bloodline (Phase 11 task 4: the heir's XP). A fire adult builds a full nest, wins a mate
 ## and has a hatchling and an egg (console `young lay`, `young age`). It
 ## dies away from the nest: after the countdown the player lives on as the
 ## hatchling (the oldest): its place, age, health and hunger, generation 2;
-## the hatchling NPC is gone, the egg stays, the mate stays, sits on the
+## a share of its XP and none of its upgrades; the hatchling NPC is gone, the egg stays, the mate stays, sits on the
 ## egg and counts the player as a young one to feed, and the species'
 ## mother does not come for it. It dies again and the game is saved while
 ## it is dead; a second process (`--phase=2`) loads the save: the player
@@ -80,6 +80,12 @@ func _phase_one() -> void:
 	var heir_health := heir.dragon.vitals.health.value
 	check(DebugConsole.execute("bloodline").contains("hatchling 1"), "`bloodline` names the hatchling (%s)" % DebugConsole.execute("bloodline"))
 
+	# Levelled, with an upgrade (Phase 11 task 4): the heir keeps a share
+	# of the XP but none of the ranks.
+	s.set_player_xp(me.peer_id, 1700.0)
+	check(DebugConsole.execute("upgrade tough_hide").contains("rank 1"), "The parent buys an upgrade")
+	var parent_xp := d.experience.xp
+
 	# Die away from the nest.
 	_go(nest.position + Vector3(30.0, 0.0, 0.0))
 	await wait_for_landing(20.0)
@@ -96,6 +102,12 @@ func _phase_one() -> void:
 	check(not s.dragons.has(heir_id) and brood.of_dragon(heir_id) == null, "The hatchling NPC is gone")
 	check(nest.young.size() == 1 and brood.of_nest(nest.id).size() == 1 and brood.of_nest(nest.id)[0].dragon.is_egg(), "The egg stays in the nest")
 	check(me.generation == 2, "Generation 2 (%d)" % me.generation)
+	var heir_xp := LevelRules.heir_xp(parent_xp)
+	check(absf(d.experience.xp - heir_xp) < 0.5 and heir_xp > 0.0, "It keeps %.0f %% of the XP (%.1f of %.1f)" % [LevelRules.def().heir_share * 100.0, d.experience.xp, parent_xp])
+	check(d.experience.upgrades.is_empty() and s.upgrade_points(d) == LevelRules.points(heir_xp), "but no upgrades: its points are free again (%s, %d)" % [d.experience.upgrades, s.upgrade_points(d)])
+	var plain := GrowthRules.grown_def(d.species, d.stage)
+	check(absf(d.def.max_health - plain.max_health) < 0.01, "Its health is a plain hatchling's (%.1f, plain %.1f)" % [d.def.max_health, plain.max_health])
+	note("heir_xp", [parent_xp, d.experience.xp])
 	var said := "\n".join(nesting.current_message())
 	check(said.contains("live on as your young hatchling") and said.contains("generation 2") and said.contains("feeds you"), "The HUD says so (%s)" % said)
 	note("continue_lines", said)
@@ -116,6 +128,7 @@ func _phase_one() -> void:
 	var r := WorldSave.read(s.world_save.dir)
 	var saved: WorldSave = r.get("save")
 	check(saved != null and int((saved.players[d.player_name] as Dictionary).get("generation", 0)) == 2, "The save holds the generation")
+	check(saved != null and absf(float((saved.players[d.player_name] as Dictionary).get("xp", 0.0)) - heir_xp) < 0.5, "and the hatchling's XP")
 
 	# Load it in a second process.
 	var out := out_dir.path_join("bloodline_phase2")
@@ -152,6 +165,8 @@ func _phase_two() -> void:
 	check(Territories.flat(d.global_position, nest.position) < 1.5, "in the nest (%.1f m)" % Territories.flat(d.global_position, nest.position))
 	check(nest.young.is_empty(), "The egg's record is gone from the nest")
 	check(me.generation == 3, "Generation 3 (%d)" % me.generation)
+	var want := LevelRules.heir_xp(LevelRules.heir_xp(1700.0))
+	check(absf(d.experience.xp - want) < 0.5, "It keeps a share of the saved hatchling's XP (%.1f, want %.1f)" % [d.experience.xp, want])
 	var said := "\n".join(s.nesting.current_message())
 	check(said.contains("live on as your egg") and said.contains("generation 3"), "The HUD says so (%s)" % said)
 	check(DebugConsole.execute("bloodline").contains("line ends"), "No young left (%s)" % DebugConsole.execute("bloodline"))
@@ -165,6 +180,7 @@ func _phase_two() -> void:
 	await wait_physics_frames(2)
 	check(d.stage.id == s.start_stage().id, "at the start stage (%s)" % d.stage.id)
 	check(me.generation == 1, "Generation 1 again (%d)" % me.generation)
+	check(d.experience.xp == 0.0 and d.experience.upgrades.is_empty(), "A new line starts with no XP (%.1f)" % d.experience.xp)
 	check(s.nesting.nest_of(d.player_name) == null, "The nest is given up")
 	said = "\n".join(s.nesting.current_message())
 	check(said.contains("no young") and said.contains("3 generations") and said.contains("given up"), "The HUD says so (%s)" % said)
