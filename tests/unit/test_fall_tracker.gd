@@ -32,4 +32,6 @@ func test_ground_to_ground_and_clear() -> void:
 func test_fall_damage_numbers() -> void:
 	var def := DragonDef.new()
 	assert_eq(Vitals.fall_damage(def, 10.0), 0.0, "slow landings are free")
-	assert_almost_eq(Vitals.fall_damage(def, 18.0), 16.0, 0.001, "a full dive costs ~16")
+	var dive := Vitals.impact_speed(def, Vector3(0.0, -def.dive_sink, -def.dive_speed))
+	var hurt := Vitals.fall_damage(def, dive)
+	assert_between(hurt, def.max_health * 0.2, def.max_health * 0.8, "flying into the ground in a dive hurts badly (%.0f)" % hurt)

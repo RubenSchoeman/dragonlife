@@ -43,6 +43,8 @@ const MOUSE_BUTTONS := {
 	"bite": MOUSE_BUTTON_LEFT,
 	# Dragon: claw strike.
 	"claw": MOUSE_BUTTON_RIGHT,
+	# Dragon: hold while gliding to tuck the wings in (a fast stoop).
+	"tuck_wings": MOUSE_BUTTON_MIDDLE,
 }
 
 

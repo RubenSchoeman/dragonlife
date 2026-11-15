@@ -32,6 +32,13 @@ var load := 0.0
 ## the flapping climb are multiplied by this (gliding is not).
 var speed_factor := 1.0
 
+## Wings tucked in this tick (a stoop: much less drag, falls fast).
+var tucked := false
+## Bank angle (rad), positive = rolled to the left (A).
+var roll := 0.0
+## Heading change (rad) from banked turns not yet taken by the camera (the
+## player's camera turns with the dragon; PlayerController).
+var bank_turn := 0.0
 var _off_ground_time := 0.0
 
 ## Share of its speed a dragon keeps when it hits the water.
@@ -42,11 +49,29 @@ const WADE_MARGIN := 0.25
 ## It can take off when within this distance (m) below its floating depth.
 const SURFACE_MARGIN := 0.4
 ## Flying forward (W), the player's mouse pitch steers up and down
-## (`DragonInput.pitch_steer`): looking this far (rad) from level does
+## (`DragonInput.player_flight`): looking this far (rad) from level does
 ## nothing...
 const NOSE_DEADZONE := 0.12
-## ...and this far is the steepest dive or climb.
+## ...and this far up is the steepest climb, this far down straight down
+## (the camera can look about 1.05 rad below its resting angle).
 const NOSE_FULL := 0.7
+const NOSE_FULL_DOWN := 1.0
+## Glide drag grows with speed to this power (lower: a pull-up out of a
+## fast dive loses speed more slowly).
+const DRAG_POWER := 1.3
+## Wings tucked (a stoop): drag times this, and the path is held at least
+## this share of the way from the plain glide to straight down.
+const TUCK_DRAG := 0.3
+const TUCK_DROP := 0.35
+## A/D in the air (the player): the bank angle (rad) held, how fast (rad/s)
+## the dragon rolls into it and out of it, and the fastest banked turn
+## (rad/s). A banked turn's rate is gravity × tan(bank) / speed.
+const MAX_BANK := 1.1
+const ROLL_RATE := 2.2
+const MAX_BANK_TURN := 1.6
+## Below this share of the glide speed, flapping, A/D still turn on the spot
+## (hovering) instead of banking.
+const HOVER_SHARE := 0.5
 ## Gliding: the steepest climb (rad above level) the nose can point the path.
 const NOSE_UP_ANGLE := 0.5
 ## How fast (rad/s) a glide's path bends toward where the nose points.
@@ -80,6 +105,7 @@ func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -
 	var wants_flap := input.flap and flap_allowed
 	var sprint := input.sprint and sprint_allowed
 	flapping = false
+	tucked = false
 	# Deep enough to float: start swimming (but not while leaping out).
 	if mode != DragonMode.SWIM and submersion > def.float_depth and velocity.y <= 0.0:
 		mode = DragonMode.SWIM
@@ -119,6 +145,8 @@ func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -
 				mode = DragonMode.GROUND if on_floor else DragonMode.AIR
 				_off_ground_time = 0.0 if on_floor else def.fall_grace + 1.0
 			velocity = Vector3.ZERO
+	if mode != DragonMode.AIR:
+		roll = 0.0
 	turn_rate = angle_difference(old_yaw, yaw) / delta if delta > 0.0 else 0.0
 
 
@@ -192,8 +220,20 @@ func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float)
 	var steer := DragonInput.new()
 	steer.look_yaw = input.look_yaw
 	steer.move = Vector2(input.move.x, maxf(input.move.y, 0.0))
-	var wanted := steer.wanted_direction()
 	var speed := horizontal_speed()
+	tucked = input.tuck and not flapping and not brake
+	# The player's A/D bank instead of turning (except hovering): the bank
+	# turns the dragon like an aeroplane.
+	var banking := input.player_flight and not (flapping and speed < def.glide_speed * HOVER_SHARE)
+	var bank_target := -input.move.x * MAX_BANK if banking else 0.0
+	roll = move_toward(roll, bank_target, ROLL_RATE * delta)
+	if banking:
+		steer.move.x = 0.0
+		var path_speed := maxf(Vector2(speed, velocity.y).length(), 8.0)
+		var turn := clampf(def.gravity * tan(roll) / path_speed, -MAX_BANK_TURN, MAX_BANK_TURN) * delta
+		yaw = wrapf(yaw + turn, -PI, PI)
+		bank_turn += turn
+	var wanted := steer.wanted_direction()
 	if wanted != Vector3.ZERO:
 		# Slow flight (hovering) can turn on the spot; fast flight turns wide.
 		var rate := lerpf(def.air_turn_rate * 2.0, def.air_turn_rate, clampf(speed / def.glide_speed, 0.0, 1.0))
@@ -259,22 +299,27 @@ func _glide(input: DragonInput, delta: float) -> void:
 	var h := horizontal_speed()
 	var s := Vector2(h, velocity.y).length()
 	var plain := glide_angle(def)
-	var dive := dive_angle(def)
 	var target := plain
 	var nose := nose_of(input)
 	if input.descend:
-		target = dive
+		target = dive_angle(def)
 	elif nose < 0.0:
-		target = lerpf(plain, dive, -nose)
+		target = lerpf(plain, -PI * 0.5, -nose)
 	elif nose > 0.0:
 		target = lerpf(plain, NOSE_UP_ANGLE, nose)
+	if tucked:
+		# No lift with the wings in: it drops, the faster the steeper.
+		target = minf(target, lerpf(plain, -PI * 0.5, TUCK_DROP))
 	var stall := stall_speed(def)
 	if s < stall:
 		target = minf(target, lerpf(plain, STALL_ANGLE, 1.0 - s / stall))
 	var path := target
 	if s >= 1.0:
-		path = move_toward(atan2(velocity.y, h), target, PATH_TURN_RATE * delta)
-	s = maxf(s + (-def.gravity * sin(path) - glide_drag(def, s)) * delta, 0.0)
+		# Faster, the wings have more lift: the path bends faster.
+		var bend := PATH_TURN_RATE * clampf(s / Vector2(def.glide_speed, def.glide_sink).length(), 0.5, 2.0)
+		path = move_toward(atan2(velocity.y, h), target, bend * delta)
+	s += (-def.gravity * sin(path) - glide_drag(def, s, tucked)) * delta
+	s = clampf(s, 0.0, def.stoop_speed)
 	var flat := forward() * s * cos(path)
 	velocity = Vector3(flat.x, s * sin(path), flat.z)
 
@@ -296,17 +341,12 @@ static func stall_speed(d: DragonDef) -> float:
 
 
 ## Air drag on a glider at `s` m/s along its path: it balances gravity on
-## the plain glide's path at the glide's speed and on the dive's path at the
-## dive's speed (so both settle at their speeds).
-static func glide_drag(d: DragonDef, s: float) -> float:
+## the plain glide's path at the glide's speed (so a plain glide settles
+## there) and grows as speed^DRAG_POWER; much less with the wings tucked.
+static func glide_drag(d: DragonDef, s: float, tucked_in: bool = false) -> float:
 	var s_glide := Vector2(d.glide_speed, d.glide_sink).length()
-	var s_dive := Vector2(d.dive_speed, d.dive_sink).length()
 	var pull_glide := d.gravity * sin(-glide_angle(d))
-	var pull_dive := d.gravity * sin(-dive_angle(d))
-	var power := 2.0
-	if s_dive > s_glide * 1.01:
-		power = clampf(log(pull_dive / pull_glide) / log(s_dive / s_glide), 1.0, 4.0)
-	return pull_glide * pow(maxf(s, 0.0) / s_glide, power)
+	return pull_glide * pow(maxf(s, 0.0) / s_glide, DRAG_POWER) * (TUCK_DRAG if tucked_in else 1.0)
 
 
 ## Fastest climb (m/s) a glider can hold at `h` m/s forward: its steepest
@@ -318,12 +358,13 @@ static func max_glide_climb(d: DragonDef, h: float) -> float:
 ## How far the mouse steers a forward flight up (+) or down (-), -1..1:
 ## zero unless the forward key is held (and only for a player's input); the camera's resting angle is level.
 static func nose_of(input: DragonInput) -> float:
-	if not input.pitch_steer or input.move.y < 0.3:
+	if not input.player_flight or input.move.y < 0.3:
 		return 0.0
 	var p := input.look_pitch
 	if absf(p) <= NOSE_DEADZONE:
 		return 0.0
-	return clampf((absf(p) - NOSE_DEADZONE) / (NOSE_FULL - NOSE_DEADZONE), 0.0, 1.0) * signf(p)
+	var full := NOSE_FULL if p > 0.0 else NOSE_FULL_DOWN
+	return clampf((absf(p) - NOSE_DEADZONE) / (full - NOSE_DEADZONE), 0.0, 1.0) * signf(p)
 
 
 ## Turns the heading toward a horizontal direction at up to `rate` rad/s.

@@ -334,6 +334,7 @@ func _do_process(_delta: float) -> void:
 	anim.vertical_speed = motion.velocity.y
 	anim.turn_rate = motion.turn_rate
 	anim.flapping = motion.flapping
+	anim.tucked = motion.tucked
 	anim.digging = digging
 	anim.eating = eating
 	anim.dead = is_dead()

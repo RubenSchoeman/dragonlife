@@ -31,11 +31,16 @@ func _physics_process(_delta: float) -> void:
 	input.sprint = Input.is_action_pressed("sprint")
 	input.flap = Input.is_action_pressed("flap")
 	input.descend = Input.is_action_pressed("descend")
+	input.tuck = Input.is_action_pressed("tuck_wings")
 	if camera != null:
 		input.look_yaw = camera.yaw
 		# The camera rests a little above the dragon looking down; that counts as level.
 		input.look_pitch = camera.pitch - DragonCamera.REST_PITCH
-		input.pitch_steer = true
+		input.player_flight = true
+		# A banked turn turns the camera with the dragon.
+		camera.yaw = wrapf(camera.yaw + dragon.motion.bank_turn, -PI, PI)
+		input.look_yaw = camera.yaw
+	dragon.motion.bank_turn = 0.0
 	input.dig = Input.is_action_pressed("dig")
 	input.eat = Input.is_action_pressed("eat")
 	input.ability = Input.is_action_pressed("ability")

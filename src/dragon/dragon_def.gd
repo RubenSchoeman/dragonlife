@@ -105,6 +105,9 @@ extends Resource
 @export var flap_sprint_speed := 24.0
 @export var glide_speed := 18.0
 @export var glide_sink := 2.2
+## Fastest a glider goes (m/s along its path), reached in a stoop with the
+## wings tucked or diving straight down.
+@export var stoop_speed := 75.0
 @export var dive_speed := 38.0
 @export var dive_sink := 18.0
 @export var brake_speed := 8.0
@@ -178,9 +181,10 @@ extends Resource
 ## Food and water taken in per second while eating or drinking.
 @export var eat_rate := 25.0
 @export var drink_rate := 30.0
-## Landing faster than this (m/s downward) hurts, this much per m/s over.
+## Hitting the ground faster than this (impact m/s: Vitals.impact_speed)
+## hurts, more the faster, and at `fall_lethal_speed` it kills.
 @export var fall_damage_speed := 14.0
-@export var fall_damage_per_speed := 4.0
+@export var fall_lethal_speed := 40.0
 
 
 @export_group("Combat")

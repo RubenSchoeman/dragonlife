@@ -39,6 +39,8 @@ var gripping := false
 var clawing := false
 ## Breathing an ability: jaw held open.
 var breathing := false
+## Wings tucked in (a stoop).
+var tucked := false
 ## Courtship display: reared up, wings spread high, head up, calling.
 var displaying := false
 ## Yaw rate in rad/s; positive turns left.
@@ -63,6 +65,7 @@ var _flap_phase := 0.0
 var _air := 0.0
 var _swim := 0.0
 var _fold := 1.0
+var _tuck := 0.0
 var _flap := 0.0
 var _gait := 0.0
 var _dig := 0.0
@@ -115,6 +118,7 @@ func update(delta: float) -> void:
 	_swim = move_toward(_swim, 1.0 if in_water else 0.0, delta * 2.5)
 	_fold = move_toward(_fold, 0.0 if in_air or (displaying and not dead) else 1.0, delta * 2.8)
 	_flap = move_toward(_flap, 1.0 if flapping and in_air else 0.0, delta * 4.0)
+	_tuck = move_toward(_tuck, 1.0 if tucked and in_air and not dead else 0.0, delta * 5.0)
 	_flap_phase = fmod(_flap_phase + delta * TAU * FLAP_RATE, TAU)
 	_dig = move_toward(_dig, 1.0 if digging and not in_air else 0.0, delta * 6.0)
 	_eat = move_toward(_eat, 1.0 if eating and not in_air else 0.0, delta * 3.0)
@@ -156,10 +160,15 @@ func _body(delta: float, in_air: bool) -> void:
 	var pitch := 0.0
 	var roll := turn_rate * 0.03
 	if in_air:
-		pitch = clampf(atan2(vertical_speed, maxf(speed, 5.0)) * 0.8, -0.9, 0.7)
+		# The whole body follows the flight path, straight down in a stoop.
+		var path_speed := Vector2(speed, vertical_speed).length()
+		pitch = clampf(atan2(vertical_speed, maxf(speed, 0.5)), -1.5, 0.9) * clampf(path_speed / 4.0, 0.0, 1.0)
 		# Rear up when flapping on the spot.
 		pitch += 0.4 * _flap * (1.0 - clampf(speed / 10.0, 0.0, 1.0))
-		roll = clampf(turn_rate * 0.45, -0.7, 0.7)
+		# Banked into a turn: the bank a turn this tight needs at this speed
+		# (gravity × tan(bank) = turn rate × speed), so others see it too.
+		var g := _def.gravity if _def != null else 22.0
+		roll = clampf(atan(turn_rate * maxf(path_speed, 5.0) / g), -1.2, 1.2)
 	# Clinging to a trunk: reared up against it.
 	pitch = lerpf(pitch, 1.0, _cling)
 	# Displaying: reared up on the hind legs.
@@ -274,7 +283,8 @@ func _wings() -> void:
 	var hand_up := beat * 0.6 * sin(_flap_phase - 1.6)
 	# Folded: the wing is turned so the membrane hangs down the flank, swept
 	# back, zig-zagged, and drawn in (smaller) so it sits against the body.
-	var f := smoothstep(0.0, 1.0, _fold)
+	# Tucked in a stoop: swept back most of the way to folded.
+	var f := smoothstep(0.0, 1.0, maxf(_fold, _tuck * 0.8))
 	wing_scale = lerpf(1.0, FOLDED_WING_SCALE, f)
 	for side: float in [-1.0, 1.0]:
 		var tag := "l" if side < 0.0 else "r"

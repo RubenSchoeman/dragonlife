@@ -153,8 +153,8 @@ func test_dive_is_fast_and_its_speed_fades_after() -> void:
 	run_for(10.0, false)
 	input.descend = true
 	run_for(25.0, false)
-	assert_almost_eq(motion.horizontal_speed(), def.dive_speed, 0.1)
-	assert_almost_eq(motion.velocity.y, -def.dive_sink, 0.1)
+	assert_gt(motion.horizontal_speed(), def.dive_speed * 0.95, "the dive key dives fast")
+	assert_almost_eq(motion.velocity.y / motion.horizontal_speed(), -def.dive_sink / def.dive_speed, 0.01, "at the dive's angle")
 	input.descend = false
 	run_for(40.0, false)
 	assert_almost_eq(motion.horizontal_speed(), def.glide_speed, 0.1, "the extra speed fades")
@@ -312,24 +312,25 @@ func climb_for(seconds: float) -> float:
 
 
 func test_flying_forward_the_mouse_steers_up_and_down() -> void:
-	input.pitch_steer = true
+	input.player_flight = true
 	motion.mode = DragonMode.AIR
 	run_for(25.0, false)
 	input.move = Vector2(0.0, 1.0)
 	input.look_pitch = DragonMotion.NOSE_DEADZONE * 0.5
 	run_for(1.0, false)
 	assert_almost_eq(motion.velocity.y, -def.glide_sink, 0.1, "near level: a plain glide")
-	input.look_pitch = -DragonMotion.NOSE_FULL
+	input.look_pitch = -DragonMotion.NOSE_FULL_DOWN
 	run_for(25.0, false)
-	assert_almost_eq(motion.horizontal_speed(), def.dive_speed, 0.5, "looking down dives")
+	assert_lt(motion.horizontal_speed(), 1.0, "looking all the way down: straight down")
+	assert_lt(motion.velocity.y, -def.dive_speed, "fast")
 	input.look_pitch = DragonMotion.NOSE_FULL
-	run_for(1.0, false)
-	assert_gt(motion.velocity.y, 3.0, "looking up climbs")
+	run_for(1.5, false)
+	assert_gt(motion.velocity.y, 3.0, "looking up pulls out of a straight dive and climbs")
 	assert_lte(motion.velocity.y, DragonMotion.max_glide_climb(def, motion.horizontal_speed()) + 0.01, "no steeper than the steepest path")
 
 
 func test_a_glide_climb_costs_speed_and_ends_in_a_stall() -> void:
-	input.pitch_steer = true
+	input.player_flight = true
 	motion.mode = DragonMode.AIR
 	run_for(8.0, false)
 	input.move = Vector2(0.0, 1.0)
@@ -345,7 +346,7 @@ func test_a_glide_climb_costs_speed_and_ends_in_a_stall() -> void:
 
 func test_gliding_never_gains_height_for_free() -> void:
 	# Dive, then pull up, again and again: each round ends lower.
-	input.pitch_steer = true
+	input.player_flight = true
 	motion.mode = DragonMode.AIR
 	run_for(8.0, false)
 	input.move = Vector2(0.0, 1.0)
@@ -372,11 +373,71 @@ func test_too_slow_the_glider_drops_its_nose() -> void:
 
 
 func test_the_mouse_does_not_steer_without_the_forward_key() -> void:
-	input.pitch_steer = true
+	input.player_flight = true
 	assert_eq(DragonMotion.nose_of(input), 0.0)
 	input.look_pitch = -1.0
 	assert_eq(DragonMotion.nose_of(input), 0.0, "no forward key: looking about is free")
 	input.move = Vector2(0.0, 1.0)
 	assert_eq(DragonMotion.nose_of(input), -1.0)
-	input.pitch_steer = false
+	input.player_flight = false
 	assert_eq(DragonMotion.nose_of(input), 0.0, "bots and NPCs aim their heads instead")
+
+
+func test_tucked_wings_stoop_far_faster_and_lose_height_fast() -> void:
+	motion.mode = DragonMode.AIR
+	run_for(25.0, false)
+	input.tuck = true
+	var dropped := -climb_for(3.0)
+	assert_true(motion.tucked)
+	assert_gt(dropped, def.glide_sink * 3.0 * 4.0, "tucked it drops fast (%.0f m in 3 s)" % dropped)
+	run_for(20.0, false)
+	var stoop := motion.velocity.length()
+	assert_almost_eq(stoop, def.stoop_speed, 0.5, "and reaches stoop speed")
+	input.tuck = false
+	run_for(0.5, false)
+	assert_false(motion.tucked)
+	var open := DragonMotion.new(def)
+	open.mode = DragonMode.AIR
+	var down := DragonInput.new()
+	down.descend = true
+	for i in int(25.0 / STEP):
+		open.step(down, false, DRY, STEP)
+	assert_lt(open.velocity.length(), stoop * 0.8, "a plain dive is much slower than a stoop")
+
+
+func test_flapping_untucks() -> void:
+	motion.mode = DragonMode.AIR
+	input.tuck = true
+	input.flap = true
+	run_for(0.5, false)
+	assert_false(motion.tucked)
+
+
+func test_a_and_d_bank_into_a_turn_for_the_player() -> void:
+	input.player_flight = true
+	motion.mode = DragonMode.AIR
+	run_for(25.0, false)
+	input.move = Vector2(-1.0, 0.0)  # A
+	run_for(0.2, false)
+	assert_gt(motion.roll, 0.0, "A rolls left")
+	assert_lt(motion.roll, DragonMotion.MAX_BANK, "rolling takes time")
+	run_for(2.0, false)
+	assert_almost_eq(motion.roll, DragonMotion.MAX_BANK, 0.001, "and holds the bank")
+	assert_gt(motion.turn_rate, 0.3, "banked, it turns left")
+	assert_gt(motion.bank_turn, 0.5, "the camera is told how far")
+	input.move = Vector2.ZERO
+	run_for(1.0, false)
+	assert_almost_eq(motion.roll, 0.0, 0.001, "letting go levels out")
+	assert_almost_eq(motion.turn_rate, 0.0, 0.001)
+	input.move = Vector2(1.0, 0.0)  # D
+	run_for(1.0, false)
+	assert_lt(motion.roll, 0.0, "D rolls right")
+
+
+func test_bots_still_turn_with_a_and_d_in_the_air() -> void:
+	motion.mode = DragonMode.AIR
+	run_for(25.0, false)
+	input.move = Vector2(-1.0, 0.0)
+	run_for(0.5, false)
+	assert_eq(motion.roll, 0.0)
+	assert_gt(motion.turn_rate, 0.1)

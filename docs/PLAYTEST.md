@@ -20,3 +20,8 @@ Issues found while play-testing. One line per issue; tick when fixed (with the c
 - [ ] Walking on slopes: when walking up or down a hill, the dragon's body should tilt to match the slope instead of staying level.
 - [x] Flying: while holding W, the mouse should steer the dragon up and down as well as left and right (looking down dives, looking up climbs and costs speed).
 - [x] Flying: holding W and looking up climbed without losing speed, so a dragon could fly forever without stamina. Gliding must cost no stamina (only flapping, biting and clawing do); climbing must cost speed, forcing the nose down to glide and win speed back; speed comes only from going down or flapping; too slow, the dragon slowly loses height.
+- [x] Flying: speed should drop a little slower when pulling up out of a fast dive.
+- [x] Flying: diving, the whole dragon should pitch down, and it should be able to go straight down at high speed.
+- [x] Landing: hitting the ground at a certain speed kills, medium speeds injure, slow landings are safe.
+- [x] Flying: tuck the wings in (default middle mouse) to gain lots of speed and lose height fast, like a peregrine falcon's stoop.
+- [x] Flying like an aeroplane: W + mouse still steers toward the camera's direction; A/D roll (bank) instead of turning, and the bank turns the dragon.

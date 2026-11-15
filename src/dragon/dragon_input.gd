@@ -15,9 +15,12 @@ var descend := false
 ## relative to the yaw; the head turns to look this way.
 var look_yaw := 0.0
 var look_pitch := 0.0
-## The look pitch steers a forward flight up and down (the player's
-## mouse; bots and NPCs aim their heads with it instead).
-var pitch_steer := false
+## The player's flight controls: the look pitch steers a forward flight up
+## and down and A/D bank instead of turning (bots and NPCs aim their heads
+## with the pitch and turn with A/D).
+var player_flight := false
+## Held (middle mouse): wings tucked in while gliding (a stoop).
+var tuck := false
 ## Held: dig at `dig_target` (a terrain surface point in reach, or INF).
 var dig := false
 var dig_target := Vector3.INF
@@ -40,6 +43,7 @@ func clear() -> void:
 	sprint = false
 	flap = false
 	descend = false
+	tuck = false
 	dig = false
 	dig_target = Vector3.INF
 	eat = false

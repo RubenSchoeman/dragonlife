@@ -154,7 +154,20 @@ func test_creative_changes_nothing() -> void:
 
 func test_fall_damage() -> void:
 	assert_eq(Vitals.fall_damage(def, def.fall_damage_speed - 1.0), 0.0)
-	assert_almost_eq(Vitals.fall_damage(def, def.fall_damage_speed + 4.0), 4.0 * def.fall_damage_per_speed, 0.001)
+	var mid := (def.fall_damage_speed + def.fall_lethal_speed) * 0.5
+	assert_almost_eq(Vitals.fall_damage(def, mid), def.max_health * 0.5, 0.001, "medium speed: hurt")
+	assert_almost_eq(Vitals.fall_damage(def, def.fall_lethal_speed), def.max_health, 0.001, "fast: dead")
+	assert_almost_eq(Vitals.fall_damage(def, def.fall_lethal_speed * 2.0), def.max_health, 0.001)
+
+
+func test_impact_speed_counts_a_dive_into_the_ground_but_not_a_glide() -> void:
+	var def := DragonDef.new()
+	var glide := Vector3(0.0, -def.glide_sink, -def.glide_speed)
+	assert_lt(Vitals.fall_damage(def, Vitals.impact_speed(def, glide)), 0.001, "a plain glide lands safely")
+	var dive := Vector3(0.0, -def.dive_sink, -def.dive_speed)
+	assert_gt(Vitals.impact_speed(def, dive), def.dive_sink, "forward speed in a dive counts")
+	var stoop := Vector3(0.0, -def.stoop_speed, 0.0)
+	assert_almost_eq(Vitals.fall_damage(def, Vitals.impact_speed(def, stoop)), def.max_health, 0.001, "a stoop into the ground kills")
 
 
 func test_pack_round_trip() -> void:

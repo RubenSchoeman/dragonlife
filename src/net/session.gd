@@ -408,7 +408,8 @@ func _update_vitals() -> void:
 			continue
 		d.vitals.step(VitalsActivity.of_dragon(d), ratios, dt)
 		_grow(player, dt)
-		var impact := player.fall.observe(d.motion.mode, d.motion.velocity.y)
+		# The tracker takes a downward speed: the impact speed counts down.
+		var impact := player.fall.observe(d.motion.mode, -Vitals.impact_speed(d.def, d.motion.velocity))
 		if impact > 0.0:
 			player.last_fall_impact = impact
 			d.vitals.damage(Vitals.fall_damage(d.def, impact), ratios)

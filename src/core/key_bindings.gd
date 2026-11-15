@@ -20,6 +20,7 @@ const LABELS := {
 	"sprint": "Sprint",
 	"flap": "Take off / flap / swim up",
 	"descend": "Dive / swim down",
+	"tuck_wings": "Tuck wings (fast dive)",
 	"bite": "Bite / grip",
 	"claw": "Claw",
 	"ability": "Ability (breath)",

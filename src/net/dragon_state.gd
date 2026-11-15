@@ -19,6 +19,8 @@ const FLAG_BREATH := 128
 const FLAG2_WOBBLE := 1
 ## Second flags byte: a courtship display running.
 const FLAG2_DISPLAY := 2
+## Second flags byte: wings tucked in (a stoop).
+const FLAG2_TUCK := 4
 
 ## Network id of the dragon.
 var id := 0
@@ -40,6 +42,7 @@ var clawing := false
 var breathing := false
 var wobbling := false
 var displaying := false
+var tucked := false
 
 
 static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
@@ -61,6 +64,7 @@ static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
 	s.breathing = dragon.breathing
 	s.wobbling = dragon.wobbling
 	s.displaying = dragon.display_anim > 0.0
+	s.tucked = dragon.motion.tucked
 	return s
 
 
@@ -85,6 +89,7 @@ func apply_to_puppet(dragon: Dragon, delta: float) -> void:
 	dragon.input.ability = breathing
 	dragon.wobbling = wobbling
 	dragon.display_anim = Dragon.DISPLAY_ANIM if displaying else 0.0
+	motion.tucked = tucked
 	dragon.input.look_yaw = look_yaw
 	dragon.input.look_pitch = look_pitch
 
@@ -103,7 +108,7 @@ func write(buf: PackedByteArray, at: int) -> void:
 	buf.encode_u8(at + 28, mode)
 	buf.encode_u8(at + 29, (FLAG_FLAPPING if flapping else 0) | (FLAG_DIGGING if digging else 0) | (FLAG_EATING if eating else 0) | (FLAG_DEAD if dead else 0) \
 			| (FLAG_BITE if biting else 0) | (FLAG_GRIP if grip else 0) | (FLAG_CLAW if clawing else 0) | (FLAG_BREATH if breathing else 0))
-	buf.encode_u8(at + 30, (FLAG2_WOBBLE if wobbling else 0) | (FLAG2_DISPLAY if displaying else 0))
+	buf.encode_u8(at + 30, (FLAG2_WOBBLE if wobbling else 0) | (FLAG2_DISPLAY if displaying else 0) | (FLAG2_TUCK if tucked else 0))
 
 
 static func read(buf: PackedByteArray, at: int) -> DragonState:
@@ -125,6 +130,7 @@ static func read(buf: PackedByteArray, at: int) -> DragonState:
 	s.breathing = (buf.decode_u8(at + 29) & FLAG_BREATH) != 0
 	s.wobbling = (buf.decode_u8(at + 30) & FLAG2_WOBBLE) != 0
 	s.displaying = (buf.decode_u8(at + 30) & FLAG2_DISPLAY) != 0
+	s.tucked = (buf.decode_u8(at + 30) & FLAG2_TUCK) != 0
 	return s
 
 
@@ -176,6 +182,7 @@ func duplicate_state() -> DragonState:
 	s.breathing = breathing
 	s.wobbling = wobbling
 	s.displaying = displaying
+	s.tucked = tucked
 	return s
 
 

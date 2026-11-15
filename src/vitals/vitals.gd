@@ -146,9 +146,19 @@ func die() -> void:
 	health.value = 0.0
 
 
-## Health lost by landing at `impact_speed` m/s downward (before ratios).
+## Health lost by hitting the ground at `impact_speed` m/s (before
+## ratios): none up to `fall_damage_speed`, all of it at `fall_lethal_speed`.
 static func fall_damage(p_def: DragonDef, impact_speed: float) -> float:
-	return maxf(impact_speed - p_def.fall_damage_speed, 0.0) * p_def.fall_damage_per_speed
+	var span := maxf(p_def.fall_lethal_speed - p_def.fall_damage_speed, 0.001)
+	return clampf((impact_speed - p_def.fall_damage_speed) / span, 0.0, 1.0) * p_def.max_health
+
+
+## How hard a dragon moving at `velocity` hits the ground (m/s): its speed
+## down, plus half of any forward speed above a glide's (a plain glide or a
+## braked landing is safe; flying into the ground in a dive is not).
+static func impact_speed(p_def: DragonDef, velocity: Vector3) -> float:
+	var forward := Vector2(velocity.x, velocity.z).length()
+	return maxf(-velocity.y, 0.0) + maxf(forward - p_def.glide_speed, 0.0) * 0.5
 
 
 func describe() -> String:
