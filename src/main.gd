@@ -19,10 +19,12 @@ var controller: PlayerController
 var hud: Hud
 var time_menu: TimeMenu
 var upgrade_screen: UpgradeScreen
+var pause_menu: PauseMenu
 var console: ConsoleOverlay
 ## Shown before a game starts (null while playing).
 var start_menu: StartMenu
 var _controller_was_enabled := true
+var _controller_before_pause := true
 ## Terrain loads around this node; it follows whatever the player controls.
 var focus: Node3D
 
@@ -174,6 +176,12 @@ func _on_local_dragon_ready(p_dragon: Dragon) -> void:
 	upgrade_screen = UpgradeScreen.new(session)
 	upgrade_screen.name = "UpgradeScreen"
 	add_child(upgrade_screen)
+	# After the upgrade screen: it hears keys first while open.
+	pause_menu = PauseMenu.new(session)
+	pause_menu.name = "PauseMenu"
+	pause_menu.leave_action = func() -> void: leave_game("")
+	pause_menu.toggled.connect(_on_pause_toggled)
+	add_child(pause_menu)
 	console = ConsoleOverlay.new()
 	console.name = "Console"
 	console.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -202,10 +210,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	# The upgrade screen keeps the mouse free while it is open.
 	if upgrade_screen != null and upgrade_screen.is_open():
 		return
-	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if pause_menu != null and pause_menu.is_open():
+		return
+	if event.is_action_pressed("ui_cancel"):
+		pause_menu.open()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event.is_action_pressed("toggle_freecam"):
 		set_freecam(not is_freecam())
 
@@ -217,6 +228,16 @@ func _on_console_toggled(open: bool) -> void:
 		controller.enabled = false
 	else:
 		controller.enabled = _controller_was_enabled
+	free_camera.set_process(not open)
+
+
+## While the pause menu is open the dragon (or free camera) is not steered.
+func _on_pause_toggled(open: bool) -> void:
+	if open:
+		_controller_before_pause = controller.enabled
+		controller.enabled = false
+	else:
+		controller.enabled = _controller_before_pause
 	free_camera.set_process(not open)
 
 

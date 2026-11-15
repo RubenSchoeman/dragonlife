@@ -48,6 +48,18 @@ A new game's difficulty and mode are `NetConfig.world_settings` (a `WorldSetting
 - Esc opens the pause menu (Esc used to only free the mouse): *Resume*, *Options*, *Save* (server only; says when it saved), *Main menu* (saves first), *Quit game* (saves first). In singleplayer the game is paused while it is open (through `TimeControl`, so the time menu shows it); in a shared game it runs on.
 - Autosave every minute stays (`Session.AUTOSAVE_EVERY`); the interval becomes an option (off, 1, 5, 10 minutes) and a quiet "Saved" line shows for a moment.
 
+*As built:* `PauseMenu` (CanvasLayer 8, process mode always, `MenuKit` look on a dimmed screen). `Main` opens it on Esc when nothing else has Esc (the console and the upgrade screen keep theirs: they are later in the input order or checked first); Esc or *Resume* closes it and takes the mouse back. While it is open it swallows the game's keys (upgrades, time keys, F3, …) and the player controller is off, so in a shared game the dragon stands still. Buttons:
+
+- *Resume*.
+- *Options* — greyed ("Options come in a later update") until task 4.
+- *Save* — greyed with the reason on a client ("Only the host saves a shared game") or in a game without a save (`--nosave`). The line under the buttons says when the game was last saved ("Saved just now", "Last saved 3 min ago", "Not saved since the game started"); a failed save says so.
+- *Main menu* (on a client *Leave game*) — a server saves, then `Main.leave_game("")`. A host with others in the game is told under the buttons that leaving ends the game for them.
+- *Quit game* — a server saves, then quits (`PauseMenu.quit_action`, which scenarios replace).
+
+In singleplayer opening it pauses the game through `TimeControl` (`Session.apply_time_control`, so the time menu shows *Paused*); closing it restores the paused state it found (a game paused by the time menu stays paused). In a shared game the world runs on.
+
+`Session.saved(message, auto)` is sent after every save; `Session.last_saved_msec` (`Time.get_ticks_msec`, also while paused) is when the last one succeeded. `Session.autosave_every` (physics ticks; 0 = off, set by the options in task 4) replaces the constant as the interval, default `AUTOSAVE_EVERY` (1 minute). The HUD shows a quiet "Saved" at the bottom right for 2.5 s after a save (fading out). The explicit save before leaving is not repeated by `Session._exit_tree` when no tick passed since it.
+
 ## Options (task 4)
 
 `GameOptions` (plain) holds the values and reads/writes `user://options.cfg` (a `ConfigFile`, with a `version` key); applied at start before the menu:

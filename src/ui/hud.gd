@@ -21,6 +21,8 @@ const LABELS := {"health": "Health", "food": "Food", "water": "Water", "stamina"
 const BACK := Color(0.0, 0.0, 0.0, 0.45)
 const TEXT := Color(1.0, 1.0, 1.0, 0.9)
 const EXHAUSTED := Color(0.9, 0.3, 0.15)
+## Seconds the quiet "Saved" line stays after a save (the last half fades).
+const SAVED_SECONDS := 2.5
 
 var session: Session
 var _canvas: Control
@@ -55,6 +57,7 @@ func _draw_hud() -> void:
 	_canvas.draw_arc(size * 0.5, 3.5, 0.0, TAU, 12, Color(0, 0, 0, 0.4), 1.0)
 
 	_draw_message(font, session.nesting.current_message())
+	_draw_saved(font, size)
 
 	var d := session.local_dragon
 	if d != null and d.is_egg() and not v.dead:
@@ -96,6 +99,27 @@ func _draw_xp(font: Font, y: float, xp: float) -> void:
 	if level >= LevelRules.def().max_level:
 		label += " (max)"
 	_canvas.draw_string(font, Vector2(rect.end.x + 8.0, rect.end.y + 3.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)
+
+
+## "Saved" at the bottom right for a moment after a save (autosave too).
+func _draw_saved(font: Font, size: Vector2) -> void:
+	var alpha := saved_alpha(session.last_saved_msec, Time.get_ticks_msec())
+	if alpha <= 0.0:
+		return
+	var at := Vector2(0.0, size.y - MARGIN.y)
+	var width := size.x - MARGIN.x
+	_canvas.draw_string(font, at + Vector2(1.0, 1.0), "Saved", HORIZONTAL_ALIGNMENT_RIGHT, width, 14, Color(0, 0, 0, 0.5 * alpha))
+	_canvas.draw_string(font, at, "Saved", HORIZONTAL_ALIGNMENT_RIGHT, width, 14, Color(1, 1, 1, 0.75 * alpha))
+
+
+## How visible the "Saved" line is (0 = gone) `now_msec` after a save.
+static func saved_alpha(saved_msec: int, now_msec: int) -> float:
+	if saved_msec < 0:
+		return 0.0
+	var t := (now_msec - saved_msec) / 1000.0
+	if t < 0.0 or t >= SAVED_SECONDS:
+		return 0.0
+	return clampf((SAVED_SECONDS - t) / (SAVED_SECONDS * 0.5), 0.0, 1.0)
 
 
 ## Lines of text at the top left (the nesting report).

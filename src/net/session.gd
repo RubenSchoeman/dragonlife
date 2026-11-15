@@ -11,6 +11,8 @@ signal world_ready(world: World)
 signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
+## Server: the world was written to its save (`auto` for an autosave).
+signal saved(message: String, auto: bool)
 
 const PROTOCOL_VERSION := 17
 const MAX_CLIENTS := 16
@@ -65,6 +67,12 @@ var players := {}
 var settings := WorldSettings.new()
 ## Server: the save this world is written to (null = not saving).
 var world_save: WorldSave
+## Server: physics ticks between autosaves (0 = off).
+var autosave_every := AUTOSAVE_EVERY
+## Server: `Time.get_ticks_msec()` of the last save that succeeded (-1 = none).
+var last_saved_msec := -1
+## The tick of the last save, so leaving right after one does not repeat it.
+var _saved_tick := -1
 ## Server: where players were when last seen (name -> save record).
 var _saved_players := {}
 ## Food items, corpses and creatures sent to clients by range (all machines).
@@ -274,7 +282,7 @@ func describe() -> String:
 
 
 func _exit_tree() -> void:
-	if is_server() and world_save != null and world != null:
+	if is_server() and world_save != null and world != null and _saved_tick != tick:
 		save_world()
 	if multiplayer.connected_to_server.is_connected(_on_connected):
 		multiplayer.connected_to_server.disconnect(_on_connected)
@@ -296,8 +304,8 @@ func _physics_process(_delta: float) -> void:
 		abilities.tick()
 	if is_server():
 		_update_vitals()
-		if world_save != null and tick % AUTOSAVE_EVERY == 0:
-			save_world()
+		if world_save != null and autosave_every > 0 and tick % autosave_every == 0:
+			save_world(true)
 		_update_npcs()
 		mothers.server_tick(tick)
 		mates.server_tick(tick)
@@ -923,7 +931,7 @@ func _apply_save() -> void:
 
 
 ## Writes the world to its save folder. Returns a message.
-func save_world() -> String:
+func save_world(auto: bool = false) -> String:
 	if world_save == null:
 		return "This game is not saved (no save name, or not the server)"
 	for player: NetPlayer in players.values():
@@ -950,6 +958,10 @@ func save_world() -> String:
 	var err := world_save.write()
 	var msg := "Saved %s" % world_save.describe() if err == OK else "Saving failed (error %d)" % err
 	print("[save] ", msg)
+	if err == OK:
+		last_saved_msec = Time.get_ticks_msec()
+		_saved_tick = tick
+	saved.emit(msg, auto)
 	return msg
 
 
