@@ -70,6 +70,7 @@ func run() -> void:
 	note("forage_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
 	note("forage_furthest", furthest[0])
 	check(delivered, "She brings food back (%s)" % m.brain.state_name())
+	check(main().session.cues.count(&"mother_call") >= 1, "and calls (%s)" % [main().session.cues.played])
 	check(furthest[0] > 200.0, "from far away (%.0f m)" % furthest[0])
 	check(seen_carrying[0], "carried in her mouth")
 	var food: FoodItem = null

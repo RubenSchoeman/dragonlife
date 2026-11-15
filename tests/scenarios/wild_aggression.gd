@@ -40,6 +40,7 @@ func run() -> void:
 			WildBrain.WARN_DISTANCE, Territories.flat(wd.global_position, d.global_position)])
 	check(brain.state == WildBrain.State.WARN and w.npc.claws + w.npc.bites == 0 and d.vitals.health.value >= d.vitals.health.max_value - 0.01,
 			"It does not strike while it warns")
+	check(main().session.cues.count(&"growl") >= 1, "It growls a warning (%s)" % [main().session.cues.played])
 	if not is_headless():
 		await _shot("warning", wd)
 

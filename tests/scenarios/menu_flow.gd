@@ -42,6 +42,7 @@ func _run() -> void:
 
 	# Options → Controls.
 	(menu.find_child("OptionsButton", true, false) as Button).pressed.emit()
+	check(UiSounds.clicks >= 1, "A button clicks (%d)" % UiSounds.clicks)
 	var screen := menu.options
 	check(screen.is_open() and screen.tab() == "General", "Options opens on General")
 	(screen.find_child("ControlsTab", true, false) as Button).pressed.emit()

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"breath_frost"
+layers = [{
+"wave": "noise",
+"cutoff": 6000.0,
+"cutoff_end": 4000.0,
+"attack": 0.05,
+"decay": 0.55
+}, {
+"wave": "sine",
+"freq": 2400.0,
+"freq_end": 2200.0,
+"wobble_rate": 13.0,
+"wobble_depth": 0.02,
+"attack": 0.05,
+"decay": 0.4,
+"volume": 0.12
+}]
+length = 0.65
+volume_db = -8.0
+max_distance = 70.0
+variants = 4
+pitch_jitter = 0.06

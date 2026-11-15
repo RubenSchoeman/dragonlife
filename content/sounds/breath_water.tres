@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"breath_water"
+layers = [{
+"wave": "noise",
+"cutoff": 1600.0,
+"cutoff_end": 1100.0,
+"attack": 0.04,
+"decay": 0.55
+}, {
+"wave": "sine",
+"freq": 300.0,
+"freq_end": 240.0,
+"wobble_rate": 17.0,
+"wobble_depth": 0.25,
+"attack": 0.03,
+"decay": 0.4,
+"volume": 0.3
+}]
+length = 0.65
+volume_db = -5.0
+max_distance = 70.0
+variants = 4
+pitch_jitter = 0.06

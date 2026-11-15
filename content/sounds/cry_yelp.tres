@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cry_yelp"
+layers = [{
+"wave": "saw",
+"freq": 900.0,
+"freq_end": 520.0,
+"cutoff": 2600.0,
+"cutoff_end": 1200.0,
+"attack": 0.005,
+"decay": 0.3
+}, {
+"wave": "sine",
+"freq": 1800.0,
+"freq_end": 1040.0,
+"attack": 0.005,
+"decay": 0.2,
+"volume": 0.3
+}]
+length = 0.4
+volume_db = -3.0
+max_distance = 100.0

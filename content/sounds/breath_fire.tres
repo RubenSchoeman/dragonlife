@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"breath_fire"
+layers = [{
+"wave": "noise",
+"cutoff": 900.0,
+"cutoff_end": 600.0,
+"attack": 0.06,
+"decay": 0.6
+}, {
+"wave": "noise",
+"cutoff": 3000.0,
+"attack": 0.02,
+"decay": 0.25,
+"volume": 0.3
+}, {
+"wave": "sine",
+"freq": 60.0,
+"freq_end": 50.0,
+"wobble_rate": 9.0,
+"wobble_depth": 0.1,
+"attack": 0.05,
+"decay": 0.6,
+"volume": 0.4
+}]
+length = 0.7
+volume_db = -4.0
+max_distance = 90.0
+variants = 4
+pitch_jitter = 0.06

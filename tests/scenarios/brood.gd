@@ -94,6 +94,7 @@ func run() -> void:
 	DebugConsole.execute("young cold")
 	await wait_physics_frames(2)
 	check("\n".join(nesting.current_message()).contains("cold"), "A cooling egg is told of (%s)" % "\n".join(nesting.current_message()))
+	check(main().session.cues.count(&"egg_cold") >= 1, "with a warning sound")
 	var w0 := float(nest.young[0]["warmth"])
 	await wait_seconds(2.0)
 	check(float(nest.young[0]["warmth"]) > w0, "Under the mate it warms again (%.3f -> %.3f)" % [w0, float(nest.young[0]["warmth"])])

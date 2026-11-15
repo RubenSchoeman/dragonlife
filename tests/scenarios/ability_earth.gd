@@ -37,6 +37,8 @@ func run() -> void:
 		check(absf(op.radius - d.ability.crater_radius) < 0.06, "of radius %.1f (%.1f)" % [d.ability.crater_radius, op.radius])
 		check(world().voxel_sdf(op.center) > 0.0 or not world().is_area_loaded(op.center, 2.0), "The crater is air now")
 	check(int(abilities.stats.get("craters", 0)) == 1, "counted (%s)" % [abilities.stats])
+	var cues := session().cues
+	check(cues.count(d.ability.sound) == 1 and cues.count(d.ability.hit_sound) == 1, "The shot is heard leaving and landing (%s)" % [cues.played])
 
 	# A deer standing where the rock goes: hit for 45, the rock stops there.
 	var deer := fauna.spawn(fauna_def(&"deer"), 1.0, Vector3(landed.x, 0.0, landed.z))

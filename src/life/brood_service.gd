@@ -285,6 +285,8 @@ func _incubate(y: NestYoung, n: BuiltNest, rec: Dictionary, hours: float) -> voi
 	elif w < BroodRules.COLD_WARNING and not y.warned_cold:
 		y.warned_cold = true
 		_tell(n.owner, "Your egg is getting cold! Stay by it.")
+		for peer in session.nesting.family_peers(n.owner):
+			session.cue_for(peer, &"egg_cold")
 	elif w > BroodRules.COLD_WARNING + 0.2:
 		y.warned_cold = false
 

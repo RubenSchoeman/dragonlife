@@ -60,6 +60,13 @@ const CORPSE_EFFECTS: Array[StringName] = [&"none", &"cook", &"freeze"]
 @export var particle_size := 0.5
 
 
+@export_group("Sound")
+## Breath: the roar repeated while it is held. Projectile: the launch.
+@export var sound: StringName = &""
+## Projectile: where it comes down.
+@export var hit_sound: StringName = &""
+
+
 func is_breath() -> bool:
 	return kind == &"breath"
 

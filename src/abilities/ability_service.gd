@@ -266,6 +266,7 @@ func _launch(id: int, ab: AbilityDef, owner_id: int, pos: Vector3, vel: Vector3)
 	p.position = pos
 	p.velocity = vel
 	projectiles[id] = p
+	session.play_local(ab.sound, pos)
 	return p
 
 
@@ -300,6 +301,8 @@ func _fly(dt: float) -> void:
 	for id: int in projectiles.keys():
 		var p: Projectile = projectiles[id]
 		if p.done:
+			if p.landed:
+				session.play_local(p.ability.hit_sound, p.position)
 			if view != null:
 				view.projectile_ended(p)
 			projectiles.erase(id)

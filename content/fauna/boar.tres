@@ -30,6 +30,7 @@ group_min = 1
 group_max = 4
 group_radius = 10.0
 home_radius = 60.0
+cry_sound = &"cry_grunt"
 habitats = {
 &"swamp": 25.0,
 &"forest": 12.0

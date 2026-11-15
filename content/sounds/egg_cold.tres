@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"egg_cold"
+layers = [{
+"wave": "sine",
+"freq": 880.0,
+"attack": 0.005,
+"decay": 0.35
+}, {
+"wave": "sine",
+"freq": 740.0,
+"attack": 0.005,
+"decay": 0.35,
+"delay": 0.18
+}, {
+"wave": "sine",
+"freq": 587.0,
+"attack": 0.005,
+"decay": 0.6,
+"delay": 0.36
+}]
+length = 1.0
+volume_db = -6.0
+max_distance = 40.0
+variants = 1
+pitch_jitter = 0.0
+size_pitch = false

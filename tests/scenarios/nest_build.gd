@@ -62,6 +62,7 @@ func run() -> void:
 	check(nest.position.distance_to(d.global_position) < 1.5, "where it stands (%.1f m)" % nest.position.distance_to(d.global_position))
 	check(nest.position.y < world().shape.height_at(nest.position.x, nest.position.z) - 3.0, "on the hollow's floor, below the land")
 	check("\n".join(nesting.current_message()).contains("You built a nest"), "The player is told")
+	check(main().session.cues.count(&"nest_built") == 1, "and hears it built")
 	if World.has_visuals():
 		var model := nesting.model_of(nest.id)
 		check(model != null and model.position.distance_to(nest.position) < 0.01, "The nest is drawn there")

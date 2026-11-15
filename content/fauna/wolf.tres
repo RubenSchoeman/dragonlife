@@ -34,6 +34,7 @@ bite_damage = 10.0
 attack_range = 1.4
 attack_interval = 0.9
 attack_dragon_below = 1.2
+cry_sound = &"cry_yelp"
 habitats = {
 &"forest": 5.0,
 &"snow": 6.0,

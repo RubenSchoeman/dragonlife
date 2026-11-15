@@ -32,6 +32,8 @@ func test_every_sound_in_content_is_well_made() -> void:
 
 func test_every_body_cue_has_a_sound() -> void:
 	for cue in DragonSoundCues.ALL:
+		if cue == DragonSoundCues.BREATH:
+			continue  # each ability names its own (checked by the registry)
 		assert_true(SoundDef.exists(cue), "content/sounds/%s.tres" % cue)
 
 

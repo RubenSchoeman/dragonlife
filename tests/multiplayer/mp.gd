@@ -595,6 +595,8 @@ func _run_server() -> void:
 func _levelling(a: int, b: int, pa: NetPlayer, pb: NetPlayer) -> void:
 	var session := main().session
 	var health_before := pa.dragon.def.max_health
+	var before_a: Dictionary = (await ask(a, "sounds")).get("played", {})
+	var before_b: Dictionary = (await ask(b, "sounds")).get("played", {})
 	var gain := session.give_xp(pa, LevelRules.xp_for_level(3), "the multiplayer test")
 	check(pa.dragon.experience.level() == 3, "BotA should reach level 3 on the server (%.0f XP)" % pa.dragon.experience.xp)
 	await wait_seconds(0.5)
@@ -605,6 +607,22 @@ func _levelling(a: int, b: int, pa: NetPlayer, pb: NetPlayer) -> void:
 	check(gain > 0.0 and int(seen.get("points", 0)) == 2, "with 2 points to spend (%s)" % [seen.get("points")])
 	var other := await ask(b, "xp")
 	check(not str(other.get("message")).contains("Level 3"), "BotB should not hear of BotA's level")
+	# Sound cues (Phase 13 task 2): the level chime only to BotA; a growl at
+	# BotA to whoever is within its reach; one far from both to nobody.
+	var growl := SoundDef.load_by_id(&"growl")
+	var b_hears := SoundCueRules.hears(pa.dragon.global_position, pb.dragon.global_position, SoundCueRules.reach(growl))
+	session.cue(&"growl", pa.dragon.global_position)
+	session.cue(&"growl", pa.dragon.global_position + Vector3(5000.0, 0.0, 0.0))
+	await wait_seconds(0.5)
+	var heard_a: Dictionary = (await ask(a, "sounds")).get("played", {})
+	var heard_b: Dictionary = (await ask(b, "sounds")).get("played", {})
+	note("sounds_a", heard_a)
+	note("sounds_b", heard_b)
+	check((int(heard_a.get("level_up", 0)) - int(before_a.get("level_up", 0))) == 1, "BotA's client should chime for its level (%s)" % [heard_a])
+	check((int(heard_b.get("level_up", 0)) - int(before_b.get("level_up", 0))) == 0, "BotB's should not (%s)" % [heard_b])
+	check((int(heard_a.get("growl", 0)) - int(before_a.get("growl", 0))) == 1, "A growl at BotA is heard there once, the far one not (%s)" % [heard_a])
+	check((int(heard_b.get("growl", 0)) - int(before_b.get("growl", 0))) == (1 if b_hears else 0), "BotB hears it only within its reach (%.0f m away: %s)" % [
+			pa.dragon.global_position.distance_to(pb.dragon.global_position), heard_b])
 	# Buys from the client (the upgrade screen's path: Session.ask_upgrade).
 	for i in 2:
 		var bought := await ask(a, "buy", {"id": "tough_hide"})
@@ -976,6 +994,11 @@ func _run_bot() -> void:
 				result["max_health"] = mine.def.max_health
 				result["health_bar"] = main().session.local_vitals().health.max_value
 				result["message"] = "\n".join(main().session.nesting.current_message())
+			"sounds":
+				var played := {}
+				for id: StringName in main().session.cues.played:
+					played[String(id)] = main().session.cues.played[id]
+				result["played"] = played
 			"buy":
 				main().session.ask_upgrade(StringName(c["args"]["id"]))
 				await wait_seconds(0.6)

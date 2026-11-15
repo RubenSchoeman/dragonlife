@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nest_built"
+layers = [{
+"wave": "noise",
+"cutoff": 3000.0,
+"cutoff_end": 1500.0,
+"attack": 0.01,
+"decay": 0.25
+}, {
+"wave": "noise",
+"cutoff": 2500.0,
+"attack": 0.01,
+"decay": 0.2,
+"delay": 0.15,
+"volume": 0.7
+}, {
+"wave": "triangle",
+"freq": 392.0,
+"attack": 0.01,
+"decay": 0.5,
+"delay": 0.3,
+"volume": 0.6
+}, {
+"wave": "triangle",
+"freq": 523.0,
+"attack": 0.01,
+"decay": 0.7,
+"delay": 0.45,
+"volume": 0.6
+}]
+length = 1.2
+volume_db = -3.0
+max_distance = 60.0
+variants = 1
+pitch_jitter = 0.0
+size_pitch = false

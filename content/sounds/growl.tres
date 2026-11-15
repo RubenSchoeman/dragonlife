@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"growl"
+layers = [{
+"wave": "saw",
+"freq": 70.0,
+"freq_end": 62.0,
+"wobble_rate": 26.0,
+"wobble_depth": 0.12,
+"cutoff": 500.0,
+"cutoff_end": 350.0,
+"attack": 0.12,
+"decay": 1.0
+}, {
+"wave": "noise",
+"cutoff": 600.0,
+"attack": 0.1,
+"decay": 0.9,
+"volume": 0.45
+}, {
+"wave": "square",
+"freq": 35.0,
+"attack": 0.15,
+"decay": 0.9,
+"cutoff": 200.0,
+"volume": 0.35
+}]
+length = 1.1
+volume_db = 0.0
+max_distance = 120.0
+variants = 2

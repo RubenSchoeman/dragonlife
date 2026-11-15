@@ -30,6 +30,7 @@ group_min = 2
 group_max = 5
 group_radius = 10.0
 home_radius = 70.0
+cry_sound = &"cry_bleat"
 habitats = {
 &"snow": 30.0
 }

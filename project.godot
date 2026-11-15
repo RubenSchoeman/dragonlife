@@ -14,6 +14,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 ContentRegistry="*res://src/core/content_registry.gd"
 DebugConsole="*res://src/ui/debug_console.gd"
 ScenarioRunner="*res://src/testing/scenario_runner.gd"
+UiSounds="*res://src/ui/ui_sounds.gd"
 
 [display]
 

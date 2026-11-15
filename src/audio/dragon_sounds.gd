@@ -11,6 +11,7 @@ const CHANNELS := {
 	DragonSoundCues.SPLASH: &"Feet", DragonSoundCues.PADDLE: &"Feet",
 	DragonSoundCues.DIG: &"Mouth", DragonSoundCues.CHOMP: &"Mouth",
 	DragonSoundCues.BITE: &"Mouth", DragonSoundCues.CLAW: &"Mouth",
+	DragonSoundCues.BREATH: &"Mouth",
 	DragonSoundCues.DEATH: &"Voice", DragonSoundCues.CALL: &"Voice",
 	DragonSoundCues.HURT: &"Voice", DragonSoundCues.KNOCK: &"Voice",
 }
@@ -59,13 +60,17 @@ func _process(delta: float) -> void:
 ## Plays sound `id` from this dragon at `loudness` (0..1). Returns whether
 ## a sound was started.
 func play(id: StringName, loudness: float = 1.0) -> bool:
-	var def := SoundDef.load_by_id(id)
+	var channel: StringName = CHANNELS.get(id, &"Voice")
+	if id == DragonSoundCues.BREATH:
+		# Its own ability's breath.
+		id = dragon.ability.sound if dragon != null and dragon.ability != null else &""
+	var def := SoundDef.load_by_id(id) if id != &"" else null
 	if def == null:
 		return false
 	var stream := SoundBank.stream(id, _rng.randi())
 	if stream == null:
 		return false
-	var p: AudioStreamPlayer3D = _players[CHANNELS.get(id, &"Voice")]
+	var p: AudioStreamPlayer3D = _players[channel]
 	var size := maxf(dragon.size() if dragon != null else 1.0, 0.1)
 	var pitch := 1.0 + _rng.randf_range(-def.pitch_jitter, def.pitch_jitter)
 	if def.size_pitch:
@@ -95,6 +100,7 @@ func _feed_state() -> void:
 	cues.displaying = d.display_anim > 0.0
 	cues.egg = d.is_egg()
 	cues.wobbling = d.wobbling
+	cues.breathing = d.breathing
 	cues.health = d.vitals.health.value if hear_health else -1.0
 	var anim := d.model.animator if d.model != null else null
 	cues.external_phases = anim != null

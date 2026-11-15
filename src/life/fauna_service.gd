@@ -20,6 +20,8 @@ const LEAVE_RANGE := 350.0
 ## The host draws animals within this distance of its camera focus.
 const DRAW_RANGE := 350.0
 const CHANNEL_STATES := 4
+## Seconds between an animal's cries while it is hurt.
+const CRY_EVERY := 0.8
 
 var session: Session
 ## Server only.
@@ -98,7 +100,14 @@ func remove(id: int) -> void:
 
 ## Hurts an animal; a kill leaves a corpse. Returns true on a kill.
 func damage(id: int, amount: float, killer: int = 0) -> bool:
+	var c: Creature = sim.creatures.get(id)
 	var killed := sim.damage(id, amount, killer)
+	if c != null and amount > 0.0:
+		var at := CombatRules.centre(c)
+		session.cue_gated("hit c%d" % id, CombatService.HIT_SOUND_EVERY, &"hit", at, clampf(0.4 + amount / 25.0, 0.4, 1.0),
+				c.def.length * c.scale / 1.6)
+		if not killed and c.def.cry_sound != &"":
+			session.cue_gated("cry c%d" % id, CRY_EVERY, c.def.cry_sound, at, 0.8, c.scale)
 	_apply(sim.take_events())
 	return killed
 
@@ -137,6 +146,10 @@ func _apply(events: Array[Dictionary]) -> void:
 		match e["type"]:
 			"died":
 				spawner.record_death(e["creature"], session.server_seconds())
+				var dead: Creature = e["creature"]
+				if dead.def.cry_sound != &"":
+					# Its last cry: longer-drawn (lower) than when hurt.
+					session.cue(dead.def.cry_sound, CombatRules.centre(dead), 1.0, dead.scale * 1.5)
 				corpse_of(e["creature"])
 				var killer := int(e.get("killer", 0))
 				if killer < 0:

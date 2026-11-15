@@ -31,6 +31,7 @@ group_min = 1
 group_max = 3
 group_radius = 6.0
 home_radius = 40.0
+cry_sound = &"cry_squeak"
 habitats = {
 &"plains": 50.0,
 &"forest": 30.0,

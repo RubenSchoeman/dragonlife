@@ -160,7 +160,7 @@ Design note: `docs/design/life_cycle.md`.
 ## 🟨 Phase 13 — Polish and release build (in progress; design note `docs/design/polish.md`)
 
 - [x] Sound engine (sounds made in code) and the dragon's body sounds (task 1)
-- [ ] Server sound cues and the other effects: hits, animals, abilities, warnings, level up, menus (task 2)
+- [x] Server sound cues and the other effects: hits, animals, abilities, warnings, level up, menus (task 2)
 - [ ] Ambience: wind, water, birds and insects, caves (task 3)
 - [ ] Music, generated in code (task 4)
 - [ ] Performance pass against budgets (task 5)

@@ -101,6 +101,8 @@ func _carry(m: Guardian, needs: Dictionary) -> void:
 	if m.brain.deliver:
 		if m.item_id != 0:
 			m.deliveries += 1
+			# Her call: food is in the nest.
+			session.cue(&"mother_call", m.dragon.mouth(), 1.0, m.dragon.size())
 			print("[life] the %s %s brought food (%.1f portions)" % [m.species.id, "mate" if m.is_mate() else "mother", (items[m.item_id] as FoodItem).portions])
 		_put_down(m, m.dragon.mouth())
 		return

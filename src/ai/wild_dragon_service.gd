@@ -42,6 +42,8 @@ const WATER_RANGE := 600.0
 const NEST_PEACE := 60.0
 ## Physics ticks between jaw snaps while it warns.
 const THREAT_EVERY := 70
+## Snaps per warning growl (a growl lasts longer than the gap between snaps).
+const GROWL_EVERY_SNAPS := 2
 
 var session: Session
 ## False: no wild dragons (scenarios that do not want any; console `wild off`).
@@ -294,6 +296,8 @@ func _run(w: WildDragon, tick: int, dt: float, hours: float) -> void:
 	NpcFight.act(session, w.npc, view, brain.ability, tick)
 	if brain.threat and (tick + d.net_id) % THREAT_EVERY == 0:
 		d.bite_anim = Dragon.BITE_ANIM
+		if (tick + d.net_id) % (THREAT_EVERY * GROWL_EVERY_SNAPS) == 0:
+			session.cue(&"growl", d.mouth(), 1.0, d.size())
 	if brain.display and d.display_anim <= 0.0 and w.pilot.on_ground():
 		d.display_anim = Dragon.DISPLAY_ANIM
 	w.pilot.pace = brain.pace

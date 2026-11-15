@@ -17,3 +17,4 @@ effect_seconds = 5.0
 corpse_effect = &"freeze"
 color = Color(0.82, 0.93, 1, 1)
 particle_size = 0.55
+sound = &"breath_frost"

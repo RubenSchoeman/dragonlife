@@ -139,6 +139,8 @@ func _validate() -> void:
 			_need("biomes", StringName(biome_id), what)
 		for prey_id in fauna.prey:
 			_need("fauna", prey_id, what)
+		if fauna.cry_sound != &"":
+			_need("sounds", fauna.cry_sound, what)
 	for dragon: DragonDef in all_raw("dragons"):
 		var what := "dragon %s" % dragon.id
 		if not DragonDef.TAIL_TIPS.has(dragon.tail_tip):
@@ -179,6 +181,9 @@ func _validate() -> void:
 				[AbilityDef.PLANT_EFFECTS, ability.plant_effect, "plant_effect"], [AbilityDef.CORPSE_EFFECTS, ability.corpse_effect, "corpse_effect"]]:
 			if not (pair[0] as Array).has(pair[1]):
 				_problems.append("%s: unknown %s '%s'" % [what, pair[2], pair[1]])
+		for sound_id: StringName in [ability.sound, ability.hit_sound]:
+			if sound_id != &"":
+				_need("sounds", sound_id, what)
 	for sound: SoundDef in all_raw("sounds"):
 		_problems.append_array(sound.problems())
 	for up: UpgradeDef in all_raw("upgrades"):

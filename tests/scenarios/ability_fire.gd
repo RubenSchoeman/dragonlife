@@ -85,9 +85,14 @@ func run() -> void:
 
 	# Breathe until the bar is empty.
 	d.vitals.energy.fill()
+	var sounds := d.ensure_sounds()
+	var roars := int(sounds.played.get(d.ability.sound, 0))
 	d.input.ability = true
 	await wait_seconds(9.0)
 	check(not d.breathing and d.vitals.energy.value < AbilityRules.BREATH_MIN + 0.2, "A full bar lasts about 8 s (%.1f left)" % d.vitals.energy.value)
+	roars = int(sounds.played.get(d.ability.sound, 0)) - roars
+	note("breath_roars", roars)
+	check(roars >= 15, "The breath roars while held (%s %d times)" % [d.ability.sound, roars])
 	d.input.ability = false
 	note("ability", DebugConsole.execute("ability"))
 	# Recharge from its own foods.

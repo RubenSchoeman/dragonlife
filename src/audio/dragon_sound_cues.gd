@@ -3,7 +3,7 @@ extends RefCounted
 ## Which body sounds a dragon makes this frame, from the state every machine
 ## already has of it (the network flags, mode and speeds): wing beats,
 ## footfalls, landing, splash, digging, eating, bite, claw, death, display
-## call, an egg's knock, a hurt grunt. Plain rules; DragonSounds plays them.
+## call, an egg's knock, a hurt grunt, a held breath. Plain rules; DragonSounds plays them.
 ## See docs/design/polish.md "Where sounds come from".
 
 const WING := &"wing_beat"
@@ -19,12 +19,16 @@ const DEATH := &"dragon_death"
 const CALL := &"dragon_call"
 const HURT := &"dragon_hurt"
 const KNOCK := &"egg_knock"
+## The dragon's breath (DragonSounds plays its ability's `sound`).
+const BREATH := &"breath"
 ## Every cue this class can give.
-const ALL: Array[StringName] = [WING, STEP, LAND, SPLASH, PADDLE, DIG, CHOMP, BITE, CLAW, DEATH, CALL, HURT, KNOCK]
+const ALL: Array[StringName] = [WING, STEP, LAND, SPLASH, PADDLE, DIG, CHOMP, BITE, CLAW, DEATH, CALL, HURT, KNOCK, BREATH]
 
 const DIG_EVERY := 0.35
 const CHOMP_EVERY := 0.45
 const KNOCK_EVERY := 0.5
+## A breath's roar is a burst this often while held (each overlaps the next).
+const BREATH_EVERY := 0.3
 ## Ground speed (m/s) under which no footfalls are heard.
 const STEP_MIN_SPEED := 0.4
 ## Falling faster than this (m/s) when touching down gives a thud.
@@ -48,6 +52,7 @@ var dead := false
 var displaying := false
 var egg := false
 var wobbling := false
+var breathing := false
 ## Its health, when this machine knows it (the player's own dragon); -1 =
 ## unknown (no hurt grunts).
 var health := -1.0
@@ -66,6 +71,7 @@ var _was := {}
 var _dig_clock := 0.0
 var _chomp_clock := 0.0
 var _knock_clock := 0.0
+var _breath_clock := 0.0
 var _last_health := -1.0
 var _hurt_rest := 0.0
 
@@ -101,6 +107,7 @@ func update(delta: float) -> Array:
 			out.append([SPLASH, clampf(maxf(_fall_speed, speed) / 12.0, 0.4, 1.0)])
 	_dig_clock = _tick(_dig_clock, delta, DIG_EVERY, digging and alive, out, DIG, 1.0)
 	_chomp_clock = _tick(_chomp_clock, delta, CHOMP_EVERY, eating and alive, out, CHOMP, 0.8)
+	_breath_clock = _tick(_breath_clock, delta, BREATH_EVERY, breathing and alive, out, BREATH, 1.0)
 	if _rose(&"bite", biting and alive):
 		out.append([BITE, 1.0])
 	if _rose(&"claw", clawing and alive):

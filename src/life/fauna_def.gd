@@ -82,6 +82,10 @@ const FISH_BODY := &"fish"
 ## Attacks dragons shorter (body_length, m) than this; bigger ones it flees.
 @export var attack_dragon_below := 0.0
 
+@export_group("Sound")
+## Its cry when hurt and as it dies (a sound id; empty = silent).
+@export var cry_sound: StringName = &""
+
 @export_group("Where")
 ## Biome id -> animals per square kilometre.
 @export var habitats: Dictionary = {}

@@ -15,6 +15,8 @@ const PICKUP_REACH := 2.5
 const GRIP_GRACE := 0.5
 ## A held fish dropped in water shallower than this dies.
 const FISH_DROP_WATER := 2.0
+## Seconds between hit sounds on one target (a breath hits every few ticks).
+const HIT_SOUND_EVERY := 0.25
 ## Things knocked off plants by claw strikes (server; tests, console).
 var things_knocked := 0
 
@@ -108,10 +110,13 @@ func hurt_dragon(target: Dragon, amount: float, attacker: Dragon = null) -> floa
 	if target.vitals.dead:
 		return 0.0
 	if attacker == null:
-		return apply_damage(target, amount)
+		var hurt := apply_damage(target, amount)
+		_cue_hit(target, hurt)
+		return hurt
 	if not can_hurt(attacker, target):
 		return 0.0
 	var lost := apply_damage(target, amount * dealt_ratio(attacker, target), attacker.net_id)
+	_cue_hit(target, lost)
 	if target.vitals.dead and lost > 0.0:
 		# An NPC dragon's kills are counted on its record, however it struck.
 		var by := session.npc_of(attacker)
@@ -120,6 +125,20 @@ func hurt_dragon(target: Dragon, amount: float, attacker: Dragon = null) -> floa
 		elif attacker.owner_peer != 0:
 			session.give_xp_to_dragon(attacker.net_id, LevelRules.dragon_kill_xp(target.stage.size), "killed a %s dragon" % target.species.id)
 	return lost
+
+
+## The sound of a blow landing on `target` and its grunt (server). Its
+## owner hears its own grunt from its health (DragonSounds.hear_health); a
+## dying dragon's groan comes from its state.
+func _cue_hit(target: Dragon, lost: float) -> void:
+	if lost <= 0.0:
+		return
+	var at := CombatRules.dragon_centre(target.def, target.global_position)
+	var size := target.size()
+	session.cue_gated("hit d%d" % target.net_id, HIT_SOUND_EVERY, &"hit", at, clampf(0.4 + lost / 25.0, 0.4, 1.0), size)
+	if not target.is_dead():
+		session.cue_gated("grunt d%d" % target.net_id, DragonSoundCues.HURT_EVERY, DragonSoundCues.HURT, at,
+				clampf(0.4 + lost / 30.0, 0.4, 1.0), size, target.owner_peer)
 
 
 ## Takes health from a dragon (server): `amount` already carries the

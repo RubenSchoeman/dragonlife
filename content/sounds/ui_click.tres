@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ui_click"
+layers = [{
+"wave": "square",
+"freq": 1800.0,
+"freq_end": 1200.0,
+"cutoff": 4000.0,
+"attack": 0.001,
+"decay": 0.025
+}, {
+"wave": "noise",
+"cutoff": 6000.0,
+"attack": 0.001,
+"decay": 0.01,
+"volume": 0.3
+}]
+length = 0.05
+volume_db = -12.0
+max_distance = 10.0
+variants = 2
+pitch_jitter = 0.02
+size_pitch = false

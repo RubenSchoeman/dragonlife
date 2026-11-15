@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 17
+const PROTOCOL_VERSION := 18
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -104,6 +104,10 @@ var nesting: NestService
 var npcs := {}
 ## The time menu (pause, fast forward); singleplayer only.
 var time_control := TimeControl.new()
+## Plays the sound cues on this machine (docs/design/polish.md).
+var cues: SoundCues
+## Server: how often each target's hit and cry may be cued.
+var cue_gate := SoundCueRules.new()
 
 ## Client: number of the last correction the server sent us.
 var _correction_seq := 0
@@ -142,6 +146,9 @@ func _init(p_config: NetConfig = null) -> void:
 	brood = BroodService.new(self)
 	wild = WildDragonService.new(self)
 	courtship = CourtshipService.new(self)
+	cues = SoundCues.new()
+	cues.name = "Cues"
+	add_child(cues)
 
 
 ## Starts the chosen mode. Singleplayer, host and dedicated have their world
@@ -307,6 +314,8 @@ func _physics_process(_delta: float) -> void:
 		if world_save != null and autosave_every > 0 and tick % autosave_every == 0:
 			save_world(true)
 		_update_npcs()
+		if tick % TIME_SYNC_EVERY == 0:
+			cue_gate.prune(server_seconds())
 		mothers.server_tick(tick)
 		mates.server_tick(tick)
 		brood.server_tick(tick)
@@ -665,6 +674,68 @@ func _fed_xp(player: NetPlayer, food: float) -> void:
 		give_xp(player, LevelRules.food_xp(food), "", false)
 
 
+# --- Sound cues ----------------------------------------------------------------
+
+## Server: sound `id` happened at `at` (a source of `size`; loudness 0..1).
+## Plays it here when this machine has a player who can hear it, and sends
+## it, unreliable, to every client whose dragon is within its reach. The
+## owner of `except` (a peer; 0 = nobody) is left out: it makes that sound
+## itself (its own hurt grunt). Things every machine already knows of
+## (body sounds, shots) are not cued: each plays them itself.
+func cue(id: StringName, at: Vector3, loudness: float = 1.0, size: float = 1.0, except: int = 0) -> void:
+	if not is_server():
+		return
+	var def := SoundDef.load_by_id(id)
+	if def == null:
+		return
+	var reach := SoundCueRules.reach(def, size)
+	var listeners := {}
+	for player: NetPlayer in players.values():
+		if player.dragon.simulated:
+			if player.peer_id != except and SoundCueRules.hears(at, player.dragon.global_position, reach):
+				cues.play_at(id, at, loudness, size)
+		else:
+			listeners[player.peer_id] = player.dragon.global_position
+	for peer in SoundCueRules.hearers(at, reach, listeners, except):
+		sound_cue.rpc_id(peer, String(id), at, loudness, size)
+
+
+## Server: sound `id` for player `peer` alone (level up, the egg getting cold).
+func cue_for(peer: int, id: StringName, loudness: float = 1.0) -> void:
+	if not is_server() or peer == 0 or not SoundDef.exists(id):
+		return
+	if peer == multiplayer.get_unique_id():
+		cues.play_flat(id, loudness)
+	elif players.has(peer):
+		sound_for.rpc_id(peer, String(id), loudness)
+
+
+## Server: a hit and (gated) cry or grunt at most every `every` s per `key`.
+func cue_gated(key: Variant, every: float, id: StringName, at: Vector3, loudness: float = 1.0, size: float = 1.0, except: int = 0) -> void:
+	if cue_gate.allow(key, server_seconds(), every):
+		cue(id, at, loudness, size, except)
+
+
+## Any machine: plays sound `id` at `at` here if the local dragon can hear
+## it (the shots each machine flies itself). No network.
+func play_local(id: StringName, at: Vector3, loudness: float = 1.0, size: float = 1.0) -> void:
+	if id == &"" or local_dragon == null:
+		return
+	var def := SoundDef.load_by_id(id)
+	if def != null and SoundCueRules.hears(at, local_dragon.global_position, SoundCueRules.reach(def, size)):
+		cues.play_at(id, at, loudness, size)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func sound_cue(id: String, at: Vector3, loudness: float, size: float) -> void:
+	cues.play_at(StringName(id), at, loudness, size)
+
+
+@rpc("authority", "call_remote", "reliable")
+func sound_for(id: String, loudness: float) -> void:
+	cues.play_flat(StringName(id), loudness)
+
+
 # --- Levelling (server) ------------------------------------------------------
 
 ## Gives a player's dragon `amount` XP times the world's `xp_gain`, telling
@@ -684,6 +755,7 @@ func give_xp(player: NetPlayer, amount: float, why: String = "", loud: bool = tr
 		print("[xp] %s +%.1f (%s): %.1f" % [player.player_name, gain, why, d.experience.xp])
 	if after > before:
 		print("[xp] %s reached level %d" % [player.player_name, after])
+		cue_for(player.peer_id, &"level_up")
 		var points := LevelRules.points(d.experience.xp) - LevelRules.points(LevelRules.xp_for_level(before))
 		nesting.tell(player.peer_id, PackedStringArray(["Level %d! You have %d new upgrade point%s: press %s to spend %s." % [after, points,
 				"" if points == 1 else "s", InputDefaults.key_name("upgrades"), "it" if points == 1 else "them"]]), true)

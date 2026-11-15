@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cry_grunt"
+layers = [{
+"wave": "square",
+"freq": 95.0,
+"freq_end": 75.0,
+"wobble_rate": 24.0,
+"wobble_depth": 0.08,
+"cutoff": 700.0,
+"attack": 0.01,
+"decay": 0.3
+}, {
+"wave": "noise",
+"cutoff": 900.0,
+"attack": 0.01,
+"decay": 0.2,
+"volume": 0.5
+}]
+length = 0.4
+volume_db = -2.0
+max_distance = 80.0

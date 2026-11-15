@@ -116,6 +116,18 @@ func test_hurt_grunt_from_health() -> void:
 	assert_eq(_run(unknown, 0.5), {})
 
 
+func test_breath_roars_while_held() -> void:
+	var c := _cues()
+	c.breathing = true
+	var n: int = _run(c, 1.5).get(DragonSoundCues.BREATH, 0)
+	assert_almost_eq(n, int(1.5 / DragonSoundCues.BREATH_EVERY), 1)
+	c.breathing = false
+	assert_eq(_run(c, 1.0), {}, "silent once it stops")
+	c.breathing = true
+	c.dead = true
+	assert_false(_run(c, 1.0).has(DragonSoundCues.BREATH), "a dead dragon does not breathe")
+
+
 func test_egg_only_knocks_while_rocked() -> void:
 	var c := _cues()
 	c.egg = true

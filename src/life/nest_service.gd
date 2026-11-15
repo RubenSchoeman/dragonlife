@@ -213,6 +213,7 @@ func try_build(peer: int) -> PackedStringArray:
 		return PackedStringArray([why + "."])
 	var had := nest_of(player.player_name)
 	var nest := add(player.player_name, d.species.id, s.position, d.motion.yaw, NestRules.quality(lines))
+	session.cue(&"nest_built", s.position)
 	return PackedStringArray(["You built a nest here (%d %%).%s" % [roundi(nest.quality * 100.0), " Your old nest is given up." if had != null else ""]])
 
 
@@ -333,11 +334,20 @@ func leave(player_name: String) -> bool:
 ## Puts lines on the HUD of every player of a nest (by one of them, or the
 ## owner's name) that is in the game.
 func tell_family(player_name: String, lines: PackedStringArray) -> void:
+	for peer in family_peers(player_name):
+		tell(peer, lines)
+
+
+## The peers of every player of a nest (by one of them, or the owner's
+## name) that is in the game.
+func family_peers(player_name: String) -> Array[int]:
 	var n := nest_of(player_name)
 	var names := n.owners() if n != null else PackedStringArray([player_name])
+	var out: Array[int] = []
 	for player: NetPlayer in session.players.values():
 		if player.player_name in names:
-			tell(player.peer_id, lines)
+			out.append(player.peer_id)
+	return out
 
 
 ## Server: takes a nest away.
