@@ -77,6 +77,13 @@ func say(lines: PackedStringArray) -> void:
 	message_until = Time.get_ticks_msec() + int(MESSAGE_SECONDS * 1000.0)
 
 
+## Adds lines under the message still shown (or shows them alone).
+func say_more(lines: PackedStringArray) -> void:
+	var all := current_message()
+	all.append_array(lines)
+	say(all)
+
+
 ## What the HUD should show now.
 func current_message() -> PackedStringArray:
 	return message if Time.get_ticks_msec() < message_until else PackedStringArray()
@@ -277,12 +284,18 @@ func give(n: BuiltNest, material: StringName, count: int) -> int:
 
 
 ## Puts lines on the HUD of player `peer` (this machine or a client; 0 =
-## nobody).
-func tell(peer: int, lines: PackedStringArray) -> void:
+## nobody). `append`: added under the lines still shown instead of
+## replacing them (a level reached at the same moment as other news).
+func tell(peer: int, lines: PackedStringArray, append: bool = false) -> void:
 	if peer == 0:
 		return
 	if peer == multiplayer.get_unique_id():
-		say(lines)
+		if append:
+			say_more(lines)
+		else:
+			say(lines)
+	elif append:
+		nest_answer_more.rpc_id(peer, lines)
 	else:
 		nest_answer.rpc_id(peer, lines)
 
@@ -392,6 +405,12 @@ func request_nest() -> void:
 @rpc("authority", "call_remote", "reliable")
 func nest_answer(lines: PackedStringArray) -> void:
 	say(lines)
+
+
+## Client: more lines under those shown (a level reached).
+@rpc("authority", "call_remote", "reliable")
+func nest_answer_more(lines: PackedStringArray) -> void:
+	say_more(lines)
 
 
 ## Client: every nest there is.

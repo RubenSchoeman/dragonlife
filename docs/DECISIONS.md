@@ -428,3 +428,14 @@ Design note: `docs/design/nesting.md`.
 | The mate and a young player that grows up | When a player lives on as its young in a nest with a mate, the mate is its parent (`mate["parent_of"]`); when the player is grown the parent leaves (not a death) and the player courts a mate of its own | Answers the open question of task 6: a player should not lay with its parent, and each generation wins its own mate |
 | Egg warmth balance | A nest's worth counts 0.5..1.5 (was 0.25..1.5) in how long an egg keeps warm alone; a parent warms an egg to full in 0.25 in-game hours (was 0.5) | `test_family_balance`: before, a fire egg in a poor nest went cold in 12 real seconds and a parent warmed it more slowly than it cooled |
 | Nests format 4, protocol 15 | `nests.json` nests carry `partner` (migration ""); the nest record carries it as field 14 | Saves from task 6 load with one owner per nest; a version-14 client would not know a nest is shared |
+
+## Phase 11 — Levelling (2026-11-15)
+
+| Topic | Decision | Why |
+|---|---|---|
+| XP numbers | One `LevellingDef` (`content/levelling/default.tres`, kind `levelling`): 0.25 XP per food point taken into the bar, 0.25 per kg of an animal killed (at least 1), 80 × stage size for a dragon killed, 20 per whole day of age, 25 for a hatch and 150 for a young raised (to each parent in the game). Level L needs 60 × (L − 1)^1.5 XP, at most level 30, 1 point a level | Data, not code (rule 3). A quiet day is ~40 XP, a hunting day 80+: a dragon is adult (day 9) at about level 5. First guesses until task 4's balance test and the play-test |
+| XP ratio | World ratio `xp_gain` (default 1, not in the presets, untouched by creative mode); a save without it reads 1 | Rule 5; 0 turns levelling off. Creative is about drain and damage, not progress |
+| Whose XP | Players' dragons only, on `Dragon.experience` (`Experience`: `xp`, `upgrades`); the server's copy is the real one, the owner's client gets `player_xp` (reliable) when it changes and every 5 s | NPCs have no use for levels; the dragon is what dies and is replaced, so the record lives with its bars |
+| A new life | A new line (egg, also the `egg` command) starts with 0 XP; living on as its young keeps 25 % (`heir_share`) of the parent's XP; upgrades are never inherited | Dying should cost something; an unbroken line still carries a little forward |
+| Days | Only natural ageing (`Session._grow`) gives day XP; `grow` and `age` set the age without it | Commands are for reaching a state, not for earning |
+| Players format 5, protocol 16 | `players.json` players carry `xp` and `upgrades` (migration: 0 and `{}`); new RPC `player_xp` | Rule 7; both keys at once so task 2 needs no other format |

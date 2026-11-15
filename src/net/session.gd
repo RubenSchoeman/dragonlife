@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 15
+const PROTOCOL_VERSION := 16
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -37,6 +37,8 @@ const VITALS_EVERY := 6
 const CHANNEL_VITALS := 3
 ## Seconds a dead dragon lies there before its next life starts.
 const RESPAWN_SECONDS := 5.0
+## Ticks after which a player's XP is sent again even if unchanged.
+const XP_RESEND_TICKS := 300
 
 var config: NetConfig
 var world: World
@@ -365,7 +367,11 @@ func _update_vitals() -> void:
 ## when it is old enough (server).
 func _grow(player: NetPlayer, dt: float) -> void:
 	var d := player.dragon
+	var old_age := d.age_days
 	d.age_days += GrowthRules.age_step(dt, world.clock.rate(), settings.growth_speed, world.clock.day_length)
+	var days := LevelRules.days_crossed(old_age, d.age_days)
+	if days > 0:
+		give_xp(player, LevelRules.days_xp(days), "%d day%s survived" % [days, "" if days == 1 else "s"])
 	var next := GrowthRules.next_stage(d.stage)
 	if next != null and d.age_days >= next.from_day:
 		set_player_age(player.peer_id, d.age_days)
@@ -412,6 +418,7 @@ func make_egg(peer: int) -> bool:
 	combat.drop(player)
 	set_player_age(peer, egg.from_day)
 	d.vitals.reset()
+	d.experience.clear()
 	player.respawn_tick = -1
 	player.exhausted_tick = -1
 	player.effects.clear()
@@ -482,6 +489,9 @@ func respawn_player(peer: int) -> void:
 	if not heir.is_empty():
 		var stage := set_player_age(peer, heir["age"])
 		_take_over(d, heir)
+		var inherited := LevelRules.heir_xp(d.experience.xp)
+		d.experience.clear()
+		d.experience.xp = inherited
 		player.generation = BloodlineRules.next_generation(player.generation, true)
 		lines = _continue_lines(player.player_name, stage, player.generation)
 		teleport_player(peer, heir["position"])
@@ -490,6 +500,7 @@ func respawn_player(peer: int) -> void:
 		var start := start_stage()
 		set_player_age(peer, start.from_day)
 		v.reset()
+		d.experience.clear()
 		if died:
 			var kept_by := _nest_keeper(player.player_name)
 			var had_nest := _give_up_nest(player.player_name)
@@ -590,7 +601,7 @@ func _feed(player: NetPlayer, dt: float) -> void:
 		if not FeedRules.wants(v, item.def, item_energy):
 			return  # full: leave it
 		var share := minf(FeedRules.portions_per_tick_for(v, item.def, item_energy, d.def.eat_rate, dt) / maxf(item.portions, 0.001), item.left)
-		FeedRules.take_in(v, item.def, item_energy, share * item.portions)
+		_fed_xp(player, FeedRules.take_in(v, item.def, item_energy, share * item.portions))
 		item.left -= share
 		item.version += 1
 		if item.left <= 0.0001:
@@ -609,12 +620,74 @@ func _feed(player: NetPlayer, dt: float) -> void:
 		if not FeedRules.wants(v, food, plant_energy):
 			return
 		var servings := harvest.take(plant["key"], pdef, FeedRules.portions_per_tick_for(v, food, plant_energy, d.def.eat_rate, dt), now)
-		FeedRules.take_in(v, food, plant_energy, servings)
+		_fed_xp(player, FeedRules.take_in(v, food, plant_energy, servings))
 	elif FeedRules.can_drink(mouth, world.shape.water_depth_at(mouth.x, mouth.z)):
 		player.last_feed = "water"
 		v.water.add(d.def.drink_rate * dt)
 	else:
 		player.last_feed = "nothing"
+
+
+func _fed_xp(player: NetPlayer, food: float) -> void:
+	if food > 0.0:
+		give_xp(player, LevelRules.food_xp(food), "", false)
+
+
+# --- Levelling (server) ------------------------------------------------------
+
+## Gives a player's dragon `amount` XP times the world's `xp_gain`, telling
+## its owner on a new level. `why` is printed when given (big gains);
+## `loud` false keeps the steady trickle from eating quiet. Returns the XP given.
+func give_xp(player: NetPlayer, amount: float, why: String = "", loud: bool = true) -> float:
+	var d := player.dragon
+	if d.vitals.dead or amount <= 0.0:
+		return 0.0
+	var gain := amount * settings.xp_gain
+	if gain <= 0.0:
+		return 0.0
+	var before := d.experience.level()
+	d.experience.xp += gain
+	var after := d.experience.level()
+	if loud and why != "":
+		print("[xp] %s +%.1f (%s): %.1f" % [player.player_name, gain, why, d.experience.xp])
+	if after > before:
+		print("[xp] %s reached level %d" % [player.player_name, after])
+		var points := LevelRules.points(d.experience.xp) - LevelRules.points(LevelRules.xp_for_level(before))
+		nesting.tell(player.peer_id, PackedStringArray(["Level %d! You have %d new upgrade point%s." % [after, points, "" if points == 1 else "s"]]), true)
+		player.sent_xp = -1.0  # tell the client at once
+	return gain
+
+
+## Gives XP to the player whose dragon has `net_id` (no-op for NPCs).
+func give_xp_to_dragon(net_id: int, amount: float, why: String) -> float:
+	for player: NetPlayer in players.values():
+		if player.dragon.net_id == net_id:
+			return give_xp(player, amount, why)
+	return 0.0
+
+
+## Gives XP to every owner of `n` who is in the game (raising young).
+func give_family_xp(n: BuiltNest, amount: float, why: String) -> void:
+	var names := n.owners()
+	for player: NetPlayer in players.values():
+		if player.player_name in names:
+			give_xp(player, amount, why)
+
+
+## Sets a player's XP as it is (server; the console's `xp set`).
+func set_player_xp(peer: int, xp: float) -> void:
+	var player: NetPlayer = players.get(peer)
+	if player == null:
+		return
+	player.dragon.experience.xp = maxf(xp, 0.0)
+	player.sent_xp = -1.0
+
+
+## The server's word on the local dragon's XP.
+@rpc("authority", "call_remote", "reliable")
+func player_xp(xp: float) -> void:
+	if local_dragon != null:
+		local_dragon.experience.xp = xp
 
 
 ## Puts a food item in the world (server). Clients near it hear of it
@@ -685,6 +758,11 @@ func _send_vitals() -> void:
 	for player: NetPlayer in players.values():
 		if not player.dragon.simulated:
 			vitals.rpc_id(player.peer_id, player.dragon.vitals.pack())
+			var xp := player.dragon.experience.xp
+			if xp != player.sent_xp or tick - player.sent_xp_tick >= XP_RESEND_TICKS:
+				player.sent_xp = xp
+				player.sent_xp_tick = tick
+				player_xp.rpc_id(player.peer_id, xp)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered", CHANNEL_VITALS)
@@ -764,7 +842,8 @@ func _remember_player(player: NetPlayer) -> void:
 	# `position`, not global_position: also works while the tree is shutting
 	# down (dragons sit directly under Main, at the origin).
 	_saved_players[player.player_name] = {"dragon": String(d.def.id), "position": d.position, "yaw": d.motion.yaw,
-			"vitals": d.vitals.to_dict(), "age_days": snappedf(d.age_days, 0.0001), "generation": player.generation}
+			"vitals": d.vitals.to_dict(), "age_days": snappedf(d.age_days, 0.0001), "generation": player.generation,
+			"xp": snappedf(d.experience.xp, 0.001), "upgrades": d.experience.upgrades.duplicate()}
 
 
 # --- Shared -----------------------------------------------------------------
@@ -884,9 +963,11 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 		# loaded), as hungry as it was.
 		d.teleport(saved["position"], saved["yaw"])
 		d.vitals.from_dict(saved_vitals)
+		d.experience.from_dict(saved)
 	elif not heir.is_empty():
 		d.teleport(heir["position"], heir["yaw"])
 		_take_over(d, heir)
+		d.experience.xp = LevelRules.heir_xp(float(saved.get("xp", 0.0)))
 		generation = BloodlineRules.next_generation(generation, true)
 		lines = _continue_lines(p_name, d.stage, generation)
 		print("[life] %s lives on as its young: %s, generation %d" % [p_name, d.stage.id, generation])

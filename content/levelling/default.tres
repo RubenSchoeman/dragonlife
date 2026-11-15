@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="LevellingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/progression/levelling_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"default"
+xp_per_food = 0.25
+xp_per_kg = 0.25
+xp_min_kill = 1.0
+xp_dragon_kill = 80.0
+xp_per_day = 20.0
+xp_hatch = 25.0
+xp_raised = 150.0
+level_base = 60.0
+level_power = 1.5
+max_level = 30
+points_per_level = 1
+heir_share = 0.25

@@ -1,0 +1,72 @@
+# Levelling (Phase 11)
+
+Goal: what a dragon does in its life makes it stronger. Eating, hunting, surviving the days and raising young earn experience (XP); XP gives levels; each level gives a point to spend on an upgrade (health, stamina, dig power, melee damage, the ability, lower hunger and thirst). Growing up (Phase 8) stays the big change in a life; levels are the smaller one the player chooses.
+
+Play-test of the phase: **earn a level, spend points, feel the difference.**
+
+All numbers are data (rule 3) and every effect is a ratio on the dragon's numbers (rule 5). The rules are plain classes in `src/progression/` (rule 4). Everything is decided by the server (rule 1); the owner's client holds a copy for its HUD and the upgrade screen.
+
+## Experience (task 1)
+
+**The numbers** are one `LevellingDef` (`content/levelling/default.tres`, registry kind `levelling`, id `default`; `LevelRules.def()` reads it, a code default when the file is missing):
+
+| Field | First guess | Meaning |
+|---|---|---|
+| `xp_per_food` | 0.25 | XP per point of food that went into the food bar (water, energy and food eaten while full give none) |
+| `xp_per_kg` | 0.25 | XP for killing an animal, per kg of its mass (rabbit 2.5 kg → 1, deer 80 kg → 20, boar 90 kg → 22) |
+| `xp_min_kill` | 1 | Least XP for any kill |
+| `xp_dragon_kill` | 80 | XP for killing another dragon (NPC or player), × the victim's stage `size` (an adult 80, a juvenile 40) |
+| `xp_per_day` | 20 | XP for each whole in-game day of age reached while alive |
+| `xp_hatch` | 25 | XP to each parent in the game when an egg of its nest hatches |
+| `xp_raised` | 150 | XP to each parent in the game when a young of its nest grows up and leaves |
+| `level_base`, `level_power` | 60, 1.5 | Total XP for level L: `level_base × (L − 1)^level_power` (L2 60, L3 170, L4 312, L5 480, L10 1620) |
+| `max_level` | 30 | No levels after this (XP still counts) |
+| `points_per_level` | 1 | Upgrade points each level gives (task 2) |
+| `heir_share` | 0.25 | Share of its XP a dragon passes to the young it lives on as (bloodline) |
+
+A day costs about 70 food standing still, so a quiet day brings ~20 (days) + ~20 (eating) XP, a hunting day 80 or more. A dragon becomes adult on day 9 at about level 5. First guesses, to be tuned by the balance test (task 4) and the play-test.
+
+**Who earns.** Players' dragons only (NPC dragons have no XP). An egg earns only by days. The world ratio **`xp_gain`** (new in `WorldSettings.RATIOS`, default 1, presets leave it alone; creative mode does not change it) multiplies every gain: 0 turns levelling off.
+
+**Where it comes from** (server):
+
+- *Eating*: `FeedRules.take_in` returns the food the bar took; `Session._feed` gives `xp_per_food` × that (food items and plants alike).
+- *Hunting*: the `died` event of `FaunaService` carries the killer (`-net_id` of a dragon, also for kills by bite, claw, ability, burning or a dropped fish); a player's dragon gets the kill XP. Kills by animals give nothing.
+- *Dragons*: `CombatService.hurt_dragon` with a player's dragon as attacker and a target that dies (wild dragon, mate, young, another player). Family can not be hurt anyway.
+- *Days*: `Session._grow` gives `xp_per_day` for every whole day crossed by the dragon's age (the `age`/`grow` commands set the age without XP).
+- *Young*: `BroodService._grow` gives `xp_hatch` / `xp_raised` to every owner of the nest (owner and partner) who is in the game.
+
+**The record.** `Experience` (plain, `Dragon.experience`): `xp` (total this life) and `upgrades` (id → rank, used from task 2). `LevelRules` (plain, static): `level_for(xp)`, `xp_for_level(L)`, `progress(xp)` (0..1 to the next level), `points(xp)`, and the source amounts (`food_xp`, `kill_xp(mass)`, `dragon_kill_xp(size)`, `days_crossed(old_age, new_age)`). `Session.give_xp(player, amount, why)` applies `xp_gain`, adds it, and on a new level prints `[xp]` and tells the owner on the HUD ("Level 3! You have 1 new upgrade point.") through `NestService.tell`, added under any lines already shown (a young raised and a level often come together).
+
+**A new life.** A new line (a fresh egg) starts with 0 XP; a dragon that lives on as its young starts with `heir_share` of the parent's XP (upgrades are not inherited: the heir spends its points again). Phase 8's `make_egg` (console `egg`) is a new life too.
+
+**Network.** The owner's client gets its XP with a reliable `player_xp(xp)` sent with the vitals cadence when it has changed (and at once on a level and on joining). Other players see nothing of it. Protocol 16.
+
+**HUD.** A thin XP bar under the vitals bars, labelled "Level n" (full and "Level n (max)" at the last level); none for an egg.
+
+**Save.** `players.json` format 5: each player carries `xp` and `upgrades` (migration: 0 and `{}`). An heir saved dead gets its share when it joins.
+
+**Console.** `xp` (level, XP, to the next level, points), `xp add <n>` and `xp set <n>` (server; `add` goes through `give_xp` and the ratio, `set` does not).
+
+**Tests.** `test_level_rules` (curve, levels, progress, max level, source amounts, days crossed, heir share), `test_save_migrations` (players 4 → 5), `test_world_settings` sees the new ratio; scenario `xp` (eat, kill an animal, a day passes, a level is reached, `xp_gain` 0 gives nothing, a new life starts at 0).
+
+## Upgrades as data (task 2)
+
+An `UpgradeDef` (`content/upgrades/<id>.tres`, registry kind `upgrades`): `id`, `display_name`, `description`, `max_rank`, `cost` (points per rank), `min_level`, and per-rank ratio changes on the same groups a growth stage scales (`GrowthRules`): `health`, `stamina`, `dig`, `strength` (bite and claw damage only, not carrying), `ability` (damage and effect), `hunger` (food and water drain; negative). First set: Tough hide (+10 % health per rank, 5 ranks), Endurance (+10 % stamina), Strong claws (+10 % bite and claw damage), Digger (+15 % dig rate), Inner fire (+10 % ability, the species' breath or spit), Lean body (−6 % food and water drain). A species may lack an ability: the ability upgrade is refused for a dragon with none.
+
+`UpgradeRules.apply(def, ranks)` scales a grown def after `GrowthRules.grown_def` (`Dragon._regrow` used by `set_stage` and on buying), so every system that reads `dragon.def` follows. Buying: `request_upgrade(id)` → server checks points, rank and level, raises the rank, recomputes the def and vitals (`Vitals.resize`, bars keep their share), sends the ranks to the owner (`player_upgrades`) so its movement and HUD use the same def. Console `upgrade [id]`, `upgrade reset` (server). Saved in `upgrades`. Tests: `test_upgrade_rules`, content check, scenario `upgrade` (more health and damage after buying, a dig is faster, saved and loaded).
+
+## The upgrade screen (task 3)
+
+Action `upgrades` (default key **U**, InputMap). A panel (Godot `Control`s, drawn in code): level, XP bar, points to spend, one row per upgrade: name, description, rank pips, cost, "now → next" of the number it changes, and a buy button (greyed with the reason when it cannot be bought). The mouse is freed while it is open; the game does not pause (multiplayer). A level-up line on the HUD says to press U. Scenario `upgrade_screen` with screenshots.
+
+## Bloodline, multiplayer, balance (task 4)
+
+The heir's share checked end to end (scenario `bloodline` extended), XP and buying from a client in the multiplayer test, `test_levelling_balance` (levels reached by the adult day from typical eating and hunting for each species; no upgrade makes a juvenile beat an adult), tuning, docs (`ADDING_CONTENT.md`: adding an upgrade).
+
+## Tasks
+
+1. Experience: `LevellingDef` content, `LevelRules`, `Experience`, XP from eating, hunting, dragons, days and young, `xp_gain` ratio, the HUD bar, `player_xp`, players format 5, console `xp`, scenario `xp`.
+2. Upgrades as data: `UpgradeDef` content, `UpgradeRules`, buying on the server, ranks to the owner, saved, console `upgrade`, scenario `upgrade`.
+3. The upgrade screen: action `upgrades` (U), the panel, the level-up hint, scenario with screenshots.
+4. Bloodline inheritance, multiplayer test, balance test, tuning, docs.

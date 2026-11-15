@@ -418,6 +418,7 @@ func _grow(y: NestYoung, n: BuiltNest, rec: Dictionary) -> void:
 		rec["warmth"] = 1.0
 		print("[life] an egg hatched in %s's nest (dragon %d)" % [n.owner, d.net_id])
 		_tell(n.owner, "An egg hatched! Your hatchling eats %s: your mate brings it, or hunt it." % _foods(d.species))
+		session.give_family_xp(n, LevelRules.def().xp_hatch, "an egg hatched")
 	elif stage.leaves_nest:
 		grown += 1
 		n.raised += 1
@@ -426,6 +427,7 @@ func _grow(y: NestYoung, n: BuiltNest, rec: Dictionary) -> void:
 		d.player_name = "%s's grown young" % n.owner
 		print("[life] %s's young (dragon %d) is grown and leaves" % [n.owner, d.net_id])
 		_tell(n.owner, "Your young %s is grown and leaves the nest (%d raised)." % [d.species.display_name.to_lower(), n.raised])
+		session.give_family_xp(n, LevelRules.def().xp_raised, "raised a young")
 	else:
 		_tell(n.owner, "Your young one is a %s now." % stage.display_name.to_lower())
 	session.nesting.mark_changed()

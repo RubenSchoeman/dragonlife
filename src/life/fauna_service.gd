@@ -138,6 +138,10 @@ func _apply(events: Array[Dictionary]) -> void:
 			"died":
 				spawner.record_death(e["creature"], session.server_seconds())
 				corpse_of(e["creature"])
+				var killer := int(e.get("killer", 0))
+				if killer < 0:
+					var c: Creature = e["creature"]
+					session.give_xp_to_dragon(-killer, LevelRules.kill_xp(c.def.mass), "killed a %s" % c.def.id)
 			"bite_dragon":
 				var d: Dragon = session.dragons.get(e["dragon"])
 				if d != null:

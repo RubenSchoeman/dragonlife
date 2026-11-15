@@ -58,7 +58,8 @@ static func wants(v: Vitals, food: FoodDef, energy_per_portion: float) -> bool:
 
 
 ## Adds what `portions` of a food give to the vitals.
-static func take_in(v: Vitals, food: FoodDef, energy_per_portion: float, portions: float) -> void:
-	v.food.add(food.food * portions)
+static func take_in(v: Vitals, food: FoodDef, energy_per_portion: float, portions: float) -> float:
+	var fed := v.food.add(food.food * portions)
 	v.water.add(food.water * portions)
 	v.energy.add(energy_per_portion * portions)
+	return fed

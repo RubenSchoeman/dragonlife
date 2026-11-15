@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## On-screen bars for the local player's vitals (health, food, water,
-## stamina, the ability bar), a death message, a "Creative" tag and a small aiming
+## stamina, the ability bar), the level and XP bar, a death message, a "Creative" tag and a small aiming
 ## dot at the screen centre; for an egg, "Hatching in m:ss" instead of the bars. Only reads state; no game rules here.
 ## See docs/design/vitals.md.
 
@@ -15,6 +15,8 @@ const COLORS := {
 	"stamina": Color(0.95, 0.8, 0.2),
 	"energy": Color(0.65, 0.4, 0.95),
 }
+const XP_COLOR := Color(0.55, 0.9, 0.45)
+const XP_BAR_HEIGHT := 5.0
 const LABELS := {"health": "Health", "food": "Food", "water": "Water", "stamina": "Stamina", "energy": "Ability"}
 const BACK := Color(0.0, 0.0, 0.0, 0.45)
 const TEXT := Color(1.0, 1.0, 1.0, 0.9)
@@ -59,7 +61,7 @@ func _draw_hud() -> void:
 		_draw_egg(font, size, session.hatch_seconds_left(d))
 		return
 
-	var y := size.y - MARGIN.y - Vitals.STATS.size() * (BAR_SIZE.y + GAP)
+	var y := size.y - MARGIN.y - Vitals.STATS.size() * (BAR_SIZE.y + GAP) - (XP_BAR_HEIGHT + GAP)
 	if session.settings.creative:
 		_canvas.draw_string(font, Vector2(MARGIN.x, y - 6.0), "Creative", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT)
 	var blink := int(Time.get_ticks_msec() / 250) % 2 == 0
@@ -76,10 +78,24 @@ func _draw_hud() -> void:
 			label = "Exhausted"
 		_canvas.draw_string(font, Vector2(rect.end.x + 8.0, rect.end.y + 1.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)
 		y += BAR_SIZE.y + GAP
+	if d != null:
+		_draw_xp(font, y, d.experience.xp)
 
 	if v.dead:
 		var msg := "You died" if v.respawn_in <= 0.0 else "You died. Back in %d s" % ceili(v.respawn_in)
 		_canvas.draw_string(font, Vector2(0.0, size.y * 0.4), msg, HORIZONTAL_ALIGNMENT_CENTER, size.x, 36, Color(1, 0.85, 0.8))
+
+
+## The level and a thin bar of the way to the next one, under the vitals.
+func _draw_xp(font: Font, y: float, xp: float) -> void:
+	var level := LevelRules.level_for(xp)
+	var rect := Rect2(Vector2(MARGIN.x, y), Vector2(BAR_SIZE.x, XP_BAR_HEIGHT))
+	_canvas.draw_rect(rect.grow(1.0), BACK)
+	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * LevelRules.progress(xp), rect.size.y)), XP_COLOR)
+	var label := "Level %d" % level
+	if level >= LevelRules.def().max_level:
+		label += " (max)"
+	_canvas.draw_string(font, Vector2(rect.end.x + 8.0, rect.end.y + 3.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)
 
 
 ## Lines of text at the top left (the nesting report).

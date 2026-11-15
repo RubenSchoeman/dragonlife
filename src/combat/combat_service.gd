@@ -112,11 +112,13 @@ func hurt_dragon(target: Dragon, amount: float, attacker: Dragon = null) -> floa
 	if not can_hurt(attacker, target):
 		return 0.0
 	var lost := apply_damage(target, amount * dealt_ratio(attacker, target), attacker.net_id)
-	if target.vitals.dead:
+	if target.vitals.dead and lost > 0.0:
 		# An NPC dragon's kills are counted on its record, however it struck.
 		var by := session.npc_of(attacker)
 		if by != null:
 			by.kills += 1
+		elif attacker.owner_peer != 0:
+			session.give_xp_to_dragon(attacker.net_id, LevelRules.dragon_kill_xp(target.stage.size), "killed a %s dragon" % target.species.id)
 	return lost
 
 

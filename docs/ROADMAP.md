@@ -138,11 +138,12 @@ Design note: `docs/design/life_cycle.md`.
 
 **Play-test:** build a valid nest, court, raise a hatchling, die and continue as it.
 
-## 🟨 Phase 11 — Levelling
+## 🟨 Phase 11 — Levelling (design note `docs/design/levelling.md`)
 
-- [ ] XP sources: eating, hunting, surviving days, raising young
-- [ ] Upgrades as data: ability, health, stamina, dig power, melee damage, hunger/thirst drain
-- [ ] Upgrade screen
+- [x] XP sources: eating, hunting, surviving days, raising young; levels, the HUD bar, saved (task 1)
+- [ ] Upgrades as data: ability, health, stamina, dig power, melee damage, hunger/thirst drain (task 2)
+- [ ] Upgrade screen (task 3)
+- [ ] Bloodline inheritance, multiplayer test, balance (task 4)
 
 **Play-test:** earn a level, spend points, feel the difference.
 

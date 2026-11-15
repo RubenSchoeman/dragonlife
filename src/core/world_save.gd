@@ -48,7 +48,8 @@ func write() -> Error:
 		var p: Dictionary = players[player_name]
 		var pos: Vector3 = p["position"]
 		player_data[player_name] = {"dragon": p["dragon"], "position": [pos.x, pos.y, pos.z], "yaw": p["yaw"], "vitals": p.get("vitals", {}),
-				"age_days": float(p.get("age_days", 0.0)), "generation": int(p.get("generation", 1))}
+				"age_days": float(p.get("age_days", 0.0)), "generation": int(p.get("generation", 1)),
+				"xp": float(p.get("xp", 0.0)), "upgrades": p.get("upgrades", {})}
 	var files := {
 		"world.json": _json({
 			"format": SaveMigrations.current("world"),
@@ -98,7 +99,8 @@ static func read(p_dir: String) -> Dictionary:
 		var vitals: Variant = p.get("vitals", {})
 		s.players[player_name] = {"dragon": str(p.get("dragon", "")), "position": Vector3(a[0], a[1], a[2]), "yaw": float(p.get("yaw", 0.0)),
 				"vitals": vitals if vitals is Dictionary else {}, "age_days": float(p.get("age_days", 0.0)),
-				"generation": int(p.get("generation", 1))}
+				"generation": int(p.get("generation", 1)), "xp": float(p.get("xp", 0.0)),
+				"upgrades": p.get("upgrades", {}) if p.get("upgrades", {}) is Dictionary else {}}
 
 	var entities := _read_json(p_dir.path_join("entities.json"), "entities")
 	if entities.has("error"):

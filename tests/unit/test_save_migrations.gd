@@ -68,7 +68,16 @@ func test_players_3_to_4_starts_every_line() -> void:
 	var ann: Dictionary = r["data"]["players"]["Ann"]
 	assert_eq(ann["generation"], 1)
 	assert_eq(ann["age_days"], 2.0, "the rest is kept")
-	assert_eq(r["data"]["format"], 4)
+	assert_eq(r["data"]["format"], SaveMigrations.current("players"))
+
+
+func test_players_4_to_5_starts_without_xp() -> void:
+	var r := SaveMigrations.upgrade("players", {"format": 4, "players": {"Ann": {"dragon": "fire", "position": [0, 0, 0], "yaw": 0, "vitals": {}, "age_days": 2.0, "generation": 3}}})
+	var ann: Dictionary = r["data"]["players"]["Ann"]
+	assert_eq(ann["xp"], 0.0)
+	assert_eq(ann["upgrades"], {})
+	assert_eq(ann["generation"], 3, "the rest is kept")
+	assert_eq(r["data"]["format"], 5)
 
 
 func test_nests_1_to_2_gives_every_nest_no_mate() -> void:

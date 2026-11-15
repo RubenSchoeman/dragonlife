@@ -9,7 +9,7 @@ extends RefCounted
 ## Format 1 is the first.
 static var STEPS := {
 	"world": [_world_1_to_2],
-	"players": [_players_1_to_2, _players_2_to_3, _players_3_to_4],
+	"players": [_players_1_to_2, _players_2_to_3, _players_3_to_4, _players_4_to_5],
 	"entities": [_entities_1_to_2, _entities_2_to_3],
 	"edits": [],
 	# nests.json (Phase 10): the nests players built. Format 1 is the first.
@@ -91,6 +91,21 @@ static func _players_3_to_4(d: Dictionary) -> Dictionary:
 			var p: Variant = players[player_name]
 			if p is Dictionary and not (p as Dictionary).has("generation"):
 				p["generation"] = 1
+	return d
+
+
+## Players 5 (Phase 11 task 1): each player has `xp` and `upgrades`
+## (docs/design/levelling.md). Older players start with none.
+static func _players_4_to_5(d: Dictionary) -> Dictionary:
+	var players: Variant = d.get("players", {})
+	if players is Dictionary:
+		for player_name: String in players:
+			var p: Variant = players[player_name]
+			if p is Dictionary:
+				if not (p as Dictionary).has("xp"):
+					p["xp"] = 0.0
+				if not (p as Dictionary).has("upgrades"):
+					p["upgrades"] = {}
 	return d
 
 

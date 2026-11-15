@@ -19,6 +19,7 @@ const KINDS := {
 	"parts": preload("res://src/combat/part_def.gd"),
 	"nests": preload("res://src/life/nest_def.gd"),
 	"things": preload("res://src/life/thing_def.gd"),
+	"levelling": preload("res://src/progression/levelling_def.gd"),
 }
 
 ## kind -> {id -> Resource}

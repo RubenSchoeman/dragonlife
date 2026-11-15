@@ -67,3 +67,16 @@ func test_pvp_ratio() -> void:
 	var back := WorldSettings.new()
 	back.from_dict(s.to_dict())
 	assert_eq(back.pvp, 0.0, "saved with the world")
+
+
+func test_xp_gain_ratio() -> void:
+	var s := WorldSettings.new()
+	assert_eq(s.xp_gain, 1.0)
+	assert_eq(s.set_text("xp_gain", "0"), "")
+	assert_eq(s.effective().xp_gain, 0.0)
+	s.xp_gain = 2.0
+	s.creative = true
+	assert_eq(s.effective().xp_gain, 2.0, "creative mode leaves levelling alone")
+	var old := WorldSettings.new()
+	old.from_dict({"hunger": 1.0})
+	assert_eq(old.xp_gain, 1.0, "a save from before levelling reads 1")

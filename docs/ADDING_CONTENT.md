@@ -181,3 +181,7 @@ A growth stage lets a dragon build with `can_nest` (`GrowthStageDef`, group Care
 
 Check with `tools/test.sh -gselect=test_nest_rules` (it also holds that no species can build in another's kind of place: add your species' kind of place to `test_every_species_has_nest_wishes_that_tell_them_apart`) and the `nest_build` scenario; materials with `test_nest_materials` and the `nest_materials` scenario.
 
+
+## Levelling numbers — `content/levelling/default.tres` (`LevellingDef`)
+
+One file (id `default`) with what earns XP and how much each level needs (see `docs/design/levelling.md`): `xp_per_food`, `xp_per_kg` (animals by mass, at least `xp_min_kill`), `xp_dragon_kill` (× the victim's stage size), `xp_per_day`, `xp_hatch`, `xp_raised`; the curve `level_base × (L − 1)^level_power`, `max_level`, `points_per_level`; `heir_share`. An animal's XP comes from its `mass`, so new fauna need nothing extra. Console: `xp`, `xp add <n>`, `xp set <n>`; world ratio `xp_gain`. Check with `tools/test.sh -gselect=test_level_rules` and the `xp` scenario.

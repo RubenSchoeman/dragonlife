@@ -35,6 +35,9 @@ var motion: DragonMotion
 ## Health, food, water, stamina, energy. The server's copy is the real one;
 ## the owner's client holds a copy sent by the server (for its HUD).
 var vitals: Vitals
+## Experience and upgrades in this life (players' dragons; server's copy
+## is the real one, the owner's client holds a copy). docs/design/levelling.md.
+var experience := Experience.new()
 ## Slowed or pushed by another dragon's ability. The owner's machine moves
 ## the dragon, so it keeps these (the server sends them hits it decides);
 ## burning is the server's (NetPlayer.effects).

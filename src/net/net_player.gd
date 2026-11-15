@@ -35,6 +35,9 @@ var deaths := 0
 ## Its line: 1 for a new egg, one more each time it lives on as one of its
 ## young (BloodlineRules). Saved.
 var generation := BloodlineRules.FIRST
+## XP last sent to its client (-1 = never) and the server tick it went.
+var sent_xp := -1.0
+var sent_xp_tick := 0
 
 var reports := 0
 var rejected_moves := 0
