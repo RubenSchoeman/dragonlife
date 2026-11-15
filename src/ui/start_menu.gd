@@ -1,15 +1,19 @@
 class_name StartMenu
 extends CanvasLayer
-## The start menu shown when the game is launched without game arguments:
-## New game (world name, seed, your name, dragon type, start as, mode,
-## difficulty), Load game (the saves, with Play and Delete), Quit. Builds a
-## NetConfig (GameSetup, SaveCatalog) and hands it to Main through
-## `start_requested`. See docs/design/menus.md.
+## The start menu shown when the game is launched without game arguments,
+## and after leaving a game: New game (world name, seed, your name, dragon
+## type, start as, mode, difficulty, alone or hosted), Load game (the saves,
+## with Play and Delete; alone or hosted), Join (address, your name, dragon
+## type), Quit. Builds a NetConfig (GameSetup, JoinSetup, SaveCatalog) and
+## hands it to Main through `start_requested`; while a client connects it
+## shows the Connecting page (Cancel: `cancel_requested`).
+## See docs/design/menus.md.
 
 signal start_requested(config: NetConfig)
+signal cancel_requested
 
 const WIDTH := 560.0
-const PAGES: Array[String] = ["Main", "NewGame", "Load", "Confirm"]
+const PAGES: Array[String] = ["Main", "NewGame", "Load", "Confirm", "Join", "Connecting"]
 
 ## Where the saves are listed from (tests may point elsewhere).
 var saves_root := WorldSave.SAVES_DIR
@@ -28,6 +32,15 @@ var _start: OptionButton
 var _mode: OptionButton
 var _difficulty: OptionButton
 var _new_problem: Label
+var _new_host: OptionButton
+var _new_port: LineEdit
+var _load_host: OptionButton
+var _load_port: LineEdit
+var _join_address: LineEdit
+var _join_name: LineEdit
+var _join_dragon: OptionButton
+var _join_problem: Label
+var _connecting_text: Label
 var _save_rows: VBoxContainer
 var _load_note: Label
 var _confirm_text: Label
@@ -52,6 +65,8 @@ func _ready() -> void:
 	_build_new_game()
 	_build_load()
 	_build_confirm()
+	_build_join()
+	_build_connecting()
 	show_page("Main")
 
 
@@ -66,6 +81,7 @@ func _build_main() -> void:
 	col.add_child(MenuKit.button("New game", "NewGameButton", func() -> void: open_new_game()))
 	_load_button = MenuKit.button("Load game", "LoadButton", func() -> void: open_load())
 	col.add_child(_load_button)
+	col.add_child(MenuKit.button("Join a game", "JoinButton", func() -> void: open_join()))
 	col.add_child(MenuKit.button("Quit", "QuitButton", func() -> void: get_tree().quit()))
 	_message = MenuKit.label("", 14, MenuKit.WARN)
 	_message.name = "Message"
@@ -84,10 +100,7 @@ func _build_new_game() -> void:
 	_player_name = MenuKit.line_edit("PlayerName", "Dragon")
 	_player_name.max_length = GameSetup.MAX_PLAYER_NAME
 	MenuKit.field(col, "Your name", _player_name)
-	var species := []
-	for def: DragonDef in ContentRegistry.all("dragons"):
-		species.append([def.display_name if not def.display_name.is_empty() else String(def.id).capitalize(), def.id])
-	_dragon = MenuKit.choice("Dragon", species)
+	_dragon = MenuKit.choice("Dragon", _species())
 	MenuKit.field(col, "Dragon", _dragon)
 	_start = MenuKit.choice("StartAs", [["Egg (the whole life)", &"egg"], ["Adult", &"adult"]])
 	MenuKit.field(col, "Start as", _start)
@@ -99,6 +112,10 @@ func _build_new_game() -> void:
 	_difficulty = MenuKit.choice("Difficulty", levels)
 	MenuKit.select_value(_difficulty, "normal")
 	MenuKit.field(col, "Difficulty", _difficulty)
+	_new_host = _host_choice()
+	MenuKit.field(col, "Players", _new_host)
+	_new_port = _port_edit()
+	MenuKit.field(col, "Port", _new_port)
 	_new_problem = MenuKit.label("", 14, MenuKit.WARN)
 	_new_problem.name = "Problem"
 	col.add_child(_new_problem)
@@ -122,6 +139,10 @@ func _build_load() -> void:
 	_save_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_save_rows.add_theme_constant_override("separation", 6)
 	scroll.add_child(_save_rows)
+	_load_host = _host_choice()
+	MenuKit.field(col, "Players", _load_host)
+	_load_port = _port_edit()
+	MenuKit.field(col, "Port", _load_port)
 	_load_note = MenuKit.label("", 14, MenuKit.WARN)
 	_load_note.name = "Note"
 	col.add_child(_load_note)
@@ -139,6 +160,56 @@ func _build_confirm() -> void:
 		MenuKit.button("Delete", "DeleteButton", func() -> void: confirm_delete()),
 	])
 	_pages["Confirm"] = col.get_parent()
+
+
+func _build_join() -> void:
+	var col := MenuKit.panel(self, "Join", WIDTH)
+	col.add_child(MenuKit.label("Join a game", 26, MenuKit.TEXT))
+	_join_address = MenuKit.line_edit("Address", "", "address or address:port")
+	_join_address.tooltip_text = "The host's address; the port is %d unless you add one (address:port)." % NetConfig.DEFAULT_PORT
+	MenuKit.field(col, "Address", _join_address)
+	_join_name = MenuKit.line_edit("PlayerName", "Dragon")
+	_join_name.max_length = GameSetup.MAX_PLAYER_NAME
+	MenuKit.field(col, "Your name", _join_name)
+	_join_dragon = MenuKit.choice("Dragon", _species())
+	MenuKit.field(col, "Dragon", _join_dragon)
+	col.add_child(MenuKit.label("The host's world decides the rest. Use the same name to get your dragon back.", 13, MenuKit.DIM))
+	_join_problem = MenuKit.label("", 14, MenuKit.WARN)
+	_join_problem.name = "Problem"
+	col.add_child(_join_problem)
+	MenuKit.buttons(col, "Buttons", [
+		MenuKit.button("Back", "BackButton", func() -> void: show_page("Main")),
+		MenuKit.button("Join", "JoinGameButton", func() -> void: join_game()),
+	])
+	_pages["Join"] = col.get_parent()
+
+
+func _build_connecting() -> void:
+	var col := MenuKit.panel(self, "Connecting", 460.0)
+	_connecting_text = MenuKit.label("", 17, MenuKit.TEXT)
+	_connecting_text.name = "Status"
+	col.add_child(_connecting_text)
+	MenuKit.buttons(col, "Buttons", [
+		MenuKit.button("Cancel", "CancelButton", func() -> void: cancel_requested.emit()),
+	])
+	_pages["Connecting"] = col.get_parent()
+
+
+static func _species() -> Array:
+	var out := []
+	for def: DragonDef in ContentRegistry.all("dragons"):
+		out.append([def.display_name if not def.display_name.is_empty() else String(def.id).capitalize(), def.id])
+	return out
+
+
+static func _host_choice() -> OptionButton:
+	return MenuKit.choice("Players", [["Just me", false], ["Host: others may join", true]])
+
+
+static func _port_edit() -> LineEdit:
+	var e := MenuKit.line_edit("Port", "", str(NetConfig.DEFAULT_PORT))
+	e.tooltip_text = "Others join on this port (UDP). Empty for %d." % NetConfig.DEFAULT_PORT
+	return e
 
 
 func show_page(page: String) -> void:
@@ -174,6 +245,8 @@ func setup() -> GameSetup:
 	g.start_stage = MenuKit.value_of(_start)
 	g.creative = MenuKit.value_of(_mode)
 	g.difficulty = MenuKit.value_of(_difficulty)
+	g.host = MenuKit.value_of(_new_host)
+	g.port_text = _new_port.text
 	return g
 
 
@@ -187,6 +260,8 @@ func fill(g: GameSetup) -> void:
 	MenuKit.select_value(_start, g.start_stage)
 	MenuKit.select_value(_mode, g.creative)
 	MenuKit.select_value(_difficulty, g.difficulty)
+	MenuKit.select_value(_new_host, g.host)
+	_new_port.text = g.port_text
 
 
 func start_new_game() -> void:
@@ -250,7 +325,55 @@ func load_save(save_name: String) -> void:
 	if not (s["error"] as String).is_empty():
 		_load_note.text = "%s cannot be loaded: %s" % [save_name, s["error"]]
 		return
-	start_requested.emit(SaveCatalog.config_for(s))
+	var host: bool = MenuKit.value_of(_load_host)
+	var why := GameSetup.host_problem(host, _load_port.text)
+	if not why.is_empty():
+		_load_note.text = why
+		return
+	start_requested.emit(GameSetup.apply_host(SaveCatalog.config_for(s), host, _load_port.text))
+
+
+## Load page: play the next save alone or hosted (scenarios).
+func set_load_host(host: bool, port_text: String = "") -> void:
+	MenuKit.select_value(_load_host, host)
+	_load_port.text = port_text
+
+
+func open_join() -> void:
+	_join_problem.text = ""
+	show_page("Join")
+
+
+## The Join page's choices.
+func join_setup() -> JoinSetup:
+	var j := JoinSetup.new()
+	j.address_text = _join_address.text
+	j.player_name = _join_name.text
+	j.dragon_type = MenuKit.value_of(_join_dragon)
+	return j
+
+
+## Fills the Join page (scenarios; the same controls a player uses).
+func fill_join(j: JoinSetup) -> void:
+	_join_problem.text = ""
+	_join_address.text = j.address_text
+	_join_name.text = j.player_name
+	MenuKit.select_value(_join_dragon, j.dragon_type)
+
+
+func join_game() -> void:
+	var j := join_setup()
+	var why := j.problem()
+	_join_problem.text = why
+	if not why.is_empty():
+		return
+	start_requested.emit(j.to_config())
+
+
+## Shown while a client waits for the server (Main calls it).
+func show_connecting(c: NetConfig) -> void:
+	_connecting_text.text = "Joining %s:%d as %s…" % [c.address, c.port, c.player_name]
+	show_page("Connecting")
 
 
 func ask_delete(save_name: String) -> void:

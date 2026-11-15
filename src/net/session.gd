@@ -40,7 +40,15 @@ const RESPAWN_SECONDS := 5.0
 ## Ticks after which a player's XP is sent again even if unchanged.
 const XP_RESEND_TICKS := 300
 
+## Seconds a client waits for the server to answer before it gives up
+## (scenarios shorten it).
+static var connect_timeout := 10.0
+
 var config: NetConfig
+## Why `start()` failed, for the menu ("" when it did not).
+var start_error := ""
+## Set once `ended` was sent (a refusal is followed by the disconnect).
+var has_ended := false
 var world: World
 ## Dragons are added under this node (Main).
 var dragon_parent: Node
@@ -134,6 +142,8 @@ func start() -> Error:
 	if config.is_server() and not config.save_name.is_empty():
 		var err := _open_save()
 		if err != OK:
+			if start_error.is_empty():
+				start_error = "Could not open the save %s" % config.save_name
 			return err
 	match config.mode:
 		NetConfig.Mode.SINGLEPLAYER:
@@ -142,7 +152,8 @@ func start() -> Error:
 			var peer := ENetMultiplayerPeer.new()
 			var err := peer.create_server(config.port, MAX_CLIENTS)
 			if err != OK:
-				push_error("Could not open port %d (error %d)" % [config.port, err])
+				start_error = "Could not open port %d (in use by another game?)" % config.port
+				push_error("%s (error %d)" % [start_error, err])
 				return err
 			multiplayer.multiplayer_peer = peer
 			multiplayer.peer_disconnected.connect(_on_peer_disconnected)
@@ -151,12 +162,14 @@ func start() -> Error:
 			var peer := ENetMultiplayerPeer.new()
 			var err := peer.create_client(config.address, config.port)
 			if err != OK:
-				push_error("Could not connect to %s:%d (error %d)" % [config.address, config.port, err])
+				start_error = "Could not connect to %s:%d" % [config.address, config.port]
+				push_error("%s (error %d)" % [start_error, err])
 				return err
 			multiplayer.multiplayer_peer = peer
 			multiplayer.connected_to_server.connect(_on_connected)
-			multiplayer.connection_failed.connect(func() -> void: ended.emit("Could not connect to %s:%d" % [config.address, config.port]))
-			multiplayer.server_disconnected.connect(func() -> void: ended.emit("The server closed the connection"))
+			multiplayer.connection_failed.connect(_on_connection_failed)
+			multiplayer.server_disconnected.connect(_on_server_disconnected)
+			get_tree().create_timer(connect_timeout, true, false, true).timeout.connect(_on_connect_timeout)
 			print("[net] connecting to %s:%d" % [config.address, config.port])
 			return OK
 	if config.mode == NetConfig.Mode.DEDICATED:
@@ -263,6 +276,12 @@ func describe() -> String:
 func _exit_tree() -> void:
 	if is_server() and world_save != null and world != null:
 		save_world()
+	if multiplayer.connected_to_server.is_connected(_on_connected):
+		multiplayer.connected_to_server.disconnect(_on_connected)
+		multiplayer.connection_failed.disconnect(_on_connection_failed)
+		multiplayer.server_disconnected.disconnect(_on_server_disconnected)
+	if multiplayer.peer_disconnected.is_connected(_on_peer_disconnected):
+		multiplayer.peer_disconnected.disconnect(_on_peer_disconnected)
 	if multiplayer.multiplayer_peer != null and not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -1354,6 +1373,27 @@ func hello(version: int, p_name: String, dragon_type: String) -> void:
 
 # --- Client -----------------------------------------------------------------
 
+## The game cannot go on; said once (Main goes back to the start menu).
+func end(reason: String) -> void:
+	if has_ended:
+		return
+	has_ended = true
+	ended.emit(reason)
+
+
+func _on_connection_failed() -> void:
+	end("Could not reach %s:%d" % [config.address, config.port])
+
+
+func _on_server_disconnected() -> void:
+	end("The server closed the connection" if world != null else "The server at %s:%d closed the connection" % [config.address, config.port])
+
+
+func _on_connect_timeout() -> void:
+	if world == null and not has_ended and is_inside_tree():
+		end("Could not reach %s:%d (no answer in %d s)" % [config.address, config.port, int(connect_timeout)])
+
+
 func _on_connected() -> void:
 	print("[net] connected as peer %d" % multiplayer.get_unique_id())
 	hello.rpc_id(1, PROTOCOL_VERSION, config.player_name, String(config.dragon_type))
@@ -1431,7 +1471,7 @@ func sync_time(seconds: float, time_scale: float) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func refused(reason: String) -> void:
-	ended.emit("The server refused to let you in: %s" % reason)
+	end("The server refused to let you in: %s" % reason)
 
 
 @rpc("authority", "call_remote", "reliable")

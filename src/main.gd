@@ -26,11 +26,20 @@ var _controller_was_enabled := true
 ## Terrain loads around this node; it follows whatever the player controls.
 var focus: Node3D
 
+## Set by `leave_game`: the reloaded scene shows the start menu with this
+## message instead of reading the command line again.
+static var _back_to_menu := false
+static var _menu_message := ""
+
 
 func _ready() -> void:
 	# Only dragons are interpolated between physics ticks (they turn it on).
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	InputDefaults.apply()
+	if _back_to_menu:
+		_back_to_menu = false
+		show_start_menu(_menu_message)
+		return
 	var args := Cmdline.user_args()
 	if wants_menu(args):
 		show_start_menu()
@@ -67,22 +76,35 @@ func show_start_menu(message: String = "") -> void:
 	start_menu.name = "StartMenu"
 	start_menu.message = message
 	start_menu.start_requested.connect(_on_start_requested)
+	start_menu.cancel_requested.connect(func() -> void: leave_game(""))
 	add_child(start_menu)
 
 
 func _on_start_requested(c: NetConfig) -> void:
-	start_menu.queue_free()
-	start_menu = null
+	if c.mode == NetConfig.Mode.CLIENT:
+		# The menu stays up (Connecting, with Cancel) until the server welcomes us.
+		start_menu.show_connecting(c)
+	else:
+		start_menu.queue_free()
+		start_menu = null
 	if start_game(c) != OK:
 		# Nothing of the failed game is kept; the menu says why.
 		var why := "Could not start %s" % (c.save_name if not c.save_name.is_empty() else "the game")
-		if session != null:
-			session.queue_free()
-			session = null
-		if world != null:
-			world.queue_free()
-			world = null
-		show_start_menu(why)
+		if session != null and not session.start_error.is_empty():
+			why = session.start_error
+		leave_game(why)
+
+
+## Ends the game (a server saves on the way out) and shows the start menu,
+## with `reason` on its main page. The main scene is reloaded, so nothing of
+## the game is left behind.
+func leave_game(reason: String) -> void:
+	if not reason.is_empty():
+		print("[menu] back to the start menu: ", reason)
+	_back_to_menu = true
+	_menu_message = reason
+	get_tree().paused = false
+	get_tree().reload_current_scene.call_deferred()
 
 
 ## Starts a game: singleplayer, host, client or dedicated server.
@@ -118,6 +140,9 @@ func _on_world_ready(p_world: World) -> void:
 
 func _on_local_dragon_ready(p_dragon: Dragon) -> void:
 	dragon = p_dragon
+	if start_menu != null:
+		start_menu.queue_free()
+		start_menu = null
 	focus = Node3D.new()
 	focus.name = "Focus"
 	add_child(focus)
@@ -158,9 +183,12 @@ func _on_local_dragon_ready(p_dragon: Dragon) -> void:
 
 func _on_session_ended(reason: String) -> void:
 	print("[net] ", reason)
-	# No menu to go back to yet; a scenario decides for itself.
-	if not Cmdline.user_args().has("scenario"):
-		get_tree().quit(1)
+	# A scenario started from the command line (the multiplayer test) decides
+	# for itself; everyone else goes back to the start menu.
+	var args := Cmdline.user_args()
+	if args.has("scenario") and not wants_menu(args):
+		return
+	leave_game(reason)
 
 
 func _process(_delta: float) -> void:
@@ -169,7 +197,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dragon == null or console.is_open():
+	if dragon == null or console == null or console.is_open():
 		return
 	# The upgrade screen keeps the mouse free while it is open.
 	if upgrade_screen != null and upgrade_screen.is_open():

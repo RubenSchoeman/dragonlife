@@ -112,7 +112,57 @@ func mode_name() -> String:
 func _read_port(value: String) -> void:
 	if value == "true" or value.is_empty():
 		return
-	if not value.is_valid_int() or int(value) < 1 or int(value) > 65535:
+	var p := port_from_text(value)
+	if p < 0:
 		error = "Bad port: %s" % value
 		return
-	port = int(value)
+	port = p
+
+
+## A port typed by a person: empty is the default port, -1 means it is not one.
+static func port_from_text(text: String) -> int:
+	var t := text.strip_edges()
+	if t.is_empty():
+		return DEFAULT_PORT
+	if not t.is_valid_int() or int(t) < 1 or int(t) > 65535:
+		return -1
+	return int(t)
+
+
+## An address typed by a person, `host[:port]`: {address, port, error}.
+## A bracketed IPv6 address may carry a port ("[::1]:25000").
+static func parse_address(text: String) -> Dictionary:
+	var t := text.strip_edges()
+	var out := {"address": t, "port": DEFAULT_PORT, "error": ""}
+	if t.is_empty():
+		out["error"] = "Give the address of the game to join"
+		return out
+	var port_text := ""
+	if t.begins_with("["):
+		var close := t.find("]")
+		if close == -1:
+			out["error"] = "Bad address: %s" % t
+			return out
+		out["address"] = t.substr(1, close - 1)
+		var rest := t.substr(close + 1)
+		if rest.begins_with(":"):
+			port_text = rest.substr(1)
+		elif not rest.is_empty():
+			out["error"] = "Bad address: %s" % t
+			return out
+	elif t.count(":") == 1:
+		out["address"] = t.get_slice(":", 0)
+		port_text = t.get_slice(":", 1)
+		if port_text.is_empty():
+			out["error"] = "Give a port after the colon, or leave the colon out"
+			return out
+	if (out["address"] as String).is_empty() or (out["address"] as String).contains(" "):
+		out["error"] = "Bad address: %s" % t
+		return out
+	if not port_text.is_empty():
+		var p := port_from_text(port_text)
+		if p < 0:
+			out["error"] = "Bad port: %s" % port_text
+			return out
+		out["port"] = p
+	return out

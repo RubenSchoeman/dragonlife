@@ -62,3 +62,20 @@ func test_survival_normal_is_the_default_world() -> void:
 	var s := WorldSettings.new()
 	s.from_dict(GameSetup.new().world_settings())
 	assert_eq(s.to_dict(), WorldSettings.new().to_dict())
+
+
+func test_host_choice() -> void:
+	var g := GameSetup.new()
+	assert_eq(g.to_config(PackedStringArray(), 1).mode, NetConfig.Mode.SINGLEPLAYER, "alone by default")
+	g.host = true
+	var c := g.to_config(PackedStringArray(), 1)
+	assert_eq(c.mode, NetConfig.Mode.HOST, "hosted")
+	assert_eq(c.port, NetConfig.DEFAULT_PORT, "on the default port when none is typed")
+	g.port_text = "25010"
+	assert_eq(g.to_config(PackedStringArray(), 1).port, 25010)
+	g.port_text = "70000"
+	assert_string_contains(g.problem(), "port")
+	g.host = false
+	assert_eq(g.problem(), "", "the port does not matter when playing alone")
+	var loaded := GameSetup.apply_host(NetConfig.new(), true, "")
+	assert_eq(loaded.mode, NetConfig.Mode.HOST, "a loaded save can be hosted")
