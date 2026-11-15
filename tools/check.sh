@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Runs the unit tests, every scenario and the multiplayer test headless. Exit code 0 only if all pass.
+# With scenario names (`tools/check.sh xp upgrade`) runs the unit tests and only those scenarios
+# (no multiplayer test, unless `mp` is one of the names): the quick check after each task.
+# The full check (no names) is for the end of a phase.
 # Prints how long each part took, the slowest parts and the total; each run's times are added to
 # out/check_times.csv (one line per part, plus a "total" line).
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -17,6 +20,26 @@ took() {
 	echo "$run_id,$1,$secs" >>"$OUT/check_times.csv"
 }
 
+names=()
+run_mp=1
+if (($#)); then
+	run_mp=0
+	for n in "$@"; do
+		if [[ "$n" == "mp" ]]; then
+			run_mp=1
+		elif [[ -f "$ROOT/tests/scenarios/$n.gd" ]]; then
+			names+=("$n")
+		else
+			echo "No scenario '$n' (tests/scenarios/$n.gd)" >&2
+			exit 2
+		fi
+	done
+else
+	for file in "$ROOT"/tests/scenarios/*.gd; do
+		names+=("$(basename "$file" .gd)")
+	done
+fi
+
 start_all="$(now)"
 t="$(now)"
 ensure_import
@@ -26,20 +49,23 @@ t="$(now)"
 "$ROOT/tools/test.sh" >"$OUT/unit_tests.txt" 2>&1 || failed+=("unit tests (see out/unit_tests.txt)")
 grep -E "Passing Tests|Failing Tests" "$OUT/unit_tests.txt" || true
 took unit_tests "$t"
-for file in "$ROOT"/tests/scenarios/*.gd; do
-	name="$(basename "$file" .gd)"
+for name in "${names[@]}"; do
 	t="$(now)"
 	"$ROOT/tools/run_scenario.sh" "$name" 2>&1 | grep -E "^\[scenario\] (PASS|FAIL)" || true
 	grep -q '"passed": true' "$OUT/$name.json" 2>/dev/null || failed+=("scenario $name")
 	took "$name" "$t"
 done
-t="$(now)"
-"$ROOT/tools/run_mp_test.sh" >"$OUT/mp_test.txt" 2>&1 || failed+=("multiplayer test (see out/mp_test.txt)")
-grep -E "^\[mp\]" "$OUT/mp_test.txt" || true
-took mp_test "$t"
+if ((run_mp)); then
+	t="$(now)"
+	"$ROOT/tools/run_mp_test.sh" >"$OUT/mp_test.txt" 2>&1 || failed+=("multiplayer test (see out/mp_test.txt)")
+	grep -E "^\[mp\]" "$OUT/mp_test.txt" || true
+	took mp_test "$t"
+fi
 
 total="$(since "$start_all")"
-echo "$run_id,total,$total" >>"$OUT/check_times.csv"
+label="total"
+(($#)) && label="total ($*)"
+echo "$run_id,$label,$total" >>"$OUT/check_times.csv"
 echo
 echo "Slowest parts:"
 printf '%s\n' "${times[@]}" | sort -rn | head -10 | awk '{ printf "  %7.1f s  %s\n", $1, $2 }'

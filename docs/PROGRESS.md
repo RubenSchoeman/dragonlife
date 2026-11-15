@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–11, apply it first. Then do Phase 11 (levelling) task 3 (the upgrade screen) from docs/design/levelling.md. Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–11, apply it first. Then do Phase 11 (levelling) task 3 (the upgrade screen) from docs/design/levelling.md. Test with the quick check (tools/check.sh <the phase's scenarios and any touched>; the full check is only at the end of a phase), commit, and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase

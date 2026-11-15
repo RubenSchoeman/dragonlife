@@ -7,7 +7,7 @@
 1. Read `docs/PROGRESS.md` — current phase, next task, known issues.
 2. Read the current phase in `docs/ROADMAP.md` and its design note in `docs/design/` (write the note first if the phase is just starting).
 3. Do the next task. Keep to one phase per session; do not start a new phase late in a session.
-4. Run the tests (`tools/test.sh`, plus the phase's scenarios).
+4. Run the tests. After each task: the quick check `tools/check.sh <scenarios>` (unit tests + the phase's scenarios + scenarios of any system the task touched; add `mp` when networking changed). At the end of a phase only: the full `tools/check.sh` (all scenarios + multiplayer test, ~40 min; owner request).
 5. Commit (one commit per completed task).
 6. Update `docs/PROGRESS.md` (and tick boxes in `docs/ROADMAP.md`) before ending.
 
@@ -43,7 +43,8 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 | Host / join a game | `tools/run.sh -- --host` / `tools/run.sh -- --connect=<ip>[:port]` |
 | Multiplayer test (1 server + 2 bots) | `tools/run_mp_test.sh` |
 | Run the game / open editor | `tools/run.sh` (saves to `user://saves/seed<n>`; `-- --save=<name>`, `-- --nosave`) / `tools/run.sh --editor` |
-| Everything headless (unit tests + all scenarios) | `tools/check.sh` |
+| Everything headless (unit tests + all scenarios + mp test; end of a phase) | `tools/check.sh` (times each part → `out/check_times.csv`) |
+| Quick check after a task (unit tests + named scenarios) | `tools/check.sh xp upgrade [mp]` |
 
 After adding a new `class_name` script, run with `REIMPORT=1` once (e.g. `REIMPORT=1 tools/test.sh`) so Godot rebuilds its class cache.
 
