@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dragon_call"
+layers = [{
+"wave": "saw",
+"freq": 140.0,
+"freq_end": 110.0,
+"wobble_rate": 7.0,
+"wobble_depth": 0.05,
+"cutoff": 600.0,
+"cutoff_end": 1800.0,
+"attack": 0.25,
+"decay": 1.2
+}, {
+"wave": "noise",
+"cutoff": 1500.0,
+"attack": 0.2,
+"decay": 1.0,
+"volume": 0.35
+}, {
+"wave": "square",
+"freq": 70.0,
+"freq_end": 60.0,
+"cutoff": 400.0,
+"attack": 0.2,
+"decay": 1.2,
+"volume": 0.3
+}]
+length = 1.6
+volume_db = 0.0
+max_distance = 300.0
+variants = 2

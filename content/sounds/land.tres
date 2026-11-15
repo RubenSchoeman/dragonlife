@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"land"
+layers = [{
+"wave": "sine",
+"freq": 70.0,
+"freq_end": 35.0,
+"attack": 0.004,
+"decay": 0.35
+}, {
+"wave": "noise",
+"cutoff": 800.0,
+"cutoff_end": 150.0,
+"attack": 0.003,
+"decay": 0.3,
+"volume": 0.7
+}]
+length = 0.5
+volume_db = 0.0
+max_distance = 90.0

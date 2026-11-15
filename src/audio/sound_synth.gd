@@ -1,0 +1,111 @@
+class_name SoundSynth
+extends RefCounted
+## Turns a SoundDef recipe into samples: each layer is a wave or noise with
+## a pitch sweep, an optional vibrato, a low-pass sweep and an attack/decay
+## envelope; the layers are summed and the result peak-normalised. A variant
+## is deterministic (its own noise and a small pitch shift). Plain rules.
+## See docs/design/polish.md.
+
+const MIX_RATE := 22050
+const PEAK := 0.9
+## Envelope level below which a decaying layer stops (-60 dB).
+const SILENT := 0.001
+## ln(100): decay is the time to fall to -40 dB.
+const DECAY_LN := 4.60517
+## Seconds faded out at the very end (no click when the sound is cut).
+const TAIL_FADE := 0.005
+
+
+## Mono samples in -PEAK..PEAK (all zero if the recipe makes silence).
+static func render(def: SoundDef, variant: int = 0, mix_rate: int = MIX_RATE) -> PackedFloat32Array:
+	var n := maxi(int(def.length * mix_rate), 1)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	out.fill(0.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%s/%d" % [def.id, variant])
+	var pitch := variant_pitch(def, variant)
+	for i in def.layers.size():
+		_add_layer(out, def.layer(i), pitch, mix_rate, rng)
+	var peak := 0.0
+	for s in out:
+		peak = maxf(peak, absf(s))
+	if peak > 0.0:
+		var gain := PEAK / peak
+		var fade := maxi(int(TAIL_FADE * mix_rate), 1)
+		for i in n:
+			var g := gain
+			if i >= n - fade:
+				g *= float(n - 1 - i) / fade
+			out[i] *= g
+	return out
+
+
+## The fixed pitch ratio of a variant (variant 0 is the recipe as written).
+static func variant_pitch(def: SoundDef, variant: int) -> float:
+	if variant == 0 or def.variant_spread <= 0.0:
+		return 1.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%s/pitch/%d" % [def.id, variant])
+	return 1.0 + rng.randf_range(-def.variant_spread, def.variant_spread)
+
+
+static func _add_layer(out: PackedFloat32Array, l: Dictionary, pitch: float, rate: int, rng: RandomNumberGenerator) -> void:
+	var wave := StringName(str(l["wave"]))
+	var freq := float(l["freq"]) * pitch
+	var freq_end := float(l["freq_end"]) * pitch if float(l["freq_end"]) > 0.0 else freq
+	var cutoff := float(l["cutoff"])
+	var cutoff_end := float(l["cutoff_end"]) if float(l["cutoff_end"]) > 0.0 else cutoff
+	var attack := maxf(float(l["attack"]), 0.0005)
+	var decay := float(l["decay"])
+	var volume := float(l["volume"])
+	var wobble_rate := float(l["wobble_rate"])
+	var wobble_depth := float(l["wobble_depth"])
+	var sweep_time := attack + decay
+	var start := int(float(l["delay"]) * rate)
+	var phase := 0.0
+	var lp := 0.0
+	var inv_rate := 1.0 / rate
+	for i in range(start, out.size()):
+		var t := (i - start) * inv_rate
+		var env := t / attack if t < attack else exp(-DECAY_LN * (t - attack) / decay)
+		if t >= attack and env < SILENT:
+			break
+		var u := minf(t / sweep_time, 1.0)
+		var s := 0.0
+		if wave == &"noise":
+			s = rng.randf() * 2.0 - 1.0
+		else:
+			var f := freq * pow(freq_end / freq, u) if freq > 0.0 else 0.0
+			if wobble_depth > 0.0:
+				f *= 1.0 + wobble_depth * sin(TAU * wobble_rate * t)
+			phase += f * inv_rate
+			phase -= floorf(phase)
+			match wave:
+				&"sine":
+					s = sin(TAU * phase)
+				&"triangle":
+					s = 4.0 * absf(phase - 0.5) - 1.0
+				&"saw":
+					s = 2.0 * phase - 1.0
+				&"square":
+					s = 1.0 if phase < 0.5 else -1.0
+		if cutoff > 0.0:
+			var c := cutoff * pow(cutoff_end / cutoff, u)
+			lp += (1.0 - exp(-TAU * c * inv_rate)) * (s - lp)
+			s = lp
+		out[i] += s * env * volume
+
+
+## A 16-bit mono stream of the samples.
+static func to_stream(samples: PackedFloat32Array, mix_rate: int = MIX_RATE) -> AudioStreamWAV:
+	var bytes := PackedByteArray()
+	bytes.resize(samples.size() * 2)
+	for i in samples.size():
+		bytes.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = mix_rate
+	stream.stereo = false
+	stream.data = bytes
+	return stream

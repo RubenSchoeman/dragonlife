@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dragon_death"
+layers = [{
+"wave": "saw",
+"freq": 160.0,
+"freq_end": 60.0,
+"wobble_rate": 6.0,
+"wobble_depth": 0.04,
+"cutoff": 1200.0,
+"cutoff_end": 300.0,
+"attack": 0.1,
+"decay": 1.6
+}, {
+"wave": "sine",
+"freq": 80.0,
+"freq_end": 40.0,
+"attack": 0.1,
+"decay": 1.5,
+"volume": 0.5
+}]
+length = 2.0
+volume_db = 0.0
+max_distance = 200.0
+variants = 2

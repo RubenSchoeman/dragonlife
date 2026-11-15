@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dig"
+layers = [{
+"wave": "noise",
+"cutoff": 1200.0,
+"cutoff_end": 300.0,
+"attack": 0.003,
+"decay": 0.15
+}, {
+"wave": "noise",
+"cutoff": 400.0,
+"delay": 0.02,
+"attack": 0.005,
+"decay": 0.25,
+"volume": 0.6
+}, {
+"wave": "square",
+"freq": 60.0,
+"freq_end": 40.0,
+"cutoff": 300.0,
+"attack": 0.002,
+"decay": 0.08,
+"volume": 0.2
+}]
+length = 0.35
+volume_db = -3.0
+max_distance = 60.0

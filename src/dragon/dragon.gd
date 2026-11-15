@@ -50,6 +50,8 @@ var model: DragonModel
 var egg_model: EggModel
 ## An egg being rocked (movement keys held; puppets: the network flag).
 var wobbling := false
+## Its body sounds (null without a screen unless a scenario added them).
+var sounds: DragonSounds
 
 ## Network identity (set by Session). `owner_peer` is the multiplayer peer id
 ## of the player it belongs to (0 = nobody, e.g. NPCs later).
@@ -237,6 +239,17 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(55.0)
 	floor_snap_length = FLOOR_SNAP
 	_build_body()
+	if World.has_visuals():
+		ensure_sounds()
+
+
+## Adds its body sounds if it has none (made by itself with a screen;
+## headless scenarios call it to test sounds).
+func ensure_sounds() -> DragonSounds:
+	if sounds == null:
+		sounds = DragonSounds.new(self)
+		add_child(sounds)
+	return sounds
 
 
 func _physics_process(delta: float) -> void:

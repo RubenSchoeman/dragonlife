@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"splash"
+layers = [{
+"wave": "noise",
+"cutoff": 3000.0,
+"cutoff_end": 600.0,
+"attack": 0.01,
+"decay": 0.45
+}, {
+"wave": "noise",
+"cutoff": 6000.0,
+"cutoff_end": 2000.0,
+"delay": 0.05,
+"attack": 0.01,
+"decay": 0.3,
+"volume": 0.4
+}]
+length = 0.6
+volume_db = -2.0
+max_distance = 80.0

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"chomp"
+layers = [{
+"wave": "noise",
+"cutoff": 2500.0,
+"cutoff_end": 700.0,
+"attack": 0.002,
+"decay": 0.05
+}, {
+"wave": "noise",
+"cutoff": 1800.0,
+"cutoff_end": 500.0,
+"delay": 0.08,
+"attack": 0.002,
+"decay": 0.06,
+"volume": 0.7
+}]
+length = 0.22
+volume_db = -7.0
+max_distance = 30.0

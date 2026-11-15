@@ -1,0 +1,62 @@
+# Polish and release build (Phase 13)
+
+Goal: the game sounds alive, holds its frame budget with everything running, has its numbers checked against one another, and can be handed to someone else as a Linux or Windows build with a dedicated-server start script.
+
+Play-test of the phase: **a whole life with the sound on; a hosted game from the Windows build joined from Linux; a dedicated server started from the release folder.**
+
+Performance and gameplay come before looks and sound: nothing in this phase may cost a dedicated server anything, and sound may not cost a frame.
+
+## Sound is made in code
+
+Rule 8 says art is generated in code; sound follows it. There are no audio files: every sound is a *recipe* — a `SoundDef` resource in `content/sounds/<id>.tres` (data-driven, rule 3) — that a plain synthesiser turns into samples once, when first needed. External audio (recorded effects, music files) needs the owner's yes first and is not planned.
+
+- **`SoundDef`** (`content/sounds/`): a few *layers*, each a wave (`sine`, `triangle`, `saw`, `square`, `noise`) with a start and end frequency, a start and end low-pass cutoff (noise is shaped by the filter), an attack and a decay (seconds to fade to −40 dB), a start delay, a volume and an optional wobble (frequency vibrato: rate and depth, for growls). The sound has a length, a loudness (`volume_db`), how many *variants* to bake (each with its own noise and a small pitch shift, so a footstep is not the same footstep every time), a pitch jitter at play time, whether its pitch follows the dragon's size (bigger is lower), the distance it carries (`max_distance`) and its bus.
+- **`SoundSynth`** (plain, unit-tested): `render(def, variant, mix_rate) -> PackedFloat32Array`, deterministic for a variant, peak-normalised to 0.9; `to_stream()` makes a 16-bit mono `AudioStreamWAV`. 22 050 Hz: effects are short and low; half the work of 44.1 kHz.
+- **`SoundBank`** (static cache): the baked streams by id and variant, baked on first use; `warm()` bakes everything at game start on a machine with a screen (never on a dedicated server, which plays nothing).
+
+All sounds play on the buses from Phase 12: effects on *Effects*, music on *Music*, both under *Master* (`GameOptions.ensure_buses`).
+
+## Where sounds come from
+
+The server already sends every peer what each nearby dragon is doing (`DragonState` flags: flapping, digging, eating, biting, clawing, breathing, dead, rocking, displaying, plus mode and velocity). So **the body sounds of any dragon are derived on each machine from the state it already has** — no new network traffic, the same code for the player's own dragon, other players and NPCs:
+
+- **`DragonSoundCues`** (plain, unit-tested): fed the dragon's state each frame (mode, speed, vertical speed, the flags, egg or not, its wing-beat and stride phases), returns the cues due this frame with a loudness: a wing beat at the start of each down-stroke while flapping in the air; a footfall twice per stride on the ground (louder running); a thud on landing from a fall (by the vertical speed); a splash on going into water; a crunch every 0.35 s while digging; a chomp every 0.45 s while eating or drinking; a snap at a bite, a swipe at a claw; a groan at death; a knock as an egg rocks; a call at a courtship display.
+- **`DragonSounds`** (thin node, child of the dragon, only where there is a screen): a few `AudioStreamPlayer3D` channels (wings, feet, mouth, voice), plays the cues at the dragon's size (pitch and carry scale with size). The player's own dragon also gives a hurt grunt when its health falls (the owner's client holds its vitals). Counts what it played, for scenarios.
+
+Things only the server knows — that a bite *hit* something, an animal's cry as it is hurt, a rock landing — need a sound cue sent from the server: **`Session.cue(id, position)`** plays it on the host (if it has a screen) and sends it, unreliable, to the clients that can hear it (within the sound's distance of their dragon). One RPC per event, tiny; nothing for clients far away. (Task 2.)
+
+## Music
+
+Procedural too: a slow generative piece built from the same synthesiser — a drone and a few notes of a pentatonic scale on soft pads and plucks, chosen by a seeded random walk; calmer at night, a different mode in danger (a hostile dragon close, low health). Plays on *Music* between quiet stretches, not all the time. (Task 4.)
+
+## Performance pass
+
+Budgets (DECISIONS): 60 fps with everything running; the `flythrough` average under 8 ms and 99th percentile under 16.6 ms; worst frame was 13–16 ms against the old 8 ms terrain goal. The pass measures a *full* scene (fauna, wild dragons, mother, sound on) on the reference machine and on the dedicated server (tick time with players spread out), finds the top costs with the profiler, and fixes what is over budget; known suspects: animal steps (terrain noise per step), the voxel mesher at high speed, flora cell changes. Results go in DECISIONS. (Task 5.)
+
+## Balance pass
+
+The tunings so far came from models and scripted bots. The pass gathers every number a player meets in one life (drain, food values, growth times, XP per level, fight power by stage, wild dragons, the mother's food) into one table (`balance` console command and a doc section), checks the relations the design notes promised with unit tests, and fixes the outliers (for example, the mother bringing far more food than needed). The owner's play-test feedback, when it comes, goes first. (Task 6.)
+
+## Release builds
+
+`export_presets.cfg` for Linux (x86_64) and Windows (x86_64) with the pinned Godot's export templates (downloaded by `tools/setup.sh`), the voxel add-on's library for each platform, and the content folder included. `tools/export.sh` builds both into `build/<version>/`, with a `server.sh` / `server.bat` beside the game that starts the dedicated server (`--server`, port, seed, save), and a short README. A smoke test runs the exported Linux build headless (a scenario and a server that answers a bot). (Task 7.)
+
+## Tasks
+
+1. **Sound engine and the dragon's body sounds**: `SoundDef` + `content/sounds/`, `SoundSynth`, `SoundBank`, `DragonSoundCues`, `DragonSounds`; wing beats, footfalls, landing, splash, digging, eating, bite, claw, death, egg, display call, the player's hurt grunt; console `sound` (list, play one at the dragon); unit tests, scenario `sounds`.
+2. **Server cues and the rest of the effects**: `Session.cue` (+ multiplayer check); hits on animals and dragons, animal cries and deaths, breaths and rocks per ability, wild dragons' warning growl, the mother's call, egg cold warning, level up, nest built, menu clicks.
+3. **Ambience**: wind by speed and height, sea and lakes near the listener, birds by day and insects by night by biome, quiet caves; one listener-side node, nothing networked.
+4. **Music**: the generative score above.
+5. **Performance pass** against the budgets.
+6. **Balance pass** (and owner feedback).
+7. **Linux and Windows exports; dedicated-server start script**; `tools/export.sh` and a smoke test.
+
+## As built
+
+### Task 1: sound engine and body sounds
+
+- `src/audio/`: `SoundDef` (recipe, `layer(i)` with defaults, `problems()`), `SoundSynth` (`render`, `variant_pitch`, `to_stream`), `SoundBank` (static cache, `warm()`, `bake_msec`), `DragonSoundCues` (plain), `DragonSounds` (node: channels Wings, Feet, Mouth, Voice, each an `AudioStreamPlayer3D` on Effects with polyphony 3), `SoundCommands` (`sound`). The registry has a `sounds` kind.
+- 13 recipes: `wing_beat`, `footstep`, `land`, `splash`, `paddle` (a swim stroke, added), `dig`, `chomp`, `bite_snap`, `claw_swipe`, `dragon_death`, `dragon_call`, `dragon_hurt`, `egg_knock`. Baked at game start in ~0.4–0.5 s.
+- A dragon adds its `DragonSounds` in `_ready` when there is a screen (`Dragon.ensure_sounds()`; headless scenarios call it). The phases come from the drawn animation (`DragonAnimator.flap_phase()` / `walk_phase()`: a wing beat at the start of each down-stroke, a footfall as each pair of feet comes down); without a model (headless) the cues keep their own at the same rates. `Main` marks the local dragon's sounds `hear_health` (the hurt grunt).
+- Loudness: footfalls by speed (8 m/s is full), a landing by the fall speed (15 m/s is full; under 3 m/s silent; the fall speed is the recent peak in the air, fading 40 m/s a second, since the touchdown stops the fall a tick before the mode changes), a hurt grunt by the health lost. Loudness 0..1 is up to 18 dB down.
+- Eating and drinking share the chomp (a puppet's state does not say which).

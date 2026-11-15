@@ -157,12 +157,17 @@ Design note: `docs/design/life_cycle.md`.
 
 **Play-test:** full flow from launch to in-game and back; rebind a key; delete a save.
 
-## 🟨 Phase 13 — Polish and release build
+## 🟨 Phase 13 — Polish and release build (in progress; design note `docs/design/polish.md`)
 
-- [ ] Sound and music pass
-- [ ] Performance pass against budgets
-- [ ] Balance pass
-- [ ] Linux and Windows exports; dedicated-server start script
+- [x] Sound engine (sounds made in code) and the dragon's body sounds (task 1)
+- [ ] Server sound cues and the other effects: hits, animals, abilities, warnings, level up, menus (task 2)
+- [ ] Ambience: wind, water, birds and insects, caves (task 3)
+- [ ] Music, generated in code (task 4)
+- [ ] Performance pass against budgets (task 5)
+- [ ] Balance pass (task 6)
+- [ ] Linux and Windows exports; dedicated-server start script (task 7)
+
+**Play-test:** a whole life with the sound on; a hosted game from the Windows build joined from Linux; a dedicated server started from the release folder.
 
 ---
 

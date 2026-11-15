@@ -21,6 +21,7 @@ const KINDS := {
 	"things": preload("res://src/life/thing_def.gd"),
 	"levelling": preload("res://src/progression/levelling_def.gd"),
 	"upgrades": preload("res://src/progression/upgrade_def.gd"),
+	"sounds": preload("res://src/audio/sound_def.gd"),
 }
 
 ## kind -> {id -> Resource}
@@ -178,6 +179,8 @@ func _validate() -> void:
 				[AbilityDef.PLANT_EFFECTS, ability.plant_effect, "plant_effect"], [AbilityDef.CORPSE_EFFECTS, ability.corpse_effect, "corpse_effect"]]:
 			if not (pair[0] as Array).has(pair[1]):
 				_problems.append("%s: unknown %s '%s'" % [what, pair[2], pair[1]])
+	for sound: SoundDef in all_raw("sounds"):
+		_problems.append_array(sound.problems())
 	for up: UpgradeDef in all_raw("upgrades"):
 		var what := "upgrade %s" % up.id
 		if up.max_rank < 1 or up.cost < 1 or up.min_level < 1:

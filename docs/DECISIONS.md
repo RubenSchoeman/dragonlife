@@ -472,3 +472,16 @@ Design note: `docs/design/nesting.md`.
 | Options and the game | *Apply* writes the file and applies at once: audio, window and anti-aliasing (`GameOptions.apply_engine`), then in a game the world's picture (`World.use_options`) and the autosave (`Session.autosave_every`). *Back* (or Esc) drops what was not applied. The player name is only the default in New game and Join | Instant feedback; a running game keeps its players' names |
 | Key bindings | One binding per action (a key or a mouse button), an override on top of `InputDefaults` kept in `options.cfg` section `keys` by name. Rebinding to a key another action has swaps them; `flap` and `ascend` are a group that moves together. Esc is reserved. A file that puts two actions on one key falls back to the default keys | No action is ever left without a key or doubled by accident; names keep the file readable and editable |
 | Where key codes may appear | `input_defaults.gd` and `key_bindings.gd` only (`test_no_game_code_reads_keys_directly`); the Options screen asks `KeyBindings.from_event` | Game code reads actions; only the binding rules know about keys |
+
+## Phase 13 — Polish and release build (2026-11-15)
+
+Design: `docs/design/polish.md`.
+
+| Topic | Decision | Why |
+|---|---|---|
+| Sounds made in code | No audio files: each sound is a `SoundDef` recipe (`content/sounds/`: layers of sine, triangle, saw, square or low-passed noise, pitch and filter sweeps, attack and decay, vibrato) turned into samples by `SoundSynth` (22 050 Hz, 16-bit mono, peak-normalised) and kept by `SoundBank`. Several baked takes per sound plus a small pitch jitter per play | Rule 8 (no external art) applies to sound too; recipes are text, diffable and data-driven (rule 3); takes keep repeated sounds from sounding mechanical |
+| When sounds are baked | All at the start of a game on a machine with a screen (`SoundBank.warm()`, ~0.4–0.5 s for the 13 sounds of task 1); never on a dedicated server | Baking on first use would stall the first wing beat; a server plays nothing |
+| Body sounds from the state | A dragon's wing beats, footfalls, landing, splash, digging, eating, bite, claw, death, display call and an egg's knock are derived on each machine from the state it already has (`DragonState` flags, mode and speeds) by `DragonSoundCues`, timed to the drawn wing-beat and stride phases | Every player hears every dragon (own, other players', NPCs) with no new network traffic; one code path |
+| Hurt grunt | Only the player's own dragon grunts when its health drops (by 0.5 or more at once, at most every 0.4 s) | Only the owner's machine holds a dragon's vitals; other dragons' hits get a server cue in task 2 |
+| Size and sound | Pitch is divided by √(stage size) (a hatchling at 0.25 is an octave higher), the distance it carries times √size (0.5–2) | Small dragons sound small without separate recipes |
+| Repeating cues | Digging, eating and an egg's knock repeat at fixed intervals (0.35, 0.45, 0.5 s) and never faster, also when the state flickers | A dig target that comes and goes every tick must not machine-gun the crunch |

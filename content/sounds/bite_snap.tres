@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bite_snap"
+layers = [{
+"wave": "square",
+"freq": 300.0,
+"freq_end": 120.0,
+"cutoff": 2000.0,
+"attack": 0.001,
+"decay": 0.05,
+"volume": 0.6
+}, {
+"wave": "noise",
+"cutoff": 4000.0,
+"cutoff_end": 1000.0,
+"attack": 0.001,
+"decay": 0.04
+}]
+length = 0.14
+volume_db = -3.0
+max_distance = 50.0

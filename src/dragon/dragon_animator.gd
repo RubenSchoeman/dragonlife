@@ -97,6 +97,16 @@ func head_pitch() -> float:
 	return _head_pitch
 
 
+## Wing-beat phase (rad): the down-stroke begins at PI / 2 (sounds).
+func flap_phase() -> float:
+	return _flap_phase
+
+
+## Stride phase (rad): feet come down at PI / 2 and 3 PI / 2 (sounds).
+func walk_phase() -> float:
+	return _walk_phase
+
+
 func update(delta: float) -> void:
 	_time += delta
 	var in_air := mode == DragonMode.AIR

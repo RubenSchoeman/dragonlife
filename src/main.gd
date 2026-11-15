@@ -128,6 +128,8 @@ func leave_game(reason: String) -> void:
 ## Starts a game: singleplayer, host, client or dedicated server.
 func start_game(c: NetConfig) -> Error:
 	config = c
+	if World.has_visuals():
+		SoundBank.warm()
 	session = Session.new(config)
 	session.name = "Session"
 	session.dragon_parent = self
@@ -148,6 +150,7 @@ func start_game(c: NetConfig) -> Error:
 	CourtshipCommands.register(session)
 	PartCommands.register(session)
 	LevelCommands.register(session)
+	SoundCommands.register(self)
 	return session.start()
 
 
@@ -159,6 +162,8 @@ func _on_world_ready(p_world: World) -> void:
 
 func _on_local_dragon_ready(p_dragon: Dragon) -> void:
 	dragon = p_dragon
+	if World.has_visuals():
+		dragon.ensure_sounds().hear_health = true
 	if start_menu != null:
 		start_menu.queue_free()
 		start_menu = null

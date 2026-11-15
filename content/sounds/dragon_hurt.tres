@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dragon_hurt"
+layers = [{
+"wave": "saw",
+"freq": 260.0,
+"freq_end": 150.0,
+"wobble_rate": 12.0,
+"wobble_depth": 0.06,
+"cutoff": 1500.0,
+"cutoff_end": 600.0,
+"attack": 0.02,
+"decay": 0.35
+}, {
+"wave": "noise",
+"cutoff": 2000.0,
+"attack": 0.005,
+"decay": 0.2,
+"volume": 0.3
+}]
+length = 0.45
+volume_db = -3.0
+max_distance = 60.0
