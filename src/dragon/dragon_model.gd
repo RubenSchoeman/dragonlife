@@ -60,6 +60,12 @@ func show_missing(missing: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_do_process(delta)
+	PerfStats.since(&"dragon_pose", t)
+
+
+func _do_process(delta: float) -> void:
 	animator.update(delta)
 	apply_pose()
 

@@ -39,11 +39,19 @@ static func takes_of(id: StringName) -> Array:
 ## Bakes every sound now (game start, on a machine with a screen), so the
 ## first wing beat does not wait for it.
 ## Ids in `skip` are left out (the ambience's: it bakes them on worker
-## threads, `bake_in_background`).
+## threads, `bake_in_background`). The sounds bake side by side on worker
+## threads while this waits for them (performance pass: ~1 s alone).
 static func warm(skip: Array = []) -> void:
+	var t0 := Time.get_ticks_msec()
+	var tasks := {}
 	for def: SoundDef in ContentRegistry.all("sounds"):
 		if not skip.has(def.id):
-			takes_of(def.id)
+			var task := bake_in_background(def.id)
+			if task >= 0:
+				tasks[def.id] = task
+	for id: StringName in tasks:
+		finish_background(id, tasks[id])
+	bake_msec += Time.get_ticks_msec() - t0
 
 
 ## Starts baking sound `id` on a worker thread; returns the task id, or -1

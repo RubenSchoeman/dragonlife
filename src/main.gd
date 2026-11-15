@@ -155,6 +155,7 @@ func start_game(c: NetConfig) -> Error:
 	PartCommands.register(session)
 	LevelCommands.register(session)
 	SoundCommands.register(self)
+	PerfCommands.register()
 	return session.start()
 
 

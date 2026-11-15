@@ -57,6 +57,12 @@ func _init(p_clock: WorldClock, shadows: bool = true) -> void:
 
 
 func _process(delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_do_process(delta)
+	PerfStats.since(&"sky", t)
+
+
+func _do_process(delta: float) -> void:
 	var sun_height := clock.sun_height()
 	var angle := (clock.hour() - 6.0) / 24.0 * TAU
 	# Tilted so the sun never passes straight overhead.

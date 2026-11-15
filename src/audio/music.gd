@@ -109,6 +109,12 @@ func _start_drone() -> void:
 
 
 func _process(delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_do_process(delta)
+	PerfStats.since(&"music", t)
+
+
+func _do_process(delta: float) -> void:
 	for id: StringName in _baking.keys():
 		var task := int(_baking[id])
 		if task < 0 or WorkerThreadPool.is_task_completed(task):

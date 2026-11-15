@@ -43,6 +43,12 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_do_process(_delta)
+	PerfStats.since(&"hud", t)
+
+
+func _do_process(_delta: float) -> void:
 	_canvas.queue_redraw()
 
 

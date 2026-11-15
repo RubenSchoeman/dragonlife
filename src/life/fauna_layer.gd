@@ -65,6 +65,12 @@ func clear() -> void:
 
 
 func _process(_delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_do_process(_delta)
+	PerfStats.since(&"animal_views", t)
+
+
+func _do_process(_delta: float) -> void:
 	for v: CreatureView in views.values():
 		var s := v.latest()
 		v.held_point = Vector3.INF

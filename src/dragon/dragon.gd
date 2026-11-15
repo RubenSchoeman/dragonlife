@@ -253,6 +253,12 @@ func ensure_sounds() -> DragonSounds:
 
 
 func _physics_process(delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_do_physics_process(delta)
+	PerfStats.since(&"dragon_physics", t)
+
+
+func _do_physics_process(delta: float) -> void:
 	if not simulated:
 		return
 	# Out of stamina (or dead): no wing beats, no running. The server's
@@ -305,6 +311,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(_delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_do_process(_delta)
+	PerfStats.since(&"dragon_anim", t)
+
+
+func _do_process(_delta: float) -> void:
 	if egg_model != null:
 		# A killed egg is gone: its broken shell lies there (every machine
 		# leaves its own when it sees the death).

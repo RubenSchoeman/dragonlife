@@ -89,6 +89,12 @@ func latest() -> CreatureState:
 
 
 func _process(delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_do_process(delta)
+	PerfStats.since(&"animal_views", t)
+
+
+func _do_process(delta: float) -> void:
 	if _s1 == null:
 		return
 	var now := Time.get_ticks_msec() / 1000.0

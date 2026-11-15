@@ -31,7 +31,6 @@ static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 		_settle(c, terrain, dt)
 		return
 	var next := c.position + c.forward() * c.speed * dt
-	var here := terrain.sample(c.position.x, c.position.z)
 	var there := terrain.sample(next.x, next.z)
 	if c.is_fish():
 		if there.y < FISH_MIN_WATER:
@@ -41,7 +40,9 @@ static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 		c.position = Vector3(next.x, c.position.y, next.z)
 		_settle(c, terrain, dt, there)
 		return
-	var rise := there.x - here.x
+	# A land animal stands on the ground it was put on last step: its height
+	# is the ground here (one terrain sample fewer; performance pass).
+	var rise := there.x - c.position.y
 	var run := c.speed * dt
 	if there.y > WADE_DEPTH or (rise > 0.0 and rise > MAX_SLOPE * run):
 		c.blocked = true

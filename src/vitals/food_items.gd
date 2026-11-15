@@ -103,6 +103,12 @@ func carried_by(net_id: int) -> FoodItem:
 
 
 func _process(_delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_do_process(_delta)
+	PerfStats.since(&"items", t)
+
+
+func _do_process(_delta: float) -> void:
 	for item: FoodItem in items.values():
 		_place(item)
 

@@ -163,7 +163,7 @@ Design note: `docs/design/life_cycle.md`.
 - [x] Server sound cues and the other effects: hits, animals, abilities, warnings, level up, menus (task 2)
 - [x] Ambience: wind, water, birds and insects, caves (task 3)
 - [x] Music, generated in code (task 4)
-- [ ] Performance pass against budgets (task 5)
+- [x] Performance pass against budgets (task 5)
 - [ ] Balance pass (task 6)
 - [ ] Linux and Windows exports; dedicated-server start script (task 7)
 

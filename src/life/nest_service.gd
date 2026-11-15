@@ -53,6 +53,12 @@ func start(world: World) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_do_physics_process(delta)
+	PerfStats.since(&"nests", t)
+
+
+func _do_physics_process(delta: float) -> void:
 	var d := session.local_dragon
 	if d == null or session.world == null:
 		return

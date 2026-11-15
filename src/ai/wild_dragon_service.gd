@@ -79,7 +79,9 @@ func server_tick(tick: int) -> void:
 	if session.world == null:
 		return
 	if tick % CHECK_EVERY == 0:
+		var t := Time.get_ticks_usec()
 		_check(_viewers())
+		PerfStats.since(&"wild_check", t)
 	var dt := 1.0 / Engine.physics_ticks_per_second
 	var clock := session.world.clock
 	var hours := dt * clock.rate() * 24.0 / maxf(clock.day_length, 0.001)

@@ -92,7 +92,7 @@ Ground height (`WorldCreatureTerrain`): `shape.height_at(x, z)`; if `World.terra
 
 - Every second, each cell whose centre is within `SPAWN_RADIUS` (300 m) of any player and is not active becomes active: its quota (from the biome at the cell centre and each fauna's `habitats` density × cell area, deterministic from seed + cell, minus animals killed there recently) is spawned in groups at points in the cell, never within 60 m of a player.
 - A cell with no player within `DESPAWN_RADIUS` (450 m) is deactivated: its living creatures are removed (not saved) and the cell remembers how many died, which regrow by one every `REGROW_SECONDS` (300 s).
-- Creatures within 150 m of a player step every 3 ticks (20 per second); further ones every 12 ticks (5 per second). Brains decide every 0.25 s (staggered by id). A soft cap (`MAX_CREATURES` 400) stops spawning.
+- Creatures within 150 m of a player step every 6 ticks (10 per second, the rate states are sent and drawn at; was 20 until the Phase 13 performance pass); further ones every 12 ticks (5 per second). Brains decide every 0.25 s (staggered by id). A soft cap (`MAX_CREATURES` 400) stops spawning.
 
 The server pays for creatures only near players; a dedicated server simulates the same way.
 

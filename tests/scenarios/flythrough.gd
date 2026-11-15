@@ -29,6 +29,9 @@ func run() -> void:
 	await wait_seconds(8.0)  # let the far terrain and flora settle first
 
 	var frames := PackedFloat32Array()
+	## Slow frames (over 8 ms): what the game's parts and the engine spent.
+	var slow: Array[Dictionary] = []
+	PerfStats.reset()
 	var start := cam.position
 	var elapsed := 0.0
 	var last := Time.get_ticks_usec()
@@ -39,6 +42,18 @@ func run() -> void:
 		last = now
 		elapsed += dt
 		frames.append(dt * 1000.0)
+		var parts := PerfStats.frame_parts()
+		if dt * 1000.0 > 8.0 and slow.size() < 40:
+			var top := ""
+			var top_us := 0
+			for part: StringName in parts:
+				if int(parts[part]) > top_us:
+					top_us = int(parts[part])
+					top = part
+			slow.append({"ms": snappedf(dt * 1000.0, 0.1), "top_part": top, "top_part_ms": snappedf(top_us / 1000.0, 0.01),
+					"process_ms": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.01),
+					"physics_ms": snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, 0.01),
+					"draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)})
 		# A gently curving path that follows the land about 50 m up.
 		var heading := 0.7 + 0.5 * sin(elapsed * 0.07)
 		var dir := Vector3(cos(heading), 0.0, sin(heading))
@@ -69,6 +84,8 @@ func run() -> void:
 	note("frames_over_16_6_ms", over_budget)
 	note("frames_over_8_ms", over_8)
 	note("mesh_blocks", w.terrain.debug_get_mesh_block_count())
+	note("slow_frames", slow)
+	note("parts", PerfStats.report())
 	if w.flora_layer != null:
 		note("plants_shown", w.flora_layer.plant_count())
 

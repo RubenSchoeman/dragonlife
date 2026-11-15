@@ -2,13 +2,14 @@ class_name FaunaSim
 extends RefCounted
 ## All living animals on the server and the loop that runs them: senses,
 ## brains (CreatureBrain, 4 per second, staggered), movement
-## (CreatureMotion) and predators' bites. Animals near a player step 20
-## times a second, far ones 5 times. Plain class: deaths, bites on dragons
+## (CreatureMotion) and predators' bites. Animals near a player step 10
+## times a second (the rate their states are sent and drawn at), far ones 5
+## times. Plain class: deaths, bites on dragons
 ## and corpse eating come back as events for the Session side
 ## (FaunaService) to apply. See docs/design/fauna.md.
 
 ## Seconds per step for animals near a player, and for far ones.
-const NEAR_STEP := 0.05
+const NEAR_STEP := 0.1
 const FAR_STEP := 0.2
 ## Within this distance (m) of a player an animal counts as near.
 const NEAR_RANGE := 150.0

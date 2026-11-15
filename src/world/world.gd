@@ -126,6 +126,12 @@ func use_options(o: GameOptions) -> void:
 
 
 func _process(delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_do_process(delta)
+	PerfStats.since(&"world_focus", t)
+
+
+func _do_process(delta: float) -> void:
 	clock.advance(delta)
 	if map == null:
 		return

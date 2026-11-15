@@ -83,6 +83,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_do_process(delta)
+	PerfStats.since(&"ambience", t)
+
+
+func _do_process(delta: float) -> void:
 	if world == null or world.shape == null:
 		return
 	for id: StringName in _baking.keys():

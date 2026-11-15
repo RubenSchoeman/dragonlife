@@ -498,3 +498,31 @@ Design: `docs/design/polish.md`.
 | Music moods | Day: D major pentatonic, a beat every 0.9 s, pluck melody; night: A minor pentatonic, 1.6 s, sparser, bell; danger: E "in" scale (0 1 5 7 8), 0.45 s, a low root pulse every 2 beats, louder. Danger when health is under 30 %, within 12 s of losing 1+ health at once, or within 12 s of a growl heard; it breaks a quiet stretch after 1 s, and its piece ends 8 s after the danger passes, then 25 s of quiet | Pentatonic scales cannot clash; danger needs no server state beyond what the client already has |
 | Music form | Pieces of 70–140 s, quiet stretches of 45–150 s (8 s before the first); 8-beat phrases whose last note goes home to the root, most opening on a pad chord (root, fifth, sometimes the third degree) an octave under the melody; the melody walks ±1 (sometimes ±2 or stays) within 7–8 scale degrees; seeded per piece from the world seed and the piece number | Calm and sparse, not wall-to-wall; a random walk with a home keeps it tuneful |
 | Music instruments | Four `SoundDef`s on the Music bus written at C (`music_drone` a 4 s loop at 65.25 Hz so it repeats on whole cycles, `music_pad`, `music_pluck`, `music_bell`), played at other notes by `pitch_scale` (0.25–4); baked on worker threads when the music starts, not at game start | One take per instrument (~14 s of samples) instead of one per note; a resampled note being shorter at higher pitch is fine for plucks and bells |
+
+### Phase 13 task 5 — performance pass (2026-11-15)
+
+Measured on the reference machine (GTX 1080 Ti, 16 threads), uncapped (vsync off). Tools: `PerfStats` (time per part of the game, ms per second of play; console `perf`), scenario `perf_full` (a juvenile at the nest with the mother, ~33 animals, sound, ambience and music, then a flight past a wild dragon's lair), `flythrough` (now also lists its slow frames with the heaviest game part in each), `tools/run_perf_server.sh` (a dedicated server and 4 bots of the four species spread ~2 km apart, flying circles; `tests/multiplayer/perf.gd`), `spikes/perf_bench.gd` (single calls).
+
+| Measure | Result | Budget |
+|---|---|---|
+| Full scene at the nest (real renderer) | avg 1.37 ms, p99 2.50 ms, worst 4.8 ms | avg < 8, p99 < 16.6 |
+| Full scene in flight past a wild lair | avg 1.45 ms, p99 2.98 ms, worst 11.6 ms | avg < 8, p99 < 16.6 |
+| `flythrough` (40 m/s, terrain + flora streaming) | avg 1.4 ms, p99 5.3 ms, worst 13–16 ms; 0 frames over 16.6 ms, ~50–60 of ~43 000 over 8 ms | avg < 8, p99 < 16.6 |
+| Dedicated server, 4 players 2 km apart (117 animals, 4 mothers, 4 wild dragons) | 1.45 ms per tick average, worst 7.3 ms, 60 ticks/s held | well under 16.6 ms per tick |
+| Game logic in the full scene (headless) | ~0.4–0.5 ms per tick | `perf_full` checks < 60 ms/s server, < 120 ms/s all logic |
+
+| Topic | Decision | Why |
+|---|---|---|
+| Animals' step rate | Animals near a player step 10 times a second (was 20; `FaunaSim.NEAR_STEP` 0.1, `FaunaService.SIM_EVERY` 6), far ones 5 | Animals were the biggest server cost and grow with every player. Clients already got their states 10 times a second and draw them interpolated 0.12 s behind; brains think 4 times a second anyway. Server cost of animals −30–45 % |
+| One terrain sample per animal step | A land animal's own height is taken as the ground under it (it was put there last step); only the ground ahead is sampled | Halves the formula samples per step |
+| Animal states packed once | Each animal's state is packed once per send and shared by every client that sees it | Was packed again per client |
+| Sound bake at game start | `SoundBank.warm()` bakes the sounds side by side on worker threads and waits for them | Measured 0.79 s (was ~1.0 s): the few long sounds dominate, so the gain is small; kept because it costs nothing |
+| The old 8 ms worst-frame terrain goal | Not met and accepted: the slow frames in fast flight are engine-side (terrain meshes arriving: the game's own parts take < 0.5 ms in each of them). Halving the voxel main-thread budget (`threads/main/time_budget_ms` 3 → 1.5) made it worse (worst 32 ms, 4 frames over 16.6 ms), so it stays 3 | 60 fps holds with large margin; nothing in the game's code to fix |
+| Renderer | Stays Forward+ (Vulkan) | Frames are 1.4 ms on average with everything on; nothing to gain from the Mobile renderer worth its look |
+
+Findings to carry forward:
+
+- Per unit, single-threaded and undisturbed: an animal ~2–4 µs per tick now, a wild dragon or a mother 25–45 µs per tick (their pilots sample the terrain formula 3–4 times a tick), a player's vitals ~13 µs, a terrain formula sample (`TerrainShape.height_at`) 1.6–1.8 µs (not the 35 µs per animal step guessed in Phase 6). Estimated 16 spread players: ~4–5 ms per tick.
+- Per frame on a machine with a screen: a dragon's pose ~40 µs (skeleton bones), an animal's view ~5 µs, the ambience ~18 µs, the music ~8 µs. Tens of dragons are fine; hundreds would want pose updates skipped for far dragons.
+- Worst-tick numbers on a machine running several game processes are dominated by the OS scheduling (spikes show in every part at once, even ones that average 8 µs); `run_perf_server.sh` runs the bots at `nice 15` for a clean server reading.
+- Draw calls in the full scene: ~350 at the nest, ~420 in flight; ~0.7–1.0 M primitives.

@@ -50,6 +50,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_do_process(delta)
+	PerfStats.since(&"dragon_sounds", t)
+
+
+func _do_process(delta: float) -> void:
 	if dragon == null:
 		return
 	_feed_state()

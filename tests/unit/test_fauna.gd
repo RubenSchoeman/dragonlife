@@ -175,12 +175,15 @@ func test_sim_far_animals_step_less_often() -> void:
 		c.speed = 1.0
 	var viewers: Array[Vector3] = [Vector3.ZERO]
 	var none: Array[Dictionary] = []
-	sim.step(0.05, viewers, none, none)
-	assert_almost_eq(near.position.z, -0.05, 0.01, "a near animal steps every tick")
+	var step := FaunaSim.NEAR_STEP
+	sim.step(step, viewers, none, none)
+	assert_almost_eq(near.position.z, -step, 0.01, "a near animal steps every sim step")
 	assert_eq(far.position.z, 0.0, "a far animal waits")
-	for i in 3:
-		sim.step(0.05, viewers, none, none)
-	assert_almost_eq(far.position.z, -0.2, 0.02, "then catches up in one step")
+	var waited := step
+	while waited + 0.0001 < FaunaSim.FAR_STEP:
+		sim.step(step, viewers, none, none)
+		waited += step
+	assert_almost_eq(far.position.z, -FaunaSim.FAR_STEP, 0.02, "then catches up in one step")
 
 
 func test_damage_kills_and_reports() -> void:

@@ -7,8 +7,9 @@ extends Node
 ## second unreliable). Everyone with a screen draws what it knows through
 ## the World's FaunaLayer. See docs/design/fauna.md.
 
-## Physics ticks per simulation step (20 per second).
-const SIM_EVERY := 3
+## Physics ticks per simulation step (10 per second: the rate clients are
+## sent states at; performance pass).
+const SIM_EVERY := 6
 ## Physics ticks between spawner updates (once a second).
 const SPAWN_EVERY := 60
 ## Physics ticks between updates to each client (10 per second).
@@ -79,13 +80,19 @@ func _server_tick(tick: int) -> void:
 	if tick % ROT_EVERY == 0:
 		rot_items()
 	if tick % SPAWN_EVERY == 0 and spawning:
+		var t := Time.get_ticks_usec()
 		spawner.update(_viewers(), sim, session.server_seconds())
+		PerfStats.since(&"fauna_spawn", t)
 	if tick % SIM_EVERY == 0:
+		var t := Time.get_ticks_usec()
 		if not paused:
 			_step(float(SIM_EVERY) / Engine.physics_ticks_per_second)
 		_draw_local()
+		PerfStats.since(&"fauna_step", t)
 	if tick % SEND_EVERY == 0 and session.config.mode != NetConfig.Mode.SINGLEPLAYER:
+		var t := Time.get_ticks_usec()
 		_send()
+		PerfStats.since(&"fauna_send", t)
 
 
 ## A new animal (server). Returns it.
@@ -236,6 +243,8 @@ func _send() -> void:
 	var positions := {}
 	for c: Creature in sim.creatures.values():
 		positions[c.id] = c.position
+	# Each animal's state is packed once, for every client that sees it.
+	var packed := {}
 	for player: NetPlayer in session.players.values():
 		if player.dragon.simulated:
 			continue
@@ -253,11 +262,14 @@ func _send() -> void:
 			entered.append([id, String(c.def.id), c.scale])
 		if not entered.is_empty() or not change["leave"].is_empty():
 			creature_roster.rpc_id(peer, entered, PackedInt32Array(change["leave"]))
-		var states: Array[CreatureState] = []
+		var bytes := PackedByteArray()
 		for id: int in interest.visible:
-			states.append(CreatureState.capture(sim.creatures[id]))
-		if not states.is_empty():
-			creature_states.rpc_id(peer, CreatureState.pack_all(states))
+			if not packed.has(id):
+				var one: Array[CreatureState] = [CreatureState.capture(sim.creatures[id])]
+				packed[id] = CreatureState.pack_all(one)
+			bytes.append_array(packed[id])
+		if not bytes.is_empty():
+			creature_states.rpc_id(peer, bytes)
 
 
 ## Server: forget a player who left.

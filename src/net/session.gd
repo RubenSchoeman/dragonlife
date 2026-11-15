@@ -303,35 +303,57 @@ func _exit_tree() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
 	tick += 1
 	_update_puppets()
 	_update_local_dig()
+	var t := Time.get_ticks_usec()
+	PerfStats.add(&"puppets", t - t0)
 	if world != null:
 		combat.tick()
+		t = _lap(&"combat", t)
 		abilities.tick()
+		t = _lap(&"abilities", t)
 	if is_server():
 		_update_vitals()
 		if world_save != null and autosave_every > 0 and tick % autosave_every == 0:
 			save_world(true)
+		t = _lap(&"vitals", t)
 		_update_npcs()
+		t = _lap(&"npcs", t)
 		if tick % TIME_SYNC_EVERY == 0:
 			cue_gate.prune(server_seconds())
 		mothers.server_tick(tick)
+		t = _lap(&"mothers", t)
 		mates.server_tick(tick)
 		brood.server_tick(tick)
+		t = _lap(&"mates_brood", t)
 		courtship.server_tick()
+		t = _lap(&"courtship", t)
 		wild.server_tick(tick)
+		t = _lap(&"wild", t)
 		if tick % SNAPSHOT_EVERY == 0:
 			_send_snapshots()
+		t = _lap(&"snapshots", t)
 		fauna.server_tick(tick)
+		t = _lap(&"fauna", t)
 		entities.server_tick(tick)
 		if tick % VITALS_EVERY == 0:
 			_send_vitals()
 		if tick % TIME_SYNC_EVERY == 0 and config.mode != NetConfig.Mode.SINGLEPLAYER:
 			sync_time.rpc(world.clock.seconds, world.clock.rate())
+		t = _lap(&"entities", t)
 	elif local_dragon != null and _is_connected():
 		_age_local(1.0 / Engine.physics_ticks_per_second)
 		report_move.rpc_id(1, tick, _correction_seq, DragonState.capture(local_dragon, local_dragon.net_id).pack())
+	PerfStats.add(&"session", Time.get_ticks_usec() - t0)
+
+
+## Adds the time since `since` to `section`; returns now (the next lap's start).
+static func _lap(section: StringName, since: int) -> int:
+	var now := Time.get_ticks_usec()
+	PerfStats.add(section, now - since)
+	return now
 
 
 func _is_connected() -> bool:
