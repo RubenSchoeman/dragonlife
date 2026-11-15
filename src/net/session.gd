@@ -167,6 +167,8 @@ func start() -> Error:
 			console.name = "ServerConsole"
 			add_child(console)
 			print("[net] type a command and Enter (help, net, players, save, quit). Stop with 'quit' to save.")
+	if world_save == null:
+		settings.from_dict(config.world_settings)
 	_create_world(config.world_seed)
 	_apply_save()
 	if config.has_local_player():
@@ -860,6 +862,10 @@ func _open_save() -> Error:
 	world_save = WorldSave.named(config.save_name)
 	if not world_save.exists():
 		world_save.world_seed = config.world_seed
+		# A new world: the difficulty and mode chosen for it (start menu).
+		var chosen := WorldSettings.new()
+		chosen.from_dict(config.world_settings)
+		world_save.settings = chosen.to_dict()
 		print("[save] new world %s (seed %d)" % [config.save_name, config.world_seed])
 		return OK
 	var r := WorldSave.read(world_save.dir)
@@ -871,6 +877,13 @@ func _open_save() -> Error:
 	if world_save.world_seed != config.world_seed and Cmdline.user_args().has("seed"):
 		print("[save] %s has seed %d; --seed=%d ignored" % [config.save_name, world_save.world_seed, config.world_seed])
 	config.world_seed = world_save.world_seed
+	# The save knows what lives start as and which dragon its player is,
+	# unless the command line says otherwise.
+	if not config.was_given("start") and GrowthRules.by_id(StringName(world_save.start_stage)) != null:
+		config.start_stage = StringName(world_save.start_stage)
+	var record: Dictionary = world_save.players.get(config.player_name, {})
+	if not config.was_given("dragon") and not str(record.get("dragon", "")).is_empty():
+		config.dragon_type = StringName(record["dragon"])
 	print("[save] loaded ", world_save.describe())
 	return OK
 
@@ -900,6 +913,8 @@ func save_world() -> String:
 	world_save.settings = settings.to_dict()
 	world_save.world_seconds = world.clock.seconds
 	world_save.time_scale = world.clock.time_scale
+	world_save.player = config.player_name if config.has_local_player() else ""
+	world_save.start_stage = String(config.start_stage)
 	world_save.players = _saved_players.duplicate(true)
 	world_save.edits = world.edits.edit_log.pack_range(0, world.edits.edit_log.size())
 	world_save.entities = []

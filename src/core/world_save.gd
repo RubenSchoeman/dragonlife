@@ -24,6 +24,11 @@ var nests := {"next_id": 1, "nests": []}
 ## Packed DigOps (EditLog.pack_range).
 var edits := PackedByteArray()
 var saved_at := ""
+## The local player of the game that saved it ("" for a dedicated server):
+## loading from the menu plays as this player.
+var player := ""
+## What new players and new lives start as (a growth stage id).
+var start_stage := "egg"
 
 
 func _init(p_dir: String = "") -> void:
@@ -59,6 +64,8 @@ func write() -> Error:
 			"world_seconds": world_seconds,
 			"time_scale": time_scale,
 			"saved_at": saved_at,
+			"player": player,
+			"start_stage": start_stage,
 		}),
 		"players.json": _json({"format": SaveMigrations.current("players"), "players": player_data}),
 		"entities.json": _json({"format": SaveMigrations.current("entities"), "entities": entities}),
@@ -76,7 +83,7 @@ func write() -> Error:
 ## Reads a save folder. Returns {"save": WorldSave} or {"error": String}.
 static func read(p_dir: String) -> Dictionary:
 	var s := WorldSave.new(p_dir)
-	var world := _read_json(p_dir.path_join("world.json"), "world")
+	var world := read_json(p_dir.path_join("world.json"), "world")
 	if world.has("error"):
 		return world
 	var w: Dictionary = world["data"]
@@ -88,8 +95,10 @@ static func read(p_dir: String) -> Dictionary:
 	s.world_seconds = float(w.get("world_seconds", 0.0))
 	s.time_scale = float(w.get("time_scale", 1.0))
 	s.saved_at = str(w.get("saved_at", ""))
+	s.player = str(w.get("player", ""))
+	s.start_stage = str(w.get("start_stage", "egg"))
 
-	var players := _read_json(p_dir.path_join("players.json"), "players")
+	var players := read_json(p_dir.path_join("players.json"), "players")
 	if players.has("error"):
 		return players
 	var pd: Dictionary = players["data"].get("players", {})
@@ -102,14 +111,14 @@ static func read(p_dir: String) -> Dictionary:
 				"generation": int(p.get("generation", 1)), "xp": float(p.get("xp", 0.0)),
 				"upgrades": p.get("upgrades", {}) if p.get("upgrades", {}) is Dictionary else {}}
 
-	var entities := _read_json(p_dir.path_join("entities.json"), "entities")
+	var entities := read_json(p_dir.path_join("entities.json"), "entities")
 	if entities.has("error"):
 		return entities
 	s.entities = entities["data"].get("entities", [])
 
 	# Saves from before Phase 10 have no nests.json: no nests were built.
 	if FileAccess.file_exists(p_dir.path_join("nests.json")):
-		var nests := _read_json(p_dir.path_join("nests.json"), "nests")
+		var nests := read_json(p_dir.path_join("nests.json"), "nests")
 		if nests.has("error"):
 			return nests
 		s.nests = {"next_id": int(nests["data"].get("next_id", 1)), "nests": nests["data"].get("nests", [])}
@@ -140,7 +149,7 @@ static func _write_atomic(path: String, bytes: PackedByteArray) -> Error:
 	return DirAccess.rename_absolute(tmp, path)
 
 
-static func _read_json(path: String, kind: String) -> Dictionary:
+static func read_json(path: String, kind: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"error": "%s is missing" % path.get_file()}
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))

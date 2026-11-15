@@ -42,7 +42,7 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 | Dedicated server (headless) | `tools/server.sh [--port=24555] [--seed=1] [--save=<name>]` (type `quit` + Enter to save and stop) |
 | Host / join a game | `tools/run.sh -- --host` / `tools/run.sh -- --connect=<ip>[:port]` |
 | Multiplayer test (1 server + 2 bots) | `tools/run_mp_test.sh` |
-| Run the game / open editor | `tools/run.sh` (saves to `user://saves/seed<n>`; `-- --save=<name>`, `-- --nosave`) / `tools/run.sh --editor` |
+| Run the game / open editor | `tools/run.sh` (start menu) or `tools/run.sh -- --seed=<n>` etc. to skip it (saves to `user://saves/seed<n>`; `-- --save=<name>`, `-- --nosave`) / `tools/run.sh --editor` |
 | Everything headless (unit tests + all scenarios + mp test; end of a phase) | `tools/check.sh` (times each part → `out/check_times.csv`) |
 | Quick check after a task (unit tests + named scenarios) | `tools/check.sh xp upgrade [mp]` |
 

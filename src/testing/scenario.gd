@@ -35,6 +35,12 @@ static func start_stage_of(script_path: String) -> StringName:
 	return StringName(_constant_of(script_path, "START_STAGE", &"adult"))
 
 
+## A scenario starts at the start menu, not in a game, when it declares
+## `const MENU := true`.
+static func wants_menu_of(script_path: String) -> bool:
+	return bool(_constant_of(script_path, "MENU", false))
+
+
 static func _constant_of(script_path: String, constant: String, default: Variant) -> Variant:
 	if not ResourceLoader.exists(script_path):
 		return default

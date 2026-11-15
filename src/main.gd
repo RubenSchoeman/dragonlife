@@ -1,7 +1,8 @@
 class_name Main
 extends Node3D
-## Entry scene. Starts a Session (singleplayer, host, client or dedicated
-## server, from the command line; see NetConfig) which creates the world and
+## Entry scene. Shows the start menu, or with game arguments on the command
+## line starts at once. A game is a Session (singleplayer, host, client or
+## dedicated server; see NetConfig) which creates the world and
 ## the dragons; Main attaches the camera and keyboard control to the local
 ## player's dragon. `-- --seed=<n>` picks the world seed (server side).
 ## F3 (or the `freecam` command) switches to a free-flying debug camera.
@@ -19,6 +20,8 @@ var hud: Hud
 var time_menu: TimeMenu
 var upgrade_screen: UpgradeScreen
 var console: ConsoleOverlay
+## Shown before a game starts (null while playing).
+var start_menu: StartMenu
 var _controller_was_enabled := true
 ## Terrain loads around this node; it follows whatever the player controls.
 var focus: Node3D
@@ -29,19 +32,62 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	InputDefaults.apply()
 	var args := Cmdline.user_args()
-	config = NetConfig.from_args(args)
+	if wants_menu(args):
+		show_start_menu()
+		return
+	var c := NetConfig.from_args(args)
 	if args.has("scenario") and not args.has("dragon"):
 		var scenario_type := Scenario.dragon_type_of(Scenario.path_of(args["scenario"]))
 		if scenario_type != &"":
-			config.dragon_type = scenario_type
+			c.dragon_type = scenario_type
+			c.given.append("dragon")
 	if args.has("scenario") and not args.has("start"):
-		config.start_stage = Scenario.start_stage_of(Scenario.path_of(args["scenario"]))
-	if config.error.is_empty() and GrowthRules.by_id(config.start_stage) == null:
-		config.error = "Unknown --start stage: %s (%s)" % [config.start_stage, ", ".join(LifeCommands.stage_ids())]
-	if not config.error.is_empty():
-		push_error(config.error)
+		c.start_stage = Scenario.start_stage_of(Scenario.path_of(args["scenario"]))
+		c.given.append("start")
+	if c.error.is_empty() and GrowthRules.by_id(c.start_stage) == null:
+		c.error = "Unknown --start stage: %s (%s)" % [c.start_stage, ", ".join(LifeCommands.stage_ids())]
+	if not c.error.is_empty():
+		push_error(c.error)
 		get_tree().quit(2)
 		return
+	if start_game(c) != OK and not args.has("scenario"):
+		get_tree().quit(1)
+
+
+## The start menu comes first when no game argument was given, or when a
+## scenario declares `const MENU := true`.
+static func wants_menu(args: Dictionary) -> bool:
+	if args.has("scenario"):
+		return Scenario.wants_menu_of(Scenario.path_of(args["scenario"]))
+	return NetConfig.wants_menu(args)
+
+
+func show_start_menu(message: String = "") -> void:
+	start_menu = StartMenu.new()
+	start_menu.name = "StartMenu"
+	start_menu.message = message
+	start_menu.start_requested.connect(_on_start_requested)
+	add_child(start_menu)
+
+
+func _on_start_requested(c: NetConfig) -> void:
+	start_menu.queue_free()
+	start_menu = null
+	if start_game(c) != OK:
+		# Nothing of the failed game is kept; the menu says why.
+		var why := "Could not start %s" % (c.save_name if not c.save_name.is_empty() else "the game")
+		if session != null:
+			session.queue_free()
+			session = null
+		if world != null:
+			world.queue_free()
+			world = null
+		show_start_menu(why)
+
+
+## Starts a game: singleplayer, host, client or dedicated server.
+func start_game(c: NetConfig) -> Error:
+	config = c
 	session = Session.new(config)
 	session.name = "Session"
 	session.dragon_parent = self
@@ -61,8 +107,7 @@ func _ready() -> void:
 	CourtshipCommands.register(session)
 	PartCommands.register(session)
 	LevelCommands.register(session)
-	if session.start() != OK and not Cmdline.user_args().has("scenario"):
-		get_tree().quit(1)
+	return session.start()
 
 
 func _on_world_ready(p_world: World) -> void:

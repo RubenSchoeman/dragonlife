@@ -63,3 +63,18 @@ func test_start_stage() -> void:
 	assert_eq(_config(["--start=adult"]).start_stage, &"adult")
 	assert_eq(Scenario.start_stage_of(Scenario.path_of("dig")), &"adult", "scenarios start as adults")
 	assert_eq(Scenario.start_stage_of(Scenario.path_of("new_game")), &"egg", "unless they say otherwise")
+
+
+func test_menu_only_without_game_arguments() -> void:
+	assert_true(NetConfig.wants_menu({}), "nothing typed: the menu")
+	assert_true(NetConfig.wants_menu({"out": "x", "port": "25000"}), "not game arguments")
+	for key in ["host", "server", "connect", "scenario", "seed", "save", "nosave", "dragon", "start", "name"]:
+		assert_false(NetConfig.wants_menu({key: "true"}), "--%s starts a game" % key)
+
+
+func test_given_lists_the_typed_keys() -> void:
+	var c := _config(["--seed=3", "--dragon=water"])
+	assert_true(c.was_given("dragon"))
+	assert_true(c.was_given("seed"))
+	assert_false(c.was_given("start"))
+	assert_eq(NetConfig.new().given.size(), 0, "a menu's config has none")

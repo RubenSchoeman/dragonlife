@@ -1,0 +1,64 @@
+extends GutTest
+
+
+func test_seed_from_text() -> void:
+	assert_eq(GameSetup.seed_from_text("42", 7), 42, "a number is used as it is")
+	assert_eq(GameSetup.seed_from_text(" 42 ", 7), 42)
+	var a := GameSetup.seed_from_text("dragons", 7)
+	assert_eq(a, GameSetup.seed_from_text("dragons", 99), "the same text makes the same world")
+	assert_ne(a, GameSetup.seed_from_text("dragon", 7), "other text another")
+	assert_between(a, 1, GameSetup.SEED_RANGE)
+	var r := GameSetup.seed_from_text("", 123456)
+	assert_eq(r, GameSetup.seed_from_text("", 123456), "empty uses the random number")
+	assert_ne(r, GameSetup.seed_from_text("", 654321))
+	assert_between(GameSetup.seed_from_text("", -5), 1, GameSetup.SEED_RANGE, "kept positive")
+
+
+func test_problems() -> void:
+	var g := GameSetup.new()
+	assert_eq(g.problem(), "", "the defaults start a game")
+	g.world_name = " /:* "
+	assert_string_contains(g.problem(), "world a name")
+	g.world_name = "Ember"
+	g.player_name = "  "
+	assert_string_contains(g.problem(), "dragon a name")
+	g.player_name = "x".repeat(GameSetup.MAX_PLAYER_NAME + 1)
+	assert_string_contains(g.problem(), "too long")
+	g.player_name = "Ann"
+	g.dragon_type = &"nope"
+	assert_string_contains(g.problem(), "dragon type")
+	g.dragon_type = &"water"
+	g.start_stage = &"juvenile"
+	assert_string_contains(g.problem(), "start")
+	g.start_stage = &"adult"
+	g.difficulty = "brutal"
+	assert_string_contains(g.problem(), "difficulty")
+
+
+func test_config() -> void:
+	var g := GameSetup.new()
+	g.world_name = " Ember "
+	g.seed_text = "77"
+	g.player_name = " Ann "
+	g.dragon_type = &"water"
+	g.start_stage = &"adult"
+	g.creative = true
+	g.difficulty = "hard"
+	var c := g.to_config(PackedStringArray(["ember", "Other"]), 5)
+	assert_eq(c.mode, NetConfig.Mode.SINGLEPLAYER)
+	assert_eq(c.save_name, "Ember 2", "a free folder name")
+	assert_eq(c.world_seed, 77)
+	assert_eq(c.player_name, "Ann")
+	assert_eq(c.dragon_type, &"water")
+	assert_eq(c.start_stage, &"adult")
+	var s := WorldSettings.new()
+	s.from_dict(c.world_settings)
+	assert_eq(s.preset_name(), "hard")
+	assert_true(s.creative)
+	assert_eq(c.given.size(), 0, "the save decides nothing it does not have")
+
+
+func test_survival_normal_is_the_default_world() -> void:
+	var s := WorldSettings.new()
+	s.from_dict(GameSetup.new().world_settings())
+	assert_eq(s.to_dict(), WorldSettings.new().to_dict())

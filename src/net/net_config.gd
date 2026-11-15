@@ -1,7 +1,7 @@
 class_name NetConfig
 extends RefCounted
-## How this process takes part in a game, from the command line (a menu sets
-## it from Phase 12). See docs/design/networking.md.
+## How this process takes part in a game, from the command line or the start
+## menu (GameSetup, SaveCatalog; docs/design/menus.md). See docs/design/networking.md.
 ##   (nothing)                  singleplayer: local server, no network
 ##   --host[=port]              server with a local player, others may join
 ##   --connect=ip[:port]        client
@@ -15,6 +15,8 @@ enum Mode { SINGLEPLAYER, HOST, CLIENT, DEDICATED }
 
 const DEFAULT_PORT := 24555
 const MODE_NAMES: Array[String] = ["singleplayer", "host", "client", "dedicated"]
+## Command-line keys that start a game at once instead of the start menu.
+const GAME_ARGS: Array[String] = ["host", "server", "connect", "scenario", "seed", "save", "nosave", "dragon", "start", "name"]
 
 var mode := Mode.SINGLEPLAYER
 var address := "127.0.0.1"
@@ -30,10 +32,25 @@ var start_stage := &"egg"
 var save_name := ""
 ## Set when the command line could not be understood.
 var error := ""
+## Difficulty ratios and creative mode for a new world (WorldSettings.to_dict;
+## empty = the defaults). A loaded save keeps its own.
+var world_settings := {}
+## The command-line keys that were typed (empty from a menu). A loaded save
+## gives the dragon type and start stage unless `dragon` / `start` were given.
+var given := PackedStringArray()
+
+
+## Whether the start menu should be shown: no game argument was given.
+static func wants_menu(args: Dictionary) -> bool:
+	for key in GAME_ARGS:
+		if args.has(key):
+			return false
+	return true
 
 
 static func from_args(args: Dictionary) -> NetConfig:
 	var c := NetConfig.new()
+	c.given = PackedStringArray(args.keys())
 	c.world_seed = int(args.get("seed", "1"))
 	c.player_name = str(args.get("name", "Dragon"))
 	c.dragon_type = StringName(args.get("dragon", "fire"))
@@ -82,6 +99,10 @@ func is_server() -> bool:
 ## This process has a player of its own (everything but a dedicated server).
 func has_local_player() -> bool:
 	return mode != Mode.DEDICATED
+
+
+func was_given(key: String) -> bool:
+	return given.has(key)
 
 
 func mode_name() -> String:

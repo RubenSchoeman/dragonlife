@@ -38,12 +38,23 @@ func test_errors() -> void:
 func test_world_1_to_2_adds_default_settings_and_keeps_dig_power() -> void:
 	var r := SaveMigrations.upgrade("world", {"format": 1, "seed": 5, "settings": {"dig_power": 1.5}})
 	var d: Dictionary = r["data"]
-	assert_eq(d["format"], 2)
+	assert_eq(d["format"], SaveMigrations.current("world"))
 	var s := WorldSettings.new()
 	s.from_dict(d["settings"])
 	assert_almost_eq(s.dig_power, 1.5, 0.0001, "the old dig power is kept")
 	assert_eq(s.preset_name(), "normal", "everything else is normal")
 	assert_false(s.creative)
+
+
+func test_world_2_to_3_adds_no_player_and_egg_start() -> void:
+	var r := SaveMigrations.upgrade("world", {"format": 2, "seed": 5, "settings": {}})
+	var d: Dictionary = r["data"]
+	assert_eq(d["format"], 3)
+	assert_eq(d["player"], "")
+	assert_eq(d["start_stage"], "egg")
+	var kept := SaveMigrations.upgrade("world", {"format": 2, "player": "Ann", "start_stage": "adult"})
+	assert_eq(kept["data"]["player"], "Ann", "a value already there is kept")
+	assert_eq(kept["data"]["start_stage"], "adult")
 
 
 func test_players_1_to_2_gives_full_vitals() -> void:

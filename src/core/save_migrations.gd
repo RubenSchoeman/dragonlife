@@ -8,7 +8,7 @@ extends RefCounted
 ## File kind -> steps; steps[i] upgrades format i + 1 to i + 2.
 ## Format 1 is the first.
 static var STEPS := {
-	"world": [_world_1_to_2],
+	"world": [_world_1_to_2, _world_2_to_3],
 	"players": [_players_1_to_2, _players_2_to_3, _players_3_to_4, _players_4_to_5],
 	"entities": [_entities_1_to_2, _entities_2_to_3],
 	"edits": [],
@@ -55,6 +55,17 @@ static func _world_1_to_2(d: Dictionary) -> Dictionary:
 	if old is Dictionary:
 		settings.merge(old, true)
 	d["settings"] = settings
+	return d
+
+
+## World 3 (Phase 12): `player` (the local player who saved it, played when
+## the save is loaded from the menu) and `start_stage` (what new lives start
+## as; before, the command line only). Older worlds: nobody, eggs.
+static func _world_2_to_3(d: Dictionary) -> Dictionary:
+	if not d.has("player"):
+		d["player"] = ""
+	if not d.has("start_stage"):
+		d["start_stage"] = "egg"
 	return d
 
 
