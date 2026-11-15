@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cicada"
+layers = [{
+"wave": "noise",
+"cutoff": 6000.0,
+"tremolo_rate": 45.0,
+"tremolo_depth": 0.9,
+"attack": 0.3,
+"decay": 1.5
+}, {
+"wave": "sine",
+"freq": 5200.0,
+"tremolo_rate": 45.0,
+"tremolo_depth": 0.9,
+"attack": 0.3,
+"decay": 1.5,
+"volume": 0.3
+}]
+length = 2.2
+volume_db = -20.0
+max_distance = 50.0
+variants = 2
+size_pitch = false

@@ -21,6 +21,8 @@ var time_menu: TimeMenu
 var upgrade_screen: UpgradeScreen
 var pause_menu: PauseMenu
 var console: ConsoleOverlay
+## The world's background sound (machines with a screen and a player).
+var ambience: Ambience
 ## Shown before a game starts (null while playing).
 var start_menu: StartMenu
 var _controller_was_enabled := true
@@ -129,7 +131,7 @@ func leave_game(reason: String) -> void:
 func start_game(c: NetConfig) -> Error:
 	config = c
 	if World.has_visuals():
-		SoundBank.warm()
+		SoundBank.warm(Ambience.sound_ids())
 	session = Session.new(config)
 	session.name = "Session"
 	session.dragon_parent = self
@@ -164,6 +166,7 @@ func _on_local_dragon_ready(p_dragon: Dragon) -> void:
 	dragon = p_dragon
 	if World.has_visuals():
 		dragon.ensure_sounds().hear_health = true
+		ensure_ambience()
 	if start_menu != null:
 		start_menu.queue_free()
 		start_menu = null
@@ -289,6 +292,15 @@ func set_freecam(on: bool) -> void:
 
 
 ## What the player currently controls: the dragon, or the free camera.
+## The ambience, made now if there is none (headless scenarios call this).
+func ensure_ambience() -> Ambience:
+	if ambience == null and world != null:
+		ambience = Ambience.new(world)
+		ambience.name = "Ambience"
+		add_child(ambience)
+	return ambience
+
+
 func subject() -> Node3D:
 	return free_camera if is_freecam() else dragon
 

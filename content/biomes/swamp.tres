@@ -18,3 +18,14 @@ flora = {
 &"reed": 160.0,
 &"bush": 20.0
 }
+day_calls = {
+&"bird_chirp": 1.0,
+&"cicada": 1.0,
+&"frog": 1.0
+}
+day_call_rate = 8.0
+night_calls = {
+&"frog": 3.0,
+&"crickets": 2.0
+}
+night_call_rate = 14.0

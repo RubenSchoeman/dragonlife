@@ -16,3 +16,13 @@ flora = {
 &"bush": 12.0,
 &"boulder": 5.0
 }
+day_calls = {
+&"bird_chirp": 3.0,
+&"bird_warble": 1.0,
+&"crow": 1.0
+}
+day_call_rate = 8.0
+night_calls = {
+&"crickets": 1.0
+}
+night_call_rate = 12.0

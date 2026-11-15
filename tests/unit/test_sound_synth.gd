@@ -27,7 +27,8 @@ func test_every_sound_in_content_is_well_made() -> void:
 		var s := SoundSynth.render(def, 0)
 		assert_eq(s.size(), int(def.length * SoundSynth.MIX_RATE), "%s length" % def.id)
 		assert_almost_eq(_peak(s), SoundSynth.PEAK, 0.001, "%s is normalised" % def.id)
-		assert_almost_eq(s[s.size() - 1], 0.0, 0.0001, "%s ends in silence" % def.id)
+		if not def.loop:
+			assert_almost_eq(s[s.size() - 1], 0.0, 0.0001, "%s ends in silence" % def.id)
 
 
 func test_every_body_cue_has_a_sound() -> void:
@@ -103,8 +104,76 @@ func test_bank_bakes_once_and_wraps_variants() -> void:
 
 func test_warm_bakes_all_quickly() -> void:
 	SoundBank.clear()
-	SoundBank.warm()
+	var skip := Ambience.sound_ids()
+	SoundBank.warm(skip)
 	for id in ContentRegistry.ids("sounds"):
-		assert_true(SoundBank.is_baked(StringName(id)))
-	gut.p("baked every sound in %d ms" % SoundBank.bake_msec)
+		assert_eq(SoundBank.is_baked(StringName(id)), not skip.has(StringName(id)), "%s baked unless the ambience's" % id)
+	gut.p("baked every sound but the ambience's in %d ms" % SoundBank.bake_msec)
 	assert_lt(SoundBank.bake_msec, 3000)
+
+
+func test_background_bake() -> void:
+	SoundBank.clear()
+	var task := SoundBank.bake_in_background(&"wind")
+	assert_gt(task, -1)
+	assert_eq(SoundBank.bake_in_background(&"wind"), -1, "not twice")
+	SoundBank.finish_background(&"wind", task)
+	assert_true(SoundBank.is_baked(&"wind"))
+	assert_eq(SoundBank.stream(&"wind").loop_mode, AudioStreamWAV.LOOP_FORWARD)
+	assert_eq(SoundBank.bake_in_background(&"wind"), -1, "already baked")
+	assert_eq(SoundBank.bake_in_background(&"nope"), -1, "unknown")
+
+
+func test_a_loop_is_steady_and_runs_into_its_start() -> void:
+	var d := _def([{"wave": "sine", "freq": 100.0, "decay": 0.01}], 1.0)
+	d.loop = true
+	var s := SoundSynth.render(d)
+	var n := int(SoundSynth.MIX_RATE * 1.0)
+	assert_eq(s.size(), n, "a loop keeps its length")
+	# No envelope: still sounding at the end though decay is 10 ms.
+	var late := 0.0
+	for i in range(n - 2000, n):
+		late = maxf(late, absf(s[i]))
+	assert_gt(late, 0.8, "a loop does not decay")
+	# 100 Hz in a 1 s loop: the end runs smoothly into the start.
+	assert_lt(absf(s[n - 1] - s[0]), 0.05, "no seam between end and start")
+	var stream := SoundSynth.to_stream(s, SoundSynth.MIX_RATE, true)
+	assert_eq(stream.loop_mode, AudioStreamWAV.LOOP_FORWARD)
+	assert_eq(stream.loop_end, n)
+	assert_eq(SoundSynth.to_stream(s).loop_mode, AudioStreamWAV.LOOP_DISABLED)
+
+
+func test_noise_loop_has_no_seam_jump() -> void:
+	var d := _def([{"wave": "noise", "cutoff": 300.0}], 2.0)
+	d.loop = true
+	var s := SoundSynth.render(d)
+	var biggest := 0.0
+	for i in range(1, s.size()):
+		biggest = maxf(biggest, absf(s[i] - s[i - 1]))
+	# The step from the last sample back to the first is no bigger than the
+	# steps inside the loop.
+	assert_lt(absf(s[0] - s[s.size() - 1]), biggest * 1.5 + 0.001)
+
+
+func test_tremolo_swells_and_dips() -> void:
+	var d := _def([{"wave": "sine", "freq": 400.0, "tremolo_rate": 2.0, "tremolo_depth": 1.0}], 1.0)
+	d.loop = true
+	var s := SoundSynth.render(d)
+	var rate := SoundSynth.MIX_RATE
+	# 2 Hz: loudest at 0 s and 0.5 s, silent at 0.25 s and 0.75 s.
+	var around := func(t: float) -> float:
+		var p := 0.0
+		for i in range(int((t - 0.01) * rate), int((t + 0.01) * rate)):
+			p = maxf(p, absf(s[posmod(i, s.size())]))
+		return p
+	assert_lt(float(around.call(0.25)), 0.1)
+	assert_gt(float(around.call(0.5)), 0.8)
+	assert_lt(float(around.call(0.75)), 0.1)
+
+
+func test_loop_problems() -> void:
+	var d := _def([{"wave": "noise", "tremolo_depth": 1.5}], 0.5)
+	d.loop = true
+	var text := "\n".join(d.problems())
+	assert_string_contains(text, "at least")
+	assert_string_contains(text, "tremolo_depth")

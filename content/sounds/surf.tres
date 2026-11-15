@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"surf"
+layers = [{
+"wave": "noise",
+"cutoff": 700.0,
+"tremolo_rate": 0.333333,
+"tremolo_depth": 0.85
+}, {
+"wave": "noise",
+"cutoff": 2500.0,
+"tremolo_rate": 0.333333,
+"tremolo_depth": 0.95,
+"volume": 0.3
+}, {
+"wave": "noise",
+"cutoff": 200.0,
+"volume": 0.5
+}]
+length = 6.0
+volume_db = -8.0
+variants = 1
+loop = true
+pitch_jitter = 0.0
+size_pitch = false

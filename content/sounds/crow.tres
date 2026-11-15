@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crow"
+layers = [{
+"wave": "saw",
+"freq": 600.0,
+"freq_end": 520.0,
+"cutoff": 1500.0,
+"wobble_rate": 40.0,
+"wobble_depth": 0.08,
+"attack": 0.02,
+"decay": 0.25
+}, {
+"wave": "noise",
+"cutoff": 1800.0,
+"attack": 0.02,
+"decay": 0.2,
+"volume": 0.3
+}, {
+"wave": "saw",
+"freq": 580.0,
+"freq_end": 500.0,
+"cutoff": 1400.0,
+"wobble_rate": 40.0,
+"wobble_depth": 0.08,
+"attack": 0.02,
+"decay": 0.25,
+"delay": 0.45
+}]
+length = 0.9
+volume_db = -14.0
+max_distance = 100.0
+variants = 3
+size_pitch = false

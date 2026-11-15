@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"drip"
+layers = [{
+"wave": "sine",
+"freq": 1400.0,
+"freq_end": 2600.0,
+"attack": 0.002,
+"decay": 0.08
+}, {
+"wave": "sine",
+"freq": 900.0,
+"attack": 0.002,
+"decay": 0.15,
+"delay": 0.05,
+"volume": 0.3
+}]
+length = 0.35
+volume_db = -10.0
+max_distance = 30.0
+variants = 3
+size_pitch = false

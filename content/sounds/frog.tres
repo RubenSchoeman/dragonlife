@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frog"
+layers = [{
+"wave": "square",
+"freq": 140.0,
+"freq_end": 120.0,
+"cutoff": 700.0,
+"tremolo_rate": 22.0,
+"tremolo_depth": 0.9,
+"attack": 0.01,
+"decay": 0.25
+}, {
+"wave": "square",
+"freq": 140.0,
+"freq_end": 118.0,
+"cutoff": 700.0,
+"tremolo_rate": 22.0,
+"tremolo_depth": 0.9,
+"attack": 0.01,
+"decay": 0.25,
+"delay": 0.35
+}]
+length = 0.8
+volume_db = -14.0
+max_distance = 60.0
+variants = 3
+size_pitch = false

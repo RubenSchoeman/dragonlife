@@ -33,6 +33,16 @@ extends Resource
 ## Flora id -> plants per hectare (100 m x 100 m).
 @export var flora: Dictionary = {}
 
+@export_group("Sounds")
+## Wildlife heard by day: sound id -> weight (how often it is picked).
+@export var day_calls: Dictionary = {}
+## Calls a minute by full day (birds), spread at random around the listener.
+@export var day_call_rate := 0.0
+## Wildlife heard at night: sound id -> weight.
+@export var night_calls: Dictionary = {}
+## Calls a minute in full night (insects, frogs, owls).
+@export var night_call_rate := 0.0
+
 # Colours in linear space, filled in by BiomeSet.
 var ground_linear: Color
 var cliff_linear: Color

@@ -25,6 +25,17 @@ The server already sends every peer what each nearby dragon is doing (`DragonSta
 
 Things only the server knows — that a bite *hit* something, an animal's cry as it is hurt, a rock landing — need a sound cue sent from the server: **`Session.cue(id, position)`** plays it on the host (if it has a screen) and sends it, unreliable, to the clients that can hear it (within the sound's distance of their dragon). One RPC per event, tiny; nothing for clients far away. (Task 2.)
 
+## Ambience
+
+The world's background is heard where this machine's camera is, and is worked out there from what every peer already has: the seed's terrain formula, the dug holes, the clock and the camera's own movement. One listener-side node, **`Ambience`** (child of Main, only with a screen and a player), measures four times a second and lets the levels glide between measurements; **`AmbienceRules`** (plain, unit-tested) holds the numbers.
+
+- **Wind**: a loop, a breath of it everywhere, louder high up and much louder at speed, higher-pitched the faster the ear moves.
+- **Water**: a surf loop, by how much of the ground round the ear (rings out to 60 m) is sea or lake, fading with distance and height.
+- **Wildlife**: each biome names its day calls (birds, gulls, crows, cicadas) and night calls (crickets, frogs, owls) with weights and a rate; calls come at random times from 12–45 m round the ear, by daylight, and fall silent high in the sky.
+- **Caves**: below the surface and closed in (the nest survey's enclosure rays), wind, water and wildlife fade out and a low hum and drips come in.
+
+Loops are recipes too: a `loop` sound has no envelope, only a tremolo (swells), and its end is cross-faded into its start.
+
 ## Music
 
 Procedural too: a slow generative piece built from the same synthesiser — a drone and a few notes of a pentatonic scale on soft pads and plucks, chosen by a seeded random walk; calmer at night, a different mode in danger (a hostile dragon close, low health). Plays on *Music* between quiet stretches, not all the time. (Task 4.)
@@ -68,3 +79,14 @@ The tunings so far came from models and scripted bots. The pass gathers every nu
 - Cued: a blow on a dragon (`hit` + its grunt to everyone but its owner, `CombatService._cue_hit`, from `hurt_dragon`: bites, claws, shots, breath, animals' bites; burning is silent); an animal hit (`hit` + its `FaunaDef.cry_sound`) and its death (the cry, lower); the wild dragon's `growl` every second jaw snap while it warns; the mother's (and mate's) `mother_call` as she puts food in the nest; `egg_cold` to the nest's family with the cold warning; `level_up` to the player; `nest_built` where a nest is built.
 - Local: a held breath repeats its ability's `sound` every 0.3 s (`DragonSoundCues.BREATH` from the `breathing` flag); a shot plays its `sound` at launch and `hit_sound` where it lands (`AbilityService._launch` / landing, on every machine that flies it). Menus: the `UiSounds` autoload clicks every button.
 - 16 new recipes: `hit`, `cry_squeak` (rabbit, lizard), `cry_bleat` (deer, goat), `cry_grunt` (boar), `cry_yelp` (wolf), `breath_fire`, `breath_frost`, `breath_water`, `rock_spit`, `rock_crash`, `growl`, `mother_call`, `egg_cold`, `level_up`, `nest_built`, `ui_click`. Fish are silent.
+
+### Task 3: ambience
+
+- `SoundDef.loop` and the layer keys `tremolo_rate` / `tremolo_depth`; `SoundSynth` renders a loop steadily with a linear cross-fade of its end into its start, `to_stream(..., loop)` makes a forward-looping stream.
+- `AmbienceRules` (plain): `wind`, `wind_pitch`, `water_nearness` (rings 0/12/30/60 m of 8 points, water ≥0.5 m deep, gone at 100 m), `water`, `cave` (1.5 m below the surface and enclosure 0.35→0.75), `call_rates` (per biome, by daylight, cave and height; drips 5 a minute in a cave), `next_wait` (random arrivals), `pick`, `call_offset`, `level_db`.
+- `Ambience` (node, `Main/Ambience`, made with the local dragon when there is a screen; `Main.ensure_ambience()`): three flat looping players (`Wind`, `Surf`, `CaveHum`) on Effects and four 3D players for calls; the ear is the current camera; `busy` (a ratio on the call rates); counts `played`; `describe()`. Nothing networked, nothing on a dedicated server.
+- `BiomeDef`: `day_calls`, `day_call_rate`, `night_calls`, `night_call_rate` (the registry checks the ids). Forest: warbles, chirps, crows / crickets, owls; plains: chirps, larks' warble, crows / crickets; coast: gulls / few crickets; swamp: chirps, cicadas, frogs / frogs, crickets; desert: cicadas / crickets; snow: a rare crow; volcanic: none.
+- 12 new recipes: loops `wind`, `surf`, `cave_hum`; `drip`; `bird_chirp`, `bird_warble`, `gull`, `crow`, `owl`, `crickets`, `frog`, `cicada`.
+- Baking: `SoundBank.warm(skip)` leaves out `Ambience.sound_ids()`; the ambience bakes them with `SoundBank.bake_in_background` / `finish_background` (worker threads) and starts each loop when it is ready (`is_ready()`), ~30 frames. Game start bakes the rest in ~1.0 s.
+- Console `ambience` (what is heard here), `ambience <id>`, `ambience busy <x>`.
+

@@ -125,6 +125,13 @@ func _validate() -> void:
 	for biome: BiomeDef in all_raw("biomes"):
 		for flora_id: Variant in biome.flora:
 			_need("flora", StringName(flora_id), "biome %s" % biome.id)
+		for calls: Dictionary in [biome.day_calls, biome.night_calls]:
+			for sound_id: Variant in calls:
+				_need("sounds", StringName(str(sound_id)), "biome %s" % biome.id)
+				if float(calls[sound_id]) <= 0.0:
+					_problems.append("biome %s: call '%s' has no weight" % [biome.id, sound_id])
+		if biome.day_call_rate < 0.0 or biome.night_call_rate < 0.0:
+			_problems.append("biome %s: a call rate is below 0" % biome.id)
 	for flora: FloraDef in all_raw("flora"):
 		if flora.get("food") != null and flora.get("food") != &"":
 			_need("foods", flora.get("food"), "flora %s" % flora.id)

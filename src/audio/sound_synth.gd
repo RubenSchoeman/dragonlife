@@ -14,19 +14,32 @@ const SILENT := 0.001
 const DECAY_LN := 4.60517
 ## Seconds faded out at the very end (no click when the sound is cut).
 const TAIL_FADE := 0.005
+## A loop's end is cross-faded into its start over this share of its length
+## (at most LOOP_FADE_MAX seconds), so it repeats without a seam.
+const LOOP_FADE := 0.25
+const LOOP_FADE_MAX := 0.5
 
 
 ## Mono samples in -PEAK..PEAK (all zero if the recipe makes silence).
 static func render(def: SoundDef, variant: int = 0, mix_rate: int = MIX_RATE) -> PackedFloat32Array:
 	var n := maxi(int(def.length * mix_rate), 1)
+	var fade_n := loop_fade_samples(def, mix_rate)
 	var out := PackedFloat32Array()
-	out.resize(n)
+	out.resize(n + fade_n)
 	out.fill(0.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s/%d" % [def.id, variant])
 	var pitch := variant_pitch(def, variant)
 	for i in def.layers.size():
-		_add_layer(out, def.layer(i), pitch, mix_rate, rng)
+		_add_layer(out, def.layer(i), pitch, mix_rate, rng, def.loop)
+	if def.loop:
+		# The samples past the end fade out over the start as it fades in,
+		# so the end runs on into the start. Linear: tones that repeat
+		# exactly do not swell (noise dips a little mid-fade).
+		for i in fade_n:
+			var w := float(i) / fade_n
+			out[i] = out[i] * w + out[n + i] * (1.0 - w)
+		out.resize(n)
 	var peak := 0.0
 	for s in out:
 		peak = maxf(peak, absf(s))
@@ -35,7 +48,7 @@ static func render(def: SoundDef, variant: int = 0, mix_rate: int = MIX_RATE) ->
 		var fade := maxi(int(TAIL_FADE * mix_rate), 1)
 		for i in n:
 			var g := gain
-			if i >= n - fade:
+			if not def.loop and i >= n - fade:
 				g *= float(n - 1 - i) / fade
 			out[i] *= g
 	return out
@@ -50,7 +63,14 @@ static func variant_pitch(def: SoundDef, variant: int) -> float:
 	return 1.0 + rng.randf_range(-def.variant_spread, def.variant_spread)
 
 
-static func _add_layer(out: PackedFloat32Array, l: Dictionary, pitch: float, rate: int, rng: RandomNumberGenerator) -> void:
+## Extra samples a loop is rendered with for its cross-fade (0 for a one-off).
+static func loop_fade_samples(def: SoundDef, mix_rate: int = MIX_RATE) -> int:
+	if not def.loop:
+		return 0
+	return maxi(int(minf(def.length * LOOP_FADE, LOOP_FADE_MAX) * mix_rate), 1)
+
+
+static func _add_layer(out: PackedFloat32Array, l: Dictionary, pitch: float, rate: int, rng: RandomNumberGenerator, steady: bool = false) -> void:
 	var wave := StringName(str(l["wave"]))
 	var freq := float(l["freq"]) * pitch
 	var freq_end := float(l["freq_end"]) * pitch if float(l["freq_end"]) > 0.0 else freq
@@ -61,6 +81,8 @@ static func _add_layer(out: PackedFloat32Array, l: Dictionary, pitch: float, rat
 	var volume := float(l["volume"])
 	var wobble_rate := float(l["wobble_rate"])
 	var wobble_depth := float(l["wobble_depth"])
+	var tremolo_rate := float(l["tremolo_rate"])
+	var tremolo_depth := float(l["tremolo_depth"])
 	var sweep_time := attack + decay
 	var start := int(float(l["delay"]) * rate)
 	var phase := 0.0
@@ -68,10 +90,15 @@ static func _add_layer(out: PackedFloat32Array, l: Dictionary, pitch: float, rat
 	var inv_rate := 1.0 / rate
 	for i in range(start, out.size()):
 		var t := (i - start) * inv_rate
-		var env := t / attack if t < attack else exp(-DECAY_LN * (t - attack) / decay)
-		if t >= attack and env < SILENT:
-			break
-		var u := minf(t / sweep_time, 1.0)
+		var env := 1.0
+		var u := 0.0
+		if not steady:
+			env = t / attack if t < attack else exp(-DECAY_LN * (t - attack) / decay)
+			if t >= attack and env < SILENT:
+				break
+			u = minf(t / sweep_time, 1.0)
+		if tremolo_depth > 0.0:
+			env *= 1.0 - tremolo_depth * (0.5 - 0.5 * cos(TAU * tremolo_rate * t))
 		var s := 0.0
 		if wave == &"noise":
 			s = rng.randf() * 2.0 - 1.0
@@ -97,8 +124,9 @@ static func _add_layer(out: PackedFloat32Array, l: Dictionary, pitch: float, rat
 		out[i] += s * env * volume
 
 
-## A 16-bit mono stream of the samples.
-static func to_stream(samples: PackedFloat32Array, mix_rate: int = MIX_RATE) -> AudioStreamWAV:
+## A 16-bit mono stream of the samples (repeating from end to start when
+## `loop`).
+static func to_stream(samples: PackedFloat32Array, mix_rate: int = MIX_RATE, loop: bool = false) -> AudioStreamWAV:
 	var bytes := PackedByteArray()
 	bytes.resize(samples.size() * 2)
 	for i in samples.size():
@@ -108,4 +136,8 @@ static func to_stream(samples: PackedFloat32Array, mix_rate: int = MIX_RATE) -> 
 	stream.mix_rate = mix_rate
 	stream.stereo = false
 	stream.data = bytes
+	if loop:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_begin = 0
+		stream.loop_end = samples.size()
 	return stream

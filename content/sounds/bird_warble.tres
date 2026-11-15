@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bird_warble"
+layers = [{
+"wave": "sine",
+"freq": 2400.0,
+"wobble_rate": 18.0,
+"wobble_depth": 0.15,
+"attack": 0.03,
+"decay": 0.5
+}, {
+"wave": "sine",
+"freq": 3100.0,
+"freq_end": 2600.0,
+"wobble_rate": 22.0,
+"wobble_depth": 0.1,
+"attack": 0.02,
+"decay": 0.4,
+"delay": 0.35
+}, {
+"wave": "sine",
+"freq": 2800.0,
+"freq_end": 3600.0,
+"attack": 0.01,
+"decay": 0.3,
+"delay": 0.7
+}]
+length = 1.2
+volume_db = -12.0
+max_distance = 80.0
+variants = 3
+variant_spread = 0.08
+size_pitch = false

@@ -5,6 +5,8 @@ extends RefCounted
 ## server never uses it (it plays nothing). See docs/design/polish.md.
 
 static var _streams := {}
+## Sound id -> {"samples": ...} filled by a worker thread.
+static var _pending := {}
 ## Milliseconds spent baking so far (shown by the `sound` command).
 static var bake_msec := 0
 
@@ -28,7 +30,7 @@ static func takes_of(id: StringName) -> Array:
 	var t0 := Time.get_ticks_msec()
 	var takes := []
 	for v in def.variants:
-		takes.append(SoundSynth.to_stream(SoundSynth.render(def, v)))
+		takes.append(SoundSynth.to_stream(SoundSynth.render(def, v), SoundSynth.MIX_RATE, def.loop))
 	bake_msec += Time.get_ticks_msec() - t0
 	_streams[id] = takes
 	return takes
@@ -36,9 +38,43 @@ static func takes_of(id: StringName) -> Array:
 
 ## Bakes every sound now (game start, on a machine with a screen), so the
 ## first wing beat does not wait for it.
-static func warm() -> void:
+## Ids in `skip` are left out (the ambience's: it bakes them on worker
+## threads, `bake_in_background`).
+static func warm(skip: Array = []) -> void:
 	for def: SoundDef in ContentRegistry.all("sounds"):
-		takes_of(def.id)
+		if not skip.has(def.id):
+			takes_of(def.id)
+
+
+## Starts baking sound `id` on a worker thread; returns the task id, or -1
+## when it is unknown or already baked. Finish it with `finish_background`
+## once `WorkerThreadPool.is_task_completed(task)`.
+static func bake_in_background(id: StringName) -> int:
+	var def := SoundDef.load_by_id(id)
+	if def == null or _streams.has(id) or _pending.has(id):
+		return -1
+	var holder := {}
+	_pending[id] = holder
+	return WorkerThreadPool.add_task(func() -> void:
+		var takes := []
+		for v in def.variants:
+			takes.append(SoundSynth.render(def, v))
+		holder["samples"] = takes)
+
+
+## Collects a finished background bake (main thread) and keeps its streams.
+static func finish_background(id: StringName, task: int) -> void:
+	if task >= 0:
+		WorkerThreadPool.wait_for_task_completion(task)
+	var holder: Dictionary = _pending.get(id, {})
+	_pending.erase(id)
+	if _streams.has(id) or not holder.has("samples"):
+		return
+	var def := SoundDef.load_by_id(id)
+	var takes := []
+	for samples: PackedFloat32Array in holder["samples"]:
+		takes.append(SoundSynth.to_stream(samples, SoundSynth.MIX_RATE, def.loop))
+	_streams[id] = takes
 
 
 static func is_baked(id: StringName) -> bool:
@@ -47,4 +83,5 @@ static func is_baked(id: StringName) -> bool:
 
 static func clear() -> void:
 	_streams.clear()
+	_pending.clear()
 	bake_msec = 0

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gull"
+layers = [{
+"wave": "saw",
+"freq": 1100.0,
+"freq_end": 750.0,
+"cutoff": 2500.0,
+"wobble_rate": 9.0,
+"wobble_depth": 0.04,
+"attack": 0.02,
+"decay": 0.35
+}, {
+"wave": "saw",
+"freq": 1000.0,
+"freq_end": 700.0,
+"cutoff": 2500.0,
+"wobble_rate": 9.0,
+"wobble_depth": 0.04,
+"attack": 0.02,
+"decay": 0.3,
+"delay": 0.4
+}, {
+"wave": "saw",
+"freq": 1000.0,
+"freq_end": 650.0,
+"cutoff": 2200.0,
+"attack": 0.02,
+"decay": 0.4,
+"delay": 0.75
+}]
+length = 1.2
+volume_db = -14.0
+max_distance = 120.0
+variants = 3
+size_pitch = false

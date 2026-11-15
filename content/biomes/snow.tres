@@ -17,3 +17,9 @@ flora = {
 &"snow_pine": 10.0,
 &"boulder": 10.0
 }
+day_calls = {
+&"crow": 1.0
+}
+day_call_rate = 1.5
+night_calls = {}
+night_call_rate = 0.0

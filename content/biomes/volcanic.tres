@@ -15,3 +15,7 @@ flora = {
 &"basalt": 22.0,
 &"dead_tree": 1.5
 }
+day_calls = {}
+day_call_rate = 0.0
+night_calls = {}
+night_call_rate = 0.0

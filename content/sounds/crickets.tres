@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crickets"
+layers = [{
+"wave": "sine",
+"freq": 4600.0,
+"attack": 0.01,
+"decay": 0.25,
+"tremolo_rate": 30.0,
+"tremolo_depth": 1.0
+}, {
+"wave": "sine",
+"freq": 4600.0,
+"attack": 0.01,
+"decay": 0.25,
+"tremolo_rate": 30.0,
+"tremolo_depth": 1.0,
+"delay": 0.5
+}, {
+"wave": "sine",
+"freq": 4600.0,
+"attack": 0.01,
+"decay": 0.25,
+"tremolo_rate": 30.0,
+"tremolo_depth": 1.0,
+"delay": 1.0
+}]
+length = 1.4
+volume_db = -18.0
+max_distance = 40.0
+variants = 3
+variant_spread = 0.05
+size_pitch = false

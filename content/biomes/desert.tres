@@ -17,3 +17,11 @@ flora = {
 &"dry_bush": 10.0,
 &"boulder": 7.0
 }
+day_calls = {
+&"cicada": 1.0
+}
+day_call_rate = 3.0
+night_calls = {
+&"crickets": 1.0
+}
+night_call_rate = 5.0

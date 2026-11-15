@@ -11,11 +11,17 @@ const BUSES: Array[StringName] = [&"Effects", &"Music"]
 ## low-pass, Hz (0 = open). attack: seconds to full; decay: seconds from full
 ## to -40 dB. delay: seconds before the layer starts. volume: 0..1.
 ## wobble_rate (Hz) / wobble_depth (ratio of freq): vibrato.
+## tremolo_rate (Hz) / tremolo_depth (0..1): the loudness swells and dips
+## (gusts, surf, an insect's buzz). In a loop the layer has no envelope or
+## sweeps: it sounds steadily, with only its tremolo (keep rate x length a
+## whole number for a seamless loop).
 const LAYER_DEFAULTS := {
 	"wave": "sine", "freq": 220.0, "freq_end": -1.0, "cutoff": 0.0, "cutoff_end": -1.0,
 	"attack": 0.005, "decay": 0.2, "delay": 0.0, "volume": 1.0,
-	"wobble_rate": 0.0, "wobble_depth": 0.0,
+	"wobble_rate": 0.0, "wobble_depth": 0.0, "tremolo_rate": 0.0, "tremolo_depth": 0.0,
 }
+## Shortest loop (s): shorter ones repeat audibly.
+const LOOP_MIN := 1.0
 
 @export var id: StringName
 ## Layers, each a Dictionary with keys from LAYER_DEFAULTS.
@@ -36,6 +42,9 @@ const LAYER_DEFAULTS := {
 @export var max_distance := 60.0
 ## Bus it plays on (one of BUSES).
 @export var bus := &"Effects"
+## A steady sound that repeats seamlessly (wind, surf, a cave's hum),
+## played by the ambience until its level falls to nothing.
+@export var loop := false
 
 
 ## Layer `i` with every key present.
@@ -52,6 +61,8 @@ func problems() -> PackedStringArray:
 		out.append("sound %s: no layers" % id)
 	if length <= 0.0 or length > 10.0:
 		out.append("sound %s: length must be over 0 and at most 10 s" % id)
+	if loop and length < LOOP_MIN:
+		out.append("sound %s: a loop must be at least %.0f s long" % [id, LOOP_MIN])
 	if variants < 1:
 		out.append("sound %s: variants must be at least 1" % id)
 	if not BUSES.has(bus):
@@ -66,6 +77,8 @@ func problems() -> PackedStringArray:
 		var l := layer(i)
 		if not WAVES.has(StringName(str(l["wave"]))):
 			out.append("sound %s: layer %d has unknown wave '%s'" % [id, i, l["wave"]])
+		if float(l["tremolo_depth"]) < 0.0 or float(l["tremolo_depth"]) > 1.0:
+			out.append("sound %s: layer %d tremolo_depth must be 0..1" % [id, i])
 		if float(l["decay"]) <= 0.0:
 			out.append("sound %s: layer %d decay must be over 0" % [id, i])
 	return out
