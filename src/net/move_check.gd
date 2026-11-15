@@ -27,6 +27,8 @@ func _init(def: DragonDef = null) -> void:
 static func fastest_speed(def: DragonDef) -> float:
 	var flat := maxf(maxf(def.dive_speed, def.flap_sprint_speed), maxf(def.run_speed, def.swim_sprint_speed))
 	var up := maxf(maxf(def.takeoff_speed, def.flap_climb), def.dive_speed * def.swoop_lift)
+	# A glider pulling up out of a dive.
+	up = maxf(up, Vector2(def.dive_speed, def.dive_sink).length() * sin(DragonMotion.NOSE_UP_ANGLE))
 	var down := maxf(def.dive_sink, def.glide_sink + def.stall_sink)
 	return flat + maxf(up, down)
 
@@ -52,15 +54,18 @@ func move_ok(from: Vector3, to: Vector3, seconds: float) -> bool:
 const FLAP_GRACE := 1.0
 ## Climb (m/s) allowed on top of what gliding and swooping explain.
 const CLIMB_SLACK := 2.0
+## Gliding, speed above this share of the glide's can show as a climb.
+const GLIDE_CLIMB_FROM := 0.8
 ## Share of each new report in the smoothed climb rate (one bump over the
 ## ground lifts the body for a tick; a real climb lasts).
 const CLIMB_SMOOTHING := 0.1
 
 
-## Fastest climb (m/s) without wing beats: a swoop turns speed above
-## gliding speed into lift.
+## Climb (m/s) a glider can keep up without wing beats: pulling its nose
+## up costs speed, so only speed well above a glide's lasts long enough to
+## show in the smoothed climb (DragonMotion._glide).
 static func unpowered_climb(def: DragonDef, horizontal_speed: float) -> float:
-	return maxf(horizontal_speed - def.glide_speed, 0.0) * def.swoop_lift
+	return DragonMotion.max_glide_climb(def, horizontal_speed - def.glide_speed * GLIDE_CLIMB_FROM)
 
 
 ## Whether a reported move is allowed for a dragon that cannot flap

@@ -41,16 +41,22 @@ const WATER_ENTRY_DRAG := 0.35
 const WADE_MARGIN := 0.25
 ## It can take off when within this distance (m) below its floating depth.
 const SURFACE_MARGIN := 0.4
-## Flying forward (W), the mouse's pitch steers up and down: looking this
-## far (rad) from level does nothing...
+## Flying forward (W), the player's mouse pitch steers up and down
+## (`DragonInput.pitch_steer`): looking this far (rad) from level does
+## nothing...
 const NOSE_DEADZONE := 0.12
-## ...and this far is a full dive or the steepest climb.
+## ...and this far is the steepest dive or climb.
 const NOSE_FULL := 0.7
-## Nose up: m/s of climb per m/s of speed at full pitch; gliding, the climb
-## costs speed at this share of gravity. The climb never beats a swoop's
-## (dive_speed × swoop_lift), so the server's move check still holds.
+## Gliding: the steepest climb (rad above level) the nose can point the path.
+const NOSE_UP_ANGLE := 0.5
+## How fast (rad/s) a glide's path bends toward where the nose points.
+const PATH_TURN_RATE := 1.2
+## A glider that has lost all its speed points its path this steeply down
+## (rad) to win it back.
+const STALL_ANGLE := -1.2
+## Flapping, nose up: m/s of climb per m/s of speed at full pitch (the wings
+## pay with stamina).
 const NOSE_CLIMB := 0.5
-const NOSE_CLIMB_DRAG := 0.45
 
 
 func _init(p_def: DragonDef = null) -> void:
@@ -193,6 +199,10 @@ func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float)
 		var rate := lerpf(def.air_turn_rate * 2.0, def.air_turn_rate, clampf(speed / def.glide_speed, 0.0, 1.0))
 		_turn_toward(wanted, rate, delta)
 
+	if not flapping and not brake:
+		_glide(input, delta)
+		return
+
 	var target_speed := def.glide_speed
 	var target_climb := -def.glide_sink
 	var diving := false
@@ -211,20 +221,14 @@ func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float)
 		target_speed = def.brake_speed
 		target_climb = -def.brake_sink
 
-	# Flying forward, the mouse steers up and down.
-	var nose := nose_of(input) if not brake and not input.descend else 0.0
+	# Flapping forward, the mouse steers up and down (the wings pay).
+	var nose := nose_of(input) if flapping and not brake and not input.descend else 0.0
 	if nose < 0.0:
-		# Nose down: a dive as steep as the look.
 		target_speed = lerpf(target_speed, def.dive_speed, -nose)
 		target_climb = lerpf(target_climb, -def.dive_sink, -nose)
 		diving = nose < -0.5
 	elif nose > 0.0:
-		# Nose up: climb, paid for with speed (or wing beats when flapping).
 		target_climb = maxf(target_climb, minf(nose * speed * NOSE_CLIMB, def.dive_speed * def.swoop_lift))
-		if not flapping:
-			# No winning the speed back while climbing: it slows to a stall.
-			target_speed = minf(target_speed, speed)
-			speed = move_toward(speed, 0.0, nose * def.gravity * NOSE_CLIMB_DRAG * delta)
 
 	if speed < target_speed:
 		speed = move_toward(speed, target_speed, def.air_accel * (1.5 if diving else 1.0) * delta)
@@ -246,10 +250,75 @@ func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float)
 	velocity.z = flat.z
 
 
+## Gliding (no wing beats, no braking): the dragon flies along a path. Its
+## angle is the plain glide's, or where the player's nose points, or a dive
+## (the descend key). Gravity speeds it up going down and slows it climbing;
+## drag always takes some speed, so a climb never wins back all the height
+## the dive cost. Too slow, the nose drops until the speed comes back.
+func _glide(input: DragonInput, delta: float) -> void:
+	var h := horizontal_speed()
+	var s := Vector2(h, velocity.y).length()
+	var plain := glide_angle(def)
+	var dive := dive_angle(def)
+	var target := plain
+	var nose := nose_of(input)
+	if input.descend:
+		target = dive
+	elif nose < 0.0:
+		target = lerpf(plain, dive, -nose)
+	elif nose > 0.0:
+		target = lerpf(plain, NOSE_UP_ANGLE, nose)
+	var stall := stall_speed(def)
+	if s < stall:
+		target = minf(target, lerpf(plain, STALL_ANGLE, 1.0 - s / stall))
+	var path := target
+	if s >= 1.0:
+		path = move_toward(atan2(velocity.y, h), target, PATH_TURN_RATE * delta)
+	s = maxf(s + (-def.gravity * sin(path) - glide_drag(def, s)) * delta, 0.0)
+	var flat := forward() * s * cos(path)
+	velocity = Vector3(flat.x, s * sin(path), flat.z)
+
+
+## The plain glide's path angle (rad, negative = down): glide_speed forward
+## for glide_sink down.
+static func glide_angle(d: DragonDef) -> float:
+	return -atan2(d.glide_sink, d.glide_speed)
+
+
+## A dive's path angle: dive_speed forward for dive_sink down.
+static func dive_angle(d: DragonDef) -> float:
+	return minf(-atan2(d.dive_sink, d.dive_speed), glide_angle(d) - 0.05)
+
+
+## Speed along the path below which a glider's nose drops (a stall).
+static func stall_speed(d: DragonDef) -> float:
+	return Vector2(d.glide_speed, d.glide_sink).length() * 0.6
+
+
+## Air drag on a glider at `s` m/s along its path: it balances gravity on
+## the plain glide's path at the glide's speed and on the dive's path at the
+## dive's speed (so both settle at their speeds).
+static func glide_drag(d: DragonDef, s: float) -> float:
+	var s_glide := Vector2(d.glide_speed, d.glide_sink).length()
+	var s_dive := Vector2(d.dive_speed, d.dive_sink).length()
+	var pull_glide := d.gravity * sin(-glide_angle(d))
+	var pull_dive := d.gravity * sin(-dive_angle(d))
+	var power := 2.0
+	if s_dive > s_glide * 1.01:
+		power = clampf(log(pull_dive / pull_glide) / log(s_dive / s_glide), 1.0, 4.0)
+	return pull_glide * pow(maxf(s, 0.0) / s_glide, power)
+
+
+## Fastest climb (m/s) a glider can hold at `h` m/s forward: its steepest
+## path. Slows it, so it does not last (server move check).
+static func max_glide_climb(d: DragonDef, h: float) -> float:
+	return maxf(h, 0.0) * tan(NOSE_UP_ANGLE)
+
+
 ## How far the mouse steers a forward flight up (+) or down (-), -1..1:
-## zero unless the forward key is held; the camera's resting angle is level.
+## zero unless the forward key is held (and only for a player's input); the camera's resting angle is level.
 static func nose_of(input: DragonInput) -> float:
-	if input.move.y < 0.3:
+	if not input.pitch_steer or input.move.y < 0.3:
 		return 0.0
 	var p := input.look_pitch
 	if absf(p) <= NOSE_DEADZONE:

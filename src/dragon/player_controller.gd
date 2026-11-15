@@ -35,6 +35,7 @@ func _physics_process(_delta: float) -> void:
 		input.look_yaw = camera.yaw
 		# The camera rests a little above the dragon looking down; that counts as level.
 		input.look_pitch = camera.pitch - DragonCamera.REST_PITCH
+		input.pitch_steer = true
 	input.dig = Input.is_action_pressed("dig")
 	input.eat = Input.is_action_pressed("eat")
 	input.ability = Input.is_action_pressed("ability")

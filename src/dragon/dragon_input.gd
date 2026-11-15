@@ -15,6 +15,9 @@ var descend := false
 ## relative to the yaw; the head turns to look this way.
 var look_yaw := 0.0
 var look_pitch := 0.0
+## The look pitch steers a forward flight up and down (the player's
+## mouse; bots and NPCs aim their heads with it instead).
+var pitch_steer := false
 ## Held: dig at `dig_target` (a terrain surface point in reach, or INF).
 var dig := false
 var dig_target := Vector3.INF
