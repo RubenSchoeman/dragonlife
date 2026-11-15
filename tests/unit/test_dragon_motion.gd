@@ -303,3 +303,38 @@ func test_a_limp_dragon_falls_instead_of_gliding() -> void:
 	assert_lt(motion.horizontal_speed(), def.glide_speed, "and slows down")
 	run_for(0.1, true)
 	assert_eq(motion.mode, DragonMode.GROUND, "it lands where it hits")
+
+
+func test_flying_forward_the_mouse_steers_up_and_down() -> void:
+	motion.mode = DragonMode.AIR
+	run_for(6.0, false)
+	input.move = Vector2(0.0, 1.0)
+	input.look_pitch = DragonMotion.NOSE_DEADZONE * 0.5
+	run_for(1.0, false)
+	assert_almost_eq(motion.velocity.y, -def.glide_sink, 0.01, "near level: a plain glide")
+	# Looking down dives.
+	input.look_pitch = -DragonMotion.NOSE_FULL
+	run_for(4.0, false)
+	assert_almost_eq(motion.horizontal_speed(), def.dive_speed, 0.01, "looking down dives")
+	assert_almost_eq(motion.velocity.y, -def.dive_sink, 0.01)
+	# Looking up climbs, paid for with speed, until it stalls.
+	input.look_pitch = DragonMotion.NOSE_FULL
+	run_for(1.5, false)
+	assert_gt(motion.velocity.y, 1.0, "looking up climbs")
+	assert_lte(motion.velocity.y, def.dive_speed * def.swoop_lift + 0.01, "no faster than a swoop (move check)")
+	var climbing_speed := motion.horizontal_speed()
+	run_for(8.0, false)
+	assert_lt(motion.horizontal_speed(), climbing_speed, "the climb costs speed")
+	assert_lt(motion.velocity.y, 0.0, "until it stalls and sinks")
+
+
+func test_the_mouse_does_not_steer_without_the_forward_key() -> void:
+	assert_eq(DragonMotion.nose_of(input), 0.0)
+	input.look_pitch = -1.0
+	assert_eq(DragonMotion.nose_of(input), 0.0, "no forward key: looking about is free")
+	input.move = Vector2(0.0, 1.0)
+	assert_eq(DragonMotion.nose_of(input), -1.0)
+	motion.mode = DragonMode.AIR
+	input.move = Vector2.ZERO
+	run_for(6.0, false)
+	assert_almost_eq(motion.velocity.y, -def.glide_sink, 0.01, "gliding while looking down without W")

@@ -16,3 +16,6 @@ Issues found while play-testing. One line per issue; tick when fixed (with the c
 - [x] Juvenile dragon: the paws are scaled down in only two of the three dimensions, so they look out of proportion (one axis stays at full size).
 - [x] Juvenile dragon: should be able to fly and glide, but with very little stamina (feature request).
 - [x] Juvenile dragon: the lower jaw is not attached to the head; it floats in mid air.
+- [ ] Caves: the cave ambience (hum and drips) is too noisy. Instead, add an echo to every existing sound inside a cave (footsteps, dragon and animal sounds). Deep enough in a cave, the outside world (wind, surf, birds, outside animals) should not be heard at all.
+- [ ] Walking on slopes: when walking up or down a hill, the dragon's body should tilt to match the slope instead of staying level.
+- [x] Flying: while holding W, the mouse should steer the dragon up and down as well as left and right (looking down dives, looking up climbs and costs speed).

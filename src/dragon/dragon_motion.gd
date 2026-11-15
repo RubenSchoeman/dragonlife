@@ -41,6 +41,16 @@ const WATER_ENTRY_DRAG := 0.35
 const WADE_MARGIN := 0.25
 ## It can take off when within this distance (m) below its floating depth.
 const SURFACE_MARGIN := 0.4
+## Flying forward (W), the mouse's pitch steers up and down: looking this
+## far (rad) from level does nothing...
+const NOSE_DEADZONE := 0.12
+## ...and this far is a full dive or the steepest climb.
+const NOSE_FULL := 0.7
+## Nose up: m/s of climb per m/s of speed at full pitch; gliding, the climb
+## costs speed at this share of gravity. The climb never beats a swoop's
+## (dive_speed × swoop_lift), so the server's move check still holds.
+const NOSE_CLIMB := 0.5
+const NOSE_CLIMB_DRAG := 0.45
 
 
 func _init(p_def: DragonDef = null) -> void:
@@ -201,6 +211,21 @@ func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float)
 		target_speed = def.brake_speed
 		target_climb = -def.brake_sink
 
+	# Flying forward, the mouse steers up and down.
+	var nose := nose_of(input) if not brake and not input.descend else 0.0
+	if nose < 0.0:
+		# Nose down: a dive as steep as the look.
+		target_speed = lerpf(target_speed, def.dive_speed, -nose)
+		target_climb = lerpf(target_climb, -def.dive_sink, -nose)
+		diving = nose < -0.5
+	elif nose > 0.0:
+		# Nose up: climb, paid for with speed (or wing beats when flapping).
+		target_climb = maxf(target_climb, minf(nose * speed * NOSE_CLIMB, def.dive_speed * def.swoop_lift))
+		if not flapping:
+			# No winning the speed back while climbing: it slows to a stall.
+			target_speed = minf(target_speed, speed)
+			speed = move_toward(speed, 0.0, nose * def.gravity * NOSE_CLIMB_DRAG * delta)
+
 	if speed < target_speed:
 		speed = move_toward(speed, target_speed, def.air_accel * (1.5 if diving else 1.0) * delta)
 	else:
@@ -219,6 +244,17 @@ func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float)
 	var flat := forward() * speed
 	velocity.x = flat.x
 	velocity.z = flat.z
+
+
+## How far the mouse steers a forward flight up (+) or down (-), -1..1:
+## zero unless the forward key is held; the camera's resting angle is level.
+static func nose_of(input: DragonInput) -> float:
+	if input.move.y < 0.3:
+		return 0.0
+	var p := input.look_pitch
+	if absf(p) <= NOSE_DEADZONE:
+		return 0.0
+	return clampf((absf(p) - NOSE_DEADZONE) / (NOSE_FULL - NOSE_DEADZONE), 0.0, 1.0) * signf(p)
 
 
 ## Turns the heading toward a horizontal direction at up to `rate` rad/s.
