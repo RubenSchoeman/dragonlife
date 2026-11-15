@@ -16,8 +16,17 @@ const TEXT := Color(1.0, 1.0, 1.0, 0.9)
 ## What each button does: a speed, or 0 for pause.
 const BUTTONS: Array[float] = [1.0, 0.0, 2.0, 4.0, 8.0]
 
+## The big pause sign in the middle of the screen: bar size (height share
+## of the screen), gap, and colours.
+const PAUSE_BAR := Vector2(0.035, 0.16)
+const PAUSE_GAP := 0.03
+const PAUSE_ICON := Color(1.0, 1.0, 1.0, 0.85)
+const PAUSE_SHADOW := Color(0.0, 0.0, 0.0, 0.45)
+
 var session: Session
 var _clock: Label
+## Draws the pause sign while time is paused.
+var _pause_sign: Control
 var _buttons: Array[Button] = []
 
 
@@ -71,6 +80,14 @@ func _ready() -> void:
 	_clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	box.add_child(_clock)
 
+	_pause_sign = Control.new()
+	_pause_sign.name = "PauseSign"
+	_pause_sign.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pause_sign.visible = false
+	_pause_sign.draw.connect(_draw_pause_sign)
+	add_child(_pause_sign)
+
 
 func _process(_delta: float) -> void:
 	if session == null or session.world == null:
@@ -83,6 +100,9 @@ func _process(_delta: float) -> void:
 		label += "   %s" % session.time_control.label()
 	_clock.text = label
 	_show_selected()
+	var paused := session.can_control_time() and session.time_control.paused
+	if _pause_sign.visible != paused:
+		_pause_sign.visible = paused
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -124,6 +144,26 @@ func _show_selected() -> void:
 	for i in BUTTONS.size():
 		if _buttons[i].button_pressed != (BUTTONS[i] == current):
 			_buttons[i].set_pressed_no_signal(BUTTONS[i] == current)
+
+
+## Two big bars in the middle of the screen and "Paused" under them.
+func _draw_pause_sign() -> void:
+	var size := _pause_sign.size
+	var h := size.y
+	var bar := Vector2(PAUSE_BAR.x, PAUSE_BAR.y) * h
+	var gap := PAUSE_GAP * h
+	var top_left := size * 0.5 - Vector2(bar.x + gap * 0.5, bar.y * 0.5)
+	for i in 2:
+		var at := top_left + Vector2(i * (bar.x + gap), 0.0)
+		_pause_sign.draw_rect(Rect2(at + Vector2(4.0, 4.0), bar), PAUSE_SHADOW)
+		_pause_sign.draw_rect(Rect2(at, bar), PAUSE_ICON)
+	var font := _pause_sign.get_theme_default_font()
+	var text := "Paused (%s to play)" % InputDefaults.key_name("time_pause")
+	var font_size := 22
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var at_text := Vector2((size.x - width) * 0.5, top_left.y + bar.y + gap + font_size)
+	_pause_sign.draw_string(font, at_text + Vector2(2.0, 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, PAUSE_SHADOW)
+	_pause_sign.draw_string(font, at_text, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, PAUSE_ICON)
 
 
 func _box(color: Color) -> StyleBoxFlat:

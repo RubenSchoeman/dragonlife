@@ -27,3 +27,4 @@ Issues found while play-testing. One line per issue; tick when fixed (with the c
 - [x] Flying like an aeroplane: W + mouse still steers toward the camera's direction; A/D roll (bank) instead of turning, and the bank turns the dragon.
 - [x] Flying: W + Space flies where you look instead of always climbing: level is just faster, looking up climbs that way, down dives.
 - [x] Each dragon has a maximum climb speed (with wing beats), raised by an upgrade (Strong Wings).
+- [x] Pausing time (P) looked like a crash (the game froze and stopped saving): show a large pause sign in the middle of the screen while paused.
