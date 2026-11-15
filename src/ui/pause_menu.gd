@@ -1,6 +1,6 @@
 class_name PauseMenu
 extends CanvasLayer
-## The pause menu (Esc in a game): Resume, Options (later), Save, Main menu
+## The pause menu (Esc in a game): Resume, Options, Save, Main menu
 ## and Quit game. In singleplayer the game is paused through TimeControl
 ## while it is open; in a shared game it runs on. Main opens it; Esc or
 ## Resume closes it. While open it swallows the game's keys.
@@ -17,6 +17,8 @@ var session: Session
 var leave_action: Callable
 ## What "Quit game" does after saving (scenarios replace it).
 var quit_action: Callable
+## The Options screen (Main applies its values to the game).
+var options: OptionsScreen
 
 var _back: ColorRect
 var _status: Label
@@ -46,10 +48,7 @@ func _ready() -> void:
 	if not _pauses() and session != null:
 		col.add_child(MenuKit.label("A shared game: it runs on while this menu is open.", 13, MenuKit.DIM))
 	col.add_child(MenuKit.button("Resume", "ResumeButton", close))
-	var options := MenuKit.button("Options", "OptionsButton", func() -> void: pass)
-	options.disabled = true
-	options.tooltip_text = "Options come in a later update"
-	col.add_child(options)
+	col.add_child(MenuKit.button("Options", "OptionsButton", open_options))
 	_save = MenuKit.button("Save", "SaveButton", save)
 	col.add_child(_save)
 	_leave = MenuKit.button("Main menu", "MainMenuButton", to_main_menu)
@@ -63,6 +62,11 @@ func _ready() -> void:
 	var why := save_refusal()
 	_save.disabled = why != ""
 	_save.tooltip_text = why
+	options = OptionsScreen.new(layer + 1)
+	options.name = "Options"
+	options.backdrop_color = Color(0, 0, 0, 0)
+	options.closed.connect(func() -> void: _panel().visible = true)
+	add_child(options)
 
 
 func is_open() -> bool:
@@ -86,12 +90,26 @@ func open() -> void:
 func close() -> void:
 	if not is_open():
 		return
+	if options.is_open():
+		options.back()
 	_back.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if _pauses():
 		session.time_control.paused = _was_paused
 		session.apply_time_control()
 	toggled.emit(false)
+
+
+## The Options screen in place of the menu's buttons; Back returns to them.
+func open_options() -> void:
+	if not is_open():
+		return
+	_panel().visible = false
+	options.open()
+
+
+func _panel() -> Control:
+	return _back.get_node("Panel")
 
 
 ## Saves now (server with a save). Returns the line it shows.
@@ -160,7 +178,7 @@ static func saved_ago(saved_msec: int, now_msec: int) -> String:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_open():
+	if not is_open() or options.is_open():
 		return
 	if event.is_action_pressed("ui_cancel"):
 		close()

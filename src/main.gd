@@ -32,12 +32,16 @@ var focus: Node3D
 ## message instead of reading the command line again.
 static var _back_to_menu := false
 static var _menu_message := ""
+## The options file is read and applied once per run (not again on going
+## back to the menu, which would undo a window the player resized).
+static var _options_applied := false
 
 
 func _ready() -> void:
 	# Only dragons are interpolated between physics ticks (they turn it on).
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	InputDefaults.apply()
+	_apply_options_once()
 	if _back_to_menu:
 		_back_to_menu = false
 		show_start_menu(_menu_message)
@@ -63,6 +67,18 @@ func _ready() -> void:
 		return
 	if start_game(c) != OK and not args.has("scenario"):
 		get_tree().quit(1)
+
+
+## Reads `user://options.cfg` and applies it, before the menu. Scenarios
+## keep the defaults (the owner's options must not change a test) unless
+## they set their own.
+func _apply_options_once() -> void:
+	if _options_applied:
+		return
+	_options_applied = true
+	if not Cmdline.user_args().has("scenario"):
+		GameOptions.set_active(GameOptions.read())
+	GameOptions.active().apply_engine(get_viewport())
 
 
 ## The start menu comes first when no game argument was given, or when a
@@ -118,6 +134,7 @@ func start_game(c: NetConfig) -> Error:
 	session.world_ready.connect(_on_world_ready)
 	session.local_dragon_ready.connect(_on_local_dragon_ready)
 	session.ended.connect(_on_session_ended)
+	session.autosave_every = GameOptions.active().autosave_ticks()
 	add_child(session)
 	NetCommands.register(session)
 	EditCommands.register(session)
@@ -182,11 +199,20 @@ func _on_local_dragon_ready(p_dragon: Dragon) -> void:
 	pause_menu.leave_action = func() -> void: leave_game("")
 	pause_menu.toggled.connect(_on_pause_toggled)
 	add_child(pause_menu)
+	pause_menu.options.applied.connect(use_options)
 	console = ConsoleOverlay.new()
 	console.name = "Console"
 	console.process_mode = Node.PROCESS_MODE_ALWAYS
 	console.toggled.connect(_on_console_toggled)
 	add_child(console)
+
+
+## Options applied in a game: the world's picture and the autosave.
+func use_options(o: GameOptions) -> void:
+	if world != null:
+		world.use_options(o)
+	if session != null:
+		session.autosave_every = o.autosave_ticks()
 
 
 func _on_session_ended(reason: String) -> void:

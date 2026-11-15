@@ -17,6 +17,10 @@ var flora: FloraSet
 var clock := WorldClock.new()
 ## Sun and moon shadows (client setting; set before adding to the tree).
 var shadows := true
+## Distance (m) of the terrain's finest detail level (the quality option).
+var lod_distance := 64.0
+## How far plants are drawn, as a ratio (the view distance option).
+var flora_scale := 1.0
 var terrain: VoxelLodTerrain
 ## Client only (null on a headless server).
 var map: WorldMap
@@ -54,7 +58,7 @@ func _ready() -> void:
 	terrain.mesher = VoxelMesherTransvoxel.new()
 	terrain.view_distance = view_distance
 	terrain.lod_count = 7
-	terrain.lod_distance = 64.0
+	terrain.lod_distance = lod_distance
 	terrain.mesh_block_size = 32
 	terrain.generate_collisions = true
 	# Collision only for the two finest detail levels (within ~130 m of a
@@ -82,6 +86,7 @@ func _ready() -> void:
 		add_child(map)
 		_add_water()
 		flora_layer = FloraLayer.new(shape, biomes, flora)
+		flora_layer.set_range_scale(flora_scale)
 		flora_layer.edit_log = edits.edit_log
 		edits.applied.connect(func(_i: int, op: DigOp, _live: bool) -> void: flora_layer.on_edit(op))
 		flora_layer.name = "Flora"
@@ -96,6 +101,28 @@ func _ready() -> void:
 		sky = SkyRig.new(clock, shadows)
 		sky.name = "Sky"
 		add_child(sky)
+
+
+## The video options that belong to the world: view distance (terrain and
+## plants), shadows and terrain detail. Before it is in the tree or live.
+## A headless run (dedicated server) keeps its defaults.
+func use_options(o: GameOptions) -> void:
+	if not has_visuals():
+		return
+	view_distance = o.terrain_distance()
+	shadows = o.shadows()
+	lod_distance = o.lod_distance()
+	flora_scale = o.view_distance
+	if terrain == null:
+		return
+	terrain.view_distance = view_distance
+	terrain.lod_distance = lod_distance
+	for viewer: Node in get_tree().get_nodes_in_group(TerrainEdits.VIEWER_GROUP):
+		(viewer as VoxelViewer).view_distance = view_distance
+	if sky != null:
+		sky.light.shadow_enabled = shadows
+	if flora_layer != null:
+		flora_layer.set_range_scale(flora_scale)
 
 
 func _process(delta: float) -> void:

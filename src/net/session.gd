@@ -979,6 +979,7 @@ func _remember_player(player: NetPlayer) -> void:
 func _create_world(world_seed: int) -> void:
 	world = World.new(world_seed)
 	world.name = "World"
+	world.use_options(GameOptions.active())
 	dragon_parent.add_child(world)
 	world.items.find_dragon = func(id: int) -> Dragon: return dragons.get(id)
 	if is_server():

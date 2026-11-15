@@ -70,6 +70,12 @@ In singleplayer opening it pauses the game through `TimeControl` (`Session.apply
 
 The Options screen is reached from the start menu and the pause menu; *Apply* keeps the values, *Back* drops unapplied ones.
 
+*As built:* `GameOptions` (`src/core/game_options.gd`) holds the values, `read()` / `write()` the file (`version` 1; a missing or bad value keeps its default; `migrate()` is ready for version 2), `problem()` (the name), and the derived numbers (`autosave_ticks`, `terrain_distance`, `shadows`, `msaa`, `lod_distance`, `db_for`). `GameOptions.active()` is the set in use; `Main` reads the file and applies it once per run before the menu (`apply_engine`: buses, volumes, window mode and size, vsync, MSAA); runs with `--scenario` keep the defaults. The defaults are the look before options (100 %, windowed 1280 × 720, vsync, view distance 100 %, quality medium, autosave every minute).
+
+- Values: volume 0–100 % per bus in steps of 5 (0 % mutes); window *Windowed* / *Fullscreen* / *Borderless*; window size 1280 × 720, 1600 × 900, 1920 × 1080, 2560 × 1440 (those that fit the screen; greyed unless windowed); vsync on/off; view distance 50–150 % (terrain view distance of the world and of every terrain viewer, plants' keep and draw distances — not what the server sends, see DECISIONS); quality low (no shadows, terrain detail 48 m), medium (shadows, 64 m), high (shadows, MSAA 2×, 96 m); your name; autosave off / every 1, 5, 10 minutes.
+- `OptionsScreen` (CanvasLayer, `MenuKit` look): Sound, Picture, Game; *Back* and *Apply*; Esc is Back. `fill(options)` / `edited()` let scenarios drive the controls. *Apply* refuses a bad name, writes the file, makes the values `active()`, applies them to the engine and sends `applied`; it stays open and says "Applied".
+- The start menu has *Options* (over its main page, which comes back on Back); New game and Join take the name from the options (at start and after Apply). The pause menu's *Options* replaces its buttons with the screen (the game stays paused); `Main.use_options` applies the world's picture (`World.use_options`) and the autosave to the running game.
+
 ## Key rebinding (task 5)
 
 `KeyBindings` (plain) on top of `InputDefaults`: an override per action (a key or a mouse button) saved in `options.cfg`; `apply()` writes the defaults, then the overrides, to the `InputMap`. Rebinding: click an action's button, press the new key (Esc cancels); a key already used by another action is swapped with it (no action is left without a key, except when they share a key on purpose, like `flap` and `ascend`, which are rebound together). *Reset to defaults*. The upgrade screen, the HUD hints and the level line already read key names from the `InputMap` (`InputDefaults.key_name`).
@@ -78,7 +84,7 @@ Task 5 ends the phase: a scenario through the whole way (menu → new game → p
 
 ## Tests
 
-- Unit: `test_game_setup` (seed from text, names, config built, settings by mode and difficulty), `test_save_catalog` (list with summaries, newest first, damaged ones, delete, unique names), `test_save_migrations` (world 2 → 3), `test_net_config` (`wants_menu`, `given`), later `test_game_options`, `test_key_bindings`.
+- Unit: `test_game_setup` (seed from text, names, config built, settings by mode and difficulty), `test_save_catalog` (list with summaries, newest first, damaged ones, delete, unique names), `test_save_migrations` (world 2 → 3), `test_net_config` (`wants_menu`, `given`), `test_game_options` (task 4), later `test_key_bindings`.
 - Scenarios: `start_menu` (task 1: new game through the real controls, the world and dragon are as chosen, saved, listed, loaded with the right dragon, deleted), `menu_join` (task 2), `pause_menu` (task 3), `options` (task 4), `menu_flow` (task 5).
 
 ## Tasks

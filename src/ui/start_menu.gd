@@ -4,7 +4,7 @@ extends CanvasLayer
 ## and after leaving a game: New game (world name, seed, your name, dragon
 ## type, start as, mode, difficulty, alone or hosted), Load game (the saves,
 ## with Play and Delete; alone or hosted), Join (address, your name, dragon
-## type), Quit. Builds a NetConfig (GameSetup, JoinSetup, SaveCatalog) and
+## type), Options (OptionsScreen), Quit. Builds a NetConfig (GameSetup, JoinSetup, SaveCatalog) and
 ## hands it to Main through `start_requested`; while a client connects it
 ## shows the Connecting page (Cancel: `cancel_requested`).
 ## See docs/design/menus.md.
@@ -44,6 +44,8 @@ var _connecting_text: Label
 var _save_rows: VBoxContainer
 var _load_note: Label
 var _confirm_text: Label
+## The Options screen (over the menu while open).
+var options: OptionsScreen
 ## The save the Confirm page asks about.
 var _to_delete := ""
 var _rng := RandomNumberGenerator.new()
@@ -67,6 +69,11 @@ func _ready() -> void:
 	_build_confirm()
 	_build_join()
 	_build_connecting()
+	options = OptionsScreen.new(layer + 1)
+	options.name = "Options"
+	options.closed.connect(func() -> void: show_page("Main"))
+	options.applied.connect(func(o: GameOptions) -> void: _use_name(o.player_name))
+	add_child(options)
 	show_page("Main")
 
 
@@ -82,6 +89,7 @@ func _build_main() -> void:
 	_load_button = MenuKit.button("Load game", "LoadButton", func() -> void: open_load())
 	col.add_child(_load_button)
 	col.add_child(MenuKit.button("Join a game", "JoinButton", func() -> void: open_join()))
+	col.add_child(MenuKit.button("Options", "OptionsButton", func() -> void: open_options()))
 	col.add_child(MenuKit.button("Quit", "QuitButton", func() -> void: get_tree().quit()))
 	_message = MenuKit.label("", 14, MenuKit.WARN)
 	_message.name = "Message"
@@ -97,7 +105,7 @@ func _build_new_game() -> void:
 	_seed = MenuKit.line_edit("Seed", "", "random")
 	_seed.tooltip_text = "Empty for a random world. The same seed always makes the same world."
 	MenuKit.field(col, "Seed", _seed)
-	_player_name = MenuKit.line_edit("PlayerName", "Dragon")
+	_player_name = MenuKit.line_edit("PlayerName", GameOptions.active().player_name)
 	_player_name.max_length = GameSetup.MAX_PLAYER_NAME
 	MenuKit.field(col, "Your name", _player_name)
 	_dragon = MenuKit.choice("Dragon", _species())
@@ -168,7 +176,7 @@ func _build_join() -> void:
 	_join_address = MenuKit.line_edit("Address", "", "address or address:port")
 	_join_address.tooltip_text = "The host's address; the port is %d unless you add one (address:port)." % NetConfig.DEFAULT_PORT
 	MenuKit.field(col, "Address", _join_address)
-	_join_name = MenuKit.line_edit("PlayerName", "Dragon")
+	_join_name = MenuKit.line_edit("PlayerName", GameOptions.active().player_name)
 	_join_name.max_length = GameSetup.MAX_PLAYER_NAME
 	MenuKit.field(col, "Your name", _join_name)
 	_join_dragon = MenuKit.choice("Dragon", _species())
@@ -223,10 +231,24 @@ func show_page(page: String) -> void:
 
 
 func page() -> String:
+	if options != null and options.is_open():
+		return "Options"
 	for p: String in _pages:
 		if (_pages[p] as Control).visible:
 			return p
 	return ""
+
+
+func open_options() -> void:
+	for p: String in _pages:
+		(_pages[p] as Control).visible = false
+	options.open()
+
+
+## New game and Join start with the name chosen in the options.
+func _use_name(player_name: String) -> void:
+	_player_name.text = player_name
+	_join_name.text = player_name
 
 
 func open_new_game() -> void:

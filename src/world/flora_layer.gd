@@ -28,6 +28,8 @@ var _queue: Array[Vector3i] = []
 var _done: Array = []  # [key, {flora id -> multimesh buffer}] waiting to be shown
 var _focus_cell := Vector2i(1 << 30, 0)
 var _plant_count := 0
+## How far plants are kept and drawn, as a ratio (the view distance option).
+var _range_scale := 1.0
 
 
 func _init(p_shape: TerrainShape, p_biomes: BiomeSet, p_flora: FloraSet) -> void:
@@ -35,7 +37,7 @@ func _init(p_shape: TerrainShape, p_biomes: BiomeSet, p_flora: FloraSet) -> void
 	biomes = p_biomes
 	flora = p_flora
 	_tiers = [flora.tier(false), flora.tier(true)]
-	_radius_cells = [ceili(NEAR_RADIUS / FloraScatter.CELL), ceili(FAR_RADIUS / FloraScatter.CELL)]
+	_set_radii()
 	for two_sided in [false, true]:
 		var material := StandardMaterial3D.new()
 		material.vertex_color_use_as_albedo = true
@@ -60,6 +62,26 @@ func update_focus(pos: Vector3) -> void:
 	for i in mini(_done.size(), MAX_CELLS_SHOWN_PER_FRAME):
 		var item: Array = _done.pop_front()
 		_show(item[0], item[1])
+
+
+## The view distance option: plants are kept and drawn `scale` times as far.
+func set_range_scale(scale: float) -> void:
+	if is_equal_approx(scale, _range_scale):
+		return
+	_range_scale = scale
+	_set_radii()
+	for key: Vector3i in _cells:
+		for node: MultiMeshInstance3D in _cells[key]:
+			node.visibility_range_end = node.get_meta("draw_distance", 0.0) * _range_scale
+	_focus_cell = Vector2i(1 << 30, 0)
+
+
+func range_scale() -> float:
+	return _range_scale
+
+
+func _set_radii() -> void:
+	_radius_cells = [ceili(NEAR_RADIUS * _range_scale / FloraScatter.CELL), ceili(FAR_RADIUS * _range_scale / FloraScatter.CELL)]
 
 
 ## Plants currently shown.
@@ -193,7 +215,8 @@ func _show(key: Vector3i, buffers: Dictionary) -> void:
 		node.multimesh = multimesh
 		node.material_override = _materials[1 if FloraMeshes.is_two_sided(def.kind) else 0]
 		node.position = Vector3(key.x * FloraScatter.CELL, 0.0, key.y * FloraScatter.CELL)
-		node.visibility_range_end = def.draw_distance
+		node.set_meta("draw_distance", def.draw_distance)
+		node.visibility_range_end = def.draw_distance * _range_scale
 		node.visibility_range_end_margin = 16.0
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if def.casts_shadow \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

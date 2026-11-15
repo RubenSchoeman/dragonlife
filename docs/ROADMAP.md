@@ -152,7 +152,7 @@ Design note: `docs/design/life_cycle.md`.
 - [x] Start menu: new game (seed, type, mode, difficulty), load, delete saves (task 1)
 - [x] Host and join from the menu, back to the menu when a server goes away (task 2)
 - [x] Pause menu, autosave (task 3)
-- [ ] Options: audio volume per bus, video (resolution, window mode, vsync, view distance, quality) (task 4)
+- [x] Options: audio volume per bus, video (resolution, window mode, vsync, view distance, quality) (task 4)
 - [ ] Key rebinding, the whole-way scenario (task 5)
 
 **Play-test:** full flow from launch to in-game and back; rebind a key; delete a save.

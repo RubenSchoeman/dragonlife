@@ -50,7 +50,7 @@ func run() -> void:
 	check(not m.controller.enabled, "the dragon is not steered")
 	for b in ["ResumeButton", "OptionsButton", "SaveButton", "MainMenuButton", "QuitButton"]:
 		check(pause.find_child(b, true, false) != null, "it has %s" % b)
-	check((pause.find_child("OptionsButton", true, false) as Button).disabled, "Options is a placeholder")
+	check(not (pause.find_child("OptionsButton", true, false) as Button).disabled, "Options can be pressed (scenario options)")
 	check(not (pause.find_child("SaveButton", true, false) as Button).disabled, "Save can be pressed")
 	var status := pause.find_child("Status", true, false) as Label
 	note("status_on_open", status.text)
