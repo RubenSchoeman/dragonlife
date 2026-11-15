@@ -23,6 +23,8 @@ var pause_menu: PauseMenu
 var console: ConsoleOverlay
 ## The world's background sound (machines with a screen and a player).
 var ambience: Ambience
+## The score (machines with a screen and a player).
+var music: Music
 ## Shown before a game starts (null while playing).
 var start_menu: StartMenu
 var _controller_was_enabled := true
@@ -131,7 +133,7 @@ func leave_game(reason: String) -> void:
 func start_game(c: NetConfig) -> Error:
 	config = c
 	if World.has_visuals():
-		SoundBank.warm(Ambience.sound_ids())
+		SoundBank.warm(Ambience.sound_ids() + Music.sound_ids())
 	session = Session.new(config)
 	session.name = "Session"
 	session.dragon_parent = self
@@ -167,6 +169,7 @@ func _on_local_dragon_ready(p_dragon: Dragon) -> void:
 	if World.has_visuals():
 		dragon.ensure_sounds().hear_health = true
 		ensure_ambience()
+		ensure_music()
 	if start_menu != null:
 		start_menu.queue_free()
 		start_menu = null
@@ -299,6 +302,18 @@ func ensure_ambience() -> Ambience:
 		ambience.name = "Ambience"
 		add_child(ambience)
 	return ambience
+
+
+## The music, made now if there is none (headless scenarios call this);
+## it follows the local dragon (a new life is a new dragon).
+func ensure_music() -> Music:
+	if music == null and world != null:
+		music = Music.new(world, dragon, session.cues if session != null else null)
+		music.name = "Music"
+		add_child(music)
+	if music != null:
+		music.dragon = dragon
+	return music
 
 
 func subject() -> Node3D:

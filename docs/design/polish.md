@@ -90,3 +90,11 @@ The tunings so far came from models and scripted bots. The pass gathers every nu
 - Baking: `SoundBank.warm(skip)` leaves out `Ambience.sound_ids()`; the ambience bakes them with `SoundBank.bake_in_background` / `finish_background` (worker threads) and starts each loop when it is ready (`is_ready()`), ~30 frames. Game start bakes the rest in ~1.0 s.
 - Console `ambience` (what is heard here), `ambience <id>`, `ambience busy <x>`.
 
+
+### Task 4: music
+
+- `MusicRules` (plain): `MOODS` (day, night, danger: scale, root, beat length, melody instrument, note and pad chances, pulse, loudness, drone level, melody range), `danger(health_fraction, since_hurt, since_growl, dead)`, `mood_for(daylight, danger)`, `semitone(mood, degree)`, `walk`, `home`, `pitch`, `piece_seconds`, `gap_seconds`, `note_db`, `drone_semitone`.
+- `MusicComposer` (plain, seeded per piece from the world seed and the piece number): `next_beat(mood)` gives the beat's notes (`sound`, `semitones`, `loudness`): a pad chord opening most 8-beat phrases, a low pulse in danger, the melody's random walk, the phrase's last note on the root.
+- `Music` (node, `Main/Music`, made with the local dragon when there is a screen; `Main.ensure_music()`): states quiet and playing; a looping `Drone` player that fades out, changes to the new mood's root while silent and fades back in; 8 flat `Voice` players; all on the Music bus. Watches its dragon's health (low, or 1+ lost at once) and `SoundCues.count("growl")` 4 times a second. Counts `played` by instrument, keeps the last 64 notes in `history`.
+- 4 recipes: `music_drone` (loop), `music_pad`, `music_pluck`, `music_bell`, all written at C and played at other pitches. `SoundBank.warm` skips `Music.sound_ids()`; the music bakes them on worker threads (~40 frames).
+- Console `music` (what it is doing), `music play`, `music stop`, `music mood <day|night|danger|auto>`.

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"music_drone"
+layers = [{
+"wave": "sine",
+"freq": 65.25,
+"tremolo_rate": 0.25,
+"tremolo_depth": 0.3
+}, {
+"wave": "triangle",
+"freq": 130.5,
+"cutoff": 300.0,
+"volume": 0.5,
+"tremolo_rate": 0.5,
+"tremolo_depth": 0.4
+}, {
+"wave": "sine",
+"freq": 195.75,
+"volume": 0.15,
+"tremolo_rate": 0.25,
+"tremolo_depth": 0.8
+}]
+length = 4.0
+volume_db = -2.0
+loop = true
+variants = 1
+variant_spread = 0.0
+pitch_jitter = 0.0
+size_pitch = false
+bus = &"Music"

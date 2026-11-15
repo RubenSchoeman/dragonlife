@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"music_bell"
+layers = [{
+"wave": "sine",
+"freq": 261.0,
+"attack": 0.004,
+"decay": 2.8
+}, {
+"wave": "sine",
+"freq": 720.4,
+"attack": 0.002,
+"decay": 1.2,
+"volume": 0.3
+}, {
+"wave": "sine",
+"freq": 522.0,
+"attack": 0.004,
+"decay": 2.0,
+"volume": 0.2
+}]
+length = 3.2
+volume_db = -5.0
+variants = 1
+variant_spread = 0.0
+pitch_jitter = 0.0
+size_pitch = false
+bus = &"Music"
