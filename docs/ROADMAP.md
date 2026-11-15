@@ -141,7 +141,7 @@ Design note: `docs/design/life_cycle.md`.
 ## 🟨 Phase 11 — Levelling (design note `docs/design/levelling.md`)
 
 - [x] XP sources: eating, hunting, surviving days, raising young; levels, the HUD bar, saved (task 1)
-- [ ] Upgrades as data: ability, health, stamina, dig power, melee damage, hunger/thirst drain (task 2)
+- [x] Upgrades as data: ability, health, stamina, dig power, melee damage, hunger/thirst drain (task 2)
 - [ ] Upgrade screen (task 3)
 - [ ] Bloodline inheritance, multiplayer test, balance (task 4)
 

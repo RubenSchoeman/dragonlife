@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/progression/upgrade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lean_body"
+display_name = "Lean body"
+description = "Needs less: food and water drain more slowly."
+max_rank = 5
+cost = 1
+min_level = 1
+hunger = -0.06

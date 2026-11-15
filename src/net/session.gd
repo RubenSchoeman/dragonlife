@@ -12,7 +12,7 @@ signal local_dragon_ready(dragon: Dragon)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 
-const PROTOCOL_VERSION := 16
+const PROTOCOL_VERSION := 17
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -419,6 +419,7 @@ func make_egg(peer: int) -> bool:
 	set_player_age(peer, egg.from_day)
 	d.vitals.reset()
 	d.experience.clear()
+	_upgrades_changed(player)
 	player.respawn_tick = -1
 	player.exhausted_tick = -1
 	player.effects.clear()
@@ -492,6 +493,7 @@ func respawn_player(peer: int) -> void:
 		var inherited := LevelRules.heir_xp(d.experience.xp)
 		d.experience.clear()
 		d.experience.xp = inherited
+		_upgrades_changed(player)
 		player.generation = BloodlineRules.next_generation(player.generation, true)
 		lines = _continue_lines(player.player_name, stage, player.generation)
 		teleport_player(peer, heir["position"])
@@ -501,6 +503,7 @@ func respawn_player(peer: int) -> void:
 		set_player_age(peer, start.from_day)
 		v.reset()
 		d.experience.clear()
+		_upgrades_changed(player)
 		if died:
 			var kept_by := _nest_keeper(player.player_name)
 			var had_nest := _give_up_nest(player.player_name)
@@ -683,6 +686,71 @@ func set_player_xp(peer: int, xp: float) -> void:
 	player.sent_xp = -1.0
 
 
+## Buys the next rank of upgrade `id` for a player's dragon (server).
+## Returns what happened, for the console and the owner's HUD.
+func buy_upgrade(peer: int, id: StringName) -> String:
+	var player: NetPlayer = players.get(peer)
+	if player == null:
+		return "no player"
+	var d := player.dragon
+	if d.vitals.dead:
+		return "Dead dragons buy nothing"
+	var up := UpgradeRules.by_id(id)
+	var why := UpgradeRules.refusal(up, d.experience.xp, d.experience.upgrades, d.species.ability != &"")
+	if why != "":
+		return why
+	d.experience.upgrades = UpgradeRules.bought(up, d.experience.upgrades)
+	_upgrades_changed(player)
+	var rank := int(d.experience.upgrades[String(id)])
+	print("[xp] %s bought %s rank %d" % [player.player_name, id, rank])
+	return "%s rank %d (%d point%s left)" % [up.display_name, rank, upgrade_points(d), "" if upgrade_points(d) == 1 else "s"]
+
+
+## Takes back every upgrade of a player's dragon (server; the console).
+func reset_upgrades(peer: int) -> void:
+	var player: NetPlayer = players.get(peer)
+	if player != null:
+		player.dragon.experience.upgrades = {}
+		_upgrades_changed(player)
+
+
+## Points `d` may still spend.
+func upgrade_points(d: Dragon) -> int:
+	return UpgradeRules.points_left(d.experience.xp, d.experience.upgrades)
+
+
+## A player's ranks changed: new numbers, and its client hears of them.
+func _upgrades_changed(player: NetPlayer) -> void:
+	player.dragon.regrow()
+	player.move_check = MoveCheck.new(player.dragon.def)
+	player.upgrades_dirty = true
+	if not player.dragon.simulated:
+		_send_upgrades(player)
+
+
+func _send_upgrades(player: NetPlayer) -> void:
+	player.upgrades_dirty = false
+	player_upgrades.rpc_id(player.peer_id, player.dragon.experience.upgrades)
+
+
+## A client asks to buy the next rank of an upgrade; the answer comes as a
+## HUD line (and `player_upgrades` when it was bought).
+@rpc("any_peer", "call_remote", "reliable")
+func request_upgrade(id: String) -> void:
+	if not is_server():
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	nesting.tell(peer, PackedStringArray([buy_upgrade(peer, StringName(id))]))
+
+
+## The server's word on the local dragon's upgrade ranks.
+@rpc("authority", "call_remote", "reliable")
+func player_upgrades(ranks: Dictionary) -> void:
+	if local_dragon != null:
+		local_dragon.experience.from_dict({"xp": local_dragon.experience.xp, "upgrades": ranks})
+		local_dragon.regrow()
+
+
 ## The server's word on the local dragon's XP.
 @rpc("authority", "call_remote", "reliable")
 func player_xp(xp: float) -> void:
@@ -758,6 +826,8 @@ func _send_vitals() -> void:
 	for player: NetPlayer in players.values():
 		if not player.dragon.simulated:
 			vitals.rpc_id(player.peer_id, player.dragon.vitals.pack())
+			if player.upgrades_dirty:
+				_send_upgrades(player)
 			var xp := player.dragon.experience.xp
 			if xp != player.sent_xp or tick - player.sent_xp_tick >= XP_RESEND_TICKS:
 				player.sent_xp = xp
@@ -962,8 +1032,10 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 		# Back where it left (it waits there until terrain and edits are
 		# loaded), as hungry as it was.
 		d.teleport(saved["position"], saved["yaw"])
-		d.vitals.from_dict(saved_vitals)
+		# Upgrades first: they set the bars' sizes the saved values fill.
 		d.experience.from_dict(saved)
+		d.regrow()
+		d.vitals.from_dict(saved_vitals)
 	elif not heir.is_empty():
 		d.teleport(heir["position"], heir["yaw"])
 		_take_over(d, heir)

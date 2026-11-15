@@ -1,6 +1,7 @@
 class_name LevelCommands
 extends RefCounted
-## Debug console commands for levelling: `xp`. Changing XP is server only.
+## Debug console commands for levelling: `xp`, `upgrade`. Changing XP and
+## resetting upgrades are server only; buying works from a client too.
 ## See docs/design/levelling.md.
 
 
@@ -10,7 +11,7 @@ static func register(session: Session) -> void:
 		if d == null:
 			return "no local dragon"
 		if a.is_empty():
-			return describe(d.experience.xp)
+			return describe(d.experience.xp, d.experience.upgrades)
 		if not session.is_server():
 			return "Only the server can change XP"
 		if a.size() < 2 or not a[1].is_valid_float() or a[0] not in ["add", "set"]:
@@ -23,12 +24,31 @@ static func register(session: Session) -> void:
 			if player == null:
 				return "no player"
 			session.give_xp(player, a[1].to_float(), "console")
-		return describe(d.experience.xp),
+		return describe(d.experience.xp, d.experience.upgrades),
 		"xp [add|set <amount>]: show the player's level and XP, or change it (server; add goes through xp_gain)")
+	DebugConsole.register("upgrade", func(a: PackedStringArray) -> String:
+		var d := session.local_dragon
+		if d == null:
+			return "no local dragon"
+		if a.is_empty():
+			return describe_upgrades(d.experience.xp, d.experience.upgrades)
+		var peer := session.multiplayer.get_unique_id()
+		if a[0] == "reset":
+			if not session.is_server():
+				return "Only the server can reset upgrades"
+			session.reset_upgrades(peer)
+			return describe_upgrades(d.experience.xp, d.experience.upgrades)
+		if UpgradeRules.by_id(StringName(a[0])) == null:
+			return "unknown upgrade '%s' (%s)" % [a[0], ", ".join(ContentRegistry.ids("upgrades"))]
+		if not session.is_server():
+			session.request_upgrade.rpc_id(1, a[0])
+			return "asked the server"
+		return session.buy_upgrade(peer, StringName(a[0])),
+		"upgrade [<id>|reset]: list upgrades and points, buy the next rank of one, or take all back (reset: server)")
 
 
-## "Level 3: 190 XP, 122 to level 4; 2 upgrade points".
-static func describe(xp: float) -> String:
+## "Level 3: 190 XP, 122 to level 4; 2 upgrade points earned, 1 left".
+static func describe(xp: float, ranks: Dictionary = {}) -> String:
 	var level := LevelRules.level_for(xp)
 	var points := LevelRules.points(xp)
 	var text := "Level %d: %.0f XP" % [level, xp]
@@ -36,4 +56,15 @@ static func describe(xp: float) -> String:
 		text += " (max level)"
 	else:
 		text += ", %.0f to level %d" % [LevelRules.xp_for_level(level + 1) - xp, level + 1]
-	return text + "; %d upgrade point%s earned" % [points, "" if points == 1 else "s"]
+	return text + "; %d upgrade point%s earned, %d left" % [points, "" if points == 1 else "s", UpgradeRules.points_left(xp, ranks)]
+
+
+## One line per upgrade with its rank, then the points left.
+static func describe_upgrades(xp: float, ranks: Dictionary) -> String:
+	var lines := PackedStringArray()
+	for u in UpgradeRules.all():
+		lines.append("%s (%s): rank %d/%d, cost %d%s" % [u.id, u.display_name, int(ranks.get(String(u.id), 0)), u.max_rank,
+				u.cost, ", from level %d" % u.min_level if u.min_level > 1 else ""])
+	var left := UpgradeRules.points_left(xp, ranks)
+	lines.append("%d upgrade point%s to spend (level %d)" % [left, "" if left == 1 else "s", LevelRules.level_for(xp)])
+	return "\n".join(lines)

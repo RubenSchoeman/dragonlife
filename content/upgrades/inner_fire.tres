@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/progression/upgrade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"inner_fire"
+display_name = "Inner fire"
+description = "A stronger ability: its damage and effect grow."
+max_rank = 5
+cost = 1
+min_level = 1
+ability = 0.1

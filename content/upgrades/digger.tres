@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/progression/upgrade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"digger"
+display_name = "Digger"
+description = "Broad claws for earth and rock: digs faster."
+max_rank = 5
+cost = 1
+min_level = 1
+dig = 0.15

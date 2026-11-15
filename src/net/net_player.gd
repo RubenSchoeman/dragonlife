@@ -38,6 +38,8 @@ var generation := BloodlineRules.FIRST
 ## XP last sent to its client (-1 = never) and the server tick it went.
 var sent_xp := -1.0
 var sent_xp_tick := 0
+## Its upgrade ranks changed since they were last sent to its client.
+var upgrades_dirty := true
 
 var reports := 0
 var rejected_moves := 0

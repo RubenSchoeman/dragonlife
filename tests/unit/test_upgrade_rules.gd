@@ -1,0 +1,129 @@
+extends GutTest
+## UpgradeRules and UpgradeDef content (docs/design/levelling.md).
+
+
+func _up(id: String, group: StringName, per_rank: float, max_rank: int = 5, cost: int = 1, min_level: int = 1) -> UpgradeDef:
+	var u := UpgradeDef.new()
+	u.id = StringName(id)
+	u.display_name = id
+	u.max_rank = max_rank
+	u.cost = cost
+	u.min_level = min_level
+	u.set(group, per_rank)
+	return u
+
+
+func _list() -> Array[UpgradeDef]:
+	var out: Array[UpgradeDef] = [_up("hide", &"health", 0.1), _up("claws", &"strength", 0.1, 3, 2),
+			_up("fire", &"ability", 0.1, 5, 1, 4), _up("lean", &"hunger", -0.06)]
+	return out
+
+
+func test_factors_add_up_per_group() -> void:
+	var f := UpgradeRules.factors({"hide": 2, "lean": 5}, _list())
+	assert_almost_eq(f[&"health"], 1.2, 0.0001)
+	assert_almost_eq(f[&"hunger"], 0.7, 0.0001)
+	assert_eq(f[&"stamina"], 1.0)
+	f = UpgradeRules.factors({"claws": 99}, _list())
+	assert_almost_eq(f[&"strength"], 1.3, 0.0001, "ranks over max_rank count as max_rank")
+	var list := _list()
+	list.append(_up("starve", &"hunger", -0.5))
+	assert_eq(UpgradeRules.factors({"starve": 5}, list)[&"hunger"], UpgradeRules.MIN_FACTOR, "never below the floor")
+
+
+func test_apply_scales_the_grown_def() -> void:
+	var grown := DragonDef.new()
+	var same := UpgradeRules.apply(grown, {}, _list())
+	assert_eq(same, grown, "no ranks: the same def")
+	var d := UpgradeRules.apply(grown, {"hide": 1, "claws": 2, "lean": 1}, _list())
+	assert_ne(d, grown, "a copy")
+	assert_almost_eq(d.max_health, grown.max_health * 1.1, 0.001)
+	assert_almost_eq(d.health_regen, grown.health_regen * 1.1, 0.001)
+	assert_almost_eq(d.bite_damage, grown.bite_damage * 1.2, 0.001)
+	assert_almost_eq(d.claw_damage, grown.claw_damage * 1.2, 0.001)
+	assert_eq(d.carry_capacity, grown.carry_capacity, "strength is not carrying")
+	assert_almost_eq(d.food_drain, grown.food_drain * 0.94, 0.0001)
+	assert_almost_eq(d.water_drain, grown.water_drain * 0.94, 0.0001)
+	assert_eq(d.max_stamina, grown.max_stamina)
+	assert_eq(d.walk_speed, grown.walk_speed, "speeds are not changed")
+
+
+func test_apply_on_top_of_growth() -> void:
+	var species := DragonDef.new()
+	var stage := GrowthStageDef.new()
+	stage.health = 0.5
+	var d := UpgradeRules.apply(GrowthRules.grown_def(species, stage), {"hide": 3}, _list())
+	assert_almost_eq(d.max_health, species.max_health * 0.5 * 1.3, 0.001)
+
+
+func test_ability() -> void:
+	var a := AbilityDef.new()
+	a.damage = 10.0
+	a.damage_per_second = 20.0
+	a.effect_strength = 1.0
+	a.reach = 30.0
+	assert_null(UpgradeRules.apply_ability(null, {"fire": 1}, _list()))
+	assert_eq(UpgradeRules.apply_ability(a, {"hide": 2}, _list()), a, "other upgrades leave it alone")
+	var b := UpgradeRules.apply_ability(a, {"fire": 2}, _list())
+	assert_almost_eq(b.damage, 12.0, 0.001)
+	assert_almost_eq(b.damage_per_second, 24.0, 0.001)
+	assert_almost_eq(b.effect_strength, 1.2, 0.001)
+	assert_eq(b.reach, 30.0, "reach is not changed")
+	assert_eq(a.damage, 10.0, "the original is untouched")
+
+
+func test_points() -> void:
+	var list := _list()
+	var level3 := LevelRules.xp_for_level(3)
+	assert_eq(UpgradeRules.spent({"hide": 2, "claws": 1}, list), 4)
+	assert_eq(UpgradeRules.points_left(level3, {}, list), LevelRules.points(level3))
+	assert_eq(UpgradeRules.points_left(level3, {"hide": 5}, list), 0, "never below 0")
+
+
+func test_refusal_and_buying() -> void:
+	var list := _list()
+	var hide: UpgradeDef = list[0]
+	var claws: UpgradeDef = list[1]
+	var fire: UpgradeDef = list[2]
+	assert_ne(UpgradeRules.refusal(hide, 0.0, {}, true, list), "", "no points at level 1")
+	var xp := LevelRules.xp_for_level(4)  # 3 points
+	assert_eq(UpgradeRules.refusal(hide, xp, {}, true, list), "")
+	var ranks := UpgradeRules.bought(hide, {})
+	assert_eq(ranks, {"hide": 1})
+	ranks = UpgradeRules.bought(claws, ranks)
+	assert_eq(ranks["claws"], 1)
+	assert_string_contains(UpgradeRules.refusal(claws, xp, ranks, true, list), "costs 2")
+	assert_eq(UpgradeRules.refusal(hide, xp, {"hide": 5}, true, list).contains("last rank"), true)
+	assert_string_contains(UpgradeRules.refusal(fire, LevelRules.xp_for_level(3), {}, true, list), "level 4")
+	assert_string_contains(UpgradeRules.refusal(fire, xp, {}, false, list), "ability")
+	assert_eq(UpgradeRules.refusal(null, xp, {}, true, list), "No such upgrade")
+
+
+func test_shipped_upgrades() -> void:
+	var all := UpgradeRules.all()
+	assert_gte(all.size(), 6, "the first set of upgrades is in content")
+	for id in [&"tough_hide", &"endurance", &"strong_claws", &"digger", &"inner_fire", &"lean_body"]:
+		assert_not_null(UpgradeRules.by_id(id), "upgrade %s" % id)
+	for u in all:
+		assert_true(u.display_name != "" and u.description != "", "%s is named and described" % u.id)
+		var changes := 0
+		for g in UpgradeDef.GROUPS:
+			if u.per_rank(g) != 0.0:
+				changes += 1
+		assert_eq(changes, 1, "%s changes one group" % u.id)
+	# At their last ranks every upgrade together leaves a dragon sound.
+	var ranks := {}
+	for u in all:
+		ranks[String(u.id)] = u.max_rank
+	var f := UpgradeRules.factors(ranks, all)
+	assert_gt(f[&"hunger"], 0.5, "lean body never makes a dragon need almost nothing")
+	assert_lt(f[&"health"], 2.0, "tough hide stays under double health")
+
+
+func test_experience_round_trip_keeps_ranks() -> void:
+	var e := Experience.new()
+	e.xp = 100.0
+	e.upgrades = {"tough_hide": 2}
+	var back := Experience.new()
+	back.from_dict(e.to_dict())
+	assert_eq(back.upgrades, {"tough_hide": 2})

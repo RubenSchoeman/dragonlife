@@ -19,7 +19,8 @@ const DISPLAY_ANIM := 1.6
 const DISPLAY_REST := 0.5
 
 ## Its numbers grown to its stage (GrowthRules.grown_def; same id as the
-## species). Everything that moves, feeds or fights reads this.
+## species) with its upgrades (UpgradeRules.apply). Everything that moves,
+## feeds or fights reads this.
 var def: DragonDef
 ## The species as written in content (an adult).
 var species: DragonDef
@@ -117,7 +118,7 @@ var _egg_broken := false
 func _init(p_def: DragonDef = null, p_world: World = null, p_stage: GrowthStageDef = null) -> void:
 	species = p_def if p_def != null else DragonDef.new()
 	stage = p_stage if p_stage != null else GrowthRules.adult()
-	def = GrowthRules.grown_def(species, stage)
+	def = _grown()
 	world = p_world
 	motion = DragonMotion.new(def)
 	vitals = Vitals.new(def)
@@ -128,7 +129,21 @@ func _init(p_def: DragonDef = null, p_world: World = null, p_stage: GrowthStageD
 ## it). The `ability` command may still swap it for tests.
 func _refresh_ability() -> void:
 	var base := AbilityDef.load_by_id(species.ability) if species.ability != &"" else null
-	ability = GrowthRules.grown_ability(base, stage)
+	ability = UpgradeRules.apply_ability(GrowthRules.grown_ability(base, stage), experience.upgrades)
+
+
+## Its species' numbers for its stage and upgrades.
+func _grown() -> DragonDef:
+	return UpgradeRules.apply(GrowthRules.grown_def(species, stage), experience.upgrades)
+
+
+## Recomputes its numbers and ability after its upgrades changed (bars keep
+## their share; the body does not change shape).
+func regrow() -> void:
+	def = _grown()
+	motion.def = def
+	vitals.resize(def)
+	_refresh_ability()
 
 
 ## Grows (or shrinks) to `new_stage`: grown numbers, collision, look and
@@ -138,7 +153,7 @@ func set_stage(new_stage: GrowthStageDef) -> void:
 		return
 	var hatched := stage != null and stage.is_egg and not new_stage.is_egg
 	stage = new_stage
-	def = GrowthRules.grown_def(species, stage)
+	def = _grown()
 	motion.def = def
 	vitals.resize(def)
 	_refresh_ability()

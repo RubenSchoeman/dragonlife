@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/progression/upgrade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"endurance"
+display_name = "Endurance"
+description = "Stronger heart and wings: more stamina, and it comes back faster."
+max_rank = 5
+cost = 1
+min_level = 1
+stamina = 0.1

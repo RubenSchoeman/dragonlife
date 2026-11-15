@@ -185,3 +185,7 @@ Check with `tools/test.sh -gselect=test_nest_rules` (it also holds that no speci
 ## Levelling numbers — `content/levelling/default.tres` (`LevellingDef`)
 
 One file (id `default`) with what earns XP and how much each level needs (see `docs/design/levelling.md`): `xp_per_food`, `xp_per_kg` (animals by mass, at least `xp_min_kill`), `xp_dragon_kill` (× the victim's stage size), `xp_per_day`, `xp_hatch`, `xp_raised`; the curve `level_base × (L − 1)^level_power`, `max_level`, `points_per_level`; `heir_share`. An animal's XP comes from its `mass`, so new fauna need nothing extra. Console: `xp`, `xp add <n>`, `xp set <n>`; world ratio `xp_gain`. Check with `tools/test.sh -gselect=test_level_rules` and the `xp` scenario.
+
+## Upgrade — `content/upgrades/<id>.tres` (`UpgradeDef`)
+
+What a dragon can spend its level points on (see `docs/design/levelling.md`): `display_name`, `description`, `max_rank`, `cost` (points per rank), `min_level`, and per-rank ratios (0.1 = +10 % a rank) on any of `health`, `stamina`, `dig`, `strength` (bite and claw), `ability` (damage and effect; refused for a species without an ability) and `hunger` (negative = less food and water drain). Ranks of one group add up. The registry reports an upgrade that changes nothing or has a rank, cost or level under 1. Console: `upgrade`, `upgrade <id>`, `upgrade reset`. Check with `tools/test.sh -gselect=test_upgrade_rules` and the `upgrade` scenario.

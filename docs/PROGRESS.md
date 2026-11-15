@@ -5,17 +5,29 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–11, apply it first. Then do Phase 11 (levelling) task 2 (upgrades as data) from docs/design/levelling.md. Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–11, apply it first. Then do Phase 11 (levelling) task 3 (the upgrade screen) from docs/design/levelling.md. Test (tools/check.sh), commit, and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase
 
-**Phase 11 — Levelling: in progress** (task 1 of 4 done: experience). Design note: `docs/design/levelling.md`. Phase 10 is complete; Phases 1–11 are waiting for the owner's play-tests (checklists below).
+**Phase 11 — Levelling: in progress** (tasks 1–2 of 4 done: experience, upgrades as data). Design note: `docs/design/levelling.md`. Phase 10 is complete; Phases 1–11 are waiting for the owner's play-tests (checklists below).
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–11).
-2. **Phase 11 task 2 — upgrades as data** (`docs/design/levelling.md`): `UpgradeDef` content in `content/upgrades/`, `UpgradeRules.apply` after `GrowthRules.grown_def`, buying on the server (`request_upgrade`), ranks to the owner, saved in the players' `upgrades` (already in format 5), console `upgrade`, scenario `upgrade`.
+2. **Phase 11 task 3 — the upgrade screen** (`docs/design/levelling.md`): action `upgrades` (default key U, InputMap), a panel drawn in code (level, XP bar, points, one row per `UpgradeRules.all()` upgrade with name, description, rank pips, cost, "now → next", a buy button greyed with `UpgradeRules.refusal`), buying through `Session.request_upgrade` / `buy_upgrade`, mouse freed while open, no pause; the level-up HUD line says to press U; scenario `upgrade_screen` with screenshots.
+
+## Phase 11 play-test checklist, part 2 (owner): upgrades (console only until task 3)
+
+`tools/run.sh -- --start=adult`, then in the console: `xp set 1700` (level 10, 9 points), `upgrade` (list), `upgrade <id>` to buy a rank, `upgrade reset` to take them all back, `dragon` to see the numbers.
+
+- [ ] `upgrade tough_hide`: the health bar's maximum grows 10 % a rank and the bar keeps its share.
+- [ ] `upgrade strong_claws` a few times, then bite a deer or `npc earth adult 4.5`: animals die in fewer bites.
+- [ ] `upgrade digger` to rank 5: digging feels faster? (+15 % a rank.)
+- [ ] `upgrade inner_fire`: the breath burns harder. `upgrade lean_body`: food and water last longer.
+- [ ] `upgrade endurance`: longer flights before you run out of stamina.
+- [ ] Buying without points, or past rank 5, says why. Quit and load: the ranks are kept. A new egg (`egg`) has none.
+- [ ] Are the per-rank amounts worth a point each? Any upgrade you'd never buy?
 
 ## Phase 11 play-test checklist, part 1 (owner): experience
 
@@ -444,7 +456,14 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-15, Phase 11 task 1)
+## Last session (2026-11-15, Phase 11 task 2)
+
+- No play-test feedback had been given, so nothing was changed for Phases 1–11.
+- Task 2 done: `UpgradeDef` (kind `upgrades`, checked by the registry) and six upgrades in `content/upgrades/` (tough_hide, endurance, strong_claws, digger, inner_fire, lean_body; 5 ranks, 1 point each); `UpgradeRules` (factors per group, `apply` after the stage, `apply_ability`, points spent and left, `refusal`, `bought`); `Dragon.regrow()` (also used by `set_stage`); `Session.buy_upgrade` / `reset_upgrades` / `upgrade_points`, RPCs `request_upgrade` and `player_upgrades` (protocol 17); a new life clears the ranks; loading applies the ranks before the bars; console `upgrade [<id>|reset]`, `xp` shows the points left.
+- Tests: `test_upgrade_rules` (8); scenario `upgrade` (25 checks: health +10 % keeping its share, a bite on an NPC dragon 25 → 30 with two ranks of strong claws, breath +10 %, food drain −6 %, digging 7 → 12 bites in 3 s at the server's rate gate with digger 5, refusals, reset, save record and load, a new egg has none).
+- `tools/check.sh` passed in full: 492 unit tests, 54 scenarios and the multiplayer test.
+
+## Session before (2026-11-15, Phase 11 task 1)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Phase 11 started: design note `docs/design/levelling.md` (four tasks: experience, upgrades as data, the upgrade screen, bloodline/multiplayer/balance).
@@ -453,7 +472,7 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Found on the way: the level-up line replaced other HUD news given at the same moment (a young raised gives 150 XP, so "Your young is grown" vanished; `brood` failed). The level line is now added under the lines shown (`NestService.tell(…, append)`, `say_more`, RPC `nest_answer_more`).
 - `tools/check.sh` passed in full except `brood` (above); after the fix `brood`, `xp`, the unit tests (484) and the multiplayer test were run again and pass: 484 unit tests, 53 scenarios and the multiplayer test.
 
-## Session before (2026-11-14, Phase 10 task 7)
+## Two sessions before (2026-11-14, Phase 10 task 7)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 7 done, Phase 10 complete: `PairRules` + `PairSide`, pairing in `CourtshipService` (displays answered within 8 s, `try_pair`), `BuiltNest.partner` / `belongs_to` / `owners` / `other_of`, `NestService.nest_of` finds shared nests, `pair`, `leave`, `same_family`, `tell_family`; both of a pair lay, warm, are followed and told; they and their nest's NPCs cannot hurt each other (`CombatRules.can_hurt` honours family between players); a player of a pair that dies with no young leaves the nest to the other; the mate becomes the parent of a player that lives on and leaves when it is grown (`mate["parent_of"]`); `nests.json` format 4 (migration), protocol 15; console `nest pair`, `nest leave`.
@@ -461,28 +480,28 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Tests: `test_pair_rules` (6), `test_family_balance` (3), `test_built_nest` (+1), `test_bloodline_rules` (+1), `test_combat_rules` (+1 check), `test_save_migrations` (+1); scenario `family` (22 checks); the multiplayer test's family part (pairing on real clients, laying from a client, warming, bloodline as the egg on a client, the nest kept by the other).
 - `tools/check.sh` passed in full: 474 unit tests, 52 scenarios and the multiplayer test (185 checks on the server).
 
-## Two sessions before (2026-11-14, Phase 10 task 6)
+## Three sessions before (2026-11-14, Phase 10 task 6)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 6 done: `BloodlineRules`, `BroodService.heir_of` / `take_heir` / `_parent_dragon` (a young player is not a parent to its siblings), `BroodService.needs_of` counts its young player, `MotherService._has_own_nest`, `Session.respawn_player` lives on as the heir or ends the line (`_take_over`, `_give_up_nest`), `Session._add_player` does the same for a player saved dead, `NetPlayer.generation`, `players.json` format 4 (migration), console `bloodline`. No protocol change.
 - Tests: `test_bloodline_rules` (7), `test_save_migrations` (+1); scenario `bloodline` (31 checks, two processes).
 - `tools/check.sh` passed in full: 462 unit tests, 51 scenarios and the multiplayer test.
 
-## Three sessions before (2026-11-14, Phase 10 task 5)
+## Four sessions before (2026-11-14, Phase 10 task 5)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 5 done: `BroodRules`, `BroodService` (`Session.brood`), `NestYoung`, `YoungBrain` + `YoungSenses`, `NpcDragon.KIND_YOUNG`, `BuiltNest.young` / `next_young` / `clutch_day` / `clutch_laid` / `raised`, `DragonDef.young_foods` / `egg_keep_hours` / `egg_breath_warms`, `GrowthStageDef.follows_parent` / `leaves_nest`, `MotherBrain.brood` (the mate sits on the eggs), `MateService.needs_of` from the brood, `CombatService._is_family` between NPCs of one nest, `Session.set_npc_stage`, the nest key lays at your own nest, no new nest while it holds young, `nests.json` format 3 (migration), protocol 14, console `young`.
 - Tests: `test_brood_rules` (9), `test_young_brain` (8), `test_mother_brain` (+1), `test_built_nest` (+1, young in the round trips), `test_save_migrations` (+1); scenario `brood` (47 checks; also with the real renderer: screenshots `eggs`, `hatchling`).
 - `tools/check.sh` passed in full except one check of the `mate` scenario (it expected the mate line to be the last of the nest report, which now ends with the laying hint); the check was corrected and `mate` passes alone: 454 unit tests, 50 scenarios and the multiplayer test.
 
-## Four sessions before (2026-11-14, Phase 10 task 4)
+## Five sessions before (2026-11-14, Phase 10 task 4)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 4 done: `GuardianService` (shared by `MotherService` and the new `MateService`, `Session.mates`), the record `Mother` renamed `Guardian`, `MotherBrain.resident` / `fetch_now` / `move_nest`, `NpcDragon.KIND_MATE` and `mate_of` (a mate and its player cannot hurt each other), `WildDragonService.release` and mates' territories kept empty, `BuiltNest.mate`, `NestService.add` carries the mate to a new nest, courtship refused while a player has a mate, `nests.json` format 2 (migration), protocol 13, console `mate`.
 - Tests: `test_mother_brain` (+3), `test_built_nest` (+1, mate in the round trips), `test_save_migrations` (+1); scenario `mate` (43 checks; the follower settled 12.5 s after the player reached home).
 - `tools/check.sh` passed in full: 434 unit tests, 49 scenarios and the multiplayer test.
 
-## Five sessions before (2026-11-14, Phase 10 task 3)
+## Six sessions before (2026-11-14, Phase 10 task 3)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 3 done: the `display` action (R; `Dragon.display_anim`, `DragonAnimator.displaying`, `DragonState.FLAG2_DISPLAY`, `DragonDef.display_stamina`), `CourtshipRules`, `PartDef.gift_value`, `WildBrain` states `COURTED` and `FOLLOW` (suitor, interest, mate), `CourtshipService` (`Session.courtship`: displays, stamina, gifts on a drop, HUD lines through `NestService.tell`), `WildDragonService` keeps a follower and minds its suitor first, protocol 12, console `court`.
@@ -490,14 +509,14 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Changed on the way: the displays' fade counts per meeting (it starts afresh when the wild dragon gives up and goes home); before that, displays made without a nest spoiled later ones (26 displays to win it).
 - `tools/check.sh` passed in full: 429 unit tests, 48 scenarios and the multiplayer test.
 
-## Six sessions before (2026-11-14, Phase 10 task 2)
+## Seven sessions before (2026-11-14, Phase 10 task 2)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 2 done: `ThingDef` + `content/things/` (dry grass, stick), `FoodItem.thing` (a plain "thing" kind; not renamed), `ThingMesh`, `FloraDef.gives`, `ThingHarvest`, `CombatService.knock_off` (a claw strike at a plant knocks a thing off), `NestDef.materials` for the four species, `NestRules.comfort` / `nest_quality` / `inside_ring`, `BuiltNest.take` / `comfort` / `worth`, `NestService.take_in` (on a drop) and the nest status report, `NestModel` draws the materials, protocol 11, console `nest give`, `nest status`, `thing`.
 - Tests: `test_nest_materials` (10), scenario `nest_materials` (also with the real renderer: screenshots `bare`, `full`).
 - `tools/check.sh` passed in full: 416 unit tests, 47 scenarios and the multiplayer test.
 
-## Seven sessions before (2026-11-14, Phase 10 task 1)
+## Eight sessions before (2026-11-14, Phase 10 task 1)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–9.
 - Phase 10 started: design note `docs/design/nesting.md` (seven tasks: suitability and building, materials, courtship with a wild dragon, the mate, eggs and young, bloodline, players and balance).
@@ -517,7 +536,8 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 
 ## Known issues / open questions
 
-- Levelling (task 1): points are earned but cannot be spent yet (task 2). The XP numbers are first guesses tuned by no one. Kills by burning count only for animals (a dragon burnt to death gives its killer no XP). The heir's share was not tried end to end (task 4); on a client XP was checked by no test yet (task 4's multiplayer test). There is no sound or effect on a new level, only the HUD line.
+- Upgrades (task 2): bought only with the console (`upgrade <id>`) until the screen (task 3). The per-rank amounts are first guesses. Buying from a real client was checked by no test yet (task 4's multiplayer test). Upgrades change no speeds and nothing on screen (a tougher dragon looks the same).
+- Levelling (task 1): The XP numbers are first guesses tuned by no one. Kills by burning count only for animals (a dragon burnt to death gives its killer no XP). The heir's share was not tried end to end (task 4); on a client XP was checked by no test yet (task 4's multiplayer test). There is no sound or effect on a new level, only the HUD line.
 
 - Pairs of players: a pair has no NPC mate and cannot take one; nothing shows which players are free to pair or that two players are a pair (only the nest report and the HUD lines). Two players of one pair may pair again with their own young that grew up (the game does not stop it). The display to another player is the same rearing call as to a wild dragon. Pairing was tried by bots on one machine, not by two people.
 - Bloodline: the line ends only with no egg or young of the player's own nest; siblings that grew up and left do not count. The player's body is left where it died, and the heir's NPC simply vanishes (no hatch or swap effect). The generation is shown only by the HUD line at a death and the `bloodline` command. A parent mate that leaves when its young player is grown simply vanishes. On a client: checked by the multiplayer test (living on as the egg).
