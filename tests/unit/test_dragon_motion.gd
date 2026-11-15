@@ -441,3 +441,31 @@ func test_bots_still_turn_with_a_and_d_in_the_air() -> void:
 	run_for(0.5, false)
 	assert_eq(motion.roll, 0.0)
 	assert_gt(motion.turn_rate, 0.1)
+
+
+func test_the_player_flapping_forward_flies_where_it_looks() -> void:
+	input.player_flight = true
+	motion.mode = DragonMode.AIR
+	input.move = Vector2(0.0, 1.0)
+	input.flap = true
+	run_for(6.0, false)
+	assert_almost_eq(motion.horizontal_speed(), def.flap_cruise_speed, 0.01, "level: just faster")
+	assert_gt(def.flap_cruise_speed, def.glide_speed, "faster than a glide")
+	assert_almost_eq(motion.velocity.y, 0.0, 0.01, "and level, not climbing")
+	input.look_pitch = 1.2
+	run_for(8.0, false)
+	assert_almost_eq(motion.velocity.y, def.flap_climb, 0.01, "looking up climbs at its climb speed, no faster")
+	var aim := DragonMotion.look_angle(input)
+	assert_almost_eq(motion.horizontal_speed(), def.flap_cruise_speed * cos(aim), 0.05, "along the look")
+	input.look_pitch = -0.6
+	run_for(4.0, false)
+	assert_lt(motion.velocity.y, -5.0, "looking down flies down")
+
+
+func test_hovering_still_climbs_straight_up() -> void:
+	input.player_flight = true
+	motion.mode = DragonMode.AIR
+	input.flap = true
+	run_for(4.0, false)
+	assert_almost_eq(motion.velocity.y, def.flap_climb, 0.01)
+	assert_almost_eq(motion.horizontal_speed(), 0.0, 0.01)

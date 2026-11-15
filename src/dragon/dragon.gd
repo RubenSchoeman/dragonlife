@@ -332,6 +332,7 @@ func _do_process(_delta: float) -> void:
 	anim.mode = motion.mode
 	anim.speed = motion.horizontal_speed()
 	anim.vertical_speed = motion.velocity.y
+	anim.ground_pitch = _ground_pitch() if motion.mode == DragonMode.GROUND else 0.0
 	anim.turn_rate = motion.turn_rate
 	anim.flapping = motion.flapping
 	anim.tucked = motion.tucked
@@ -346,6 +347,32 @@ func _do_process(_delta: float) -> void:
 	var look := look_relative()
 	anim.look_yaw = look.x
 	anim.look_pitch = look.y
+
+
+## How steep the ground is along the heading (rad, + uphill): the ground
+## under the front legs against the ground under the hind legs (visual).
+func _ground_pitch() -> float:
+	var forward := Vector3(-sin(motion.yaw), 0.0, -cos(motion.yaw))
+	var half := def.body_length * 0.5
+	var front := _ground_height(global_position + forward * half)
+	var back := _ground_height(global_position - forward * half)
+	if is_nan(front) or is_nan(back):
+		return 0.0
+	return slope_pitch(front, back, half * 2.0)
+
+
+## Pitch (rad) of a body whose front feet stand at height `front` and hind
+## feet at `back`, `span` metres apart; never steeper than 0.7 rad.
+static func slope_pitch(front: float, back: float, span: float) -> float:
+	return clampf(atan2(front - back, maxf(span, 0.01)), -0.7, 0.7)
+
+
+## Terrain height under a point near the feet, or NAN.
+func _ground_height(at: Vector3) -> float:
+	var reach := maxf(def.leg_length, 0.5) * 2.0 + 1.0
+	var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * reach, at + Vector3.DOWN * reach, LAYER_TERRAIN)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else NAN
 
 
 ## The ability key: breathe while held and the bar lasts; a projectile

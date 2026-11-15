@@ -157,3 +157,14 @@ func test_preview_now_and_next() -> void:
 func test_key_name() -> void:
 	InputDefaults.apply()
 	assert_eq(InputDefaults.key_name("upgrades"), "U")
+
+
+func test_strong_wings_raise_the_climb_speed() -> void:
+	var wings := UpgradeRules.by_id(&"strong_wings")
+	assert_not_null(wings, "content has a climb upgrade")
+	assert_eq(UpgradeRules.group_of(wings), &"climb")
+	var grown := DragonDef.new()
+	var d := UpgradeRules.apply(grown, {"strong_wings": 2})
+	assert_almost_eq(d.flap_climb, grown.flap_climb * (1.0 + 2.0 * wings.climb), 0.0001)
+	assert_eq(d.flap_cruise_speed, grown.flap_cruise_speed, "only the climb")
+	assert_eq(UpgradeRules.shown(&"climb", d, null)[1], d.flap_climb)

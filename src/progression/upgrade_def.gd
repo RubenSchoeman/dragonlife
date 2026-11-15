@@ -6,7 +6,7 @@ extends Resource
 ## Read by UpgradeRules. See docs/design/levelling.md.
 
 ## The groups an upgrade can change (the field names below).
-const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &"ability", &"hunger"]
+const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &"ability", &"hunger", &"climb"]
 
 @export var id: StringName
 @export var display_name := ""
@@ -31,6 +31,8 @@ const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &
 @export var ability := 0.0
 ## Food and water drain (negative = less hungry and thirsty).
 @export var hunger := 0.0
+## Fastest climb with wing beats.
+@export var climb := 0.0
 
 
 ## The per-rank change of `group` (one of GROUPS).

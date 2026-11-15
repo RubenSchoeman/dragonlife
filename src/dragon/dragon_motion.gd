@@ -79,9 +79,6 @@ const PATH_TURN_RATE := 1.2
 ## A glider that has lost all its speed points its path this steeply down
 ## (rad) to win it back.
 const STALL_ANGLE := -1.2
-## Flapping, nose up: m/s of climb per m/s of speed at full pitch (the wings
-## pay with stamina).
-const NOSE_CLIMB := 0.5
 
 
 func _init(p_def: DragonDef = null) -> void:
@@ -246,13 +243,21 @@ func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float)
 	var target_speed := def.glide_speed
 	var target_climb := -def.glide_sink
 	var diving := false
+	var power := (1.0 - 0.5 * clampf(load, 0.0, 1.0)) * speed_factor
 	if flapping:
 		# No direction held: hover (and take off straight up).
-		var power := (1.0 - 0.5 * clampf(load, 0.0, 1.0)) * speed_factor
 		target_speed = (def.flap_sprint_speed if sprint else def.flap_speed) * wanted.length() * power
 		target_climb = -def.flap_climb * 0.5 if input.descend else def.flap_climb * power
 		if brake:
 			target_speed = 0.0
+		elif input.player_flight and wanted != Vector3.ZERO and not input.descend:
+			# The player flapping forward flies where it looks: level is just
+			# faster, up climbs (no faster than its climb speed), down dives.
+			var aim := look_angle(input)
+			var v := (def.flap_cruise_speed * (def.flap_sprint_speed / maxf(def.flap_speed, 0.1) if sprint else 1.0)) * power
+			target_speed = v * cos(aim)
+			target_climb = clampf(v * sin(aim), -v, def.flap_climb * power)
+			diving = aim < -0.5
 	elif input.descend:
 		diving = true
 		target_speed = def.dive_speed
@@ -260,15 +265,6 @@ func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float)
 	elif brake:
 		target_speed = def.brake_speed
 		target_climb = -def.brake_sink
-
-	# Flapping forward, the mouse steers up and down (the wings pay).
-	var nose := nose_of(input) if flapping and not brake and not input.descend else 0.0
-	if nose < 0.0:
-		target_speed = lerpf(target_speed, def.dive_speed, -nose)
-		target_climb = lerpf(target_climb, -def.dive_sink, -nose)
-		diving = nose < -0.5
-	elif nose > 0.0:
-		target_climb = maxf(target_climb, minf(nose * speed * NOSE_CLIMB, def.dive_speed * def.swoop_lift))
 
 	if speed < target_speed:
 		speed = move_toward(speed, target_speed, def.air_accel * (1.5 if diving else 1.0) * delta)
@@ -284,6 +280,9 @@ func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float)
 		# Stall: too slow to glide, so it drops while it picks up speed.
 		var stall_speed := def.glide_speed * 0.6
 		target_climb -= clampf(1.0 - speed / stall_speed, 0.0, 1.0) * def.stall_sink
+	if flapping:
+		# Wing beats never climb faster than the dragon's climb speed.
+		target_climb = minf(target_climb, def.flap_climb * power)
 	velocity.y = move_toward(velocity.y, target_climb, def.air_vertical_accel * delta)
 	var flat := forward() * speed
 	velocity.x = flat.x
@@ -365,6 +364,13 @@ static func nose_of(input: DragonInput) -> float:
 		return 0.0
 	var full := NOSE_FULL if p > 0.0 else NOSE_FULL_DOWN
 	return clampf((absf(p) - NOSE_DEADZONE) / (full - NOSE_DEADZONE), 0.0, 1.0) * signf(p)
+
+
+## Where the player looks, as a flight angle (rad, + up): the camera's
+## resting angle is level, with a small dead zone round it.
+static func look_angle(input: DragonInput) -> float:
+	var p := input.look_pitch
+	return clampf(signf(p) * maxf(absf(p) - NOSE_DEADZONE, 0.0), -1.4, 1.4)
 
 
 ## Turns the heading toward a horizontal direction at up to `rate` rad/s.

@@ -26,6 +26,9 @@ var mode: int = DragonMode.GROUND
 ## Horizontal speed, m/s.
 var speed := 0.0
 var vertical_speed := 0.0
+## Slope of the ground along the heading under the legs (rad, + uphill),
+## while standing or walking.
+var ground_pitch := 0.0
 var flapping := false
 ## Scratching at the ground with the front claws.
 var digging := false
@@ -157,7 +160,8 @@ func update(delta: float) -> void:
 
 
 func _body(delta: float, in_air: bool) -> void:
-	var pitch := 0.0
+	# On the ground the body lies along the slope.
+	var pitch := ground_pitch * (1.0 - _air - _swim)
 	var roll := turn_rate * 0.03
 	if in_air:
 		# The whole body follows the flight path, straight down in a stoop.

@@ -9,7 +9,7 @@ const LENGTHS: Array[StringName] = [&"body_length", &"body_radius", &"neck_lengt
 		&"wing_length", &"ridge_height", &"float_depth", &"dig_radius", &"dig_reach", &"bite_reach", &"claw_reach", &"cling_reach"]
 ## Also scaled by `head_scale`.
 const HEAD: Array[StringName] = [&"head_length", &"horn_length"]
-const SPEEDS: Array[StringName] = [&"walk_speed", &"run_speed", &"flap_speed", &"flap_sprint_speed", &"flap_climb",
+const SPEEDS: Array[StringName] = [&"walk_speed", &"run_speed", &"flap_speed", &"flap_sprint_speed", &"flap_cruise_speed", &"flap_climb",
 		&"glide_speed", &"dive_speed", &"stoop_speed", &"brake_speed", &"swim_speed", &"swim_sprint_speed", &"swim_vertical_speed"]
 const HEALTH: Array[StringName] = [&"max_health", &"health_regen", &"starve_damage", &"thirst_damage"]
 const CAPACITY: Array[StringName] = [&"max_food", &"max_water", &"max_energy", &"energy_regen", &"eat_rate", &"drink_rate"]

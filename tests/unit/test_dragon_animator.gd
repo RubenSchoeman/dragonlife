@@ -169,3 +169,15 @@ func test_a_dead_dragon_lies_on_its_side_low_down() -> void:
 	for i in 120:
 		a.update(1.0 / 60.0)
 	assert_almost_eq(a.body_roll, 0.0, 0.01, "back on its feet after respawning")
+
+
+func test_on_the_ground_the_body_lies_along_the_slope() -> void:
+	assert_almost_eq(Dragon.slope_pitch(1.0, 0.0, 2.0), atan(0.5), 0.001, "front higher: nose up")
+	assert_almost_eq(Dragon.slope_pitch(0.0, 1.0, 2.0), -atan(0.5), 0.001)
+	assert_eq(Dragon.slope_pitch(5.0, 0.0, 1.0), 0.7, "never steeper than a sane slope")
+	var a := DragonAnimator.new(DragonDef.new())
+	a.mode = DragonMode.GROUND
+	a.ground_pitch = 0.3
+	for i in 120:
+		a.update(1.0 / 60.0)
+	assert_almost_eq(a.body_pitch, 0.3, 0.01, "uphill: the body pitches up")

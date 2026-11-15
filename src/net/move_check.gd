@@ -28,6 +28,7 @@ static func fastest_speed(def: DragonDef) -> float:
 	var flat := maxf(maxf(def.dive_speed, def.flap_sprint_speed), maxf(def.run_speed, def.swim_sprint_speed))
 	# A stoop: up to stoop_speed along its path, any direction.
 	flat = maxf(flat, def.stoop_speed)
+	flat = maxf(flat, def.flap_cruise_speed * def.flap_sprint_speed / maxf(def.flap_speed, 0.1))
 	var up := maxf(maxf(def.takeoff_speed, def.flap_climb), def.dive_speed * def.swoop_lift)
 	# A glider pulling up out of a dive.
 	up = maxf(up, Vector2(def.dive_speed, def.dive_sink).length() * sin(DragonMotion.NOSE_UP_ANGLE))

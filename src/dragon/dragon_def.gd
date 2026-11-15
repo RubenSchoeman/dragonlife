@@ -100,9 +100,13 @@ extends Resource
 @export_group("Air")
 ## Upward speed of the take-off jump.
 @export var takeoff_speed := 6.0
+## Fastest climb with wing beats (m/s); the `climb` upgrades raise it.
 @export var flap_climb := 7.0
 @export var flap_speed := 16.0
 @export var flap_sprint_speed := 24.0
+## The player flapping forward where it looks (W + flap): faster than a
+## glide; sprinting adds as much as flap_sprint_speed adds to flap_speed.
+@export var flap_cruise_speed := 24.0
 @export var glide_speed := 18.0
 @export var glide_sink := 2.2
 ## Fastest a glider goes (m/s along its path), reached in a stoop with the
