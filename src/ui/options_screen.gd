@@ -1,16 +1,19 @@
 class_name OptionsScreen
 extends CanvasLayer
-## The Options screen, from the start menu and the pause menu: audio
-## (volume per bus), video (window mode, resolution, vsync, view distance,
-## quality) and game (your name, autosave). *Apply* writes and applies the
-## values (GameOptions), *Back* closes and drops what was not applied; Esc
-## is Back. See docs/design/menus.md, "Options".
+## The Options screen, from the start menu and the pause menu. Two pages:
+## General — audio (volume per bus), video (window mode, resolution, vsync,
+## view distance, quality) and game (your name, autosave) — and Controls (key
+## bindings: click an action, press the new key or mouse button; Esc
+## cancels). *Apply* writes and applies the values (GameOptions), *Back*
+## closes and drops what was not applied; Esc is Back. See
+## docs/design/menus.md, "Options" and "Key rebinding".
 
 ## After Apply, with the options now in use (Main applies them to the game).
 signal applied(options: GameOptions)
 signal closed
 
-const WIDTH := 600.0
+const WIDTH := 640.0
+const TABS: Array[String] = ["General", "Controls"]
 
 ## The dimmed or dark screen behind the panel.
 var backdrop_color := MenuKit.BACKDROP
@@ -26,6 +29,16 @@ var _quality: OptionButton
 var _player_name: LineEdit
 var _autosave: OptionButton
 var _status: Label
+var _pages := {}  # tab -> Control
+var _tab_buttons := {}  # tab -> Button
+## The bindings on the screen (not in use until Apply).
+var _keys := KeyBindings.new()
+var _key_buttons := {}  # action -> Button
+## The action waiting for its new key, or "". Use `_wait`.
+var _waiting := ""
+## True while some Options screen waits for a key (the console then leaves
+## its key alone).
+static var capturing := false
 
 
 func _init(p_layer: int = 21) -> void:
@@ -42,7 +55,36 @@ func _ready() -> void:
 	add_child(_back)
 	var col := MenuKit.panel(_back, "Panel", WIDTH)
 	col.add_child(MenuKit.label("Options", 26, MenuKit.TEXT))
+	var tabs: Array[Button] = []
+	for t in TABS:
+		var b := MenuKit.button(t, t + "Tab", func() -> void: show_tab(t))
+		_tab_buttons[t] = b
+		tabs.append(b)
+	MenuKit.buttons(col, "Tabs", tabs)
+	var general := VBoxContainer.new()
+	general.name = "GeneralPage"
+	general.add_theme_constant_override("separation", 10)
+	col.add_child(general)
+	_pages["General"] = general
+	_build_general(general)
+	var controls := VBoxContainer.new()
+	controls.name = "ControlsPage"
+	controls.add_theme_constant_override("separation", 10)
+	col.add_child(controls)
+	_pages["Controls"] = controls
+	_build_controls(controls)
 
+	_status = MenuKit.label("", 14, MenuKit.DIM)
+	_status.name = "Status"
+	col.add_child(_status)
+	MenuKit.buttons(col, "Buttons", [
+		MenuKit.button("Back", "BackButton", back),
+		MenuKit.button("Apply", "ApplyButton", apply),
+	])
+	show_tab("General")
+
+
+func _build_general(col: VBoxContainer) -> void:
 	col.add_child(_heading("Sound"))
 	for bus in GameOptions.BUSES:
 		_volume_row(col, bus)
@@ -81,13 +123,111 @@ func _ready() -> void:
 	_autosave.tooltip_text = "How often the host saves the world by itself."
 	MenuKit.field(col, "Autosave", _autosave)
 
-	_status = MenuKit.label("", 14, MenuKit.DIM)
-	_status.name = "Status"
-	col.add_child(_status)
-	MenuKit.buttons(col, "Buttons", [
-		MenuKit.button("Back", "BackButton", back),
-		MenuKit.button("Apply", "ApplyButton", apply),
-	])
+
+func _build_controls(col: VBoxContainer) -> void:
+	col.add_child(MenuKit.label("Click an action, then press its new key or mouse button (Esc cancels).", 13, MenuKit.DIM))
+	var scroll := ScrollContainer.new()
+	scroll.name = "Scroll"
+	scroll.custom_minimum_size = Vector2(0.0, 370.0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.name = "Keys"
+	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 6)
+	scroll.add_child(grid)
+	for action in KeyBindings.listed():
+		var l := MenuKit.label(KeyBindings.label_of(action), 14, MenuKit.TEXT)
+		l.custom_minimum_size = Vector2(150.0, 0.0)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(l)
+		var b := MenuKit.button("", "Key_" + action, func() -> void: start_rebind(action))
+		b.custom_minimum_size = Vector2(110.0, 32.0)
+		b.add_theme_font_size_override("font_size", 14)
+		grid.add_child(b)
+		_key_buttons[action] = b
+	MenuKit.buttons(col, "KeyButtons", [MenuKit.button("Reset to defaults", "ResetKeysButton", reset_keys)])
+
+
+func show_tab(t: String) -> void:
+	cancel_rebind()
+	for p: String in _pages:
+		(_pages[p] as Control).visible = p == t
+		(_tab_buttons[p] as Button).add_theme_stylebox_override("normal",
+				MenuKit.box(MenuKit.BUTTON_DOWN if p == t else MenuKit.BUTTON, 8.0))
+
+
+func tab() -> String:
+	for p: String in _pages:
+		if (_pages[p] as Control).visible:
+			return p
+	return ""
+
+
+## Waits for the next key or mouse button press for `action`.
+func start_rebind(action: String) -> void:
+	cancel_rebind()
+	_wait(action)
+	(_key_buttons[action] as Button).text = "Press a key…"
+	_show_status("Press the new key for %s (Esc cancels)" % KeyBindings.label_of(action), false)
+
+
+## The action waiting for a key, or "".
+func waiting() -> String:
+	return _waiting
+
+
+func cancel_rebind() -> void:
+	if _waiting.is_empty():
+		return
+	_wait("")
+	_show_keys()
+	_show_status("", false)
+
+
+## Gives the waiting action `binding`. Returns what the status line says.
+func rebind_to(binding: int) -> String:
+	var action := _waiting
+	if action.is_empty():
+		return ""
+	if not KeyBindings.usable(binding):
+		_show_status("%s cannot be used; press another key (Esc cancels)" % KeyBindings.shown(binding), true)
+		return _status.text
+	_wait("")
+	var swapped := _keys.rebind(action, binding)
+	_show_keys()
+	var text := "%s: %s" % [KeyBindings.label_of(action), KeyBindings.shown(binding)]
+	if not swapped.is_empty():
+		var names := PackedStringArray()
+		for a in swapped:
+			if KeyBindings.LABELS.has(a):
+				names.append(KeyBindings.label_of(a))
+		text += ". %s now has %s" % [" and ".join(names), KeyBindings.shown(_keys.binding_of(swapped[0]))]
+	_show_status(text + " (Apply to keep)", false)
+	return _status.text
+
+
+func reset_keys() -> void:
+	cancel_rebind()
+	_keys.reset()
+	_show_keys()
+	_show_status("Keys back to the defaults (Apply to keep)", false)
+
+
+func _wait(action: String) -> void:
+	_waiting = action
+	capturing = not action.is_empty()
+
+
+func _exit_tree() -> void:
+	_wait("")
+
+
+func _show_keys() -> void:
+	for action: String in _key_buttons:
+		(_key_buttons[action] as Button).text = KeyBindings.shown(_keys.binding_of(action))
 
 
 func _heading(text: String) -> Label:
@@ -126,6 +266,7 @@ func is_open() -> bool:
 ## Shows the options in use.
 func open() -> void:
 	fill(GameOptions.active())
+	show_tab("General")
 	_status.text = ""
 	_back.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -135,12 +276,14 @@ func open() -> void:
 func back() -> void:
 	if not is_open():
 		return
+	cancel_rebind()
 	_back.visible = false
 	closed.emit()
 
 
 ## Writes and applies what is on the screen. Returns "" or what is wrong.
 func apply() -> String:
+	cancel_rebind()
 	var o := edited()
 	var why := o.problem()
 	if not why.is_empty():
@@ -170,6 +313,7 @@ func edited() -> GameOptions:
 	o.quality = MenuKit.value_of(_quality)
 	o.player_name = _player_name.text.strip_edges()
 	o.autosave_minutes = MenuKit.value_of(_autosave)
+	o.keys = _keys.copy()
 	return o
 
 
@@ -186,6 +330,9 @@ func fill(o: GameOptions) -> void:
 	_player_name.text = o.player_name
 	MenuKit.select_value(_autosave, o.autosave_minutes)
 	_update_resolution_enabled()
+	_wait("")
+	_keys = o.keys.copy()
+	_show_keys()
 
 
 ## The listed sizes that fit the screen, and the chosen one.
@@ -216,6 +363,20 @@ func _update_resolution_enabled() -> void:
 func _show_status(text: String, warn: bool) -> void:
 	_status.text = text
 	_status.add_theme_color_override("font_color", MenuKit.WARN if warn else MenuKit.DIM)
+
+
+## While an action waits for its key, the next key or button press is it
+## (before the buttons or the game see it).
+func _input(event: InputEvent) -> void:
+	if not is_open() or _waiting.is_empty() or event is InputEventMouseMotion:
+		return
+	get_viewport().set_input_as_handled()
+	if event.is_action_pressed("ui_cancel"):
+		cancel_rebind()
+		return
+	var b := KeyBindings.from_event(event)
+	if b != 0:
+		rebind_to(b)
 
 
 func _unhandled_input(event: InputEvent) -> void:

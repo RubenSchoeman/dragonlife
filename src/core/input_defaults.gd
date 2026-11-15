@@ -1,7 +1,7 @@
 class_name InputDefaults
 extends RefCounted
-## Default key bindings. Game code only uses these action names; the options
-## menu (Phase 12) will rebind them.
+## Default key bindings. Game code only uses these action names; the
+## player's overrides are KeyBindings (the Options screen's Controls page).
 
 const KEYS := {
 	"move_forward": KEY_W,
@@ -75,11 +75,8 @@ static func actions() -> PackedStringArray:
 static func key_name(action: String) -> String:
 	if InputMap.has_action(action):
 		for event in InputMap.action_get_events(action):
-			var key := event as InputEventKey
-			if key != null:
-				var code := key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
-				return OS.get_keycode_string(code)
-			return event.as_text()
-	if KEYS.has(action):
-		return OS.get_keycode_string(KEYS[action])
-	return action
+			var b := KeyBindings.of_event(event)
+			if b != 0:
+				return KeyBindings.shown(b)
+	var d := KeyBindings.default_of(action)
+	return KeyBindings.shown(d) if d != 0 else action

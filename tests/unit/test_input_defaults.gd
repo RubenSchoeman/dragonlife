@@ -24,14 +24,14 @@ func test_the_dragon_controls_have_actions() -> void:
 func test_no_game_code_reads_keys_directly() -> void:
 	var offenders := PackedStringArray()
 	_scan("res://src", offenders)
-	assert_eq(offenders, PackedStringArray(), "use InputMap actions; keys belong in input_defaults.gd")
+	assert_eq(offenders, PackedStringArray(), "use InputMap actions; keys belong in input_defaults.gd and key_bindings.gd")
 
 
 func _scan(dir_path: String, offenders: PackedStringArray) -> void:
 	for dir in DirAccess.get_directories_at(dir_path):
 		_scan(dir_path.path_join(dir), offenders)
 	for file in DirAccess.get_files_at(dir_path):
-		if not file.ends_with(".gd") or file == "input_defaults.gd":
+		if not file.ends_with(".gd") or file in ["input_defaults.gd", "key_bindings.gd"]:
 			continue
 		var path := dir_path.path_join(file)
 		var text := FileAccess.get_file_as_string(path)

@@ -5,17 +5,28 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–12, apply it first. Then do Phase 12 task 5 (key rebinding: KeyBindings on top of InputDefaults saved in options.cfg, the Controls page of the Options screen; the whole-way scenario menu_flow; docs/design/menus.md), the last task of the phase: then run the full tools/check.sh. Commit and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–12, apply it first. Then start Phase 13 (polish and release build): write its design note docs/design/polish.md with a task list, then do task 1. Test (tools/check.sh <scenarios>), commit, and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase
 
-**Phase 12 — Menus, saves, options: task 4 of 5 done** (start menu, new game, load and delete saves; host and join from the menu, back to the menu when a game ends; the pause menu and autosave line; options). Design note: `docs/design/menus.md`. Phases 1–12 are waiting for the owner's play-tests (checklists below).
+**Phase 12 — Menus, saves, options: done** (start menu, new game, load and delete saves; host and join from the menu, back to the menu when a game ends; the pause menu and autosave line; options; key rebinding). Design note: `docs/design/menus.md`. Next is Phase 13 (polish and release build), not started. Phases 1–12 are waiting for the owner's play-tests (checklists below).
 
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–12).
-2. **Phase 12 task 5 — key rebinding and the whole way** (ends the phase): `KeyBindings` (plain) on top of `InputDefaults`: an override per action (key or mouse button) in `options.cfg` (section `keys`; `GameOptions` reads and writes it, applied with `InputDefaults.apply()`); a Controls page in the Options screen (click an action, press the new key, Esc cancels; a key used by another action is swapped; `flap`/`ascend` rebound together; *Reset to defaults*). Unit test `test_key_bindings`; scenario `menu_flow` (menu → new game → pause → options → main menu → load → delete). Then the full `tools/check.sh` (~40 min).
+2. **Start Phase 13 — polish and release build** (`docs/ROADMAP.md`: sound and music, performance against budgets, balance, Linux and Windows exports and a dedicated-server start script): write the design note `docs/design/polish.md` with a task list first (sound is procedural like the art, rule 8 — ask the owner before any external audio; the buses Master/Music/Effects and their volume options already exist), then task 1.
+
+## Phase 12 play-test checklist, part 5 (owner): keys and the whole way
+
+Screenshot: `out/menu_flow_controls.png` (`tools/screenshot.sh menu_flow`; also `game`, `loaded`). The keys are kept in `options.cfg`, section `[keys]` (only the changed ones).
+
+- [ ] The whole way: `tools/run.sh` → New game → play a little → Esc → Main menu → Load game → Play: the same dragon where you left it → Esc → Main menu → Load game → Delete → it is gone.
+- [ ] Options → Controls: click Dig, press G: Dig shows G. Click Eat and press G: Eat gets G and Dig gets Eat's old F (the line under says so). Esc while it says "Press a key…" cancels (and does not close Options).
+- [ ] Rebind *Take off / flap* to a mouse button or another key and Apply: does the dragon take off with it, and does the free camera (F3) rise with it?
+- [ ] After Apply the keys work in the game at once and stay after quitting; Back without Apply keeps the old ones; *Reset to defaults* + Apply brings back W A S D etc.
+- [ ] Do the upgrade screen's "U or Esc to close" and the level-up line show your key for Upgrades?
+- [ ] Is anything missing from the list you would like to rebind? Are the names clear?
 
 ## Phase 12 play-test checklist, part 4 (owner): options
 
@@ -513,40 +524,47 @@ F3 switches to the free camera (WASD, Space up, C down, Shift fast) — or just 
 
 There is no on-screen console yet, so biomes cannot be jumped to in a normal run; screenshots of each are produced by `tools/screenshot.sh biomes` and `tools/screenshot.sh flora` in `out/`. Day and night: `tools/screenshot.sh daynight` (a full day takes 20 minutes in a normal run).
 
-## Last session (2026-11-15, Phase 12 task 4)
+## Last session (2026-11-15, Phase 12 task 5)
+
+- No play-test feedback had been given, so nothing was changed for Phases 1–12.
+- Task 5 done, Phase 12 complete: `KeyBindings` (an override per action on top of `InputDefaults`, a key or a mouse button; a used key is swapped; `flap` + `ascend` move together; Esc reserved; `options.cfg` section `keys` by name, a file with shared keys falls back to the defaults; `apply()` writes the `InputMap`), `GameOptions.keys`; the Options screen's tabs *General* and *Controls* (click, press, Esc cancels, *Reset to defaults*; nothing in use before Apply); `InputDefaults.key_name` through `KeyBindings.shown` ("]" not "BracketRight"); the console leaves its key alone while a key is awaited.
+- Tests: `test_key_bindings` (15); `test_input_defaults` also allows key codes in `key_bindings.gd`; scenario `menu_flow` (67 checks, also with the real renderer: screenshots `controls`, `game`, `loaded`).
+- `tools/check.sh` passed in full: 545 unit tests, 60 scenarios and the multiplayer test; 36 min 52 s.
+
+## Session before (2026-11-15, Phase 12 task 4)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–12.
 - Task 4 done: `GameOptions` (values, `user://options.cfg` with `version` 1, bad values keep their defaults, `active()`, `apply_engine`: Master/Music/Effects buses made in code, volumes, window mode and size, vsync, MSAA), read and applied once per run in `Main` before the menu (not for `--scenario` runs). `OptionsScreen` (Sound, Picture, Game; Back/Esc drops, Apply writes and applies), from the start menu (*Options*) and the pause menu (*Options* is no longer greyed). `World.use_options` (terrain view distance and viewers, terrain detail distance, shadows, plants' range via `FloraLayer.set_range_scale`), `Main.use_options` (also `Session.autosave_every`). New game and Join start with the name from the options. Defaults are the look before options.
 - Tests: `test_game_options` (10); scenario `options` (47 checks headless, 53 with the real renderer: screenshots `start`, `pause`); `pause_menu` now checks that Options can be pressed. Quick check passed: 529 unit tests; scenarios options, pause_menu, start_menu, menu_join, flora (28 s).
 
-## Session before (2026-11-15, Phase 12 task 3)
+## Two sessions before (2026-11-15, Phase 12 task 3)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–12.
 - Task 3 done: `PauseMenu` (Resume, Options greyed until task 4, Save — server with a save only; the status line says when it last saved —, Main menu / Leave game — saves first —, Quit game — saves first; `quit_action` replaceable), opened by `Main` on Esc when the console and upgrade screen are closed; it pauses singleplayer through `TimeControl` and restores the state it found; it swallows the game's input and turns the controller off while open. `Session.saved(message, auto)`, `Session.last_saved_msec`, `Session.autosave_every` (0 = off; ready for the option); an explicit save is not repeated by `_exit_tree` in the same tick. HUD: a quiet "Saved" at the bottom right for 2.5 s after any save.
 - Tests: `test_save_notice` (2); scenario `pause_menu` (43 checks; also with the real renderer: screenshots `open`, `hosted`). Quick check passed: 519 unit tests; scenarios pause_menu, menu_join, start_menu, time_menu (24 s); also upgrade_screen, hud, save_reload alone.
 
-## Two sessions before (2026-11-15, Phase 12 task 2)
+## Three sessions before (2026-11-15, Phase 12 task 2)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–12.
 - Task 2 done: New game and Load can host (Players choice, Port; `GameSetup.host` / `port_text` / `host_problem` / `apply_host`); the start menu's Join page (`JoinSetup`, `NetConfig.parse_address` / `port_from_text`) and Connecting page (Cancel); `Session.end(reason)` (once), `Session.connect_timeout` (10 s without a welcome = "Could not reach"), `Session.start_error` (shown by the menu when a start fails, e.g. a port in use); `Main.leave_game(reason)` reloads the main scene with a static flag and shows the menu with the reason; a client whose server goes away, refuses it or cannot be reached (also one started with `--connect`) comes back to the menu.
 - Bug fixed: a dedicated server told `quit` hung until its standard input closed (its reading thread waited for the next line); the thread now stops after `quit` (also gone: the "Thread object is being destroyed" warning).
 - Tests: `test_join_setup` (4), `test_game_setup` (+1); scenario `menu_join` (34 checks: starts a real dedicated server process; unreachable, joined, refused, server quits, hosted new game, hosted load; also with the real renderer). Quick check passed: 517 unit tests; scenarios menu_join, start_menu; multiplayer test (2 min 49 s in all).
 
-## Three sessions before (2026-11-15, Phase 12 task 1)
+## Four sessions before (2026-11-15, Phase 12 task 1)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–11.
 - Phase 12 started: design note `docs/design/menus.md` (five tasks: start menu and saves; host and join; pause menu and autosave; options; key rebinding and the whole-way scenario).
 - Task 1 done: `NetConfig.wants_menu` / `given` / `world_settings`, `GameSetup` (seed from text, problems, config), `SaveCatalog` (list with summaries, describe, delete, clean and unique names, config for a save), `world.json` format 3 (`player`, `start_stage`; migration), `Session._open_save` takes the dragon type and start stage from the save unless typed, a new world gets the chosen difficulty and mode, `MenuKit`, `StartMenu` (main, new game, load, confirm delete), `Main.start_game` / `show_start_menu`, `Scenario.wants_menu_of` (`const MENU := true`).
 - Tests: `test_game_setup` (4), `test_save_catalog` (6), `test_net_config` (+2), `test_save_migrations` (+1); scenario `start_menu` (35 checks; also with the real renderer: screenshots main, new_game, load). Quick check passed: 512 unit tests; scenarios start_menu, save_reload, upgrade_screen, xp, hud.
 
-## Four sessions before (2026-11-15, Phase 11 task 4)
+## Five sessions before (2026-11-15, Phase 11 task 4)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–11. (`docs/next_prompt.txt`, untracked, is an old resume prompt, not feedback; left alone.)
 - Task 4 done, Phase 11 complete: scenario `bloodline` levels the parent and buys an upgrade before it dies (the heir has 25 % of the XP, no ranks, plain health; saved and loaded, the egg has 25 % of the hatchling's; a new line 0); the multiplayer test's levelling part (XP and the level line on BotA's client, two buys from the client through `Session.ask_upgrade`, a refusal for points, the client's ranks, health and bar match the server; BotB's heir XP on its client); `test_levelling_balance` (levels by the adult day per species, an adult's pace, juvenile/adolescent fight power against a plain adult).
 - Balance: `xp_per_kg` 0.25 → 0.5 (hunting was a quarter of a day's XP; level 10 took 17–20 days after the adult day, now 11–14). DECISIONS, ADDING_CONTENT (balance test for new upgrades) and the design note updated.
 - `tools/check.sh` passed in full: 499 unit tests, 55 scenarios and the multiplayer test (200 checks on the server); 36 min.
 
-## Five sessions before (2026-11-15, Phase 11 task 3)
+## Six sessions before (2026-11-15, Phase 11 task 3)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–11.
 - `tools/check.sh` now times every part (`out/check_times.csv`) and takes scenario names for a quick check; at the owner's request the full check runs only at the end of a phase (CLAUDE.md).
@@ -554,14 +572,14 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Found on the way: with no points every row said "costs 1 point, you have 0" and the panel ran off a 720p screen; only reasons about the upgrade itself are written under a row now, and the rows scroll if the screen is too low.
 - Tests: `test_upgrade_rules` (+3), scenario `upgrade_screen` (24 checks, with the real renderer: screenshots level1, open, spent). Quick check passed: 495 unit tests; scenarios xp, upgrade, upgrade_screen, time_menu, hud, brood.
 
-## Six sessions before (2026-11-15, Phase 11 task 2)
+## Seven sessions before (2026-11-15, Phase 11 task 2)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–11.
 - Task 2 done: `UpgradeDef` (kind `upgrades`, checked by the registry) and six upgrades in `content/upgrades/` (tough_hide, endurance, strong_claws, digger, inner_fire, lean_body; 5 ranks, 1 point each); `UpgradeRules` (factors per group, `apply` after the stage, `apply_ability`, points spent and left, `refusal`, `bought`); `Dragon.regrow()` (also used by `set_stage`); `Session.buy_upgrade` / `reset_upgrades` / `upgrade_points`, RPCs `request_upgrade` and `player_upgrades` (protocol 17); a new life clears the ranks; loading applies the ranks before the bars; console `upgrade [<id>|reset]`, `xp` shows the points left.
 - Tests: `test_upgrade_rules` (8); scenario `upgrade` (25 checks: health +10 % keeping its share, a bite on an NPC dragon 25 → 30 with two ranks of strong claws, breath +10 %, food drain −6 %, digging 7 → 12 bites in 3 s at the server's rate gate with digger 5, refusals, reset, save record and load, a new egg has none).
 - `tools/check.sh` passed in full: 492 unit tests, 54 scenarios and the multiplayer test.
 
-## Seven sessions before (2026-11-15, Phase 11 task 1)
+## Eight sessions before (2026-11-15, Phase 11 task 1)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Phase 11 started: design note `docs/design/levelling.md` (four tasks: experience, upgrades as data, the upgrade screen, bloodline/multiplayer/balance).
@@ -570,7 +588,7 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Found on the way: the level-up line replaced other HUD news given at the same moment (a young raised gives 150 XP, so "Your young is grown" vanished; `brood` failed). The level line is now added under the lines shown (`NestService.tell(…, append)`, `say_more`, RPC `nest_answer_more`).
 - `tools/check.sh` passed in full except `brood` (above); after the fix `brood`, `xp`, the unit tests (484) and the multiplayer test were run again and pass: 484 unit tests, 53 scenarios and the multiplayer test.
 
-## Eight sessions before (2026-11-14, Phase 10 task 7)
+## Nine sessions before (2026-11-14, Phase 10 task 7)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 7 done, Phase 10 complete: `PairRules` + `PairSide`, pairing in `CourtshipService` (displays answered within 8 s, `try_pair`), `BuiltNest.partner` / `belongs_to` / `owners` / `other_of`, `NestService.nest_of` finds shared nests, `pair`, `leave`, `same_family`, `tell_family`; both of a pair lay, warm, are followed and told; they and their nest's NPCs cannot hurt each other (`CombatRules.can_hurt` honours family between players); a player of a pair that dies with no young leaves the nest to the other; the mate becomes the parent of a player that lives on and leaves when it is grown (`mate["parent_of"]`); `nests.json` format 4 (migration), protocol 15; console `nest pair`, `nest leave`.
@@ -578,28 +596,28 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Tests: `test_pair_rules` (6), `test_family_balance` (3), `test_built_nest` (+1), `test_bloodline_rules` (+1), `test_combat_rules` (+1 check), `test_save_migrations` (+1); scenario `family` (22 checks); the multiplayer test's family part (pairing on real clients, laying from a client, warming, bloodline as the egg on a client, the nest kept by the other).
 - `tools/check.sh` passed in full: 474 unit tests, 52 scenarios and the multiplayer test (185 checks on the server).
 
-## Nine sessions before (2026-11-14, Phase 10 task 6)
+## Ten sessions before (2026-11-14, Phase 10 task 6)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 6 done: `BloodlineRules`, `BroodService.heir_of` / `take_heir` / `_parent_dragon` (a young player is not a parent to its siblings), `BroodService.needs_of` counts its young player, `MotherService._has_own_nest`, `Session.respawn_player` lives on as the heir or ends the line (`_take_over`, `_give_up_nest`), `Session._add_player` does the same for a player saved dead, `NetPlayer.generation`, `players.json` format 4 (migration), console `bloodline`. No protocol change.
 - Tests: `test_bloodline_rules` (7), `test_save_migrations` (+1); scenario `bloodline` (31 checks, two processes).
 - `tools/check.sh` passed in full: 462 unit tests, 51 scenarios and the multiplayer test.
 
-## Ten sessions before (2026-11-14, Phase 10 task 5)
+## Eleven sessions before (2026-11-14, Phase 10 task 5)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 5 done: `BroodRules`, `BroodService` (`Session.brood`), `NestYoung`, `YoungBrain` + `YoungSenses`, `NpcDragon.KIND_YOUNG`, `BuiltNest.young` / `next_young` / `clutch_day` / `clutch_laid` / `raised`, `DragonDef.young_foods` / `egg_keep_hours` / `egg_breath_warms`, `GrowthStageDef.follows_parent` / `leaves_nest`, `MotherBrain.brood` (the mate sits on the eggs), `MateService.needs_of` from the brood, `CombatService._is_family` between NPCs of one nest, `Session.set_npc_stage`, the nest key lays at your own nest, no new nest while it holds young, `nests.json` format 3 (migration), protocol 14, console `young`.
 - Tests: `test_brood_rules` (9), `test_young_brain` (8), `test_mother_brain` (+1), `test_built_nest` (+1, young in the round trips), `test_save_migrations` (+1); scenario `brood` (47 checks; also with the real renderer: screenshots `eggs`, `hatchling`).
 - `tools/check.sh` passed in full except one check of the `mate` scenario (it expected the mate line to be the last of the nest report, which now ends with the laying hint); the check was corrected and `mate` passes alone: 454 unit tests, 50 scenarios and the multiplayer test.
 
-## Eleven sessions before (2026-11-14, Phase 10 task 4)
+## Twelve sessions before (2026-11-14, Phase 10 task 4)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 4 done: `GuardianService` (shared by `MotherService` and the new `MateService`, `Session.mates`), the record `Mother` renamed `Guardian`, `MotherBrain.resident` / `fetch_now` / `move_nest`, `NpcDragon.KIND_MATE` and `mate_of` (a mate and its player cannot hurt each other), `WildDragonService.release` and mates' territories kept empty, `BuiltNest.mate`, `NestService.add` carries the mate to a new nest, courtship refused while a player has a mate, `nests.json` format 2 (migration), protocol 13, console `mate`.
 - Tests: `test_mother_brain` (+3), `test_built_nest` (+1, mate in the round trips), `test_save_migrations` (+1); scenario `mate` (43 checks; the follower settled 12.5 s after the player reached home).
 - `tools/check.sh` passed in full: 434 unit tests, 49 scenarios and the multiplayer test.
 
-## Twelve sessions before (2026-11-14, Phase 10 task 3)
+## Thirteen sessions before (2026-11-14, Phase 10 task 3)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 3 done: the `display` action (R; `Dragon.display_anim`, `DragonAnimator.displaying`, `DragonState.FLAG2_DISPLAY`, `DragonDef.display_stamina`), `CourtshipRules`, `PartDef.gift_value`, `WildBrain` states `COURTED` and `FOLLOW` (suitor, interest, mate), `CourtshipService` (`Session.courtship`: displays, stamina, gifts on a drop, HUD lines through `NestService.tell`), `WildDragonService` keeps a follower and minds its suitor first, protocol 12, console `court`.
@@ -607,14 +625,14 @@ There is no on-screen console yet, so biomes cannot be jumped to in a normal run
 - Changed on the way: the displays' fade counts per meeting (it starts afresh when the wild dragon gives up and goes home); before that, displays made without a nest spoiled later ones (26 displays to win it).
 - `tools/check.sh` passed in full: 429 unit tests, 48 scenarios and the multiplayer test.
 
-## Thirteen sessions before (2026-11-14, Phase 10 task 2)
+## Fourteen sessions before (2026-11-14, Phase 10 task 2)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–10.
 - Task 2 done: `ThingDef` + `content/things/` (dry grass, stick), `FoodItem.thing` (a plain "thing" kind; not renamed), `ThingMesh`, `FloraDef.gives`, `ThingHarvest`, `CombatService.knock_off` (a claw strike at a plant knocks a thing off), `NestDef.materials` for the four species, `NestRules.comfort` / `nest_quality` / `inside_ring`, `BuiltNest.take` / `comfort` / `worth`, `NestService.take_in` (on a drop) and the nest status report, `NestModel` draws the materials, protocol 11, console `nest give`, `nest status`, `thing`.
 - Tests: `test_nest_materials` (10), scenario `nest_materials` (also with the real renderer: screenshots `bare`, `full`).
 - `tools/check.sh` passed in full: 416 unit tests, 47 scenarios and the multiplayer test.
 
-## Fourteen sessions before (2026-11-14, Phase 10 task 1)
+## Fifteen sessions before (2026-11-14, Phase 10 task 1)
 
 - No play-test feedback had been given, so nothing was changed for Phases 1–9.
 - Phase 10 started: design note `docs/design/nesting.md` (seven tasks: suitability and building, materials, courtship with a wild dragon, the mate, eggs and young, bloodline, players and balance).

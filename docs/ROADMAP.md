@@ -147,13 +147,13 @@ Design note: `docs/design/life_cycle.md`.
 
 **Play-test:** earn a level, spend points, feel the difference.
 
-## 🟨 Phase 12 — Menus, saves, options
+## 🟨 Phase 12 — Menus, saves, options (tasks done; owner play-test pending; design note `docs/design/menus.md`)
 
 - [x] Start menu: new game (seed, type, mode, difficulty), load, delete saves (task 1)
 - [x] Host and join from the menu, back to the menu when a server goes away (task 2)
 - [x] Pause menu, autosave (task 3)
 - [x] Options: audio volume per bus, video (resolution, window mode, vsync, view distance, quality) (task 4)
-- [ ] Key rebinding, the whole-way scenario (task 5)
+- [x] Key rebinding, the whole-way scenario (task 5)
 
 **Play-test:** full flow from launch to in-game and back; rebind a key; delete a save.
 

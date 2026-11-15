@@ -1,6 +1,6 @@
 class_name GameOptions
 extends RefCounted
-## The player's options (audio, video, game), read from and written to
+## The player's options (audio, video, game, keys), read from and written to
 ## `user://options.cfg` (a ConfigFile with a `version` key). Plain values and
 ## rules; `apply_engine` hands them to the audio and display servers, and
 ## World / Session take the rest. See docs/design/menus.md, "Options".
@@ -47,6 +47,8 @@ var quality := "medium"
 var player_name := "Dragon"
 ## 0 = off.
 var autosave_minutes := 1
+## Key bindings (overrides of InputDefaults).
+var keys := KeyBindings.new()
 
 
 ## The options in use (defaults until set).
@@ -82,6 +84,7 @@ func to_config() -> ConfigFile:
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("game", "player_name", player_name)
 	cfg.set_value("game", "autosave_minutes", autosave_minutes)
+	keys.write_to(cfg)
 	return cfg
 
 
@@ -113,6 +116,7 @@ func from_config(cfg: ConfigFile) -> void:
 	var a: Variant = cfg.get_value("game", "autosave_minutes", autosave_minutes)
 	if a is int and AUTOSAVE_MINUTES.has(a):
 		autosave_minutes = a
+	keys.read_from(cfg)
 
 
 ## Brings an older file up to VERSION (there is only version 1 so far; a
@@ -195,7 +199,7 @@ static func ensure_buses() -> void:
 			AudioServer.set_bus_send(i, &"Master")
 
 
-## Audio volumes, window and vsync, anti-aliasing. Everything in a running
+## Audio volumes, key bindings, window and vsync, anti-aliasing. Everything in a running
 ## game (view distance, shadows, autosave) is World's and Session's.
 func apply_engine(root: Viewport) -> void:
 	ensure_buses()
@@ -203,6 +207,7 @@ func apply_engine(root: Viewport) -> void:
 		var i := AudioServer.get_bus_index(bus)
 		AudioServer.set_bus_volume_db(i, db_for(volume[bus]))
 		AudioServer.set_bus_mute(i, int(volume[bus]) <= 0)
+	keys.apply()
 	if root != null:
 		root.msaa_3d = msaa()
 	if DisplayServer.get_name() == "headless":

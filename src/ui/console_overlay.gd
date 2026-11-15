@@ -67,6 +67,9 @@ func set_open(open: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# A key pressed for a rebinding is not the console's.
+	if OptionsScreen.capturing:
+		return
 	if event.is_action_pressed("toggle_console"):
 		set_open(not is_open())
 		get_viewport().set_input_as_handled()
