@@ -15,7 +15,13 @@ const HEALTH: Array[StringName] = [&"max_health", &"health_regen", &"starve_dama
 const CAPACITY: Array[StringName] = [&"max_food", &"max_water", &"max_energy", &"energy_regen", &"eat_rate", &"drink_rate"]
 const DRAINS: Array[StringName] = [&"food_drain", &"water_drain"]
 const STAMINA: Array[StringName] = [&"max_stamina", &"stamina_regen", &"glide_stamina_regen"]
+const FLIGHT: Array[StringName] = [&"flap_stamina", &"flap_sprint_stamina"]
 const STRENGTH: Array[StringName] = [&"bite_damage", &"claw_damage", &"grip_damage", &"carry_capacity"]
+
+
+## Rocks per second of an egg whose movement keys are held (the EggModel
+## swings at this rate).
+const ROCK_RATE := 2.2
 
 
 static var _cached: Array[GrowthStageDef] = []
@@ -73,6 +79,14 @@ static func age_step(delta: float, time_scale: float, growth_speed: float, day_l
 	return delta * time_scale * growth_speed / maxf(day_length, 0.001)
 
 
+## Days of age an egg gains for `delta` real seconds of rocking, on top of
+## its plain ageing: each rock is `stage.rock_seconds` of hatching time.
+static func rock_step(stage: GrowthStageDef, delta: float, time_scale: float, growth_speed: float, day_length: float) -> float:
+	if stage == null or not stage.is_egg:
+		return 0.0
+	return age_step(delta * ROCK_RATE * stage.rock_seconds, time_scale, growth_speed, day_length)
+
+
 ## Real seconds until a dragon `age_days` old reaches `day`, at the clock's
 ## time scale and the world's growth speed (INF when growth is stopped).
 static func seconds_until(age_days: float, day: float, time_scale: float, growth_speed: float, day_length: float) -> float:
@@ -102,6 +116,7 @@ static func hatch_day(stage: GrowthStageDef, list: Array[GrowthStageDef] = stage
 static func grown_def(species: DragonDef, stage: GrowthStageDef) -> DragonDef:
 	var d := species.duplicate() as DragonDef
 	_scale(d, LENGTHS, stage.size)
+	d.model_scale *= stage.size
 	_scale(d, HEAD, stage.size * stage.head_scale)
 	_scale(d, SPEEDS, stage.speed)
 	d.glide_sink *= stage.sink
@@ -109,6 +124,7 @@ static func grown_def(species: DragonDef, stage: GrowthStageDef) -> DragonDef:
 	_scale(d, CAPACITY, stage.capacity)
 	_scale(d, DRAINS, stage.capacity * stage.hunger)
 	_scale(d, STAMINA, stage.stamina)
+	_scale(d, FLIGHT, stage.flight_cost)
 	_scale(d, STRENGTH, stage.strength)
 	d.dig_rate *= stage.dig
 	return d

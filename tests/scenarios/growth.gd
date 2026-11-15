@@ -1,6 +1,6 @@
 extends Scenario
 ## Phase 8 task 1: a dragon's life stage follows its age. A hatchling is
-## small, slow, cannot fly or breathe; time (fast-forwarded) makes it a
+## small, slow, flies only a few seconds and cannot breathe; time (fast-forwarded) makes it a
 ## juvenile; `grow` jumps stages; a young dragon's body is left at its size.
 ## Screenshots: one per stage.
 
@@ -37,11 +37,21 @@ func run() -> void:
 	note("hatchling_run", speed)
 	check(speed > adult_run * 0.3 and speed < adult_run * 0.7, "A hatchling runs at about half speed (%.1f of %.1f m/s)" % [speed, adult_run])
 
-	# It cannot fly: holding flap stays on the ground.
+	# It flies, but its wings tire within a few seconds.
 	d.input.flap = true
-	await wait_seconds(1.5)
+	await wait_seconds(1.0)
+	check(d.motion.mode == DragonMode.AIR, "A hatchling can take off (%s)" % DragonMode.NAMES[d.motion.mode])
+	var t_flap := Time.get_ticks_msec()
+	while not d.vitals.exhausted and Time.get_ticks_msec() - t_flap < 15000:
+		await get_tree().physics_frame
+	var flap_s := (Time.get_ticks_msec() - t_flap) / 1000.0 + 1.0
+	note("hatchling_flap_seconds", flap_s)
+	check(d.vitals.exhausted and flap_s < 5.0, "and is out of stamina after %.1f s of flapping" % flap_s)
 	d.input.clear()
-	check(d.motion.mode == DragonMode.GROUND, "A hatchling cannot take off (%s)" % DragonMode.NAMES[d.motion.mode])
+	d.input.move = Vector2(0.0, -1.0)  # brake down
+	check(await wait_for_landing(30.0), "then glides down and lands (%s)" % DragonMode.NAMES[d.motion.mode])
+	d.input.clear()
+	DebugConsole.execute("setvital stamina 100")
 
 	# Time makes it a juvenile: day 1.95, fast time.
 	DebugConsole.execute("grow 1.95")

@@ -533,3 +533,9 @@ Findings to carry forward:
 - The mother (and a mate) fetch by hunger, not by the clock alone: after a new young one's first meal, a trip waits until some young one has room for half its share (`MotherBrain.HUNGRY_ROOM` 0.5). Before, she brought a hatchling ~3× and a juvenile ~4.5× what it used. Chosen over a longer clock because a young one that runs about all the time eats faster and is fed sooner, and one that sleeps is not buried in food. The first meal of each new mouth stays at once (the hatch ritual of the `life` and `mother` scenarios).
 - New XP source `xp_stage` (30 per stage reached, hatching too) so the first level comes ~21 real minutes after hatching instead of ~40. Kept out of the `grow` console command (only growing by age gives it).
 
+
+### Play-test fixes (2026-11-15)
+
+- Rocking an egg hurries the hatch: each rock (2.2 a second while a move key is held, the egg model's swing) takes `rock_seconds` (1 s) of hatching time off, on the server and in the owner's HUD copy. Holding the keys hatches an egg ~3.2× faster (~37 s instead of 2 min).
+- Hatchlings fly; young wings tire fast through a new stage ratio `flight_cost` on the flapping stamina costs (hatchling ×3, juvenile ×2), not through `stamina` (that would also make running tiring). Who starts a life in the nest is now its own stage flag `starts_in_nest` (egg, hatchling) instead of "cannot fly".
+- A young dragon's model: the rig and mesh builder had adult-sized fixed offsets (0.45 m toes, the jaw 0.14 m under the head) that did not shrink with the stage; they are now × `DragonDef.model_scale` (the stage's size, 1 for adults, so adults look the same).

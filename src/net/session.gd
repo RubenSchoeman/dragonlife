@@ -429,6 +429,8 @@ func _grow(player: NetPlayer, dt: float) -> void:
 	var d := player.dragon
 	var old_age := d.age_days
 	d.age_days += GrowthRules.age_step(dt, world.clock.rate(), settings.growth_speed, world.clock.day_length)
+	if d.wobbling:
+		d.age_days += GrowthRules.rock_step(d.stage, dt, world.clock.rate(), settings.growth_speed, world.clock.day_length)
 	var days := LevelRules.days_crossed(old_age, d.age_days)
 	if days > 0:
 		give_xp(player, LevelRules.days_xp(days), "%d day%s survived" % [days, "" if days == 1 else "s"])
@@ -511,6 +513,8 @@ func _age_local(dt: float) -> void:
 	if d.vitals.dead:
 		return
 	d.age_days += GrowthRules.age_step(dt, world.clock.rate(), settings.growth_speed, world.clock.day_length)
+	if d.wobbling:
+		d.age_days += GrowthRules.rock_step(d.stage, dt, world.clock.rate(), settings.growth_speed, world.clock.day_length)
 
 
 ## A dead player's dragon: start the countdown when it has just died (from
@@ -628,9 +632,10 @@ func start_stage() -> GrowthStageDef:
 	return stage if stage != null else GrowthRules.adult(GrowthRules.stages())
 
 
-## Eggs and dragons too young to fly start in their species' nest.
+## Eggs and the youngest (the stage's `starts_in_nest`) start in their
+## species' nest.
 static func starts_in_nest(stage: GrowthStageDef) -> bool:
-	return stage.is_egg or not stage.can_fly
+	return stage.is_egg or stage.starts_in_nest
 
 
 ## Where a player (`peer`, 0 = not yet in the game) of `species` starts a

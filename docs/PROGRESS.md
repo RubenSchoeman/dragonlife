@@ -12,6 +12,10 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feed
 
 **Phase 13 — Polish and release build: task 6 of 7 done** (task 1: the sound engine — sounds made in code from recipes — and the dragon's body sounds; task 2: the server's sound cues, animal, ability, warning, level, nest and menu sounds; task 3: ambience — wind, water, wildlife by biome and time of day, caves; task 4: music made in code; task 5: the performance pass — everything measured within budget, the animals made cheaper; task 6: the balance pass — one table of a life's numbers (`balance`), the mother fetches by hunger, XP for each stage reached). Design note: `docs/design/polish.md`. Phases 1–13 are waiting for the owner's play-tests (checklists below).
 
+## Play-test feedback
+
+Owner play-tests are logged in `docs/PLAYTEST.md` (open items first). 2026-11-15: rocking an egg takes a second off each rock; hatchlings fly (flapping ×3 stamina), juveniles tire faster (×2); a young dragon's paws and jaw shrink with it — all done.
+
 ## Next task
 
 1. Apply any play-test feedback (Phases 1–13).

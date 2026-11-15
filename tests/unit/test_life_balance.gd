@@ -48,8 +48,8 @@ func test_young_do_not_starve_quickly() -> void:
 			var water_minutes := def.max_water / def.water_drain / 60.0
 			assert_between(food_minutes, 15.0, 40.0, "%s %s: full to hungry at rest in %.0f min" % [id, stage.id, food_minutes])
 			assert_between(water_minutes, 10.0, 30.0, "%s %s: full to thirsty at rest in %.0f min" % [id, stage.id, water_minutes])
-			# A flightless one walks to water: there and back many times over.
-			if not stage.can_fly:
+			# A nestling mostly walks to water: there and back many times over.
+			if stage.starts_in_nest:
 				var walk := 2.0 * NestSites.WATER_RANGE / def.walk_speed / 60.0
 				assert_lt(walk * 3.0, water_minutes, "%s %s: to the furthest water and back takes %.1f min" % [id, stage.id, walk])
 
@@ -60,12 +60,13 @@ func test_growing_up_takes_a_sensible_time() -> void:
 	assert_not_null(egg)
 	var hatch_minutes := GrowthRules.hatch_day(egg) * _day / 60.0
 	assert_between(hatch_minutes, 1.0, 5.0, "an egg hatches in %.1f min" % hatch_minutes)
-	var first_flight := INF
+	# Young wings tire fast: real flight (an adult's stamina costs) comes later.
+	var strong_wings := INF
 	for s in stages:
-		if s.can_fly:
-			first_flight = minf(first_flight, s.from_day)
-	var flightless_minutes := first_flight * _day / 60.0
-	assert_between(flightless_minutes, 20.0, 60.0, "it flies after %.0f min" % flightless_minutes)
+		if s.can_fly and s.flight_cost <= 1.0:
+			strong_wings = minf(strong_wings, s.from_day)
+	var weak_minutes := strong_wings * _day / 60.0
+	assert_between(weak_minutes, 60.0, 150.0, "it flies freely after %.0f min" % weak_minutes)
 	var adult_hours := GrowthRules.adult(stages).from_day * _day / 3600.0
 	assert_between(adult_hours, 2.0, 5.0, "adult after %.1f h of play" % adult_hours)
 	for i in range(1, stages.size()):

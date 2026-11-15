@@ -70,7 +70,9 @@ func test_hatchling_is_small_weak_and_slow() -> void:
 	assert_almost_eq(g.carry_capacity, earth.carry_capacity * h.strength, 0.0001)
 	assert_almost_eq(g.dig_rate, earth.dig_rate * h.dig, 0.0001)
 	assert_almost_eq(g.glide_sink, earth.glide_sink * h.sink, 0.0001)
-	assert_false(h.can_fly)
+	assert_true(h.can_fly, "a hatchling flies...")
+	assert_almost_eq(g.flap_stamina, earth.flap_stamina * h.flight_cost, 0.0001, "...but tires fast")
+	assert_almost_eq(g.model_scale, h.size, 0.0001, "the model's small offsets shrink too")
 	assert_eq(earth.body_length, DragonDef.load_by_id(&"earth").body_length, "the species is not changed")
 
 
@@ -100,7 +102,7 @@ func test_dragon_set_stage() -> void:
 	var fire := DragonDef.load_by_id(&"fire")
 	var d := Dragon.new(fire, null, _stage(&"hatchling"))
 	assert_null(d.ability, "no breath yet")
-	assert_false(d.stage.can_fly)
+	assert_true(d.stage.starts_in_nest)
 	assert_almost_eq(d.size(), 0.3, 0.0001)
 	d.set_stage(_stage(&"adult"))
 	assert_eq(d.def.run_speed, fire.run_speed)
@@ -166,3 +168,27 @@ func test_egg_dragon_ignores_its_keys_but_rocks() -> void:
 	assert_false(d.is_egg(), "hatched")
 	d._physics_process(1.0 / 60.0)
 	assert_false(d.wobbling)
+
+
+func test_rocking_an_egg_takes_a_second_off_each_rock() -> void:
+	var egg := GrowthRules.egg()
+	assert_almost_eq(egg.rock_seconds, 1.0, 0.0001)
+	var day := 1200.0
+	# One second of rocking: ROCK_RATE rocks, a second of hatching time each.
+	var extra := GrowthRules.rock_step(egg, 1.0, 1.0, 1.0, day)
+	assert_almost_eq(extra, GrowthRules.age_step(GrowthRules.ROCK_RATE, 1.0, 1.0, day), 0.000001)
+	var plain := GrowthRules.seconds_until(0.0, GrowthRules.hatch_day(egg), 1.0, 1.0, day)
+	var rocked := GrowthRules.seconds_until(extra, GrowthRules.hatch_day(egg), 1.0, 1.0, day)
+	assert_almost_eq(plain - rocked, GrowthRules.ROCK_RATE, 0.001, "%.1f rocks take %.1f s off" % [GrowthRules.ROCK_RATE, plain - rocked])
+	assert_eq(GrowthRules.rock_step(_stage(&"hatchling"), 1.0, 1.0, 1.0, day), 0.0, "only an egg rocks")
+
+
+func test_young_wings_tire_fast() -> void:
+	var fire := DragonDef.load_by_id(&"fire")
+	var seconds := {}
+	for id: StringName in [&"hatchling", &"juvenile", &"adult"]:
+		var g := GrowthRules.grown_def(fire, _stage(id))
+		seconds[id] = g.max_stamina / g.flap_stamina
+	assert_lt(seconds[&"hatchling"], 4.0, "a hatchling flaps %.1f s" % seconds[&"hatchling"])
+	assert_lt(seconds[&"hatchling"], seconds[&"juvenile"])
+	assert_lt(seconds[&"juvenile"], seconds[&"adult"] * 0.5, "a juvenile flaps %.1f s" % seconds[&"juvenile"])

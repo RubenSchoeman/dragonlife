@@ -21,14 +21,16 @@ var _index := {}
 
 func _init(def: DragonDef) -> void:
 	var h := def.leg_length
+	# The fixed offsets below are an adult's; a young dragon's shrink.
+	var k := def.model_scale
 	var hl := def.body_length * 0.5
 	_add(&"root", &"", Vector3.ZERO)
 	_add(&"hips", &"root", Vector3(0.0, h, hl * 0.75))
-	_add(&"chest", &"hips", Vector3(0.0, h + 0.1, -hl * 0.75))
+	_add(&"chest", &"hips", Vector3(0.0, h + 0.1 * k, -hl * 0.75))
 
 	# Neck: rises in a curve from the chest to the head.
 	var seg := def.neck_length / NECK_BONES
-	var p := Vector3(0.0, h + 0.3, -hl - 0.15)
+	var p := Vector3(0.0, h + 0.3 * k, -hl - 0.15 * k)
 	var parent := &"chest"
 	var neck_angles := [0.6, 0.85, 0.65]
 	for i in NECK_BONES:
@@ -37,12 +39,12 @@ func _init(def: DragonDef) -> void:
 		p += Vector3(0.0, sin(neck_angles[i]), -cos(neck_angles[i])) * seg
 		parent = bone
 	_add(&"head", parent, p)
-	_add(&"jaw", &"head", p + Vector3(0.0, -0.14, -def.head_length * 0.2))
-	points[&"head_tip"] = p + Vector3(0.0, -0.22, -def.head_length)
+	_add(&"jaw", &"head", p + Vector3(0.0, -0.14 * k, -def.head_length * 0.2))
+	points[&"head_tip"] = p + Vector3(0.0, -0.22 * k, -def.head_length)
 
 	# Tail: droops from the hips, levelling out toward the tip.
 	seg = def.tail_length / TAIL_BONES
-	p = Vector3(0.0, h - 0.05, hl + 0.25)
+	p = Vector3(0.0, h - 0.05 * k, hl + 0.25 * k)
 	parent = &"hips"
 	var tail_angles := [0.2, 0.3, 0.22, 0.1, 0.0]
 	for i in TAIL_BONES:
@@ -69,12 +71,12 @@ func _init(def: DragonDef) -> void:
 			var leg := ("f" if front else "h") + tag
 			var z := -hl * 0.7 if front else hl * 0.75
 			var top := Vector3(side * def.body_radius * 0.85, h * 0.85, z)
-			var knee := Vector3(side * def.body_radius * 0.95, h * 0.47, z + (0.22 if front else -0.3))
-			var ankle := Vector3(side * def.body_radius * 0.95, h * 0.1, z + (0.0 if front else 0.18))
+			var knee := Vector3(side * def.body_radius * 0.95, h * 0.47, z + (0.22 if front else -0.3) * k)
+			var ankle := Vector3(side * def.body_radius * 0.95, h * 0.1, z + (0.0 if front else 0.18) * k)
 			_add(StringName("leg_%s_upper" % leg), &"chest" if front else &"hips", top)
 			_add(StringName("leg_%s_lower" % leg), StringName("leg_%s_upper" % leg), knee)
 			_add(StringName("leg_%s_foot" % leg), StringName("leg_%s_lower" % leg), ankle)
-			points[StringName("leg_%s_toe" % leg)] = Vector3(ankle.x, 0.03, ankle.z - 0.45)
+			points[StringName("leg_%s_toe" % leg)] = Vector3(ankle.x, 0.03 * k, ankle.z - 0.45 * k)
 
 
 func bone_count() -> int:

@@ -45,7 +45,7 @@ func run() -> void:
 	await _until(func() -> bool: return not d.is_egg(), 8.0)
 	clock.time_scale = 1.0
 	check(d.stage.id == &"hatchling", "The egg hatches (%s)" % d.stage.id)
-	check(not d.stage.can_fly and d.stage.mother_feeds, "A hatchling cannot fly and is fed")
+	check(d.stage.starts_in_nest and d.stage.flight_cost > 1.0 and d.stage.mother_feeds, "A hatchling lives in the nest, tires fast in the air and is fed")
 	check(await wait_for_landing(10.0), "It stands in the nest")
 	note("hatchling", DebugConsole.execute("age"))
 

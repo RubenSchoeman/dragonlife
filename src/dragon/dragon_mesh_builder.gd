@@ -62,7 +62,7 @@ func _spine() -> void:
 	var hips := rig.position_of(&"hips")
 	var chest := rig.position_of(&"chest")
 	stations.append([hips, r * 0.92, r * 0.9, &"hips"])
-	stations.append([hips.lerp(chest, 0.5) + Vector3(0.0, -0.05, 0.0), r * 1.05, r * 1.0, &"hips"])
+	stations.append([hips.lerp(chest, 0.5) + Vector3(0.0, -0.05, 0.0) * _def.model_scale, r * 1.05, r * 1.0, &"hips"])
 	stations.append([chest, r, r * 1.08, &"chest"])
 	var neck_radius := [0.62, 0.48, 0.42]
 	for i in DragonRig.NECK_BONES:
@@ -71,8 +71,8 @@ func _spine() -> void:
 	var head := rig.position_of(&"head")
 	var tip: Vector3 = rig.points[&"head_tip"]
 	stations.append([head, r * 0.46, r * 0.42, &"head"])
-	stations.append([head.lerp(tip, 0.32) + Vector3(0.0, 0.05, 0.0), r * 0.52, r * 0.44, &"head"])
-	stations.append([head.lerp(tip, 0.72) + Vector3(0.0, 0.04, 0.0), r * 0.32, r * 0.24, &"head"])
+	stations.append([head.lerp(tip, 0.32) + Vector3(0.0, 0.05, 0.0) * _def.model_scale, r * 0.52, r * 0.44, &"head"])
+	stations.append([head.lerp(tip, 0.72) + Vector3(0.0, 0.04, 0.0) * _def.model_scale, r * 0.32, r * 0.24, &"head"])
 
 	var rings: Array = []
 	for i in stations.size():
@@ -130,11 +130,12 @@ func _head_details() -> void:
 	var head := _rig.position_of(&"head")
 	var tip: Vector3 = _rig.points[&"head_tip"]
 	var r := _def.body_radius
+	var k := _def.model_scale
 	var jaw := _rig.position_of(&"jaw")
-	_prism(jaw + Vector3(0.0, -0.06, 0.1), tip + Vector3(0.0, -0.1, 0.08), r * 0.3, r * 0.12, 4, &"jaw", &"jaw", _def.color_belly)
+	_prism(jaw + Vector3(0.0, -0.06, 0.1) * k, tip + Vector3(0.0, -0.1, 0.08) * k, r * 0.3, r * 0.12, 4, &"jaw", &"jaw", _def.color_belly)
 	var horns_gone := int(_missing.get(&"horn", 0))
 	for side: float in [-1.0, 1.0]:
-		var base := head + Vector3(side * r * 0.3, r * 0.34, 0.05)
+		var base := head + Vector3(side * r * 0.3, r * 0.34, 0.05 * k)
 		# The right horn goes first (the side that lies up on a dead dragon).
 		if _def.horn_length > 0.0 and horns_gone < (1 if side > 0.0 else 2):
 			var rise := _def.horn_rise
@@ -142,10 +143,10 @@ func _head_details() -> void:
 			_spike(base, base + dir * _def.horn_length, r * 0.16 * clampf(_def.horn_length / 0.78, 0.8, 1.5), &"head", _def.color_horn)
 		if _def.head_fins:
 			# Swept-back fin behind each cheek.
-			var cheek := head + Vector3(side * r * 0.42, 0.0, 0.1)
-			_tri2(cheek, cheek + Vector3(side * 0.5, 0.25, 0.55), cheek + Vector3(side * 0.15, -0.15, 0.6), &"head", &"head", &"head", _def.color_wing)
+			var cheek := head + Vector3(side * r * 0.42, 0.0, 0.1 * k)
+			_tri2(cheek, cheek + Vector3(side * 0.5, 0.25, 0.55) * k, cheek + Vector3(side * 0.15, -0.15, 0.6) * k, &"head", &"head", &"head", _def.color_wing)
 		var eye := head.lerp(tip, 0.36) + Vector3(side * r * 0.47, r * 0.2, 0.0)
-		_spike(eye, eye + Vector3(side * 0.07, 0.02, 0.0), 0.085, &"head", _def.color_eye)
+		_spike(eye, eye + Vector3(side * 0.07, 0.02, 0.0) * k, 0.085 * k, &"head", _def.color_eye)
 
 
 ## Where scales were torn off: dark bare patches on the right flank (the
@@ -177,11 +178,12 @@ func _leg(leg: StringName, clawed: bool = true) -> void:
 	var ankle := _rig.position_of(foot)
 	var toe: Vector3 = _rig.points[StringName("leg_%s_toe" % leg)]
 	var r := _def.body_radius
-	_prism(top + Vector3(0.0, 0.25, 0.0), knee, r * 0.46, r * 0.3, 5, upper, lower, _def.color_body)
+	var k := _def.model_scale
+	_prism(top + Vector3(0.0, 0.25, 0.0) * k, knee, r * 0.46, r * 0.3, 5, upper, lower, _def.color_body)
 	_prism(knee, ankle, r * 0.3, r * 0.2, 5, lower, foot, _def.color_body)
-	_prism(ankle + Vector3(0.0, 0.05, 0.12), toe, r * 0.26, r * 0.12, 4, foot, foot, _def.color_body.darkened(0.25))
+	_prism(ankle + Vector3(0.0, 0.05, 0.12) * k, toe, r * 0.26, r * 0.12, 4, foot, foot, _def.color_body.darkened(0.25))
 	if clawed:
-		_spike(toe + Vector3(0.0, 0.06, 0.04), toe + Vector3(0.0, -0.01, -r * 0.42), r * 0.1, foot, _def.color_horn)
+		_spike(toe + Vector3(0.0, 0.06, 0.04) * k, toe + Vector3(0.0, -0.01, -r * 0.42), r * 0.1, foot, _def.color_horn)
 
 
 func _wing(tag: StringName, side: float) -> void:
@@ -197,15 +199,15 @@ func _wing(tag: StringName, side: float) -> void:
 	_prism(shoulder, elbow, r * 0.26, r * 0.19, 4, arm, fore, bone_color)
 	_prism(elbow, wrist, r * 0.19, r * 0.13, 4, fore, hand, bone_color)
 	_prism(wrist, tip, r * 0.13, r * 0.03, 4, hand, hand, bone_color)
-	_spike(wrist, wrist + Vector3(side * 0.1, 0.1, -0.5), r * 0.1, hand, _def.color_horn)
+	_spike(wrist, wrist + Vector3(side * 0.1, 0.1, -0.5) * _def.model_scale, r * 0.1, hand, _def.color_horn)
 
 	# Membrane: trailing points behind the body, elbow, wrist and finger.
 	var chord := _def.wing_length * 0.36
 	var hips := _rig.position_of(&"hips")
 	var body_edge := Vector3(side * r * 0.6, hips.y + r * 0.5, hips.z)
-	var trail_elbow := elbow + Vector3(-side * 0.1, -0.05, chord * 0.95)
-	var trail_wrist := wrist + Vector3(side * 0.1, -0.05, chord)
-	var trail_finger := wrist.lerp(tip, 0.55) + Vector3(side * 0.2, -0.05, chord * 0.75)
+	var trail_elbow := elbow + Vector3(-side * 0.1, -0.05, 0.0) * _def.model_scale + Vector3(0.0, 0.0, chord * 0.95)
+	var trail_wrist := wrist + Vector3(side * 0.1, -0.05, 0.0) * _def.model_scale + Vector3(0.0, 0.0, chord)
+	var trail_finger := wrist.lerp(tip, 0.55) + Vector3(side * 0.2, -0.05, 0.0) * _def.model_scale + Vector3(0.0, 0.0, chord * 0.75)
 	var c := _def.color_wing
 	_tri2(shoulder, elbow, trail_elbow, arm, fore, arm, c)
 	_tri2(shoulder, trail_elbow, body_edge, arm, arm, &"hips", c.darkened(0.1))

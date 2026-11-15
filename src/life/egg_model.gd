@@ -15,7 +15,7 @@ const SIDES := 12
 const SPECKLES := 0.22
 ## Rocking: largest tilt (rad) and rocks per second.
 const WOBBLE_TILT := 0.22
-const WOBBLE_RATE := 2.2
+const WOBBLE_RATE := GrowthRules.ROCK_RATE
 
 var species: DragonDef
 ## Rocking (the dragon sets this every frame).

@@ -83,6 +83,10 @@ extends Resource
 @export var leg_length := 1.5
 ## Length of one wing from shoulder to tip.
 @export var wing_length := 6.4
+## The model's own small offsets (toes, jaw, joints) are made for an adult:
+## a young dragon's grown copy sets this to its stage's size so they shrink
+## with the rest (GrowthRules.grown_def). Leave at 1 in content.
+@export var model_scale := 1.0
 
 @export_group("Ground")
 @export var walk_speed := 5.0

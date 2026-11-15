@@ -1,7 +1,7 @@
 extends Scenario
 ## Phase 8 task 2: the egg. `egg` makes the player an egg where it stands:
 ## drawn as an egg, it cannot move, eat, bite or dig (move keys only rock
-## it), its bars do not drain, the HUD counts down to hatching. Time
+## it, each rock a second off the hatching time), its bars do not drain, the HUD counts down to hatching. Time
 ## (fast-forwarded) hatches it into a hatchling on the same spot, with the
 ## shell halves left behind. Screenshots: egg, egg_rocking, hatched.
 
@@ -35,6 +35,8 @@ func run() -> void:
 	var water := d.vitals.water.value
 	var bites := player.bites
 	session.spawn_food(FoodDef.load_by_id(&"meat"), d.mouth())
+	var left_before := session.hatch_seconds_left(d)
+	var t_rock := Time.get_ticks_msec()
 	d.input.look_yaw = d.motion.yaw
 	d.input.move = Vector2(0.0, 1.0)
 	d.input.sprint = true
@@ -65,6 +67,12 @@ func run() -> void:
 	check(session.combat.bite(multiplayer.get_unique_id()) == "an egg", "and its bites")
 	check(is_equal_approx(d.vitals.water.value, water), "An egg does not get thirsty")
 	d.input.clear()
+	var rocked_s := (Time.get_ticks_msec() - t_rock) / 1000.0
+	var saved := left_before - session.hatch_seconds_left(d) - rocked_s
+	note("rocking_saved_seconds", saved)
+	# Each rock takes a second off: ROCK_RATE rocks a second while rocking.
+	var expected := rocked_s * GrowthRules.ROCK_RATE
+	check(absf(saved - expected) < expected * 0.25, "Rocking for %.1f s takes %.1f s off the hatching time (expected ~%.1f)" % [rocked_s, saved, expected])
 	await wait_seconds(0.3)
 	check(not d.wobbling, "Letting go stops the rocking")
 	note("age", DebugConsole.execute("age"))

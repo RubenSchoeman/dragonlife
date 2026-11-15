@@ -25,6 +25,9 @@ Everything about stages is data (rule 3: `content/growth/`) and every stage effe
 | `ability` | Ability damage and effect strength; 0 = the ability key does nothing |
 | `can_fly` | False = cannot flap (falling opens the wings: it glides down, sinking `sink` times faster) |
 | `sink` | Glide sink speed |
+| `flight_cost` | Extra on flapping's stamina costs (young wings tire fast; play-test 2026-11-15) |
+| `rock_seconds` | An egg: real seconds of hatching time each rock takes off (`GrowthRules.ROCK_RATE` = 2.2 rocks a second while a move key is held; play-test 2026-11-15) |
+| `starts_in_nest` | A player starting a life in this stage starts in the species' nest (was: every stage that cannot fly) |
 | `mother_feeds` | The mother brings food while her young are in this stage (task 4) |
 
 First guesses (day = 20 real minutes at time scale 1, so adult after 3 hours of play):
@@ -32,12 +35,12 @@ First guesses (day = 20 real minutes at time scale 1, so adult after 3 hours of 
 | Stage | From day | Size | Health | Capacity | Hunger | Stamina | Speed | Strength | Dig | Ability | Flies | Mother feeds |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | egg | 0 | — | 0.1 | — | 0 | — | 0 | 0 | 0 | 0 | no | yes |
-| hatchling | 0.1 | 0.3 (head ×1.4) | 0.25 | 0.3 | 1.5 | 0.6 | 0.55 | 0.2 | 0.3 | 0 | no (sink ×3) | yes |
-| juvenile | 2 | 0.5 (head ×1.25) | 0.45 | 0.5 | 1.25 | 0.8 | 0.75 | 0.45 | 0.5 | 0.5 | yes | yes |
+| hatchling | 0.1 | 0.3 (head ×1.4) | 0.25 | 0.3 | 1.5 | 0.6 | 0.55 | 0.2 | 0.3 | 0 | yes, flapping ×3 stamina (~2.5 s), sink ×2 | yes |
+| juvenile | 2 | 0.5 (head ×1.25) | 0.45 | 0.5 | 1.25 | 0.8 | 0.75 | 0.45 | 0.5 | 0.5 | yes, flapping ×2 stamina (~5 s) | yes |
 | adolescent | 5 | 0.75 (head ×1.1) | 0.7 | 0.75 | 1.1 | 0.9 | 0.9 | 0.75 | 0.8 | 0.8 | yes | no |
 | adult | 9 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | yes | no |
 
-**How it is applied.** `GrowthRules` (plain, unit-tested) makes a *grown* copy of the species def for a stage (`grown_def`) and of its ability (`grown_ability`: damage, damage per second and effect strength × `ability`; reach, splash and particle size × `size`). The copy keeps the species id, so everything that already reads `dragon.def` (movement, vitals, combat, digging, feeding, the server's move check, the mesh builder) follows without changes. `Dragon.species` keeps the original. `Dragon.set_stage()` swaps in the grown def, rebuilds the collision capsule and the model (only when the stage changes: four times in a life), and rescales the vitals keeping each bar's share. The camera's height and distance follow the dragon's size.
+**How it is applied.** `GrowthRules` (plain, unit-tested) makes a *grown* copy of the species def for a stage (`grown_def`) and of its ability (`grown_ability`: damage, damage per second and effect strength × `ability`; reach, splash and particle size × `size`). The copy keeps the species id, so everything that already reads `dragon.def` (movement, vitals, combat, digging, feeding, the server's move check, the mesh builder) follows without changes. `Dragon.species` keeps the original. The grown copy's `model_scale` is the stage's size: the rig and mesh builder's small fixed offsets (toes, jaw, joints, eyes) are an adult's and are multiplied by it, so a young dragon's paws and jaw shrink with the rest. `Dragon.set_stage()` swaps in the grown def, rebuilds the collision capsule and the model (only when the stage changes: four times in a life), and rescales the vitals keeping each bar's share. The camera's height and distance follow the dragon's size.
 
 **Network.** The stage is decided by the server. `welcome` and `spawn_dragon` carry the stage id; a reliable `dragon_stage(id, stage)` goes to every peer when it changes. Protocol 7.
 
