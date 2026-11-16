@@ -127,6 +127,11 @@ extends Resource
 ## How fast vertical speed changes in the air, m/s².
 @export var air_vertical_accel := 14.0
 @export var air_turn_rate := 1.4
+## Drift in a turn (s): how long the flight path takes to swing most of the
+## way round to the new heading, so the body slides wide of the turn. 0 = no
+## drift. Full at glide speed and above, less when slower (hovering stays
+## exact). DragonMotion.drift_scale multiplies it (console `drift`).
+@export var air_drift := 0.15
 ## Speed above glide speed fades at this rate (m/s²)...
 @export var swoop_drag := 2.5
 ## ...and each m/s of it gives this much lift (m/s upward).

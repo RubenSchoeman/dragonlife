@@ -41,6 +41,9 @@ var roll := 0.0
 var bank_turn := 0.0
 var _off_ground_time := 0.0
 
+## Every dragon's air_drift times this (console `drift`, for tuning).
+static var drift_scale := 1.0
+
 ## Share of its speed a dragon keeps when it hits the water.
 const WATER_ENTRY_DRAG := 0.35
 ## A swimming dragon starts walking when the bottom lifts it this far (m)
@@ -79,6 +82,8 @@ const PATH_TURN_RATE := 1.2
 ## A glider that has lost all its speed points its path this steeply down
 ## (rad) to win it back.
 const STALL_ANGLE := -1.2
+## Drift never lets the path lag the heading by more than this (rad).
+const MAX_DRIFT_ANGLE := 0.6
 
 
 func _init(p_def: DragonDef = null) -> void:
@@ -284,7 +289,7 @@ func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float)
 		# Wing beats never climb faster than the dragon's climb speed.
 		target_climb = minf(target_climb, def.flap_climb * power)
 	velocity.y = move_toward(velocity.y, target_climb, def.air_vertical_accel * delta)
-	var flat := forward() * speed
+	var flat := _air_flat(speed, delta)
 	velocity.x = flat.x
 	velocity.z = flat.z
 
@@ -319,8 +324,36 @@ func _glide(input: DragonInput, delta: float) -> void:
 		path = move_toward(atan2(velocity.y, h), target, bend * delta)
 	s += (-def.gravity * sin(path) - glide_drag(def, s, tucked, path > 0.0)) * delta
 	s = clampf(s, 0.0, def.stoop_speed)
-	var flat := forward() * s * cos(path)
+	var flat := _air_flat(s * cos(path), delta)
 	velocity = Vector3(flat.x, s * sin(path), flat.z)
+
+
+## Horizontal velocity of `speed` m/s for a flier: along the heading, but
+## with drift the path swings toward the heading over air_drift seconds
+## instead of at once (the body slides wide of a turn).
+func _air_flat(speed: float, delta: float) -> Vector3:
+	var fwd := forward()
+	var h := horizontal_speed()
+	var tau := drift_time(def, h)
+	if tau <= 0.0 or h < 1.0 or speed <= 0.0:
+		return fwd * speed
+	var travel := Vector3(velocity.x, 0.0, velocity.z) / h
+	var slip := drift_slip(travel.signed_angle_to(fwd, Vector3.UP), tau, delta)
+	return fwd.rotated(Vector3.UP, -slip) * speed
+
+
+## Drift time constant (s) at `h` m/s forward: air_drift × drift_scale at
+## glide speed and above, less when slower.
+static func drift_time(d: DragonDef, h: float) -> float:
+	return maxf(d.air_drift, 0.0) * maxf(drift_scale, 0.0) * clampf(h / maxf(d.glide_speed, 0.1), 0.0, 1.0)
+
+
+## Angle (rad) the path still lags the heading after one step, from `slip`
+## before it: it shrinks by e every `tau` seconds, never above MAX_DRIFT_ANGLE.
+static func drift_slip(slip: float, tau: float, delta: float) -> float:
+	if tau <= 0.0:
+		return 0.0
+	return clampf(slip * exp(-delta / tau), -MAX_DRIFT_ANGLE, MAX_DRIFT_ANGLE)
 
 
 ## The plain glide's path angle (rad, negative = down): glide_speed forward

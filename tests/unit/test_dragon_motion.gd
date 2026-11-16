@@ -511,3 +511,65 @@ func test_hovering_still_climbs_straight_up() -> void:
 	run_for(4.0, false)
 	assert_almost_eq(motion.velocity.y, def.flap_climb, 0.01)
 	assert_almost_eq(motion.horizontal_speed(), 0.0, 0.01)
+
+
+func after_each() -> void:
+	DragonMotion.drift_scale = 1.0
+
+
+## Angle (rad) between the heading and the horizontal path (+: path right of heading).
+func path_lag() -> float:
+	var travel := Vector3(motion.velocity.x, 0.0, motion.velocity.z).normalized()
+	return travel.signed_angle_to(motion.forward(), Vector3.UP)
+
+
+func test_a_banked_turn_drifts_wide_and_then_catches_up() -> void:
+	input.player_flight = true
+	motion.mode = DragonMode.AIR
+	run_for(25.0, false)
+	assert_almost_eq(path_lag(), 0.0, 0.001, "straight flight: no drift")
+	input.move = Vector2(-1.0, 0.0)  # A: turn left
+	run_for(2.0, false)
+	var lag := path_lag()
+	assert_gt(lag, 0.1, "the path lags behind the heading: the body slides wide")
+	assert_lte(lag, DragonMotion.MAX_DRIFT_ANGLE, "but never sideways")
+	assert_almost_eq(motion.horizontal_speed(), def.glide_speed, 1.5, "drift keeps the speed")
+	input.move = Vector2.ZERO
+	run_for(3.0, false)
+	assert_almost_eq(path_lag(), 0.0, 0.01, "level again: the path catches up")
+
+
+func test_no_drift_when_turned_off() -> void:
+	input.player_flight = true
+	motion.mode = DragonMode.AIR
+	run_for(25.0, false)
+	DragonMotion.drift_scale = 0.0
+	input.move = Vector2(-1.0, 0.0)
+	run_for(2.0, false)
+	assert_almost_eq(path_lag(), 0.0, 0.001, "drift_scale 0")
+	DragonMotion.drift_scale = 1.0
+	def.air_drift = 0.0
+	run_for(1.0, false)
+	assert_almost_eq(path_lag(), 0.0, 0.001, "air_drift 0")
+
+
+func test_more_drift_scale_drifts_more() -> void:
+	var lags: Array[float] = []
+	for scale in [0.5, 2.0]:
+		before_each()
+		DragonMotion.drift_scale = scale
+		input.player_flight = true
+		motion.mode = DragonMode.AIR
+		run_for(25.0, false)
+		input.move = Vector2(-1.0, 0.0)
+		run_for(2.0, false)
+		lags.append(path_lag())
+	assert_gt(lags[1], lags[0])
+
+
+func test_drift_is_less_when_slow_and_none_hovering() -> void:
+	assert_almost_eq(DragonMotion.drift_time(def, 0.0), 0.0, 0.0001)
+	assert_almost_eq(DragonMotion.drift_time(def, def.glide_speed * 0.5), def.air_drift * 0.5, 0.0001)
+	assert_almost_eq(DragonMotion.drift_time(def, def.glide_speed * 3.0), def.air_drift, 0.0001)
+	assert_almost_eq(DragonMotion.drift_slip(0.3, 0.5, 0.5), 0.3 * exp(-1.0), 0.0001)
+	assert_almost_eq(DragonMotion.drift_slip(2.0, 1.0, 0.01), DragonMotion.MAX_DRIFT_ANGLE, 0.0001)

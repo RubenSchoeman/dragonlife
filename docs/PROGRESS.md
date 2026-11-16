@@ -25,6 +25,16 @@ Owner play-tests are logged in `docs/PLAYTEST.md` (open items first). 2026-11-15
 1. Apply the owner's play-test feedback on Phase 14 (and Phases 1–13), one task per item.
 2. Otherwise ask the owner what comes next.
 
+## Wing streaks and drift play-test checklist (owner, 2026-11-16)
+
+Owner request: streaks off the wings flying fast or turning tight; a little drift in turns; adjustable; not an upgrade. `tools/run.sh -- --seed=1 --nosave`; console: `grow adult`. Climb high, glide, hold A or D; dive or stoop.
+
+- [ ] A hard bank (A or D held) at glide speed: thin white streaks from both wing tips; a gentle glide shows none. In the bank the dragon slides a little wide of the turn (about 13°), and lines up again when you let go.
+- [ ] A dive or stoop: streaks from about 32 m/s, full from about 54 m/s.
+- [ ] Too much drift or too little? Console `drift 2` doubles it, `drift 0` turns it off, `drift` shows it. The kept number is `air_drift` (0.15 s) in `src/dragon/dragon_def.gd`.
+- [ ] Streaks too strong, too long, too early? Console `streaks 0.5` (strength), `streaks speed 1.8 3` (× glide speed), `streaks turn 1.0 1.5` (g), `streaks length 0.45` (s); `streaks` shows them. Tell me the numbers to keep (`src/dragon/streak_rules.gd`).
+- [ ] Multiplayer: another player's streaks show.
+
 ## Blood spatter play-test checklist (owner, 2026-11-16)
 
 Owner request: red pixels scatter from whatever takes damage. `tools/run.sh -- --seed=1 --nosave`; console: `grow adult`, `wild go` (or hunt a deer).

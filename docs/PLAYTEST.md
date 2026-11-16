@@ -17,6 +17,7 @@ Issues found while play-testing. One line per issue; tick when fixed (with the c
 - [x] Juvenile dragon: should be able to fly and glide, but with very little stamina (feature request).
 - [x] Juvenile dragon: the lower jaw is not attached to the head; it floats in mid air.
 - [x] Caves: the cave ambience (hum and drips) is too noisy. Instead, add an echo to every existing sound inside a cave (footsteps, dragon and animal sounds). Deep enough in a cave, the outside world (wind, surf, birds, outside animals) should not be heard at all.
+- [x] Flying (2026-11-16): streaks off the wing tips when flying fast or turning tight; the dragon should drift a little in turns; both adjustable, not an upgrade. Done: `WingStreaks`, `air_drift`; console `streaks`, `drift`.
 - [x] Flying (2026-11-16): a zoom climb (pulling up out of a fast dive) loses speed far too fast; could be an upgrade. Lower drag climbing fast, plus the Sleek Wings upgrade.
 - [x] Walking on slopes: when walking up or down a hill, the dragon's body should tilt to match the slope instead of staying level.
 - [x] Flying: while holding W, the mouse should steer the dragon up and down as well as left and right (looking down dives, looking up climbs and costs speed).

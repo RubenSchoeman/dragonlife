@@ -599,3 +599,13 @@ Findings to carry forward:
 | Look | A burst of small red pixel quads (billboard, unshaded) scattering from the hurt body under gravity, size from health lost and body size | Owner request: show blood when taking and dealing damage, as pixels scattering from the entity; flat look fits the low-poly art |
 | Network | The server sends each burst as an unreliable RPC to clients within 120 m, gated to one per body every 0.15 s | Hits are server-side; a lost burst costs nothing; the gate keeps breath (damage every few ticks) cheap |
 | What bleeds | Combat hits on dragons and animals only; starving, thirst and hard landings do not | Blood reads as "something hit you"; a dragon bleeding while it starves would read wrong |
+
+
+## Wing streaks and flight drift (2026-11-16)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Drift | Flight path swings toward the heading over `air_drift` (0.15 s, `DragonDef`) instead of at once; stored in `velocity` | Owner request: the dragon should drift a little in turns. Using the velocity's own direction needs no new networked state; client prediction and the server's move check are unchanged (speed is kept) |
+| Not an upgrade | Drift and streaks are base behaviour for every dragon | Owner: "I do not want it as an upgrade" |
+| Tuning | `air_drift` per species, `DragonMotion.drift_scale` and `StreakRules` static vars, all changeable live with the console (`drift`, `streaks`) | Owner wants to adjust both; console values reset on restart, the owner names the numbers to keep |
+| Streaks | Client-only ribbon per wing tip (ImmediateMesh, ≤ 64 points, rebuilt only while trailing) from fast flight (≥ 1.8× glide speed) or tight turns (≥ 1.0 g) | Visual only, cheap, so on every visible dragon |

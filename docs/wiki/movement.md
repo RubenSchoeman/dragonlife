@@ -30,6 +30,12 @@ Let go of **Space** to glide. Gliding costs no stamina, and stamina recovers slo
 
 **A / D** bank the dragon like an aeroplane, and the bank turns it. The camera turns with you, so **W + mouse** keeps you flying where the camera points. While hovering, **A / D** turn on the spot.
 
+A fast dragon does not turn on a coin: in a hard bank its body slides a little wide of the turn before the new heading takes hold.
+
+### Wing streaks
+
+Fly fast (a dive, a stoop, a fast sprint) or turn hard, and thin white streaks trail from your wing tips. Other players see yours too.
+
 ### Diving and the stoop
 
 - **C** (or looking down with W held) dives. Looking all the way down points you straight at the ground.

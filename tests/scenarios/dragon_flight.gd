@@ -117,7 +117,11 @@ func run() -> void:
 	d.input.flap = true
 	d.input.move = Vector2(0.0, 1.0)
 	d.input.sprint = true
-	await wait_physics_frames(60 * 20)
+	# Stamina kept up: a tired dragon drops, and where it lands depends on
+	# the flight before (drift), so it could hit a hillside.
+	for k in 20:
+		DebugConsole.execute("setvital stamina 100")
+		await wait_physics_frames(60)
 	note("fast_flight_speed", d.motion.horizontal_speed())
 	note("fast_flight_waiting_ticks", d.waiting_ticks - waited_before)
 	note("fast_flight_m", here.distance_to(d.global_position))

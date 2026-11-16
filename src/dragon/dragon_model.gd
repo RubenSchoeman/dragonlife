@@ -11,6 +11,8 @@ var mesh_instance: MeshInstance3D
 var pivot: Node3D
 ## Set its state fields; the model applies its output every frame.
 var animator: DragonAnimator
+## Streaks off the wing tips in fast flight and tight turns.
+var streaks: WingStreaks
 
 var _bone_index := {}
 
@@ -52,6 +54,9 @@ func _ready() -> void:
 	# The skinned mesh moves outside its rest bounds (wings, tail).
 	mesh_instance.extra_cull_margin = def.wing_length
 
+	streaks = WingStreaks.new(self)
+	add_child(streaks)
+
 
 ## Draws the body without the parts torn off it (a dead dragon): shape ->
 ## how many are gone (PartRules.missing).
@@ -68,6 +73,7 @@ func _process(delta: float) -> void:
 func _do_process(delta: float) -> void:
 	animator.update(delta)
 	apply_pose()
+	streaks.advance(delta)
 
 
 ## Copies the animator's output to the skeleton and the body pivot.

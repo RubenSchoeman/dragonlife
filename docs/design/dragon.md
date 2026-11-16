@@ -59,6 +59,7 @@ Three modes. All numbers are fields of `DragonDef`.
 - *Dive (`descend`):* fast sink, speed builds up to dive speed.
 - *Swoop:* speed above glide speed fades slowly, and while it lasts it reduces the sink or even lifts the dragon, so a dive can be traded for height.
 - *Zoom climb* (2026-11-16, owner request): gliding upward faster than the glide, drag is multiplied by `zoom_drag` (0.3; eased in between one and two glide speeds), so a pull-up out of a dive or stoop keeps its speed much longer. Gravity still slows the climb and drag stays above zero, so no dive and climb gains height for free. The *Sleek Wings* upgrade (group `zoom`, −12 % a rank) lowers `zoom_drag`.
+- *Drift* (2026-11-16, owner request; not an upgrade): in the air the horizontal path does not snap to the heading; the angle between them shrinks by e every `air_drift` seconds (0.15 s, a `DragonDef` field; scaled down below glide speed so hovering stays exact; never more than 0.6 rad). A full bank at glide speed slides about 13° wide. Speed is kept. `DragonMotion.drift_scale` multiplies it (console `drift <ratio>`, this machine only). The path direction lives in `velocity`, which is already networked, so no new state.
 - *Brake (`move_back`):* slow, steep descent for landing. In the air `move_back` never turns the dragon round.
 - *Stall:* gliding far below glide speed (just after stepping off a cliff) drops faster until speed has built up.
 - Touching the ground lands. Touching deep water starts swimming.
@@ -96,6 +97,7 @@ An adult is about 9 m from nose to tail tip, wingspan about 14 m.
 | Tail | Sways; swings out in turns; trails in flight |
 | Neck and head | Follow the camera direction within neck limits; neck stretches forward in flight |
 | Body | Pitches with climb/dive, banks into turns, bobs when walking and swimming |
+| Wing streaks | `WingStreaks` (child of `DragonModel`): a thin white camera-facing ribbon trailing each wing tip, fading over `StreakRules.length` (0.45 s). `StreakRules.amount` ramps it in from 1.8× to 3× glide speed (path speed) or from 1.0 to 1.5 g of turn load (turn rate × speed / gravity, only at flying speed). Drawn from the animator's fields, so puppets and wild dragons streak too. Tuning: static vars in `StreakRules`, console `streaks` |
 
 Feet are not pinned to the ground (no IK), so they slide a little on slopes. Acceptable for now.
 

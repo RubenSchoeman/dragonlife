@@ -20,9 +20,41 @@ static func register(main: Main) -> void:
 				p.y - main.world.shape.height_at(p.x, p.z)],
 		"Show the dragon's type, movement mode and speed")
 
+	DebugConsole.register("drift", func(a: PackedStringArray) -> String:
+		if a.size() >= 1 and a[0].is_valid_float():
+			DragonMotion.drift_scale = maxf(a[0].to_float(), 0.0)
+		var d := main.dragon.def
+		return "Drift ×%.2f: the path takes %.2f s to swing round in a turn (air_drift %.2f s; 0 = none)" % [
+				DragonMotion.drift_scale, d.air_drift * DragonMotion.drift_scale, d.air_drift],
+		"drift [ratio]: how much a flying dragon slides wide in turns (1 = normal, 0 = none; this machine only, until restart)")
+
+	DebugConsole.register("streaks", func(a: PackedStringArray) -> String:
+		return DragonCommands.tune_streaks(a),
+		"streaks [ratio] | streaks speed <from> <full> | streaks turn <from> <full> | streaks length <s>: wing-tip streaks (until restart)")
+
 	DebugConsole.register("dragontypes", func(_a: PackedStringArray) -> String:
 		return DragonCommands.describe_types(),
 		"List every dragon species with its main numbers (play one: tools/run.sh -- --dragon=<id>)")
+
+
+## The `streaks` command: changes a StreakRules knob, then shows them all.
+static func tune_streaks(a: PackedStringArray) -> String:
+	var num := func(k: int) -> float: return a[k].to_float() if a.size() > k and a[k].is_valid_float() else NAN
+	if a.size() >= 1 and a[0].is_valid_float():
+		StreakRules.strength = maxf(a[0].to_float(), 0.0)
+	elif a.size() >= 3 and a[0] == "speed" and not is_nan(num.call(1)) and not is_nan(num.call(2)):
+		StreakRules.speed_from = num.call(1)
+		StreakRules.speed_full = num.call(2)
+	elif a.size() >= 3 and a[0] == "turn" and not is_nan(num.call(1)) and not is_nan(num.call(2)):
+		StreakRules.turn_from = num.call(1)
+		StreakRules.turn_full = num.call(2)
+	elif a.size() >= 2 and a[0] == "length" and not is_nan(num.call(1)):
+		StreakRules.length = maxf(num.call(1), 0.05)
+	elif a.size() >= 1:
+		return "Usage: streaks [ratio] | speed <from> <full> | turn <from> <full> | length <s>"
+	return "Streaks ×%.2f; speed %.2f–%.2f × glide speed; turn %.2f–%.2f g; length %.2f s" % [
+			StreakRules.strength, StreakRules.speed_from, StreakRules.speed_full,
+			StreakRules.turn_from, StreakRules.turn_full, StreakRules.length]
 
 
 ## One line per species: home biomes, health, flight, swim, bite, dig.
