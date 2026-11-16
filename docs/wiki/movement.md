@@ -23,6 +23,7 @@ Let go of **Space** to glide. Gliding costs no stamina, and stamina recovers slo
 
 - With **W** held, the mouse steers the nose: look down and you dive and speed up; look up and you climb but lose speed.
 - Climbing always costs speed. Too slow and you stall: the nose drops until you have speed again.
+- **Zoom climb:** pull up out of a fast dive or stoop and you keep your speed a good while, winning back much of the height. The *Sleek Wings* upgrade keeps even more.
 - Every dive and climb loses a little energy, so a glide always ends lower than it started. To stay up, find height first (flap) and glide from there.
 
 ### Turning

@@ -17,6 +17,7 @@ Issues found while play-testing. One line per issue; tick when fixed (with the c
 - [x] Juvenile dragon: should be able to fly and glide, but with very little stamina (feature request).
 - [x] Juvenile dragon: the lower jaw is not attached to the head; it floats in mid air.
 - [x] Caves: the cave ambience (hum and drips) is too noisy. Instead, add an echo to every existing sound inside a cave (footsteps, dragon and animal sounds). Deep enough in a cave, the outside world (wind, surf, birds, outside animals) should not be heard at all.
+- [x] Flying (2026-11-16): a zoom climb (pulling up out of a fast dive) loses speed far too fast; could be an upgrade. Lower drag climbing fast, plus the Sleek Wings upgrade.
 - [x] Walking on slopes: when walking up or down a hill, the dragon's body should tilt to match the slope instead of staying level.
 - [x] Flying: while holding W, the mouse should steer the dragon up and down as well as left and right (looking down dives, looking up climbs and costs speed).
 - [x] Flying: holding W and looking up climbed without losing speed, so a dragon could fly forever without stamina. Gliding must cost no stamina (only flapping, biting and clawing do); climbing must cost speed, forcing the nose down to glide and win speed back; speed comes only from going down or flapping; too slow, the dragon slowly loses height.

@@ -180,3 +180,14 @@ func test_keen_senses_lengthen_and_widen_the_hunt_sense() -> void:
 	assert_almost_eq(d.hunt_range, grown.hunt_range * (1.0 + keen.max_rank * keen.senses), 0.0001)
 	assert_eq(d.hunt_cooldown, grown.hunt_cooldown, "the rest stays the same")
 	assert_eq(UpgradeRules.shown(&"senses", d, null), ["Hunt sense reach (m)", d.hunt_range])
+
+
+func test_sleek_wings_lower_the_zoom_climb_drag() -> void:
+	var sleek := UpgradeRules.by_id(&"sleek_wings")
+	assert_not_null(sleek, "content has a zoom climb upgrade")
+	assert_eq(UpgradeRules.group_of(sleek), &"zoom")
+	var grown := DragonDef.new()
+	var d := UpgradeRules.apply(grown, {"sleek_wings": 5})
+	assert_almost_eq(d.zoom_drag, grown.zoom_drag * (1.0 + 5.0 * sleek.zoom), 0.0001)
+	assert_gt(d.zoom_drag, 0.0, "never no drag at all")
+	assert_eq(d.glide_speed, grown.glide_speed, "only the zoom drag")

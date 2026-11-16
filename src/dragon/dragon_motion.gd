@@ -317,7 +317,7 @@ func _glide(input: DragonInput, delta: float) -> void:
 		# Faster, the wings have more lift: the path bends faster.
 		var bend := PATH_TURN_RATE * clampf(s / Vector2(def.glide_speed, def.glide_sink).length(), 0.5, 2.0)
 		path = move_toward(atan2(velocity.y, h), target, bend * delta)
-	s += (-def.gravity * sin(path) - glide_drag(def, s, tucked)) * delta
+	s += (-def.gravity * sin(path) - glide_drag(def, s, tucked, path > 0.0)) * delta
 	s = clampf(s, 0.0, def.stoop_speed)
 	var flat := forward() * s * cos(path)
 	velocity = Vector3(flat.x, s * sin(path), flat.z)
@@ -342,10 +342,14 @@ static func stall_speed(d: DragonDef) -> float:
 ## Air drag on a glider at `s` m/s along its path: it balances gravity on
 ## the plain glide's path at the glide's speed (so a plain glide settles
 ## there) and grows as speed^DRAG_POWER; much less with the wings tucked.
-static func glide_drag(d: DragonDef, s: float, tucked_in: bool = false) -> float:
+## `climbing` fast (a zoom climb out of a dive) it is less too: zoom_drag.
+static func glide_drag(d: DragonDef, s: float, tucked_in: bool = false, climbing: bool = false) -> float:
 	var s_glide := Vector2(d.glide_speed, d.glide_sink).length()
 	var pull_glide := d.gravity * sin(-glide_angle(d))
-	return pull_glide * pow(maxf(s, 0.0) / s_glide, DRAG_POWER) * (TUCK_DRAG if tucked_in else 1.0)
+	var f := TUCK_DRAG if tucked_in else 1.0
+	if climbing:
+		f *= lerpf(1.0, d.zoom_drag, clampf(s / s_glide - 1.0, 0.0, 1.0))
+	return pull_glide * pow(maxf(s, 0.0) / s_glide, DRAG_POWER) * f
 
 
 ## Fastest climb (m/s) a glider can hold at `h` m/s forward: its steepest

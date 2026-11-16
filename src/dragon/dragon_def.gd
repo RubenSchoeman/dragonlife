@@ -112,6 +112,10 @@ extends Resource
 ## Fastest a glider goes (m/s along its path), reached in a stoop with the
 ## wings tucked or diving straight down.
 @export var stoop_speed := 75.0
+## Glide drag times this while climbing at twice the glide speed or more (a
+## zoom climb out of a dive; between one and two glide speeds it eases in):
+## lower keeps more speed up the climb. The Sleek Wings upgrade lowers it.
+@export var zoom_drag := 0.3
 @export var dive_speed := 38.0
 @export var dive_sink := 18.0
 @export var brake_speed := 8.0

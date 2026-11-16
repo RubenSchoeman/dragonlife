@@ -363,6 +363,48 @@ func test_gliding_never_gains_height_for_free() -> void:
 	assert_false(motion.flapping)
 
 
+## Stoops straight down to stoop speed, pulls up and holds the nose up:
+## [height gained after the pull-up's lowest point, speed 2 s into the climb].
+func zoom_climb(d: DragonDef) -> Array:
+	motion = DragonMotion.new(d)
+	input.player_flight = true
+	motion.mode = DragonMode.AIR
+	motion.velocity = Vector3(0.0, -d.stoop_speed, -1.0)
+	input.move = Vector2(0.0, 1.0)
+	input.look_pitch = DragonMotion.NOSE_FULL
+	var y := 0.0
+	var lowest := 0.0
+	var climbing_for := 0.0
+	var speed_at_2s := 0.0
+	for i in int(12.0 / STEP):
+		motion.step(input, false, DRY, STEP)
+		y += motion.velocity.y * STEP
+		lowest = minf(lowest, y)
+		if motion.velocity.y > 0.0:
+			climbing_for += STEP
+			if speed_at_2s == 0.0 and climbing_for >= 2.0:
+				speed_at_2s = motion.velocity.length()
+	return [y - lowest, speed_at_2s]
+
+
+func test_a_zoom_climb_out_of_a_stoop_keeps_its_speed_a_while() -> void:
+	var plain := zoom_climb(def)
+	gut.p("zoom climb: %.0f m up, %.1f m/s after 2 s climbing" % plain)
+	assert_gt(plain[1], def.glide_speed * 2.0, "2 s into the climb still more than twice a glide's speed")
+	assert_gt(plain[0], 75.0, "and it wins back a good height")
+	var full_drag := def.duplicate() as DragonDef
+	full_drag.zoom_drag = 1.0
+	var old := zoom_climb(full_drag)
+	gut.p("full drag: %.0f m up, %.1f m/s after 2 s climbing" % old)
+	assert_gt(plain[0], old[0] + 20.0, "zoom drag keeps speed up the climb")
+	var sleek := def.duplicate() as DragonDef
+	sleek.zoom_drag = def.zoom_drag * 0.4
+	var s5 := zoom_climb(sleek)
+	gut.p("sleek wings rank 5: %.0f m up, %.1f m/s after 2 s climbing" % s5)
+	assert_gt(s5[0], plain[0] + 4.0, "less zoom drag (Sleek Wings) climbs higher")
+	assert_lt(zoom_climb(sleek)[0], def.stoop_speed * def.stoop_speed / (2.0 * def.gravity), "never above what the speed is worth")
+
+
 func test_too_slow_the_glider_drops_its_nose() -> void:
 	motion.mode = DragonMode.AIR
 	motion.velocity = Vector3(0.0, 0.0, -2.0)

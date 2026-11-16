@@ -583,3 +583,10 @@ Findings to carry forward:
 | Kept current | Unit test `test_wiki` fails while a table is out of date or a table is unused/unknown | A content change cannot silently leave the wiki wrong |
 | Not generated | Console commands (registered at run time with a session) and rule-code numbers (drains, impact speeds, aggression ratios) are written by hand | Reading them needs a running game or would couple the generator to rule internals |
 
+
+## Zoom climb (2026-11-16)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Speed loss after a dive | Glide drag climbing at ≥ 2× glide speed is × `zoom_drag` (0.3, a `DragonDef` field; eased in from 1× glide speed) | Owner: pulling up out of a dive lost speed far too fast (drag ∝ speed^1.3 took ~17 m/s² at stoop speed on top of gravity). Stoop to climb now wins back ~84 m instead of ~55 m |
+| Upgrade | *Sleek Wings* (`content/upgrades/sleek_wings.tres`), new upgrade group `zoom` scaling `zoom_drag`, −12 % a rank (rank 5: ~97 m) | Owner suggested it could be an upgrade; a ratio on a def number (rule 5), content-only besides the new group |

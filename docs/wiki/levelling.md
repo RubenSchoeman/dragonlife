@@ -45,6 +45,7 @@ Press **U** to open the upgrade screen. It shows your level, XP and points, and 
 | **Inner fire** | A stronger ability: its damage and effect grow. | +10 % ability damage and effect | 5 | 1 point | 1 |
 | **Keen senses** | A sharper hunt sense (H): it lasts longer and reaches further. | +20 % hunt sense time and reach | 5 | 1 point | 1 |
 | **Lean body** | Needs less: food and water drain more slowly. | −6 % food and water drain | 5 | 1 point | 1 |
+| **Sleek Wings** | Smoother wings: keeps more speed when climbing out of a dive (a zoom climb). | −12 % drag in a zoom climb | 5 | 1 point | 1 |
 | **Strong claws** | Harder bite and claws: more damage to animals and dragons. | +10 % bite and claw damage | 5 | 1 point | 1 |
 | **Strong Wings** | Broader wing muscles: climbs faster when flapping. | +15 % climb speed when flapping | 5 | 1 point | 1 |
 | **Tough hide** | Thicker scales: more health, and it heals faster. | +10 % health and healing | 5 | 1 point | 1 |

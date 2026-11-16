@@ -6,7 +6,7 @@ extends Resource
 ## Read by UpgradeRules. See docs/design/levelling.md.
 
 ## The groups an upgrade can change (the field names below).
-const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &"ability", &"hunger", &"climb", &"senses"]
+const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &"ability", &"hunger", &"climb", &"senses", &"zoom"]
 
 @export var id: StringName
 @export var display_name := ""
@@ -35,6 +35,8 @@ const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &
 @export var climb := 0.0
 ## The hunt sense: how long it lasts and how far it reaches.
 @export var senses := 0.0
+## Drag in a zoom climb out of a dive (negative = keeps more speed).
+@export var zoom := 0.0
 
 
 ## The per-rank change of `group` (one of GROUPS).

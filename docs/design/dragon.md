@@ -58,6 +58,7 @@ Three modes. All numbers are fields of `DragonDef`.
 - *Flap released:* glide. Forward speed goes toward glide speed, vertical speed toward a slow sink. A glider cannot stop in the air.
 - *Dive (`descend`):* fast sink, speed builds up to dive speed.
 - *Swoop:* speed above glide speed fades slowly, and while it lasts it reduces the sink or even lifts the dragon, so a dive can be traded for height.
+- *Zoom climb* (2026-11-16, owner request): gliding upward faster than the glide, drag is multiplied by `zoom_drag` (0.3; eased in between one and two glide speeds), so a pull-up out of a dive or stoop keeps its speed much longer. Gravity still slows the climb and drag stays above zero, so no dive and climb gains height for free. The *Sleek Wings* upgrade (group `zoom`, −12 % a rank) lowers `zoom_drag`.
 - *Brake (`move_back`):* slow, steep descent for landing. In the air `move_back` never turns the dragon round.
 - *Stall:* gliding far below glide speed (just after stepping off a cliff) drops faster until speed has built up.
 - Touching the ground lands. Touching deep water starts swimming.
