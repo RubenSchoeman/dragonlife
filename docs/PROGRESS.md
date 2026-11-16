@@ -25,11 +25,13 @@ Owner play-tests are logged in `docs/PLAYTEST.md` (open items first). 2026-11-15
 1. Apply the owner's play-test feedback on Phase 14 (and Phases 1–13), one task per item.
 2. Otherwise ask the owner what comes next.
 
-## Zoom climb play-test checklist (owner, 2026-11-16)
+## Zoom climb play-test checklist (owner, 2026-11-16): passed
+
+Owner play-tested 2026-11-16: "working great".
 
 `tools/run.sh -- --seed=1 --nosave`; console: `grow adult`. Climb high with Space, then dive (look down with W, or stoop with middle mouse), then look up with W held.
 
-- [ ] Pulling up out of a fast dive keeps speed for a good while and wins back much of the height (unit test: a stoop from 75 m/s regains ~84 m, was ~55 m; ~45 m/s two seconds into the climb, was ~32).
+- [x] Pulling up out of a fast dive keeps speed for a good while and wins back much of the height (unit test: a stoop from 75 m/s regains ~84 m, was ~55 m; ~45 m/s two seconds into the climb, was ~32).
 - [ ] It still slows down and stalls if you hold the nose up; dive-and-climb never gains height overall.
 - [ ] Upgrades (U) → Sleek Wings: each rank −12 % zoom drag (rank 5: ~97 m regained). Worth a point?
 - [ ] Too much, too little? The number is `zoom_drag` (0.3) in `src/dragon/dragon_def.gd`; per rank `zoom` in `content/upgrades/sleek_wings.tres`.
