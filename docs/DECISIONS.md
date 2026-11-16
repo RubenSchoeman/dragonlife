@@ -627,3 +627,12 @@ Owner request; Phases 15–22; umbrella note `docs/design/castles.md`. Owner cho
 | Regrowth | ~1 human per day per surviving group of 4, knights last; cleared castle stays a ruin | Owner choice: slow |
 | Saves | New `castles.json` kind: only differences from the seed (garrison, segment damage, cleared, regrowth and raid clocks); missing file = untouched | Rule 7; same as `nests.json` |
 | Play as a human | Phase 22 part A first refactors the player to hold a body (`Dragon` or `HumanBody`) with no gameplay change | The player is a `Dragon` in ~28 files; refactor alone keeps every dragon scenario green |
+
+## Phase 15 — Castle sites (2026-11-16)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Site search | A jittered 80 m grid over ±1000 m round each 2.5 km cell's middle (in 75 % of cells); the flattest spot that passes wins | The hills are steep: even the flattest twentieth of dry ground rises ~10 m over 56 m, so 12–24 random tries found 2 castles in 81 cells; the grid finds 37 (2.7 ms a new cell, cached) |
+| Plinth height | Up to 8 m of ground rise under the 56 m footprint; the plinth's top is 0.3 m over the highest ground and fills down to the lowest | Flat spots of 4 m rise hardly exist; a raised stone base reads as a castle mound. Terrain generator unchanged |
+| Checks order | Centre (cave mouth, biome) → nests → ground grid (stops past the best rise so far) → lairs last | The first look at a territory cell costs ms; most spots fail on the first sample |
+| Who holds them | `World.castle_sites()` and `World.territories()` (lazy, every machine); `WildDragonService` uses the world's territories | One cached copy; clients need sites for meshes (task 3) |

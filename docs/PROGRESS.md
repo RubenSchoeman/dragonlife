@@ -5,12 +5,12 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise start Phase 15 (Castles in the world): read docs/design/castles.md and the Phase 15 tasks in docs/ROADMAP.md, then do the next unticked task. Quick-test only (tools/check.sh <scenarios>; never the full check — ask me to play-test instead), commit each task, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise continue Phase 15 (Castles in the world): read docs/design/castles.md and the Phase 15 tasks in docs/ROADMAP.md, then do the next unticked task. Quick-test only (tools/check.sh <scenarios>; never the full check — ask me to play-test instead), commit each task, and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase
 
-**Phase 14 — Home marker and hunt sense: complete (4 of 4 tasks), waiting for the owner's play-test.** Next: Phase 15 (castles; Phases 15–22 planned 2026-11-16). Play-tester requests (2026-11-16). Design note: `docs/design/hunting.md`. Quick checks only (owner request): unit tests, `home_marker`, `hunt_sense`, `hud`, `options`, `nest_build`, `upgrade`, `upgrade_screen`, `xp`, `hunt` and the multiplayer test passed.
+**Phase 15 — Castles in the world: in progress (1 of 4 tasks).** Task 1 done 2026-11-16: `CastleSites` (castle spots from the seed; 37 castles in 81 cells on seed 1, mostly on 5–8 m of ground rise, so the plinth will be a real stone base). Design note: `docs/design/castles.md` ("As built — Phase 15"). Phase 14 (home marker, hunt sense) still waits for the owner's play-test. Quick checks only (owner request): unit tests, `wild_dragon`, `wild_hunt` passed.
 
 ## Player wiki (2026-11-16)
 
@@ -27,7 +27,7 @@ Owner request: castles with foot soldiers, archers, catapults and knights; wild 
 ## Next task
 
 1. Apply any new owner play-test feedback first, one task per item.
-2. Otherwise Phase 15 task 1: `CastleSites` (hashed 2.5 km cells, flat-spot checks, cached; unit test). Write the Phase 15 detail into `docs/design/castles.md` ("As built" per task).
+2. Otherwise Phase 15 task 2: `CastleDef` content (`content/castles/*.tres`, footprint ≤ `CastleSites.FOOTPRINT` 56 m, biome weights, wall height, towers, gate, garrison mix) and a layout builder (keep, curtain walls, towers, gate, courtyard as segments from `CastleSite.layout_seed`); unit test. Add to "As built — Phase 15" in `docs/design/castles.md`.
 
 ## Wing streaks and drift play-test checklist (owner, 2026-11-16)
 

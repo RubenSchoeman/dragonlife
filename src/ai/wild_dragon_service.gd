@@ -92,15 +92,7 @@ func server_tick(tick: int) -> void:
 ## The territories of this world (made on first use).
 func map() -> Territories:
 	if territories == null:
-		var world := session.world
-		var species: Array[DragonDef] = []
-		var nests: Array[Vector2] = []
-		for def: DragonDef in ContentRegistry.all("dragons"):
-			species.append(def)
-			var site := world.nests.site_of(def)
-			if site != Vector2.INF:
-				nests.append(site)
-		territories = Territories.new(world.shape, world.biomes, species, nests, GrowthRules.stages())
+		territories = session.world.territories()
 	return territories
 
 

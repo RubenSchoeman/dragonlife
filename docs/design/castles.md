@@ -103,3 +103,15 @@ Order matters:
 - `Scenario.wants_castles()` (off by default) keeps older scenarios as they are.
 - Console commands come with each phase: `castles`, `tpcastle`, `castle info`, `castle regrow`, `raid now`, `raid info`, and spawn commands for each unit.
 - Quick checks only (`tools/check.sh <scenarios>`, plus `mp` when networking changes). The owner play-tests.
+
+## As built — Phase 15
+
+### Task 1: `CastleSites` (2026-11-16)
+
+- `src/world/castle_sites.gd` (rules) and `src/world/castle_site.gd` (one castle). `World.castle_sites()` makes it on first use, with the nests (`World.nest_points()`) and `World.territories()` (moved there from `WildDragonService.map()`).
+- Cells of 2.5 km; 75 % of cells try. A jittered 80 m grid over ±1000 m round the cell's middle (so castles are ≥ 500 m apart); the flattest spot passing every check wins.
+- Checks: no cave mouth at the middle; biome plains, forest or coast at the middle; ≥ 400 m from every species nest; a 5 × 5 ground grid over the turned 56 m footprint, all ≥ 4 m above sea and rising ≤ 8 m (stops early past the best rise so far); no lair within 400 m (last, it is dear).
+- A site: `id` ("x_z" of the cell; the save and network key), `centre` (on the plinth's top), `yaw` (any angle), `footprint` (56 m), `ground_low`/`ground_high`, `base` (= high + 0.3 m), `biome`, `layout_seed`.
+- Queries: `site_of(cell)`, `by_id`, `near(from, radius)` (nearest first), `nearest`, `covering(x, z, margin)` (only cells already worked out, cheap enough for every plant).
+- Seed 1, 9 × 9 cells round the middle: 37 castles (46 %), 2.7 ms a new cell. Most stand on 5–8 m of rise: the plinth is a real stone base on its low side.
+- Test: `tests/unit/test_castle_sites.gd`.

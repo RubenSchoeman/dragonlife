@@ -38,6 +38,10 @@ var blood: BloodSpatter
 var fauna_layer: FaunaLayer
 ## Where each species' nest is (from the seed; every machine works it out).
 var nests: NestSites
+## Where the wild dragons' lairs and the castles are (from the seed; made on
+## first use with territories() and castle_sites()).
+var _territories: Territories
+var _castles: CastleSites
 
 var _voxel_tool: VoxelTool
 
@@ -262,3 +266,32 @@ func voxel_tool() -> VoxelTool:
 		_voxel_tool = terrain.get_voxel_tool()
 		_voxel_tool.channel = VoxelBuffer.CHANNEL_SDF
 	return _voxel_tool
+
+
+## The wild dragons' territories of this world (made on first use; every
+## machine can work them out).
+func territories() -> Territories:
+	if _territories == null:
+		var species: Array[DragonDef] = []
+		for def: DragonDef in ContentRegistry.all("dragons"):
+			species.append(def)
+		_territories = Territories.new(shape, biomes, species, nest_points(), GrowthRules.stages())
+	return _territories
+
+
+## Where the human castles stand (made on first use; every machine works
+## them out, clear of the nests and lairs).
+func castle_sites() -> CastleSites:
+	if _castles == null:
+		_castles = CastleSites.new(shape, biomes, nest_points(), territories())
+	return _castles
+
+
+## Every species' nest (x, z) that has a site.
+func nest_points() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for def: DragonDef in ContentRegistry.all("dragons"):
+		var site := nests.site_of(def)
+		if site != Vector2.INF:
+			out.append(site)
+	return out
