@@ -1,0 +1,52 @@
+# Humans
+
+[← Wiki home](README.md)
+
+[Castles](castles.md) are held by **humans**: soldiers on foot who guard their castle and fight any dragon that comes near. A human stands about 1.75 m tall, so an adult dragon towers over them, but a group of them in armour can still hurt it badly. A hatchling is easily killed.
+
+## The garrison
+
+Each castle has a **garrison**: so many footmen and archers (see the styles table on the [castles](castles.md#styles) page). Come within about **600 m** of a castle and its garrison is there:
+
+- **Footmen** walk about the courtyard, stopping now and then.
+- **Archers** stand on the walls and keep watch. Their bows come later; for now they fight hand to hand like the footmen.
+
+Fly more than about 900 m away and the castle's humans go back to being a number: a hurt human is whole again when you come back, but a dead one stays dead.
+
+## How they fight
+
+- **Spotting you.** A human sees a dragon by its size: an adult dragon from far (see the table), a hatchling only from about a third as far. They only care about dragons near their castle (within about 120 m).
+- **The alarm.** The first one to see you stops, turns to you and shouts. Every human of that castle within earshot comes running.
+- **The attack.** Footmen come out through the gate and down its stone ramp, surround you and strike with sword and shield. Each strike is small, but several at once add up.
+- **Flying high.** A dragon more than 60 m above the ground is watched, not chased: they gather in the courtyard and wait.
+- **Breaking.** A human who is badly hurt runs away, and so does the rest of the group once enough of them lie dead around them. They come back later, when you have gone.
+- **Armour.** Mail takes part of every bite and claw (see the table). Fire and other breath go through it.
+
+They never walk through walls, towers or the keep: the only way in or out is the gate.
+
+## Killing them
+
+- A killed human leaves a **body**: meat you can eat or carry home, like an animal's.
+- A kill gives **XP**: a little more than an animal of the same weight, because they fight back in armour (see [Levels and upgrades](levelling.md)). The hunt sense doubles it like any other kill.
+- **The dead stay dead.** A castle's garrison does not grow back (yet). This holds after saving and loading, and for every player in a multiplayer game.
+
+<!-- table:humans -->
+| Human | Stands | Arms | Health | Armour (damage taken off) | Strikes | Sees an adult dragon at | Top speed (m/s) | Runs below (health) | Food in its body | XP for a kill |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Archer** | on the walls | bow | 45 | 5 % | 4 every 1.1 s (reach 1.6 m) | 130 m | 6 | 60 % | 22 (meat) | 47 |
+| **Footman** | in the courtyard | sword and shield, mail | 60 | 20 % | 6 every 1.2 s (reach 1.9 m) | 90 m | 5.5 | 40 % | 25 (meat) | 53 |
+<!-- /table -->
+
+## Coming later
+
+Archers that shoot from the walls, catapults in the courtyard, knights on horses, raids on a nest near a castle, and a castle that fills up again after a while.
+
+## Console
+
+| Command | What it does |
+|---|---|
+| `human <footman\|archer> [count] [distance]` | Spawn humans in front of you (near a castle they belong to it) |
+| `humans` | The humans near you, with their state and castle |
+| `garrison [id]` | A castle's garrison: how many of each are left, and how many are about |
+| `garrison fill\|empty [id]` | Fill a castle's garrison up again, or empty it |
+| `garrison on\|off` | Turn garrisons on or off |

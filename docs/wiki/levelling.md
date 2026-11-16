@@ -12,6 +12,7 @@ What your dragon does earns **XP**. XP gives **levels**, and each level gives an
 | Eating | 0.25 per point of food that goes into the food bar |
 | Killing an animal | 0.5 per kg of its weight (at least 1) |
 | …marked by the hunt sense | ×2 the kill XP |
+| Killing a human | ×1.25 an animal's of the same weight |
 | Killing a dragon | 80 × its size (an adult 80, a juvenile 40) |
 | Each in-game day alive | 20 |
 | Growing into a new stage (hatching too) | 30 |

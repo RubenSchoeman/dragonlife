@@ -35,6 +35,7 @@ func tables() -> Dictionary:
 		"levels": levels(),
 		"upgrades": upgrades(),
 		"castles": castles(),
+		"humans": humans(),
 	}
 
 
@@ -328,6 +329,7 @@ func xp() -> String:
 		["Eating", "%s per point of food that goes into the food bar" % _n(lv.xp_per_food)],
 		["Killing an animal", "%s per kg of its weight (at least %s)" % [_n(lv.xp_per_kg), _n(lv.xp_min_kill)]],
 		["…marked by the hunt sense", "×%s the kill XP" % _n(lv.hunt_xp_factor)],
+		["Killing a human", "×%s an animal's of the same weight" % _n(lv.xp_human_factor)],
 		["Killing a dragon", "%s × its size (an adult %s, a juvenile %s)" % [_n(lv.xp_dragon_kill), _n(lv.xp_dragon_kill), _n(lv.xp_dragon_kill * 0.5)]],
 		["Each in-game day alive", _n(lv.xp_per_day)],
 		["Growing into a new stage (hatching too)", _n(lv.xp_stage)],
@@ -388,7 +390,25 @@ func castles() -> String:
 		rows.append(["**%s**" % c.display_name, ", ".join(biomes), "%s m" % _n(c.footprint),
 				"%s m" % _n(c.wall_height), "%s (%s m)" % [towers, _n(c.tower_height)], "%s m" % _n(c.keep_height),
 				", ".join(garrison) if not garrison.is_empty() else "—", str(c.catapults) if c.catapults > 0 else "—"])
-	return _table(["Style", "Built in (most first)", "Size", "Walls", "Towers (high)", "Keep", "Garrison (coming)", "Catapults (coming)"], rows)
+	return _table(["Style", "Built in (most first)", "Size", "Walls", "Towers (high)", "Keep", "Garrison", "Catapults (coming)"], rows)
+
+
+func humans() -> String:
+	var lv: Resource = reg.get_def("levelling", &"default")
+	var rows: Array = []
+	for h: Resource in reg.all("humans"):
+		var arms := String(h.weapon)
+		if h.shield:
+			arms += " and shield"
+		if h.mail:
+			arms += ", mail"
+		var kill: float = maxf(lv.xp_min_kill, h.mass * lv.xp_per_kg) * lv.xp_human_factor
+		rows.append(["**%s**" % h.display_name, "on the walls" if h.post == &"wall" else "in the courtyard", arms,
+				_n(h.max_health), _pct(h.armour), "%s every %s s (reach %s m)" % [_n(h.bite_damage), _n(h.attack_interval), _n(h.attack_range)],
+				"%s m" % _n(h.sight), _n(h.run_speed), _pct(1.0 - h.morale),
+				"%s (%s)" % [_n(h.meat), _name("foods", h.meat_food).to_lower()], _n(kill, 0)])
+	return _table(["Human", "Stands", "Arms", "Health", "Armour (damage taken off)", "Strikes", "Sees an adult dragon at",
+			"Top speed (m/s)", "Runs below (health)", "Food in its body", "XP for a kill"], rows)
 
 
 static func _table(head: Array, rows: Array) -> String:

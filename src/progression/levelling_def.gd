@@ -16,6 +16,9 @@ extends Resource
 ## The kill XP of an animal the killer's hunt sense marked is this many
 ## times the plain kill's (docs/design/hunting.md).
 @export var hunt_xp_factor := 2.0
+## A human's kill XP is this many times an animal's of the same mass: it
+## fights back, in armour (docs/design/humans.md, "Death").
+@export var xp_human_factor := 1.25
 ## XP for killing another dragon, times the victim's stage size.
 @export var xp_dragon_kill := 80.0
 ## XP for each whole in-game day of age reached while alive.

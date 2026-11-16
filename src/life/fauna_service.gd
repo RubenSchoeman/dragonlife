@@ -178,7 +178,7 @@ func _apply(events: Array[Dictionary]) -> void:
 					var c: Creature = e["creature"]
 					var peer := session.hunting.peer_of_dragon(-killer)
 					var hunted := peer != 0 and session.hunting.take_mark(peer, c.id)
-					session.give_xp_to_dragon(-killer, LevelRules.hunt_kill_xp(c.def.mass, hunted), "%s a %s" % ["hunted" if hunted else "killed", c.def.id])
+					session.give_xp_to_dragon(-killer, LevelRules.creature_kill_xp(c.def, hunted), "%s a %s" % ["hunted" if hunted else "killed", c.def.id])
 			"shout":
 				var who: Creature = e["creature"]
 				if who.def.cry_sound != &"":

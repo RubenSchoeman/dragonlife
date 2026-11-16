@@ -116,3 +116,10 @@ The umbrella note `docs/design/castles.md` holds the decisions that span phases 
 - `CastleGarrison.version` goes up with each change. `EntitySync._sync_castles` (once a second) sends changed castles within `CASTLE_RANGE` 1500 m to each client; `castle_sync` fills `EntitySync.castles` on the client. `garrison` on a client shows that record.
 - Multiplayer test (`tests/multiplayer/mp.gd`, `_humans`): two footmen strike BotA; both bots see them; one killed is gone for both; a castle's count reaches BotA (the test widens `castle_range`).
 - Tests: `test_garrison` (save keeps only changed castles, records wait, bad numbers; `castles.json` round trip, old saves, newer format refused).
+
+### Task 5: death, XP, wiki (2026-11-16)
+
+- Corpses already came from task 1 (`FaunaService.corpse_of`: meat, `fauna = footman`/`archer`, rots in 10 minutes).
+- XP: `LevelRules.creature_kill_xp(def, hunted)` = the mass rule × `LevellingDef.xp_human_factor` (1.25) for a `HumanDef`; `FaunaService` uses it for every kill. A footman gives 53 XP, an archer 47 (an 80 kg deer 40).
+- Scenario `garrison` extended: two footmen killed by the dragon leave meat corpses and give the XP; the count drops by two; away 1.2 km and back, two fewer are about.
+- Wiki: `docs/wiki/humans.md` (garrison, how they fight, killing them, a generated `humans` table, console); a "Killing a human" XP row; the castles page links to it.

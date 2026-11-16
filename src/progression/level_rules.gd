@@ -63,6 +63,16 @@ static func hunt_kill_xp(mass: float, hunted: bool, d: LevellingDef = def()) -> 
 	return kill_xp(mass, d) * (d.hunt_xp_factor if hunted else 1.0)
 
 
+## XP for killing a creature of kind `fauna` (an animal or a human; humans
+## give `xp_human_factor` times an animal's of the same mass), `hunted` =
+## marked by the killer's hunt sense.
+static func creature_kill_xp(fauna: FaunaDef, hunted: bool, d: LevellingDef = def()) -> float:
+	var xp := hunt_kill_xp(fauna.mass, hunted, d)
+	if fauna is HumanDef:
+		xp *= maxf(d.xp_human_factor, 0.0)
+	return xp
+
+
 ## XP for killing a dragon of stage size `size`.
 static func dragon_kill_xp(size: float, d: LevellingDef = def()) -> float:
 	return d.xp_dragon_kill * maxf(size, 0.0)

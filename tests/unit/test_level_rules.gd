@@ -50,6 +50,21 @@ func test_sources() -> void:
 	assert_almost_eq(LevelRules.days_xp(3, d), 3.0 * d.xp_per_day, 0.001)
 
 
+func test_human_kill_xp() -> void:
+	var d := _def()
+	d.xp_human_factor = 1.5
+	var deer := FaunaDef.new()
+	deer.mass = 80.0
+	var man := HumanDef.new()
+	man.mass = 80.0
+	assert_almost_eq(LevelRules.creature_kill_xp(deer, false, d), LevelRules.kill_xp(80.0, d), 0.001, "an animal: the plain mass rule")
+	assert_almost_eq(LevelRules.creature_kill_xp(man, false, d), LevelRules.kill_xp(80.0, d) * 1.5, 0.001, "a human gives more")
+	assert_almost_eq(LevelRules.creature_kill_xp(man, true, d), LevelRules.kill_xp(80.0, d) * 1.5 * d.hunt_xp_factor, 0.001, "hunted too")
+	var footman := HumanDef.by_id(&"footman")
+	assert_not_null(footman)
+	assert_lt(LevelRules.creature_kill_xp(footman, false), LevelRules.xp_for_level(2), "one footman is not a whole level")
+
+
 func test_days_crossed() -> void:
 	assert_eq(LevelRules.days_crossed(0.9, 1.1), 1)
 	assert_eq(LevelRules.days_crossed(1.1, 1.9), 0)
