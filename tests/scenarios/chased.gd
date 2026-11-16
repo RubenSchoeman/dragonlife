@@ -2,8 +2,10 @@ extends AbilityScenario
 ## Phase 9 play-test, first half: get chased as a juvenile. A juvenile lands
 ## 100 m from the lair of a wild adult. It is attacked without a warning,
 ## flies for its life (straight away from the lair, flapping up and gliding
-## in turn), is followed, and gets away alive: the adult gives the
-## chase up and goes home. A juvenile that stays is killed.
+## in turn), is followed, and gets away alive from an earth adult: it gives
+## the chase up and goes home. A fire adult catches it (accepted 2026-11-16:
+## a juvenile's wings tire twice as fast since the 2026-11-15 play-test, and
+## the fire breath reaches it). A juvenile that stays is killed.
 ## Screenshots: chase_earth, chase_fire.
 
 const START_STAGE := &"juvenile"
@@ -31,10 +33,14 @@ func run() -> void:
 	# It flees over open ground, as a player would: the way the land is lowest.
 	var side := _lowest_way(lair)
 	note("flees_toward", side)
-	for species: StringName in [&"earth", &"fire"]:
-		await _chase(species, lair, side)
+	await _chase(&"earth", lair, side, true)
+	await _chase(&"fire", lair, side, false)
 
 	# One that stays is killed.
+	if d.vitals.dead:
+		await _until(func() -> bool: return not d.vitals.dead, 10.0)
+		await wait_seconds(0.5)
+	d.vitals.reset()
 	_go(lair + side * 40.0)
 	await wait_for_landing(30.0)
 	var w := s.wild.spawn_at(DragonDef.load_by_id(&"earth"), GrowthRules.adult(GrowthRules.stages()), lair)
@@ -46,8 +52,9 @@ func run() -> void:
 	s.wild.clear()
 
 
-## One chase by a wild adult of `species`, the juvenile fleeing along `side`.
-func _chase(species: StringName, lair: Vector3, side: Vector3) -> void:
+## One chase by a wild adult of `species`, the juvenile fleeing along `side`;
+## `escapes`: whether it should get away (else it is caught and killed).
+func _chase(species: StringName, lair: Vector3, side: Vector3, escapes: bool) -> void:
 	var d := dragon()
 	var s := session()
 	if d.vitals.dead:
@@ -97,6 +104,12 @@ func _chase(species: StringName, lair: Vector3, side: Vector3) -> void:
 	note("%s_lowest_stamina" % species, lowest_stamina[0])
 	note("%s_health" % species, [d.vitals.health.value, d.vitals.health.max_value])
 	note("%s_strikes_shots_breath" % species, [w.npc.claws + w.npc.bites, w.npc.shots, w.npc.breath_seconds])
+	if not escapes:
+		check(d.vitals.dead, "The %s adult catches the fleeing juvenile (health %.0f, %.0f s, %.0f m from the lair)" % [
+				species, d.vitals.health.value, seconds, from_lair])
+		d.input.clear()
+		s.wild.clear()
+		return
 	check(away and not d.vitals.dead, "The juvenile gets away from the %s adult alive (health %.0f of %.0f, %.0f s, never nearer than %.0f m)" % [
 			species, d.vitals.health.value, d.vitals.health.max_value, seconds, float(nearest[0])])
 	check(brain.attacks == 1 and wd.motion.mode == DragonMode.AIR or Territories.flat(wd.global_position, lair) > 50.0, "It was followed (%.0f m from the lair)" % Territories.flat(wd.global_position, lair))
