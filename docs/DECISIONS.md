@@ -605,7 +605,7 @@ Findings to carry forward:
 
 | Topic | Decision | Why |
 |---|---|---|
-| Drift | Flight path swings toward the heading over `air_drift` (0.15 s, `DragonDef`) instead of at once; stored in `velocity` | Owner request: the dragon should drift a little in turns. Using the velocity's own direction needs no new networked state; client prediction and the server's move check are unchanged (speed is kept) |
+| Drift | Flight path swings toward the heading over `air_drift` (0.45 s, `DragonDef`; owner play-test 2026-11-16: `drift 3` on the first 0.15 s felt best) instead of at once; stored in `velocity` | Owner request: the dragon should drift a little in turns. Using the velocity's own direction needs no new networked state; client prediction and the server's move check are unchanged (speed is kept) |
 | Not an upgrade | Drift and streaks are base behaviour for every dragon | Owner: "I do not want it as an upgrade" |
 | Tuning | `air_drift` per species, `DragonMotion.drift_scale` and `StreakRules` static vars, all changeable live with the console (`drift`, `streaks`) | Owner wants to adjust both; console values reset on restart, the owner names the numbers to keep |
 | Streaks | Client-only ribbon per wing tip (ImmediateMesh, ≤ 64 points, rebuilt only while trailing) from fast flight (≥ 1.8× glide speed) or tight turns (≥ 1.0 g) | Visual only, cheap, so on every visible dragon |

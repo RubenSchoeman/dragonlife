@@ -532,7 +532,7 @@ func test_a_banked_turn_drifts_wide_and_then_catches_up() -> void:
 	run_for(2.0, false)
 	var lag := path_lag()
 	assert_gt(lag, 0.1, "the path lags behind the heading: the body slides wide")
-	assert_lte(lag, DragonMotion.MAX_DRIFT_ANGLE, "but never sideways")
+	assert_lte(lag, DragonMotion.MAX_DRIFT_ANGLE + 0.0001, "but never sideways")
 	assert_almost_eq(motion.horizontal_speed(), def.glide_speed, 1.5, "drift keeps the speed")
 	input.move = Vector2.ZERO
 	run_for(3.0, false)

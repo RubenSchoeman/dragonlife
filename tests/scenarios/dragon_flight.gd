@@ -113,12 +113,15 @@ func run() -> void:
 	# Fast flight: terrain must load ahead quickly enough that the dragon
 	# never has to wait for it.
 	var waited_before := d.waiting_ticks
-	d.input.look_yaw = d.motion.yaw
+	# Head where the ground ahead stays lowest: where the dragon landed
+	# depends on the flight before (drift), and a mountain in the way
+	# would stop it.
+	d.input.look_yaw = clear_heading(w, here)
+	cam.yaw = d.input.look_yaw
 	d.input.flap = true
 	d.input.move = Vector2(0.0, 1.0)
 	d.input.sprint = true
-	# Stamina kept up: a tired dragon drops, and where it lands depends on
-	# the flight before (drift), so it could hit a hillside.
+	# Stamina kept up: a tired dragon would drop.
 	for k in 20:
 		DebugConsole.execute("setvital stamina 100")
 		await wait_physics_frames(60)
@@ -129,3 +132,20 @@ func run() -> void:
 	check(absf(d.motion.horizontal_speed() - d.def.flap_sprint_speed) < 1.0, "Sprint-flapping should reach the fast flap speed")
 	check(d.waiting_ticks - waited_before < 30, "Fast flight should not stall waiting for terrain (%d ticks)" % (d.waiting_ticks - waited_before))
 	check(here.distance_to(d.global_position) > 300.0, "20 s of fast flight should cover a long way")
+
+
+## Heading (yaw) from `from` whose highest ground over the next 500 m is lowest.
+func clear_heading(w: World, from: Vector3) -> float:
+	var best := 0.0
+	var best_top := INF
+	for i in 16:
+		var yaw := TAU * i / 16.0
+		var dir := Vector3(-sin(yaw), 0.0, -cos(yaw))
+		var top := -INF
+		for k in range(1, 21):
+			var p := from + dir * 25.0 * k
+			top = maxf(top, w.shape.height_at(p.x, p.z))
+		if top < best_top:
+			best_top = top
+			best = yaw
+	return best

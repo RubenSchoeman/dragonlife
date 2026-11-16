@@ -131,7 +131,7 @@ extends Resource
 ## way round to the new heading, so the body slides wide of the turn. 0 = no
 ## drift. Full at glide speed and above, less when slower (hovering stays
 ## exact). DragonMotion.drift_scale multiplies it (console `drift`).
-@export var air_drift := 0.15
+@export var air_drift := 0.45
 ## Speed above glide speed fades at this rate (m/s²)...
 @export var swoop_drag := 2.5
 ## ...and each m/s of it gives this much lift (m/s upward).
