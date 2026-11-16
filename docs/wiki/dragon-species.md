@@ -1,0 +1,62 @@
+# Dragon species
+
+[← Wiki home](README.md)
+
+There are four species. They share the same body plan and controls but differ in strengths, home land and ability.
+
+| Species | Plays as | Look |
+|---|---|---|
+| **Fire** | All-rounder, fast flier | Red, swept-back horns, spade tail |
+| **Water** | Swimmer | Blue-green, long slender tail with a fin, fins on the head |
+| **Ice** | Glider with endurance | Pale blue-white, long neck, tall upright horns, spiked tail |
+| **Earth** | Heavy fighter and digger | Brown-grey, bulky, short wings, club tail |
+
+## Body (adults)
+
+<!-- table:species_body -->
+| Species | Health | Stamina | Food / water last (resting) | Walk / run (m/s) | Flight (m/s) | Climb (m/s) | Swim / sprint (m/s) | Bite / claw | Carries | Digging |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Earth dragon** | 130 | 110 | 30 min / 20 min | 4.5 / 10 | 24 (glide 18) | 6 | 3.5 / 5.5 | 30 / 24 | 180 kg | 3/s, 2.1 m |
+| **Fire dragon** | 100 | 100 | 30 min / 20 min | 5 / 11 | 24 (glide 18) | 7 | 4 / 6.5 | 25 / 18 | 120 kg | 2/s, 1.8 m |
+| **Ice dragon** | 110 | 120 | 36 min / 20 min | 5 / 11 | 24 (glide 19) | 7 | 4 / 6.5 | 25 / 18 | 120 kg | 2/s, 1.8 m |
+| **Water dragon** | 100 | 100 | 30 min / 33 min | 4.5 / 10 | 24 (glide 18) | 7 | 7.5 / 11 | 25 / 18 | 120 kg | 2/s, 1.8 m |
+<!-- /table -->
+
+Food and water times are for an adult standing still. Busy dragons empty them faster (see [Survival](survival.md)).
+
+## Home, food and family
+
+<!-- table:species_life -->
+| Species | Home biomes | Ability | Refills the ability bar (per portion) | Mother brings | Young eat | Egg keeps warm alone |
+|---|---|---|---|---|---|---|
+| **Earth dragon** | Forest, Plains | Rock spit | Boar meat (+25), Crystal (+18) | Boar meat | Boar meat | 1.5 h |
+| **Fire dragon** | Volcanic highlands, Desert | Fire breath | Lizard meat (+120), Fire peppers (+12) | Lizard meat | Lizard meat | 1 h, warmed by its breath |
+| **Ice dragon** | Snow peaks | Frost breath | Goat meat (+45), Frost berries (+12) | Goat meat | Goat meat | 3 h |
+| **Water dragon** | Coast, Swamp | Water jet | Fish (+100), Reed shoots (+15) | Fish | Fish | 1.2 h |
+<!-- /table -->
+
+- **Home biomes** are where your species' nest is, where you can build your own nest, and where wild dragons of your species live.
+- Eating a **refill food** fills your ability bar as well as your food bar. Other species get only food from it. Eating the body of a dead dragon of your own species refills the bar too.
+- **Young eat** only these foods. Bring them to your nest for your hatchlings (see [Nests and family](nests-and-family.md)).
+- **Egg keeps warm alone:** how long an egg of yours stays warm with no parent near, in a nest of average quality.
+
+## Abilities
+
+Press or hold **Q**. Abilities use the violet ability bar. Hatchlings have none, juveniles have half strength and adolescents 80 %.
+
+<!-- table:abilities -->
+| Ability | Species | Cost (bar of 100) | Reach | Damage | Effects |
+|---|---|---|---|---|---|
+| **Fire breath** | Fire dragon | 12/s (a full bar lasts 8 s) | 14 m cone, ±18° | 20/s | sets on fire: 5/s for 4 s; burns edible plants bare; cooks bodies (+50 % food) |
+| **Frost breath** | Ice dragon | 12/s (a full bar lasts 8 s) | 12 m cone, ±20° | 12/s | slows to 30 % for 5 s; freezes bodies (no rotting for 10 min) |
+| **Rock spit** | Earth dragon | 15 a shot (6 shots), 0.8 s apart | a lobbed shot, 35 m/s | 45 a hit, 1.5 m splash | knocks a small crater where it lands; hold while digging: digs 1.6× faster and wider |
+| **Water jet** | Water dragon | 10/s (a full bar lasts 10 s) | 18 m cone, ±8° | 6/s | pushes away at 12 m/s; bare plants regrow at once |
+<!-- /table -->
+
+- Abilities hurt animals and other dragons, but never your own family. Damage between players depends on the world's PvP setting.
+- **Fire breath** burns: a burning animal flees and keeps taking damage. Cooked bodies give more food. A fire dragon's breath warms its own eggs instead of hurting them.
+- **Water jet** pushes animals and dragons away and makes bare plants grow back at once.
+- **Frost breath** slows animals and dragons. Frozen bodies do not rot for a while.
+- **Rock spit** is lobbed, so aim a little high for far targets. Each rock knocks a small crater in the ground. Hold **Q** while digging to dig faster and wider.
+
+The *Inner fire* upgrade makes your ability stronger (see [Levels and upgrades](levelling.md)).

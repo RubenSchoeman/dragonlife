@@ -1,0 +1,435 @@
+extends RefCounted
+## Builds the data tables of the player wiki (docs/wiki/) from the content
+## files, so the wiki's numbers are the game's numbers. A page marks a table
+## with `<!-- table:<name> -->` … `<!-- /table -->`; `apply()` replaces what
+## is between the markers. Run `tools/wiki.sh` after changing content;
+## `tests/unit/test_wiki.gd` fails while a page is out of date.
+
+const WIKI_DIR := "res://docs/wiki"
+## Real minutes in an in-game day at time scale 1 (docs/DECISIONS.md).
+const DAY_MINUTES := 20.0
+const BLOCK := "(?s)<!-- table:([a-z_]+) -->\\n.*?<!-- /table -->"
+
+var reg: Object
+
+
+func _init(registry: Object) -> void:
+	reg = registry
+
+
+## Every table, by name.
+func tables() -> Dictionary:
+	return {
+		"controls": controls(),
+		"species_body": species_body(),
+		"species_life": species_life(),
+		"abilities": abilities(),
+		"stages": stages(),
+		"foods": foods(),
+		"fauna": fauna(),
+		"biomes": biomes(),
+		"flora": flora(),
+		"materials": materials(),
+		"nests": nests(),
+		"xp": xp(),
+		"levels": levels(),
+		"upgrades": upgrades(),
+	}
+
+
+## `text` with every marked table filled in. Unknown names are left alone.
+func apply(text: String) -> String:
+	var all := tables()
+	var re := RegEx.create_from_string(BLOCK)
+	var out := ""
+	var at := 0
+	for m in re.search_all(text):
+		out += text.substr(at, m.get_start() - at)
+		var name := m.get_string(1)
+		if all.has(name):
+			out += "<!-- table:%s -->\n%s\n<!-- /table -->" % [name, all[name]]
+		else:
+			push_error("wiki: unknown table '%s'" % name)
+			out += m.get_string()
+		at = m.get_end()
+	return out + text.substr(at)
+
+
+## Wiki page paths (res://) in the wiki folder.
+static func pages() -> PackedStringArray:
+	var out := PackedStringArray()
+	for f in DirAccess.get_files_at(WIKI_DIR):
+		if f.ends_with(".md"):
+			out.append(WIKI_DIR.path_join(f))
+	out.sort()
+	return out
+
+
+# --- Tables -----------------------------------------------------------------
+
+func controls() -> String:
+	var rows: Array = []
+	for action: String in KeyBindings.LABELS:
+		var key := KeyBindings.shown(KeyBindings.default_of(action))
+		rows.append([KeyBindings.LABELS[action], ("`` %s ``" if key.contains("`") else "`%s`") % key])
+	return _table(["Action", "Default key"], rows)
+
+
+func species_body() -> String:
+	var rows: Array = []
+	for d: Resource in reg.all("dragons"):
+		rows.append([
+			"**%s**" % d.display_name,
+			_n(d.max_health),
+			_n(d.max_stamina),
+			"%s min / %s min" % [_n(d.max_food / d.food_drain / 60.0, 0), _n(d.max_water / d.water_drain / 60.0, 0)],
+			"%s / %s" % [_n(d.walk_speed), _n(d.run_speed)],
+			"%s (glide %s)" % [_n(d.flap_cruise_speed), _n(d.glide_speed)],
+			_n(d.flap_climb),
+			"%s / %s" % [_n(d.swim_speed), _n(d.swim_sprint_speed)],
+			"%s / %s" % [_n(d.bite_damage), _n(d.claw_damage)],
+			"%s kg" % _n(d.carry_capacity),
+			"%s/s, %s m" % [_n(d.dig_rate), _n(d.dig_radius)],
+		])
+	return _table(["Species", "Health", "Stamina", "Food / water last (resting)", "Walk / run (m/s)",
+			"Flight (m/s)", "Climb (m/s)", "Swim / sprint (m/s)", "Bite / claw", "Carries", "Digging"], rows)
+
+
+func species_life() -> String:
+	var rows: Array = []
+	for d: Resource in reg.all("dragons"):
+		var ability: Resource = reg.get_def("abilities", d.ability) if d.ability != &"" else null
+		var recharge := PackedStringArray()
+		for food_id: StringName in d.energy_foods:
+			recharge.append("%s (+%s)" % [_name("foods", food_id), _n(d.energy_foods[food_id])])
+		rows.append([
+			"**%s**" % d.display_name,
+			_names("biomes", d.home_biomes),
+			ability.display_name if ability else "—",
+			", ".join(recharge) if not recharge.is_empty() else "—",
+			_name("foods", d.mother_food),
+			_names("foods", d.young_foods),
+			"%s h%s" % [_n(d.egg_keep_hours), ", warmed by its breath" if d.egg_breath_warms else ""],
+		])
+	return _table(["Species", "Home biomes", "Ability", "Refills the ability bar (per portion)",
+			"Mother brings", "Young eat", "Egg keeps warm alone"], rows)
+
+
+func abilities() -> String:
+	var rows: Array = []
+	for a: Resource in reg.all("abilities"):
+		var users := PackedStringArray()
+		for d: Resource in reg.all("dragons"):
+			if d.ability == a.id:
+				users.append(d.display_name)
+		var cost: String
+		var reach: String
+		var hit: String
+		if a.kind == &"projectile":
+			cost = "%s a shot (%s shots), %s s apart" % [_n(a.energy_per_use), _n(floor(100.0 / a.energy_per_use), 0), _n(a.cooldown)]
+			reach = "a lobbed shot, %s m/s" % _n(a.speed)
+			hit = "%s a hit" % _n(a.damage)
+			if a.splash_radius > 0.0:
+				hit += ", %s m splash" % _n(a.splash_radius)
+		else:
+			cost = "%s/s (a full bar lasts %s s)" % [_n(a.energy_per_second), _n(100.0 / a.energy_per_second, 0)]
+			reach = "%s m cone, ±%s°" % [_n(a.reach), _n(rad_to_deg(a.cone_angle), 0)]
+			hit = "%s/s" % _n(a.damage_per_second)
+		var extra := PackedStringArray()
+		match a.effect:
+			&"burn": extra.append("sets on fire: %s/s for %s s" % [_n(a.effect_strength), _n(a.effect_seconds)])
+			&"slow": extra.append("slows to %s %% for %s s" % [_n(a.effect_strength * 100.0, 0), _n(a.effect_seconds)])
+			&"push": extra.append("pushes away at %s m/s" % _n(a.effect_strength))
+		match a.plant_effect:
+			&"burn": extra.append("burns edible plants bare")
+			&"water": extra.append("bare plants regrow at once")
+		match a.corpse_effect:
+			&"cook": extra.append("cooks bodies (+50 % food)")
+			&"freeze": extra.append("freezes bodies (no rotting for %s min)" % _n(a.corpse_seconds / 60.0, 0))
+		if a.crater_radius > 0.0:
+			extra.append("knocks a small crater where it lands")
+		if a.dig_boost != 1.0:
+			extra.append("hold while digging: digs %s× faster and wider" % _n(a.dig_boost))
+		rows.append(["**%s**" % a.display_name, ", ".join(users), cost, reach, hit, "; ".join(extra)])
+	return _table(["Ability", "Species", "Cost (bar of 100)", "Reach", "Damage", "Effects"], rows)
+
+
+func stages() -> String:
+	var list: Array = reg.all("growth")
+	list.sort_custom(func(x: Resource, y: Resource) -> bool: return x.from_day < y.from_day)
+	var rows: Array = []
+	for s: Resource in list:
+		var start := "start" if s.from_day == 0.0 else "day %s (%s)" % [_n(s.from_day), _duration(s.from_day * DAY_MINUTES)]
+		var flight := "—"
+		if not s.is_egg:
+			flight = "yes" if s.can_fly else "glides down only"
+			if s.flight_cost != 1.0:
+				flight += ", flapping tires ×%s" % _n(s.flight_cost)
+		var notes := PackedStringArray()
+		if s.is_egg:
+			notes.append("rock it (move keys) to hatch sooner")
+		if s.starts_in_nest:
+			notes.append("lives in the nest")
+		if s.mother_feeds and not s.is_egg:
+			notes.append("fed by its mother")
+		if s.follows_parent:
+			notes.append("follows its parent")
+		if s.leaves_nest:
+			notes.append("leaves the nest")
+		if s.can_nest:
+			notes.append("can build a nest and court")
+		var egg: bool = s.is_egg
+		rows.append([
+			"**%s**" % s.display_name, start, _pct(s.size), _pct(s.health), "—" if egg else _pct(s.capacity),
+			"none" if egg else "×%s" % _n(s.hunger), "—" if egg else _pct(s.stamina), "—" if egg else _pct(s.speed),
+			"—" if egg else _pct(s.strength), "—" if egg else _pct(s.dig),
+			_pct(s.ability) if s.ability > 0.0 else "none", flight, ", ".join(notes),
+		])
+	return _table(["Stage", "From (at ×1 speed)", "Size", "Health", "Food & water bars", "Hunger",
+			"Stamina", "Speed", "Strength", "Digging", "Ability", "Flight", "Notes"], rows)
+
+
+func foods() -> String:
+	var rows: Array = []
+	for f: Resource in reg.all("foods"):
+		var sources := PackedStringArray()
+		for p: Resource in reg.all("flora"):
+			if p.food == f.id:
+				sources.append(p.display_name)
+		for a: Resource in reg.all("fauna"):
+			if a.meat_food == f.id:
+				sources.append(a.display_name)
+		if f.id == &"dragon_meat":
+			sources.append("a dead dragon")
+		var recharge := PackedStringArray()
+		for d: Resource in reg.all("dragons"):
+			if d.energy_foods.has(f.id):
+				recharge.append("%s +%s" % [d.display_name, _n(d.energy_foods[f.id])])
+		if f.id == &"dragon_meat":
+			recharge.append("its own species +%s" % _n(reg.all("dragons")[0].same_type_energy))
+		rows.append(["**%s**" % f.display_name, _n(f.food), _n(f.water), ", ".join(sources) if not sources.is_empty() else "—",
+				", ".join(recharge) if not recharge.is_empty() else "—"])
+	return _table(["Food", "Food a portion", "Water a portion", "Comes from", "Ability bar a portion"], rows)
+
+
+func fauna() -> String:
+	var lv: Resource = reg.get_def("levelling", &"default")
+	var rows: Array = []
+	for a: Resource in reg.all("fauna"):
+		var places := PackedStringArray()
+		for b: StringName in _by_value(a.habitats):
+			places.append(_name("biomes", b))
+		var group := _n(a.group_min) if a.group_min == a.group_max else "%s–%s" % [_n(a.group_min), _n(a.group_max)]
+		var notes := PackedStringArray()
+		if not a.prey.is_empty():
+			notes.append("hunts %s" % _names("fauna", a.prey).to_lower())
+		if a.attack_dragon_below > 0.0:
+			notes.append("attacks eggs and dragons under %s m long" % _n(a.attack_dragon_below))
+		var kill := maxf(lv.xp_min_kill, a.mass * lv.xp_per_kg)
+		rows.append([
+			"**%s**" % a.display_name, String(a.behaviour), ", ".join(places), group, _n(a.max_health),
+			"%s kg" % _n(a.mass), "%s (%s)" % [_n(a.meat), _name("foods", a.meat_food).to_lower()],
+			_n(a.run_speed), "%s (hunted %s)" % [_n(kill), _n(kill * lv.hunt_xp_factor)], "; ".join(notes),
+		])
+	return _table(["Animal", "Kind", "Lives in (most first)", "Group", "Health", "Weight", "Food in its body",
+			"Top speed (m/s)", "XP for a kill", "Notes"], rows)
+
+
+func biomes() -> String:
+	var list: Array = reg.all("biomes")
+	list.sort_custom(func(x: Resource, y: Resource) -> bool: return x.priority > y.priority)
+	var rows: Array = []
+	for b: Resource in list:
+		var plants := PackedStringArray()
+		for f: StringName in _by_value(b.flora):
+			plants.append(_name("flora", f))
+		var animals := PackedStringArray()
+		var dens := {}
+		for a: Resource in reg.all("fauna"):
+			if a.habitats.has(b.id):
+				dens[a.id] = a.habitats[b.id]
+		for a: StringName in _by_value(dens):
+			animals.append(_name("fauna", a))
+		var home := PackedStringArray()
+		for d: Resource in reg.all("dragons"):
+			if b.id in d.home_biomes:
+				home.append(d.display_name)
+		rows.append(["**%s**" % b.display_name, ", ".join(plants), ", ".join(animals) if not animals.is_empty() else "—",
+				", ".join(home) if not home.is_empty() else "—"])
+	return _table(["Biome", "Plants (most first)", "Animals (most first)", "Home of"], rows)
+
+
+func flora() -> String:
+	var rows: Array = []
+	for p: Resource in reg.all("flora"):
+		var grows := PackedStringArray()
+		var dens := {}
+		for b: Resource in reg.all("biomes"):
+			if b.flora.has(p.id):
+				dens[b.id] = b.flora[p.id]
+		for b: StringName in _by_value(dens):
+			grows.append(_name("biomes", b))
+		var food := "—"
+		if p.food != &"":
+			food = "%s × %s, regrows in %s min" % [_n(p.servings), _name("foods", p.food).to_lower(), _n(p.regrow_seconds / 60.0, 1)]
+		var gives := "—"
+		if p.gives != &"":
+			gives = "%s × %s" % [_n(p.gives_count), _name("things", p.gives).to_lower()]
+		rows.append(["**%s**" % p.display_name, ", ".join(grows), food, gives, "yes" if p.climbable else ""])
+	return _table(["Plant", "Grows in (most first)", "Eat (hold F)", "Claw it for (right mouse)", "Cling to it"], rows)
+
+
+func materials() -> String:
+	var rows: Array = []
+	for kind: String in ["things", "parts"]:
+		for t: Resource in reg.all(kind):
+			var wanted := PackedStringArray()
+			for n: Resource in reg.all("nests"):
+				if n.materials.has(t.id):
+					wanted.append("%s %s" % [_name("dragons", n.id), _n(n.materials[t.id])])
+			var from := "a dead dragon (bite it to tear one off)"
+			if kind == "things":
+				var plants := PackedStringArray()
+				for p: Resource in reg.all("flora"):
+					if p.gives == t.id:
+						plants.append(p.display_name.to_lower())
+				from = "claw a " + ", ".join(plants)
+			var gift := "worth %s %% interest" % _n(t.gift_value * 100.0, 0) if kind == "parts" else "nothing"
+			rows.append(["**%s**" % t.display_name, "%s kg" % _n(t.mass), from, ", ".join(wanted), gift])
+	return _table(["Item", "Weight", "Where from", "Nests that want it", "As a courtship gift"], rows)
+
+
+func nests() -> String:
+	var rows: Array = []
+	for n: Resource in reg.all("nests"):
+		var d: Resource = reg.get_def("dragons", n.id)
+		var land: Array = n.biomes if not n.biomes.is_empty() else d.home_biomes
+		var mats := PackedStringArray()
+		for m: StringName in n.materials:
+			var def: Resource = reg.get_def("things", m)
+			if def == null:
+				def = reg.get_def("parts", m)
+			mats.append("%s %s" % [_n(n.materials[m]), def.display_name.to_lower()])
+		rows.append([
+			"**%s**" % d.display_name, _names("biomes", land),
+			_range(n.temperature_min, n.temperature_max, -100.0, 100.0, ""),
+			_range(n.enclosure_min * 100.0, n.enclosure_max * 100.0, 0.0, 100.0, " %"),
+			_range(n.depth_min, n.depth_max, 0.0, 100000.0, " m"),
+			"%s m" % _n(n.water_max), ", ".join(mats),
+		])
+	return _table(["Species", "Land", "Warmth (−1 cold … 1 hot)", "Shelter (enclosed)", "Depth below the surface",
+			"Water within", "Materials"], rows)
+
+
+func xp() -> String:
+	var lv: Resource = reg.get_def("levelling", &"default")
+	var rows := [
+		["Eating", "%s per point of food that goes into the food bar" % _n(lv.xp_per_food)],
+		["Killing an animal", "%s per kg of its weight (at least %s)" % [_n(lv.xp_per_kg), _n(lv.xp_min_kill)]],
+		["…marked by the hunt sense", "×%s the kill XP" % _n(lv.hunt_xp_factor)],
+		["Killing a dragon", "%s × its size (an adult %s, a juvenile %s)" % [_n(lv.xp_dragon_kill), _n(lv.xp_dragon_kill), _n(lv.xp_dragon_kill * 0.5)]],
+		["Each in-game day alive", _n(lv.xp_per_day)],
+		["Growing into a new stage (hatching too)", _n(lv.xp_stage)],
+		["An egg of your nest hatches", _n(lv.xp_hatch)],
+		["A young of your nest grows up and leaves", _n(lv.xp_raised)],
+	]
+	return _table(["Source", "XP"], rows)
+
+
+func levels() -> String:
+	var lv: Resource = reg.get_def("levelling", &"default")
+	var head := ["Level"]
+	var row := ["Total XP"]
+	for l: int in [2, 3, 4, 5, 6, 8, 10, 15, 20, lv.max_level]:
+		head.append(str(l))
+		row.append(_n(round(lv.level_base * pow(l - 1, lv.level_power)), 0))
+	return _table(head, [row])
+
+
+func upgrades() -> String:
+	var said := {
+		"health": "+%s %% health and healing", "stamina": "+%s %% stamina and its recovery",
+		"dig": "+%s %% digging speed", "strength": "+%s %% bite and claw damage",
+		"ability": "+%s %% ability damage and effect", "hunger": "%s %% food and water drain",
+		"climb": "+%s %% climb speed when flapping", "senses": "+%s %% hunt sense time and reach",
+	}
+	var rows: Array = []
+	for u: Resource in reg.all("upgrades"):
+		var per := PackedStringArray()
+		for g: StringName in UpgradeDef.GROUPS:
+			var v: float = u.get(g)
+			if v != 0.0:
+				per.append(said.get(String(g), String(g) + " %s %%") % _n(v * 100.0))
+		rows.append(["**%s**" % u.display_name, u.description, ", ".join(per), _n(u.max_rank),
+				"%s point%s" % [_n(u.cost), "" if u.cost == 1 else "s"], _n(u.min_level)])
+	return _table(["Upgrade", "What it does", "Each rank", "Ranks", "Cost a rank", "From level"], rows)
+
+
+# --- Helpers ----------------------------------------------------------------
+
+static func _table(head: Array, rows: Array) -> String:
+	var lines := PackedStringArray()
+	lines.append("| " + " | ".join(PackedStringArray(head)) + " |")
+	var rule := PackedStringArray()
+	for _h in head:
+		rule.append("---")
+	lines.append("|" + "|".join(rule) + "|")
+	for r: Array in rows:
+		var cells := PackedStringArray()
+		for c: Variant in r:
+			cells.append(str(c).replace("|", "\\|"))
+		lines.append("| " + " | ".join(cells) + " |")
+	return "\n".join(lines)
+
+
+## A number with at most `decimals` decimals and no trailing zeros.
+static func _n(x: float, decimals: int = 2) -> String:
+	var s := String.num(x, decimals)
+	if s.contains("."):
+		s = s.rstrip("0").rstrip(".")
+	return s.replace("-", "−")
+
+
+static func _pct(x: float) -> String:
+	return "%s %%" % _n(x * 100.0, 0)
+
+
+static func _duration(minutes: float) -> String:
+	if minutes < 60.0:
+		return "%s min" % _n(minutes, 0)
+	return "%s h" % _n(minutes / 60.0, 1)
+
+
+static func _range(lo: float, hi: float, any_lo: float, any_hi: float, unit: String) -> String:
+	var has_lo := lo > any_lo
+	var has_hi := hi < any_hi
+	if has_lo and has_hi:
+		return "%s–%s%s" % [_n(lo), _n(hi), unit]
+	if has_lo:
+		return "≥ %s%s" % [_n(lo), unit]
+	if has_hi:
+		return "≤ %s%s" % [_n(hi), unit]
+	return "any"
+
+
+## Keys of `d` by value, highest first (ties by key).
+static func _by_value(d: Dictionary) -> Array:
+	var keys := d.keys()
+	keys.sort_custom(func(x: Variant, y: Variant) -> bool:
+		return d[x] > d[y] or (d[x] == d[y] and String(x) < String(y)))
+	return keys
+
+
+func _name(kind: String, id: StringName) -> String:
+	var def: Resource = reg.get_def(kind, id)
+	if def == null:
+		return String(id)
+	var shown: Variant = def.get("display_name")
+	return String(shown) if shown != null and shown != "" else String(id).capitalize()
+
+
+func _names(kind: String, ids: Array) -> String:
+	var out := PackedStringArray()
+	for id: StringName in ids:
+		out.append(_name(kind, id))
+	return ", ".join(out)

@@ -20,7 +20,7 @@ The owner clears the Claude context between chunks of work. Claude must say when
 - **Then end the message with** a line "Now is a good time to clear the context (`/clear`)." followed by the resume prompt in a code block for copy-paste. Keep the same prompt up to date under "Resume prompt" in `docs/PROGRESS.md`.
 - If it is not yet time to clear, do not mention it.
 
-Only load the design notes for the systems being touched. Record any new decision in `docs/DECISIONS.md`.
+Only load the design notes for the systems being touched. Record any new decision in `docs/DECISIONS.md`. When a player-facing feature changes, update its page in `docs/wiki/` (player wiki); after content changes run `tools/wiki.sh`.
 
 ## Stack
 
@@ -46,6 +46,7 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 | Run the game / open editor | `tools/run.sh` (start menu) or `tools/run.sh -- --seed=<n>` etc. to skip it (saves to `user://saves/seed<n>`; `-- --save=<name>`, `-- --nosave`) / `tools/run.sh --editor` |
 | Everything headless (unit tests + all scenarios + mp test; owner runs it, not Claude) | `tools/check.sh` (times each part → `out/check_times.csv`) |
 | Quick check after a task (unit tests + named scenarios) | `tools/check.sh xp upgrade [mp]` |
+| Refresh the player wiki's tables from `content/` | `tools/wiki.sh` (`--check`: exit 1 if out of date) |
 | Release builds (Linux + Windows) + smoke test | `tools/export.sh` → `build/<version>/` (`--smoke-only`, `--no-smoke`; in check.sh as `export`) |
 
 After adding a new `class_name` script, run with `REIMPORT=1` once (e.g. `REIMPORT=1 tools/test.sh`) so Godot rebuilds its class cache.
@@ -77,5 +78,5 @@ src/      core, net, world, dragon, vitals, combat, abilities, ai, life, progres
 content/  dragons, abilities, foods, fauna, flora, biomes, upgrades
 tests/    unit, integration, scenarios
 tools/    shell scripts for running and testing
-docs/     ROADMAP, PROGRESS, DECISIONS, ADDING_CONTENT, design/<system>.md
+docs/     ROADMAP, PROGRESS, DECISIONS, ADDING_CONTENT, design/<system>.md, wiki/ (player wiki)
 ```

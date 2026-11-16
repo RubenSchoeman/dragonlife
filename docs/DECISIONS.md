@@ -574,3 +574,12 @@ Findings to carry forward:
 | Keen senses | New upgrade group `senses` (hunt time and reach, +20 % a rank, 5 ranks) | One upgrade raises both, as asked |
 | Hunting XP | A kill of an animal the killer's sense marked (in reach at any moment of the sense; mark kept 120 s after) pays `hunt_xp_factor` × 2 the kill XP | Rewards using the sense without changing other XP |
 
+### Player wiki (2026-11-16)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Where | Markdown pages in `docs/wiki/` (owner's choice), linked from `README.md` there; one page per area of play | Lives with the code, reviewed in the same commits; no remote yet for a GitHub wiki |
+| Numbers | Tables between `<!-- table:<name> -->` markers are generated from `content/` by `tools/wiki/wiki_tables.gd` (`tools/wiki.sh`); prose is hand-written | The content files are the single source of the numbers; hand-copied numbers drift |
+| Kept current | Unit test `test_wiki` fails while a table is out of date or a table is unused/unknown | A content change cannot silently leave the wiki wrong |
+| Not generated | Console commands (registered at run time with a session) and rule-code numbers (drains, impact speeds, aggression ratios) are written by hand | Reading them needs a running game or would couple the generator to rule internals |
+

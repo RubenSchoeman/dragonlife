@@ -1,0 +1,54 @@
+# Getting started
+
+[← Wiki home](README.md)
+
+## Running the game
+
+From a release folder:
+
+- **Linux:** `./DragonLife.x86_64`
+- **Windows:** `DragonLife.exe` (Windows may warn about an unknown publisher: choose "More info", then "Run anyway")
+
+From the source code, run `tools/setup.sh` once, then `tools/run.sh`.
+
+## The start menu
+
+- **New game** starts a new world:
+  - **World name**: the save's name.
+  - **Seed**: the number the world is made from. Leave it empty for a random world. Any text works too: "dragons" is always the same world.
+  - **Your name** and **Dragon**: your species (see [Dragon species](dragon-species.md)).
+  - **Start as**: *Egg* (the whole life, recommended) or *Adult*.
+  - **Mode**: *Survival*, or *Creative* (no hunger, thirst, stamina cost or damage: you cannot die).
+  - **Difficulty**: *Easy*, *Normal* or *Hard* (see [Survival](survival.md#difficulty)).
+  - **Players**: alone, or *Host: others may join* (see [Multiplayer](multiplayer.md)).
+- **Load game** lists your saves with species and age. You can play or delete each.
+- **Join a game** connects to someone else's game.
+- **Options**: sound, picture, game settings and key bindings (see [Options and saves](options-and-saves.md)).
+
+## Your first life
+
+1. **The egg.** You start as an egg in your species' nest. Your mother stands guard nearby. You cannot move, but the movement keys rock the egg, and each rock takes a second off the hatching time. The HUD counts down to hatching (about 2 minutes, much less if you keep rocking).
+2. **The hatchling.** You hatch small, weak and hungry. Your mother flies out and brings food back to the nest. Walk to it and hold **F** to eat. The nest is always within about 120 m of water: walk there and hold **F** with your head at the water to drink. Hatchlings can fly, but their wings tire very fast.
+3. **The juvenile** (after about 40 minutes). You are bigger, can fly a little longer, and your ability starts to work. Your mother still feeds you, so this is the time to explore close to home. Stay away from wild adult dragons: they will attack you.
+4. **The adolescent** (after about 1 h 40 min). Your mother stops feeding you and leaves. Hunt for yourself (see [Food and hunting](food-and-hunting.md)).
+5. **The adult** (after about 3 hours). Full size and strength. Now you can build a nest, court a mate and raise young (see [Nests and family](nests-and-family.md)).
+
+In single player you can speed up the in-game time with **]** (up to ×8) so you grow faster. See [Survival](survival.md#time).
+
+## The HUD
+
+- **Bottom left:** five bars: health (red), food (brown), water (blue), stamina (yellow) and ability (violet). Under them is the XP bar with your level, and the hunt sense bar while it is active.
+- **Top right:** the day and the hour. In single player there are also the time buttons.
+- **Top left:** messages: nest reports, courtship, level-ups and warnings.
+- **On screen:** a small pale diamond marks your nest with its distance. When the nest is off screen, an arrow at the edge points to it. It fades out when you are within 30 m. You can turn it off in Options.
+- **Bottom right:** a quiet "Saved" after each autosave.
+
+## Tips for a first life
+
+- **Drink often.** Water runs out faster than food (20 minutes standing still, faster when you are busy).
+- **Glide, don't flap.** Flapping eats stamina. Gliding is free and lets stamina recover. Climb, then glide.
+- **Land gently.** Hitting the ground fast hurts, and a dive straight into the ground can kill. Hold **S** to brake before landing.
+- **Eat your species' food.** It refills your ability bar too (see [Dragon species](dragon-species.md)).
+- **Mind your size.** Wild dragons attack anything much smaller than themselves inside their territory. A juvenile should flee from adults and keep flying.
+- **Use the hunt sense.** Press **H** to see animals nearby through hills and trees. Killing one it marked gives double XP.
+- **Have young before you die.** If you have no living young, your line ends and you start again as a new egg.

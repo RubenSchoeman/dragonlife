@@ -1,0 +1,83 @@
+# Controls
+
+[← Wiki home](README.md)
+
+Every key can be changed in **Options → Controls**: click an action, then press the new key or mouse button. A key that is already in use swaps with it. **Esc** opens the pause menu.
+
+## Default keys
+
+<!-- table:controls -->
+| Action | Default key |
+|---|---|
+| Forward | `W` |
+| Back | `S` |
+| Left | `A` |
+| Right | `D` |
+| Sprint | `Shift` |
+| Take off / flap / swim up | `Space` |
+| Dive / swim down | `C` |
+| Tuck wings (fast dive) | `Middle mouse` |
+| Bite / grip | `Left mouse` |
+| Claw | `Right mouse` |
+| Ability (breath) | `Q` |
+| Dig | `E` |
+| Eat / drink | `F` |
+| Nest | `N` |
+| Courtship display | `R` |
+| Hunt sense | `H` |
+| Zoom in | `Wheel up` |
+| Zoom out | `Wheel down` |
+| Upgrades | `U` |
+| Pause / play time | `P` |
+| Time faster | `]` |
+| Time slower | `[` |
+| Console | `` ` `` |
+| Free camera | `F3` |
+<!-- /table -->
+
+The mouse turns the camera. Standing still, the dragon looks where the camera looks (head only). With a move key held, the body turns that way.
+
+## On the ground
+
+| Do | How |
+|---|---|
+| Walk / run | **W A S D**, hold **Shift** to run (costs stamina) |
+| Take off | **Space** |
+| Bite | **Left mouse** (hold to grip and carry; see [Food and hunting](food-and-hunting.md)) |
+| Claw strike | **Right mouse** (at a plant with nothing to hit, it knocks off dry grass or a stick) |
+| Eat or drink | Hold **F** with your mouth at food or water |
+| Dig | Hold **E**; you dig where the middle of the screen points (see [Digging](digging.md)) |
+| Ability | **Q** (hold to breathe; one shot per press for rock spit) |
+| Nest | Tap **N** to check the spot, hold **N** to build or lay an egg (see [Nests and family](nests-and-family.md)) |
+| Courtship display | **R** (rear up, spread the wings, call) |
+| Hunt sense | **H** |
+| Upgrades | **U** |
+
+## In the air
+
+Flying works like a glider with wings. The short version:
+
+| Do | How |
+|---|---|
+| Fly forward | Hold **W**. The mouse steers: look down to dive, look up to climb. |
+| Turn | **A / D** bank (roll) the dragon, and the bank turns it. Or hold W and turn the camera. |
+| Flap | Hold **Space**. With W held you fly where you look at cruising speed. Without W you hover or climb straight up. Flapping costs stamina. |
+| Glide | Let go of **Space**. Gliding is free. Climbing while gliding costs speed. |
+| Dive | Hold **C**, or look down with W held |
+| Stoop (very fast dive) | Hold **Middle mouse** while gliding: the wings tuck in |
+| Brake and land | Hold **S** for a slow, steep descent |
+| Cling to a tree | **Left mouse** near a trunk |
+
+See [Movement and flight](movement.md) for the details.
+
+## In water
+
+**W A S D** swim, **Shift** swims faster, **C** swims down, **Space** swims up. At the surface **Space** takes off.
+
+## As an egg
+
+Any movement key rocks the egg. Each rock makes it hatch a second sooner. Nothing else works.
+
+## Time (single player only)
+
+**P** pauses and resumes. **]** speeds up the in-game time (×2, ×4, ×8) and **[** slows it down again. Only the clock speeds up: growing, the day, rotting and your mother's trips. You still move at normal speed.

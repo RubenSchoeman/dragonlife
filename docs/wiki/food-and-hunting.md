@@ -1,0 +1,81 @@
+# Food and hunting
+
+[← Wiki home](README.md)
+
+## What to eat
+
+Hold **F** with food in front of your mouth. A portion is what one piece holds: an animal's body holds several (see the animal table below).
+
+<!-- table:foods -->
+| Food | Food a portion | Water a portion | Comes from | Ability bar a portion |
+|---|---|---|---|---|
+| **Berries** | 10 | 8 | Berry bush | — |
+| **Boar meat** | 40 | 5 | Boar | Earth dragon +25 |
+| **Cactus pulp** | 4 | 15 | Cactus | — |
+| **Crystal** | 0 | 0 | Crystal outcrop | Earth dragon +18 |
+| **Dragon meat** | 40 | 6 | a dead dragon | its own species +60 |
+| **Fire peppers** | 6 | 3 | Fire pepper bush | Fire dragon +12 |
+| **Fish** | 40 | 10 | Fish | Water dragon +100 |
+| **Frost berries** | 8 | 8 | Frost berry bush | Ice dragon +12 |
+| **Goat meat** | 40 | 5 | Mountain goat | Ice dragon +45 |
+| **Lizard meat** | 40 | 5 | Sand lizard | Fire dragon +120 |
+| **Meat** | 40 | 5 | Deer, Rabbit, Wolf | — |
+| **Reed shoots** | 3 | 6 | Reed | Water dragon +15 |
+<!-- /table -->
+
+- A dragon only eats what it has room for. Your own species' refill food can still be eaten while the ability bar has room.
+- Plants are eaten bare and grow back after a while (see [The world](world.md#plants)). Fire breath also burns plants bare.
+- Bodies **rot**: an animal's body is gone after 10 minutes, a dragon's after 15 (sooner while the time runs faster). Fire breath cooks a body (+50 % food); frost breath stops it rotting for a while.
+- Eating gives XP (see [Levels and upgrades](levelling.md)).
+
+## Animals
+
+<!-- table:fauna -->
+| Animal | Kind | Lives in (most first) | Group | Health | Weight | Food in its body | Top speed (m/s) | XP for a kill | Notes |
+|---|---|---|---|---|---|---|---|---|---|
+| **Boar** | grazer | Swamp, Forest | 1–4 | 60 | 90 kg | 70 (boar meat) | 8 | 45 (hunted 90) |  |
+| **Deer** | grazer | Plains, Forest | 3–6 | 50 | 80 kg | 60 (meat) | 11 | 40 (hunted 80) |  |
+| **Fish** | fish | Coast, Swamp, Forest, Plains, Snow peaks | 3–7 | 6 | 3 kg | 12 (fish) | 5 | 1.5 (hunted 3) |  |
+| **Mountain goat** | grazer | Snow peaks | 2–5 | 35 | 50 kg | 40 (goat meat) | 9 | 25 (hunted 50) |  |
+| **Sand lizard** | prey | Desert, Volcanic highlands | 1–2 | 10 | 6 kg | 10 (lizard meat) | 9 | 3 (hunted 6) |  |
+| **Rabbit** | prey | Plains, Forest, Snow peaks | 1–3 | 8 | 2.5 kg | 8 (meat) | 12 | 1.25 (hunted 2.5) |  |
+| **Wolf** | predator | Snow peaks, Forest, Plains | 2–3 | 45 | 40 kg | 30 (meat) | 13 | 20 (hunted 40) | hunts deer, mountain goat, rabbit; attacks eggs and dragons under 1.2 m long |
+<!-- /table -->
+
+- **Grazers** wander in herds and run from dragons and wolves. When they tire they must rest, so a long chase wins.
+- **Prey** animals run earlier and zigzag.
+- **Wolves** hunt deer, goats and rabbits in packs, and eat bodies they find. They attack eggs and hatchlings, and run from bigger dragons.
+- **Fish** swim in water deeper than 2 m and flee a dragon in or just above the water.
+
+Animals appear around players as they move through the world. An area hunted out fills up again over time.
+
+## Biting, gripping and carrying
+
+- **Left mouse** bites the nearest animal or dragon in reach of your mouth (about 2.5 m).
+- **Hold** it to grip: a small enough animal is held in your jaws and dies there. Keep holding to carry it, on foot or in the air. Let go to drop it.
+- With nothing to bite, holding the button picks up a body, a lump of food or an item lying in reach, if it is light enough. Each species has a carrying weight (see [Dragon species](dragon-species.md)).
+- A load makes flying slower and climbing harder.
+- A fish dropped over shallow water dies.
+
+## Claw strikes
+
+**Right mouse** swipes a front claw. It hits every animal and dragon in an arc in front of you, up to about 3.5 m. With nothing to hit, it knocks dry grass or a stick off the plant in front of you (see [Nests and family](nests-and-family.md#materials)).
+
+Bites, claws and grips cost stamina, and each has a short cooldown.
+
+## The hunt sense
+
+Press **H**. For 6 seconds:
+
+- every animal within 70 m glows amber with a small chevron over it, visible through hills and trees;
+- wild dragons glow red (your mate, young and mother do not).
+
+The HUD shows "Hunting" with a bar. Afterwards your senses need 20 seconds of rest. The sense costs no stamina.
+
+**Hunting pays.** An animal that glowed, killed by you within 2 minutes after the sense ended, gives **double XP** ("hunted a deer").
+
+The *Keen senses* upgrade makes the sense last longer and reach further: +20 % a rank, so 12 seconds and 140 m at rank 5.
+
+## Bringing food home
+
+To feed young in your nest, carry their food home and drop it inside the nest ring (see [Nests and family](nests-and-family.md#young)). Your species' young eat only certain foods.

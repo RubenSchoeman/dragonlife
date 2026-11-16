@@ -1,0 +1,54 @@
+# Options and saves
+
+[← Wiki home](README.md)
+
+## Pause menu
+
+**Esc** in the game opens it:
+
+- **Resume**
+- **Options**
+- **Save** (only for the one hosting the game; the line below says when it last saved)
+- **Main menu** (saves first; on a client: *Leave game*)
+- **Quit game** (saves first)
+
+In single player the game pauses while the menu is open. In a shared game it runs on.
+
+## Options
+
+Reached from the start menu and the pause menu. **Apply** keeps your changes; **Back** drops changes you have not applied.
+
+**General**
+
+| Option | Values |
+|---|---|
+| Master, Music, Effects volume | 0–100 % (0 mutes) |
+| Window | Windowed, Fullscreen, Borderless |
+| Window size | 1280 × 720 up to 2560 × 1440 (windowed only) |
+| Vsync | on / off |
+| View distance | 50–150 % (how far terrain and plants are drawn) |
+| Quality | Low (no shadows), Medium (shadows), High (shadows, smoother edges, more terrain detail) |
+| Your name | the default name in New game and Join |
+| Autosave | off, every 1, 5 or 10 minutes |
+| Home marker | on / off (the diamond that shows the way to your nest) |
+
+**Controls**
+
+Every action with its key. Click one, then press the new key or mouse button (**Esc** cancels). A key already in use is swapped with the old one. **Reset to defaults** puts every key back. See [Controls](controls.md).
+
+## Saves
+
+Each world is a folder:
+
+- **Linux:** `~/.local/share/godot/app_userdata/DragonLife/saves/<name>/`
+- **Windows:** `%APPDATA%\Godot\app_userdata\DragonLife\saves\<name>\`
+
+Options are kept in `options.cfg` in the folder above `saves`.
+
+- The game saves every minute by default, when you leave through the menu, and when you close the window. Killing the game (Ctrl+C) can lose up to a minute.
+- A save keeps the seed, the difficulty, the time, every player's dragon (species, age, vitals, XP, upgrades, generation), dug holes, nests with their mates, eggs and young, and items and bodies lying about.
+- Not saved: animals, wild dragons and eaten plants. They are made fresh from the seed.
+- **Load game** shows each save with its species, day and when it was saved. **Delete** asks first and cannot be undone.
+- Saves from older versions of the game are upgraded when loaded.
+
+From the command line: `tools/run.sh -- --seed=<n>` plays the world `seed<n>`, `-- --save=<name>` a named one, and `-- --nosave` a throw-away world.

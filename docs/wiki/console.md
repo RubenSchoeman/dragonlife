@@ -1,0 +1,76 @@
+# Console commands
+
+[← Wiki home](README.md)
+
+The `` ` `` key (left of 1) opens the debug console. Type a command and press Enter. `help` lists every command with a short description. Most commands that change the world only work for the one hosting the game.
+
+These are the most useful ones for playing and testing.
+
+## You
+
+| Command | What it does |
+|---|---|
+| `where` | Your position, height and biome |
+| `tp <x> <z>` | Teleport |
+| `vitals` | Your bars as numbers |
+| `setvital <bar> <value>` | Set a bar (`health`, `food`, `water`, `stamina`, `energy`) |
+| `hurt <n>` / `kill` / `respawn` | Take damage, die, start the next life now |
+| `age` | Your age, stage and when you grow next |
+| `grow <stage or days>` | Set your age (`grow adult`) |
+| `egg` | Become a fresh egg where you stand |
+| `xp`, `xp add <n>` | Your level and XP; add XP |
+| `upgrade [id]`, `upgrade reset` | Buy an upgrade; take all back |
+| `home` | Where your home is and how far |
+| `hunt [status]` | Start the hunt sense now, or show its state |
+| `bloodline` | Your generation and who you would live on as |
+| `dragontypes` | Every species with its main numbers |
+
+## World and time
+
+| Command | What it does |
+|---|---|
+| `time <hour>` | Set the time of day |
+| `speed [pause\|play\|faster\|slower\|1\|2\|4\|8]` | The time menu (single player) |
+| `timescale <x>` | The world's own time speed (shared, saved) |
+| `findbiome <id>` | Go to the nearest biome of a kind |
+| `difficulty <easy\|normal\|hard>` | Difficulty preset |
+| `creative [on\|off]` | Creative mode |
+| `settings`, `setting <name> <value>` | List or change one ratio: `hunger`, `thirst`, `stamina_cost`, `damage_taken`, `damage_dealt`, `dig_power`, `ability_cost`, `growth_speed`, `pvp`, `xp_gain` |
+| `save`, `saveinfo` | Save now; where the save is |
+| `freecam [on\|off]` | The free-flying camera (also **F3**) |
+
+## Things and animals
+
+| Command | What it does |
+|---|---|
+| `food [type] [count]` | Food in front of you |
+| `spawn <animal> [count]` | Animals in front of you |
+| `corpse <animal>` | A dead animal in front of you |
+| `dragoncorpse <species>` | A dead dragon with all its parts |
+| `part <id>`, `thing <id>` | A horn, claw or scale; dry grass or a stick, at your mouth |
+| `creatures`, `fauna` | Animals near you |
+| `killall` | Remove the animals |
+
+## Dragons, nests and family
+
+| Command | What it does |
+|---|---|
+| `mother [feed\|on\|off]` | What the mothers do; send one for food |
+| `wild` | Wild dragons near you; `wild <species> [stage]` makes one; `wild calm` / `wild fierce` |
+| `npc <species> [stage]` | A still dragon to practise on |
+| `nest check` | How well this spot suits your species |
+| `nest spot` | Go to a spot that suits your species |
+| `nest build`, `nest status`, `nest give <material> [n]` | Build here, report, fill with materials |
+| `court` | Courtship state; `court accept` wins the nearest wild dragon |
+| `mate [settle\|fetch]` | Your mate |
+| `young [lay\|hungry\|cold]` | Your eggs and young |
+| `parts` | What the nearest dead dragon still holds |
+
+## Sound and performance
+
+| Command | What it does |
+|---|---|
+| `music`, `music play\|stop`, `music mood <day\|night\|danger\|auto>` | The music |
+| `ambience` | What you hear where you are |
+| `perf`, `perf reset` | Where the frame time goes, fps and draw calls |
+| `balance [mother\|levels\|<species>]` | The numbers of one life |

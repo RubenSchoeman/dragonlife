@@ -12,6 +12,10 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feed
 
 **Phase 14 — Home marker and hunt sense: complete (4 of 4 tasks), waiting for the owner's play-test.** Play-tester requests (2026-11-16). Design note: `docs/design/hunting.md`. Quick checks only (owner request): unit tests, `home_marker`, `hunt_sense`, `hud`, `options`, `nest_build`, `upgrade`, `upgrade_screen`, `xp`, `hunt` and the multiplayer test passed.
 
+## Player wiki (2026-11-16)
+
+Owner request: a player wiki, Markdown in the repo: `docs/wiki/` (start at `docs/wiki/README.md`). 16 pages; data tables generated from `content/` by `tools/wiki.sh` (test `test_wiki` keeps them current). For the owner: read it through and say what is wrong, unclear or missing.
+
 ## Play-test feedback
 
 Owner play-tests are logged in `docs/PLAYTEST.md` (open items first). 2026-11-15: rocking an egg takes a second off each rock; hatchlings fly (flapping ×3 stamina), juveniles tire faster (×2); a young dragon's paws and jaw shrink with it; flight, landing and pause items — all done. Last open item (caves) done 2026-11-16: no hum or drips; every effect echoes in a cave, and the world outside fades out deep in.

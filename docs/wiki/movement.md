@@ -1,0 +1,72 @@
+# Movement and flight
+
+[← Wiki home](README.md) · [Controls](controls.md)
+
+## On the ground
+
+**W A S D** walk where the camera faces. **Shift** runs (costs stamina). The body tilts to follow slopes. Walking off a small step does not open the wings. A longer drop starts a glide.
+
+## Flying
+
+Speed and height are traded against each other, like a glider. **Flapping is the only free energy, and it costs stamina.**
+
+### Taking off and flapping
+
+- **Space** takes off from the ground or from the water's surface.
+- **Space + W** flies along your look at cruising speed (24 m/s). Look up to climb, look level to go fast, look down to dive. Each species has a maximum climb speed while flapping. The *Strong Wings* upgrade raises it.
+- **Space without W** hovers, or climbs straight up.
+- **Shift** with flapping flies faster and costs more stamina.
+
+### Gliding
+
+Let go of **Space** to glide. Gliding costs no stamina, and stamina recovers slowly while you glide.
+
+- With **W** held, the mouse steers the nose: look down and you dive and speed up; look up and you climb but lose speed.
+- Climbing always costs speed. Too slow and you stall: the nose drops until you have speed again.
+- Every dive and climb loses a little energy, so a glide always ends lower than it started. To stay up, find height first (flap) and glide from there.
+
+### Turning
+
+**A / D** bank the dragon like an aeroplane, and the bank turns it. The camera turns with you, so **W + mouse** keeps you flying where the camera points. While hovering, **A / D** turn on the spot.
+
+### Diving and the stoop
+
+- **C** (or looking down with W held) dives. Looking all the way down points you straight at the ground.
+- Hold **Middle mouse** while gliding to tuck the wings in: a **stoop**. You go much faster (up to 75 m/s) and lose height fast, like a falcon. Pull out early: a stoop into the ground kills.
+- Pulling up out of a fast dive turns speed back into height.
+
+### Landing
+
+Touch the ground to land. Hold **S** to brake: a slow, steep descent. Landing speed matters:
+
+| Impact speed | Result |
+|---|---|
+| up to 14 m/s | safe (a plain glide or a braked landing) |
+| 14–40 m/s | hurts, more the faster you hit |
+| 40 m/s or more | deadly |
+
+Landing in water never hurts.
+
+### Carrying
+
+Anything held in your jaws (see [Food and hunting](food-and-hunting.md)) makes climbing and flapping slower, up to half as fast at your full carrying weight.
+
+### Young wings
+
+Hatchlings and juveniles can fly, but flapping tires them three and two times as fast. A hatchling has about 2.5 seconds of flapping.
+
+## Swimming
+
+Deep water makes you swim. Your body floats at the surface.
+
+- **W A S D** swim, **Shift** swims faster (costs stamina).
+- **C** swims down and **Space** swims up. At the surface, **Space** takes off.
+- Water dragons swim much faster than the others.
+
+## Clinging to trees
+
+Press **Left mouse** near a tree trunk (on the ground or in the air) with nothing to bite. You hang on the tree with no drain beyond resting. Let go to drop off, or to glide away if you are high enough.
+
+## The camera
+
+The mouse moves the camera around the dragon, and the wheel zooms. The camera stays in front of terrain. Standing still, your dragon's head follows the camera. **F3** switches to a free-flying debug camera.
