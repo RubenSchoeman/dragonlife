@@ -17,6 +17,8 @@ var biomes: BiomeSet
 var flora: FloraSet
 ## Plants whose base has been dug away are not drawn (set by World).
 var edit_log: EditLog
+## No plants on castles (set by World; null = none).
+var castles: CastleSites
 
 var _meshes := {}  # flora id -> ArrayMesh
 var _materials: Array[StandardMaterial3D] = []  # [one-sided, two-sided]
@@ -58,7 +60,8 @@ func update_focus(pos: Vector3) -> void:
 	while not _queue.is_empty() and _tasks.size() < MAX_TASKS:
 		var key: Vector3i = _queue.pop_back()
 		if _wanted(key) and not _cells.has(key) and not _tasks.has(key):
-			_tasks[key] = WorkerThreadPool.add_task(_scatter_in_thread.bind(key))
+			var on := FloraScatter.castles_for(castles, Vector2i(key.x, key.y))
+			_tasks[key] = WorkerThreadPool.add_task(_scatter_in_thread.bind(key, on))
 	for i in mini(_done.size(), MAX_CELLS_SHOWN_PER_FRAME):
 		var item: Array = _done.pop_front()
 		_show(item[0], item[1])
@@ -128,10 +131,10 @@ func _refresh_wanted() -> void:
 		return (Vector2i(a.x, a.y) - focus).length_squared() > (Vector2i(b.x, b.y) - focus).length_squared())
 
 
-func _scatter_in_thread(key: Vector3i) -> void:
+func _scatter_in_thread(key: Vector3i, on: Array[CastleSite]) -> void:
 	var cell := Vector2i(key.x, key.y)
 	var defs: Array[FloraDef] = _tiers[key.z]
-	var plants := FloraScatter.scatter(shape, biomes, flora, defs, cell)
+	var plants := FloraScatter.scatter(shape, biomes, flora, defs, cell, on)
 	var origin := Vector2(cell) * FloraScatter.CELL
 	var buffers := {}
 	for id: StringName in plants:

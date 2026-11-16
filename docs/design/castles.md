@@ -129,3 +129,19 @@ Order matters:
   - Segment `index` is the key of its health for saves and sync (Phase 20). Health per kind from the style.
   - Boxes are axis-aligned in the castle's frame; collision (task 3) uses them as they are.
 - Tests: `tests/unit/test_castle_layout.gd` (both styles × 24 seeds: inside the footprint, no overlaps, closed ring, open gate with a lintel, gate on every side, keep at the back, courtyard spots, catapult spots).
+
+### Task 3: meshes, collision, flora (2026-11-16)
+
+- `CastleMeshes` (`src/world/castle_meshes.gd`, plain class): one flat-shaded, vertex-coloured mesh per castle in its own frame.
+  - The plinth: the whole footprint from the top (y 0) down to 1.5 m below `ground_low`, a darker stone.
+  - Walls: battlements (1 m merlons, 1 m gaps) on the outer edge; towers on all four edges plus an arrow slit in each face; the gatehouse on both edges, with a half-raised wooden portcullis under the lintel (mesh only; the opening stays open); the keep has two rows of slits and a pyramid roof (`roof_color`, rise 0.45 × its width).
+  - Seed 1: castle ~2900 triangles, fort ~1600.
+  - Rubble (`rubble_boxes`, seeded by the layout seed and the segment's index): a low mound over 85 % of the segment's ground and 4–14 tumbled blocks, higher in the middle, at most 0.3 × its height or 3.5 m. `build(site, broken)` and `collision_boxes(site, broken)` take broken segment indexes (Phase 20 fills them in).
+- Collision: `collision_boxes` (plinth + the layout's boxes, or rubble) and `collision_hulls` (the keep's roof) on one `StaticBody3D` on the terrain layer, so the dragon's ground rays and landing work on walls. Battlements and slits are not solid.
+- `CastleView` (`src/world/castle_view.gd`): one castle node at `site.transform()`, the body at once, the mesh on first `set_drawn(true)`; `set_broken` rebuilds both.
+- `CastleLayer` (`src/world/castle_layer.gd`, `World.castle_layer`, every machine): 4 times a second, castles within 500 m of a terrain viewer that needs collisions are made (solid); within the draw range of the camera (1800 m × the view distance option, at most the terrain's view distance) they are also drawn; freed 200 m past either. `wanted_views` is the static rule (tested). Perf section `castles`.
+- Flora: `FloraScatter.scatter(..., castles)` skips plants within 2 m of a footprint. `FloraScatter.castles_for(sites, cell)` → `CastleSites.touching(rect, margin)` works out the castle cells on the main thread; the flora layer hands the list to its worker. `FloraFinder.castles` (server edible plants; combat's trees and givers) and `World.flora_in_cell_at` pass the world's castles too, so plant indexes agree everywhere.
+- Seen with the renderer (seed 1, fort `-1_0` in a forest): it sits on its plinth with trees round it and none inside; the dragon dropped on a wall stands on its top (22.97 m, wall top 22.97 m).
+- Not yet: fauna and terrain digging ignore castles (animals walk through walls; a dig aimed at a wall carves the ground behind it). Humans (Phase 16) need castle-aware ground.
+- Test: `tests/unit/test_castle_meshes.gd`.
+

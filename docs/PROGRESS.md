@@ -10,7 +10,7 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test 
 
 ## Current phase
 
-**Phase 15 — Castles in the world: in progress (2 of 4 tasks).** Task 1 (2026-11-16): `CastleSites` (castle spots from the seed; 38 castles in 81 cells on seed 1, mostly on 5–8 m of ground rise, so the plinth will be a real stone base). Task 2 (2026-11-16): `CastleDef` content (`castle`, `fort`) and `CastleLayout` (towers, wall pieces, gatehouse, keep, courtyard and catapult spots as segments). Design note: `docs/design/castles.md` ("As built — Phase 15"). Phase 14 (home marker, hunt sense) still waits for the owner's play-test. Quick checks only (owner request): all 673 unit tests passed.
+**Phase 15 — Castles in the world: in progress (3 of 4 tasks).** Task 1 (2026-11-16): `CastleSites` (castle spots from the seed; 38 castles in 81 cells on seed 1, mostly on 5–8 m of ground rise, so the plinth will be a real stone base). Task 2 (2026-11-16): `CastleDef` content (`castle`, `fort`) and `CastleLayout` (towers, wall pieces, gatehouse, keep, courtyard and catapult spots as segments). Task 3 (2026-11-16): castle meshes (plinth, battlements, slits, portcullis, keep roof; rubble per segment for Phase 20), one static body per castle on the terrain layer (dragons land on walls), `CastleLayer` makes them solid near viewers and draws them near the camera, and no plants grow on castles. Design note: `docs/design/castles.md` ("As built — Phase 15"). Phase 14 (home marker, hunt sense) still waits for the owner's play-test. Quick checks only (owner request): all 683 unit tests passed (and `flora`, `save_reload`).
 
 ## Player wiki (2026-11-16)
 
@@ -27,7 +27,7 @@ Owner request: castles with foot soldiers, archers, catapults and knights; wild 
 ## Next task
 
 1. Apply any new owner play-test feedback first, one task per item.
-2. Otherwise Phase 15 task 3: castle meshes (flat-shaded, from `CastleSite.layout()` segments in `CastleSite.transform()`; a stone plinth from `base` down below `ground_low`; rubble variant per segment kind), box collision (the layout's boxes plus the plinth), built and freed by draw range on clients (collision also on the server), and `FloraScatter.scatter` skipping footprints (`CastleSites.covering`; the cell must be worked out first). Then task 4: console `castles`, `tpcastle`, `castle info`; scenario `castle`; wiki page.
+2. Otherwise Phase 15 task 4 (last of the phase): console `castles` (list near), `tpcastle [id|nearest]` (onto the courtyard or a wall), `castle info` (style, segments, spots, whether in the scene); scenario `castle` (find the nearest castle, it is in `World.castle_layer`, the dragon dropped on a wall stands on it, no plants on the footprint, screenshots from three sides as in the check done for task 3); wiki page `docs/wiki/castles.md` (+ README link, `tools/wiki.sh`). Then the Phase 15 play-test checklist here.
 
 ## Wing streaks and drift play-test checklist (owner, 2026-11-16)
 

@@ -36,6 +36,8 @@ var debris: DigDebris
 var blood: BloodSpatter
 ## Client only: the animals this machine knows about.
 var fauna_layer: FaunaLayer
+## The castles near players and the camera (every machine).
+var castle_layer: CastleLayer
 ## Where each species' nest is (from the seed; every machine works it out).
 var nests: NestSites
 ## Where the wild dragons' lairs and the castles are (from the seed; made on
@@ -82,6 +84,11 @@ func _ready() -> void:
 	edits = TerrainEdits.new(terrain)
 	edits.name = "Edits"
 	add_child(edits)
+	castle_layer = CastleLayer.new(castle_sites(), has_visuals())
+	castle_layer.name = "Castles"
+	castle_layer.max_draw = view_distance
+	castle_layer.range_scale = flora_scale
+	add_child(castle_layer)
 	items = FoodItems.new()
 	items.name = "Items"
 	add_child(items)
@@ -93,6 +100,7 @@ func _ready() -> void:
 		flora_layer = FloraLayer.new(shape, biomes, flora)
 		flora_layer.set_range_scale(flora_scale)
 		flora_layer.edit_log = edits.edit_log
+		flora_layer.castles = castle_sites()
 		edits.applied.connect(func(_i: int, op: DigOp, _live: bool) -> void: flora_layer.on_edit(op))
 		flora_layer.name = "Flora"
 		add_child(flora_layer)
@@ -131,6 +139,9 @@ func use_options(o: GameOptions) -> void:
 		sky.light.shadow_enabled = shadows
 	if flora_layer != null:
 		flora_layer.set_range_scale(flora_scale)
+	if castle_layer != null:
+		castle_layer.max_draw = view_distance
+		castle_layer.range_scale = flora_scale
 
 
 func _process(delta: float) -> void:
@@ -194,7 +205,8 @@ func biome_at(x: float, z: float) -> BiomeDef:
 ## All plants and rocks in the 64 m cell containing (x, z); see FloraScatter.
 ## Includes plants over dug holes (they are not drawn).
 func flora_in_cell_at(x: float, z: float) -> Dictionary:
-	return FloraScatter.scatter(shape, biomes, flora, flora.all(), FloraScatter.cell_of(x, z))
+	var cell := FloraScatter.cell_of(x, z)
+	return FloraScatter.scatter(shape, biomes, flora, flora.all(), cell, FloraScatter.castles_for(castle_sites(), cell))
 
 
 ## Makes terrain load around `node`. The server needs one (with collisions) at

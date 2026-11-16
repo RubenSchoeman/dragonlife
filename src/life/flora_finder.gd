@@ -12,6 +12,8 @@ var biomes: BiomeSet
 var flora: FloraSet
 ## Plants standing in dug holes are gone (null = no digging).
 var edit_log: EditLog
+## No plants stand on castles (null = no castles; the server sets the world's).
+var castles: CastleSites
 var _defs: Array[FloraDef] = []
 ## cell -> scatter result (flora id -> PackedFloat32Array)
 var _cache := {}
@@ -115,5 +117,5 @@ func _cell(cell: Vector2i) -> Dictionary:
 	if not _cache.has(cell):
 		if _cache.size() >= CACHE_CELLS:
 			_cache.clear()
-		_cache[cell] = FloraScatter.scatter(shape, biomes, flora, _defs, cell)
+		_cache[cell] = FloraScatter.scatter(shape, biomes, flora, _defs, cell, FloraScatter.castles_for(castles, cell))
 	return _cache[cell]

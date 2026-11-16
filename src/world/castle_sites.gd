@@ -120,6 +120,23 @@ func nearest(from: Vector3, max_distance: float = 10000.0) -> CastleSite:
 	return all[0] if not all.is_empty() else null
 
 
+## The castles whose footprint (widened by `margin`) may reach into `rect`
+## (x, z), working out the cells it needs. For FloraScatter: ask on the
+## main thread, then hand the result to a worker.
+func touching(rect: Rect2, margin: float = 0.0) -> Array[CastleSite]:
+	var out: Array[CastleSite] = []
+	var reach := footprint * 0.5 * sqrt(2.0) + margin
+	var grown := rect.grow(reach)
+	var lo := cell_of(grown.position.x, grown.position.y)
+	var hi := cell_of(grown.end.x, grown.end.y)
+	for cx in range(lo.x, hi.x + 1):
+		for cz in range(lo.y, hi.y + 1):
+			var s := site_of(Vector2i(cx, cz))
+			if s != null and grown.has_point(Vector2(s.centre.x, s.centre.z)):
+				out.append(s)
+	return out
+
+
 ## The castle whose footprint (widened by `margin`) covers (x, z), or null.
 ## Only cells already worked out are looked at, so this is cheap enough to
 ## ask for every plant; work out the cells first with `site_of` or `near`.

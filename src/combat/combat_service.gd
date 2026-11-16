@@ -36,6 +36,8 @@ func _init(p_session: Session = null) -> void:
 func start(world: World) -> void:
 	trees = FloraFinder.climbable(world.shape, world.biomes, world.flora, world.edits.edit_log)
 	givers = FloraFinder.new(world.shape, world.biomes, world.flora, func(f: FloraDef) -> bool: return f.gives != &"", world.edits.edit_log)
+	trees.castles = world.castle_sites()
+	givers.castles = world.castle_sites()
 	_ground = WorldCreatureTerrain.new(world)
 
 

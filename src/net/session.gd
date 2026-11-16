@@ -1130,6 +1130,7 @@ func _create_world(world_seed: int) -> void:
 	world.items.find_dragon = func(id: int) -> Dragon: return dragons.get(id)
 	if is_server():
 		plants = FloraFinder.edible(world.shape, world.biomes, world.flora, world.edits.edit_log)
+		plants.castles = world.castle_sites()
 	fauna.start(world)
 	combat.start(world)
 	abilities.start(world)

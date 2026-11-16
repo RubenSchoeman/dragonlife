@@ -8,6 +8,8 @@ extends RefCounted
 const CELL := 64.0
 ## Floats per plant in the returned arrays: x, y, z, yaw, scale.
 const STRIDE := 5
+## No plant stands within this of a castle's footprint (m).
+const CASTLE_MARGIN := 2.0
 
 
 static func cell_of(x: float, z: float) -> Vector2i:
@@ -18,7 +20,11 @@ static func cell_of(x: float, z: float) -> Vector2i:
 ## of [x, y, z, yaw, scale] per plant (world coordinates). Types with no plants
 ## in the cell are left out. The result for one type does not depend on which
 ## other types are asked for.
-static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs: Array[FloraDef], cell: Vector2i) -> Dictionary:
+## `castles`: the castles that may reach into the cell (`castles_for`);
+## no plant stands on them. Every machine must pass the same ones, as plants
+## are known by their index in the cell (PlantHarvest).
+static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs: Array[FloraDef], cell: Vector2i,
+		castles: Array[CastleSite] = []) -> Dictionary:
 	var out := {}
 	var rng := RandomNumberGenerator.new()
 	var origin := Vector2(cell) * CELL
@@ -52,6 +58,8 @@ static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs
 				continue
 			if shape.sdf_with_height(x, h - 1.5, z, h, s[4]) > 0.0:
 				continue  # cave mouth
+			if _on_castle(castles, x, z):
+				continue
 			plants.append(x)
 			plants.append(h - def.sink * size)
 			plants.append(z)
@@ -64,3 +72,18 @@ static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs
 
 static func _seed_for(world_seed: int, cell: Vector2i, id: StringName) -> int:
 	return (world_seed * 73856093) ^ (cell.x * 19349663) ^ (cell.y * 83492791) ^ (String(id).hash() * 2654435761)
+
+
+## The castles that may reach into `cell` (none when `sites` is null).
+## Works out castle cells: call on the main thread.
+static func castles_for(sites: CastleSites, cell: Vector2i) -> Array[CastleSite]:
+	if sites == null:
+		return []
+	return sites.touching(Rect2(Vector2(cell) * CELL, Vector2(CELL, CELL)), CASTLE_MARGIN)
+
+
+static func _on_castle(castles: Array[CastleSite], x: float, z: float) -> bool:
+	for c in castles:
+		if c.covers(x, z, CASTLE_MARGIN):
+			return true
+	return false
