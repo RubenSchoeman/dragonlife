@@ -30,6 +30,8 @@ var sim: FaunaSim
 var spawner: FaunaSpawner
 ## Server: whether animals appear by themselves near players (FaunaSpawner).
 var spawning := true
+## Server: the castles' humans (GarrisonService).
+var garrisons: GarrisonService
 ## Server: the last corpse made (CombatService picks it up after a kill).
 var last_corpse: FoodItem
 ## Server: slowest server_tick so far (µs), for the `fauna` command and tests.
@@ -56,6 +58,7 @@ func start(world: World) -> void:
 		sim = FaunaSim.new(WorldCreatureTerrain.new(world))
 		var castles := world.castle_sites()
 		sim.castles = func(id: StringName) -> CastleSite: return castles.by_id(id)
+		garrisons = GarrisonService.new(sim, castles)
 		var faunas: Array[FaunaDef] = []
 		faunas.assign(ContentRegistry.all("fauna"))
 		spawner = FaunaSpawner.new(world.world_seed, faunas, world.biome_at, sim.terrain)
@@ -85,6 +88,10 @@ func _server_tick(tick: int) -> void:
 		var t := Time.get_ticks_usec()
 		spawner.update(_viewers(), sim, session.server_seconds())
 		PerfStats.since(&"fauna_spawn", t)
+	if tick % SPAWN_EVERY == 0:
+		var t := Time.get_ticks_usec()
+		garrisons.update(_viewers())
+		PerfStats.since(&"garrisons", t)
 	if tick % SIM_EVERY == 0:
 		var t := Time.get_ticks_usec()
 		if not paused:
@@ -159,7 +166,8 @@ func _apply(events: Array[Dictionary]) -> void:
 	for e in events:
 		match e["type"]:
 			"died":
-				spawner.record_death(e["creature"], session.server_seconds())
+				if not garrisons.died(e["creature"]):
+					spawner.record_death(e["creature"], session.server_seconds())
 				var dead: Creature = e["creature"]
 				if dead.def.cry_sound != &"":
 					# Its last cry: longer-drawn (lower) than when hurt.

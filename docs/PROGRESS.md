@@ -10,9 +10,19 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test 
 
 ## Current phase
 
-**Phase 16 — Humans on foot: in progress (2 of 5 tasks).** Design note `docs/design/humans.md`. Task 1 (2026-11-16): `HumanDef` content (footman, archer), biped body, `BipedPose`; console `human`, `humans`; scenario `human_body`. Task 2 (2026-11-16): `HumanBrain` (patrol the courtyard, spot a dragon by size, shout the alarm to the castle, chase out by the gate, strike, flee when morale breaks), armour in `FaunaSim.damage`, `CastleGround` (creatures stand on the plinth, walls and the keep block; animals are kept out too) and a stone ramp down from each gate; scenario `human_fight`.
+**Phase 16 — Humans on foot: in progress (3 of 5 tasks).** Design note `docs/design/humans.md`. Task 1 (2026-11-16): `HumanDef` content (footman, archer), biped body, `BipedPose`; console `human`, `humans`; scenario `human_body`. Task 2 (2026-11-16): `HumanBrain` (patrol the courtyard, spot a dragon by size, shout the alarm to the castle, chase out by the gate, strike, flee when morale breaks), armour in `FaunaSim.damage`, `CastleGround` (creatures stand on the plinth, walls and the keep block; animals are kept out too) and a stone ramp down from each gate; scenario `human_fight`. Task 3 (2026-11-16): garrisons: `CastleGarrison` counts, `GarrisonService` spawns a castle's humans within 600 m of a player (footmen in the yard, archers on the walls), folds them back past 900 m, 60 live at most; deaths lower the count; console `garrison`; scenario `garrison`. Not saved yet (task 4): a restart refills every castle.
 
-Phase 15 (castles) and Phase 14 (home marker, hunt sense) wait for the owner's play-test. Quick checks only (owner request): all 706 unit tests passed (and `human_fight`, `human_body`, `castle`, `fauna`, `mp`).
+Phase 15 (castles) and Phase 14 (home marker, hunt sense) wait for the owner's play-test. Quick checks only (owner request): all 712 unit tests passed (and `garrison`, `human_fight`, `human_body`, `castle`, `fauna`, `mp`).
+
+## Phase 16 task 3 play-test checklist (owner): garrisons
+
+`tools/run.sh -- --seed=1 --nosave`; console: `grow adult`, `castles`, fly to the nearest (the fort 1.5 km SW) or `tpcastle gate`.
+
+- [ ] Within ~600 m the garrison is there: `garrison` says how many are about. The fort: 6 footmen walking the courtyard, 3 archers standing on the walls (they shift a step now and then). The big `castle` style: 10 and 6.
+- [ ] Land near: the footmen shout and come out by the gate. Archers stay on their walls (their bows come in Phase 17).
+- [ ] Kill some, fly 1 km away and come back: the dead stay dead (`garrison`: e.g. footman 4/6); the hurt come back whole. Kill most: the rest run when they see you.
+- [ ] `garrison empty` / `garrison fill`: the castle empties or fills up again.
+- [ ] Frame rate near a castle with its garrison about (`perf`: the `garrisons` and `fauna_step` lines stay small).
 
 ## Phase 16 task 2 play-test checklist (owner): humans fight
 
@@ -41,7 +51,7 @@ Owner request: castles with foot soldiers, archers, catapults and knights; wild 
 ## Next task
 
 1. Apply any new owner play-test feedback first, one task per item.
-2. Otherwise Phase 16 task 3: `CastleGarrison` (counts per role from `CastleDef.garrison` and the save's differences) and `GarrisonService` (spawn a castle's humans in its courtyard within 600 m of a player, fold them back beyond 900 m, live cap 60 nearest castles first, `Creature.castle` set; deaths lower the count); console `garrison [id]`, `garrison fill|empty [id]` (see `docs/design/humans.md`, "Garrison").
+2. Otherwise Phase 16 task 4: `castles.json` save kind (only castles whose garrison differs: `{id: {"garrison": {role: count}}}`, a `WorldSave` kind and a `SaveMigrations.STEPS` entry), loaded into `GarrisonService.garrisons`; castle state synced the `EntitySync` way (a versioned record per castle to peers within 1500 m); multiplayer test: a human killed by one client is gone for the other (see `docs/design/humans.md`, "Saves and sync").
 
 ## Phase 15 play-test checklist (owner): castles
 

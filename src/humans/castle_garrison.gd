@@ -1,0 +1,97 @@
+class_name CastleGarrison
+extends RefCounted
+## Who holds one castle: how many humans of each role are left, against the
+## style's full garrison (CastleDef.garrison). Live humans are counted here
+## too (they are part of `left`); a death lowers the count at once, folding
+## live humans back into counts changes nothing. Plain class.
+## See docs/design/humans.md, "Garrison".
+
+## The castle's site id.
+var id := &""
+## role -> count at full strength (from the CastleDef).
+var full := {}
+## role -> count left (live or not).
+var left := {}
+
+
+static func of(site: CastleSite) -> CastleGarrison:
+	var g := CastleGarrison.new()
+	g.id = site.id
+	if site.def != null:
+		for role: Variant in site.def.garrison:
+			g.full[StringName(str(role))] = maxi(int(site.def.garrison[role]), 0)
+	g.fill()
+	return g
+
+
+func count(role: StringName) -> int:
+	return int(left.get(role, 0))
+
+
+func total() -> int:
+	var n := 0
+	for role: StringName in left:
+		n += int(left[role])
+	return n
+
+
+func full_total() -> int:
+	var n := 0
+	for role: StringName in full:
+		n += int(full[role])
+	return n
+
+
+## Share of the garrison that has died (0 full .. 1 cleared).
+func lost() -> float:
+	var f := full_total()
+	return 0.0 if f <= 0 else 1.0 - float(total()) / float(f)
+
+
+func is_cleared() -> bool:
+	return full_total() > 0 and total() <= 0
+
+
+## A human of `role` died.
+func died(role: StringName) -> void:
+	if left.has(role):
+		left[role] = maxi(int(left[role]) - 1, 0)
+
+
+## Back to full strength.
+func fill() -> void:
+	left = full.duplicate()
+
+
+## Nobody left.
+func empty() -> void:
+	for role: StringName in full:
+		left[role] = 0
+
+
+## Whether it differs from a full garrison (only those are saved, task 4).
+func differs() -> bool:
+	for role: StringName in full:
+		if count(role) != int(full[role]):
+			return true
+	return false
+
+
+## The roles in spawn order with their counts left: footmen first (the
+## courtyard), then the others by name.
+func roles() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for role: StringName in left:
+		out.append(role)
+	out.sort_custom(func(a: StringName, b: StringName) -> bool:
+		if (a == &"footman") != (b == &"footman"):
+			return a == &"footman"
+		return String(a) < String(b))
+	return out
+
+
+func describe() -> String:
+	var parts := PackedStringArray()
+	for role in roles():
+		parts.append("%s %d/%d" % [role, count(role), int(full.get(role, 0))])
+	return ", ".join(parts) if not parts.is_empty() else "no garrison"

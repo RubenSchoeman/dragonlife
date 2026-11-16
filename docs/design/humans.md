@@ -99,3 +99,12 @@ The umbrella note `docs/design/castles.md` holds the decisions that span phases 
 - Console: `human` spawned within 100 m of a castle's middle belong to it (`humans` shows "of <id>").
 - Tests: `tests/unit/test_human_brain.gd` (ground, walls block, out and back by the ramp, deer kept out, sight by size, alert → chase → attack, high dragon, morale, patrol spots, route by the gate, the alarm, armour, a sally of four that strikes and breaks); scenario `human_fight`.
 - Known: the attack swing is not in step with the server's hits; humans inside the castle chasing a dragon on a wall stand at its foot; a human hurt from beyond its sight does not turn on its attacker unless it sees it.
+
+### Task 3: garrisons (2026-11-16)
+
+- `CastleGarrison` (`src/humans/castle_garrison.gd`): `full` and `left` per role (from `CastleDef.garrison`), `died`, `fill`, `empty`, `lost()`, `differs()` (for task 4's save), `roles()` (footmen first).
+- `GarrisonService` (`src/humans/garrison_service.gd`, plain class; `FaunaService.garrisons`, updated once a second): castles within `ENTER` 600 m of a player get their missing humans, nearest castles first, up to `CAP` 60 live; castles with live humans past `LEAVE` 900 m of every player are folded back (removed, counts kept). `died(c)` (from FaunaService's "died" event) lowers the count only for a live garrison human; animals' deaths go on to the spawner as before.
+- Posts: `HumanDef.post` (`yard`: shuffled courtyard spots; `wall`: the wall walk, spread round the walls). `HumanBrain.next_spot` keeps a wall human within 3 m of its post.
+- Morale: `FaunaSim.castle_losses` (site id -> dead share); the larger of it and the group's loss counts.
+- Console `garrison [fill|empty] [id]`, `garrison on|off`. Scenarios turn garrisons off unless they want fauna (`ScenarioRunner`).
+- Tests: `tests/unit/test_garrison.gd`; scenario `garrison` (spawned near, archers on walls, empty and fill, folded far away).

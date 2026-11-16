@@ -1,0 +1,160 @@
+extends GutTest
+## CastleGarrison counts and GarrisonService: spawn near players, fold back
+## far away, deaths lower the count, the live cap goes to the nearest
+## castles. See docs/design/humans.md, "Garrison".
+
+
+class CastleTerrain:
+	extends CreatureTerrain
+	var ground := CastleGround.new()
+
+	func sample(x: float, z: float) -> Vector2:
+		return Vector2(ground.height_at(x, z, 17.0), 0.0)
+
+
+var _sim: FaunaSim
+var _service: GarrisonService
+
+
+func _site(id: StringName, centre: Vector3, style: StringName = &"castle") -> CastleSite:
+	var s := CastleSite.new()
+	s.def = CastleDef.by_id(style)
+	s.id = id
+	s.footprint = s.def.footprint
+	s.layout_seed = hash(id)
+	s.centre = Vector3(centre.x, 20.0, centre.z)
+	s.base = 20.0
+	s.ground_high = 19.7
+	s.ground_low = 17.0
+	s.yaw = 0.4
+	return s
+
+
+func _add(site: CastleSite) -> CastleSite:
+	_service.extra.append(site)
+	(_sim.terrain as CastleTerrain).ground.extra.append(site)
+	return site
+
+
+func before_each() -> void:
+	_sim = FaunaSim.new(CastleTerrain.new())
+	_sim.castles = func(id: StringName) -> CastleSite: return _service.find(id)
+	_service = GarrisonService.new(_sim)
+
+
+func _humans_of(id: StringName) -> Array[Creature]:
+	var out: Array[Creature] = []
+	for c: Creature in _sim.creatures.values():
+		if c.castle == id:
+			out.append(c)
+	return out
+
+
+func test_counts() -> void:
+	var g := CastleGarrison.of(_site(&"a", Vector3.ZERO))
+	assert_eq(g.full, {&"archer": 6, &"footman": 10, &"knight": 2})
+	assert_eq(g.total(), 18)
+	assert_false(g.differs())
+	assert_eq(g.roles()[0], &"footman", "footmen first")
+	g.died(&"footman")
+	g.died(&"nobody")
+	assert_eq(g.count(&"footman"), 9)
+	assert_true(g.differs())
+	assert_almost_eq(g.lost(), 1.0 / 18.0, 0.0001)
+	g.empty()
+	assert_true(g.is_cleared())
+	assert_almost_eq(g.lost(), 1.0, 0.0001)
+	g.fill()
+	assert_eq(g.total(), 18)
+	g.died(&"archer")
+	assert_true(g.describe().contains("archer 5/6"), g.describe())
+
+
+func test_spawns_near_a_player_and_folds_far_away() -> void:
+	var s := _add(_site(&"a", Vector3.ZERO))
+	_service.update([Vector3(700, 0, 0)])
+	assert_eq(_sim.creatures.size(), 0, "700 m away: not yet")
+	_service.update([Vector3(500, 0, 0)])
+	var men := _humans_of(&"a")
+	assert_eq(men.size(), 16, "10 footmen and 6 archers (knights later)")
+	var census := _sim.census()
+	assert_eq(census.get(&"footman", 0), 10)
+	assert_eq(census.get(&"archer", 0), 6)
+	for c in men:
+		assert_true(s.covers(c.position.x, c.position.z), "%s inside the castle" % c.describe())
+		var top := c.position.y - s.base
+		if c.def.id == &"footman":
+			assert_almost_eq(top, 0.0, 0.01, "footmen in the courtyard")
+		else:
+			assert_almost_eq(top, s.def.wall_height, 0.01, "archers on the walls")
+	_service.update([Vector3(800, 0, 0)])
+	assert_eq(_sim.creatures.size(), 16, "800 m: they stay (no flicker)")
+	_service.update([Vector3(1000, 0, 0)])
+	assert_eq(_sim.creatures.size(), 0, "1 km: folded back")
+	assert_eq(_service.garrison_of(s).total(), 18, "the counts are kept")
+
+
+func test_deaths_lower_the_count_and_stay() -> void:
+	var s := _add(_site(&"a", Vector3.ZERO))
+	_service.update([Vector3(100, 0, 0)])
+	var men := _humans_of(&"a")
+	var killed := 0
+	for c in men:
+		if c.def.id == &"footman" and killed < 3:
+			_sim.damage(c.id, 1000.0, -1)
+			killed += 1
+	for e in _sim.take_events():
+		if e["type"] == "died":
+			assert_true(_service.died(e["creature"]), "a garrison death")
+	assert_eq(_service.garrison_of(s).count(&"footman"), 7)
+	assert_almost_eq(float(_sim.castle_losses[&"a"]), 3.0 / 18.0, 0.0001, "the castle's losses reach the brains")
+	_service.update([Vector3(100, 0, 0)])
+	assert_eq(_humans_of(&"a").size(), 13, "the dead are not replaced")
+	_service.update([Vector3(5000, 0, 0)])
+	_service.update([Vector3(100, 0, 0)])
+	assert_eq(_sim.census().get(&"footman", 0), 7, "come back: still seven footmen")
+	var stranger := _sim.spawn(HumanDef.by_id(&"footman"), 1.0, s.centre)
+	stranger.castle = &"a"
+	assert_false(_service.died(stranger), "a human made by a command is not of the garrison")
+
+
+func test_the_cap_goes_to_the_nearest_castles() -> void:
+	for i in 5:
+		_add(_site(StringName("c%d" % i), Vector3(i * 100.0, 0, 0)))
+	_service.update([Vector3(-50, 0, 0)])
+	assert_eq(_service.live_count(), GarrisonService.CAP)
+	assert_eq(_humans_of(&"c0").size(), 16)
+	assert_eq(_humans_of(&"c1").size(), 16)
+	assert_eq(_humans_of(&"c2").size(), 16)
+	assert_eq(_humans_of(&"c3").size(), 12, "the fourth gets what is left")
+	assert_eq(_humans_of(&"c4").size(), 0)
+
+
+func test_fill_and_empty() -> void:
+	var s := _add(_site(&"a", Vector3.ZERO, &"fort"))
+	_service.update([Vector3.ZERO])
+	assert_eq(_humans_of(&"a").size(), 9)
+	_service.empty(s)
+	assert_eq(_sim.creatures.size(), 0)
+	_service.update([Vector3.ZERO])
+	assert_eq(_sim.creatures.size(), 0, "a cleared castle stays empty")
+	_service.fill(s)
+	_service.update([Vector3.ZERO])
+	assert_eq(_humans_of(&"a").size(), 9)
+	_service.enabled = false
+	_service.update([Vector3(5000, 0, 0)])
+	_service.update([Vector3.ZERO])
+	assert_eq(_sim.creatures.size(), 0, "switched off: none spawn")
+
+
+func test_garrison_keeps_to_its_posts() -> void:
+	var s := _add(_site(&"a", Vector3.ZERO))
+	_service.update([Vector3(400, 0, 0)])
+	for i in 300:
+		_sim.step(0.1, [Vector3(400, 0, 0)], [], [])
+	for c in _humans_of(&"a"):
+		assert_true(s.covers(c.position.x, c.position.z), "%s stays in" % c.describe())
+		if c.def.id == &"archer":
+			assert_almost_eq(c.position.y - s.base, s.def.wall_height, 0.01, "%s stays on the wall" % c.describe())
+		else:
+			assert_almost_eq(c.position.y, s.base, 0.01, "%s walks the courtyard" % c.describe())

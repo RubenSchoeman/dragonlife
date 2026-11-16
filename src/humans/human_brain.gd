@@ -28,8 +28,10 @@ const ALARM_SECONDS := 20.0
 const PAUSE_MIN := 2.0
 const PAUSE_MAX := 7.0
 const ARRIVED := 1.2
-## Patrolling without a castle: wander this far (m) from home.
+## Patrolling without a castle: wander this far (m) from home; on a wall,
+## this far along it.
 const WANDER := 12.0
+const WALL_WANDER := 3.0
 ## Fleeing: once the dragon is past `calm_distance`, it runs on this long (s).
 const CALM_SECONDS := 4.0
 
@@ -204,6 +206,10 @@ static func _patrol(c: Creature, s: CreatureSenses) -> void:
 ## The next place to walk to: a courtyard spot of its castle (one within
 ## reach of its home if it lives outside), or somewhere near home.
 static func next_spot(c: Creature, castle: CastleSite) -> Vector3:
+	if castle != null and CastleGround.stand(castle, c.home.x, c.home.z, -INF) > castle.base + 1.0:
+		# Posted on a wall: keeps to its piece (a step off is blocked).
+		var b := c.rng.randf() * TAU
+		return c.home + Vector3(-sin(b), 0.0, -cos(b)) * c.rng.randf_range(0.5, WALL_WANDER)
 	if castle != null and castle.covers(c.home.x, c.home.z):
 		var spots := castle.layout().spots
 		if not spots.is_empty():

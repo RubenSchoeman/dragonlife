@@ -30,6 +30,8 @@ var _next_group := 1
 var _events: Array[Dictionary] = []
 ## Humans: group -> how many of it have died (HumanBrain's morale).
 var _group_dead := {}
+## Humans: castle site id -> share of its garrison dead (GarrisonService).
+var castle_losses := {}
 
 
 func _init(p_terrain: CreatureTerrain = null) -> void:
@@ -198,6 +200,7 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 		if dead > 0:
 			var alive := int((groups.get(c.group, [Vector3.ZERO, 1]) as Array)[1])
 			s.group_lost = float(dead) / float(dead + alive)
+		s.group_lost = maxf(s.group_lost, float(castle_losses.get(c.castle, 0.0)))
 		return s
 	if c.def.behaviour != FaunaDef.PREDATOR and not c.is_fish():
 		_find_hunter(c, s, grid)

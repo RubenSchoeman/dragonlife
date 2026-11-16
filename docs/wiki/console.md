@@ -51,6 +51,7 @@ These are the most useful ones for playing and testing.
 | `dragoncorpse <species>` | A dead dragon with all its parts |
 | `part <id>`, `thing <id>` | A horn, claw or scale; dry grass or a stick, at your mouth |
 | `creatures`, `fauna` | Animals near you |
+| `garrison [fill\|empty] [id]`, `garrison on\|off` | A castle's garrison: who is left and who is about (the nearest castle by default); fill it again or clear it; switch garrisons on or off |
 | `human <footman\|archer> [count] [distance]`, `humans` | Humans in front of you, facing you (near a castle they belong to it: they patrol its courtyard, shout the alarm and fight you); the humans near you |
 | `killall` | Remove the animals |
 

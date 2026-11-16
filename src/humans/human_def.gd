@@ -10,6 +10,9 @@ extends FaunaDef
 const WEAPONS: Array[StringName] = [&"sword", &"spear", &"axe", &"bow"]
 ## Helmets (`helmet`).
 const HELMETS: Array[StringName] = [&"kettle", &"cap", &"hood", &"none"]
+## Where a garrison puts it (`post`): the courtyard or the wall walk.
+const POST_YARD := &"yard"
+const POST_WALL := &"wall"
 
 @export_group("Soldier")
 ## footman, archer, knight (garrisons count humans by role).
@@ -34,6 +37,9 @@ const HELMETS: Array[StringName] = [&"kettle", &"cap", &"hood", &"none"]
 @export var missile: StringName = &""
 ## Rides a horse (Phase 19).
 @export var mounted := false
+## Where its castle's garrison puts it: `yard` (courtyard spots) or `wall`
+## (the wall walk; it keeps to its wall piece).
+@export var post: StringName = POST_YARD
 
 @export_group("Look")
 @export var color_skin := Color(0.85, 0.67, 0.53)
@@ -76,6 +82,8 @@ func problems() -> PackedStringArray:
 		out.append("%s: the weapon needs damage, reach and an interval over 0.2 s" % what)
 	if sight <= 0.0 or alarm_radius < 0.0:
 		out.append("%s: sight must be over 0" % what)
+	if post != POST_YARD and post != POST_WALL:
+		out.append("%s: post must be yard or wall" % what)
 	if walk_speed <= 0.0 or run_speed < walk_speed:
 		out.append("%s: run_speed must be at least walk_speed" % what)
 	return out

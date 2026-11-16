@@ -210,7 +210,7 @@ A human is a creature, so a `HumanDef` has every `FaunaDef` field (body, movemen
 - The melee weapon is the hunting group: `bite_damage` (per swing), `attack_range` (reach, m), `attack_interval` (one swing, s, over 0.2).
 - `role` (`footman`, `archer`; garrisons in `CastleDef.garrison` count by role), `weapon` (`sword`, `spear`, `axe`, `bow`: its look and swing; a spear thrusts), `shield`, `helmet` (`kettle`, `cap`, `hood`, `none`), `mail`.
 - `armour` and `breath_resist` (0..0.9): damage taken × (1 − armour), breath and ability damage also × (1 − breath_resist).
-- `sight` (m, an adult dragon; smaller dragons nearer), `morale` (0..1: how much loss before it runs), `alarm_radius` (m), `missile` (an ability id, Phase 17), `mounted` (Phase 19).
+- `sight` (m, an adult dragon; smaller dragons nearer), `morale` (0..1: how much loss before it runs), `alarm_radius` (m), `missile` (an ability id, Phase 17), `mounted` (Phase 19), `post` (`yard`: a garrison puts it on courtyard spots; `wall`: on the wall walk, where it keeps to its wall piece). A castle's `garrison` names roles: the human whose id is the role is spawned.
 - Colours: `color_body` tunic, `color_belly` trousers, `color_detail` metal, `color_skin`, `color_hair`, `color_wood` (shafts, bows, shields, boots).
 - `height` about 1.75 m (top of the head), `leg_length` about 0.85 m.
 

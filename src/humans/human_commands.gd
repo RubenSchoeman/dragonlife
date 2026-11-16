@@ -47,3 +47,38 @@ static func register(session: Session) -> void:
 			lines.append("  %s, %.0f m" % [c.describe(), c.position.distance_to(here)])
 		return "\n".join(lines),
 		"humans: the nearest humans with their state and health (server)")
+
+	DebugConsole.register("garrison", func(a: PackedStringArray) -> String:
+		var fauna := session.fauna
+		if fauna.garrisons == null:
+			return "The server runs the garrisons"
+		var g := fauna.garrisons
+		var args := Array(a)
+		if not args.is_empty() and (args[0] == "on" or args[0] == "off"):
+			g.enabled = args[0] == "on"
+			return "Garrisons %s" % ("spawn near players" if g.enabled else "off (no new ones spawn)")
+		var action := ""
+		if not args.is_empty() and (args[0] == "fill" or args[0] == "empty"):
+			action = args.pop_front()
+		var here := session.local_dragon.global_position if session.local_dragon != null else Vector3.ZERO
+		var site: CastleSite = null
+		if not args.is_empty():
+			site = g.find(StringName(args[0]))
+			if site == null:
+				return "No castle %s (see `castles`)" % args[0]
+		else:
+			site = session.world.castle_sites().nearest(here)
+		if site == null:
+			return "No castle near"
+		match action:
+			"fill":
+				g.fill(site)
+			"empty":
+				g.empty(site)
+		var lines := PackedStringArray([
+			"%s %s, %.0f m: %s; %d live (%s)" % [site.def.id, site.id, CastleSites.flat(site.centre, here),
+					g.garrison_of(site).describe(), g.live_of(site.id).size(), "cleared" if g.garrison_of(site).is_cleared() else "held"],
+			"  all castles: %d live humans of %d at most; spawning %s" % [g.live_count(), GarrisonService.CAP, "on" if g.enabled else "off"]])
+		return "\n".join(lines),
+		"garrison [fill|empty] [id] | garrison on|off: a castle's humans (default the nearest); fill or empty it; switch garrisons on or off (server)")
+

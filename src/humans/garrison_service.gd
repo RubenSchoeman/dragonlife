@@ -1,0 +1,221 @@
+class_name GarrisonService
+extends RefCounted
+## The castles' humans on the server: a castle within ENTER m of a player
+## has its garrison spawned (footmen on courtyard spots, archers on the wall
+## walk: HumanDef.post), up to CAP live humans for the whole server, nearest
+## castles first. Beyond LEAVE m of every player the live humans are folded
+## back into the counts (a hurt one comes back whole). A garrison human's
+## death lowers its castle's count at once. Plain class over a FaunaSim
+## (FaunaService runs it). See docs/design/humans.md, "Garrison".
+
+const ENTER := 600.0
+const LEAVE := 900.0
+const CAP := 60
+
+var sim: FaunaSim
+var sites: CastleSites
+## Sites checked as well (tests).
+var extra: Array[CastleSite] = []
+## Off: no new garrisons spawn (live ones stay until folded or killed).
+var enabled := true
+## site id -> CastleGarrison (made on first look; full unless changed).
+var garrisons := {}
+## site id -> {creature id: role} of its live humans.
+var _live := {}
+## site id -> courtyard spot indices in a seeded order.
+var _orders := {}
+
+
+func _init(p_sim: FaunaSim, p_sites: CastleSites = null) -> void:
+	sim = p_sim
+	sites = p_sites
+
+
+## The garrison of a castle (full until something happens to it).
+func garrison_of(site: CastleSite) -> CastleGarrison:
+	if not garrisons.has(site.id):
+		garrisons[site.id] = CastleGarrison.of(site)
+	return garrisons[site.id]
+
+
+func find(id: StringName) -> CastleSite:
+	for s in extra:
+		if s.id == id:
+			return s
+	return sites.by_id(id) if sites != null else null
+
+
+## Live humans of a castle (creature id -> role).
+func live_of(id: StringName) -> Dictionary:
+	return _live.get(id, {})
+
+
+func live_count() -> int:
+	var n := 0
+	for id: StringName in _live:
+		n += (_live[id] as Dictionary).size()
+	return n
+
+
+## Ids of the castles with live humans.
+func live_castles() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in _live:
+		out.append(id)
+	return out
+
+
+## Spawns and folds garrisons for players at `viewers`.
+func update(viewers: Array[Vector3]) -> void:
+	var dist := {}  # id -> [site, distance to the nearest player]
+	for v in viewers:
+		for s in _near(v, LEAVE):
+			var d := CastleSites.flat(s.centre, v)
+			if not dist.has(s.id) or d < float(dist[s.id][1]):
+				dist[s.id] = [s, d]
+	var wanted: Array = []
+	for id: StringName in dist:
+		var d := float(dist[id][1])
+		if (enabled and d <= ENTER) or (_live.has(id) and d <= LEAVE):
+			wanted.append(dist[id])
+	wanted.sort_custom(func(a: Array, b: Array) -> bool: return float(a[1]) < float(b[1]))
+	var keep := {}
+	for e: Array in wanted:
+		keep[(e[0] as CastleSite).id] = true
+	for id: StringName in _live.keys():
+		if not keep.has(id):
+			fold(id)
+		else:
+			_prune(id)
+	if enabled:
+		var budget := CAP - live_count()
+		for e: Array in wanted:
+			if budget <= 0:
+				break
+			budget -= _spawn_missing(e[0], budget)
+	_update_losses()
+
+
+## A creature died: if it was a live garrison human, its castle has one
+## fewer. Returns true when it was.
+func died(c: Creature) -> bool:
+	var live: Dictionary = _live.get(c.castle, {})
+	if not live.has(c.id):
+		return false
+	var role: StringName = live[c.id]
+	live.erase(c.id)
+	var g: CastleGarrison = garrisons.get(c.castle)
+	if g != null:
+		g.died(role)
+	_update_losses()
+	return true
+
+
+## Folds a castle's live humans back into its counts (removed, no corpses).
+func fold(id: StringName) -> void:
+	for cid: int in (_live.get(id, {}) as Dictionary):
+		sim.remove(cid)
+	_live.erase(id)
+
+
+## Back to full strength (the missing spawn on the next update if near).
+func fill(site: CastleSite) -> void:
+	garrison_of(site).fill()
+	_update_losses()
+
+
+## Nobody left: the live humans go too.
+func empty(site: CastleSite) -> void:
+	fold(site.id)
+	garrison_of(site).empty()
+	_update_losses()
+
+
+## Spawns the humans of `site` that should be live and are not, at most
+## `budget`. Returns how many.
+func _spawn_missing(site: CastleSite, budget: int) -> int:
+	var g := garrison_of(site)
+	if not _live.has(site.id):
+		_live[site.id] = {}
+	var live: Dictionary = _live[site.id]
+	var have := {}
+	for cid: int in live:
+		have[live[cid]] = int(have.get(live[cid], 0)) + 1
+	var made := 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([site.layout_seed, live.size(), 0x6a2])
+	var group := sim.new_group()
+	for role in g.roles():
+		var def := HumanDef.by_id(role)
+		if def == null:
+			continue  # knights come in Phase 19
+		var n := int(have.get(role, 0))
+		while n < g.count(role) and made < budget:
+			var p := post(site, def, n)
+			var c := sim.spawn(def, rng.randf_range(def.scale_min, def.scale_max), p, group, rng.randf() * TAU)
+			c.castle = site.id
+			live[c.id] = role
+			n += 1
+			made += 1
+	if live.is_empty():
+		_live.erase(site.id)
+	return made
+
+
+## Where the `n`th live human of `def` stands at `site` (world).
+func post(site: CastleSite, def: HumanDef, n: int) -> Vector3:
+	var l := site.layout()
+	var local := Vector3.ZERO
+	if def.post == HumanDef.POST_WALL and not l.wall_walk.is_empty():
+		# Spread round the walls; a second round stands 2 m along.
+		var k := l.wall_walk.size()
+		var i := (n * maxi(k / 3, 1) + n / k) % k
+		local = l.wall_walk[i]
+		local.y = 0.0
+		if n >= k:
+			var along := Vector3(1, 0, 0) if absf(local.x) < absf(local.z) else Vector3(0, 0, 1)
+			local += along * 2.0 * float(n / k)
+	elif not l.spots.is_empty():
+		var order := _order(site)
+		local = l.spots[order[n % order.size()]]
+		if n >= order.size():
+			local += Vector3(0.8, 0, 0.8) * float(n / order.size())
+	var p := site.transform() * local
+	return Vector3(p.x, site.base, p.z)
+
+
+func _order(site: CastleSite) -> Array:
+	if not _orders.has(site.id):
+		var order := range(site.layout().spots.size())
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([site.layout_seed, 0x5b07])
+		for i in range(order.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var t: int = order[i]
+			order[i] = order[j]
+			order[j] = t
+		_orders[site.id] = order
+	return _orders[site.id]
+
+
+## Forgets live ids that are gone from the sim without dying (commands).
+func _prune(id: StringName) -> void:
+	var live: Dictionary = _live.get(id, {})
+	for cid: int in live.keys():
+		if not sim.creatures.has(cid):
+			live.erase(cid)
+
+
+func _near(from: Vector3, radius: float) -> Array[CastleSite]:
+	var out: Array[CastleSite] = []
+	if sites != null:
+		out = sites.near(from, radius)
+	for s in extra:
+		if CastleSites.flat(s.centre, from) <= radius:
+			out.append(s)
+	return out
+
+
+func _update_losses() -> void:
+	for id: StringName in garrisons:
+		sim.castle_losses[id] = (garrisons[id] as CastleGarrison).lost()
