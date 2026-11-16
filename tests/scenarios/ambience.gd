@@ -2,8 +2,9 @@ extends Scenario
 ## Phase 13 task 3: the world's background sound round the listener (the
 ## camera). A forest at noon: a little wind, birds, no water; the same at
 ## midnight: crickets and owls; on the sea: surf; flying fast and high: a
-## loud, higher wind; in a cave: wind, water and birds gone, the hum and
-## drips. Nothing of it is networked; a headless run has none until asked.
+## loud, higher wind; in a cave: wind, water and birds gone, every sound
+## echoes, sounds from outside are not heard (play-test 2026-11-15).
+## Nothing of it is networked; a headless run has none until asked.
 
 
 func timeout_seconds() -> float:
@@ -59,7 +60,8 @@ func run() -> void:
 		waited += 1
 	note("loop_bake_frames", waited)
 	check(amb.is_ready(), "The loops are baked on a worker thread")
-	for id: StringName in [AmbienceRules.WIND, AmbienceRules.WATER, AmbienceRules.CAVE]:
+	check(not amb.has_node("CaveHum"), "No cave hum loop")
+	for id: StringName in [AmbienceRules.WIND, AmbienceRules.WATER]:
 		var p := amb.get_node(String(id).capitalize().replace(" ", "")) as AudioStreamPlayer
 		check(p != null and p.stream is AudioStreamWAV and (p.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD,
 				"The %s loop plays a looping stream" % id)
@@ -79,7 +81,7 @@ func run() -> void:
 	note("forest_noon", amb.describe())
 	check(amb.biome == &"forest", "It hears the forest (%s)" % amb.biome)
 	check(absf(_level(amb, AmbienceRules.WIND) - AmbienceRules.WIND_CALM) < 0.05, "Standing in the forest: a breath of wind (%.2f)" % _level(amb, AmbienceRules.WIND))
-	check(_level(amb, AmbienceRules.CAVE) < 0.01, "No cave hum outside")
+	check(amb.echo < 0.01 and Ambience.echo_on_bus() < 0.01, "No echo outside")
 	check(float(amb.rates["day"]) > 0.0 and float(amb.rates["night"]) == 0.0, "Birds by day, no crickets")
 	var birds := _count(amb, forest_def.day_calls)
 	note("forest_day_calls_4s", birds)
@@ -127,14 +129,22 @@ func run() -> void:
 	var cave := _find_cave(forest)
 	check(cave != Vector3.INF, "A cave is found near the forest")
 	if cave != Vector3.INF:
-		var drips := int(amb.played.get(AmbienceRules.DRIP, 0))
 		await _hold(cam, cave, 5.0)
 		note("cave", amb.describe())
 		check(amb.in_cave > 0.8, "It knows it is in a cave (enclosure %.2f)" % amb.enclosure)
-		check(_level(amb, AmbienceRules.CAVE) > 0.7, "The cave hums (%.2f)" % _level(amb, AmbienceRules.CAVE))
+		check(amb.echo > AmbienceRules.ECHO_WET * 0.7 and Ambience.echo_on_bus() > AmbienceRules.ECHO_WET * 0.7,
+				"Sounds echo in it (wet %.2f on Effects)" % Ambience.echo_on_bus())
 		check(_level(amb, AmbienceRules.WIND) < 0.05, "No wind in it (%.2f)" % _level(amb, AmbienceRules.WIND))
 		check(float(amb.rates["day"]) == 0.0, "No birds in it")
-		check(int(amb.played.get(AmbienceRules.DRIP, 0)) > drips, "Water drips in it")
+		var cues := main().session.cues
+		var above := Vector3(cave.x + 30.0, w.shape.height_at(cave.x + 30.0, cave.z) + 1.0, cave.z)
+		var muted := int(cues.muted.get(&"hit", 0))
+		check(not cues.play_at(&"hit", above) and int(cues.muted.get(&"hit", 0)) == muted + 1,
+				"A sound outside the cave is not heard in it")
+		check(cues.play_at(&"hit", cave + Vector3(2.0, 0.0, 0.0)), "A sound beside the listener is")
+		await _hold(cam, ground, 3.0)
+		check(amb.echo < 0.05, "Out of the cave, the echo fades (%.2f)" % amb.echo)
+		check(cues.play_at(&"hit", above), "and the world outside is heard again")
 
 	# The console.
 	check(DebugConsole.execute("ambience").contains("wind"), "`ambience` says what is heard")

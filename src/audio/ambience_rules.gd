@@ -1,15 +1,14 @@
 class_name AmbienceRules
 extends RefCounted
 ## What the world sounds like where the listener is: how loud the wind, the
-## water and a cave's hum are, and how often wildlife calls. Plain rules;
+## water are, how often wildlife calls, and in a cave how much every sound
+## echoes and how much of the world outside is still heard. Plain rules;
 ## the Ambience node feeds them and plays the result. Levels are 0..1.
 ## See docs/design/polish.md "Ambience".
 
-## Loop sounds and the cave's drip (content/sounds/).
+## Loop sounds (content/sounds/).
 const WIND := &"wind"
 const WATER := &"surf"
-const CAVE := &"cave_hum"
-const DRIP := &"drip"
 
 ## Wind: a breath of it everywhere, more higher up, most at speed.
 const WIND_CALM := 0.15
@@ -31,12 +30,15 @@ const WATER_MIN_DEPTH := 0.5
 const WATER_REACH := 100.0
 
 ## Below the surface by this much (m) the enclosure is measured; the cave
-## sound comes in between these enclosures.
+## comes in between these enclosures.
 const CAVE_DEPTH := 1.5
 const CAVE_OPEN := 0.35
 const CAVE_CLOSED := 0.75
-## Drips a minute in a closed cave.
-const DRIP_RATE := 5.0
+## The echo (reverb wet level) deep in a cave; none outside.
+const ECHO_WET := 0.45
+## A source this near the listener (m) is always heard, cave or not (its own
+## dragon at the cave's mouth, an animal in the same tunnel).
+const OUTSIDE_NEAR := 8.0
 
 ## Wildlife falls silent from this height above the ground to the next (m).
 const CALLS_HIGH_FROM := 30.0
@@ -91,7 +93,7 @@ static func cave(depth: float, enclosure: float) -> float:
 	return smoothstep(CAVE_OPEN, CAVE_CLOSED, enclosure)
 
 
-## Calls a second: {"day": .., "night": .., "drip": ..} for a biome
+## Calls a second: {"day": .., "night": ..} for a biome
 ## (null: none), the daylight (0 night .. 1 day), the cave (0..1) and the
 ## height above the ground (m).
 static func call_rates(biome: BiomeDef, daylight: float, in_cave: float, height: float) -> Dictionary:
@@ -103,7 +105,27 @@ static func call_rates(biome: BiomeDef, daylight: float, in_cave: float, height:
 			day = biome.day_call_rate / 60.0 * daylight * quiet
 		if not biome.night_calls.is_empty():
 			night = biome.night_call_rate / 60.0 * (1.0 - daylight) * quiet
-	return {"day": day, "night": night, "drip": DRIP_RATE / 60.0 * in_cave}
+	return {"day": day, "night": night}
+
+
+## The echo's wet level (0..ECHO_WET) for how far in a cave the listener is.
+static func echo(in_cave: float) -> float:
+	return ECHO_WET * clampf(in_cave, 0.0, 1.0)
+
+
+## Whether a sound's source is out in the open: less than CAVE_DEPTH below
+## the land's surface over it (`depth`, m; negative is above it).
+static func is_outside(depth: float) -> bool:
+	return depth < CAVE_DEPTH
+
+
+## How much of a source is heard (0..1) by a listener `in_cave` (0..1):
+## the world outside fades as the listener goes in and is silent deep in;
+## sources in the cave too, or within OUTSIDE_NEAR, are heard in full.
+static func outside_gain(in_cave: float, source_depth: float, distance: float) -> float:
+	if not is_outside(source_depth) or distance <= OUTSIDE_NEAR:
+		return 1.0
+	return 1.0 - clampf(in_cave, 0.0, 1.0)
 
 
 ## Seconds to the next call at `rate` a second (random arrivals); INF when

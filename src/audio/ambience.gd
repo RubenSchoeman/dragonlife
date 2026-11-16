@@ -2,7 +2,8 @@ class_name Ambience
 extends Node3D
 ## The world's background sound where this machine's listener (its camera)
 ## is: wind by speed and height, the sea and lakes nearby, birds by day and
-## insects by night by biome, and a cave's hum and drips. Worked out here
+## insects by night by biome; in a cave every sound echoes and the world
+## outside fades away (`outside_gain`). Worked out here
 ## from the seed's terrain formula, the clock and the camera alone: nothing
 ## is networked, and a dedicated server has none. Child of Main.
 ## See docs/design/polish.md "Ambience".
@@ -13,6 +14,10 @@ const MEASURE_EVERY := 0.25
 const GLIDE := 0.6
 ## 3D players for the calls.
 const CALL_POOL := 4
+
+## The ambience of this machine's player (null: none, e.g. a server), for
+## the players of other sounds to ask how much of a source is heard.
+static var current: Ambience
 
 var world: World
 ## Multiplier on how often wildlife calls (scenarios and play-testers).
@@ -31,7 +36,9 @@ var daylight := 1.0
 ## Loop id -> wanted level (0..1), and the level it plays at now.
 var targets := {}
 var levels := {}
-## Calls a second by kind ("day", "night", "drip").
+## The echo's wet level now (glides to AmbienceRules.echo(in_cave)).
+var echo := 0.0
+## Calls a second by kind ("day", "night").
 var rates := {}
 ## Sound id -> calls played.
 var played := {}
@@ -41,7 +48,7 @@ var _loops := {}
 var _baking := {}
 var _calls: Array[AudioStreamPlayer3D] = []
 var _next_call := 0
-var _waits := {"day": INF, "night": INF, "drip": INF}
+var _waits := {"day": INF, "night": INF}
 var _since_measure := INF
 var _last_pos := Vector3.INF
 var _rng := RandomNumberGenerator.new()
@@ -55,7 +62,8 @@ func _ready() -> void:
 	top_level = true
 	GameOptions.ensure_buses()
 	_rng.randomize()
-	for id: StringName in [AmbienceRules.WIND, AmbienceRules.WATER, AmbienceRules.CAVE]:
+	current = self
+	for id: StringName in [AmbienceRules.WIND, AmbienceRules.WATER]:
 		var p := AudioStreamPlayer.new()
 		p.name = String(id).capitalize().replace(" ", "")
 		p.bus = &"Effects"
@@ -112,6 +120,8 @@ func _do_process(delta: float) -> void:
 		var def := SoundDef.load_by_id(id)
 		p.volume_db = AmbienceRules.level_db(float(levels[id]), def.volume_db if def != null else 0.0)
 	(_loops[AmbienceRules.WIND] as AudioStreamPlayer).pitch_scale = AmbienceRules.wind_pitch(speed)
+	echo = lerpf(echo, AmbienceRules.echo(in_cave), k)
+	_set_echo(echo)
 	for kind: String in _waits:
 		_waits[kind] = float(_waits[kind]) - delta
 		if float(_waits[kind]) <= 0.0:
@@ -119,10 +129,10 @@ func _do_process(delta: float) -> void:
 			_waits[kind] = AmbienceRules.next_wait(float(rates.get(kind, 0.0)), _rng.randf())
 
 
-## Every sound the ambience plays: its loops, the drip and every biome's
-## calls. Baked on worker threads when it starts, not at game start.
+## Every sound the ambience plays: its loops and every biome's calls.
+## Baked on worker threads when it starts, not at game start.
 static func sound_ids() -> Array[StringName]:
-	var out: Array[StringName] = [AmbienceRules.WIND, AmbienceRules.WATER, AmbienceRules.CAVE, AmbienceRules.DRIP]
+	var out: Array[StringName] = [AmbienceRules.WIND, AmbienceRules.WATER]
 	for b: BiomeDef in ContentRegistry.all("biomes"):
 		for calls: Dictionary in [b.day_calls, b.night_calls]:
 			for id: Variant in calls:
@@ -145,6 +155,9 @@ func is_ready() -> bool:
 
 
 func _exit_tree() -> void:
+	if current == self:
+		current = null
+	_set_echo(0.0)
 	for id: StringName in _baking:
 		SoundBank.finish_background(id, int(_baking[id]))
 	_baking.clear()
@@ -173,7 +186,6 @@ func _measure(at: Vector3, dt: float) -> void:
 	biome = b.id if b != null else &""
 	targets[AmbienceRules.WIND] = AmbienceRules.wind(speed, height, in_cave)
 	targets[AmbienceRules.WATER] = AmbienceRules.water(AmbienceRules.water_nearness(shape.water_depth_at, at, TerrainShape.SEA_LEVEL), in_cave)
-	targets[AmbienceRules.CAVE] = in_cave
 	var old := rates
 	rates = AmbienceRules.call_rates(b, daylight, in_cave, height)
 	for kind: String in rates:
@@ -188,19 +200,13 @@ func _measure(at: Vector3, dt: float) -> void:
 
 
 func _call(kind: String, at: Vector3) -> void:
-	var id: StringName = &""
-	var place := at
-	if kind == "drip":
-		id = AmbienceRules.DRIP
-		place = at + AmbienceRules.call_offset(_rng.randf(), 0.0) * 0.4 + Vector3.UP * 2.0
-	else:
-		var b := world.biomes.get_by_id(biome) if biome != &"" else null
-		if b == null:
-			return
-		id = AmbienceRules.pick(b.day_calls if kind == "day" else b.night_calls, _rng.randf())
-		place = at + AmbienceRules.call_offset(_rng.randf(), _rng.randf())
-		var ground := maxf(world.shape.height_at(place.x, place.z), TerrainShape.SEA_LEVEL)
-		place.y = ground + (_rng.randf_range(2.0, 8.0) if kind == "day" else _rng.randf_range(0.3, 1.5))
+	var b := world.biomes.get_by_id(biome) if biome != &"" else null
+	if b == null:
+		return
+	var id := AmbienceRules.pick(b.day_calls if kind == "day" else b.night_calls, _rng.randf())
+	var place := at + AmbienceRules.call_offset(_rng.randf(), _rng.randf())
+	var ground := maxf(world.shape.height_at(place.x, place.z), TerrainShape.SEA_LEVEL)
+	place.y = ground + (_rng.randf_range(2.0, 8.0) if kind == "day" else _rng.randf_range(0.3, 1.5))
 	play_call(id, place)
 
 
@@ -221,6 +227,63 @@ func play_call(id: StringName, place: Vector3) -> bool:
 	return true
 
 
+## How much of a sound from `at` this listener hears (0..1): the world
+## outside fades as it goes into a cave (AmbienceRules.outside_gain).
+func gain_from(at: Vector3) -> float:
+	if in_cave <= 0.0 or world == null or world.shape == null:
+		return 1.0
+	var source_depth := world.shape.height_at(at.x, at.z) - at.y
+	return AmbienceRules.outside_gain(in_cave, source_depth, at.distance_to(_ear()))
+
+
+## `gain_from` of this machine's ambience; 1 when there is none.
+static func heard_from(at: Vector3) -> float:
+	if current == null or not is_instance_valid(current):
+		return 1.0
+	return current.gain_from(at)
+
+
+## The echo on the Effects bus (a reverb, bypassed outside caves). Music is
+## on its own bus and does not echo.
+static func _set_echo(wet: float) -> void:
+	var bus := AudioServer.get_bus_index(&"Effects")
+	if bus < 0:
+		return
+	var idx := -1
+	for i in AudioServer.get_bus_effect_count(bus):
+		if AudioServer.get_bus_effect(bus, i) is AudioEffectReverb:
+			idx = i
+			break
+	if idx < 0:
+		if wet <= 0.005:
+			return
+		var rev := AudioEffectReverb.new()
+		rev.room_size = 0.85
+		rev.damping = 0.35
+		rev.predelay_msec = 70.0
+		rev.predelay_feedback = 0.35
+		rev.spread = 0.8
+		rev.hipass = 0.1
+		rev.dry = 1.0
+		AudioServer.add_bus_effect(bus, rev)
+		idx = AudioServer.get_bus_effect_count(bus) - 1
+	var effect := AudioServer.get_bus_effect(bus, idx) as AudioEffectReverb
+	effect.wet = wet
+	AudioServer.set_bus_effect_enabled(bus, idx, wet > 0.005)
+
+
+## The echo's wet level on the Effects bus now (0 when bypassed).
+static func echo_on_bus() -> float:
+	var bus := AudioServer.get_bus_index(&"Effects")
+	if bus < 0:
+		return 0.0
+	for i in AudioServer.get_bus_effect_count(bus):
+		var e := AudioServer.get_bus_effect(bus, i)
+		if e is AudioEffectReverb:
+			return (e as AudioEffectReverb).wet if AudioServer.is_bus_effect_enabled(bus, i) else 0.0
+	return 0.0
+
+
 func calls_played() -> int:
 	var n := 0
 	for id: StringName in played:
@@ -230,8 +293,8 @@ func calls_played() -> int:
 
 ## One line on what is heard here (the `ambience` command).
 func describe() -> String:
-	return "%s, %s, speed %.0f m/s, %.0f m up, %.1f m down (enclosure %.2f) | wind %.2f, water %.2f, cave %.2f | calls/min day %.1f, night %.1f, drip %.1f | played %s" % [
+	return "%s, %s, speed %.0f m/s, %.0f m up, %.1f m down (enclosure %.2f) | wind %.2f, water %.2f, cave %.2f, echo %.2f | calls/min day %.1f, night %.1f | played %s" % [
 		biome if biome != &"" else &"?", "day" if daylight > 0.5 else "night", speed, height, depth, enclosure,
-		float(levels[AmbienceRules.WIND]), float(levels[AmbienceRules.WATER]), float(levels[AmbienceRules.CAVE]),
-		float(rates.get("day", 0.0)) * 60.0, float(rates.get("night", 0.0)) * 60.0, float(rates.get("drip", 0.0)) * 60.0,
+		float(levels[AmbienceRules.WIND]), float(levels[AmbienceRules.WATER]), in_cave, echo,
+		float(rates.get("day", 0.0)) * 60.0, float(rates.get("night", 0.0)) * 60.0,
 		played]

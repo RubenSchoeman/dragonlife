@@ -25,6 +25,9 @@ var cues := DragonSoundCues.new()
 var hear_health := false
 ## Cue id -> times played (scenarios).
 var played := {}
+## Cue id -> times not played: the listener is deep in a cave and this
+## dragon outside it (Ambience.heard_from).
+var muted := {}
 
 var _players := {}
 var _rng := RandomNumberGenerator.new()
@@ -73,6 +76,10 @@ func play(id: StringName, loudness: float = 1.0) -> bool:
 	var def := SoundDef.load_by_id(id) if id != &"" else null
 	if def == null:
 		return false
+	var heard := Ambience.heard_from(global_position) if is_inside_tree() else 1.0
+	if heard <= 0.001:
+		muted[id] = int(muted.get(id, 0)) + 1
+		return false
 	var stream := SoundBank.stream(id, _rng.randi())
 	if stream == null:
 		return false
@@ -83,7 +90,7 @@ func play(id: StringName, loudness: float = 1.0) -> bool:
 		pitch /= sqrt(size)
 	p.stream = stream
 	p.pitch_scale = clampf(pitch, 0.25, 4.0)
-	p.volume_db = def.volume_db - (1.0 - clampf(loudness, 0.0, 1.0)) * QUIET_DB
+	p.volume_db = def.volume_db - (1.0 - clampf(loudness, 0.0, 1.0)) * QUIET_DB + linear_to_db(heard)
 	p.max_distance = def.max_distance * clampf(sqrt(size), 0.5, 2.0)
 	p.unit_size = 10.0 * clampf(size, 0.3, 2.0)
 	p.position = _channel_position(p.name)

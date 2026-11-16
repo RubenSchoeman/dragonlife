@@ -32,7 +32,7 @@ The world's background is heard where this machine's camera is, and is worked ou
 - **Wind**: a loop, a breath of it everywhere, louder high up and much louder at speed, higher-pitched the faster the ear moves.
 - **Water**: a surf loop, by how much of the ground round the ear (rings out to 60 m) is sea or lake, fading with distance and height.
 - **Wildlife**: each biome names its day calls (birds, gulls, crows, cicadas) and night calls (crickets, frogs, owls) with weights and a rate; calls come at random times from 12–45 m round the ear, by daylight, and fall silent high in the sky.
-- **Caves**: below the surface and closed in (the nest survey's enclosure rays), wind, water and wildlife fade out and a low hum and drips come in.
+- **Caves**: below the surface and closed in (the nest survey's enclosure rays), wind, water and wildlife fade out, every effect echoes (a reverb on the Effects bus, wet by how far in), and sounds from sources out in the open fade with them: deep in, the world outside is not heard at all. (Play-test 2026-11-15 replaced the first build's hum and drips, which were too noisy.)
 
 Loops are recipes too: a `loop` sound has no envelope, only a tremolo (swells), and its end is cross-faded into its start.
 
@@ -89,6 +89,7 @@ The tunings so far came from models and scripted bots. The pass gathers every nu
 - 12 new recipes: loops `wind`, `surf`, `cave_hum`; `drip`; `bird_chirp`, `bird_warble`, `gull`, `crow`, `owl`, `crickets`, `frog`, `cicada`.
 - Baking: `SoundBank.warm(skip)` leaves out `Ambience.sound_ids()`; the ambience bakes them with `SoundBank.bake_in_background` / `finish_background` (worker threads) and starts each loop when it is ready (`is_ready()`), ~30 frames. Game start bakes the rest in ~1.0 s.
 - Console `ambience` (what is heard here), `ambience <id>`, `ambience busy <x>`.
+- Play-test 2026-11-15: `cave_hum` and `drip` removed. `AmbienceRules.echo` (wet 0..0.45 by `in_cave`), `is_outside` (a source less than 1.5 m under the surface over it), `outside_gain` (1 − in_cave for an outside source more than 8 m away; 1 otherwise). `Ambience.current` (static), `gain_from(at)` / `heard_from(at)`; the echo is an `AudioEffectReverb` added to the Effects bus when first needed and bypassed outside caves (music, on its own bus, does not echo). `SoundCues.play_at` and `DragonSounds.play` lower a source by `heard_from` and skip it when it is silent (counted in `muted`).
 
 
 ### Task 4: music

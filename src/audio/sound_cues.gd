@@ -12,6 +12,9 @@ const QUIET_DB := 18.0
 
 ## Cue id -> times played (scenarios and the multiplayer test).
 var played := {}
+## Cue id -> times not played: the listener is deep in a cave and the
+## source outside it (Ambience.heard_from).
+var muted := {}
 
 var _pool: Array[AudioStreamPlayer3D] = []
 var _flat: AudioStreamPlayer
@@ -44,6 +47,10 @@ func play_at(id: StringName, at: Vector3, loudness: float = 1.0, size: float = 1
 	var def := SoundDef.load_by_id(id) if id != &"" else null
 	if def == null or _pool.is_empty():
 		return false
+	var heard := Ambience.heard_from(at)
+	if heard <= 0.001:
+		muted[id] = int(muted.get(id, 0)) + 1
+		return false
 	var stream := SoundBank.stream(id, _rng.randi())
 	if stream == null:
 		return false
@@ -52,7 +59,7 @@ func play_at(id: StringName, at: Vector3, loudness: float = 1.0, size: float = 1
 	_next = (_next + 1) % _pool.size()
 	p.stream = stream
 	p.pitch_scale = clampf(SoundCueRules.pitch(def, size) * (1.0 + _rng.randf_range(-def.pitch_jitter, def.pitch_jitter)), 0.25, 4.0)
-	p.volume_db = def.volume_db - (1.0 - clampf(loudness, 0.0, 1.0)) * QUIET_DB
+	p.volume_db = def.volume_db - (1.0 - clampf(loudness, 0.0, 1.0)) * QUIET_DB + linear_to_db(heard)
 	p.max_distance = SoundCueRules.reach(def, size)
 	p.unit_size = 10.0 * clampf(size, 0.3, 2.0)
 	p.global_position = at

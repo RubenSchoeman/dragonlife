@@ -69,13 +69,26 @@ func test_call_rates_by_day_night_cave_and_height() -> void:
 	assert_true(float(dusk["day"]) > 0.0 and float(dusk["night"]) > 0.0, "both at dusk")
 	var cave := AmbienceRules.call_rates(b, 1.0, 1.0, 0.0)
 	assert_eq(float(cave["day"]), 0.0, "no birds in a cave")
-	assert_almost_eq(float(cave["drip"]), AmbienceRules.DRIP_RATE / 60.0, 0.0001, "drips in a cave")
-	assert_eq(float(noon["drip"]), 0.0, "no drips outside")
+	assert_false(cave.has("drip"), "no drips (play-test 2026-11-15)")
 	var high := AmbienceRules.call_rates(b, 1.0, 0.0, 200.0)
 	assert_eq(float(high["day"]), 0.0, "high in the sky, no birds")
 	var silent := AmbienceRules.call_rates(_biome({}, 10.0, {}, 10.0), 1.0, 0.0, 0.0)
 	assert_eq(float(silent["day"]) + float(silent["night"]), 0.0, "a biome with no calls is silent")
 	assert_eq(float(AmbienceRules.call_rates(null, 1.0, 0.0, 0.0)["day"]), 0.0, "no biome, no calls")
+
+
+func test_echo_and_the_world_outside_a_cave() -> void:
+	assert_eq(AmbienceRules.echo(0.0), 0.0, "no echo outside")
+	assert_almost_eq(AmbienceRules.echo(1.0), AmbienceRules.ECHO_WET, 0.0001, "full echo deep in")
+	assert_almost_eq(AmbienceRules.echo(0.5), AmbienceRules.ECHO_WET * 0.5, 0.0001)
+	assert_true(AmbienceRules.is_outside(-3.0), "above the land is outside")
+	assert_true(AmbienceRules.is_outside(0.5), "just under the surface is outside")
+	assert_false(AmbienceRules.is_outside(5.0), "deep under it is in a cave")
+	assert_eq(AmbienceRules.outside_gain(0.0, -2.0, 40.0), 1.0, "outside, everything is heard")
+	assert_eq(AmbienceRules.outside_gain(1.0, -2.0, 40.0), 0.0, "deep in a cave, nothing outside is heard")
+	assert_almost_eq(AmbienceRules.outside_gain(0.4, -2.0, 40.0), 0.6, 0.0001, "it fades going in")
+	assert_eq(AmbienceRules.outside_gain(1.0, 6.0, 40.0), 1.0, "a source in the cave too is heard")
+	assert_eq(AmbienceRules.outside_gain(1.0, -2.0, 5.0), 1.0, "a source close by is heard")
 
 
 func test_next_wait_and_pick() -> void:
@@ -99,12 +112,11 @@ func test_next_wait_and_pick() -> void:
 
 
 func test_content() -> void:
-	for id: StringName in [AmbienceRules.WIND, AmbienceRules.WATER, AmbienceRules.CAVE]:
+	for id: StringName in [AmbienceRules.WIND, AmbienceRules.WATER]:
 		var def := SoundDef.load_by_id(id)
 		assert_not_null(def, "content/sounds/%s.tres" % id)
 		if def != null:
 			assert_true(def.loop, "%s loops" % id)
-	assert_true(SoundDef.exists(AmbienceRules.DRIP), "the drip exists")
 	var with_birds := 0
 	var with_night := 0
 	for b: BiomeDef in ContentRegistry.all("biomes"):
