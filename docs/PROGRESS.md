@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–13 (docs/PLAYTEST.md), apply it, one task per item; otherwise ask me what to do next (the base game is complete; the roadmap's backlog lists ideas). Test (tools/check.sh <scenarios>), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–13 (docs/PLAYTEST.md), apply it, one task per item; otherwise ask me what to do next (the base game is complete; the roadmap's backlog lists ideas). Quick-test only (tools/check.sh <scenarios>; never the full check — ask me to play-test instead), commit, and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase

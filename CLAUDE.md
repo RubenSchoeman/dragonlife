@@ -7,7 +7,7 @@
 1. Read `docs/PROGRESS.md` — current phase, next task, known issues.
 2. Read the current phase in `docs/ROADMAP.md` and its design note in `docs/design/` (write the note first if the phase is just starting).
 3. Do the next task. Keep to one phase per session; do not start a new phase late in a session.
-4. Run the tests. After each task: the quick check `tools/check.sh <scenarios>` (unit tests + the phase's scenarios + scenarios of any system the task touched; add `mp` when networking changed). At the end of a phase only: the full `tools/check.sh` (all scenarios + multiplayer test, ~40 min; owner request).
+4. Run the tests. After each task: the quick check `tools/check.sh <scenarios>` (unit tests + scenarios of the systems the task touched; add `mp` when networking changed). **Never run the full `tools/check.sh`** (owner request, 2026-11-16): the owner play-tests changes instead. When something needs checking in the real game, ask the owner to check it.
 5. Commit (one commit per completed task).
 6. Update `docs/PROGRESS.md` (and tick boxes in `docs/ROADMAP.md`) before ending.
 
@@ -44,7 +44,7 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 | Multiplayer test (1 server + 2 bots) | `tools/run_mp_test.sh` |
 | Server performance (1 server + 4 spread bots) | `tools/run_perf_server.sh` → `out/perf_server/perf.json` |
 | Run the game / open editor | `tools/run.sh` (start menu) or `tools/run.sh -- --seed=<n>` etc. to skip it (saves to `user://saves/seed<n>`; `-- --save=<name>`, `-- --nosave`) / `tools/run.sh --editor` |
-| Everything headless (unit tests + all scenarios + mp test; end of a phase) | `tools/check.sh` (times each part → `out/check_times.csv`) |
+| Everything headless (unit tests + all scenarios + mp test; owner runs it, not Claude) | `tools/check.sh` (times each part → `out/check_times.csv`) |
 | Quick check after a task (unit tests + named scenarios) | `tools/check.sh xp upgrade [mp]` |
 | Release builds (Linux + Windows) + smoke test | `tools/export.sh` → `build/<version>/` (`--smoke-only`, `--no-smoke`; in check.sh as `export`) |
 
