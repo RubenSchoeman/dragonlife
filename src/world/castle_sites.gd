@@ -20,9 +20,7 @@ const SPREAD := 1000.0
 ## ...on a grid this far apart (m), each spot shifted at random by up to
 ## half a step; the flattest good one is kept.
 const STEP := 80.0
-## Biomes humans build in.
-const BIOMES: Array[StringName] = [&"plains", &"forest", &"coast"]
-## Side of the footprint checked when none is given (m): the biggest castle.
+## Side of the footprint checked at most (m): no castle style may be bigger.
 const FOOTPRINT := 56.0
 ## Ground samples along each side of the footprint (GRID x GRID).
 const GRID := 5
@@ -42,19 +40,31 @@ var biomes: BiomeSet
 var nests: Array[Vector2] = []
 ## The wild dragons' lairs castles keep clear of (null: none checked).
 var territories: Territories
-## Side of the footprint checked (m).
+## The castle styles (CastleDef), and the biomes any of them is built in.
+var defs: Array[CastleDef] = []
+var build_biomes := {}
+## Side of the footprint checked (m): the biggest style's.
 var footprint := FOOTPRINT
 ## cell -> CastleSite or null (empty).
 var _cache := {}
 
 
+## `p_defs` empty: every style in content/castles.
 func _init(p_shape: TerrainShape, p_biomes: BiomeSet, p_nests: Array[Vector2] = [],
-		p_territories: Territories = null, p_footprint: float = FOOTPRINT) -> void:
+		p_territories: Territories = null, p_defs: Array[CastleDef] = []) -> void:
 	shape = p_shape
 	biomes = p_biomes
 	nests = p_nests
 	territories = p_territories
-	footprint = p_footprint
+	if p_defs.is_empty():
+		defs.assign(ContentRegistry.all("castles"))
+	else:
+		defs = p_defs
+	footprint = 0.0
+	for def in defs:
+		footprint = maxf(footprint, minf(def.footprint, FOOTPRINT))
+		for biome_id: Variant in def.biome_weights:
+			build_biomes[StringName(str(biome_id))] = true
 
 
 static func cell_of(x: float, z: float) -> Vector2i:
@@ -137,6 +147,7 @@ func _work_out(cell: Vector2i) -> CastleSite:
 		return null
 	var yaw := rng.randf() * TAU
 	var layout_seed := rng.randi()
+	var style_roll := rng.randf()
 	var middle := centre_of(cell)
 	var best: CastleSite = null
 	var n := int(SPREAD * 2.0 / STEP) + 1
@@ -148,6 +159,8 @@ func _work_out(cell: Vector2i) -> CastleSite:
 		if site != null:
 			best = site
 	if best != null:
+		best.def = CastleDef.pick(defs, best.biome, style_roll)
+		best.footprint = best.def.footprint
 		best.cell = cell
 		best.id = id_of(cell)
 		best.layout_seed = layout_seed
@@ -161,7 +174,7 @@ func try_spot(pos: Vector2, yaw: float, max_bump: float = MAX_BUMP) -> CastleSit
 	if s[4] > 0.05:
 		return null  # where caves open to the sky: not in the courtyard
 	var biome := biomes.classify(s[0], s[1], s[2], s[3])
-	if biome == null or not BIOMES.has(biome.id):
+	if biome == null or not build_biomes.has(biome.id):
 		return null
 	for nest in nests:
 		if nest.distance_to(pos) < CLEARANCE:

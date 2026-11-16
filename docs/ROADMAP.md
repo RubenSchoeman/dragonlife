@@ -191,7 +191,7 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 ## 🟨 Phase 15 — Castles in the world (in progress; design note `docs/design/castles.md`)
 
 - [x] `CastleSites`: hashed 2.5 km cells, site checks (biome, flat, clear of nests and lairs), cached on every machine (task 1)
-- [ ] `CastleDef` content and a layout builder: keep, curtain walls, towers, gate, courtyard (task 2)
+- [x] `CastleDef` content and a layout builder: keep, curtain walls, towers, gate, courtyard (task 2)
 - [ ] Procedural flat-shaded meshes, box collision, rubble variants; built by draw range; flora skips footprints (task 3)
 - [ ] Console `castles`, `tpcastle`, `castle info`; scenario `castle`; wiki page (task 4)
 

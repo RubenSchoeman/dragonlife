@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CastleDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/castle_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fort"
+display_name = "Fort"
+biome_weights = {
+&"coast": 1.0,
+&"forest": 3.0,
+&"plains": 1.0
+}
+footprint = 40.0
+wall_height = 7.0
+wall_thickness = 3.0
+tower_size = 6.0
+tower_height = 10.0
+gate_width = 4.0
+gate_height = 5.0
+keep_size = 10.0
+keep_height = 13.0
+keep_gap = 2.0
+wall_health = 300.0
+tower_health = 500.0
+gate_health = 220.0
+keep_health = 800.0
+garrison = {
+&"archer": 3,
+&"footman": 6
+}
+catapults = 0
+stone_color = Color(0.5, 0.47, 0.42, 1)

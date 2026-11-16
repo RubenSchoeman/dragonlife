@@ -115,3 +115,17 @@ Order matters:
 - Queries: `site_of(cell)`, `by_id`, `near(from, radius)` (nearest first), `nearest`, `covering(x, z, margin)` (only cells already worked out, cheap enough for every plant).
 - Seed 1, 9 × 9 cells round the middle: 37 castles (46 %), 2.7 ms a new cell. Most stand on 5–8 m of rise: the plinth is a real stone base on its low side.
 - Test: `tests/unit/test_castle_sites.gd`.
+
+### Task 2: `CastleDef` and `CastleLayout` (2026-11-16)
+
+- `CastleDef` (`src/world/castle_def.gd`, kind `castles`): see `docs/ADDING_CONTENT.md`. Two styles: `castle` (56 m, walls 9 m, a side tower on each plain side, two gate towers, keep 14 m × 20 m high, 2 catapults; plains and coast 2, forest 1) and `fort` (40 m, walls 7 m, corner towers only, keep 10 m; forest 3, plains and coast 1). Seed 1, 9 × 9 cells: 19 of each.
+- `CastleSites` now takes the styles: the biomes castles are built in are the styles' weighted biomes (no list in code), the footprint checked is the biggest style's, and each site picks its style (`CastleSite.def`) with a roll drawn before the spot search.
+- `CastleLayout.build(def, layout_seed)` (`src/world/castle_layout.gd`) gives `CastleSegment`s (`src/world/castle_segment.gd`) in the castle's own frame: origin on the plinth's top at the middle, y up. `CastleSite.transform()` puts it in the world (a turn of −yaw about up, matching `covers`).
+  - Corner towers on the footprint's corners; tower centres and the wall centre line are `footprint / 2 − tower_size / 2` from the middle.
+  - The gate on a seeded side, in its middle: one `gate` segment of three boxes (two pillars, a lintel over the opening), as deep as a tower, 2 m over the walls; flanking towers if the style has them. Side towers evenly along the other three sides.
+  - Wall runs fill what is left of each side, cut into equal pieces ≤ `wall_piece`. Each piece's top middle is a `wall_walk` spot (archers, Phase 17).
+  - The keep at the back (opposite the gate), `keep_gap` from the back wall, shifted sideways by a seeded amount.
+  - `courtyard` (inside the walls) and `spots`: a 4 m grid of open ground ≥ 1.5 m from anything solid. `catapult_spots`: the open spots nearest the inner corners, from a seeded corner, ≥ 6 m apart, not in front of the gate.
+  - Segment `index` is the key of its health for saves and sync (Phase 20). Health per kind from the style.
+  - Boxes are axis-aligned in the castle's frame; collision (task 3) uses them as they are.
+- Tests: `tests/unit/test_castle_layout.gd` (both styles × 24 seeds: inside the footprint, no overlaps, closed ring, open gate with a lintel, gate on every side, keep at the back, courtyard spots, catapult spots).

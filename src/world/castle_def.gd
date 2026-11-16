@@ -1,0 +1,134 @@
+class_name CastleDef
+extends Resource
+## One style of human castle (`content/castles/<id>.tres`): its size, walls,
+## towers, gate and keep, where it is built and who holds it. CastleLayout
+## turns it into segments; CastleSites picks a style per site by the biome
+## weights. See docs/design/castles.md.
+
+@export var id: StringName
+@export var display_name := ""
+## Biome id -> weight of this style there. The biomes of all styles are the
+## biomes castles are built in at all.
+@export var biome_weights: Dictionary = {}
+
+@export_group("Size")
+## Side of the square footprint (m), the plinth included. At most
+## CastleSites.FOOTPRINT (the site check's size).
+@export var footprint := 48.0
+
+@export_group("Walls")
+@export var wall_height := 8.0
+## Thick enough to land on and to walk along the top (m).
+@export var wall_thickness := 3.0
+## Long wall runs are cut into pieces at most this long (m), each with its
+## own health (it breaks on its own).
+@export var wall_piece := 12.0
+
+@export_group("Towers")
+## Square towers at the four corners, this wide and high (m).
+@export var tower_size := 6.0
+@export var tower_height := 12.0
+## Extra towers along each side without the gate.
+@export_range(0, 3) var side_towers := 0
+## Two towers flanking the gate.
+@export var gate_towers := false
+
+@export_group("Gate")
+## The opening (m). The gatehouse is as deep as a tower and 2 m over the wall.
+@export var gate_width := 5.0
+@export var gate_height := 5.0
+
+@export_group("Keep")
+## A square keep at the back of the courtyard, opposite the gate (m).
+@export var keep_size := 12.0
+@export var keep_height := 16.0
+## Room left between the keep and the back wall (m).
+@export var keep_gap := 2.0
+
+@export_group("Health")
+## Hit points of each segment of a kind (breaking comes in Phase 20).
+@export var wall_health := 400.0
+@export var tower_health := 700.0
+@export var gate_health := 300.0
+@export var keep_health := 1200.0
+
+@export_group("Garrison")
+## Human role id (content/humans, Phase 16) -> how many live here at most.
+@export var garrison: Dictionary = {}
+## Catapults in the courtyard (Phase 17).
+@export_range(0, 8) var catapults := 0
+
+@export_group("Look")
+@export var stone_color := Color(0.56, 0.54, 0.5)
+@export var roof_color := Color(0.42, 0.22, 0.16)
+
+
+static func by_id(p_id: StringName) -> CastleDef:
+	return ContentRegistry.get_def("castles", p_id) as CastleDef
+
+
+## Health of a segment of `kind` (&"wall", &"tower", &"gate", &"keep").
+func health_of(kind: StringName) -> float:
+	match kind:
+		&"wall": return wall_health
+		&"tower": return tower_health
+		&"gate": return gate_health
+		&"keep": return keep_health
+	return 0.0
+
+
+## The style for a site in `biome`: a weighted pick with `roll` (0..1) among
+## `defs` that have a weight there, or null when none has.
+static func pick(defs: Array, biome: StringName, roll: float) -> CastleDef:
+	var total := 0.0
+	for def: CastleDef in defs:
+		total += maxf(float(def.biome_weights.get(biome, 0.0)), 0.0)
+	if total <= 0.0:
+		return null
+	var left := roll * total
+	var last: CastleDef = null
+	for def: CastleDef in defs:
+		var w := maxf(float(def.biome_weights.get(biome, 0.0)), 0.0)
+		if w <= 0.0:
+			continue
+		last = def
+		left -= w
+		if left < 0.0:
+			return def
+	return last
+
+
+## What is wrong with the numbers (empty when all is well).
+func problems() -> PackedStringArray:
+	var out := PackedStringArray()
+	var what := "castle %s" % id
+	if footprint > CastleSites.FOOTPRINT:
+		out.append("%s: footprint %.0f is over CastleSites.FOOTPRINT (%.0f)" % [what, footprint, CastleSites.FOOTPRINT])
+	for v: float in [footprint, wall_height, wall_thickness, wall_piece, tower_size, tower_height, gate_width, gate_height, keep_size, keep_height]:
+		if v <= 0.0:
+			out.append("%s: every size must be over 0" % what)
+			break
+	if wall_thickness > tower_size:
+		out.append("%s: walls are thicker than the towers" % what)
+	if gate_height >= wall_height + CastleLayout.GATEHOUSE_LIFT - 1.0:
+		out.append("%s: the gate is as high as its gatehouse" % what)
+	var run := footprint - 2.0 * tower_size
+	var gate_span := gate_width + 2.0 * wall_thickness + (2.0 * tower_size if gate_towers else 0.0)
+	if gate_span > run - 2.0:
+		out.append("%s: the gate does not fit between the corner towers" % what)
+	if side_towers * tower_size > run - 2.0:
+		out.append("%s: the side towers do not fit between the corner towers" % what)
+	var inside := footprint - tower_size - wall_thickness
+	if keep_size + keep_gap > inside - 8.0:
+		out.append("%s: the keep leaves no courtyard (at least 8 m)" % what)
+	if keep_size > inside - 2.0 * (tower_size - wall_thickness) * 0.5 - 2.0:
+		out.append("%s: the keep is too wide for the courtyard" % what)
+	if biome_weights.is_empty():
+		out.append("%s: no biome weights (never built)" % what)
+	for biome_id: Variant in biome_weights:
+		if float(biome_weights[biome_id]) <= 0.0:
+			out.append("%s: biome '%s' has no weight" % [what, biome_id])
+	for role: Variant in garrison:
+		if int(garrison[role]) < 0:
+			out.append("%s: garrison '%s' below 0" % [what, role])
+	return out

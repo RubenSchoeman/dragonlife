@@ -50,6 +50,20 @@ func test_cells_and_ids() -> void:
 	assert_null(_sites.by_id(&"nonsense"))
 
 
+func test_styles_set_biomes_and_footprint() -> void:
+	assert_false(_sites.defs.is_empty(), "castle styles in content")
+	assert_lte(_sites.footprint, CastleSites.FOOTPRINT)
+	for def in _sites.defs:
+		assert_lte(def.footprint, _sites.footprint, "%s fits the checked footprint" % def.id)
+		for biome_id: Variant in def.biome_weights:
+			assert_true(_sites.build_biomes.has(StringName(str(biome_id))))
+	var styles := {}
+	for s in _all:
+		styles[s.def.id] = int(styles.get(s.def.id, 0)) + 1
+	gut.p("styles: %s" % styles)
+	assert_eq(styles.size(), _sites.defs.size(), "every style is built somewhere")
+
+
 func test_enough_castles_but_not_everywhere() -> void:
 	var share := float(_all.size()) / (SPAN * 2 + 1) ** 2
 	gut.p("share of cells with a castle: %.2f" % share)
@@ -60,11 +74,15 @@ func test_enough_castles_but_not_everywhere() -> void:
 
 
 func test_sites_are_dry_flat_and_in_a_human_biome() -> void:
-	var half := CastleSites.FOOTPRINT * 0.5
+	var half := _sites.footprint * 0.5
 	for s in _all:
 		var label := s.describe()
 		assert_eq(CastleSites.cell_of(s.centre.x, s.centre.z), s.cell, "%s: lies in its cell" % label)
-		assert_true(CastleSites.BIOMES.has(_biomes.biome_at(_shape, s.centre.x, s.centre.z).id), "%s: biome" % label)
+		var biome := _biomes.biome_at(_shape, s.centre.x, s.centre.z).id
+		assert_not_null(s.def, "%s: has a style" % label)
+		if s.def != null:
+			assert_gt(float(s.def.biome_weights.get(biome, 0.0)), 0.0, "%s: its style is built in %s" % [label, biome])
+			assert_eq(s.footprint, s.def.footprint, "%s: the style's footprint" % label)
 		assert_lte(s.ground_high - s.ground_low, CastleSites.MAX_BUMP, "%s: flat enough" % label)
 		assert_almost_eq(s.base, s.ground_high + CastleSites.PLINTH_LIFT, 0.001, "%s: plinth on the high ground" % label)
 		assert_almost_eq(s.centre.y, s.base, 0.001)
@@ -112,6 +130,11 @@ func test_near_nearest_and_covering() -> void:
 	assert_eq(_sites.nearest(s.centre + Vector3(50.0, 0.0, 50.0)), s)
 	assert_eq(_sites.covering(s.centre.x, s.centre.z), s)
 	assert_null(_sites.covering(s.centre.x + CastleSites.FOOTPRINT * 2.0, s.centre.z))
+	# The frame and `covers` turn the same way.
+	var corner := s.transform() * Vector3(s.footprint * 0.5 - 0.5, 0.0, s.footprint * 0.5 - 0.5)
+	assert_true(s.covers(corner.x, corner.z), "a local corner is inside")
+	var past := s.transform() * Vector3(s.footprint * 0.5 + 0.5, 0.0, 0.0)
+	assert_false(s.covers(past.x, past.z), "a local point past the side is outside")
 	var all_near := _sites.near(Vector3.ZERO, CastleSites.CELL * 3.0)
 	for i in range(1, all_near.size()):
 		assert_lte(CastleSites.flat(all_near[i - 1].centre, Vector3.ZERO), CastleSites.flat(all_near[i].centre, Vector3.ZERO), "nearest first")

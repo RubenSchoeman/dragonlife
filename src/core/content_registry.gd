@@ -22,6 +22,7 @@ const KINDS := {
 	"levelling": preload("res://src/progression/levelling_def.gd"),
 	"upgrades": preload("res://src/progression/upgrade_def.gd"),
 	"sounds": preload("res://src/audio/sound_def.gd"),
+	"castles": preload("res://src/world/castle_def.gd"),
 }
 
 ## kind -> {id -> Resource}
@@ -193,6 +194,11 @@ func _validate() -> void:
 				_need("sounds", sound_id, what)
 	for sound: SoundDef in all_raw("sounds"):
 		_problems.append_array(sound.problems())
+	for castle: CastleDef in all_raw("castles"):
+		_problems.append_array(castle.problems())
+		for biome_id: Variant in castle.biome_weights:
+			_need("biomes", StringName(str(biome_id)), "castle %s" % castle.id)
+		# Garrison roles are checked against content/humans from Phase 16.
 	for up: UpgradeDef in all_raw("upgrades"):
 		var what := "upgrade %s" % up.id
 		if up.max_rank < 1 or up.cost < 1 or up.min_level < 1:

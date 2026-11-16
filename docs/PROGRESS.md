@@ -10,7 +10,7 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test 
 
 ## Current phase
 
-**Phase 15 — Castles in the world: in progress (1 of 4 tasks).** Task 1 done 2026-11-16: `CastleSites` (castle spots from the seed; 37 castles in 81 cells on seed 1, mostly on 5–8 m of ground rise, so the plinth will be a real stone base). Design note: `docs/design/castles.md` ("As built — Phase 15"). Phase 14 (home marker, hunt sense) still waits for the owner's play-test. Quick checks only (owner request): unit tests, `wild_dragon`, `wild_hunt` passed.
+**Phase 15 — Castles in the world: in progress (2 of 4 tasks).** Task 1 (2026-11-16): `CastleSites` (castle spots from the seed; 38 castles in 81 cells on seed 1, mostly on 5–8 m of ground rise, so the plinth will be a real stone base). Task 2 (2026-11-16): `CastleDef` content (`castle`, `fort`) and `CastleLayout` (towers, wall pieces, gatehouse, keep, courtyard and catapult spots as segments). Design note: `docs/design/castles.md` ("As built — Phase 15"). Phase 14 (home marker, hunt sense) still waits for the owner's play-test. Quick checks only (owner request): all 673 unit tests passed.
 
 ## Player wiki (2026-11-16)
 
@@ -27,7 +27,7 @@ Owner request: castles with foot soldiers, archers, catapults and knights; wild 
 ## Next task
 
 1. Apply any new owner play-test feedback first, one task per item.
-2. Otherwise Phase 15 task 2: `CastleDef` content (`content/castles/*.tres`, footprint ≤ `CastleSites.FOOTPRINT` 56 m, biome weights, wall height, towers, gate, garrison mix) and a layout builder (keep, curtain walls, towers, gate, courtyard as segments from `CastleSite.layout_seed`); unit test. Add to "As built — Phase 15" in `docs/design/castles.md`.
+2. Otherwise Phase 15 task 3: castle meshes (flat-shaded, from `CastleSite.layout()` segments in `CastleSite.transform()`; a stone plinth from `base` down below `ground_low`; rubble variant per segment kind), box collision (the layout's boxes plus the plinth), built and freed by draw range on clients (collision also on the server), and `FloraScatter.scatter` skipping footprints (`CastleSites.covering`; the cell must be worked out first). Then task 4: console `castles`, `tpcastle`, `castle info`; scenario `castle`; wiki page.
 
 ## Wing streaks and drift play-test checklist (owner, 2026-11-16)
 

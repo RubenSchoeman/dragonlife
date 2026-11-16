@@ -12,7 +12,10 @@ var id := &""
 var centre := Vector3.ZERO
 ## Turn of the whole castle about the up axis (rad).
 var yaw := 0.0
-## Side of the square footprint (m).
+## Its style, picked by the biome's weights.
+var def: CastleDef
+## Side of the square footprint (m): the style's. The ground was checked
+## over CastleSites.footprint (the biggest style's), so it fits.
 var footprint := 0.0
 ## Lowest and highest ground under the footprint (m). The plinth's top is
 ## `base` (a little over `ground_high`); it reaches down below `ground_low`.
@@ -23,6 +26,21 @@ var base := 0.0
 var biome := &""
 ## Seeds the castle's layout and garrison.
 var layout_seed := 0
+var _layout: CastleLayout
+
+
+## Its walls, towers, gate and keep (worked out on first use).
+func layout() -> CastleLayout:
+	if _layout == null and def != null:
+		_layout = CastleLayout.build(def, layout_seed)
+	return _layout
+
+
+## The castle's frame in the world: CastleLayout's local points to world
+## points. Local x and z turned by `yaw` as in `covers` (a turn of -yaw
+## about the up axis).
+func transform() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, -yaw), centre)
 
 
 ## Whether (x, z) lies inside the footprint, widened by `margin` (m) each way.
@@ -33,5 +51,5 @@ func covers(x: float, z: float, margin: float = 0.0) -> bool:
 
 
 func describe() -> String:
-	return "castle %s (%s) at (%.0f, %.0f, %.0f), %.0f m, ground %.1f..%.1f" % [
-			id, biome, centre.x, centre.y, centre.z, footprint, ground_low, ground_high]
+	return "%s %s (%s) at (%.0f, %.0f, %.0f), %.0f m, ground %.1f..%.1f" % [
+			def.id if def != null else &"castle", id, biome, centre.x, centre.y, centre.z, footprint, ground_low, ground_high]
