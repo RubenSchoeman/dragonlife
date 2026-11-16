@@ -135,6 +135,7 @@ func _cue_hit(target: Dragon, lost: float) -> void:
 		return
 	var at := CombatRules.dragon_centre(target.def, target.global_position)
 	var size := target.size()
+	session.blood("d%d" % target.net_id, at, lost, size)
 	session.cue_gated("hit d%d" % target.net_id, HIT_SOUND_EVERY, &"hit", at, clampf(0.4 + lost / 25.0, 0.4, 1.0), size)
 	if not target.is_dead():
 		session.cue_gated("grunt d%d" % target.net_id, DragonSoundCues.HURT_EVERY, DragonSoundCues.HURT, at,

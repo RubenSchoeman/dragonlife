@@ -122,6 +122,10 @@ Releasing Mouse 1 drops what is carried where the mouth is (it falls to the grou
 
 Press Mouse 2 → swipe of the right front claw (animation 0.35 s). The server hits every living creature within `claw_reach` (3.5 m) of the chest and within ±60° of the dragon's heading, for `claw_damage × damage_dealt`; stamina `claw_stamina`; cooldown `claw_cooldown` (0.6 s). Dragons are not hit (PvP is Phase 9).
 
+## 5b. Blood (owner request, 2026-11-16)
+
+Every hit on a dragon (`CombatService.hurt_dragon`: bites, claws, breath, shots, from players, wild dragons or animals) and on an animal (`FaunaService.damage`) throws a burst of small red pixels from the body's centre. `BloodRules` (plain): pieces = (4 + 0.8 × health lost) × √size, 6..40; speed 2..5.5 m/s × √size; one body bleeds at most every 0.15 s (breath hurts every few ticks); seen within 120 m. The server sends it like a sound cue (`Session.blood`, unreliable RPC `blood_burst` to clients within range, shown here when the host's own dragon is near). `BloodSpatter` (`World.blood`, not on a headless server) draws it with 8 reused `CPUParticles3D` of unshaded billboard quads (0.14 m), dark to bright red, under gravity, 0.9 s. Starving, thirst and hard landings do not bleed (they do not go through those paths). Scenario `blood`, unit test `test_blood_rules`.
+
 ## 6. Corpses
 
 A creature at 0 health becomes a corpse item at its place: `FoodDef` = `meat_food`, `left` 1, food `meat_for(scale)` (stored as `portions` of `meat_food`), `rot_at` = now + `rot_seconds` (default 600 s of world time). Eaten with held `F` like any food (Phase 5 rate: 25 food/s; a deer gives ~60, a rabbit 10); shrinks on screen as it is eaten. Wolves eat corpses too. Saved in `entities.json` (format 2 added `portions`, `fauna`, `scale`, `rot_at`; migration gives the defaults). Carried corpses are dropped (saved where the carrier was) when saving.

@@ -771,6 +771,45 @@ func sound_for(id: String, loudness: float) -> void:
 	cues.play_flat(StringName(id), loudness)
 
 
+# --- Blood -------------------------------------------------------------------
+
+## Server: a body (`key`, e.g. "d5" or "c12") at `at` lost `lost` health:
+## a burst of blood, at most every BloodRules.EVERY s per body, shown here
+## when this machine has a player near and sent, unreliable, to every client
+## whose dragon is within BloodRules.RANGE. `size`: 1 = an adult dragon.
+func blood(key: String, at: Vector3, lost: float, size: float) -> void:
+	if not is_server() or lost <= 0.0:
+		return
+	if not cue_gate.allow("blood " + key, server_seconds(), BloodRules.EVERY):
+		return
+	var viewers := {}
+	var here := false
+	for player: NetPlayer in players.values():
+		if player.dragon.simulated:
+			here = here or BloodRules.sees(at, player.dragon.global_position)
+		else:
+			viewers[player.peer_id] = player.dragon.global_position
+	if here:
+		_show_blood(at, lost, size)
+	for peer in BloodRules.seen_by(at, viewers):
+		blood_burst.rpc_id(peer, at, lost, size)
+
+
+## Bursts of blood shown on this machine (for tests).
+var blood_shown := 0
+
+
+func _show_blood(at: Vector3, lost: float, size: float) -> void:
+	blood_shown += 1
+	if world != null and world.blood != null:
+		world.blood.burst(at, lost, size)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func blood_burst(at: Vector3, lost: float, size: float) -> void:
+	_show_blood(at, lost, size)
+
+
 # --- Levelling (server) ------------------------------------------------------
 
 ## Gives a player's dragon `amount` XP times the world's `xp_gain`, telling

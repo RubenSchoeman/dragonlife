@@ -33,6 +33,7 @@ var edits: TerrainEdits
 var items: FoodItems
 ## Client only: dirt thrown out of fresh holes.
 var debris: DigDebris
+var blood: BloodSpatter
 ## Client only: the animals this machine knows about.
 var fauna_layer: FaunaLayer
 ## Where each species' nest is (from the seed; every machine works it out).
@@ -97,6 +98,9 @@ func _ready() -> void:
 		debris = DigDebris.new(self)
 		debris.name = "Debris"
 		add_child(debris)
+		blood = BloodSpatter.new()
+		blood.name = "Blood"
+		add_child(blood)
 		_add_nests()
 		sky = SkyRig.new(clock, shadows)
 		sky.name = "Sky"

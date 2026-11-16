@@ -590,3 +590,12 @@ Findings to carry forward:
 |---|---|---|
 | Speed loss after a dive | Glide drag climbing at ≥ 2× glide speed is × `zoom_drag` (0.3, a `DragonDef` field; eased in from 1× glide speed) | Owner: pulling up out of a dive lost speed far too fast (drag ∝ speed^1.3 took ~17 m/s² at stoop speed on top of gravity). Stoop to climb now wins back ~84 m instead of ~55 m |
 | Upgrade | *Sleek Wings* (`content/upgrades/sleek_wings.tres`), new upgrade group `zoom` scaling `zoom_drag`, −12 % a rank (rank 5: ~97 m) | Owner suggested it could be an upgrade; a ratio on a def number (rule 5), content-only besides the new group |
+
+
+## Blood spatter (2026-11-16)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Look | A burst of small red pixel quads (billboard, unshaded) scattering from the hurt body under gravity, size from health lost and body size | Owner request: show blood when taking and dealing damage, as pixels scattering from the entity; flat look fits the low-poly art |
+| Network | The server sends each burst as an unreliable RPC to clients within 120 m, gated to one per body every 0.15 s | Hits are server-side; a lost burst costs nothing; the gate keeps breath (damage every few ticks) cheap |
+| What bleeds | Combat hits on dragons and animals only; starving, thirst and hard landings do not | Blood reads as "something hit you"; a dragon bleeding while it starves would read wrong |

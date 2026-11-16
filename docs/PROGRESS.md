@@ -25,6 +25,18 @@ Owner play-tests are logged in `docs/PLAYTEST.md` (open items first). 2026-11-15
 1. Apply the owner's play-test feedback on Phase 14 (and Phases 1–13), one task per item.
 2. Otherwise ask the owner what comes next.
 
+## Blood spatter play-test checklist (owner, 2026-11-16)
+
+Owner request: red pixels scatter from whatever takes damage. `tools/run.sh -- --seed=1 --nosave`; console: `grow adult`, `wild go` (or hunt a deer).
+
+- [ ] Bite or claw an animal or a wild dragon: a spray of small red drops flies off it and falls. Hit harder (or a bigger body): more drops.
+- [ ] Get hit by the wild dragon: you bleed too. Breath on a body: a steady trickle, not a fountain.
+- [ ] Starving or a hard landing costs health without blood.
+- [ ] Too big, too small, too many, too dark? Numbers: `PIXEL` (0.14 m) and `LIFETIME` in `src/combat/blood_spatter.gd`; piece count in `src/combat/blood_rules.gd`.
+- [ ] Multiplayer: a client sees the blood of hits near it.
+
+Also found 2026-11-16 (not changed yet, owner to choose): a wild earth adult kills a plain fire adult in ~5 s; a rock spit already in the air lands together with its first bite (30 + 45 in 0.02 s), which reads as a one-hit kill.
+
 ## Zoom climb play-test checklist (owner, 2026-11-16): passed
 
 Owner play-tested 2026-11-16: "working great".

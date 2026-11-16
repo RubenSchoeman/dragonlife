@@ -108,9 +108,11 @@ func remove(id: int) -> void:
 ## Hurts an animal; a kill leaves a corpse. Returns true on a kill.
 func damage(id: int, amount: float, killer: int = 0) -> bool:
 	var c: Creature = sim.creatures.get(id)
+	var before := c.health if c != null else 0.0
 	var killed := sim.damage(id, amount, killer)
 	if c != null and amount > 0.0:
 		var at := CombatRules.centre(c)
+		session.blood("c%d" % id, at, minf(amount, before), c.def.length * c.scale / 1.6)
 		session.cue_gated("hit c%d" % id, CombatService.HIT_SOUND_EVERY, &"hit", at, clampf(0.4 + amount / 25.0, 0.4, 1.0),
 				c.def.length * c.scale / 1.6)
 		if not killed and c.def.cry_sound != &"":

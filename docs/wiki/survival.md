@@ -36,6 +36,8 @@ Young dragons have smaller bars and get hungry faster (see [Life cycle](life-cyc
 
 Health comes back by itself (0.5 a second for an adult) while food and water are both more than half full. Healing uses up a little food. A full heal takes a little over 3 minutes.
 
+**Blood shows hits.** A bite, claw, breath or shot that hurts a dragon or an animal throws a spray of red drops from it, more for a harder hit. You see it on yourself when you are hit and on whatever you hit. Starving and hard landings do not bleed.
+
 **Hard landings hurt.** Hitting the ground faster than 14 m/s costs health, and at 40 m/s it kills. A plain glide or a braked landing (hold **S**) is safe. A dive into the ground costs about half your health. A stoop into the ground kills. Landing in water never hurts.
 
 ## Stamina
