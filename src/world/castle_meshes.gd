@@ -8,6 +8,8 @@ extends RefCounted
 ## one mesh per castle. Plain class (no scene tree). See
 ## docs/design/castles.md, "As built — Phase 15".
 
+## The gate ramp is this much wider (m) than the opening on each side.
+const RAMP_EDGE := 0.3
 ## The plinth reaches this far below the lowest ground under it (m).
 const PLINTH_SINK := 1.5
 ## Battlements: merlon width, height and depth, and the gap between (m).
@@ -43,14 +45,29 @@ static func collision_boxes(site: CastleSite, broken: Dictionary = {}) -> Array[
 	return out
 
 
-## Convex solids that are not boxes (the keep's roof while it stands): one
-## PackedVector3Array of points each.
+## Convex solids that are not boxes (the gate ramp, the keep's roof while
+## it stands): one PackedVector3Array of points each.
 static func collision_hulls(site: CastleSite, broken: Dictionary = {}) -> Array[PackedVector3Array]:
-	var out: Array[PackedVector3Array] = []
+	var out: Array[PackedVector3Array] = [ramp_points(site)]
 	for seg in site.layout().of_kind(&"keep"):
 		if not broken.has(seg.index):
 			out.append(roof_points(seg))
 	return out
+
+
+## The ramp down from the gate (CastleGround's): a wedge of six points, the
+## two top corners at the gate, the two at its foot, the two under the
+## gate's corners a little below the foot (into the ground).
+static func ramp_points(site: CastleSite) -> PackedVector3Array:
+	var f := CastleGround.ramp_frame(site)
+	var out: Vector3 = f["out"]
+	var along: Vector3 = f["along"] * (float(f["width"]) * 0.5 + RAMP_EDGE)
+	var start := out * float(f["start"])
+	var foot := out * (float(f["start"]) + float(f["length"]))
+	var drop := Vector3.DOWN * float(f["drop"])
+	var low := Vector3.DOWN * (float(f["drop"]) + PLINTH_SINK)
+	return PackedVector3Array([start + along, start - along, foot + along + drop, foot - along + drop,
+			start + along + low, start - along + low])
 
 
 ## The keep's pyramid roof: four eave corners, then the apex.
@@ -102,6 +119,7 @@ static func build(site: CastleSite, broken: Dictionary = {}) -> ArrayMesh:
 	st.set_smooth_group(0xFFFFFFFF)  # flat shading
 	var stone := def.stone_color
 	_box(st, plinth_box(site), stone.darkened(0.18), false)
+	_ramp(st, ramp_points(site), stone.darkened(0.12))
 	for seg in layout.segments:
 		if broken.has(seg.index):
 			for r in rubble_boxes(seg, site.layout_seed):
@@ -185,6 +203,15 @@ static func _portcullis(st: SurfaceTool, seg: CastleSegment, color: Color) -> vo
 	var size := along * width + out.abs() * 0.3 + Vector3(0.0, lintel.position.y - bottom, 0.0)
 	var centre := Vector3(c.x, bottom + size.y * 0.5, c.z)
 	_box(st, AABB(centre - size * 0.5, size), color, false)
+
+
+## The gate ramp (`p`: ramp_points): its slope and its two sides.
+static func _ramp(st: SurfaceTool, p: PackedVector3Array, color: Color) -> void:
+	var middle := (p[0] + p[1] + p[2] + p[3] + p[4] + p[5]) / 6.0
+	_quad(st, p[0], p[1], p[3], p[2], (p[0] + p[3]) * 0.5 - middle, color.lightened(0.04))
+	for side: Array in [[0, 2, 4], [1, 3, 5]]:
+		var a := p[side[0]]
+		_tri_out(st, a, p[side[1]], p[side[2]], (a + p[side[1]] + p[side[2]]) / 3.0 - middle, color.darkened(0.04))
 
 
 ## The keep's pyramid roof (`p`: four eave corners, then the apex).

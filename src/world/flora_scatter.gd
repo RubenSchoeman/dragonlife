@@ -79,11 +79,15 @@ static func _seed_for(world_seed: int, cell: Vector2i, id: StringName) -> int:
 static func castles_for(sites: CastleSites, cell: Vector2i) -> Array[CastleSite]:
 	if sites == null:
 		return []
-	return sites.touching(Rect2(Vector2(cell) * CELL, Vector2(CELL, CELL)), CASTLE_MARGIN)
+	var out := sites.touching(Rect2(Vector2(cell) * CELL, Vector2(CELL, CELL)), CASTLE_MARGIN + CastleGround.RAMP_MAX)
+	for c in out:
+		c.layout()  # built here, not on a worker thread
+	return out
 
 
+## On a castle, near one, or on its gate ramp.
 static func _on_castle(castles: Array[CastleSite], x: float, z: float) -> bool:
 	for c in castles:
-		if c.covers(x, z, CASTLE_MARGIN):
+		if c.covers(x, z, CASTLE_MARGIN) or (c.covers(x, z, CastleGround.RAMP_MAX) and CastleGround.stand(c, x, z, -INF) > -INF):
 			return true
 	return false

@@ -82,3 +82,20 @@ The umbrella note `docs/design/castles.md` holds the decisions that span phases 
 - Until task 2 humans use the grazer brain: they wander and run from dragons.
 - Console: `human <role> [count] [distance]` (spawn facing the dragon), `humans` (list the nearest).
 - Tests: `tests/unit/test_humans.gd`; scenario `human_body` (server spawn reaches the client's fauna layer, a row of poses; screenshots `row`, `swing0..2`, `beside_dragon`).
+
+### Task 2: HumanBrain, CastleGround, gate ramp (2026-11-16)
+
+- `HumanBrain` (`src/humans/human_brain.gd`), called by `CreatureBrain.think` for behaviour `human` (before the "scared by an ability" run, which humans skip).
+  - `PATROL`: walk to a random courtyard spot of its castle (`Creature.castle`, the site id), pause 2–7 s (`IDLE`), on; blocked → next spot. Without a castle: within 12 m of home.
+  - Spotting: nearest dragon within `sight × clamp(length / 2.4, 0.33, 1.5)` and within 120 m of home (`LEASH`), or any dragon within 8 m.
+  - First sight: `ALERT` 1 s (stop, face, shout). FaunaSim spreads the shout to every human of the same castle (or the same group, without one) within `alarm_radius`: they run to where the dragon was for 20 s (`alarm_id`, `alarm_pos`, `alarm_time`). A "shout" event plays the human's cry.
+  - Then `CHASE` (run, by the gate if needed) and `ATTACK` within `attack_range × scale + dragon length / 2`, and within 3 m up or down. A dragon over 60 m above the ground is watched from the courtyard's middle (`ALERT`), not chased.
+  - `FLEE` when broken (health fraction < 1 − morale, or the group's dead share > morale): out through the gate when inside, else away; back to patrol 4 s after the dragon is past `calm_distance`.
+  - `route()`: when one end is inside the footprint and the other outside, the way goes by the yard side of the gate and the ramp's foot.
+- `CastleGround` (`src/world/castle_ground.gd`): standing height on a castle (see Decisions); `WorldCreatureTerrain` uses it, so animals are kept out by the plinth and walls too.
+- Gate ramp: `CastleGround.ramp_size/ramp_frame`, `CastleMeshes.ramp_points` (drawn, and a collision hull). Plants keep off it.
+- `CreatureMotion`: humans step up 0.4 m at any pace, never down more than 2.5 m.
+- Armour: `FaunaSim.damage(id, amount, killer, breath)` applies `HumanDef.damage_taken`; abilities and burns pass `breath = true`. The group's dead are counted for morale.
+- Console: `human` spawned within 100 m of a castle's middle belong to it (`humans` shows "of <id>").
+- Tests: `tests/unit/test_human_brain.gd` (ground, walls block, out and back by the ramp, deer kept out, sight by size, alert → chase → attack, high dragon, morale, patrol spots, route by the gate, the alarm, armour, a sally of four that strikes and breaks); scenario `human_fight`.
+- Known: the attack swing is not in step with the server's hits; humans inside the castle chasing a dragon on a wall stand at its foot; a human hurt from beyond its sight does not turn on its attacker unless it sees it.

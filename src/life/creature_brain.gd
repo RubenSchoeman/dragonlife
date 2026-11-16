@@ -32,6 +32,9 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 	c.scared = maxf(c.scared - dt, 0.0)
 	if c.state == Creature.State.HELD:
 		return
+	if c.def.behaviour == FaunaDef.HUMAN:
+		HumanBrain.think(c, s, dt)
+		return
 	if c.scared > 0.0 and c.effects.hit_from != Vector3.INF:
 		_run_from_hit(c)
 		return

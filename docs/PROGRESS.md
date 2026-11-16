@@ -10,9 +10,22 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test 
 
 ## Current phase
 
-**Phase 16 — Humans on foot: in progress (1 of 5 tasks).** Design note `docs/design/humans.md`. Task 1 (2026-11-16): `HumanDef` content (`footman`: sword, shield, kettle helmet, mail; `archer`: bow, hood), a biped body built in code, `BipedPose` (walk, run, sword swing, spear thrust, shield up, lying dead), console `human`, `humans`; scenario `human_body`. Humans still use the grazer brain (they run from dragons) until task 2.
+**Phase 16 — Humans on foot: in progress (2 of 5 tasks).** Design note `docs/design/humans.md`. Task 1 (2026-11-16): `HumanDef` content (footman, archer), biped body, `BipedPose`; console `human`, `humans`; scenario `human_body`. Task 2 (2026-11-16): `HumanBrain` (patrol the courtyard, spot a dragon by size, shout the alarm to the castle, chase out by the gate, strike, flee when morale breaks), armour in `FaunaSim.damage`, `CastleGround` (creatures stand on the plinth, walls and the keep block; animals are kept out too) and a stone ramp down from each gate; scenario `human_fight`.
 
-Phase 15 (castles) and Phase 14 (home marker, hunt sense) wait for the owner's play-test. Quick checks only (owner request): all 693 unit tests passed (and `human_body`, `fauna`, `mp`).
+Phase 15 (castles) and Phase 14 (home marker, hunt sense) wait for the owner's play-test. Quick checks only (owner request): all 706 unit tests passed (and `human_fight`, `human_body`, `castle`, `fauna`, `mp`).
+
+## Phase 16 task 2 play-test checklist (owner): humans fight
+
+`tools/run.sh -- --seed=1 --nosave`; console: `grow adult`, `tpcastle gate`, then `human footman 4 25` (they spawn by the castle and belong to it). Or `tpcastle yard` and `human footman 4 12`.
+
+- [ ] Stand still: one footman stops, faces you and shouts (a grunt), the others come running; they surround you and swing; your health drops (6 a swing less a little for scale, every 1.2 s each).
+- [ ] Bite or claw them: mail takes a fifth of each hit. Kill three: the last one runs off (out of the gate if inside).
+- [ ] Walk away 130 m from where they were spawned: they stop chasing and go back to walking about.
+- [ ] Inside the walls they walk about the courtyard and never through a wall, tower or the keep; to reach you outside they go out by the gate and down the new **stone ramp**. Does the ramp look right? Do they float or sink anywhere?
+- [ ] Hover or fly over 60 m above them: they gather and watch, not chase.
+- [ ] As a hatchling (`grow hatchling`), they notice you only within ~30 m.
+- [ ] Wolves and deer no longer walk through castle walls.
+
 ## Player wiki (2026-11-16)
 
 Owner request: a player wiki, Markdown in the repo: `docs/wiki/` (start at `docs/wiki/README.md`). 16 pages; data tables generated from `content/` by `tools/wiki.sh` (test `test_wiki` keeps them current). For the owner: read it through and say what is wrong, unclear or missing.
@@ -28,7 +41,7 @@ Owner request: castles with foot soldiers, archers, catapults and knights; wild 
 ## Next task
 
 1. Apply any new owner play-test feedback first, one task per item.
-2. Otherwise Phase 16 task 2: `HumanBrain` (patrol, spot a dragon by size, raise the alarm, chase and melee with `HumanDef.damage_taken` for armour, flee at low morale), new `Creature.State` values at the end, and `CastleGround` so humans walk on the plinth and are blocked by walls (see `docs/design/humans.md`, "Brain").
+2. Otherwise Phase 16 task 3: `CastleGarrison` (counts per role from `CastleDef.garrison` and the save's differences) and `GarrisonService` (spawn a castle's humans in its courtyard within 600 m of a player, fold them back beyond 900 m, live cap 60 nearest castles first, `Creature.castle` set; deaths lower the count); console `garrison [id]`, `garrison fill|empty [id]` (see `docs/design/humans.md`, "Garrison").
 
 ## Phase 15 play-test checklist (owner): castles
 
@@ -39,7 +52,7 @@ Owner request: castles with foot soldiers, archers, catapults and knights; wild 
 - [ ] The frame rate holds near a castle and flying over several (`perf`: the `castles` line stays small).
 - [ ] `castle info` and `tpcastle <id> wall|tower|gate|above` work for another castle from the list (the big `castle` style is `0_-1`, 1.8 km E).
 - [ ] Multiplayer: another player sees the same castles and can land on them.
-- [ ] Known, not yet handled: animals walk through castle walls, and digging aimed at a wall digs the ground behind it.
+- [ ] Known, not yet handled: digging aimed at a wall digs the ground behind it. (Animals are kept out of castles since Phase 16 task 2.)
 
 ## Wing streaks and drift play-test checklist (owner, 2026-11-16)
 

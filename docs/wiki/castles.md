@@ -9,11 +9,11 @@ Humans build stone castles on dry, gentle ground in the plains, forests and alon
 - A **stone base** (plinth) as wide as the castle, raised over the highest ground under it. On sloping ground its low side is a wall of its own.
 - **Curtain walls** with battlements, thick enough to land and walk on.
 - **Towers** at the corners (and, for big castles, along the sides and by the gate), with flat battlemented tops.
-- A **gatehouse** in the middle of one side: an opening under a half-raised portcullis.
+- A **gatehouse** in the middle of one side: an opening under a half-raised portcullis, with a stone ramp down to the ground.
 - The **keep**, the tallest building, at the back of the courtyard, with a pointed roof.
 - The **courtyard**: the open ground inside the walls.
 
-No trees or bushes grow on a castle. You can land on the walls, towers and the keep's roof, and walk in through the gate. Castles can be seen from far away while flying (how far follows the view distance option).
+No trees or bushes grow on a castle. Animals cannot climb the stone base or pass the walls; people walk in and out by the gate. You can land on the walls, towers and the keep's roof, and walk in through the gate. Castles can be seen from far away while flying (how far follows the view distance option).
 
 ## Styles
 

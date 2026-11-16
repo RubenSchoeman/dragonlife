@@ -650,4 +650,9 @@ Owner request; Phases 15–22; umbrella note `docs/design/castles.md`. Owner cho
 | Melee weapon | The fauna hunting fields (`bite_damage`, `attack_range`, `attack_interval`) are the weapon | The fauna attack path and its tests already carry them; no second set of numbers |
 | Pose | `BipedPose` (plain class) computes legs, arms, torso; `CreatureView` applies it | Swings are unit-tested (rule 4); the view stays thin |
 | Size | Humans ~1.75 m, reaching an adult dragon's belly | Dragons should feel big; footmen are a crowd, not a match one-on-one |
-
+| Castle ground | `CastleGround` (plain class) gives the standing height on a castle: the plinth's top, the top of any wall, tower or keep box starting at the plinth (so it is a cliff), the gate's lintel walked under; `WorldCreatureTerrain` uses it for every creature | One rule keeps humans in and animals out (wolves no longer walk through walls) with no path-finding |
+| Gate ramp | A stone ramp from the gate down to the castle's lowest ground (slope ≤ 0.8, 2–12 m), drawn and solid (convex hull) | The plinth can stand 8 m over the ground; without a ramp humans could not leave or come back |
+| Human steps | Humans step up 0.4 m at any pace and never step down more than 2.5 m | The plinth's lip on the high side; they do not jump off walls |
+| Armour | `FaunaSim.damage(…, breath)` applies `HumanDef.damage_taken`; abilities and burns pass `breath` | One place for every hit on a human |
+| Human brain | `HumanBrain` (plain class) for behaviour `human`: `PATROL` and `ALERT` added at the end of `Creature.State`; the shout is a flag the sim spreads to humans of the same castle (or group) within `alarm_radius`; routes go by the gate when one end is inside the castle and the other is not | Fauna stack reused; no navmesh for one opening |
+| Morale | Flee when health fraction < 1 − morale, or the dead share of its group > morale; calms after 4 s beyond `calm_distance` | Ratios on the def (rule 5) |

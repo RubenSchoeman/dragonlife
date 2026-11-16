@@ -3,6 +3,9 @@ extends RefCounted
 ## Debug console commands for humans (server only: the server runs them).
 ## See docs/design/humans.md.
 
+## Humans spawned this near a castle's middle (m) belong to it.
+const CASTLE_RANGE := 100.0
+
 
 static func register(session: Session) -> void:
 	DebugConsole.register("human", func(a: PackedStringArray) -> String:
@@ -17,12 +20,16 @@ static func register(session: Session) -> void:
 		var d := session.local_dragon
 		var centre := d.global_position + d.motion.forward() * dist
 		var group := fauna.sim.new_group()
+		# Near a castle they belong to it (patrol its courtyard, share its alarm).
+		var castle := session.world.castle_sites().nearest(centre, CASTLE_RANGE)
 		for i in count:
 			var angle := float(i) * 2.4
 			var p := centre + Vector3(cos(angle), 0.0, sin(angle)) * 1.5 * sqrt(float(i))
 			# Facing the dragon.
-			fauna.spawn(def, randf_range(def.scale_min, def.scale_max), p, group, d.motion.yaw + PI)
-		return "%d %s %.0f m in front of you" % [count, def.display_name, dist],
+			var c := fauna.spawn(def, randf_range(def.scale_min, def.scale_max), p, group, d.motion.yaw + PI)
+			if castle != null:
+				c.castle = castle.id
+		return "%d %s %.0f m in front of you%s" % [count, def.display_name, dist, (", of castle %s" % castle.id) if castle != null else ""],
 		"human <role> [count] [distance]: put humans in front of the dragon, facing it (server)")
 
 	DebugConsole.register("humans", func(_a: PackedStringArray) -> String:

@@ -10,6 +10,12 @@ var dragon_dist := INF
 var dragon_length := 0.0
 ## Its net id.
 var dragon_id := 0
+## Humans: how high (m) the dragon is over the ground under it.
+var dragon_above := 0.0
+## Humans: the castle it belongs to (null = none).
+var castle: CastleSite
+## Humans: share of its group that lies dead (0..1).
+var group_lost := 0.0
 ## Nearest animal that hunts this one (INF distance = none in range).
 var predator_pos := Vector3.INF
 var predator_dist := INF

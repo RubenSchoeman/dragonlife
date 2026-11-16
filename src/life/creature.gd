@@ -4,9 +4,10 @@ extends RefCounted
 ## CreatureMotion; FaunaSim runs them). Clients see it as CreatureState.
 ## See docs/design/fauna.md.
 
-enum State { IDLE, WANDER, GRAZE, FLEE, CHASE, ATTACK, EAT, SWIM, HELD }
+## New states go at the end (the numbers are sent to clients).
+enum State { IDLE, WANDER, GRAZE, FLEE, CHASE, ATTACK, EAT, SWIM, HELD, PATROL, ALERT }
 
-const STATE_NAMES: Array[String] = ["idle", "wander", "graze", "flee", "chase", "attack", "eat", "swim", "held"]
+const STATE_NAMES: Array[String] = ["idle", "wander", "graze", "flee", "chase", "attack", "eat", "swim", "held", "patrol", "alert"]
 
 var id := 0
 var def: FaunaDef
@@ -61,6 +62,18 @@ var effects := StatusEffects.new()
 var scared := 0.0
 var rng := RandomNumberGenerator.new()
 
+## Humans (HumanBrain): the castle it belongs to (site id, empty = none).
+var castle := &""
+## Humans: where it is walking to on patrol (INF = nowhere yet).
+var goal := Vector3.INF
+## Humans: a dragon it heard shouted about (net id, 0 = none), where it was
+## and for how much longer (s) the alarm holds.
+var alarm_id := 0
+var alarm_pos := Vector3.INF
+var alarm_time := 0.0
+## Humans: it shouted the alarm this think (FaunaSim spreads it).
+var shouted := false
+
 
 func _init(p_id: int = 0, p_def: FaunaDef = null, p_scale: float = 1.0, p_position: Vector3 = Vector3.ZERO) -> void:
 	id = p_id
@@ -104,5 +117,7 @@ func state_name() -> String:
 
 func describe() -> String:
 	var text := "%s #%d %s %.0f/%.0f hp at (%.0f, %.0f, %.0f)" % [def.id, id, state_name(), health, def.health_for(scale), position.x, position.y, position.z]
+	if castle != &"":
+		text += " of %s" % castle
 	var fx := effects.describe()
 	return text if fx.is_empty() else "%s; %s" % [text, fx]

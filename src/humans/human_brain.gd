@@ -1,0 +1,256 @@
+class_name HumanBrain
+extends RefCounted
+## Decides what a human soldier does: patrol the courtyard, spot a dragon
+## (by its size), stop and shout the alarm, chase it (out through the gate
+## if need be) and strike it, and run when its heart breaks. Plain rules,
+## called by CreatureBrain.think for behaviour `human`; FaunaSim spreads the
+## shout and carries out the swings. See docs/design/humans.md, "Brain".
+
+## A dragon this long (m) is seen at the full `sight`; smaller ones nearer.
+const ADULT_LENGTH := 2.4
+## Sight × clamp(length / ADULT_LENGTH, these).
+const SIGHT_MIN := 0.33
+const SIGHT_MAX := 1.5
+## Only dragons within this distance (m) of its home are its business...
+const LEASH := 120.0
+## ...unless one is this close (m).
+const CLOSE := 8.0
+## A dragon this high (m) over the ground is watched, not chased.
+const HIGH_FLYER := 60.0
+## It can strike a dragon whose middle is at most this far above or below.
+const STRIKE_HEIGHT := 3.0
+## Seconds it stands, faces the dragon and shouts on first sight.
+const ALERT_SECONDS := 1.0
+## Seconds a heard alarm lasts (it heads for where the dragon was).
+const ALARM_SECONDS := 20.0
+## Patrol: pause this long (s) at a spot, and count a spot reached within
+## this distance (m).
+const PAUSE_MIN := 2.0
+const PAUSE_MAX := 7.0
+const ARRIVED := 1.2
+## Patrolling without a castle: wander this far (m) from home.
+const WANDER := 12.0
+## Fleeing: once the dragon is past `calm_distance`, it runs on this long (s).
+const CALM_SECONDS := 4.0
+
+
+## One decision (timers other than the alarm's are counted by CreatureBrain).
+static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
+	var h := c.def as HumanDef
+	c.alarm_time = maxf(c.alarm_time - dt, 0.0)
+	if c.alarm_time <= 0.0:
+		c.alarm_id = 0
+	var seen := sees(c, s)
+	if (seen or c.state == Creature.State.FLEE) and broken(c, s):
+		_flee(c, s, h)
+		return
+	if c.state == Creature.State.FLEE:
+		_start_patrol(c)
+	if seen:
+		_fight(c, s)
+		return
+	if c.alarm_id != 0 and c.alarm_pos != Vector3.INF:
+		_answer_alarm(c, s)
+		return
+	if c.state == Creature.State.CHASE or c.state == Creature.State.ATTACK or c.state == Creature.State.ALERT:
+		_start_patrol(c)
+	_patrol(c, s)
+
+
+## Whether it notices the nearest dragon: within its sight, scaled by the
+## dragon's size, and near its home (or right by it).
+static func sees(c: Creature, s: CreatureSenses) -> bool:
+	if s.dragon_dist == INF:
+		return false
+	if s.dragon_dist < CLOSE:
+		return true
+	if Vector2(s.dragon_pos.x - c.home.x, s.dragon_pos.z - c.home.z).length() > LEASH:
+		return false
+	return s.dragon_dist <= sight_range(c.def as HumanDef, s.dragon_length)
+
+
+## How far (m) a human of `h` sees a dragon `length` long.
+static func sight_range(h: HumanDef, length: float) -> float:
+	return h.sight * clampf(length / ADULT_LENGTH, SIGHT_MIN, SIGHT_MAX)
+
+
+## Whether its heart is broken: hurt past its morale, or too many of its
+## group dead.
+static func broken(c: Creature, s: CreatureSenses) -> bool:
+	var morale := (c.def as HumanDef).morale
+	return c.health_fraction() < 1.0 - morale or s.group_lost > morale
+
+
+## Within reach to strike a dragon of `length` at `dist` (m flat) and
+## `rise` (m, its middle over the human's feet).
+static func in_reach(c: Creature, flat: float, rise: float, length: float) -> bool:
+	return flat <= c.def.attack_range * maxf(c.scale, 0.5) + length * 0.5 and absf(rise) <= STRIKE_HEIGHT
+
+
+static func _fight(c: Creature, s: CreatureSenses) -> void:
+	var to := Vector3(s.dragon_pos.x - c.position.x, 0.0, s.dragon_pos.z - c.position.z)
+	var first := c.target != -s.dragon_id or not (c.state in [Creature.State.ALERT, Creature.State.CHASE, Creature.State.ATTACK])
+	c.target = -s.dragon_id
+	c.alarm_pos = s.dragon_pos
+	if first:
+		# Stop, face it and shout.
+		c.state = Creature.State.ALERT
+		c.timer = ALERT_SECONDS
+		c.want_speed = 0.0
+		c.shouted = true
+		if to != Vector3.ZERO:
+			c.want_dir = to.normalized()
+		return
+	if c.state == Creature.State.ALERT and c.timer > 0.0:
+		if to != Vector3.ZERO:
+			c.want_dir = to.normalized()
+		return
+	if s.dragon_above > HIGH_FLYER:
+		# Out of reach: gather in the courtyard (or at home) and watch it.
+		c.state = Creature.State.ALERT
+		var gather := s.castle.centre if s.castle != null else c.home
+		var go := Vector3(gather.x - c.position.x, 0.0, gather.z - c.position.z)
+		if go.length() > 3.0:
+			c.want_dir = route(c, s.castle, gather)
+			c.want_speed = c.def.run_speed
+		else:
+			c.want_speed = 0.0
+			if to != Vector3.ZERO:
+				c.want_dir = to.normalized()
+		return
+	var rise := s.dragon_pos.y - c.position.y
+	if in_reach(c, to.length(), rise, s.dragon_length):
+		c.state = Creature.State.ATTACK
+		c.want_speed = 0.0
+		if to != Vector3.ZERO:
+			c.want_dir = to.normalized()
+		return
+	c.state = Creature.State.CHASE
+	c.want_dir = route(c, s.castle, s.dragon_pos)
+	c.want_speed = c.def.walk_speed * 1.5 if c.tired > 0.0 else c.def.run_speed
+
+
+## Heard a shout: run to where the dragon was seen.
+static func _answer_alarm(c: Creature, s: CreatureSenses) -> void:
+	var to := Vector3(c.alarm_pos.x - c.position.x, 0.0, c.alarm_pos.z - c.position.z)
+	c.target = -c.alarm_id
+	if to.length() < 3.0:
+		c.state = Creature.State.ALERT
+		c.want_speed = 0.0
+		return
+	c.state = Creature.State.CHASE
+	c.want_dir = route(c, s.castle, c.alarm_pos)
+	c.want_speed = c.def.run_speed
+
+
+static func _flee(c: Creature, s: CreatureSenses, h: HumanDef) -> void:
+	if c.state != Creature.State.FLEE:
+		c.state = Creature.State.FLEE
+		c.timer = CALM_SECONDS
+		c.target = 0
+		c.shouted = false
+	if s.dragon_dist < h.calm_distance:
+		c.timer = CALM_SECONDS
+	elif c.timer <= 0.0:
+		_start_patrol(c)
+		return
+	var away := Vector3(c.position.x - s.dragon_pos.x, 0.0, c.position.z - s.dragon_pos.z)
+	if s.dragon_dist == INF or away == Vector3.ZERO:
+		away = c.forward()
+	var goal := c.position + away.normalized() * 30.0
+	if s.castle != null and s.castle.covers(c.position.x, c.position.z):
+		# Out through the gate, whatever is behind it.
+		goal = gate_point(s.castle, 30.0)
+	var dir := route(c, s.castle, goal)
+	if c.blocked:
+		dir = dir.rotated(Vector3.UP, PI * 0.5 * (1.0 if c.id % 2 == 0 else -1.0))
+	c.want_dir = dir
+	c.want_speed = c.def.walk_speed * 1.5 if c.tired > 0.0 else c.def.run_speed
+
+
+static func _start_patrol(c: Creature) -> void:
+	c.state = Creature.State.PATROL
+	c.target = 0
+	c.goal = Vector3.INF
+	c.timer = 0.0
+	c.want_speed = 0.0
+
+
+## Walks from courtyard spot to spot (or about its home without a castle),
+## pausing at each.
+static func _patrol(c: Creature, s: CreatureSenses) -> void:
+	if c.state != Creature.State.PATROL and c.state != Creature.State.IDLE:
+		_start_patrol(c)
+	if c.goal != Vector3.INF:
+		var to := Vector3(c.goal.x - c.position.x, 0.0, c.goal.z - c.position.z)
+		if to.length() < ARRIVED or c.blocked:
+			c.goal = Vector3.INF
+			c.blocked = false
+			c.state = Creature.State.IDLE
+			c.want_speed = 0.0
+			c.timer = c.rng.randf_range(PAUSE_MIN, PAUSE_MAX)
+			return
+		c.state = Creature.State.PATROL
+		c.want_dir = route(c, s.castle, c.goal)
+		c.want_speed = c.def.walk_speed
+		return
+	if c.timer > 0.0:
+		return
+	c.goal = next_spot(c, s.castle)
+	c.state = Creature.State.PATROL
+	c.want_speed = c.def.walk_speed
+
+
+## The next place to walk to: a courtyard spot of its castle (one within
+## reach of its home if it lives outside), or somewhere near home.
+static func next_spot(c: Creature, castle: CastleSite) -> Vector3:
+	if castle != null and castle.covers(c.home.x, c.home.z):
+		var spots := castle.layout().spots
+		if not spots.is_empty():
+			var local := spots[c.rng.randi() % spots.size()]
+			var p := castle.transform() * local
+			return Vector3(p.x, castle.base, p.z)
+	var a := c.rng.randf() * TAU
+	var r := c.rng.randf_range(2.0, WANDER)
+	return c.home + Vector3(-sin(a), 0.0, -cos(a)) * r
+
+
+## The way out of the gate in the world, `beyond` m past the ramp's foot.
+static func gate_point(castle: CastleSite, beyond: float) -> Vector3:
+	var l := castle.layout()
+	var ramp := CastleGround.ramp_size(castle).x
+	var local := l.gate + l.gate_out * (castle.def.tower_size * 0.5 + ramp + beyond)
+	return castle.transform() * local
+
+
+## Flat direction to walk from where it is toward `to`: straight, or by
+## the gate when one of the two is inside the castle and the other is not.
+static func route(c: Creature, castle: CastleSite, to: Vector3) -> Vector3:
+	var goal := to
+	if castle != null:
+		var inside := castle.covers(c.position.x, c.position.z)
+		if inside != castle.covers(to.x, to.z):
+			goal = _gate_waypoint(c, castle, inside)
+	var dir := Vector3(goal.x - c.position.x, 0.0, goal.z - c.position.z)
+	return dir.normalized() if dir != Vector3.ZERO else c.forward()
+
+
+## Leaving (inside): first to the yard side of the gate, then through and
+## down the ramp. Coming in: to the ramp's foot, then up and through.
+static func _gate_waypoint(c: Creature, castle: CastleSite, inside: bool) -> Vector3:
+	var l := castle.layout()
+	var xf := castle.transform()
+	var local := xf.affine_inverse() * c.position
+	local.y = 0.0
+	var depth := castle.def.tower_size * 0.5
+	var ramp := CastleGround.ramp_size(castle).x
+	var lane := absf((local - l.gate).dot(Vector3(absf(l.gate_out.z), 0.0, absf(l.gate_out.x)))) < castle.def.gate_width * 0.5 - 0.4
+	var out := (local - l.gate).dot(l.gate_out)  # metres out from the gate's middle line
+	var yard := l.gate - l.gate_out * (depth + 2.0)
+	var foot := l.gate + l.gate_out * (depth + ramp + 1.5)
+	var target: Vector3
+	if inside:
+		target = foot if lane and out > -depth - 2.5 else yard
+	else:
+		target = yard if lane and out < depth + ramp + 2.5 else foot
+	return xf * target

@@ -59,7 +59,7 @@ func test_collision_is_the_plinth_and_every_box() -> void:
 		for b in boxes:
 			assert_true(b.position.x >= -half and b.end.x <= half and b.position.z >= -half and b.end.z <= half,
 					"%s: inside the footprint" % style)
-		assert_eq(CastleMeshes.collision_hulls(s).size(), 1, "%s: the keep's roof" % style)
+		assert_eq(CastleMeshes.collision_hulls(s).size(), 2, "%s: the gate ramp and the keep's roof" % style)
 
 
 func test_rubble_is_low_inside_and_fixed() -> void:
@@ -88,7 +88,7 @@ func test_broken_segments_turn_to_rubble() -> void:
 	var expected := 1 + s.layout().all_boxes().size() - 2 \
 			+ CastleMeshes.rubble_boxes(keep, s.layout_seed).size() + CastleMeshes.rubble_boxes(wall, s.layout_seed).size()
 	assert_eq(boxes.size(), expected)
-	assert_eq(CastleMeshes.collision_hulls(s, broken).size(), 0, "no roof on a broken keep")
+	assert_eq(CastleMeshes.collision_hulls(s, broken).size(), 1, "no roof on a broken keep (the ramp stays)")
 	var keep_top := 0.0
 	for b in boxes:
 		if keep.bounds.grow(0.01).encloses(b):
@@ -102,9 +102,9 @@ func test_mesh_fits_the_castle() -> void:
 		var mesh := CastleMeshes.build(s)
 		assert_eq(mesh.get_surface_count(), 1)
 		var aabb := mesh.get_aabb()
-		var half := s.footprint * 0.5 + 0.1
+		var half := s.footprint * 0.5 + CastleGround.ramp_size(s).x + 0.1
 		assert_true(aabb.position.x >= -half and aabb.end.x <= half and aabb.position.z >= -half and aabb.end.z <= half,
-				"%s: inside the footprint (%s)" % [style, aabb])
+				"%s: inside the footprint and the gate ramp (%s)" % [style, aabb])
 		var keep: CastleSegment = s.layout().of_kind(&"keep")[0]
 		var roof := CastleMeshes.roof_points(keep)[4].y
 		assert_almost_eq(aabb.end.y, maxf(roof, s.def.tower_height + CastleMeshes.MERLON.y), 0.01, "%s: as high as the roof" % style)
@@ -115,6 +115,20 @@ func test_mesh_fits_the_castle() -> void:
 		for seg in s.layout().segments:
 			ruined[seg.index] = true
 		assert_lte(CastleMeshes.build(s, ruined).get_aabb().end.y, CastleMeshes.RUBBLE_MAX + 0.01, "%s: all rubble" % style)
+
+
+func test_gate_ramp_runs_from_the_gate_down_to_the_ground() -> void:
+	for style in _styles():
+		var s := _site(style, 2)
+		var p := CastleMeshes.ramp_points(s)
+		var l := s.layout()
+		var size := CastleGround.ramp_size(s)
+		assert_almost_eq(size.y, s.base - s.ground_low, 0.001, "%s: falls to the lowest ground" % style)
+		assert_lte(size.y / size.x, CastleGround.RAMP_SLOPE + 0.001, "%s: gentle enough to walk" % style)
+		assert_almost_eq(p[0].y, 0.0, 0.001, "%s: starts at the plinth's top" % style)
+		assert_almost_eq(p[2].y, -size.y, 0.001, "%s: ends at the ground" % style)
+		assert_gt(((p[2] + p[3]) * 0.5).dot(l.gate_out), ((p[0] + p[1]) * 0.5).dot(l.gate_out), "%s: runs outward" % style)
+		assert_almost_eq(((p[0] + p[1]) * 0.5).dot(l.gate_out), s.footprint * 0.5, 0.001, "%s: from the gate's face" % style)
 
 
 func test_faces_point_outward() -> void:

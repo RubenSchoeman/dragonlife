@@ -13,6 +13,10 @@ const FISH_MIN_WATER := 2.0
 const FISH_FLOOR_GAP := 0.6
 ## Fish rise and sink at most this fast (m/s).
 const FISH_VERTICAL_SPEED := 1.5
+## Humans step up this much (m) at any pace (a plinth's lip), and never
+## step down more than HUMAN_DROP (off a wall).
+const HUMAN_STEP := 0.4
+const HUMAN_DROP := 2.5
 
 
 static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
@@ -44,6 +48,12 @@ static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 	# is the ground here (one terrain sample fewer; performance pass).
 	var rise := there.x - c.position.y
 	var run := c.speed * dt
+	if c.def.behaviour == FaunaDef.HUMAN:
+		run = maxf(run, HUMAN_STEP / MAX_SLOPE)
+		if rise < -HUMAN_DROP:
+			c.blocked = true
+			c.speed = 0.0
+			return
 	if there.y > WADE_DEPTH or (rise > 0.0 and rise > MAX_SLOPE * run):
 		c.blocked = true
 		c.speed = 0.0

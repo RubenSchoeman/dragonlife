@@ -21,11 +21,15 @@ const PREDATOR_EAT_RATE := 2.0
 const GRID := 32.0
 
 var terrain: CreatureTerrain
+## Humans: finds a castle by its site id (StringName -> CastleSite or null).
+var castles := func(_id: StringName) -> CastleSite: return null
 ## id -> Creature
 var creatures := {}
 var _next_id := 1
 var _next_group := 1
 var _events: Array[Dictionary] = []
+## Humans: group -> how many of it have died (HumanBrain's morale).
+var _group_dead := {}
 
 
 func _init(p_terrain: CreatureTerrain = null) -> void:
@@ -57,13 +61,20 @@ func get_creature(id: int) -> Creature:
 	return creatures.get(id)
 
 
-## Hurts an animal (a dragon's bite or claw, a predator); a kill is
-## reported as a "died" event and the animal removed. Returns true on a kill.
-func damage(id: int, amount: float, killer: int = 0) -> bool:
+## Hurts an animal (a dragon's bite or claw, a predator; `breath`: fire,
+## ice, water, rock, a burn); a human's armour takes its share first. A kill
+## is reported as a "died" event and the animal removed. Returns true on a kill.
+func damage(id: int, amount: float, killer: int = 0, breath: bool = false) -> bool:
 	var c: Creature = creatures.get(id)
-	if c == null or not c.hurt(amount):
+	if c == null:
+		return false
+	if c.def is HumanDef:
+		amount = (c.def as HumanDef).damage_taken(amount, breath)
+	if not c.hurt(amount):
 		return false
 	creatures.erase(id)
+	if c.group != 0 and c.def.behaviour == FaunaDef.HUMAN:
+		_group_dead[c.group] = int(_group_dead.get(c.group, 0)) + 1
 	_events.append({"type": "died", "creature": c, "killer": killer})
 	return true
 
@@ -92,9 +103,11 @@ func step(dt: float, viewers: Array[Vector3], dragons: Array[Dictionary], corpse
 			var thought := CreatureBrain.THINK_INTERVAL - c.think_in
 			c.think_in += CreatureBrain.THINK_INTERVAL
 			CreatureBrain.think(c, _sense(c, dragons, corpses, grid, groups), thought)
+			if c.shouted:
+				_shout(c)
 		CreatureMotion.step(c, terrain, t)
 		var burnt := c.effects.step(t)
-		if burnt > 0.0 and damage(c.id, burnt, c.effects.burn_source):
+		if burnt > 0.0 and damage(c.id, burnt, c.effects.burn_source, true):
 			continue
 		if c.state == Creature.State.ATTACK and c.attack_cooldown <= 0.0:
 			_attack(c, dragons)
@@ -127,12 +140,30 @@ func _near_viewer(pos: Vector3, viewers: Array[Vector3]) -> bool:
 	return false
 
 
+## A human's alarm: every human of its castle (or its group, without one)
+## within its `alarm_radius` hears of the dragon. Reported as a "shout" event.
+func _shout(c: Creature) -> void:
+	c.shouted = false
+	var radius := (c.def as HumanDef).alarm_radius if c.def is HumanDef else 0.0
+	for other: Creature in creatures.values():
+		if other == c or other.def.behaviour != FaunaDef.HUMAN or other.state == Creature.State.FLEE:
+			continue
+		var same := other.castle == c.castle if c.castle != &"" else (c.group != 0 and other.group == c.group)
+		if not same or other.position.distance_to(c.position) > radius:
+			continue
+		other.alarm_id = -c.target
+		other.alarm_pos = c.alarm_pos
+		other.alarm_time = HumanBrain.ALARM_SECONDS
+	_events.append({"type": "shout", "creature": c})
+
+
 func _attack(c: Creature, dragons: Array[Dictionary]) -> void:
 	c.attack_cooldown = c.def.attack_interval
 	var bite := c.def.bite_damage * c.scale
 	if c.target < 0:
 		for d in dragons:
-			if d["id"] == -c.target and (d["position"] as Vector3).distance_to(c.position) <= c.def.attack_range * 2.0 + 2.0:
+			var reach := c.def.attack_range * 2.0 + 2.0 + float(d.get("length", 0.0)) * 0.5
+			if d["id"] == -c.target and (d["position"] as Vector3).distance_to(c.position) <= reach:
 				_events.append({"type": "bite_dragon", "dragon": d["id"], "damage": bite, "creature": c})
 		return
 	var prey: Creature = creatures.get(c.target)
@@ -158,6 +189,16 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 		if int(g[1]) > 1:
 			# Centre of the others: remove itself from the sum.
 			s.group_centre = ((g[0] as Vector3) - c.position) / float(int(g[1]) - 1)
+	if c.def.behaviour == FaunaDef.HUMAN:
+		if c.castle != &"":
+			s.castle = castles.call(c.castle)
+		if s.dragon_dist < INF:
+			s.dragon_above = s.dragon_pos.y - terrain.sample(s.dragon_pos.x, s.dragon_pos.z).x
+		var dead := int(_group_dead.get(c.group, 0)) if c.group != 0 else 0
+		if dead > 0:
+			var alive := int((groups.get(c.group, [Vector3.ZERO, 1]) as Array)[1])
+			s.group_lost = float(dead) / float(dead + alive)
+		return s
 	if c.def.behaviour != FaunaDef.PREDATOR and not c.is_fish():
 		_find_hunter(c, s, grid)
 	if c.def.behaviour == FaunaDef.PREDATOR:

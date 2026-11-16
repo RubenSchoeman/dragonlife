@@ -54,6 +54,8 @@ func _init(p_session: Session = null) -> void:
 func start(world: World) -> void:
 	if session.is_server():
 		sim = FaunaSim.new(WorldCreatureTerrain.new(world))
+		var castles := world.castle_sites()
+		sim.castles = func(id: StringName) -> CastleSite: return castles.by_id(id)
 		var faunas: Array[FaunaDef] = []
 		faunas.assign(ContentRegistry.all("fauna"))
 		spawner = FaunaSpawner.new(world.world_seed, faunas, world.biome_at, sim.terrain)
@@ -105,11 +107,14 @@ func remove(id: int) -> void:
 	sim.remove(id)
 
 
-## Hurts an animal; a kill leaves a corpse. Returns true on a kill.
-func damage(id: int, amount: float, killer: int = 0) -> bool:
+## Hurts an animal (`breath`: an ability's hit, which a human's
+## breath_resist softens); a kill leaves a corpse. Returns true on a kill.
+func damage(id: int, amount: float, killer: int = 0, breath: bool = false) -> bool:
 	var c: Creature = sim.creatures.get(id)
 	var before := c.health if c != null else 0.0
-	var killed := sim.damage(id, amount, killer)
+	var killed := sim.damage(id, amount, killer, breath)
+	if c != null:
+		amount = before - maxf(c.health, 0.0)
 	if c != null and amount > 0.0:
 		var at := CombatRules.centre(c)
 		session.blood("c%d" % id, at, minf(amount, before), c.def.length * c.scale / 1.6)
@@ -166,6 +171,10 @@ func _apply(events: Array[Dictionary]) -> void:
 					var peer := session.hunting.peer_of_dragon(-killer)
 					var hunted := peer != 0 and session.hunting.take_mark(peer, c.id)
 					session.give_xp_to_dragon(-killer, LevelRules.hunt_kill_xp(c.def.mass, hunted), "%s a %s" % ["hunted" if hunted else "killed", c.def.id])
+			"shout":
+				var who: Creature = e["creature"]
+				if who.def.cry_sound != &"":
+					session.cue(who.def.cry_sound, CombatRules.centre(who), 1.0, who.scale * 0.8)
 			"bite_dragon":
 				var d: Dragon = session.dragons.get(e["dragon"])
 				if d != null:
