@@ -51,6 +51,7 @@ These are the most useful ones for playing and testing.
 | `dragoncorpse <species>` | A dead dragon with all its parts |
 | `part <id>`, `thing <id>` | A horn, claw or scale; dry grass or a stick, at your mouth |
 | `creatures`, `fauna` | Animals near you |
+| `human <footman\|archer> [count]`, `humans` | Humans in front of you, facing you; the humans near you |
 | `killall` | Remove the animals |
 
 ## Dragons, nests and family

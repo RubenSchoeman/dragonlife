@@ -641,3 +641,13 @@ Owner request; Phases 15–22; umbrella note `docs/design/castles.md`. Owner cho
 | Castle collision | One `StaticBody3D` per castle on the terrain layer (`Dragon.LAYER_TERRAIN`): the plinth and every layout box, plus a convex hull for the keep's roof; battlements and slits are mesh only | Dragons land on walls and roofs with the ground rays they already use; ~30 shapes per castle |
 | Castle range | `CastleLayer` (every machine): solid within 500 m of any terrain viewer that needs collisions, drawn within 1800 m × view distance of the camera (at most the terrain's), freed 200 m past; checked 4 times a second | The server only needs shapes where bodies move; clients see castles from far in flight |
 | No plants on castles | `FloraScatter.scatter` takes the castles that reach into the cell (worked out on the main thread with `CastleSites.touching`, handed to the worker) and skips plants within 2 m of a footprint; the flora layer, `FloraFinder`s and `World.flora_in_cell_at` all pass them | Plants are known by their index in the cell (`PlantHarvest`): every machine must skip the same ones. `CastleSites`' cache is not thread-safe, so workers never work out cells. A plant harvested near a castle site in a save made before this keeps its index, now another plant (rare, harmless) |
+
+## Phase 16 — Humans on foot (2026-11-16)
+
+| Topic | Decision | Why |
+|---|---|---|
+| HumanDef | `HumanDef extends FaunaDef`, own content kind `humans`; `FaunaDef.find(id)` resolves animals and humans | Humans run in the fauna stack untouched (sim, sync, views); a separate kind keeps them out of the wild spawner and the animal lists |
+| Melee weapon | The fauna hunting fields (`bite_damage`, `attack_range`, `attack_interval`) are the weapon | The fauna attack path and its tests already carry them; no second set of numbers |
+| Pose | `BipedPose` (plain class) computes legs, arms, torso; `CreatureView` applies it | Swings are unit-tested (rule 4); the view stays thin |
+| Size | Humans ~1.75 m, reaching an adult dragon's belly | Dragons should feel big; footmen are a crowd, not a match one-on-one |
+

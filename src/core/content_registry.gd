@@ -23,6 +23,7 @@ const KINDS := {
 	"upgrades": preload("res://src/progression/upgrade_def.gd"),
 	"sounds": preload("res://src/audio/sound_def.gd"),
 	"castles": preload("res://src/world/castle_def.gd"),
+	"humans": preload("res://src/humans/human_def.gd"),
 }
 
 ## kind -> {id -> Resource}
@@ -194,11 +195,20 @@ func _validate() -> void:
 				_need("sounds", sound_id, what)
 	for sound: SoundDef in all_raw("sounds"):
 		_problems.append_array(sound.problems())
+	for human: HumanDef in all_raw("humans"):
+		for problem in human.problems():
+			_problems.append(problem)
+		if (_defs.get("fauna", {}) as Dictionary).has(human.id):
+			_problems.append("human %s: an animal has the same id" % human.id)
+		_need("foods", human.meat_food, "human %s" % human.id)
+		if human.cry_sound != &"":
+			_need("sounds", human.cry_sound, "human %s" % human.id)
 	for castle: CastleDef in all_raw("castles"):
 		_problems.append_array(castle.problems())
 		for biome_id: Variant in castle.biome_weights:
 			_need("biomes", StringName(str(biome_id)), "castle %s" % castle.id)
-		# Garrison roles are checked against content/humans from Phase 16.
+		# Garrison roles are checked against content/humans once knights exist
+		# (Phase 19); until then a role without a HumanDef is never spawned.
 	for up: UpgradeDef in all_raw("upgrades"):
 		var what := "upgrade %s" % up.id
 		if up.max_rank < 1 or up.cost < 1 or up.min_level < 1:

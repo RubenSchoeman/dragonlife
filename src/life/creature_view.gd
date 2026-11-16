@@ -18,6 +18,10 @@ var _t0 := 0.0
 var _t1 := 0.0
 var _body: Node3D
 var _legs: Array[Node3D] = []
+## Bipeds: [left, right] arm pivots, where the shoulders are, and the swing.
+var _arms: Array[Node3D] = []
+var _shoulders: Array[Vector3] = []
+var _attack_t := 0.0
 var _tail: Node3D
 ## Height of the torso's middle: the body turns about it (lying down).
 var _centre_y := 0.0
@@ -36,7 +40,9 @@ func _init(p_def: FaunaDef = null, p_scale: float = 1.0) -> void:
 func _ready() -> void:
 	var meshes := CreatureMeshBuilder.build(def)
 	var material := FaunaLayer.shared_material()
-	if def.body != FaunaDef.FISH_BODY:
+	if def.body == FaunaDef.BIPED:
+		_centre_y = def.leg_length
+	elif def.body != FaunaDef.FISH_BODY:
 		_centre_y = def.leg_length + maxf(def.height - def.leg_length, 0.2) * 0.5
 	_body = Node3D.new()
 	_body.name = "Body"
@@ -58,6 +64,17 @@ func _ready() -> void:
 			pivot.add_child(leg)
 			_body.add_child(pivot)
 			_legs.append(pivot)
+		if meshes.has("shoulders"):
+			for i in 2:
+				var pivot := Node3D.new()
+				_shoulders.append((meshes["shoulders"][i] as Vector3) - Vector3(0.0, _centre_y, 0.0))
+				pivot.position = _shoulders[i]
+				var arm := MeshInstance3D.new()
+				arm.mesh = meshes["arm_l" if i == 0 else "arm_r"]
+				arm.material_override = material
+				pivot.add_child(arm)
+				_body.add_child(pivot)
+				_arms.append(pivot)
 	else:
 		_tail = Node3D.new()
 		_tail.position = meshes["tail_at"]
@@ -122,6 +139,9 @@ func _do_process(delta: float) -> void:
 		position = _s0.position.lerp(_s1.position, t)
 	rotation.y = lerp_angle(_s0.yaw, _s1.yaw, t)
 	var speed := lerpf(_s0.speed, _s1.speed, t)
+	if def.body == FaunaDef.BIPED:
+		_biped(delta, speed, lying)
+		return
 	# Legs: diagonal pairs swing together; stride about two leg lengths.
 	var stride := maxf(def.leg_length * 2.2 * creature_scale, 0.2)
 	_phase = fmod(_phase + speed / stride * PI * delta, TAU)
@@ -141,3 +161,37 @@ func _do_process(delta: float) -> void:
 	_side = lerpf(_side, 1.0 if lying else 0.0, 1.0 - exp(-delta * 8.0))
 	_body.rotation = Vector3(_pitch, 0.0, _side * PI * 0.5)
 	_body.position.y = lerpf(_centre_y, CreatureMeshBuilder.half_width(def) if _centre_y > 0.0 else 0.0, _side)
+
+
+## Humans: legs, arms and torso from BipedPose; dead ones lie on their back.
+func _biped(delta: float, speed: float, lying: bool) -> void:
+	var stride := maxf(def.leg_length * 1.6 * creature_scale, 0.2)
+	_phase = fmod(_phase + speed / stride * PI * delta, TAU)
+	var attacking := _s1.state == Creature.State.ATTACK and not lying
+	if attacking:
+		_attack_t = fmod(_attack_t + delta / maxf(def.attack_interval, 0.2), 1.0)
+	else:
+		_attack_t = 0.0
+	var h := def as HumanDef
+	var pose := BipedPose.at(_phase, 0.0 if lying else speed, def.walk_speed, _attack_t, attacking,
+			h.weapon if h != null else &"sword", h != null and h.shield)
+	_legs[0].rotation.x = pose.leg_l
+	_legs[1].rotation.x = pose.leg_r
+	_arms[0].rotation.x = pose.arm_l
+	_arms[1].rotation.x = pose.arm_r
+	_arms[1].position.z = _shoulders[1].z - pose.reach_r
+	_side = lerpf(_side, 1.0 if lying else 0.0, 1.0 - exp(-delta * 8.0))
+	_body.rotation = Vector3(pose.lean + _side * PI * 0.5, pose.twist, 0.0)
+	_body.position.y = lerpf(_centre_y, CreatureMeshBuilder.half_width(def), _side)
+
+
+## The pose drawn now (tests and scenarios): {"legs": [l, r], "arms": [l, r], "lying": 0..1}.
+func pose_now() -> Dictionary:
+	var legs: Array[float] = []
+	for l in _legs:
+		legs.append(l.rotation.x)
+	var arms: Array[float] = []
+	for a in _arms:
+		arms.append(a.rotation.x)
+	return {"legs": legs, "arms": arms, "lying": _side}
+

@@ -5,13 +5,14 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise start Phase 16 (Humans on foot): read docs/design/castles.md and the Phase 16 tasks in docs/ROADMAP.md, write the design note docs/design/humans.md first, then do task 1. Quick-test only (tools/check.sh <scenarios>; never the full check — ask me to play-test instead), commit each task, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise continue Phase 16 (Humans on foot): read docs/design/humans.md and the Phase 16 tasks in docs/ROADMAP.md, then do the next unticked task. Quick-test only (tools/check.sh <scenarios>; never the full check — ask me to play-test instead), commit each task, and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase
 
-**Phase 15 — Castles in the world: tasks done (4 of 4), owner play-test pending.** Task 1 (2026-11-16): `CastleSites` (castle spots from the seed; 38 castles in 81 cells on seed 1, mostly on 5–8 m of ground rise, so the plinth will be a real stone base). Task 2 (2026-11-16): `CastleDef` content (`castle`, `fort`) and `CastleLayout` (towers, wall pieces, gatehouse, keep, courtyard and catapult spots as segments). Task 3 (2026-11-16): castle meshes (plinth, battlements, slits, portcullis, keep roof; rubble per segment for Phase 20), one static body per castle on the terrain layer (dragons land on walls), `CastleLayer` makes them solid near viewers and draws them near the camera, and no plants grow on castles. Task 4 (2026-11-16): console `castles`, `tpcastle`, `castle info`; scenario `castle`; wiki page `docs/wiki/castles.md`. Design note: `docs/design/castles.md` ("As built — Phase 15"). Phase 14 (home marker, hunt sense) still waits for the owner's play-test. Quick checks only (owner request): all 683 unit tests passed (and `flora`, `save_reload`, `castle`).
+**Phase 16 — Humans on foot: in progress (1 of 5 tasks).** Design note `docs/design/humans.md`. Task 1 (2026-11-16): `HumanDef` content (`footman`: sword, shield, kettle helmet, mail; `archer`: bow, hood), a biped body built in code, `BipedPose` (walk, run, sword swing, spear thrust, shield up, lying dead), console `human`, `humans`; scenario `human_body`. Humans still use the grazer brain (they run from dragons) until task 2.
 
+Phase 15 (castles) and Phase 14 (home marker, hunt sense) wait for the owner's play-test. Quick checks only (owner request): all 693 unit tests passed (and `human_body`, `fauna`, `mp`).
 ## Player wiki (2026-11-16)
 
 Owner request: a player wiki, Markdown in the repo: `docs/wiki/` (start at `docs/wiki/README.md`). 16 pages; data tables generated from `content/` by `tools/wiki.sh` (test `test_wiki` keeps them current). For the owner: read it through and say what is wrong, unclear or missing.
@@ -27,7 +28,7 @@ Owner request: castles with foot soldiers, archers, catapults and knights; wild 
 ## Next task
 
 1. Apply any new owner play-test feedback first, one task per item.
-2. Otherwise start Phase 16 (Humans on foot): write `docs/design/humans.md` first (body plan, `HumanDef`, `HumanBrain`, garrison spawning, `castles.json`, sync; humans need castle-aware ground: they walk on the plinth and the courtyard, not through walls), then task 1: `HumanDef` content (footman, archer stub), biped body plan, walk and attack swings.
+2. Otherwise Phase 16 task 2: `HumanBrain` (patrol, spot a dragon by size, raise the alarm, chase and melee with `HumanDef.damage_taken` for armour, flee at low morale), new `Creature.State` values at the end, and `CastleGround` so humans walk on the plinth and are blocked by walls (see `docs/design/humans.md`, "Brain").
 
 ## Phase 15 play-test checklist (owner): castles
 

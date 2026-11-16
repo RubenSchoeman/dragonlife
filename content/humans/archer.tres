@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="HumanDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/humans/human_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"archer"
+display_name = "Archer"
+behaviour = &"human"
+body = &"biped"
+length = 0.45
+height = 1.72
+leg_length = 0.84
+head_size = 0.21
+scale_min = 0.92
+scale_max = 1.06
+color_body = Color(0.26, 0.38, 0.2, 1)
+color_belly = Color(0.4, 0.34, 0.25, 1)
+color_detail = Color(0.6, 0.6, 0.62, 1)
+walk_speed = 1.4
+run_speed = 6.0
+turn_rate = 6.0
+flee_distance = 35.0
+calm_distance = 70.0
+flee_seconds = 20.0
+rest_seconds = 5.0
+max_health = 45.0
+mass = 75.0
+meat = 22.0
+meat_food = &"meat"
+rot_seconds = 600.0
+group_min = 4
+group_max = 4
+group_radius = 6.0
+home_radius = 40.0
+bite_damage = 4.0
+attack_range = 1.6
+attack_interval = 1.1
+cry_sound = &"cry_grunt"
+role = &"archer"
+weapon = &"bow"
+shield = false
+helmet = &"hood"
+mail = false
+armour = 0.05
+breath_resist = 0.0
+sight = 130.0
+morale = 0.4
+alarm_radius = 70.0
+color_skin = Color(0.78, 0.6, 0.46, 1)
+color_hair = Color(0.22, 0.16, 0.1, 1)
+color_wood = Color(0.48, 0.33, 0.18, 1)

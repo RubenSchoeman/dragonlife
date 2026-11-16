@@ -26,7 +26,7 @@ func put(item: FoodItem) -> void:
 	if not World.has_visuals():
 		return
 	if had == null:
-		var fdef := ContentRegistry.get_def("fauna", item.fauna) as FaunaDef if item.fauna != &"" else null
+		var fdef := FaunaDef.find(item.fauna) if item.fauna != &"" else null
 		var node: Node3D
 		if item.dragon_type != &"":
 			node = DragonModel.new(DragonDef.load_by_id(item.dragon_type))

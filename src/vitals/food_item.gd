@@ -133,7 +133,7 @@ func mass() -> float:
 	if is_thing():
 		var tdef := ThingDef.load_by_id(thing)
 		return tdef.mass if tdef != null else 1.0
-	var fdef := ContentRegistry.get_def("fauna", fauna) as FaunaDef if fauna != &"" else null
+	var fdef := FaunaDef.find(fauna) if fauna != &"" else null
 	var whole := fdef.mass_for(scale) if fdef != null else 10.0 * portions
 	if dragon_type != &"":
 		whole = DragonDef.load_by_id(dragon_type).corpse_mass * pow(scale, 3.0)
@@ -198,7 +198,7 @@ static func from_dict(d: Dictionary) -> FoodItem:
 	var item := FoodItem.new(0, food, Vector3(a[0], a[1], a[2]), clampf(float(d.get("left", 1.0)), 0.0, 1.0))
 	item.portions = maxf(float(d.get("portions", 1.0)), 0.0)
 	item.fauna = StringName(str(d.get("fauna", "")))
-	if item.fauna != &"" and not ContentRegistry.has("fauna", item.fauna):
+	if item.fauna != &"" and FaunaDef.find(item.fauna) == null:
 		item.fauna = &""
 	item.dragon_type = StringName(str(d.get("dragon", "")))
 	if item.dragon_type != &"" and not DragonDef.exists(item.dragon_type):

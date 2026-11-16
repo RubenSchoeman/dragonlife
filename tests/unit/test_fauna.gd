@@ -25,13 +25,13 @@ func _senses_with_dragon(at: Vector3, length: float = 2.4) -> CreatureSenses:
 
 func test_shipped_fauna_covers_every_behaviour() -> void:
 	var seen := {}
-	for def: FaunaDef in ContentRegistry.all("fauna"):
+	for def: FaunaDef in ContentRegistry.all("fauna") + ContentRegistry.all("humans"):
 		seen[def.behaviour] = true
 		assert_gt(def.run_speed, def.walk_speed, "%s runs faster than it walks" % def.id)
 		assert_gt(def.calm_distance, def.flee_distance, "%s calms further out than it gets scared" % def.id)
-		assert_false(def.habitats.is_empty(), "%s lives somewhere" % def.id)
+		assert_true(def.habitats.is_empty() == (def is HumanDef), "%s lives somewhere (humans: in castles)" % def.id)
 	for b in FaunaDef.BEHAVIOURS:
-		assert_true(seen.has(b), "some animal is a %s" % b)
+		assert_true(seen.has(b), "some creature is a %s" % b)
 
 
 func test_grazer_flees_a_near_dragon_and_calms_down() -> void:

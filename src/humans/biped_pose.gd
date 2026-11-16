@@ -1,0 +1,110 @@
+class_name BipedPose
+extends RefCounted
+## The pose of a human (biped) body for one frame: how far each leg and arm
+## swings and how the torso leans and turns. Plain class so the swings are
+## unit-tested; CreatureView applies it. Angles in radians. A leg or arm
+## turned by a positive `x` swings forward (toward −Z). See
+## docs/design/humans.md, "Body and animation".
+
+## Parts of one attack swing (fractions of `attack_interval`): wind up,
+## strike, recover.
+const WIND := 0.5
+const STRIKE := 0.15
+## Arm angles of a swing (sword, axe, bow): over the shoulder, at the end of
+## the strike.
+const SWING_UP := 2.6
+const SWING_DOWN := 0.55
+## A spear: held forward, drawn back, thrust (and how far the arm reaches).
+const SPEAR_HOLD := 1.2
+const SPEAR_BACK := 0.85
+const SPEAR_THRUST := 1.55
+const SPEAR_REACH := 0.28
+## The shield arm while fighting: raised to the chest, the shield facing
+## forward and a little up.
+const SHIELD_UP := 0.5
+
+## Legs (x).
+var leg_l := 0.0
+var leg_r := 0.0
+## Arms (x), and the right arm pushed forward (m, spear thrust).
+var arm_l := 0.0
+var arm_r := 0.0
+var reach_r := 0.0
+## Torso: lean (x; negative = forward) and turn (y; positive = left).
+var lean := 0.0
+var twist := 0.0
+
+
+## `phase`: the walk cycle (rad), `speed` and `walk_speed` (m/s),
+## `attack_t`: where in the swing (0..1) while `attacking`, `weapon`
+## (HumanDef.WEAPONS), `shield`: whether the left arm holds one.
+static func at(phase: float, speed: float, walk_speed: float, attack_t: float, attacking: bool,
+		weapon: StringName = &"sword", shield: bool = false) -> BipedPose:
+	var p := BipedPose.new()
+	var walk := clampf(speed / maxf(walk_speed, 0.1), 0.0, 1.0)
+	var running := speed > walk_speed * 1.5
+	var amount := walk * (0.8 if running else 0.45)
+	p.leg_l = sin(phase) * amount
+	p.leg_r = -p.leg_l
+	# Arms swing against their own side's leg.
+	p.arm_l = -p.leg_l * 0.8
+	p.arm_r = -p.leg_r * 0.8
+	p.lean = -0.18 * clampf((speed - walk_speed * 1.5) / maxf(walk_speed * 2.0, 0.1), 0.0, 1.0) if running else 0.0
+	if not attacking:
+		return p
+	# Feet planted in a stance unless it moves.
+	if walk < 0.2:
+		p.leg_l = 0.25
+		p.leg_r = -0.2
+	if shield:
+		p.arm_l = SHIELD_UP
+	var t := fposmod(attack_t, 1.0)
+	if weapon == &"spear":
+		_thrust(p, t)
+	else:
+		_swing(p, t)
+	return p
+
+
+## Over the shoulder, a fast chop down, back to rest.
+static func _swing(p: BipedPose, t: float) -> void:
+	if t < WIND:
+		var k := _ease(t / WIND)
+		p.arm_r = lerpf(0.0, SWING_UP, k)
+		p.twist = lerpf(0.0, -0.3, k)
+		p.lean = lerpf(0.0, 0.08, k)
+	elif t < WIND + STRIKE:
+		var k := (t - WIND) / STRIKE
+		p.arm_r = lerpf(SWING_UP, SWING_DOWN, k * k)
+		p.twist = lerpf(-0.3, 0.25, k)
+		p.lean = lerpf(0.08, -0.15, k)
+	else:
+		var k := _ease((t - WIND - STRIKE) / (1.0 - WIND - STRIKE))
+		p.arm_r = lerpf(SWING_DOWN, 0.0, k)
+		p.twist = lerpf(0.25, 0.0, k)
+		p.lean = lerpf(-0.15, 0.0, k)
+
+
+## Drawn back, a fast thrust forward, back to holding.
+static func _thrust(p: BipedPose, t: float) -> void:
+	if t < WIND:
+		var k := _ease(t / WIND)
+		p.arm_r = lerpf(SPEAR_HOLD, SPEAR_BACK, k)
+		p.reach_r = lerpf(0.0, -0.12, k)
+		p.twist = lerpf(0.0, -0.2, k)
+	elif t < WIND + STRIKE:
+		var k := (t - WIND) / STRIKE
+		p.arm_r = lerpf(SPEAR_BACK, SPEAR_THRUST, k)
+		p.reach_r = lerpf(-0.12, SPEAR_REACH, k * k)
+		p.twist = lerpf(-0.2, 0.2, k)
+		p.lean = lerpf(0.0, -0.15, k)
+	else:
+		var k := _ease((t - WIND - STRIKE) / (1.0 - WIND - STRIKE))
+		p.arm_r = lerpf(SPEAR_THRUST, SPEAR_HOLD, k)
+		p.reach_r = lerpf(SPEAR_REACH, 0.0, k)
+		p.twist = lerpf(0.2, 0.0, k)
+		p.lean = lerpf(-0.15, 0.0, k)
+
+
+static func _ease(k: float) -> float:
+	return k * k * (3.0 - 2.0 * k)

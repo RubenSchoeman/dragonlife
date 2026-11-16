@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="HumanDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/humans/human_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"footman"
+display_name = "Footman"
+behaviour = &"human"
+body = &"biped"
+length = 0.5
+height = 1.75
+leg_length = 0.85
+head_size = 0.22
+scale_min = 0.92
+scale_max = 1.08
+color_body = Color(0.55, 0.16, 0.13, 1)
+color_belly = Color(0.36, 0.32, 0.27, 1)
+color_detail = Color(0.62, 0.63, 0.66, 1)
+walk_speed = 1.4
+run_speed = 5.5
+turn_rate = 6.0
+flee_distance = 25.0
+calm_distance = 60.0
+flee_seconds = 20.0
+rest_seconds = 5.0
+max_health = 60.0
+mass = 85.0
+meat = 25.0
+meat_food = &"meat"
+rot_seconds = 600.0
+group_min = 4
+group_max = 4
+group_radius = 6.0
+home_radius = 40.0
+bite_damage = 6.0
+attack_range = 1.9
+attack_interval = 1.2
+cry_sound = &"cry_grunt"
+role = &"footman"
+weapon = &"sword"
+shield = true
+helmet = &"kettle"
+mail = true
+armour = 0.2
+breath_resist = 0.0
+sight = 90.0
+morale = 0.6
+alarm_radius = 60.0
+color_skin = Color(0.85, 0.67, 0.53, 1)
+color_hair = Color(0.35, 0.24, 0.14, 1)
+color_wood = Color(0.42, 0.29, 0.17, 1)

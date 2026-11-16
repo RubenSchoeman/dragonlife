@@ -9,10 +9,16 @@ const GRAZER := &"grazer"
 const PREY := &"prey"
 const PREDATOR := &"predator"
 const FISH := &"fish"
-const BEHAVIOURS: Array[StringName] = [GRAZER, PREY, PREDATOR, FISH]
+## Humans (HumanDef, content/humans; HumanBrain decides).
+const HUMAN := &"human"
+const BEHAVIOURS: Array[StringName] = [GRAZER, PREY, PREDATOR, FISH, HUMAN]
 ## Body plans (`body`).
 const QUADRUPED := &"quadruped"
 const FISH_BODY := &"fish"
+## Humans (two legs, two arms, a weapon).
+const BIPED := &"biped"
+## Content kinds that hold creatures (FaunaDef or a subclass).
+const KINDS: Array[String] = ["fauna", "humans"]
 
 @export var id: StringName
 @export var display_name := ""
@@ -20,7 +26,7 @@ const FISH_BODY := &"fish"
 @export var behaviour: StringName = GRAZER
 
 @export_group("Body")
-## quadruped or fish (mesh builder in CreatureMeshBuilder).
+## quadruped, fish or biped (mesh builder in CreatureMeshBuilder).
 @export var body: StringName = QUADRUPED
 ## Adult size in metres at scale 1: nose to rump, back height (top of body).
 @export var length := 1.6
@@ -89,6 +95,15 @@ const FISH_BODY := &"fish"
 @export_group("Where")
 ## Biome id -> animals per square kilometre.
 @export var habitats: Dictionary = {}
+
+
+## The creature kind with this id (an animal or a human), or null.
+static func find(p_id: StringName) -> FaunaDef:
+	for kind in KINDS:
+		var def := ContentRegistry.get_def(kind, p_id) as FaunaDef
+		if def != null:
+			return def
+	return null
 
 
 ## Weight (kg) of an animal of this scale.

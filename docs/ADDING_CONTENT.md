@@ -13,6 +13,7 @@ Content is data: `Resource` files (`.tres`) under `content/<kind>/`. Adding a fi
 | `content/growth/` | `GrowthStageDef` |
 | `content/parts/` | `PartDef` |
 | `content/castles/` | `CastleDef` |
+| `content/humans/` | `HumanDef` |
 
 Rules the registry checks (problems are printed as errors at start; the console command `content` lists everything it found and any problems; `tools/test.sh -gselect=test_content_registry` fails on any problem):
 
@@ -200,6 +201,18 @@ A sound is a recipe, not an audio file (see `docs/design/polish.md`): `layers`, 
 ## Castle style — `content/castles/<id>.tres` (`CastleDef`)
 
 A style of human castle (see `docs/design/castles.md`). `biome_weights` (biome id → weight) says where it is built: castles stand only in biomes some style has a weight for, and each site picks a style by these weights. `footprint` (side, m) is at most `CastleSites.FOOTPRINT` (56 m, the size the site check looks at). Walls: `wall_height`, `wall_thickness` (thick enough to land on), `wall_piece` (long runs are cut into pieces this long, each breaking on its own). Towers: `tower_size`, `tower_height` (four corners), `side_towers` (0–3 more on each side without the gate), `gate_towers` (two flanking the gate). Gate: `gate_width`, `gate_height` (the gatehouse is 2 m over the walls). Keep: `keep_size`, `keep_height`, `keep_gap` (room to the back wall). Health per kind: `wall_health`, `tower_health`, `gate_health`, `keep_health`. `garrison` (human role id → count; roles come with `content/humans` in Phase 16) and `catapults`. Look: `stone_color`, `roof_color`. The registry reports a size too big, a gate or keep that does not fit, no or zero biome weights and unknown biomes. Check with `tools/test.sh -gselect=test_castle_layout` (every style must build a closed ring with one open gate) and `-gselect=test_castle_sites` (prints how many of each style seed 1 builds).
+
+## Human soldier — `content/humans/<id>.tres` (`HumanDef`)
+
+A human is a creature, so a `HumanDef` has every `FaunaDef` field (body, movement, senses, life, sound) and these rules on top:
+
+- `behaviour` is `human` and `body` is `biped` (set by the class); `habitats` stays empty: only castle garrisons make humans (and the console `human <id>`). The id must not be an animal's.
+- The melee weapon is the hunting group: `bite_damage` (per swing), `attack_range` (reach, m), `attack_interval` (one swing, s, over 0.2).
+- `role` (`footman`, `archer`; garrisons in `CastleDef.garrison` count by role), `weapon` (`sword`, `spear`, `axe`, `bow`: its look and swing; a spear thrusts), `shield`, `helmet` (`kettle`, `cap`, `hood`, `none`), `mail`.
+- `armour` and `breath_resist` (0..0.9): damage taken × (1 − armour), breath and ability damage also × (1 − breath_resist).
+- `sight` (m, an adult dragon; smaller dragons nearer), `morale` (0..1: how much loss before it runs), `alarm_radius` (m), `missile` (an ability id, Phase 17), `mounted` (Phase 19).
+- Colours: `color_body` tunic, `color_belly` trousers, `color_detail` metal, `color_skin`, `color_hair`, `color_wood` (shafts, bows, shields, boots).
+- `height` about 1.75 m (top of the head), `leg_length` about 0.85 m.
 
 ## The player wiki
 

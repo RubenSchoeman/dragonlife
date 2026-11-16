@@ -295,7 +295,7 @@ func creature_roster(entered: Array, gone: PackedInt32Array) -> void:
 	_known_gone(gone)
 	for e: Variant in entered:
 		if e is Array and (e as Array).size() == 3:
-			var def := ContentRegistry.get_def("fauna", StringName(str(e[1]))) as FaunaDef
+			var def := FaunaDef.find(StringName(str(e[1])))
 			if def != null:
 				known[int(e[0])] = def
 				if layer() != null:

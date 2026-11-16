@@ -147,6 +147,7 @@ func start_game(c: NetConfig) -> Error:
 	VitalsCommands.register(session)
 	SettingsCommands.register(session)
 	FaunaCommands.register(session)
+	HumanCommands.register(session)
 	AbilityCommands.register(session)
 	LifeCommands.register(session)
 	NpcCommands.register(session)

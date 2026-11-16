@@ -4,17 +4,25 @@ extends RefCounted
 ## scale 1. Quadrupeds: one body mesh (torso, neck, head, tail, feature) with
 ## the origin on the ground under the middle, plus one leg mesh hanging down
 ## from its hip at the origin. Fish: a body mesh centred on the origin and a
-## tail fin that hinges at the origin. Forward is -Z. Meshes are cached by id.
+## tail fin that hinges at the origin. Bipeds (humans): a body mesh (origin
+## on the ground), a leg hanging from each hip, and a left and a right arm
+## hanging from the shoulders, with the shield and the weapon in them.
+## Forward is -Z, right is +X. Meshes are cached by id.
 
 static var _cache := {}
 
 
-## {"body": Mesh, "leg": Mesh (quadruped), "tail": Mesh (fish),
-## "hips": Array[Vector3] (quadruped), "tail_at": Vector3 (fish)}
+## {"body": Mesh, "leg": Mesh (quadruped, biped), "tail": Mesh (fish),
+## "hips": Array[Vector3] (quadruped, biped), "tail_at": Vector3 (fish),
+## "arm_l", "arm_r": Mesh and "shoulders": [left, right] (biped)}
 static func build(def: FaunaDef) -> Dictionary:
 	if _cache.has(def.id):
 		return _cache[def.id]
-	var out := _fish(def) if def.body == FaunaDef.FISH_BODY else _quadruped(def)
+	var out: Dictionary
+	match def.body:
+		FaunaDef.FISH_BODY: out = _fish(def)
+		FaunaDef.BIPED: out = _biped(def)
+		_: out = _quadruped(def)
 	_cache[def.id] = out
 	return out
 
@@ -23,6 +31,8 @@ static func build(def: FaunaDef) -> Dictionary:
 static func half_width(def: FaunaDef) -> float:
 	if def.body == FaunaDef.FISH_BODY:
 		return def.height * 0.25
+	if def.body == FaunaDef.BIPED:
+		return 0.12
 	return maxf(def.height - def.leg_length, 0.2) * 0.4
 
 
@@ -98,6 +108,112 @@ static func _fish(def: FaunaDef) -> Dictionary:
 	FloraMeshes._tri(tail, a, b, c, def.color_detail)
 	FloraMeshes._tri(tail, a, c, b, def.color_detail)
 	return {"body": _end(st), "tail": _end(tail), "tail_at": Vector3(0.0, 0.0, half * 0.8)}
+
+
+## Torso and the parts above the hips of a human (see HumanDef).
+static func _biped(def: FaunaDef) -> Dictionary:
+	var h := def as HumanDef
+	if h == null:
+		h = HumanDef.new()
+	var leg := def.leg_length
+	var hs := def.head_size * 0.5
+	var head_y := def.height - hs
+	var shoulder_y := head_y - hs - 0.07
+	var tunic := def.color_body
+	var trousers := def.color_belly
+	var metal := def.color_detail
+	var skin := h.color_skin
+	var leather := h.color_wood.darkened(0.35)
+	var st := _begin()
+	# Hips, torso (wider at the chest), belt, neck, head.
+	FloraMeshes._blob(st, Vector3(0.0, leg, 0.0), Vector3(0.17, 0.1, 0.11), trousers, 201, 0.04)
+	FloraMeshes._prism(st, Vector3(0.0, leg - 0.02, 0.0), Vector3(0.0, shoulder_y, 0.0), 0.16, 0.2, 6, tunic)
+	FloraMeshes._blob(st, Vector3(0.0, shoulder_y, 0.0), Vector3(0.24, 0.07, 0.12), tunic, 202, 0.03)
+	if h.mail:
+		FloraMeshes._prism(st, Vector3(0.0, leg + 0.12, 0.0), Vector3(0.0, shoulder_y + 0.01, 0.0), 0.175, 0.215, 6, metal.darkened(0.15))
+	FloraMeshes._prism(st, Vector3(0.0, leg + 0.04, 0.0), Vector3(0.0, leg + 0.1, 0.0), 0.18, 0.18, 6, leather)
+	FloraMeshes._prism(st, Vector3(0.0, shoulder_y - 0.02, 0.0), Vector3(0.0, head_y - hs * 0.6, 0.0), 0.06, 0.055, 5, skin)
+	FloraMeshes._blob(st, Vector3(0.0, head_y, 0.0), Vector3(hs * 0.9, hs, hs * 0.95), skin, 203, 0.05)
+	FloraMeshes._blob(st, Vector3(0.0, head_y - hs * 0.15, -hs * 0.9), Vector3.ONE * hs * 0.18, skin.darkened(0.1), 204, 0.0)
+	for side in [-1.0, 1.0]:
+		FloraMeshes._blob(st, Vector3(side * hs * 0.38, head_y + hs * 0.12, -hs * 0.8), Vector3.ONE * hs * 0.11, Color(0.05, 0.05, 0.05), 205, 0.0)
+	match h.helmet:
+		&"kettle":
+			FloraMeshes._blob(st, Vector3(0.0, head_y + hs * 0.3, 0.0), Vector3(hs * 1.05, hs * 0.85, hs * 1.08), metal, 211, 0.03)
+			_disc(st, Vector3(0.0, head_y + hs * 0.25, 0.0), Vector3.UP, hs * 1.7, 9, metal.darkened(0.1))
+		&"cap":
+			FloraMeshes._blob(st, Vector3(0.0, head_y + hs * 0.35, 0.0), Vector3(hs * 1.02, hs * 0.75, hs * 1.05), metal, 212, 0.03)
+		&"hood":
+			FloraMeshes._blob(st, Vector3(0.0, head_y + hs * 0.2, hs * 0.15), Vector3(hs * 1.0, hs * 0.95, hs * 1.0), tunic.darkened(0.15), 206, 0.06)
+			FloraMeshes._prism(st, Vector3(0.0, head_y + hs * 0.6, hs * 0.6), Vector3(0.0, head_y - hs * 0.3, hs * 1.5), hs * 0.4, hs * 0.1, 4, tunic.darkened(0.15))
+		_:
+			FloraMeshes._blob(st, Vector3(0.0, head_y + hs * 0.35, hs * 0.15), Vector3(hs * 0.88, hs * 0.65, hs * 0.9), h.color_hair, 207, 0.08)
+	# A leg: thigh, shin, boot with its toe forward.
+	var legs := _begin()
+	FloraMeshes._prism(legs, Vector3.ZERO, Vector3(0.0, -leg * 0.5, 0.0), 0.085, 0.07, 5, trousers)
+	FloraMeshes._prism(legs, Vector3(0.0, -leg * 0.5, 0.0), Vector3(0.0, -leg * 0.88, 0.0), 0.07, 0.06, 5, trousers.darkened(0.06))
+	FloraMeshes._prism(legs, Vector3(0.0, -leg * 0.88, 0.0), Vector3(0.0, -leg + 0.04, 0.0), 0.065, 0.07, 5, leather)
+	FloraMeshes._blob(legs, Vector3(0.0, -leg + 0.045, -0.05), Vector3(0.065, 0.045, 0.12), leather, 208, 0.0)
+	var hips: Array[Vector3] = [Vector3(-0.09, leg, 0.0), Vector3(0.09, leg, 0.0)]
+	# Arms: sleeve, forearm, hand at (0, -arm, 0).
+	var arm := shoulder_y - leg - 0.02
+	var arm_l := _begin()
+	var arm_r := _begin()
+	for a in [arm_l, arm_r]:
+		FloraMeshes._prism(a, Vector3.ZERO, Vector3(0.0, -arm * 0.48, 0.0), 0.065, 0.055, 5, tunic)
+		FloraMeshes._prism(a, Vector3(0.0, -arm * 0.48, 0.0), Vector3(0.0, -arm * 0.9, 0.0), 0.05, 0.042, 5, metal.darkened(0.15) if h.mail else skin)
+		FloraMeshes._blob(a, Vector3(0.0, -arm, 0.0), Vector3.ONE * 0.05, skin, 209, 0.0)
+	var hand := Vector3(0.0, -arm, 0.0)
+	if h.shield:
+		var at := Vector3(0.0, -arm * 0.7, -0.08)
+		_disc(arm_l, at + Vector3(0.0, 0.0, 0.01), Vector3.FORWARD, 0.31, 9, metal.darkened(0.2))
+		_disc(arm_l, at, Vector3.FORWARD, 0.28, 9, h.color_wood)
+		FloraMeshes._blob(arm_l, at + Vector3(0.0, 0.0, -0.05), Vector3(0.07, 0.07, 0.04), metal, 210, 0.0)
+	_weapon(arm_r, h.weapon, hand, metal, h.color_wood)
+	var shoulders: Array[Vector3] = [Vector3(-0.25, shoulder_y - 0.02, 0.0), Vector3(0.25, shoulder_y - 0.02, 0.0)]
+	return {"body": _end(st), "leg": _end(legs), "hips": hips, "arm_l": _end(arm_l), "arm_r": _end(arm_r), "shoulders": shoulders}
+
+
+## The weapon in a hand at `hand` (arm frame): it points forward and a
+## little down while the arm hangs, so a raised arm holds it over the head.
+static func _weapon(st: SurfaceTool, weapon: StringName, hand: Vector3, metal: Color, wood: Color) -> void:
+	var dir := Vector3(0.0, -0.25, -1.0).normalized()
+	match weapon:
+		&"spear":
+			var shaft := Vector3(0.0, 0.05, -1.0).normalized()
+			FloraMeshes._prism(st, hand - shaft * 0.7, hand + shaft * 1.5, 0.022, 0.02, 4, wood)
+			FloraMeshes._prism(st, hand + shaft * 1.5, hand + shaft * 1.78, 0.045, 0.0, 4, metal)
+		&"axe":
+			FloraMeshes._prism(st, hand - dir * 0.08, hand + dir * 0.65, 0.025, 0.022, 4, wood)
+			var head := hand + dir * 0.58
+			FloraMeshes._prism(st, head + Vector3(0.0, 0.0, 0.0), head + Vector3(0.0, 0.18, 0.04), 0.06, 0.1, 4, metal)
+		&"bow":
+			# A bow held upright: an arc of short staves and a string.
+			var up := Vector3.UP
+			var points: Array[Vector3] = []
+			for i in 7:
+				var a := lerpf(-1.0, 1.0, i / 6.0)
+				points.append(hand + up * a * 0.65 + Vector3(0.0, 0.0, -0.18 * (1.0 - a * a)))
+			for i in 6:
+				FloraMeshes._prism(st, points[i], points[i + 1], 0.02, 0.02, 4, wood)
+			FloraMeshes._prism(st, points[0], points[6], 0.005, 0.005, 3, Color(0.9, 0.88, 0.8))
+		_:
+			FloraMeshes._prism(st, hand - dir * 0.1, hand + dir * 0.06, 0.025, 0.025, 4, wood.darkened(0.3))
+			FloraMeshes._prism(st, hand + dir * 0.06 + Vector3(-0.1, 0.0, 0.0), hand + dir * 0.06 + Vector3(0.1, 0.0, 0.0), 0.022, 0.022, 4, metal.darkened(0.2))
+			FloraMeshes._prism(st, hand + dir * 0.07, hand + dir * 0.85, 0.035, 0.008, 4, metal.lightened(0.15))
+
+
+## A flat round plate (both faces) centred on `at`, facing `normal`.
+static func _disc(st: SurfaceTool, at: Vector3, normal: Vector3, radius: float, sides: int, color: Color) -> void:
+	var u := normal.cross(Vector3.UP if absf(normal.y) < 0.9 else Vector3.RIGHT).normalized()
+	var v := normal.cross(u)
+	for i in sides:
+		var a := TAU * i / sides
+		var b := TAU * (i + 1) / sides
+		var pa := at + (u * cos(a) + v * sin(a)) * radius
+		var pb := at + (u * cos(b) + v * sin(b)) * radius
+		FloraMeshes._tri(st, at, pa, pb, color)
+		FloraMeshes._tri(st, at, pb, pa, color.darkened(0.1))
 
 
 static func _begin() -> SurfaceTool:

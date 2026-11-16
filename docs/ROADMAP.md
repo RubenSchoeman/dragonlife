@@ -197,9 +197,9 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 
 **Play-test:** fly to a castle; it sits well on the ground, you can land on the walls; the frame rate holds.
 
-## ⬜ Phase 16 — Humans on foot (design note `docs/design/humans.md`)
+## 🟨 Phase 16 — Humans on foot (in progress; design note `docs/design/humans.md`)
 
-- [ ] `HumanDef` content (footman, archer stub); biped body plan; walk and attack swings (task 1)
+- [x] `HumanDef` content (footman, archer stub); biped body plan; walk and attack swings (task 1)
 - [ ] `HumanBrain`: patrol, spot a dragon (by size), raise the alarm, melee, flee at low morale (task 2)
 - [ ] Garrison counts per castle; spawn and despawn near players; live cap (task 3)
 - [ ] `castles.json` save kind (garrisons) and castle state sync; multiplayer test (task 4)
