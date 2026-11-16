@@ -95,8 +95,15 @@ scenario `hunt_sense` (8 checks headless, 12 with a screen; screenshot `lit`).
 - `content/upgrades/keen_senses.tres`: "Keen senses", +20 % per rank, 5
   ranks, 1 point, level 1. At rank 5: 12 s and 140 m.
 - Upgrade screen: "Hunt sense reach (m)" now → next.
-- Tests: `test_upgrade_rules` (+1). Scenario `upgrade` (+ a check that the
-  rank lengthens the sense).
+- Tests: `test_upgrade_rules` (+1). Scenario `hunt_sense` (+3: a rank
+  lengthens and widens the next sense, here and on the server).
+
+**As built (task 3).** `UpgradeDef.senses`, group `senses` in
+`UpgradeDef.GROUPS` and `UpgradeRules.FIELDS` (`hunt_seconds`,
+`hunt_range`), `content/upgrades/keen_senses.tres`. The upgrade screen
+shows the reach only (one number per upgrade); the description names the
+time. No save change (ranks are saved by id). The `upgrade` scenario was
+left alone: its checks count points.
 
 ## Hunting XP (task 4)
 

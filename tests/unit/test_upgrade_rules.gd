@@ -168,3 +168,15 @@ func test_strong_wings_raise_the_climb_speed() -> void:
 	assert_almost_eq(d.flap_climb, grown.flap_climb * (1.0 + 2.0 * wings.climb), 0.0001)
 	assert_eq(d.flap_cruise_speed, grown.flap_cruise_speed, "only the climb")
 	assert_eq(UpgradeRules.shown(&"climb", d, null)[1], d.flap_climb)
+
+
+func test_keen_senses_lengthen_and_widen_the_hunt_sense() -> void:
+	var keen := UpgradeRules.by_id(&"keen_senses")
+	assert_not_null(keen, "content has a hunt sense upgrade")
+	assert_eq(UpgradeRules.group_of(keen), &"senses")
+	var grown := DragonDef.new()
+	var d := UpgradeRules.apply(grown, {"keen_senses": keen.max_rank})
+	assert_almost_eq(d.hunt_seconds, grown.hunt_seconds * (1.0 + keen.max_rank * keen.senses), 0.0001)
+	assert_almost_eq(d.hunt_range, grown.hunt_range * (1.0 + keen.max_rank * keen.senses), 0.0001)
+	assert_eq(d.hunt_cooldown, grown.hunt_cooldown, "the rest stays the same")
+	assert_eq(UpgradeRules.shown(&"senses", d, null), ["Hunt sense reach (m)", d.hunt_range])

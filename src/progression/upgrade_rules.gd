@@ -12,6 +12,7 @@ const FIELDS := {
 	&"strength": [&"bite_damage", &"claw_damage"],
 	&"hunger": [&"food_drain", &"water_drain"],
 	&"climb": [&"flap_climb"],
+	&"senses": [&"hunt_seconds", &"hunt_range"],
 }
 ## No group goes below this ratio, whatever the content says.
 const MIN_FACTOR := 0.1
@@ -137,6 +138,7 @@ static func shown(group: StringName, d: DragonDef, ability: AbilityDef) -> Array
 		&"strength": return ["Bite damage", d.bite_damage]
 		&"hunger": return ["Food a minute", d.food_drain * 60.0]
 		&"climb": return ["Climb speed (m/s)", d.flap_climb]
+		&"senses": return ["Hunt sense reach (m)", d.hunt_range]
 		&"ability":
 			if ability == null:
 				return ["Ability", 0.0]

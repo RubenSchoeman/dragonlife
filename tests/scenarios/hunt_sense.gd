@@ -2,7 +2,8 @@ extends Scenario
 ## Phase 14 task 2: the hunt sense. H starts it (the server agrees); with a
 ## screen, animals within reach glow, one beyond it does not, and a wild
 ## dragon glows too; after its seconds all go dark; a second press during
-## the rest is refused with a HUD line. Screenshot: lit.
+## the rest is refused with a HUD line. Keen senses (task 3) lengthen and
+## widen it. Screenshot: lit.
 ## See docs/design/hunting.md.
 
 const DRAGON_TYPE := &"fire"
@@ -72,3 +73,16 @@ func run() -> void:
 	check(said.contains("need rest") and hunting.started_count == 1, "A press during the rest is refused (%s)" % said)
 	check(DebugConsole.execute("hunt").begins_with("Hunt sense"), "The console starts it anyway")
 	check(hunting.started_count == 2, "and the server agrees")
+
+	# Keen senses (task 3): a rank lengthens and widens the next sense.
+	var seconds0 := d.def.hunt_seconds
+	var reach0 := d.def.hunt_range
+	DebugConsole.execute("xp add %f" % LevelRules.xp_for_level(3))
+	var said_up := DebugConsole.execute("upgrade keen_senses")
+	var keen := UpgradeRules.by_id(&"keen_senses")
+	check(is_equal_approx(d.def.hunt_seconds, seconds0 * (1.0 + keen.senses)) and is_equal_approx(d.def.hunt_range, reach0 * (1.0 + keen.senses)),
+			"Keen senses: %.0f s / %.0f m -> %.1f s / %.0f m (%s)" % [seconds0, reach0, d.def.hunt_seconds, d.def.hunt_range, said_up])
+	DebugConsole.execute("hunt")
+	check(is_equal_approx(hunting.local_seconds, d.def.hunt_seconds) and is_equal_approx(hunting.local_reach, d.def.hunt_range), "The next sense uses them")
+	var sense: Dictionary = hunting.senses.get(multiplayer.get_unique_id(), {})
+	check(is_equal_approx(float(sense.get("reach", 0.0)), d.def.hunt_range), "on the server too")
