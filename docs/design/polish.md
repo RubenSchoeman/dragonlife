@@ -116,6 +116,18 @@ The tunings so far came from models and scripted bots. The pass gathers every nu
   - **The first level.** A new player's first level came only at the end of the hatchling stage (~40 real minutes in: 59 XP of 60 by day 2). New `LevellingDef.xp_stage` (30): XP for growing into each new stage, hatching too (`Session._grow`; the `grow` command gives none). Level 2 now comes ~21 minutes after hatching (ice ~25: it drains slower and so eats less); a hunting life is level 5 on the adult day for every species (ice was 4), a quiet one level 4 (was 3).
 - Looked at and kept: fight power by stage (5 %, 20 %, 52 %, 100 % of an adult), the food bars and their minutes, prey values, an adult's XP a day (~99, ice ~86), the wild dragons (the Phase 9 balance test still holds).
 
+### Task 7: release builds
+
+- Version `0.13.0` in `project.godot` (`application/config/version`; the folder and archive names, the README, the `release` scenario's notes). Network compatibility stays `Session.PROTOCOL_VERSION`.
+- `export_presets.cfg` (committed now; it holds no secrets): presets *Linux* and *Windows* (x86_64), all resources, leaving out `addons/gut`, `tests/unit`, `tests/integration`, `spikes`, `docs`, `tools`, `out`, `build`; scenarios and the multiplayer scripts stay in so the build can test itself. Pack beside the binary (not embedded); scripts as compressed binary tokens. Windows: a console wrapper (`DragonLife.console.exe`) also in release, for the server's window and stdin; `application/modify_resources` off (no rcedit on Linux, no icon yet). The voxel add-on's `.gdextension` brings `libvoxel.<platform>.template_release.x86_64` beside each game.
+- `tools/setup.sh --templates`: downloads the pinned version's templates (1.3 GB) once and keeps only `linux_release.x86_64`, `windows_release_x86_64.exe`, `windows_release_x86_64_console.exe` in Godot's own template folder (`~/.local/share/godot/export_templates/4.7.2.stable/`).
+- `tools/export.sh`: `build/<version>/DragonLife-<version>-linux-x86_64/` (game, `.pck`, `.so`, `server.sh`, `README.txt`; 82 MB, 33 MB as `.tar.gz`) and `…-windows-x86_64/` (`DragonLife.exe`, `DragonLife.console.exe`, `.pck`, `.dll`, `server.bat`, `README.txt` with CRLF; 116 MB, 42 MB as `.zip`); ~40 s for both. Sources of the start scripts and README in `tools/release/`.
+- `server.sh` / `server.bat` start the game headless with `--server` and pass every argument on (`--port=`, `--seed=`, `--save=`, `--start=`, `--nosave`); `quit` + Enter saves and stops. `server.bat` pauses at the end so its window stays readable.
+- `application/run/flush_stdout_on_print` on: release builds otherwise buffer stdout, so a server's log (and the smoke test's wait for its "on port" line) showed nothing until it quit.
+- Smoke test (end of `tools/export.sh`; `--smoke-only` reruns it, `--no-smoke` skips it): the exported Linux game runs scenario `release` (every content kind loaded, the voxel library, terrain made under the dragon, walking, a sound baked; notes say exported + release); then the build's own `server.sh` (port 24557, seed 7, adults, save `smoke_export`) is joined by the exported game as a bot (`tests/multiplayer/smoke.gd`: welcomed, lands, walks with its moves accepted), the server is sent `players` and `quit` on stdin, and must log the join and save; the save is deleted afterwards. Logs in `out/export/`.
+- `tools/check.sh export` runs it; the full check runs it when the templates are installed (and says it is skipped otherwise).
+- Not tested here: the Windows build runs (no Wine on the reference machine): the owner's play-test.
+
 ### Balance table (fire; `balance` in the console)
 
 The other species have the same numbers except where their content differs (ice: slower food drain).

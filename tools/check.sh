@@ -2,7 +2,9 @@
 # Runs the unit tests, every scenario and the multiplayer test headless. Exit code 0 only if all pass.
 # With scenario names (`tools/check.sh xp upgrade`) runs the unit tests and only those scenarios
 # (no multiplayer test, unless `mp` is one of the names): the quick check after each task.
-# The full check (no names) is for the end of a phase.
+# `export` as a name builds the release and runs its smoke test (tools/export.sh).
+# The full check (no names) is for the end of a phase; it includes the export when the
+# export templates are installed (tools/setup.sh --templates).
 # Prints how long each part took, the slowest parts and the total; each run's times are added to
 # out/check_times.csv (one line per part, plus a "total" line).
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -22,11 +24,15 @@ took() {
 
 names=()
 run_mp=1
+run_export=1
 if (($#)); then
 	run_mp=0
+	run_export=0
 	for n in "$@"; do
 		if [[ "$n" == "mp" ]]; then
 			run_mp=1
+		elif [[ "$n" == "export" ]]; then
+			run_export=2
 		elif [[ -f "$ROOT/tests/scenarios/$n.gd" ]]; then
 			names+=("$n")
 		else
@@ -60,6 +66,18 @@ if ((run_mp)); then
 	"$ROOT/tools/run_mp_test.sh" >"$OUT/mp_test.txt" 2>&1 || failed+=("multiplayer test (see out/mp_test.txt)")
 	grep -E "^\[mp\]" "$OUT/mp_test.txt" || true
 	took mp_test "$t"
+fi
+
+if ((run_export)); then
+	godot_version="$("$GODOT" --version | head -1 | cut -d. -f1-4)"
+	if ((run_export == 1)) && [[ ! -f "${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/$godot_version/linux_release.x86_64" ]]; then
+		echo "export: skipped (no export templates; tools/setup.sh --templates)"
+	else
+		t="$(now)"
+		"$ROOT/tools/export.sh" >"$OUT/export.txt" 2>&1 || failed+=("export (see out/export.txt)")
+		grep -E "^\[export\]" "$OUT/export.txt" | grep -v "^\[export\] built\|^  " || true
+		took export "$t"
+	fi
 fi
 
 total="$(since "$start_all")"

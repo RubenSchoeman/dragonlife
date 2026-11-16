@@ -35,7 +35,7 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 
 | Purpose | Command |
 |---|---|
-| First-time setup | `tools/setup.sh` |
+| First-time setup | `tools/setup.sh` (`--templates` also fetches the export templates, 1.3 GB) |
 | Unit tests (headless) | `tools/test.sh` (`-gselect=<file>` for one script) |
 | Scenario test (scripted bot, headless) | `tools/run_scenario.sh <name>` → `out/<name>.json`, exit 0 = pass |
 | Scenario with real renderer + screenshots | `tools/screenshot.sh <name>` → `out/<name>_<label>.png` (opens a window on DISPLAY) |
@@ -46,6 +46,7 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 | Run the game / open editor | `tools/run.sh` (start menu) or `tools/run.sh -- --seed=<n>` etc. to skip it (saves to `user://saves/seed<n>`; `-- --save=<name>`, `-- --nosave`) / `tools/run.sh --editor` |
 | Everything headless (unit tests + all scenarios + mp test; end of a phase) | `tools/check.sh` (times each part → `out/check_times.csv`) |
 | Quick check after a task (unit tests + named scenarios) | `tools/check.sh xp upgrade [mp]` |
+| Release builds (Linux + Windows) + smoke test | `tools/export.sh` → `build/<version>/` (`--smoke-only`, `--no-smoke`; in check.sh as `export`) |
 
 After adding a new `class_name` script, run with `REIMPORT=1` once (e.g. `REIMPORT=1 tools/test.sh`) so Godot rebuilds its class cache.
 
