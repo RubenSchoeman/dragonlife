@@ -28,6 +28,7 @@ var _view_distance: OptionButton
 var _quality: OptionButton
 var _player_name: LineEdit
 var _autosave: OptionButton
+var _home_marker: OptionButton
 var _status: Label
 var _pages := {}  # tab -> Control
 var _tab_buttons := {}  # tab -> Button
@@ -122,6 +123,9 @@ func _build_general(col: VBoxContainer) -> void:
 	_autosave = MenuKit.choice("Autosave", saves)
 	_autosave.tooltip_text = "How often the host saves the world by itself."
 	MenuKit.field(col, "Autosave", _autosave)
+	_home_marker = MenuKit.choice("HomeMarker", [["On", true], ["Off", false]])
+	_home_marker.tooltip_text = "A quiet marker on the screen shows the way back to your nest."
+	MenuKit.field(col, "Home marker", _home_marker)
 
 
 func _build_controls(col: VBoxContainer) -> void:
@@ -313,6 +317,7 @@ func edited() -> GameOptions:
 	o.quality = MenuKit.value_of(_quality)
 	o.player_name = _player_name.text.strip_edges()
 	o.autosave_minutes = MenuKit.value_of(_autosave)
+	o.home_marker = MenuKit.value_of(_home_marker)
 	o.keys = _keys.copy()
 	return o
 
@@ -329,6 +334,7 @@ func fill(o: GameOptions) -> void:
 	MenuKit.select_value(_quality, o.quality)
 	_player_name.text = o.player_name
 	MenuKit.select_value(_autosave, o.autosave_minutes)
+	MenuKit.select_value(_home_marker, o.home_marker)
 	_update_resolution_enabled()
 	_wait("")
 	_keys = o.keys.copy()

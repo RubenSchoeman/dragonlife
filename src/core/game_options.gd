@@ -47,6 +47,8 @@ var quality := "medium"
 var player_name := "Dragon"
 ## 0 = off.
 var autosave_minutes := 1
+## The HUD shows the way home (HomeMarker).
+var home_marker := true
 ## Key bindings (overrides of InputDefaults).
 var keys := KeyBindings.new()
 
@@ -84,6 +86,7 @@ func to_config() -> ConfigFile:
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("game", "player_name", player_name)
 	cfg.set_value("game", "autosave_minutes", autosave_minutes)
+	cfg.set_value("game", "home_marker", home_marker)
 	keys.write_to(cfg)
 	return cfg
 
@@ -116,6 +119,9 @@ func from_config(cfg: ConfigFile) -> void:
 	var a: Variant = cfg.get_value("game", "autosave_minutes", autosave_minutes)
 	if a is int and AUTOSAVE_MINUTES.has(a):
 		autosave_minutes = a
+	var hm: Variant = cfg.get_value("game", "home_marker", home_marker)
+	if hm is bool:
+		home_marker = hm
 	keys.read_from(cfg)
 
 

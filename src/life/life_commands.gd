@@ -21,6 +21,18 @@ static func register(session: Session) -> void:
 		return describe(session.local_dragon, session),
 		"Turn the player into a fresh egg where it stands (server)")
 
+	DebugConsole.register("home", func(_a: PackedStringArray) -> String:
+		var d := session.local_dragon
+		if d == null:
+			return "home needs a local dragon"
+		var home := HomeMarker.home_of(d, session.nesting, session.world)
+		if home == Vector3.INF:
+			return "You have no home: build a nest (hold N) to have one"
+		var far := Vector2(home.x - d.global_position.x, home.z - d.global_position.z).length()
+		return "Home at (%.0f, %.0f, %.0f), %s away; marker %s, opacity %.2f" % [home.x, home.y, home.z,
+				HomeMarker.distance_text(far), "on" if GameOptions.active().home_marker else "off", HomeMarker.alpha(far)],
+		"home: where your home (nest) is and how far; the HUD marker shows the way")
+
 	DebugConsole.register("grow", func(a: PackedStringArray) -> String:
 		var d := session.local_dragon
 		if d == null or not session.is_server():

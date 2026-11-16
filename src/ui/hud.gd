@@ -69,6 +69,8 @@ func _draw_hud() -> void:
 	if d != null and d.is_egg() and not v.dead:
 		_draw_egg(font, size, session.hatch_seconds_left(d))
 		return
+	if d != null and not v.dead and GameOptions.active().home_marker:
+		_draw_home(font, size, d)
 
 	var y := size.y - MARGIN.y - Vitals.STATS.size() * (BAR_SIZE.y + GAP) - (XP_BAR_HEIGHT + GAP)
 	if session.settings.creative:
@@ -93,6 +95,51 @@ func _draw_hud() -> void:
 	if v.dead:
 		var msg := "You died" if v.respawn_in <= 0.0 else "You died. Back in %d s" % ceili(v.respawn_in)
 		_canvas.draw_string(font, Vector2(0.0, size.y * 0.4), msg, HORIZONTAL_ALIGNMENT_CENTER, size.x, 36, Color(1, 0.85, 0.8))
+
+
+## Where the home marker is drawn now: {at, edge, dir, alpha, distance},
+## or {} when it is not shown.
+func home_spot(d: Dragon, size: Vector2) -> Dictionary:
+	var home := HomeMarker.home_of(d, session.nesting, session.world)
+	var camera := _canvas.get_viewport().get_camera_3d() if _canvas != null else null
+	if home == Vector3.INF or camera == null:
+		return {}
+	var distance := Vector2(home.x - d.global_position.x, home.z - d.global_position.z).length()
+	var alpha := HomeMarker.alpha(distance)
+	if alpha <= 0.0:
+		return {}
+	var point := home + Vector3.UP * HomeMarker.LIFT
+	var spot := HomeMarker.place(camera.unproject_position(point), camera.is_position_behind(point), size)
+	return {"at": spot[0], "edge": spot[1], "dir": spot[2], "alpha": alpha, "distance": distance}
+
+
+## The quiet diamond that shows the way home (HomeMarker).
+func _draw_home(font: Font, size: Vector2, d: Dragon) -> void:
+	var spot := home_spot(d, size)
+	if spot.is_empty():
+		return
+	var at: Vector2 = spot["at"]
+	var alpha: float = spot["alpha"]
+	var distance: float = spot["distance"]
+	var line := Color(1.0, 0.95, 0.8, alpha)
+	var shade := Color(0.0, 0.0, 0.0, alpha * 0.8)
+	var r := 7.0
+	var pts: PackedVector2Array
+	if spot["edge"]:
+		# Off screen: a small arrow on the edge, pointing the way.
+		var dir: Vector2 = spot["dir"]
+		var side := dir.orthogonal()
+		pts = PackedVector2Array([at + dir * r * 1.3, at - dir * r * 0.6 + side * r, at - dir * r * 0.2, at - dir * r * 0.6 - side * r, at + dir * r * 1.3])
+	else:
+		pts = PackedVector2Array([at + Vector2(0, -r), at + Vector2(r * 0.75, 0), at + Vector2(0, r), at + Vector2(-r * 0.75, 0), at + Vector2(0, -r)])
+	_canvas.draw_polyline(pts, shade, 3.5, true)
+	_canvas.draw_polyline(pts, line, 1.5, true)
+	var text := HomeMarker.distance_text(distance)
+	var below := at + Vector2(-40.0, r + 14.0)
+	if spot["edge"] and (spot["dir"] as Vector2).y > 0.5:
+		below = at + Vector2(-40.0, -r - 8.0)
+	_canvas.draw_string(font, below + Vector2(1.0, 1.0), text, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 11, shade)
+	_canvas.draw_string(font, below, text, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 11, line)
 
 
 ## The level and a thin bar of the way to the next one, under the vitals.

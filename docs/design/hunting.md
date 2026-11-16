@@ -20,8 +20,7 @@ bonus XP; buy Keen senses and see the sense last longer and reach further.**
   of the screen in its direction (an inset of 40 px) and turns into a small
   arrow pointing outward.
 - *Subtle.* Hidden within 30 m of home (`HomeMarker.HIDE_NEAR`), fading in
-  between 30 and 60 m. Hidden while an egg, dead, or with the console, pause
-  menu or upgrade screen open (the HUD's own rules).
+  between 30 and 60 m. Hidden while an egg or dead.
 - *Option.* Options → Game: "Home marker" on/off (`GameOptions.home_marker`,
   default on).
 - Plain `HomeMarker` (`src/ui/home_marker.gd`): `home_of(session)` (client
@@ -30,9 +29,16 @@ bonus XP; buy Keen senses and see the sense last longer and reach further.**
   whether it is an edge arrow. Drawn by `Hud`.
 - Console `home` prints where home is and how far.
 - Tests: `test_home_marker` (alpha by distance, edge placement in front and
-  behind, home choice). Scenario `home_marker` (a nest built, flown off
+  behind, distance text). Scenario `home_marker` (a nest built, flown off
   200 m: marker shown at the nest's screen spot; turned away: on the edge;
   back at the nest: hidden; screenshots `far`, `edge`).
+
+**As built (task 1).** `HomeMarker` (`src/ui/home_marker.gd`), `Hud.home_spot` /
+`_draw_home` (a hollow diamond, or an arrow on the edge; the distance under it,
+above it on the bottom edge), `GameOptions.home_marker` (`[game] home_marker`
+in the options file; no version change: a missing value is on), Options →
+General "Home marker", console `home`. On a small screen the edge inset
+shrinks to a quarter of the shorter side. Scenario `home_marker` (16 checks).
 
 ## Hunt sense (task 2)
 
