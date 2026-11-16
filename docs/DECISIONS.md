@@ -547,3 +547,16 @@ Findings to carry forward:
 - New upgrade group `climb` (`flap_climb`) and upgrade Strong Wings (+15 % a rank, 5 ranks).
 - On the ground the body pitches along the slope under it: two rays down, under the front and the hind legs (visual only, every dragon; capped at 0.7 rad).
 - Caves (play-test): no cave hum or drips. In a cave every effect echoes (a reverb on the Effects bus, wet up to 0.45 by how far in; bypassed outside caves, so it costs nothing there; the music does not echo). A source out in the open (less than 1.5 m under the surface over it) more than 8 m from the ear is heard at 1 − in_cave: it fades going in and is silent deep in. Worked out on the listener's machine like the rest of the ambience; nothing networked.
+
+### Phase 13 task 7 — release builds (2026-11-16)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Game version | `application/config/version` in project.godot (0.13.0, by phase); `PROTOCOL_VERSION` stays the network check | One place for build names and the README; network compatibility is a separate number |
+| Export presets | Committed (`export_presets.cfg` no longer git-ignored); no secrets in it | `tools/export.sh` must work on a fresh clone |
+| Templates | `tools/setup.sh --templates` fetches the official 4.7.2 templates once and keeps the Linux and Windows release ones in Godot's usual template folder; not part of plain setup | 1.3 GB, needed only to build releases |
+| What ships | Everything but GUT, unit/integration tests, spikes, docs, tools; scenarios and multiplayer scripts ship | The build tests itself (smoke test); they are small text |
+| Windows server | `DragonLife.console.exe` (console wrapper, also in release) started by `server.bat`, arguments passed through | A GUI exe has no console for the log and the `quit` command |
+| Server log | `flush_stdout_on_print` on | Release builds buffered stdout: a server's log stayed empty until it quit |
+| Smoke test | Exported Linux game: scenario `release`; build's `server.sh` + exported bot (`tests/multiplayer/smoke`), saved on `quit`; in `check.sh` as `export` | Proves the pack, content discovery (.remap), the voxel library, the start script and networking in the real build |
+- Scenarios and bots fly with the bots' controls: switching the player controller off (`Scenario.dragon()`) now also clears `DragonInput.player_flight`, which it had set a tick before. Since the flight play-test (5f0eea2) scripted dragons had flown with the player's controls (W level at cruise speed, A/D banking), which broke `dragon_flight`, `corpse` and `chased`. `dragon_flight` now pulls out of its dive with the player's controls (W + looking up): under the play-test glide model a bot's glide never climbs by itself.

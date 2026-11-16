@@ -14,6 +14,9 @@ var enabled := true:
 		enabled = value
 		if dragon != null:
 			dragon.input.clear()
+			# A scenario or bot drives it now: bots' flight controls (A/D
+			# turn, W flies at flap speed), not the player's it had a tick ago.
+			dragon.input.player_flight = enabled
 
 
 func _init(p_dragon: Dragon = null, p_camera: DragonCamera = null) -> void:

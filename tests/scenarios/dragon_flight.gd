@@ -71,16 +71,25 @@ func run() -> void:
 	check(absf(angle_difference(d.motion.yaw, heading + PI * 0.5)) < 0.1, "It should turn to the new look direction in the air")
 	d.input.move = Vector2.ZERO
 
-	# Dive, then pull out.
+	# Dive, then pull out the way a player does: W held, looking up (the
+	# player's flight controls; play-test 2026-11-16: a glide pays for every
+	# climb with speed, so a dive is what buys the climb).
 	d.input.descend = true
-	await wait_physics_frames(90)
+	await wait_physics_frames(150)
 	note("dive_sink", -d.motion.velocity.y)
 	check(d.motion.velocity.y < -12.0, "Diving should drop fast (got %.1f m/s)" % d.motion.velocity.y)
 	await screenshot("dive")
 	d.input.descend = false
-	await wait_physics_frames(110)
+	d.input.player_flight = true
+	d.input.move = Vector2(0.0, 1.0)
+	d.input.look_yaw = d.motion.yaw
+	d.input.look_pitch = 0.6
+	await wait_physics_frames(60)
 	note("height_above_ground_after_dive", d.global_position.y - w.shape.height_at(d.global_position.x, d.global_position.z))
 	check(d.motion.velocity.y > 0.0, "Pulling out of a dive should swoop upward (got %.1f m/s)" % d.motion.velocity.y)
+	d.input.player_flight = false
+	d.input.look_pitch = 0.0
+	d.input.move = Vector2.ZERO
 
 	# Brake down to a landing, circling so it stays over the same land.
 	var landed := false
@@ -111,6 +120,8 @@ func run() -> void:
 	await wait_physics_frames(60 * 20)
 	note("fast_flight_speed", d.motion.horizontal_speed())
 	note("fast_flight_waiting_ticks", d.waiting_ticks - waited_before)
+	note("fast_flight_m", here.distance_to(d.global_position))
+	note("fast_flight_lowest_stamina", d.vitals.stamina.value)
 	check(absf(d.motion.horizontal_speed() - d.def.flap_sprint_speed) < 1.0, "Sprint-flapping should reach the fast flap speed")
 	check(d.waiting_ticks - waited_before < 30, "Fast flight should not stall waiting for terrain (%d ticks)" % (d.waiting_ticks - waited_before))
 	check(here.distance_to(d.global_position) > 300.0, "20 s of fast flight should cover a long way")
