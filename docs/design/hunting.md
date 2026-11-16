@@ -74,6 +74,21 @@ shrinks to a quarter of the shorter side. Scenario `home_marker` (16 checks).
   range lit, one beyond not; lit ones dark after the time; a second press in
   the rest refused; screenshot `lit`).
 
+**As built (task 2).** `HuntRules` (`src/progression/hunt_rules.gd`:
+`refusal`, `rest_until`, `active`, `in_range`, `glow`, `is_family`),
+`HuntService` (`Session/Hunting`, `Session.hunting`; RPCs `request_hunt`,
+`hunt_answer`; protocol 19), `DragonDef.hunt_seconds` / `hunt_range` /
+`hunt_cooldown`, action `hunt` (H, "Hunt sense" in Controls),
+`DragonInput.hunt`, `CreatureView.set_overlay` / `lying`. The first try of
+the glow (an additive rim) could not be seen on a sunny meadow; it is now a
+see-through amber (red for dragons) silhouette, mixed at 55–100 % with a
+pale rim, and the HUD puts a small chevron over each lit thing so prey a
+few pixels tall stands out (`Hud._draw_prey`). The HUD's "Hunting" bar sits
+under the XP bar; "Hunt sense in 12 s" while it rests. Lit things are
+looked for 4 times a second. A refusal shows as a HUD line (NestService's
+message lines). Console `hunt [status]`. Tests: `test_hunt_rules` (5),
+scenario `hunt_sense` (8 checks headless, 12 with a screen; screenshot `lit`).
+
 ## Keen senses upgrade (task 3)
 
 - New upgrade group `senses`: `hunt_seconds` and `hunt_range` (`UpgradeRules.FIELDS`).

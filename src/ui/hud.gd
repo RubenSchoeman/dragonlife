@@ -71,6 +71,8 @@ func _draw_hud() -> void:
 		return
 	if d != null and not v.dead and GameOptions.active().home_marker:
 		_draw_home(font, size, d)
+	if d != null and not v.dead:
+		_draw_prey(size)
 
 	var y := size.y - MARGIN.y - Vitals.STATS.size() * (BAR_SIZE.y + GAP) - (XP_BAR_HEIGHT + GAP)
 	if session.settings.creative:
@@ -91,6 +93,7 @@ func _draw_hud() -> void:
 		y += BAR_SIZE.y + GAP
 	if d != null:
 		_draw_xp(font, y, d.experience.xp)
+		_draw_hunt(font, y + XP_BAR_HEIGHT + GAP + 2.0)
 
 	if v.dead:
 		var msg := "You died" if v.respawn_in <= 0.0 else "You died. Back in %d s" % ceili(v.respawn_in)
@@ -140,6 +143,48 @@ func _draw_home(font: Font, size: Vector2, d: Dragon) -> void:
 		below = at + Vector2(-40.0, -r - 8.0)
 	_canvas.draw_string(font, below + Vector2(1.0, 1.0), text, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 11, shade)
 	_canvas.draw_string(font, below, text, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 11, line)
+
+
+## A small downward chevron over everything the hunt sense lights, so
+## far-off prey a few pixels tall stands out.
+func _draw_prey(size: Vector2) -> void:
+	var hunting := session.hunting
+	var glow := hunting.glow_now() if hunting != null else 0.0
+	if glow <= 0.0:
+		return
+	var camera := _canvas.get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var screen := Rect2(Vector2.ZERO, size)
+	for p: Array in hunting.lit_points():
+		var point: Vector3 = p[0]
+		if camera.is_position_behind(point):
+			continue
+		var at := camera.unproject_position(point)
+		if not screen.has_point(at):
+			continue
+		var tint: Color = HuntService.DRAGON_TINT if p[1] else HuntService.ANIMAL_TINT
+		tint.a = 0.85 * glow
+		var r := 5.0
+		var pts := PackedVector2Array([at + Vector2(-r, -r * 0.8), at, at + Vector2(r, -r * 0.8)])
+		_canvas.draw_polyline(pts, Color(0, 0, 0, 0.5 * glow), 3.5, true)
+		_canvas.draw_polyline(pts, tint, 2.0, true)
+
+
+## The hunt sense under the XP bar: "Hunting" with a bar emptying while
+## it lasts, then a dim line until it can be used again.
+func _draw_hunt(font: Font, y: float) -> void:
+	var hunting := session.hunting
+	if hunting == null:
+		return
+	var left: Array = hunting.local_left()
+	if left[0] > 0.0:
+		var rect := Rect2(Vector2(MARGIN.x, y), Vector2(BAR_SIZE.x, 3.0))
+		_canvas.draw_rect(rect.grow(1.0), BACK)
+		_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * left[0] / maxf(hunting.local_seconds, 0.01), rect.size.y)), HuntService.ANIMAL_TINT)
+		_canvas.draw_string(font, Vector2(rect.end.x + 8.0, rect.end.y + 3.0), "Hunting", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)
+	elif left[1] > 0.0:
+		_canvas.draw_string(font, Vector2(MARGIN.x, y + 8.0), "Hunt sense in %d s" % ceili(left[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.45))
 
 
 ## The level and a thin bar of the way to the next one, under the vitals.

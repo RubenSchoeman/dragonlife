@@ -173,6 +173,12 @@ extends Resource
 @export var dig_stamina := 2.0
 ## Stamina one courtship display costs (the `display` key).
 @export var display_stamina := 12.0
+## The hunt sense (H): seconds it lasts, how far it reaches (m), and seconds
+## of rest after it before it can be used again. Not scaled by the stage;
+## the Keen senses upgrade lengthens and widens it. docs/design/hunting.md.
+@export var hunt_seconds := 6.0
+@export var hunt_range := 70.0
+@export var hunt_cooldown := 20.0
 ## Stamina regained per second at rest / while gliding, after this delay (s).
 @export var stamina_regen := 20.0
 @export var glide_stamina_regen := 8.0

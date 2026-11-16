@@ -88,6 +88,17 @@ func latest() -> CreatureState:
 	return _s1
 
 
+## Dead or held in a mouth (not something to hunt).
+func lying() -> bool:
+	return _s1 != null and (_s1.state == Creature.State.HELD or _s1.health <= 0.0)
+
+
+## Draws `m` over every part (the hunt sense's glow; null = none).
+func set_overlay(m: Material) -> void:
+	for part in _parts:
+		part.material_overlay = m
+
+
 func _process(delta: float) -> void:
 	var t := Time.get_ticks_usec()
 	_do_process(delta)

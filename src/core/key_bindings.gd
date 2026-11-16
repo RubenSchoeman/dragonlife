@@ -28,6 +28,7 @@ const LABELS := {
 	"eat": "Eat / drink",
 	"nest": "Nest",
 	"display": "Courtship display",
+	"hunt": "Hunt sense",
 	"zoom_in": "Zoom in",
 	"zoom_out": "Zoom out",
 	"upgrades": "Upgrades",

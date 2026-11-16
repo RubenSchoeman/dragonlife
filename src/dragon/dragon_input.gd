@@ -36,6 +36,8 @@ var ability := false
 var nest := false
 ## Held (R): a press starts a courtship display.
 var display := false
+## Held (H): a press starts the hunt sense.
+var hunt := false
 
 
 func clear() -> void:
@@ -52,6 +54,7 @@ func clear() -> void:
 	ability = false
 	nest = false
 	display = false
+	hunt = false
 
 
 ## Horizontal world direction the move keys ask for (zero if none), length 0..1.

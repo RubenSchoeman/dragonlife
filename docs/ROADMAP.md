@@ -176,7 +176,7 @@ Design note: `docs/design/life_cycle.md`.
 Play-tester requests: a subtle way back to the nest, and a way to spot animals to hunt.
 
 - [x] Home marker on the HUD: the way back to your nest (task 1)
-- [ ] Hunt sense (H): animals and wild dragons in range glow for a few seconds (task 2)
+- [x] Hunt sense (H): animals and wild dragons in range glow for a few seconds (task 2)
 - [ ] Keen senses upgrade: a longer, further-reaching hunt sense (task 3)
 - [ ] Hunting XP: a kill of a marked animal pays double (task 4)
 

@@ -26,6 +26,20 @@ static func register(session: Session) -> void:
 			session.give_xp(player, a[1].to_float(), "console")
 		return describe(d.experience.xp, d.experience.upgrades),
 		"xp [add|set <amount>]: show the player's level and XP, or change it (server; add goes through xp_gain)")
+	DebugConsole.register("hunt", func(a: PackedStringArray) -> String:
+		var h := session.hunting
+		var d := session.local_dragon
+		if d == null:
+			return "hunt needs a local dragon"
+		if a.is_empty() or a[0] != "status":
+			var why := h.start_local(true)
+			if why != "":
+				return why
+		var left: Array = h.local_left()
+		return "Hunt sense: %.0f s, %.0f m, rest %.0f s; %s; lit %d animals, %d dragons" % [d.def.hunt_seconds, d.def.hunt_range, d.def.hunt_cooldown,
+				"on, %.1f s left" % left[0] if left[0] > 0.0 else ("resting, %.0f s" % left[1] if left[1] > 0.0 else "ready (H)"),
+				h.lit_animals.size(), h.lit_dragons.size()],
+		"hunt [status]: start the hunt sense now (no rest needed), or say how it stands")
 	DebugConsole.register("upgrade", func(a: PackedStringArray) -> String:
 		var d := session.local_dragon
 		if d == null:

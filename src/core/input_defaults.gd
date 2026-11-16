@@ -25,6 +25,8 @@ const KEYS := {
 	"nest": KEY_N,
 	# Dragon: courtship display (rear, spread the wings, call).
 	"display": KEY_R,
+	# Dragon: the hunt sense (animals and wild dragons near glow for a while).
+	"hunt": KEY_H,
 	# Time menu (singleplayer): pause / play, faster, slower.
 	"time_pause": KEY_P,
 	"time_faster": KEY_BRACKETRIGHT,

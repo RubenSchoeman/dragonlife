@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 18
+const PROTOCOL_VERSION := 19
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -100,6 +100,8 @@ var wild: WildDragonService
 var courtship: CourtshipService
 ## The nests players built (docs/design/nesting.md).
 var nesting: NestService
+## The hunt sense (Phase 14).
+var hunting: HuntService
 ## Server: every dragon nobody plays, net id -> NpcDragon.
 var npcs := {}
 ## The time menu (pause, fast forward); singleplayer only.
@@ -138,6 +140,9 @@ func _init(p_config: NetConfig = null) -> void:
 	abilities = AbilityService.new(self)
 	abilities.name = "Abilities"
 	add_child(abilities)
+	hunting = HuntService.new(self)
+	hunting.name = "Hunting"
+	add_child(hunting)
 	nesting = NestService.new(self)
 	nesting.name = "Nesting"
 	add_child(nesting)
@@ -1244,6 +1249,7 @@ func _on_peer_disconnected(peer: int) -> void:
 		return
 	_remember_player(player)
 	players.erase(peer)
+	hunting.forget(peer)
 	combat.drop(player)
 	entities.forget_peer(peer)
 	fauna.forget_peer(peer)
