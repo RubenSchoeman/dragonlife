@@ -12,6 +12,8 @@ var id := &""
 var full := {}
 ## role -> count left (live or not).
 var left := {}
+## Goes up with every change (castle state sync).
+var version := 0
 
 
 static func of(site: CastleSite) -> CastleGarrison:
@@ -54,19 +56,22 @@ func is_cleared() -> bool:
 
 ## A human of `role` died.
 func died(role: StringName) -> void:
-	if left.has(role):
-		left[role] = maxi(int(left[role]) - 1, 0)
+	if left.has(role) and int(left[role]) > 0:
+		left[role] = int(left[role]) - 1
+		version += 1
 
 
 ## Back to full strength.
 func fill() -> void:
 	left = full.duplicate()
+	version += 1
 
 
 ## Nobody left.
 func empty() -> void:
 	for role: StringName in full:
 		left[role] = 0
+	version += 1
 
 
 ## Whether it differs from a full garrison (only those are saved, task 4).
@@ -75,6 +80,27 @@ func differs() -> bool:
 		if count(role) != int(full[role]):
 			return true
 	return false
+
+
+## The save record (castles.json): {"garrison": {role: count}}.
+func to_save() -> Dictionary:
+	var g := {}
+	for role: StringName in full:
+		g[String(role)] = count(role)
+	return {"garrison": g}
+
+
+## Takes the counts from a save record: roles the style no longer has are
+## dropped, counts kept within 0..full.
+func from_save(record: Dictionary) -> void:
+	var g: Variant = record.get("garrison", {})
+	if not g is Dictionary:
+		return
+	for role: Variant in g:
+		var r := StringName(str(role))
+		if full.has(r):
+			left[r] = clampi(int(g[role]), 0, int(full[r]))
+	version += 1
 
 
 ## The roles in spawn order with their counts left: footmen first (the

@@ -26,7 +26,7 @@ No trees or bushes grow on a castle. Animals cannot climb the stone base or pass
 
 ## Coming later
 
-Castles are held by **humans**. Come within about 600 m of a castle and its garrison is there: footmen walking about the courtyard, archers on the walls (they fight with their bows later; for now they keep watch). A footman who sees you shouts, and the castle comes for you; they come out by the gate and down its ramp. Kill them and they stay dead: a castle's garrison does not grow back yet. Still to come: archers that shoot, catapults in the courtyard and knights on horses. A castle near your nest will **raid** it every few days until every human there is dead, and walls can be broken into ruins.
+Castles are held by **humans**. Come within about 600 m of a castle and its garrison is there: footmen walking about the courtyard, archers on the walls (they fight with their bows later; for now they keep watch). A footman who sees you shouts, and the castle comes for you; they come out by the gate and down its ramp. Kill them and they stay dead, also after saving and loading and for every player: a castle's garrison does not grow back yet. Still to come: archers that shoot, catapults in the courtyard and knights on horses. A castle near your nest will **raid** it every few days until every human there is dead, and walls can be broken into ruins.
 
 ## Console
 

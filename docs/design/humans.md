@@ -108,3 +108,11 @@ The umbrella note `docs/design/castles.md` holds the decisions that span phases 
 - Morale: `FaunaSim.castle_losses` (site id -> dead share); the larger of it and the group's loss counts.
 - Console `garrison [fill|empty] [id]`, `garrison on|off`. Scenarios turn garrisons off unless they want fauna (`ScenarioRunner`).
 - Tests: `tests/unit/test_garrison.gd`; scenario `garrison` (spawned near, archers on walls, empty and fill, folded far away).
+
+### Task 4: saves and sync (2026-11-16)
+
+- `castles.json` (`WorldSave.castles`, `SaveMigrations.STEPS["castles"]`, format 1): `{id: {"garrison": {role: count}}}` for the castles whose garrison differs. Missing file (older saves): every castle full.
+- `GarrisonService.to_save/from_save`: loaded records wait in `_saved` until `garrison_of` first makes that castle's garrison (counts kept within 0..full, unknown roles dropped); records of castles not looked at are saved again unchanged.
+- `CastleGarrison.version` goes up with each change. `EntitySync._sync_castles` (once a second) sends changed castles within `CASTLE_RANGE` 1500 m to each client; `castle_sync` fills `EntitySync.castles` on the client. `garrison` on a client shows that record.
+- Multiplayer test (`tests/multiplayer/mp.gd`, `_humans`): two footmen strike BotA; both bots see them; one killed is gone for both; a castle's count reaches BotA (the test widens `castle_range`).
+- Tests: `test_garrison` (save keeps only changed castles, records wait, bad numbers; `castles.json` round trip, old saves, newer format refused).

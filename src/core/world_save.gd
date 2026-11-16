@@ -1,7 +1,7 @@
 class_name WorldSave
 extends RefCounted
 ## One saved world: a folder `user://saves/<name>/` holding world.json,
-## players.json, entities.json, nests.json and edits.bin. Plain data plus reading and
+## players.json, entities.json, nests.json, castles.json and edits.bin. Plain data plus reading and
 ## writing; Session fills it and applies it. Each file is written to a .tmp
 ## first and then renamed over the old one. See docs/design/digging.md.
 
@@ -21,6 +21,9 @@ var players := {}
 var entities := []
 ## NestService.to_save(): the nests players built (docs/design/nesting.md).
 var nests := {"next_id": 1, "nests": []}
+## GarrisonService.to_save(): castle id -> {"garrison": {role: count}}, only
+## castles that differ from the seed (docs/design/humans.md).
+var castles := {}
 ## Packed DigOps (EditLog.pack_range).
 var edits := PackedByteArray()
 var saved_at := ""
@@ -70,10 +73,11 @@ func write() -> Error:
 		"players.json": _json({"format": SaveMigrations.current("players"), "players": player_data}),
 		"entities.json": _json({"format": SaveMigrations.current("entities"), "entities": entities}),
 		"nests.json": _json({"format": SaveMigrations.current("nests"), "next_id": int(nests.get("next_id", 1)), "nests": nests.get("nests", [])}),
+		"castles.json": _json({"format": SaveMigrations.current("castles"), "castles": castles}),
 		"edits.bin": _pack_edits(),
 	}
 	# world.json last: a folder without it is not a save yet.
-	for file_name: String in ["players.json", "entities.json", "nests.json", "edits.bin", "world.json"]:
+	for file_name: String in ["players.json", "entities.json", "nests.json", "castles.json", "edits.bin", "world.json"]:
 		err = _write_atomic(dir.path_join(file_name), files[file_name])
 		if err != OK:
 			return err
@@ -123,6 +127,14 @@ static func read(p_dir: String) -> Dictionary:
 			return nests
 		s.nests = {"next_id": int(nests["data"].get("next_id", 1)), "nests": nests["data"].get("nests", [])}
 
+	# Saves from before Phase 16 have no castles.json: every castle is full.
+	if FileAccess.file_exists(p_dir.path_join("castles.json")):
+		var castles := read_json(p_dir.path_join("castles.json"), "castles")
+		if castles.has("error"):
+			return castles
+		var c: Variant = castles["data"].get("castles", {})
+		s.castles = c if c is Dictionary else {}
+
 	var edits := _read_edits(p_dir.path_join("edits.bin"))
 	if edits.has("error"):
 		return edits
@@ -131,8 +143,9 @@ static func read(p_dir: String) -> Dictionary:
 
 
 func describe() -> String:
-	return "%s: seed %d, saved %s, %d players, %d entities, %d nests, %d edits" % [
-			ProjectSettings.globalize_path(dir), world_seed, saved_at, players.size(), entities.size(), (nests.get("nests", []) as Array).size(), edits.size() / DigOp.SIZE]
+	return "%s: seed %d, saved %s, %d players, %d entities, %d nests, %d castles changed, %d edits" % [
+			ProjectSettings.globalize_path(dir), world_seed, saved_at, players.size(), entities.size(), (nests.get("nests", []) as Array).size(),
+			castles.size(), edits.size() / DigOp.SIZE]
 
 
 static func _json(data: Dictionary) -> PackedByteArray:

@@ -14,6 +14,8 @@ static var STEPS := {
 	"edits": [],
 	# nests.json (Phase 10): the nests players built. Format 1 is the first.
 	"nests": [_nests_1_to_2, _nests_2_to_3, _nests_3_to_4],
+	# castles.json (Phase 16): castles that differ from the seed. Format 1 is the first.
+	"castles": [],
 }
 
 

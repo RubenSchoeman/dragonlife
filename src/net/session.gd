@@ -1073,6 +1073,8 @@ func _apply_save() -> void:
 		if item != null:
 			add_item(item)
 	nesting.from_save(world_save.nests)
+	if fauna.garrisons != null:
+		fauna.garrisons.from_save(world_save.castles)
 	_saved_players = world_save.players.duplicate(true)
 
 
@@ -1101,6 +1103,8 @@ func save_world(auto: bool = false) -> String:
 	mates.store()
 	brood.store()
 	world_save.nests = nesting.to_save()
+	if fauna.garrisons != null:
+		world_save.castles = fauna.garrisons.to_save()
 	var err := world_save.write()
 	var msg := "Saved %s" % world_save.describe() if err == OK else "Saving failed (error %d)" % err
 	print("[save] ", msg)

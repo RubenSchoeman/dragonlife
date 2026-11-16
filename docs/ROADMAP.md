@@ -202,7 +202,7 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 - [x] `HumanDef` content (footman, archer stub); biped body plan; walk and attack swings (task 1)
 - [x] `HumanBrain`: patrol, spot a dragon (by size), raise the alarm, melee, flee at low morale (task 2)
 - [x] Garrison counts per castle; spawn and despawn near players; live cap (task 3)
-- [ ] `castles.json` save kind (garrisons) and castle state sync; multiplayer test (task 4)
+- [x] `castles.json` save kind (garrisons) and castle state sync; multiplayer test (task 4)
 - [ ] Humans die into corpses (food, XP); scenario `garrison`; wiki page (task 5)
 
 **Play-test:** land in a courtyard; the guards gather and attack; kill some, leave, come back: the dead stay dead.

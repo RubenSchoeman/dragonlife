@@ -24,6 +24,8 @@ var garrisons := {}
 var _live := {}
 ## site id -> courtyard spot indices in a seeded order.
 var _orders := {}
+## site id -> save record not yet applied (the castle not looked at yet).
+var _saved := {}
 
 
 func _init(p_sim: FaunaSim, p_sites: CastleSites = null) -> void:
@@ -34,8 +36,40 @@ func _init(p_sim: FaunaSim, p_sites: CastleSites = null) -> void:
 ## The garrison of a castle (full until something happens to it).
 func garrison_of(site: CastleSite) -> CastleGarrison:
 	if not garrisons.has(site.id):
-		garrisons[site.id] = CastleGarrison.of(site)
+		var g := CastleGarrison.of(site)
+		if _saved.has(site.id):
+			g.from_save(_saved[site.id])
+			_saved.erase(site.id)
+		garrisons[site.id] = g
+		sim.castle_losses[site.id] = g.lost()
 	return garrisons[site.id]
+
+
+## castles.json's content: only castles that differ from the seed.
+func to_save() -> Dictionary:
+	var out := {}
+	for id: StringName in _saved:
+		out[String(id)] = _saved[id]
+	for id: StringName in garrisons:
+		var g: CastleGarrison = garrisons[id]
+		if g.differs():
+			out[String(id)] = g.to_save()
+	return out
+
+
+## Takes castles.json's content (applied to each castle on first look).
+func from_save(data: Dictionary) -> void:
+	for id: Variant in data:
+		if data[id] is Dictionary and data[id].get("garrison", null) is Dictionary:
+			var sid := StringName(str(id))
+			var counts := {}
+			for role: Variant in data[id]["garrison"]:
+				counts[str(role)] = int(data[id]["garrison"][role])
+			_saved[sid] = {"garrison": counts}
+			if garrisons.has(sid):
+				(garrisons[sid] as CastleGarrison).from_save(_saved[sid])
+				_saved.erase(sid)
+	_update_losses()
 
 
 func find(id: StringName) -> CastleSite:

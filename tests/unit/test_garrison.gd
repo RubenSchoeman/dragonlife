@@ -158,3 +158,58 @@ func test_garrison_keeps_to_its_posts() -> void:
 			assert_almost_eq(c.position.y - s.base, s.def.wall_height, 0.01, "%s stays on the wall" % c.describe())
 		else:
 			assert_almost_eq(c.position.y, s.base, 0.01, "%s walks the courtyard" % c.describe())
+
+
+func test_save_keeps_only_changed_castles() -> void:
+	var a := _add(_site(&"a", Vector3.ZERO))
+	var b := _add(_site(&"b", Vector3(3000, 0, 0), &"fort"))
+	_service.garrison_of(a).died(&"footman")
+	_service.garrison_of(a).died(&"archer")
+	_service.garrison_of(b)
+	var saved := _service.to_save()
+	assert_eq(saved, {"a": {"garrison": {"archer": 5, "footman": 9, "knight": 2}}}, "only the changed castle")
+	# A new server: the record waits until the castle is looked at.
+	var sim2 := FaunaSim.new(CastleTerrain.new())
+	var other := GarrisonService.new(sim2)
+	other.extra.append(a)
+	other.from_save(JSON.parse_string(JSON.stringify(saved)))
+	assert_eq(other.to_save(), saved, "an untouched record is saved again as it was")
+	var g := other.garrison_of(a)
+	assert_eq(g.count(&"footman"), 9)
+	assert_eq(g.count(&"archer"), 5)
+	assert_almost_eq(float(sim2.castle_losses[&"a"]), 2.0 / 18.0, 0.0001)
+	# Bad numbers and roles the style no longer has.
+	var h := CastleGarrison.of(a)
+	h.from_save({"garrison": {"footman": 99, "archer": -3, "dragon": 4}})
+	assert_eq(h.count(&"footman"), 10)
+	assert_eq(h.count(&"archer"), 0)
+	assert_false(h.left.has(&"dragon"))
+	var v := h.version
+	h.died(&"footman")
+	assert_eq(h.version, v + 1, "a change bumps the version (sync)")
+
+
+func test_castles_json_in_the_world_save() -> void:
+	const DIR := "user://test_saves/castles"
+	if DirAccess.dir_exists_absolute(DIR):
+		for old in DirAccess.get_files_at(DIR):
+			DirAccess.remove_absolute(DIR.path_join(old))
+	var s := WorldSave.new(DIR)
+	s.castles = {"4_-2": {"garrison": {"footman": 3, "archer": 0}}}
+	assert_eq(s.write(), OK)
+	var r := WorldSave.read(DIR)
+	assert_false(r.has("error"), str(r.get("error")))
+	var back: WorldSave = r["save"]
+	assert_eq(int(back.castles["4_-2"]["garrison"]["footman"]), 3)
+	assert_string_contains(back.describe(), "1 castles changed")
+	# A save from before Phase 16: no castles.json, every castle full.
+	DirAccess.remove_absolute(DIR.path_join("castles.json"))
+	r = WorldSave.read(DIR)
+	assert_false(r.has("error"), str(r.get("error")))
+	assert_true((r["save"] as WorldSave).castles.is_empty())
+	var f := FileAccess.open(DIR.path_join("castles.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify({"format": SaveMigrations.current("castles") + 1, "castles": {}}))
+	f.close()
+	assert_true(WorldSave.read(DIR).has("error"), "a newer game's castles.json is refused")
+	for file in DirAccess.get_files_at(DIR):
+		DirAccess.remove_absolute(DIR.path_join(file))

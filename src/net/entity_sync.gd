@@ -1,20 +1,31 @@
 class_name EntitySync
 extends Node
-## Tells each client about the food items (and corpses) near its dragon, and
-## nothing else: per player an Interest decides what enters and leaves, and
-## only items that changed are sent again. Lives at /root/Main/Session/Entities
+## Tells each client about the food items (and corpses) near its dragon,
+## and the state of the castles near it (garrison counts): per player an
+## Interest decides which items enter and leave, and only items and castles
+## that changed are sent again. Lives at /root/Main/Session/Entities
 ## on every machine (its RPCs need the same path). See docs/design/fauna.md.
 
 ## Physics ticks between updates to each client (10 per second).
 const SEND_EVERY := 6
 const ITEM_ENTER := 400.0
 const ITEM_LEAVE := 450.0
+## Castle state goes to players within this distance (m) of a castle, once a second.
+const CASTLE_RANGE := 1500.0
+const CASTLE_EVERY := 60
 
 var session: Session
 ## Server: peer id -> Interest for items.
 var _item_interest := {}
 ## Server: peer id -> {item id -> version the client has}.
 var _item_sent := {}
+## Server: peer id -> {castle id -> garrison version the client has}.
+var _castle_sent := {}
+## Server: castles within this distance (m) of a player are sent (tests widen it).
+var castle_range := CASTLE_RANGE
+## Client: castle id -> {"garrison": {role: count}, "version": int} of the
+## castles the server told about (a castle missing here is full).
+var castles := {}
 
 
 func _init(p_session: Session = null) -> void:
@@ -33,6 +44,33 @@ func server_tick(tick: int) -> void:
 		if player.dragon.simulated:
 			continue  # this machine's own player reads the records directly
 		_sync_items(player, items, positions)
+	if tick % CASTLE_EVERY == 0:
+		for player: NetPlayer in session.players.values():
+			if not player.dragon.simulated:
+				_sync_castles(player)
+
+
+func _sync_castles(player: NetPlayer) -> void:
+	var g := session.fauna.garrisons
+	if g == null:
+		return
+	var peer := player.peer_id
+	if not _castle_sent.has(peer):
+		_castle_sent[peer] = {}
+	var sent: Dictionary = _castle_sent[peer]
+	var at := player.dragon.global_position
+	var records := []
+	for id: StringName in g.garrisons:
+		var garrison: CastleGarrison = g.garrisons[id]
+		if sent.get(id, -1) == garrison.version:
+			continue
+		var site := g.find(id)
+		if site == null or CastleSites.flat(site.centre, at) > castle_range:
+			continue
+		sent[id] = garrison.version
+		records.append([String(id), garrison.to_save()["garrison"], garrison.version])
+	if not records.is_empty():
+		castle_sync.rpc_id(peer, records)
 
 
 func _sync_items(player: NetPlayer, items: Dictionary, positions: Dictionary) -> void:
@@ -64,6 +102,7 @@ func _sync_items(player: NetPlayer, items: Dictionary, positions: Dictionary) ->
 func forget_peer(peer: int) -> void:
 	_item_interest.erase(peer)
 	_item_sent.erase(peer)
+	_castle_sent.erase(peer)
 
 
 ## Server: how many items a client has been told about (tests, `net`).
@@ -84,3 +123,11 @@ func item_sync(records: Array, gone: PackedInt32Array) -> void:
 		var item := FoodItem.from_record(r) if r is Array else null
 		if item != null:
 			world.items.put(item)
+
+
+## Client: castles whose state changed: [id, {role: count}, version].
+@rpc("authority", "call_remote", "reliable")
+func castle_sync(records: Array) -> void:
+	for r: Variant in records:
+		if r is Array and (r as Array).size() == 3 and r[1] is Dictionary:
+			castles[StringName(str(r[0]))] = {"garrison": r[1], "version": int(r[2])}

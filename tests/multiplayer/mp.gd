@@ -578,6 +578,10 @@ func _run_server() -> void:
 	# its client gets the same numbers. BotB sees nothing of it.
 	await _levelling(a, b, pa, pb)
 
+	# Humans (Phase 16 task 4): footmen by BotA fight it, both bots see them;
+	# one killed is gone for both. A castle's garrison count reaches BotA.
+	await _humans(a, b, pa, pb)
+
 	# Leave.
 	ask_later(a, "leave")
 	check(await _wait_until(func() -> bool: return not session.players.has(a), 10.0), "The server should drop BotA when it leaves")
@@ -590,6 +594,58 @@ func _run_server() -> void:
 	check(clock_error < 0.5, "BotB's world clock should match the server's (off by %.2f s)" % clock_error)
 	note("net", session.describe())
 	await ask(b, "finish")
+
+
+func _humans(a: int, b: int, pa: NetPlayer, _pb: NetPlayer) -> void:
+	var session := main().session
+	var fauna := session.fauna
+	var d := pa.dragon
+	check(not d.vitals.dead and not d.is_egg(), "BotA is about for the humans")
+	var group := fauna.sim.new_group()
+	var men: Array[Creature] = []
+	for i in 2:
+		var p := d.global_position + d.motion.forward() * 7.0 + Vector3(i * 1.5, 0.0, 0.0)
+		men.append(fauna.spawn(HumanDef.by_id(&"footman"), 1.0, p, group, d.motion.yaw + PI))
+	var full := d.vitals.health.value
+	check(await _wait_until(func() -> bool: return d.vitals.health.value < full - 1.0 or d.vitals.dead, 15.0),
+			"The footmen strike BotA (%s)" % men[0].describe())
+	var seen_a := await ask(a, "creatures")
+	var seen_b := await ask(b, "creatures")
+	for c in men:
+		check(seen_a.get("ids", []).has(c.id), "BotA sees footman #%d" % c.id)
+		check(seen_b.get("ids", []).has(c.id), "BotB sees footman #%d" % c.id)
+	var victim := men[0]
+	fauna.damage(victim.id, 1000.0, -d.net_id)
+	check(not fauna.sim.creatures.has(victim.id), "Killed by BotA, the footman is gone on the server")
+	await wait_seconds(1.0)
+	seen_a = await ask(a, "creatures")
+	seen_b = await ask(b, "creatures")
+	check(not seen_a.get("ids", []).has(victim.id), "and for BotA")
+	check(not seen_b.get("ids", []).has(victim.id), "and for BotB")
+	check(seen_b.get("ids", []).has(men[1].id), "BotB still sees the other")
+	fauna.remove(men[1].id)
+	if not d.vitals.dead:
+		d.vitals.health.set_value(d.vitals.health.max_value)
+
+	# Castle state: one castle's garrison loses a footman; BotA is told.
+	var site := world().castle_sites().nearest(d.global_position)
+	if site == null:
+		return
+	session.entities.castle_range = 1.0e7
+	var g := fauna.garrisons.garrison_of(site)
+	g.died(&"footman")
+	var want := g.count(&"footman")
+	var told := {}
+	for i in 30:
+		await wait_seconds(0.2)
+		told = await ask(a, "castles")
+		if int((told.get(String(site.id), {}) as Dictionary).get("footman", -1)) == want:
+			break
+	note("castle_told", told)
+	check(int((told.get(String(site.id), {}) as Dictionary).get("footman", -1)) == want,
+			"BotA is told castle %s has %d footmen" % [site.id, want])
+	g.fill()
+	session.entities.castle_range = EntitySync.CASTLE_RANGE
 
 
 func _levelling(a: int, b: int, pa: NetPlayer, pb: NetPlayer) -> void:
@@ -950,6 +1006,9 @@ func _run_bot() -> void:
 				d.input.bite = true
 				await wait_seconds(float(c["args"]["hold"]))
 				d.input.bite = false
+			"castles":
+				for id: StringName in main().session.entities.castles:
+					result[String(id)] = main().session.entities.castles[id]["garrison"]
 			"creatures":
 				var fauna := main().session.fauna
 				result["ids"] = fauna.known.keys()

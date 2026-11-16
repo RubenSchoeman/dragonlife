@@ -51,7 +51,14 @@ static func register(session: Session) -> void:
 	DebugConsole.register("garrison", func(a: PackedStringArray) -> String:
 		var fauna := session.fauna
 		if fauna.garrisons == null:
-			return "The server runs the garrisons"
+			# A client: what the server told about the nearest castle.
+			var me := session.local_dragon.global_position if session.local_dragon != null else Vector3.ZERO
+			var near := session.world.castle_sites().nearest(me) if session.world != null else null
+			if near == null:
+				return "No castle near"
+			var rec: Dictionary = session.entities.castles.get(near.id, {})
+			return "%s %s: %s (from the server; the server runs the garrisons)" % [near.def.id, near.id,
+					rec.get("garrison", "not told yet (full)") if not rec.is_empty() else "not told yet (full)"]
 		var g := fauna.garrisons
 		var args := Array(a)
 		if not args.is_empty() and (args[0] == "on" or args[0] == "off"):
