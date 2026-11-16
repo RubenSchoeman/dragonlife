@@ -157,7 +157,7 @@ Design note: `docs/design/life_cycle.md`.
 
 **Play-test:** full flow from launch to in-game and back; rebind a key; delete a save.
 
-## ✅ Phase 13 — Polish and release build (design note `docs/design/polish.md`)
+## 🟨 Phase 13 — Polish and release build (tasks done; owner play-test pending; design note `docs/design/polish.md`)
 
 - [x] Sound engine (sounds made in code) and the dragon's body sounds (task 1)
 - [x] Server sound cues and the other effects: hits, animals, abilities, warnings, level up, menus (task 2)
