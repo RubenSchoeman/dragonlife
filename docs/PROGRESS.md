@@ -10,7 +10,7 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feed
 
 ## Current phase
 
-**Phase 13 — Polish and release build: complete (7 of 7 tasks).** The base game (Phases 0–13) is done. Task 7 made the release builds: `tools/export.sh` → `build/0.13.0/` (Linux and Windows, each with a dedicated-server start script and a README), smoke-tested on the exported Linux build. Design note: `docs/design/polish.md`. Phases 1–13 are waiting for the owner's play-tests (checklists below).
+**Phase 14 — Home marker and hunt sense: started (0 of 4 tasks).** Play-tester requests (2026-11-16). Design note: `docs/design/hunting.md`. The base game (Phases 0–13) is complete; Phases 1–13 still wait for the owner's play-tests (checklists below).
 
 ## Play-test feedback
 
@@ -18,8 +18,7 @@ Owner play-tests are logged in `docs/PLAYTEST.md` (open items first). 2026-11-15
 
 ## Next task
 
-1. Apply any play-test feedback (Phases 1–13), one task per item.
-2. Otherwise ask the owner what comes next: the base game is complete; `docs/ROADMAP.md` "After the base game" has the backlog (relay networking, more dragon types, biomes, weather). A new feature starts as a design note and a new numbered phase.
+Phase 14 task 1: the home marker (`docs/design/hunting.md`).
 
 ## Phase 13 play-test checklist, part 7 (owner): release builds
 
