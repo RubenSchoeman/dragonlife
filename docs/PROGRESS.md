@@ -5,12 +5,12 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feedback on Phases 1–14 (docs/PLAYTEST.md), apply it, one task per item; otherwise ask me what to do next (the base game is complete; the roadmap's backlog lists ideas). Quick-test only (tools/check.sh <scenarios>; never the full check — ask me to play-test instead), commit, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise start Phase 15 (Castles in the world): read docs/design/castles.md and the Phase 15 tasks in docs/ROADMAP.md, then do the next unticked task. Quick-test only (tools/check.sh <scenarios>; never the full check — ask me to play-test instead), commit each task, and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase
 
-**Phase 14 — Home marker and hunt sense: complete (4 of 4 tasks), waiting for the owner's play-test.** Play-tester requests (2026-11-16). Design note: `docs/design/hunting.md`. Quick checks only (owner request): unit tests, `home_marker`, `hunt_sense`, `hud`, `options`, `nest_build`, `upgrade`, `upgrade_screen`, `xp`, `hunt` and the multiplayer test passed.
+**Phase 14 — Home marker and hunt sense: complete (4 of 4 tasks), waiting for the owner's play-test.** Next: Phase 15 (castles; Phases 15–22 planned 2026-11-16). Play-tester requests (2026-11-16). Design note: `docs/design/hunting.md`. Quick checks only (owner request): unit tests, `home_marker`, `hunt_sense`, `hud`, `options`, `nest_build`, `upgrade`, `upgrade_screen`, `xp`, `hunt` and the multiplayer test passed.
 
 ## Player wiki (2026-11-16)
 
@@ -20,10 +20,14 @@ Owner request: a player wiki, Markdown in the repo: `docs/wiki/` (start at `docs
 
 Owner play-tests are logged in `docs/PLAYTEST.md` (open items first). 2026-11-15: rocking an egg takes a second off each rock; hatchlings fly (flapping ×3 stamina), juveniles tire faster (×2); a young dragon's paws and jaw shrink with it; flight, landing and pause items — all done. Last open item (caves) done 2026-11-16: no hum or drips; every effect echoes in a cave, and the world outside fades out deep in.
 
+## Castles, humans and horses: planned (2026-11-16)
+
+Owner request: castles with foot soldiers, archers, catapults and knights; wild and tame horses; raids on a nest near a castle every few days (more humans at a higher level) until the castle is cleared; survivors repopulate; later, play as a human. Planned as Phases 15–22 in `docs/ROADMAP.md`; umbrella design note `docs/design/castles.md`; decisions in `docs/DECISIONS.md` ("Castles, humans and horses — plan"). Nothing built yet.
+
 ## Next task
 
-1. Apply the owner's play-test feedback on Phase 14 (and Phases 1–13), one task per item.
-2. Otherwise ask the owner what comes next.
+1. Apply any new owner play-test feedback first, one task per item.
+2. Otherwise Phase 15 task 1: `CastleSites` (hashed 2.5 km cells, flat-spot checks, cached; unit test). Write the Phase 15 detail into `docs/design/castles.md` ("As built" per task).
 
 ## Wing streaks and drift play-test checklist (owner, 2026-11-16)
 

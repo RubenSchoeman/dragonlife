@@ -1,0 +1,105 @@
+# Castles, humans and horses (Phases 15–22, umbrella note)
+
+Goal (owner request, 2026-11-16):
+- Human castles in the world, with foot soldiers who attack on foot, archers who shoot arrows and catapults that throw stones at dragons.
+- Knights, who are tough and dangerous.
+- Horses, wild and tame; humans ride the tame ones.
+- A castle near a player's nest raids it every few days with a group of humans, more of them the higher the player's level. The raids go on until every human at the castle is dead.
+- A castle attacked but not cleared fills up again.
+- Later, a player can play as a human with different weapons.
+
+Owner choices (2026-11-16):
+- Walls break into ruins.
+- Raiders go for eggs and young, and also the mate and the player.
+- Regrowth is slow: about one human a day per surviving group, knights last.
+- "Play as a human" is a scheduled phase (22).
+
+This note holds the shape of the whole feature and the decisions that span phases. Each phase adds its own note (`humans.md`, `siege.md`, `horses.md`, `raids.md`, `human_player.md`), or an "As built" section here, when it starts.
+
+## Phases
+
+| Phase | What | Note |
+|---|---|---|
+| 15 | Castles in the world: sites, layout, meshes, collision | this file |
+| 16 | Humans on foot: body, brain, garrison, saves, sync | `humans.md` |
+| 17 | Archers and catapults: non-dragon projectiles | `siege.md` |
+| 18 | Horses: wild herds, tame horses, mounted humans | `horses.md` |
+| 19 | Knights: armour, lance charge, shield | `humans.md` addendum |
+| 20 | Breaking castles, cleared castles, regrowth | this file, addendum |
+| 21 | Raids on the nest | `raids.md` |
+| 22 | Play as a human (parts A–E, several sessions) | `human_player.md` |
+
+Order matters:
+- Horses come before knights, because knights ride.
+- Garrison saving comes in 16, so killed humans stay dead from the start.
+- Raids come after regrowth and clearing, because "raids stop when the castle is cleared" needs the cleared state.
+
+## What is reused
+
+- **Sites from the seed, never sent or saved.** The `Territories` (`src/ai/territories.gd`) and `NestSites` (`src/life/nest_sites.gd`) patterns: a hashed cell, a few tries for a flat spot, a cache, worked out on every machine.
+- **Units = creatures.** Humans and horses run in the fauna stack: `Creature`, `FaunaSim`, `CreatureBrain`, `CreatureMotion`, `FaunaService` (reliable roster plus unreliable packed `CreatureState` at 10/s, `Interest` 300/350 m) and `CreatureView`.
+  - A creature costs 2–4 µs per tick. An `NpcDragon` costs 25–45 µs and drags in a whole `Dragon` node, so humans are not NPC dragons.
+- **Damage.** Humans hurt dragons with `CombatService.hurt_dragon(target, dmg, null)`, the wolf path (`bite_dragon` event). Dragons hurt humans with `FaunaService.damage(id, amount, killer)`.
+- **Missiles.** `Projectile`, `AbilityService._fly`/`_impact` and the `projectile_fired` replay. `AbilityRules.lob_pitch` gives the aim.
+  - `rock_spit.tres` is nearly a catapult stone.
+  - The change needed is an owner that is not a dragon: `_fire`, `_shot_targets` and `_impact` read `session.dragons[owner_id]` today.
+- **Time.** `WorldClock` deadlines in clock seconds, as in `WildDragonService.dead_until` and `MotherService.orphaned_until`.
+- **Nests.** `NestService.nests` → `BuiltNest.position/owner/young/mate`. `spacing_refusal` is the template for "within X m".
+- **State sync.** The `EntitySync` pattern: a per-peer `Interest` and an `{id: version}` map, sending only changed records.
+
+## Decisions
+
+1. **Castles are meshes, not voxels.**
+   - A castle is a set of segments (wall runs, towers, gate, keep), each with health. They are built in code, flat-shaded, with box collision.
+   - A broken segment swaps to a rubble mesh.
+   - Voxel terrain can only remove material, has one surface material, and every edit is logged and saved forever; smooth walls would look like blobs.
+2. **No change to the terrain generator.**
+   - Sites are only already-flat spots (as with nests and lairs), and a stone plinth under the castle hides small bumps.
+   - `GENERATOR_VERSION` stays 1. Flora skips castle footprints (a site check in `FloraScatter.scatter`).
+3. **Sites.**
+   - One chance per 2.5 km cell, hashed from the seed and the cell.
+   - A site needs: plains, forest or coast biome; at least 4 m above sea; a flat spot (the `NestSites._is_good_ground` bump test over the footprint); at least 400 m from species nests and lairs.
+   - Exact numbers are set in Phase 15.
+4. **Data.**
+   - `content/castles/*.tres` (`CastleDef`): footprint size, wall height, towers, gate side, garrison mix per role, catapults, biome weights.
+   - `content/humans/*.tres` (`HumanDef`): role, health, `armour` and `breath_resist` ratios, weapon (melee damage, reach, interval, or a missile ability), speeds, sight, morale, colours, mounted or not.
+   - Horses are `FaunaDef`s with a horse body.
+   - Adding a castle style or a soldier kind needs no core code.
+5. **Garrisons are numbers until a player is near.**
+   - A castle keeps counts per role.
+   - Units are spawned within ~600 m of a player and folded back into the counts beyond ~900 m (the territory radii).
+   - Live humans are capped at ~60. Brains think 4/s with the fauna throttling.
+6. **Mounted units** are two creatures linked by `mount_id`. The horse moves and the rider is drawn on it. If the rider dies, the horse turns wild and flees. If the horse dies, the rider fights on foot.
+7. **Armour is a ratio.** Knights are tough through `HumanDef` numbers alone (rule 5), with no special-case code. A shield is a frontal arc with a block ratio.
+8. **Raids.**
+   - A raid targets a built nest with a live (not cleared) castle within ~1.5 km.
+   - The next raid comes 2–4 in-game days later, drawn from the seed, the castle and the nest.
+   - Group size = base + level × factor, × the difficulty ratio, capped by the living garrison.
+   - With no player within range of the nest, a rule class settles the raid off-screen: mate strength against raid strength, which may cost an egg or a young.
+   - Raids stop for good when the castle is cleared.
+9. **Regrowth.**
+   - While at least one human lives there, a castle gains about one human per in-game day per surviving group (a group = 4 units of a role), up to its `CastleDef` size. Knights come back last.
+   - A cleared castle (every human dead) is a ruin for good.
+10. **Saves.**
+    - A new `castles.json` kind in `WorldSave` and `SaveMigrations.STEPS`. A missing file means every castle is untouched.
+    - It stores only differences from the seed, per castle id: garrison counts, segment damage, a cleared flag, the regrowth clock, and raid timers per nest.
+11. **Network.** Castle sites are known on every machine. Only castle state is sent (garrison size, segment health, cleared, as a versioned record), the `EntitySync` way, within ~1500 m. Units go through the fauna roster and states.
+12. **Play as a human (Phase 22).**
+    - The player stops being always a `Dragon`. `NetPlayer` holds a body (`Dragon` or `HumanBody`), and spawn, snapshot, move check, combat targets and HUD read through it.
+    - Part A is that refactor alone, with no gameplay change. About 28 files use `player.dragon`/`local_dragon` today.
+    - Weapons are data (`content/weapons/*.tres`). Bow and crossbow reuse the Phase 17 projectiles.
+
+## Performance budget
+
+- **Live humans and horses:** ≤ 60 near players. Each costs about what an animal costs (≤ 4 µs a tick).
+- **Castle meshes:** built only within draw range, one static mesh per castle plus one per broken segment's rubble, and a few draw calls each.
+- **Castle state sync:** only on change, reliable.
+- The frame (8 ms avg) and server (`perf_full` < 60 ms/s) budgets in `DECISIONS.md` must still hold. `perf_server` gets a castle in range in Phase 16.
+
+## Testing
+
+- Every rule class gets a unit test: `CastleSites`, the layout builder, `HumanBrain` choices, `RaidRules`, regrowth, armour.
+- Every player-facing feature gets a scenario: `castle`, `garrison`, `siege`, `cavalry`, `knight`, `castle_clear`, `raid` and `raid_offline`.
+- `Scenario.wants_castles()` (off by default) keeps older scenarios as they are.
+- Console commands come with each phase: `castles`, `tpcastle`, `castle info`, `castle regrow`, `raid now`, `raid info`, and spawn commands for each unit.
+- Quick checks only (`tools/check.sh <scenarios>`, plus `mp` when networking changes). The owner play-tests.

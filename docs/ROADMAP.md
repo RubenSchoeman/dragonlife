@@ -184,6 +184,86 @@ Play-tester requests: a subtle way back to the nest, and a way to spot animals t
 
 ---
 
+## Castles, humans and horses (Phases 15–22)
+
+Owner request (2026-11-16): human castles with foot soldiers, archers, catapults and knights; wild and tame horses; raids on a nest near a castle every few days (more humans at higher level) until every human at the castle is dead; survivors repopulate; later, play as a human. Umbrella design note: `docs/design/castles.md` (each phase writes its own note when it starts).
+
+## ⬜ Phase 15 — Castles in the world (next; design note `docs/design/castles.md`)
+
+- [ ] `CastleSites`: hashed 2.5 km cells, site checks (biome, flat, clear of nests and lairs), cached on every machine (task 1)
+- [ ] `CastleDef` content and a layout builder: keep, curtain walls, towers, gate, courtyard (task 2)
+- [ ] Procedural flat-shaded meshes, box collision, rubble variants; built by draw range; flora skips footprints (task 3)
+- [ ] Console `castles`, `tpcastle`, `castle info`; scenario `castle`; wiki page (task 4)
+
+**Play-test:** fly to a castle; it sits well on the ground, you can land on the walls; the frame rate holds.
+
+## ⬜ Phase 16 — Humans on foot (design note `docs/design/humans.md`)
+
+- [ ] `HumanDef` content (footman, archer stub); biped body plan; walk and attack swings (task 1)
+- [ ] `HumanBrain`: patrol, spot a dragon (by size), raise the alarm, melee, flee at low morale (task 2)
+- [ ] Garrison counts per castle; spawn and despawn near players; live cap (task 3)
+- [ ] `castles.json` save kind (garrisons) and castle state sync; multiplayer test (task 4)
+- [ ] Humans die into corpses (food, XP); scenario `garrison`; wiki page (task 5)
+
+**Play-test:** land in a courtyard; the guards gather and attack; kill some, leave, come back: the dead stay dead.
+
+## ⬜ Phase 17 — Archers and catapults (design note `docs/design/siege.md`)
+
+- [ ] Projectiles with a non-dragon owner; `arrow` and `catapult_stone` abilities; arrow mesh (task 1)
+- [ ] Archer aim: lead and lob, spread with distance, from walls and towers (task 2)
+- [ ] Catapults: crewed siege objects, slow heavy splash; kill the crew or break it (task 3)
+- [ ] Scenario `siege`; balance; wiki (task 4)
+
+**Play-test:** circle a castle: arrows can be dodged by flying fast, stones hurt; kill a catapult crew.
+
+## ⬜ Phase 18 — Horses (design note `docs/design/horses.md`)
+
+- [ ] Wild horse herds: horse body (long legs, mane), plains habitats (task 1)
+- [ ] Tame horses at castle stables, part of the garrison (task 2)
+- [ ] Mounted humans: rider and horse pair; rider dies → horse goes wild; horse dies → rider on foot (task 3)
+- [ ] Mounted footmen and archers in the garrison; scenario `cavalry`; wiki (task 4)
+
+**Play-test:** hunt a wild horse; riders chase you across a plain; kill a rider and watch the horse run off.
+
+## ⬜ Phase 19 — Knights (design note `docs/design/humans.md` addendum)
+
+- [ ] `knight` content: high health, armour and breath-resist ratios, plate, shield and lance (task 1)
+- [ ] Mounted lance charge and re-charge; shield blocks from the front; sword on foot (task 2)
+- [ ] A few per castle, regrow last; scenario `knight`; balance; wiki (task 3)
+
+**Play-test:** an adult beats a knight with real effort; a juvenile should flee.
+
+## ⬜ Phase 20 — Breaking castles and regrowth (design note `docs/design/castles.md` addendum)
+
+- [ ] Segment health: breath, claws, rock spit and stones break walls into rubble; humans on a fallen section fall (task 1)
+- [ ] Segment state sync and save in `castles.json` with a migration (task 2)
+- [ ] Cleared castle: every human dead → a ruin for good, XP and a message (task 3)
+- [ ] Regrowth (one a day per surviving group, knights last); console `castle regrow`; scenario `castle_clear`; wiki (task 4)
+
+**Play-test:** knock down a wall; clear a castle; leave one alive at another and see it fill up over days.
+
+## ⬜ Phase 21 — Raids on the nest (design note `docs/design/raids.md`)
+
+- [ ] `RaidRules`: eligibility, next raid time from the seed, group size from level, difficulty and garrison (task 1)
+- [ ] Raid timer per castle and nest, saved; warning: horn, HUD line, home-marker hint (task 2)
+- [ ] Raid march and attack on eggs, young, mate and player; survivors go home (task 3)
+- [ ] Off-screen raid resolution when no player is near the nest (task 4)
+- [ ] Console `raid now`, `raid info`; scenarios `raid`, `raid_offline`; multiplayer test; balance; wiki (task 5)
+
+**Play-test:** nest near a castle: a raid comes in a few days, bigger at a higher level; clear the castle and the raids stop.
+
+## ⬜ Phase 22 — Play as a human (design note `docs/design/human_player.md`; several sessions, in parts)
+
+- [ ] Part A: body refactor — a player holds a `Dragon` or a `HumanBody`; spawn, snapshot, move check, combat and HUD through the body; no gameplay change (task 1)
+- [ ] Part B: the human player — walk, run, jump, swim, stamina; camera and controls; start menu "Play as"; respawn at a friendly castle; save migration (task 2)
+- [ ] Part C: weapons as data — sword, spear, bow, crossbow; swing, block, draw; weapon switch (task 3)
+- [ ] Part D: riding — mount and dismount tame horses; mounted weapons (task 4)
+- [ ] Part E: humans vs dragons in multiplayer; balance; wiki (task 5)
+
+**Play-test:** start as a human, ride a horse, shoot a dragon with a bow; a friend plays the dragon.
+
+---
+
 ## After the base game
 
 New features follow the same loop: design note → new numbered phase here → content via `docs/ADDING_CONTENT.md`. Save formats carry a version and migrations so old worlds keep loading.

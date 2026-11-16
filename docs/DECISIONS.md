@@ -609,3 +609,21 @@ Findings to carry forward:
 | Not an upgrade | Drift and streaks are base behaviour for every dragon | Owner: "I do not want it as an upgrade" |
 | Tuning | `air_drift` per species, `DragonMotion.drift_scale` and `StreakRules` static vars, all changeable live with the console (`drift`, `streaks`) | Owner wants to adjust both; console values reset on restart, the owner names the numbers to keep |
 | Streaks | Client-only ribbon per wing tip (ImmediateMesh, ≤ 64 points, rebuilt only while trailing) from fast flight (≥ 1.8× glide speed) or tight turns (≥ 1.0 g) | Visual only, cheap, so on every visible dragon |
+
+## Castles, humans and horses — plan (2026-11-16)
+
+Owner request; Phases 15–22; umbrella note `docs/design/castles.md`. Owner choices: walls break into ruins; raiders go for eggs and young (and the mate and player); slow regrowth; "play as a human" scheduled (Phase 22).
+
+| Topic | Decision | Why |
+|---|---|---|
+| Castle building | Code-built flat-shaded mesh segments with box collision and health; rubble swap when broken; not voxels | Voxel terrain can only remove, has one material, and logs every edit forever; smooth walls look like blobs |
+| Castle sites | One chance per 2.5 km hashed cell, flat spots only, a plinth under the castle; terrain generator unchanged (`GENERATOR_VERSION` 1); flora skips footprints | Same pattern as `Territories` and `NestSites`; no save break, nothing sent |
+| Units | Humans and horses are fauna-sim creatures (new behaviours, biped body plan), not `NpcDragon`s | A creature costs 2–4 µs a tick, an NPC dragon 25–45 µs; replication already exists |
+| Content | `CastleDef` (`content/castles/`), `HumanDef` (`content/humans/`), horses as `FaunaDef` | Rule 3: new styles and soldier kinds without core code |
+| Garrisons | Counts per role per castle; units live only within ~600 m of a player (folded back beyond ~900 m); ≤ 60 live humans | Keeps the server cost bounded; killed humans stay dead through the counts |
+| Mounted | Rider and horse are two creatures linked by `mount_id` | Each side keeps its own health and death; the horse turns wild when the rider dies |
+| Knights | Tough by `HumanDef` ratios (`armour`, `breath_resist`, shield block arc) | Rule 5: no special-case code |
+| Raids | Nest within ~1.5 km of a live castle; every 2–4 days (seeded); size = base + level × factor × difficulty, capped by the garrison; off-screen rule when nobody is near the nest; stop when the castle is cleared | Owner request; the off-screen rule makes raids matter in multiplayer when the owner is away |
+| Regrowth | ~1 human per day per surviving group of 4, knights last; cleared castle stays a ruin | Owner choice: slow |
+| Saves | New `castles.json` kind: only differences from the seed (garrison, segment damage, cleared, regrowth and raid clocks); missing file = untouched | Rule 7; same as `nests.json` |
+| Play as a human | Phase 22 part A first refactors the player to hold a body (`Dragon` or `HumanBody`) with no gameplay change | The player is a `Dragon` in ~28 files; refactor alone keeps every dragon scenario green |
