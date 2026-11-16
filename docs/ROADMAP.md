@@ -188,12 +188,12 @@ Play-tester requests: a subtle way back to the nest, and a way to spot animals t
 
 Owner request (2026-11-16): human castles with foot soldiers, archers, catapults and knights; wild and tame horses; raids on a nest near a castle every few days (more humans at higher level) until every human at the castle is dead; survivors repopulate; later, play as a human. Umbrella design note: `docs/design/castles.md` (each phase writes its own note when it starts).
 
-## 🟨 Phase 15 — Castles in the world (in progress; design note `docs/design/castles.md`)
+## 🟨 Phase 15 — Castles in the world (tasks done; owner play-test pending; design note `docs/design/castles.md`)
 
 - [x] `CastleSites`: hashed 2.5 km cells, site checks (biome, flat, clear of nests and lairs), cached on every machine (task 1)
 - [x] `CastleDef` content and a layout builder: keep, curtain walls, towers, gate, courtyard (task 2)
 - [x] Procedural flat-shaded meshes, box collision, rubble variants; built by draw range; flora skips footprints (task 3)
-- [ ] Console `castles`, `tpcastle`, `castle info`; scenario `castle`; wiki page (task 4)
+- [x] Console `castles`, `tpcastle`, `castle info`; scenario `castle`; wiki page (task 4)
 
 **Play-test:** fly to a castle; it sits well on the ground, you can land on the walls; the frame rate holds.
 

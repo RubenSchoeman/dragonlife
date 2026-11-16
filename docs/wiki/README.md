@@ -24,6 +24,7 @@ This wiki is for players. The numbers in its tables come straight from the game'
 - [Food and hunting](food-and-hunting.md): what to eat, animals, biting, carrying, the hunt sense
 - [Digging](digging.md): tunnels, caves and burrows
 - [Wild dragons and fighting](wild-dragons.md): territories, who attacks whom, dragon parts
+- [Castles](castles.md): where humans build, what a castle looks like, castle styles
 
 **Family and growth**
 

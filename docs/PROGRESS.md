@@ -5,12 +5,12 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise continue Phase 15 (Castles in the world): read docs/design/castles.md and the Phase 15 tasks in docs/ROADMAP.md, then do the next unticked task. Quick-test only (tools/check.sh <scenarios>; never the full check — ask me to play-test instead), commit each task, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise start Phase 16 (Humans on foot): read docs/design/castles.md and the Phase 16 tasks in docs/ROADMAP.md, write the design note docs/design/humans.md first, then do task 1. Quick-test only (tools/check.sh <scenarios>; never the full check — ask me to play-test instead), commit each task, and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase
 
-**Phase 15 — Castles in the world: in progress (3 of 4 tasks).** Task 1 (2026-11-16): `CastleSites` (castle spots from the seed; 38 castles in 81 cells on seed 1, mostly on 5–8 m of ground rise, so the plinth will be a real stone base). Task 2 (2026-11-16): `CastleDef` content (`castle`, `fort`) and `CastleLayout` (towers, wall pieces, gatehouse, keep, courtyard and catapult spots as segments). Task 3 (2026-11-16): castle meshes (plinth, battlements, slits, portcullis, keep roof; rubble per segment for Phase 20), one static body per castle on the terrain layer (dragons land on walls), `CastleLayer` makes them solid near viewers and draws them near the camera, and no plants grow on castles. Design note: `docs/design/castles.md` ("As built — Phase 15"). Phase 14 (home marker, hunt sense) still waits for the owner's play-test. Quick checks only (owner request): all 683 unit tests passed (and `flora`, `save_reload`).
+**Phase 15 — Castles in the world: tasks done (4 of 4), owner play-test pending.** Task 1 (2026-11-16): `CastleSites` (castle spots from the seed; 38 castles in 81 cells on seed 1, mostly on 5–8 m of ground rise, so the plinth will be a real stone base). Task 2 (2026-11-16): `CastleDef` content (`castle`, `fort`) and `CastleLayout` (towers, wall pieces, gatehouse, keep, courtyard and catapult spots as segments). Task 3 (2026-11-16): castle meshes (plinth, battlements, slits, portcullis, keep roof; rubble per segment for Phase 20), one static body per castle on the terrain layer (dragons land on walls), `CastleLayer` makes them solid near viewers and draws them near the camera, and no plants grow on castles. Task 4 (2026-11-16): console `castles`, `tpcastle`, `castle info`; scenario `castle`; wiki page `docs/wiki/castles.md`. Design note: `docs/design/castles.md` ("As built — Phase 15"). Phase 14 (home marker, hunt sense) still waits for the owner's play-test. Quick checks only (owner request): all 683 unit tests passed (and `flora`, `save_reload`, `castle`).
 
 ## Player wiki (2026-11-16)
 
@@ -27,7 +27,18 @@ Owner request: castles with foot soldiers, archers, catapults and knights; wild 
 ## Next task
 
 1. Apply any new owner play-test feedback first, one task per item.
-2. Otherwise Phase 15 task 4 (last of the phase): console `castles` (list near), `tpcastle [id|nearest]` (onto the courtyard or a wall), `castle info` (style, segments, spots, whether in the scene); scenario `castle` (find the nearest castle, it is in `World.castle_layer`, the dragon dropped on a wall stands on it, no plants on the footprint, screenshots from three sides as in the check done for task 3); wiki page `docs/wiki/castles.md` (+ README link, `tools/wiki.sh`). Then the Phase 15 play-test checklist here.
+2. Otherwise start Phase 16 (Humans on foot): write `docs/design/humans.md` first (body plan, `HumanDef`, `HumanBrain`, garrison spawning, `castles.json`, sync; humans need castle-aware ground: they walk on the plinth and the courtyard, not through walls), then task 1: `HumanDef` content (footman, archer stub), biped body plan, walk and attack swings.
+
+## Phase 15 play-test checklist (owner): castles
+
+`tools/run.sh -- --seed=1 --nosave`; console: `grow adult`, `castles` (the nearest is a fort 1.5 km SW), `tpcastle above` (or fly there).
+
+- [ ] Fly to a castle: it can be seen from far (about 1.8 km at view distance 1), sits well on the ground on its stone base, no trees grow through it. Does it look like a castle? Too plain, too grey, wrong size against your dragon?
+- [ ] Land on a wall, a tower and the keep's roof; walk along a wall; walk in through the gate (`tpcastle gate`) and about the courtyard (`tpcastle yard`). You never fall through or get stuck.
+- [ ] The frame rate holds near a castle and flying over several (`perf`: the `castles` line stays small).
+- [ ] `castle info` and `tpcastle <id> wall|tower|gate|above` work for another castle from the list (the big `castle` style is `0_-1`, 1.8 km E).
+- [ ] Multiplayer: another player sees the same castles and can land on them.
+- [ ] Known, not yet handled: animals walk through castle walls, and digging aimed at a wall digs the ground behind it.
 
 ## Wing streaks and drift play-test checklist (owner, 2026-11-16)
 

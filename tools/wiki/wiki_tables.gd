@@ -34,6 +34,7 @@ func tables() -> Dictionary:
 		"xp": xp(),
 		"levels": levels(),
 		"upgrades": upgrades(),
+		"castles": castles(),
 	}
 
 
@@ -367,6 +368,28 @@ func upgrades() -> String:
 
 
 # --- Helpers ----------------------------------------------------------------
+
+func castles() -> String:
+	var list: Array = reg.all("castles")
+	list.sort_custom(func(x: Resource, y: Resource) -> bool: return x.footprint > y.footprint)
+	var rows: Array = []
+	for c: Resource in list:
+		var biomes := PackedStringArray()
+		for b: StringName in _by_value(c.biome_weights):
+			biomes.append(_name("biomes", b))
+		var towers := "4 corner"
+		if c.side_towers > 0:
+			towers += ", %d on each side" % c.side_towers
+		if c.gate_towers:
+			towers += ", 2 by the gate"
+		var garrison := PackedStringArray()
+		for role: Variant in c.garrison:
+			garrison.append("%d %s" % [int(c.garrison[role]), String(role).replace("_", " ")])
+		rows.append(["**%s**" % c.display_name, ", ".join(biomes), "%s m" % _n(c.footprint),
+				"%s m" % _n(c.wall_height), "%s (%s m)" % [towers, _n(c.tower_height)], "%s m" % _n(c.keep_height),
+				", ".join(garrison) if not garrison.is_empty() else "—", str(c.catapults) if c.catapults > 0 else "—"])
+	return _table(["Style", "Built in (most first)", "Size", "Walls", "Towers (high)", "Keep", "Garrison (coming)", "Catapults (coming)"], rows)
+
 
 static func _table(head: Array, rows: Array) -> String:
 	var lines := PackedStringArray()

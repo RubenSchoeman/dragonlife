@@ -145,3 +145,10 @@ Order matters:
 - Not yet: fauna and terrain digging ignore castles (animals walk through walls; a dig aimed at a wall carves the ground behind it). Humans (Phase 16) need castle-aware ground.
 - Test: `tests/unit/test_castle_meshes.gd`.
 
+### Task 4: console, scenario, wiki (2026-11-16)
+
+- `CastleCommands` (`src/world/castle_commands.gd`, registered by `Main` with the world commands): `castles [radius]` (6 km by default; id, style, biome, distance, compass way with −z north, "[in scene]"), `tpcastle [id|nearest] [yard|wall|tower|gate|above]` (`place_of`: the courtyard spot nearest the gate, a wall piece's top, a corner tower's top, 8 m outside the gatehouse on the ground, 60 m over the middle), `castle info [id]`.
+- `CastleLayer.ensure(id)` makes a castle solid at once and keeps it 5 s (`PIN`) whatever the ranges, so a teleport onto a wall never falls through (a client's teleport is a round trip to the server).
+- Scenario `castle`: nearest castle on seed 1 is the fort `-1_0`, 1.5 km SW of the start. The dragon stands on its wall top (22.97 m) and on the plinth in the courtyard (15.97 m, top 16.0); no plants on the footprint (295 within 30 m round it); drawn only with a renderer; freed 9 km away. With the renderer: three screenshots.
+- Wiki: `docs/wiki/castles.md` (with a `castles` table generated from `content/castles` by `tools/wiki.sh`), linked from the README, `world.md` and `console.md`.
+

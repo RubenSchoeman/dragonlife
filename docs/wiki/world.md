@@ -56,6 +56,10 @@ The sea and every lake lie at the same level. All water is drinkable. Water does
 
 Tunnels and caverns run under the land, down to about 150 m. They break through to the surface only in some places, so look for cave mouths. Inside a cave every sound echoes, and deep in, the world outside goes quiet. A cave makes good shelter for an ice or earth dragon's nest (see [Nests and family](nests-and-family.md)). You can also dig your own (see [Digging](digging.md)).
 
+## Castles
+
+Humans have built stone castles on gentle ground in the plains, forests and along the coast, from the seed like everything else. See [Castles](castles.md).
+
 ## Day and night
 
 A day lasts 20 real minutes. The sun rises and sets, and the sky, fog and light change with it. The clock is at the top right of the screen. Different animals call by day and by night: birds in the day, crickets and owls at night, frogs in the swamp.
