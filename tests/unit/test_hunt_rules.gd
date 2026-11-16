@@ -47,3 +47,19 @@ func test_family_is_not_lit() -> void:
 	assert_false(HuntRules.is_family("Mother", &"ice", "Bob", &"fire", null), "Another species' mother")
 	assert_false(HuntRules.is_family("Wild dragon", &"fire", "Bob", &"fire", n), "A wild dragon")
 	assert_false(HuntRules.is_family("Cid's young", &"fire", "Bob", &"fire", n), "Another nest's young")
+
+
+func test_marks_last_a_while_after_the_sense() -> void:
+	var until := HuntRules.mark_until(10.0, 6.0)
+	assert_eq(until, 16.0 + HuntRules.MARK_KEEP)
+	assert_true(HuntRules.marked(16.0 + HuntRules.MARK_KEEP, until))
+	assert_false(HuntRules.marked(16.1 + HuntRules.MARK_KEEP, until))
+	assert_false(HuntRules.marked(0.0, -INF), "No mark")
+
+
+func test_a_hunted_kill_pays_more() -> void:
+	var lv := LevellingDef.new()
+	assert_eq(LevelRules.hunt_kill_xp(40.0, false, lv), LevelRules.kill_xp(40.0, lv))
+	assert_eq(LevelRules.hunt_kill_xp(40.0, true, lv), LevelRules.kill_xp(40.0, lv) * lv.hunt_xp_factor)
+	assert_eq(LevelRules.hunt_kill_xp(0.5, true, lv), lv.xp_min_kill * lv.hunt_xp_factor, "Small prey too")
+	assert_gt(LevelRules.def().hunt_xp_factor, 1.0, "The shipped levelling pays more for a hunt")

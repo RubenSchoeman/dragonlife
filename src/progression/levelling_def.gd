@@ -13,6 +13,9 @@ extends Resource
 @export var xp_per_kg := 0.5
 ## Least XP for any animal killed.
 @export var xp_min_kill := 1.0
+## The kill XP of an animal the killer's hunt sense marked is this many
+## times the plain kill's (docs/design/hunting.md).
+@export var hunt_xp_factor := 2.0
 ## XP for killing another dragon, times the victim's stage size.
 @export var xp_dragon_kill := 80.0
 ## XP for each whole in-game day of age reached while alive.

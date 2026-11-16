@@ -7,6 +7,8 @@ extends RefCounted
 ## Seconds the glow takes to come up, and to fade at the end.
 const FADE_IN := 0.25
 const FADE_OUT := 1.0
+## Seconds after a sense ends that what it marked still counts as hunted.
+const MARK_KEEP := 120.0
 ## Pulses a second, and how deep a pulse dips (share of full).
 const PULSE_RATE := 1.2
 const PULSE_DEPTH := 0.25
@@ -37,6 +39,17 @@ static func active(now: float, started: float, seconds: float) -> bool:
 ## Whether something at `at` is within `reach` of `from`.
 static func in_range(from: Vector3, at: Vector3, reach: float) -> bool:
 	return from.distance_squared_to(at) <= reach * reach
+
+
+## Until when an animal marked by a sense started at `started` lasting
+## `seconds` counts as hunted.
+static func mark_until(started: float, seconds: float) -> float:
+	return started + seconds + MARK_KEEP
+
+
+## Whether a mark kept until `until` (or -INF for none) counts at `now`.
+static func marked(now: float, until: float) -> bool:
+	return now <= until
 
 
 ## How brightly the lit glow at `now` (0..1): up over FADE_IN, a gentle

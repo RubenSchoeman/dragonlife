@@ -3,7 +3,8 @@ extends Scenario
 ## screen, animals within reach glow, one beyond it does not, and a wild
 ## dragon glows too; after its seconds all go dark; a second press during
 ## the rest is refused with a HUD line. Keen senses (task 3) lengthen and
-## widen it. Screenshot: lit.
+## widen it. A kill of an animal it marked pays double XP, another one
+## single (task 4). Screenshot: lit.
 ## See docs/design/hunting.md.
 
 const DRAGON_TYPE := &"fire"
@@ -86,3 +87,38 @@ func run() -> void:
 	check(is_equal_approx(hunting.local_seconds, d.def.hunt_seconds) and is_equal_approx(hunting.local_reach, d.def.hunt_range), "The next sense uses them")
 	var sense: Dictionary = hunting.senses.get(multiplayer.get_unique_id(), {})
 	check(is_equal_approx(float(sense.get("reach", 0.0)), d.def.hunt_range), "on the server too")
+
+	# Hunting XP (task 4): a marked rabbit pays double, an unmarked one single.
+	var rabbit_def := ContentRegistry.get_def("fauna", &"rabbit") as FaunaDef
+	var player: NetPlayer = session.players[multiplayer.get_unique_id()]
+	DebugConsole.execute("hunt")
+	await wait_seconds(0.2)
+	var marked := fauna.spawn(rabbit_def, 1.0, d.mouth())
+	await wait_seconds(0.7)
+	var mine: Dictionary = hunting.marks.get(multiplayer.get_unique_id(), {})
+	check(mine.has(marked.id), "The server marked the rabbit in reach")
+	var xp0 := d.experience.xp
+	await _bite(d, player)
+	note("bite_marked", player.last_bite)
+	var want := LevelRules.hunt_kill_xp(rabbit_def.mass, true)
+	check(absf(d.experience.xp - xp0 - want) < 0.01, "A marked kill pays %.1f XP (got %.2f; %s)" % [want, d.experience.xp - xp0, player.last_bite])
+	check(not mine.has(marked.id), "Its mark is used up")
+	await wait_seconds(d.def.hunt_seconds)
+	var plain := fauna.spawn(rabbit_def, 1.0, d.mouth())
+	await wait_seconds(0.7)
+	check(not (hunting.marks.get(multiplayer.get_unique_id(), {}) as Dictionary).has(plain.id), "A rabbit met after the sense is not marked")
+	xp0 = d.experience.xp
+	await _bite(d, player)
+	check(absf(d.experience.xp - xp0 - LevelRules.kill_xp(rabbit_def.mass)) < 0.01, "An unmarked kill pays the plain %.1f XP (got %.2f)" % [LevelRules.kill_xp(rabbit_def.mass), d.experience.xp - xp0])
+
+
+## Bites what is at the mouth and drops what it carries.
+func _bite(d: Dragon, player: NetPlayer) -> void:
+	d.input.bite = true
+	await wait_physics_frames(3)
+	d.input.bite = false
+	await wait_physics_frames(3)
+	var corpse := main().session.world.items.carried_by(d.net_id)
+	if corpse != null:
+		main().session.combat.drop(player)
+		main().session.remove_food(corpse.id)

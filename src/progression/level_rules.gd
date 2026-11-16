@@ -57,6 +57,12 @@ static func kill_xp(mass: float, d: LevellingDef = def()) -> float:
 	return maxf(mass * d.xp_per_kg, d.xp_min_kill)
 
 
+## XP for killing an animal of `mass` kg, `hunted` = marked by the
+## killer's hunt sense.
+static func hunt_kill_xp(mass: float, hunted: bool, d: LevellingDef = def()) -> float:
+	return kill_xp(mass, d) * (d.hunt_xp_factor if hunted else 1.0)
+
+
 ## XP for killing a dragon of stage size `size`.
 static func dragon_kill_xp(size: float, d: LevellingDef = def()) -> float:
 	return d.xp_dragon_kill * maxf(size, 0.0)

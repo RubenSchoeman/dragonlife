@@ -13,6 +13,8 @@ const ANIMAL_TINT := Color(1.0, 0.65, 0.2)
 const DRAGON_TINT := Color(1.0, 0.2, 0.15)
 ## Seconds between looks for what is in reach (the glow itself is per frame).
 const SCAN_EVERY := 0.25
+## Seconds between the server's marking of animals in reach.
+const SERVER_SCAN_EVERY := 0.5
 
 const GLOW_SHADER := """
 shader_type spatial;
@@ -33,6 +35,8 @@ static var _dragon_material: ShaderMaterial
 var session: Session
 ## Server: peer -> {started, seconds, reach, rest_until} (server seconds).
 var senses := {}
+## Server: peer -> {creature id: server seconds its mark lasts until}.
+var marks := {}
 ## Senses started (server), for scenarios.
 var started_count := 0
 var refused_count := 0
@@ -49,6 +53,7 @@ var lit_animals := {}
 var lit_dragons := {}
 var _was_pressed := false
 var _scan_in := 0.0
+var _server_scan_in := 0.0
 
 
 func _init(p_session: Session = null) -> void:
@@ -101,6 +106,7 @@ func try_start(peer: int, ignore_rest: bool = false) -> String:
 	senses[peer] = {"started": now, "seconds": d.def.hunt_seconds, "reach": d.def.hunt_range,
 		"rest_until": HuntRules.rest_until(now, d.def.hunt_seconds, d.def.hunt_cooldown)}
 	started_count += 1
+	_server_scan_in = 0.0
 	return ""
 
 
@@ -112,6 +118,50 @@ func is_hunting(peer: int) -> bool:
 
 func forget(peer: int) -> void:
 	senses.erase(peer)
+	marks.erase(peer)
+
+
+## Server: marks the animals within reach of every hunting player and drops
+## marks that ran out (a few times a second).
+func server_scan() -> void:
+	var now := session.server_seconds()
+	var sim := session.fauna.sim if session.fauna != null else null
+	for peer: int in senses:
+		var s: Dictionary = senses[peer]
+		var player: NetPlayer = session.players.get(peer)
+		if sim == null or player == null or player.dragon == null:
+			continue
+		if not HuntRules.active(now, s["started"], s["seconds"]):
+			continue
+		var until := HuntRules.mark_until(s["started"], s["seconds"])
+		var from := player.dragon.global_position
+		var mine: Dictionary = marks.get(peer, {})
+		for c: Creature in sim.creatures.values():
+			if c.health > 0.0 and HuntRules.in_range(from, c.position, s["reach"]):
+				mine[c.id] = until
+		marks[peer] = mine
+	for peer: int in marks:
+		var mine: Dictionary = marks[peer]
+		for id: int in mine.keys():
+			if not HuntRules.marked(now, mine[id]):
+				mine.erase(id)
+
+
+## Server: whether `peer`'s hunt sense marked the animal `id`; the mark is
+## used up (a kill counts once).
+func take_mark(peer: int, id: int) -> bool:
+	var mine: Dictionary = marks.get(peer, {})
+	if not mine.has(id):
+		return false
+	var ok := HuntRules.marked(session.server_seconds(), mine[id])
+	mine.erase(id)
+	return ok
+
+
+## Server: the peer that plays the dragon `net_id` (0 = none).
+func peer_of_dragon(net_id: int) -> int:
+	var d: Dragon = session.dragons.get(net_id)
+	return d.owner_peer if d != null else 0
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -130,7 +180,12 @@ func hunt_answer(why: String) -> void:
 
 # --- This machine -------------------------------------------------------------
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if session != null and session.is_server() and not senses.is_empty():
+		_server_scan_in -= delta
+		if _server_scan_in <= 0.0:
+			_server_scan_in = SERVER_SCAN_EVERY
+			server_scan()
 	var d := session.local_dragon if session != null else null
 	if d == null:
 		_was_pressed = false

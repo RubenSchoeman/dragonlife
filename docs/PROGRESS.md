@@ -10,7 +10,7 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given play-test feed
 
 ## Current phase
 
-**Phase 14 — Home marker and hunt sense: started (0 of 4 tasks).** Play-tester requests (2026-11-16). Design note: `docs/design/hunting.md`. The base game (Phases 0–13) is complete; Phases 1–13 still wait for the owner's play-tests (checklists below).
+**Phase 14 — Home marker and hunt sense: complete (4 of 4 tasks), waiting for the owner's play-test.** Play-tester requests (2026-11-16). Design note: `docs/design/hunting.md`. Quick checks only (owner request): unit tests, `home_marker`, `hunt_sense`, `hud`, `options`, `nest_build`, `upgrade`, `upgrade_screen`, `xp`, `hunt` and the multiplayer test passed.
 
 ## Play-test feedback
 
@@ -18,7 +18,20 @@ Owner play-tests are logged in `docs/PLAYTEST.md` (open items first). 2026-11-15
 
 ## Next task
 
-Phase 14 task 1: the home marker (`docs/design/hunting.md`).
+1. Apply the owner's play-test feedback on Phase 14 (and Phases 1–13), one task per item.
+2. Otherwise ask the owner what comes next.
+
+## Phase 14 play-test checklist (owner): home marker and hunt sense
+
+`tools/run.sh -- --seed=1 --nosave`; console: `grow adult`, `nest spot`, hold N to build.
+
+- [ ] Fly 200 m or more from your nest: a small pale diamond sits on the nest with the distance under it. Turn away: it moves to the screen's edge as a small arrow pointing the way (at the bottom when the nest is behind you). Within 30 m it fades out. Subtle enough? Easy enough to follow?
+- [ ] As a hatchling or juvenile with no nest of your own, the marker shows the species' nest (your mother's).
+- [ ] Options → General → Home marker: Off hides it.
+- [ ] Press H: for 6 s the animals within 70 m turn amber and can be seen through hills and trees, each with a small chevron over it; wild dragons turn red. Your mate, young and mother do not. "Hunting" and a bar under the XP bar; then "Hunt sense in 20 s". A press in that time says your senses need rest.
+- [ ] Upgrades (U) → Keen senses: each rank +20 % time and reach (rank 5: 12 s, 140 m).
+- [ ] Kill an animal that glowed (within 2 minutes after the sense): the XP line says "hunted a …" and gives twice the XP of a plain kill.
+- [ ] Too bright, too dim, too long, too short, rest too long? Say which number.
 
 ## Phase 13 play-test checklist, part 7 (owner): release builds
 

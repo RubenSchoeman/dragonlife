@@ -118,6 +118,13 @@ left alone: its checks count points.
 - Tests: `test_hunt_rules` (+ marks), `test_level_rules` (+1). Scenario
   `hunt_sense` (+ a marked kill pays double, an unmarked one single).
 
+**As built (task 4).** `LevellingDef.hunt_xp_factor` (2), `LevelRules.hunt_kill_xp`,
+`HuntRules.MARK_KEEP` / `mark_until` / `marked`, `HuntService.marks`,
+`server_scan` (twice a second while anyone hunts, and at once when a sense
+starts), `take_mark`, `peer_of_dragon`; `FaunaService` asks on a kill
+("hunted a rabbit"). Tests: `test_hunt_rules` (+2), scenario `hunt_sense`
+(+5: a marked rabbit pays double, a rabbit met after the sense single).
+
 ## Not done
 
 - No sound for the sense. Other players and their dragons are not lit.

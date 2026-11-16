@@ -171,14 +171,14 @@ Design note: `docs/design/life_cycle.md`.
 
 ---
 
-## 🟦 Phase 14 — Home marker and hunt sense (design note `docs/design/hunting.md`)
+## 🟨 Phase 14 — Home marker and hunt sense (tasks done; owner play-test pending; design note `docs/design/hunting.md`)
 
 Play-tester requests: a subtle way back to the nest, and a way to spot animals to hunt.
 
 - [x] Home marker on the HUD: the way back to your nest (task 1)
 - [x] Hunt sense (H): animals and wild dragons in range glow for a few seconds (task 2)
 - [x] Keen senses upgrade: a longer, further-reaching hunt sense (task 3)
-- [ ] Hunting XP: a kill of a marked animal pays double (task 4)
+- [x] Hunting XP: a kill of a marked animal pays double (task 4)
 
 **Play-test:** fly far from the nest and find the way back by the marker; hunt with the sense; buy Keen senses.
 
