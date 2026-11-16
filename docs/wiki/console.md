@@ -52,6 +52,7 @@ These are the most useful ones for playing and testing.
 | `part <id>`, `thing <id>` | A horn, claw or scale; dry grass or a stick, at your mouth |
 | `creatures`, `fauna` | Animals near you |
 | `garrison [fill\|empty] [id]`, `garrison on\|off` | A castle's garrison: who is left and who is about (the nearest castle by default); fill it again or clear it; switch garrisons on or off |
+| `missile <arrow\|catapult_stone> [distance] [height]` | An arrow or a catapult stone shot at your dragon from that far in front (40 m) and that high (8 m, a wall top) |
 | `human <footman\|archer> [count] [distance]`, `humans` | Humans in front of you, facing you (near a castle they belong to it: they patrol its courtyard, shout the alarm and fight you); the humans near you |
 | `killall` | Remove the animals |
 

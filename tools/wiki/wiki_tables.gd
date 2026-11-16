@@ -120,6 +120,9 @@ func species_life() -> String:
 func abilities() -> String:
 	var rows: Array = []
 	for a: Resource in reg.all("abilities"):
+		# Humans' and siege engines' missiles are not dragons' abilities.
+		if a.shooter != &"dragon":
+			continue
 		var users := PackedStringArray()
 		for d: Resource in reg.all("dragons"):
 			if d.ability == a.id:

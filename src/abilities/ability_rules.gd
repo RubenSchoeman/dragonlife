@@ -64,11 +64,28 @@ static func in_cone(ability: AbilityDef, origin: Vector3, dir: Vector3, target: 
 
 
 ## The pitch (rad) to shoot at for the low arc that comes down on a point
-## `to` away from the mouth (an NPC's aim).
+## `to` away from the mouth (an NPC's aim, an archer's): the exact ballistic
+## low angle; out of reach, the farthest shot's (45° over the line to it).
 static func lob_pitch(ability: AbilityDef, to: Vector3) -> float:
-	var flat := Vector2(to.x, to.z).length()
-	var straight := atan2(to.y, maxf(flat, 0.01))
-	return straight + 0.5 * asin(clampf(ability.gravity * flat / maxf(ability.speed * ability.speed, 0.01), 0.0, 1.0))
+	var flat := maxf(Vector2(to.x, to.z).length(), 0.01)
+	var straight := atan2(to.y, flat)
+	var g := ability.gravity
+	var v2 := ability.speed * ability.speed
+	if g <= 0.0:
+		return straight
+	var root := v2 * v2 - g * (g * flat * flat + 2.0 * to.y * v2)
+	if root < 0.0:
+		return straight + PI / 4.0
+	return atan((v2 - sqrt(root)) / (g * flat))
+
+
+## The launch velocity of the low arc from `from` that comes down on `to`
+## (the 45° shot, the farthest, when `to` is out of reach).
+static func lob_velocity(ability: AbilityDef, from: Vector3, to: Vector3) -> Vector3:
+	var pitch := lob_pitch(ability, to - from)
+	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	flat = flat.normalized() if flat.length_squared() > 1e-6 else Vector3.FORWARD
+	return (flat * cos(pitch) + Vector3.UP * sin(pitch)) * ability.speed
 
 
 ## A shot's launch velocity: the aim direction at the ability's speed, plus
@@ -97,6 +114,23 @@ static func landing_point(from: Vector3, to: Vector3, sdf: Callable, iterations:
 	return (a + b) * 0.5
 
 
+## Whether a shot coming down on the ground knocks a crater: only a
+## dragon's, and only if its ability has one. Every crater is a saved
+## terrain edit; castles shooting all day would fill the save.
+static func makes_crater(ability: AbilityDef, by_dragon: bool) -> bool:
+	return by_dragon and ability.crater_radius > 0.0
+
+
+## The peers to tell about a shot at `at`: every one for a dragon's shot,
+## else those whose dragon is within `range` m. `peers`: peer -> position.
+static func shot_peers(at: Vector3, peers: Dictionary, by_dragon: bool, range: float) -> Array[int]:
+	var out: Array[int] = []
+	for peer: int in peers:
+		if by_dragon or (peers[peer] as Vector3).distance_squared_to(at) <= range * range:
+			out.append(peer)
+	return out
+
+
 ## Seconds between shots, in physics ticks.
 static func cooldown_ticks(ability: AbilityDef, tick_rate: int) -> int:
 	return maxi(roundi(ability.cooldown * tick_rate), 1)
@@ -114,9 +148,16 @@ static func shot_hits(ability: AbilityDef, at: Vector3, target: Vector3, target_
 
 
 ## True when a body at `target` of `target_radius` is inside the splash of
-## a shot coming down at `at`.
-static func in_splash(ability: AbilityDef, at: Vector3, target: Vector3, target_radius: float) -> bool:
-	return at.distance_to(target) - target_radius <= ability.splash_radius
+## a shot coming down at `at`. `touched`: it stopped on a body (not the
+## ground), so the reach is at least the touch's (an arrow, no splash,
+## still hurts what it touched).
+static func in_splash(ability: AbilityDef, at: Vector3, target: Vector3, target_radius: float, touched: bool = false) -> bool:
+	return at.distance_to(target) - target_radius <= splash_reach(ability, touched)
+
+
+## How far (m) past a body's radius a shot's splash reaches.
+static func splash_reach(ability: AbilityDef, touched: bool) -> float:
+	return maxf(ability.splash_radius, ability.particle_size + SHOT_SLACK) if touched else ability.splash_radius
 
 
 ## Cooks a corpse: +50 % food, once. Returns true if it was raw.

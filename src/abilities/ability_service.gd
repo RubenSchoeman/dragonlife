@@ -10,9 +10,14 @@ extends Node
 ## dragons whether played or not, corpses, edible plants), and whatever a shot touches or lands
 ## next to (with a crater where it hits the ground). Slow and push on a
 ## dragon are sent to the machine that moves it. See docs/design/abilities.md.
+## Humans and siege engines shoot too (`fire_from`): their shots hurt only
+## dragons, knock no craters and are sent only to peers near them. See
+## docs/design/siege.md.
 
 ## Physics ticks between breath hit passes (10 a second at 60 ticks).
 const HIT_EVERY := 6
+## A shot no dragon fired is sent only to peers whose dragon is this near (m).
+const SHOT_SEND_RANGE := 600.0
 
 var session: Session
 ## Every machine: shots in flight, id -> Projectile.
@@ -22,7 +27,8 @@ var last_landing := Vector3.INF
 var landings := 0
 ## Server: what abilities did to the world, for tests and the `ability`
 ## command: "plants_burnt", "plants_watered", "corpses_cooked",
-## "corpses_frozen", "shot_hits", "craters".
+## "corpses_frozen", "shot_hits", "craters"; shots no dragon fired:
+## "human_shots", "human_hits".
 var stats := {}
 ## Null on a machine without a screen.
 var view: AbilityView
@@ -249,20 +255,51 @@ func _fire(d: Dragon) -> Projectile:
 	var ab := d.ability
 	var origin := AbilityRules.mouth(d.def, d.global_position, d.motion.yaw)
 	var dir := AbilityRules.aim(d.motion.yaw, d.input.look_yaw, d.input.look_pitch)
-	var p := _launch(_next_projectile, ab, d.net_id, origin, AbilityRules.launch_velocity(ab, dir, d.motion.velocity))
+	var p := _launch(_next_projectile, ab, d.net_id, 0, origin, AbilityRules.launch_velocity(ab, dir, d.motion.velocity))
 	_next_projectile += 1
-	if session.config.mode != NetConfig.Mode.SINGLEPLAYER:
-		projectile_fired.rpc(p.id, String(ab.id), d.net_id, p.position, p.velocity)
+	_send_fired(p)
 	return p
+
+
+## A shot no dragon fired (server): an archer's arrow, a catapult's stone
+## (`creature_id`, the shooter), or the console's (0). It hurts only
+## dragons. The aim is the caller's (`velocity`).
+func fire_from(ab: AbilityDef, origin: Vector3, velocity: Vector3, creature_id: int = 0) -> Projectile:
+	var p := _launch(_next_projectile, ab, 0, creature_id, origin, velocity)
+	_next_projectile += 1
+	_count("human_shots")
+	_send_fired(p)
+	return p
+
+
+## Tells clients a shot was launched: a dragon's to every one, another's to
+## those near it.
+func _send_fired(p: Projectile) -> void:
+	for peer in _peers_for(p):
+		projectile_fired.rpc_id(peer, p.id, String(p.ability.id), p.owner_id, p.creature_id, p.position, p.velocity)
+
+
+## The client peers to tell about shot `p` (server).
+func _peers_for(p: Projectile) -> Array[int]:
+	var out: Array[int] = []
+	if session.config.mode == NetConfig.Mode.SINGLEPLAYER or not _connected():
+		return out
+	var own := session.multiplayer.get_unique_id()
+	var near := {}
+	for player: NetPlayer in session.players.values():
+		if player.peer_id != own:
+			near[player.peer_id] = player.dragon.global_position
+	return AbilityRules.shot_peers(p.position, near, p.by_dragon(), SHOT_SEND_RANGE)
 
 
 # --- Any machine --------------------------------------------------------------
 
-func _launch(id: int, ab: AbilityDef, owner_id: int, pos: Vector3, vel: Vector3) -> Projectile:
+func _launch(id: int, ab: AbilityDef, owner_id: int, creature_id: int, pos: Vector3, vel: Vector3) -> Projectile:
 	var p := Projectile.new()
 	p.id = id
 	p.ability = ab
 	p.owner_id = owner_id
+	p.creature_id = creature_id
 	p.position = pos
 	p.velocity = vel
 	projectiles[id] = p
@@ -309,9 +346,9 @@ func _fly(dt: float) -> void:
 
 
 ## Whether a shot at `at` touches an animal or a dragon other than the one
-## that shot it (server).
+## that shot it (server). A shot no dragon fired touches only dragons.
 func _shot_touches(p: Projectile, at: Vector3) -> bool:
-	if session.fauna.sim != null:
+	if p.by_dragon() and session.fauna.sim != null:
 		for c: Creature in session.fauna.sim.creatures.values():
 			if c.state != Creature.State.HELD and AbilityRules.shot_hits(p.ability, at, CombatRules.centre(c), CombatRules.radius(c)):
 				return true
@@ -321,14 +358,22 @@ func _shot_touches(p: Projectile, at: Vector3) -> bool:
 	return false
 
 
-## The dragons a shot can hit (server): those its shooter may hurt.
+## The dragons a shot can hit (server): those its shooter may hurt; every
+## live one for a shot no dragon fired.
 func _shot_targets(p: Projectile) -> Array[Dragon]:
+	if not p.by_dragon():
+		var all: Array[Dragon] = []
+		for d: Dragon in session.dragons.values():
+			if not d.vitals.dead:
+				all.append(d)
+		return all
 	var shooter: Dragon = session.dragons.get(p.owner_id)
 	return session.combat.dragon_targets(shooter) if shooter != null else ([] as Array[Dragon])
 
 
 ## A shot came down at `p.position` (server): damage to everything in the
-## splash (not the shooter), a crater if it hit the ground, and clients told.
+## splash (not the shooter; only dragons for a shot no dragon fired), a
+## crater if a dragon's shot hit the ground, and clients told.
 func _impact(p: Projectile, ground: bool) -> void:
 	var ab := p.ability
 	var ratios := session.settings.effective()
@@ -336,32 +381,32 @@ func _impact(p: Projectile, ground: bool) -> void:
 	# World ratios are about players: an NPC's shot hurts animals as it is.
 	var dmg := ab.damage * (1.0 if shot_by != null and shot_by.owner_peer == 0 else ratios.damage_dealt)
 	var hit := PackedStringArray()
-	if session.fauna.sim != null and dmg > 0.0:
+	if p.by_dragon() and session.fauna.sim != null and dmg > 0.0:
 		for c: Creature in session.fauna.sim.creatures.values():
-			if c.state == Creature.State.HELD or not AbilityRules.in_splash(ab, p.position, CombatRules.centre(c), CombatRules.radius(c)):
+			if c.state == Creature.State.HELD or not AbilityRules.in_splash(ab, p.position, CombatRules.centre(c), CombatRules.radius(c), not ground):
 				continue
 			hit.append(String(c.def.id))
 			c.effects.hit_from = p.position
 			c.scared = maxf(c.scared, 2.0)
 			session.fauna.damage(c.id, dmg, -p.owner_id, true)
 	for d in _shot_targets(p):
-		if not AbilityRules.in_splash(ab, p.position, CombatRules.dragon_centre(d.def, d.global_position), CombatRules.dragon_radius(d.def)):
+		if not AbilityRules.in_splash(ab, p.position, CombatRules.dragon_centre(d.def, d.global_position), CombatRules.dragon_radius(d.def), not ground):
 			continue
 		hit.append(d.player_name)
 		session.combat.hurt_dragon(d, ab.damage, shot_by)
 	if not hit.is_empty():
-		_count("shot_hits")
+		_count("shot_hits" if p.by_dragon() else "human_hits")
 		var shooter := _player_of(p.owner_id)
 		if shooter != null:
 			shooter.ability_hits += 1
 			shooter.last_ability_hit = ", ".join(hit)
-	if ground and ab.crater_radius > 0.0:
+	if ground and AbilityRules.makes_crater(ab, p.by_dragon()):
 		var op := DigOp.remove_sphere(p.position, ab.crater_radius)
 		if DigRules.above_floor(op):
 			session.dig_at(op)
 			_count("craters")
-	if session.config.mode != NetConfig.Mode.SINGLEPLAYER:
-		projectile_hit.rpc(p.id, p.position)
+	for peer in _peers_for(p):
+		projectile_hit.rpc_id(peer, p.id, p.position)
 
 
 func _player_of(net_id: int) -> NetPlayer:
@@ -384,10 +429,10 @@ func request_shoot() -> void:
 
 ## Client: the server shot a projectile; fly the same arc for the picture.
 @rpc("authority", "call_remote", "reliable")
-func projectile_fired(id: int, ability_id: String, owner_id: int, pos: Vector3, vel: Vector3) -> void:
+func projectile_fired(id: int, ability_id: String, owner_id: int, creature_id: int, pos: Vector3, vel: Vector3) -> void:
 	var ab := AbilityDef.load_by_id(StringName(ability_id))
 	if ab != null:
-		_launch(id, ab, owner_id, pos, vel)
+		_launch(id, ab, owner_id, creature_id, pos, vel)
 
 
 ## Client: a shot the server flies came down here (on an animal or a dragon

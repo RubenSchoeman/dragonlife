@@ -8,12 +8,20 @@ const KINDS: Array[StringName] = [&"breath", &"projectile"]
 const EFFECTS: Array[StringName] = [&"none", &"burn", &"push", &"slow"]
 const PLANT_EFFECTS: Array[StringName] = [&"none", &"burn", &"water"]
 const CORPSE_EFFECTS: Array[StringName] = [&"none", &"cook", &"freeze"]
+## Who uses it: a dragon (its species' ability), a human (an archer's
+## `HumanDef.missile`) or a siege engine (a catapult). See docs/design/siege.md.
+const SHOOTERS: Array[StringName] = [&"dragon", &"human", &"siege"]
+## How a projectile is drawn.
+const SHAPES: Array[StringName] = [&"rock", &"arrow"]
 
 @export var id: StringName
 @export var display_name := ""
 ## `breath`: held, a cone in front of the mouth while energy lasts.
 ## `projectile`: one shot per press, flies on a ballistic arc.
 @export var kind := &"breath"
+## One of SHOOTERS. Humans and siege engines have no bar: their costs mean
+## nothing, `cooldown` is the time between one shooter's shots.
+@export var shooter := &"dragon"
 
 @export_group("Cost")
 ## Breath: energy per second while held.
@@ -58,6 +66,9 @@ const CORPSE_EFFECTS: Array[StringName] = [&"none", &"cook", &"freeze"]
 ## Size (m) of one breath puff at the mouth (it grows on the way), or of the
 ## projectile.
 @export var particle_size := 0.5
+## Projectile: one of SHAPES. A rock is a sphere `particle_size` across; an
+## arrow is a shaft `particle_size` × 10 long pointing along its flight.
+@export var shape := &"rock"
 
 
 @export_group("Sound")

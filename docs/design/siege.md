@@ -1,0 +1,78 @@
+# Archers and catapults (Phase 17)
+
+Goal: castles fight back at range. Archers on the walls shoot arrows at a dragon that circles or lands near; catapults in the courtyard throw heavy stones. Arrows can be dodged by flying fast; stones hurt badly but are slow and rare. A catapult is put out of action by killing its crew or by breaking it.
+
+The umbrella note `docs/design/castles.md` holds the decisions that span phases (units are creatures, garrisons are counts until a player is near, `castles.json`, castle sync). `docs/design/humans.md` holds the humans themselves. This note holds what Phase 17 adds.
+
+## Missiles are abilities
+
+- **An arrow and a catapult stone are `AbilityDef`s** of kind `projectile` (`content/abilities/arrow.tres`, `catapult_stone.tres`). The flight (`AbilityRules.projectile_step`), the landing test, the `projectile_fired` / `projectile_hit` replay on clients and the splash test are the rock spit's. No second missile stack.
+- **New `AbilityDef` fields:**
+  - `shooter`: who uses it, one of `dragon`, `human`, `siege`. Only `dragon` abilities are dragons' abilities in the wiki's dragon table and the registry's checks of `DragonDef.ability`. The `ability <id>` console command still takes any (for testing).
+  - `shape`: how a shot is drawn, `rock` (the sphere of today) or `arrow` (shaft, head and fletching, pointing along its velocity).
+- `HumanDef.missile` names the archer's ability (`arrow`); the registry checks it exists and is a `human` one. A catapult's stone is named by its own def (task 3).
+- Costs (`energy_per_*`) mean nothing for humans and siege: they have no bar. `cooldown` is the time between shots of one shooter.
+
+## Shots with a non-dragon owner (task 1)
+
+- `Projectile` keeps `owner_id` (a dragon's net id, 0 when none) and adds `creature_id` (the creature that shot it, 0 when none). Exactly one is set.
+- `AbilityService.creature_fire(c, ab, origin, velocity)` (server) launches a shot for a creature and tells clients. The archer's brain (task 2) and the catapult (task 3) call it; the console command `missile` calls it for testing.
+- **What a non-dragon shot hits:** dragons only — every live dragon (players, NPC dragons, the young of nests), through `CombatService.hurt_dragon(d, damage, null)`, the wolf path (the target's `damage_taken` ratio applies, no attacker ratios). It never hits animals or humans (no friendly fire; and the per-tick touch test then loops over a few dragons, not every creature).
+- **No craters** from non-dragon shots, whatever the def says: every crater is a saved terrain edit for ever, and a castle shooting all day would fill the save. The stone's dust burst stays.
+- Shots still fly through castle walls (the flight only tests the terrain). Archers shoot from wall tops, over the battlements, so it rarely shows. Revisit with Phase 20's segments if it does.
+- **Network:** a non-dragon shot is sent (`projectile_fired`, `projectile_hit`) only to peers whose dragon is within 600 m of where it was shot (`SHOT_SEND_RANGE`), not to all: archers shoot often, and a far peer has nothing to draw. A dragon's shot still goes to everyone, as now.
+- **XP and stats:** a non-dragon shot counts nothing on a player (`shots`, `ability_hits`); it goes to the world's `stats` (`human_shots`, `human_hits`).
+
+## Archer aim (task 2)
+
+- `ArcherAim` (plain class, unit-tested): given the shooter's position, the target's centre and velocity, and the ability, it gives the launch velocity.
+  - **Lead:** the flight time from `lob_pitch`'s low arc to where the target is, then to where it will be after that time, twice (fixed point).
+  - **Spread:** an angle error drawn from the seed of the shot, σ = `aim_spread` + `aim_spread_per_m` × distance (`HumanDef` fields), so near shots mostly hit and far ones mostly miss. A dragon that turns or changes speed after the shot is missed by the lead itself: dodging by flying fast falls out of the rule.
+  - **Range:** no shot past the ability's reach on flat ground (`speed² / gravity`), scaled down 10 % so arcs stay sane; `HumanDef.missile_range` caps it lower.
+- `HumanBrain`: an archer (a human with a `missile`) that sees a dragon in range **shoots** instead of chasing: state `SHOOT` (appended to `Creature.State`), stands, faces, draws (the `BipedPose` bow pose, a new branch), lets go every `cooldown` × a small jitter. Archers on the wall stay on the wall. A dragon within `attack_range` is fought with the knife as now (melee). Out of range, archers on the wall wait and watch; archers in the yard move to get in range, leashed as footmen are.
+- They keep morale: hurt below `1 − morale`, they flee as footmen do.
+
+## Catapults (task 3)
+
+- **A catapult is a creature**, so it is spawned, synced, drawn, hurt and saved the way humans are: `SiegeDef extends FaunaDef` (`src/humans/siege_def.gd`, `content/siege/catapult.tres`, kind `siege`), body plan `catapult` (frame, wheels, arm, sling; built in code), behaviour `siege` (never moves). `FaunaDef.find` looks in `siege` too.
+- `CastleDef.catapults` (already counted per style) places them on the layout's `catapult_spots`. The garrison counts them as the role `catapult` (saved and synced the same way). A crew of `SiegeDef.crew` (2) footmen is posted beside each catapult (`Creature.post_of`).
+- `SiegeBrain` (plain class): with at least one live crew within 5 m, it turns toward the nearest dragon within its range (`min_range` 35 m to `max_range` ~160 m), winds up for `cooldown` (9 s) and throws the `catapult_stone` with `ArcherAim` (wider spread, no lead past half its flight). Without crew it stands idle.
+- **Breaking it:** health 400, `armour` 0.5 against bites and claws, `breath_resist` 0 (fire and stones break wood). A broken catapult is a wreck (dead creature without meat) that rots away; the count drops, as a human's does.
+- Stones: 35 damage, splash 3 m. They hurt a dragon on the ground or circling slow; a fast one is long gone.
+
+## Numbers (start; balanced in task 4)
+
+| | Arrow | Catapult stone |
+|---|---|---|
+| speed | 55 m/s | 38 m/s |
+| gravity | 9.8 m/s² | 9.8 m/s² |
+| reach (flat) | ~270 m (capped to 140 m by the archer) | ~150 m |
+| damage | 4 | 35, splash 3 m |
+| cooldown | 2.5 s | 9 s |
+
+An adult (110–130 health) hovering over a fort with 3 archers loses ~3–4 health a second at short range; a fast circle at 100 m loses little. A stone takes about a quarter of an adult's health.
+
+## Performance
+
+- Shots: a garrison of 6 archers fires ~2.4 shots a second; each lives ≤ 4 s. With the human cap (60) at most ~100 in flight. A non-dragon shot's touch test only looks at the dragons near it.
+- Drawing: one mesh per shape and ability, shared by every shot (instanced); arrows are 7 triangles' worth of boxes.
+- Network: one reliable message per shot to near peers, about 30 bytes.
+
+## Testing
+
+- Unit: the non-dragon owner (hits dragons, not animals or humans, no crater), the registry checks (`shooter`, `missile`), `ArcherAim` (lead, spread, range), the bow pose, `SiegeBrain` choices, the catapult mesh.
+- Scenario `siege` (task 4): circle a castle slow and fast and count hits; a catapult's stone lands near a dragon on the ground; kill a crew and the catapult stops; break one. Plus `mp`: a client sees an arrow fly.
+- Console: `missile <ability> [distance]` (a shot at your dragon from that far in front), `siege` (catapults near and their crews).
+
+## As built — Phase 17
+
+### Task 1: non-dragon shots, arrow and stone, arrow mesh (2026-11-16)
+
+- `AbilityDef.shooter` (`SHOOTERS`: `dragon`, `human`, `siege`) and `shape` (`SHAPES`: `rock`, `arrow`). The registry checks both, that every `DragonDef.ability` is a `dragon` one, and that a `HumanDef.missile` is a `human` projectile. The wiki's abilities table lists only dragons'.
+- Content: `arrow` (55 m/s, gravity 9.8, 4 damage, no splash, 2.5 s, `particle_size` 0.08 → 0.8 m long, sounds `bow_twang`/`arrow_hit`), `catapult_stone` (38 m/s, 35 damage, splash 3 m, 9 s, `catapult_throw`/`rock_crash`). The archer's `missile` is `arrow` (it does not shoot until task 2).
+- `Projectile.creature_id`, `by_dragon()`. `AbilityService.fire_from(ab, origin, velocity, creature_id)`: hits only dragons (`_shot_targets`: every live one), counts `human_shots`/`human_hits` in `stats`, no crater (`AbilityRules.makes_crater`). `projectile_fired` carries the creature id; shot messages go through `_peers_for` (`AbilityRules.shot_peers`: all for a dragon's shot, within `SHOT_SEND_RANGE` 600 m otherwise).
+- Two fixes found on the way: `lob_pitch` is now the exact low angle (it was exact only on flat ground); a shot that stops on a body hurts it even with no splash (`AbilityRules.splash_reach`).
+- `AbilityRules.lob_velocity(ab, from, to)`: the launch velocity of that arc (task 2's aim builds on it).
+- `AbilityView`: one mesh per ability, shared by its shots; `arrow_mesh` (square shaft, four-sided iron head, three vanes), `arrow_basis` (points it along its velocity each frame); an arrow's landing kicks up 4 small puffs instead of a dust cloud.
+- Console `missile <ability> [distance] [height]` (40 m, 8 m: a wall top).
+- Tests: `tests/unit/test_missiles.gd`; scenario `missile` (an arrow from 40 m, 20 m up takes 4 health of a standing adult; a stone 35, the deer beside it unhurt, no crater; screenshots `arrow`, `stone`).

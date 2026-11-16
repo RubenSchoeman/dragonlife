@@ -116,15 +116,16 @@ Speeds are m/s, turn rates rad/s. Glide ratio is `glide_speed / glide_sink` (8 b
 
 ## Ability — `content/abilities/<id>.tres` (`AbilityDef`)
 
-Named by `DragonDef.ability`; spends the ability bar (the `energy` vital, refilling by itself at only `energy_regen` 0.2/s). The console `abilities` lists them; `ability <id>` gives the player's dragon another one for testing. Four ship: `fire_breath`, `water_jet`, `frost_breath`, `rock_spit`. A new ability of an existing kind and effect is one file; a new kind or effect needs code (`AbilityService`).
+Named by `DragonDef.ability`; spends the ability bar (the `energy` vital, refilling by itself at only `energy_regen` 0.2/s). The console `abilities` lists them; `ability <id>` gives the player's dragon another one for testing. Four dragons' ship: `fire_breath`, `water_jet`, `frost_breath`, `rock_spit`. Humans' and siege engines' missiles are abilities too (`shooter`): `arrow` (an archer's `HumanDef.missile`) and `catapult_stone`; they have no bar (costs mean nothing), hurt only dragons, and never knock craters. `missile <id> [distance] [height]` shoots one at your dragon. A new ability of an existing kind and effect is one file; a new kind or effect needs code (`AbilityService`).
 
 | Group | Fields | Meaning |
 |---|---|---|
 | — | `id`, `display_name`, `kind` | `breath` (held: a cone from the mouth while the bar lasts) or `projectile` (one shot per press on a ballistic arc) |
+| — | `shooter` | `dragon` (a species' ability; the only kind `DragonDef.ability` may name), `human` (a `HumanDef.missile`, a projectile) or `siege` (a catapult's) |
 | Cost | `energy_per_second`, `energy_per_use`, `cooldown` | Breath: bar per second held; projectile: bar per shot and seconds between shots (× the world's `ability_cost`; free in creative) |
 | Reach | `reach`, `cone_angle`, `speed`, `gravity`, `max_flight` | Breath: reach (m) and half-angle (rad); projectile: launch speed (m/s), gravity (m/s²), longest flight (s) |
 | Hit | `damage_per_second`, `damage`, `splash_radius`, `effect`, `effect_strength`, `effect_seconds`, `plant_effect`, `corpse_effect`, `corpse_seconds`, `crater_radius`, `dig_boost` | Damage (× `damage_dealt`) to animals and other dragons. Effect `none`, `burn` (strength = damage per second for `effect_seconds` after the last hit), `push` (strength = m/s away from the mouth, fading over `effect_seconds`) or `slow` (strength = speed factor for `effect_seconds`); a hit animal runs away. Plant effect `none`/`burn` (strips edible plants bare)/`water` (eaten plants grow back at once). Corpse effect `none`/`cook` (+50 % food, once)/`freeze` (no rot for `corpse_seconds`). Projectile: `damage` to all within `splash_radius` of where it comes down, a crater of `crater_radius` in the ground. `dig_boost` > 1: holding the key while digging multiplies dig rate and bite size, paid at `energy_per_second` |
-| Look | `color`, `particle_size` | Breath puff colour and size at the mouth (puffs grow to the cone's width); rock size |
+| Look | `color`, `particle_size`, `shape` | Breath puff colour and size at the mouth (puffs grow to the cone's width); projectile size; `shape` `rock` (a sphere `particle_size` across) or `arrow` (a shaft `particle_size` × 10 long, pointing along its flight) |
 
 Check them with `tools/screenshot.sh ability` (`out/ability_*.png`), the scenarios `ability_fire`, `ability_water`, `ability_ice`, `ability_earth`, and `tools/test.sh -gselect=test_ability_rules` / `test_status_effects`.
 
@@ -210,7 +211,7 @@ A human is a creature, so a `HumanDef` has every `FaunaDef` field (body, movemen
 - The melee weapon is the hunting group: `bite_damage` (per swing), `attack_range` (reach, m), `attack_interval` (one swing, s, over 0.2).
 - `role` (`footman`, `archer`; garrisons in `CastleDef.garrison` count by role), `weapon` (`sword`, `spear`, `axe`, `bow`: its look and swing; a spear thrusts), `shield`, `helmet` (`kettle`, `cap`, `hood`, `none`), `mail`.
 - `armour` and `breath_resist` (0..0.9): damage taken × (1 − armour), breath and ability damage also × (1 − breath_resist).
-- `sight` (m, an adult dragon; smaller dragons nearer), `morale` (0..1: how much loss before it runs), `alarm_radius` (m), `missile` (an ability id, Phase 17), `mounted` (Phase 19), `post` (`yard`: a garrison puts it on courtyard spots; `wall`: on the wall walk, where it keeps to its wall piece). A castle's `garrison` names roles: the human whose id is the role is spawned.
+- `sight` (m, an adult dragon; smaller dragons nearer), `morale` (0..1: how much loss before it runs), `alarm_radius` (m), `missile` (a `human` projectile ability, e.g. `arrow`; Phase 17 task 2 makes archers shoot it), `mounted` (Phase 19), `post` (`yard`: a garrison puts it on courtyard spots; `wall`: on the wall walk, where it keeps to its wall piece). A castle's `garrison` names roles: the human whose id is the role is spawned.
 - Colours: `color_body` tunic, `color_belly` trousers, `color_detail` metal, `color_skin`, `color_hair`, `color_wood` (shafts, bows, shields, boots).
 - `height` about 1.75 m (top of the head), `leg_length` about 0.85 m.
 

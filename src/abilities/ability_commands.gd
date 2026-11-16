@@ -40,6 +40,22 @@ static func register(session: Session) -> void:
 				item.total_food(), energy, item.rot_at - session.world.clock.seconds],
 		"dragoncorpse <type> [size] [rot seconds]: put a dead dragon in front of yours (server); its own species gets energy from it")
 
+	DebugConsole.register("missile", func(a: PackedStringArray) -> String:
+		var d := session.local_dragon
+		if d == null or not session.is_server():
+			return "Only the server can shoot missiles (and it needs a local dragon)"
+		var ab := AbilityDef.load_by_id(StringName(a[0])) if a.size() >= 1 else null
+		if ab == null or ab.kind != &"projectile":
+			return "usage: missile <arrow|catapult_stone|...> [distance] [height]"
+		var dist := clampf(a[1].to_float(), 2.0, 400.0) if a.size() >= 2 and a[1].is_valid_float() else 40.0
+		var from := d.global_position + d.motion.forward() * dist
+		var height := clampf(a[2].to_float(), 0.0, 100.0) if a.size() >= 3 and a[2].is_valid_float() else 8.0
+		from.y = maxf(session.world.shape.height_at(from.x, from.z), from.y) + height
+		var to := CombatRules.dragon_centre(d.def, d.global_position)
+		var p := session.abilities.fire_from(ab, from, AbilityRules.lob_velocity(ab, from, to))
+		return "A %s shot at you from %.0f m, %.0f m up (shot %d)" % [ab.id, dist, height, p.id],
+		"missile <ability> [distance] [height]: a shot at your dragon from that far in front and that high over the ground (8 m, a wall top), on the low arc (server; humans' and catapults' missiles hurt only dragons)")
+
 	DebugConsole.register("abilities", func(_a: PackedStringArray) -> String:
 		return AbilityCommands.describe_all(),
 		"List every ability with its cost and reach")

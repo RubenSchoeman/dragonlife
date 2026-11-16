@@ -1,7 +1,8 @@
 class_name AbilityView
 extends Node3D
 ## Draws abilities (client only): breath as a stream of flat billboard puffs
-## from each breathing dragon's mouth, shots as small rocks, a dust burst
+## from each breathing dragon's mouth, shots as small rocks or arrows
+## (pointing along their flight; one mesh per ability, shared), a dust burst
 ## where a shot lands and a grey "fizzle" puff when the owner's bar is too
 ## empty. All puffs share one MultiMesh (one draw call); they are simulated
 ## here on the CPU, nothing on the GPU, nothing on a server.
@@ -30,6 +31,8 @@ var _fade := PackedColorArray()
 var _owed := {}
 ## projectile id -> MeshInstance3D
 var _rocks := {}
+## ability id -> its shot's Mesh (shared by every shot of it)
+var _meshes := {}
 var _fizzles_seen := 0
 var _rng := RandomNumberGenerator.new()
 
@@ -120,11 +123,16 @@ func _update_rocks() -> void:
 		var p: Projectile = abilities.projectiles[id]
 		var rock: MeshInstance3D = _rocks.get(id)
 		if rock == null:
-			rock = _make_rock(p.ability)
+			rock = MeshInstance3D.new()
+			rock.mesh = _shot_mesh(p.ability)
 			_rocks[id] = rock
 			add_child(rock)
-		rock.position = p.position
-		rock.rotation += Vector3(0.21, 0.13, 0.0)
+		if p.ability.shape == &"arrow":
+			rock.basis = arrow_basis(p.velocity)
+			rock.position = p.position
+		else:
+			rock.position = p.position
+			rock.rotation += Vector3(0.21, 0.13, 0.0)
 
 
 ## A shot landed or ended (called by AbilityService).
@@ -135,12 +143,23 @@ func projectile_ended(p: Projectile) -> void:
 		_rocks.erase(p.id)
 	if p.landed:
 		var dust := p.ability.color.lightened(0.25)
-		for i in 16:
-			_add(p.position, _random_in_cone(Vector3.UP, 1.3) * _rng.randf_range(2.0, 6.0), 0.8,
-					0.4, 1.4, dust, Color(dust, 0.0))
+		# An arrow kicks up a little; a rock or a stone a cloud.
+		var small := p.ability.shape == &"arrow"
+		for i in 4 if small else 16:
+			_add(p.position, _random_in_cone(Vector3.UP, 1.3) * _rng.randf_range(2.0, 6.0) * (0.4 if small else 1.0), 0.8,
+					0.1 if small else 0.4, 0.4 if small else 1.4, dust, Color(dust, 0.0))
 
 
-func _make_rock(ab: AbilityDef) -> MeshInstance3D:
+## The mesh of `ab`'s shots, made once.
+func _shot_mesh(ab: AbilityDef) -> Mesh:
+	var mesh: Mesh = _meshes.get(ab.id)
+	if mesh == null:
+		mesh = arrow_mesh(ab) if ab.shape == &"arrow" else _rock_mesh(ab)
+		_meshes[ab.id] = mesh
+	return mesh
+
+
+static func _rock_mesh(ab: AbilityDef) -> Mesh:
 	var mesh := SphereMesh.new()
 	mesh.radius = ab.particle_size
 	mesh.height = ab.particle_size * 1.7
@@ -150,9 +169,79 @@ func _make_rock(ab: AbilityDef) -> MeshInstance3D:
 	mat.albedo_color = ab.color
 	mat.roughness = 1.0
 	mesh.material = mat
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	return mi
+	return mesh
+
+
+## An arrow along −z (its point forward), `particle_size` × 10 long:
+## a square shaft in the ability's colour, an iron head and three pale
+## fletching vanes at the back. Flat-shaded, vertex-coloured.
+static func arrow_mesh(ab: AbilityDef) -> ArrayMesh:
+	var length := ab.particle_size * 10.0
+	var w := maxf(ab.particle_size * 0.18, 0.008)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var back := length * 0.5
+	var tip := -length * 0.5
+	var head_len := length * 0.1
+	# Shaft.
+	_box(st, Vector3(-w, -w, tip + head_len), Vector3(w, w, back), ab.color)
+	# Head: a flat four-sided point.
+	var iron := Color(0.32, 0.33, 0.36)
+	var hw := w * 3.0
+	var base_z := tip + head_len
+	var ring := [Vector3(-hw, 0, base_z), Vector3(0, hw * 0.5, base_z), Vector3(hw, 0, base_z), Vector3(0, -hw * 0.5, base_z)]
+	var point := Vector3(0, 0, tip)
+	for i in 4:
+		var a: Vector3 = ring[i]
+		var b: Vector3 = ring[(i + 1) % 4]
+		_tri(st, point, b, a, iron)
+		_tri(st, a, b, Vector3(0, 0, base_z), iron)
+	# Fletching: three thin vanes, both sides drawn.
+	var feather := Color(0.88, 0.86, 0.8)
+	var f0 := back - length * 0.22
+	for i in 3:
+		var ang := TAU * i / 3.0
+		var out := Vector3(cos(ang), sin(ang), 0.0) * w * 5.0
+		var a := Vector3(0, 0, f0)
+		var b := Vector3(0, 0, back)
+		var c := out + Vector3(0, 0, back - length * 0.03)
+		_tri(st, a, b, c, feather)
+		_tri(st, a, c, b, feather)
+	st.generate_normals()
+	var mesh := st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	# Tiny and thin: both sides drawn, whatever the winding.
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, mat)
+	return mesh
+
+
+## A basis that points an arrow (along −z) along `velocity`.
+static func arrow_basis(velocity: Vector3) -> Basis:
+	if velocity.length_squared() < 1e-6:
+		return Basis.IDENTITY
+	var dir := velocity.normalized()
+	var up := Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT
+	return Basis.looking_at(dir, up)
+
+
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
+	st.set_smooth_group(0xFFFFFFFF)  # flat shading
+	st.set_color(color)
+	st.add_vertex(a)
+	st.add_vertex(b)
+	st.add_vertex(c)
+
+
+static func _box(st: SurfaceTool, lo: Vector3, hi: Vector3, color: Color) -> void:
+	var p := [Vector3(lo.x, lo.y, lo.z), Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, hi.y, lo.z), Vector3(lo.x, hi.y, lo.z),
+			Vector3(lo.x, lo.y, hi.z), Vector3(hi.x, lo.y, hi.z), Vector3(hi.x, hi.y, hi.z), Vector3(lo.x, hi.y, hi.z)]
+	for f: Array in [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5]]:
+		_tri(st, p[f[0]], p[f[1]], p[f[2]], color)
+		_tri(st, p[f[0]], p[f[2]], p[f[3]], color)
 
 
 func _add(pos: Vector3, vel: Vector3, life: float, size0: float, size1: float, color: Color, fade: Color) -> void:

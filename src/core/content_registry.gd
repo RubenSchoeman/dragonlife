@@ -158,7 +158,7 @@ func _validate() -> void:
 			_need("biomes", biome_id, what)
 		_need("foods", dragon.mother_food, what)
 		if dragon.ability != &"":
-			_need("abilities", dragon.ability, what)
+			_need_ability(dragon.ability, &"dragon", what)
 		for food_id: Variant in dragon.energy_foods:
 			_need("foods", StringName(food_id), what)
 		for part_id: Variant in dragon.parts:
@@ -187,7 +187,8 @@ func _validate() -> void:
 	for ability: AbilityDef in all_raw("abilities"):
 		var what := "ability %s" % ability.id
 		for pair: Array in [[AbilityDef.KINDS, ability.kind, "kind"], [AbilityDef.EFFECTS, ability.effect, "effect"],
-				[AbilityDef.PLANT_EFFECTS, ability.plant_effect, "plant_effect"], [AbilityDef.CORPSE_EFFECTS, ability.corpse_effect, "corpse_effect"]]:
+				[AbilityDef.PLANT_EFFECTS, ability.plant_effect, "plant_effect"], [AbilityDef.CORPSE_EFFECTS, ability.corpse_effect, "corpse_effect"],
+				[AbilityDef.SHOOTERS, ability.shooter, "shooter"], [AbilityDef.SHAPES, ability.shape, "shape"]]:
 			if not (pair[0] as Array).has(pair[1]):
 				_problems.append("%s: unknown %s '%s'" % [what, pair[2], pair[1]])
 		for sound_id: StringName in [ability.sound, ability.hit_sound]:
@@ -201,6 +202,8 @@ func _validate() -> void:
 		if (_defs.get("fauna", {}) as Dictionary).has(human.id):
 			_problems.append("human %s: an animal has the same id" % human.id)
 		_need("foods", human.meat_food, "human %s" % human.id)
+		if human.missile != &"":
+			_need_ability(human.missile, &"human", "human %s" % human.id)
 		if human.cry_sound != &"":
 			_need("sounds", human.cry_sound, "human %s" % human.id)
 	for castle: CastleDef in all_raw("castles"):
@@ -229,3 +232,13 @@ func all_raw(kind: String) -> Array:
 func _need(kind: String, id: StringName, user: String) -> void:
 	if not _defs.get(kind, {}).has(id):
 		_problems.append("%s: unknown %s id '%s'" % [user, kind, id])
+
+
+## Like `_need` for an ability, which must also be one for `shooter` (a
+## dragon's species ability, a human's missile).
+func _need_ability(id: StringName, shooter: StringName, user: String) -> void:
+	var ab: AbilityDef = _defs.get("abilities", {}).get(id)
+	if ab == null:
+		_problems.append("%s: unknown abilities id '%s'" % [user, id])
+	elif ab.shooter != shooter or ab.kind != &"projectile" and shooter != &"dragon":
+		_problems.append("%s: ability '%s' is not a %s's %s" % [user, id, shooter, "ability" if shooter == &"dragon" else "missile"])

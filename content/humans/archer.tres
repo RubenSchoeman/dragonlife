@@ -39,6 +39,7 @@ attack_interval = 1.1
 cry_sound = &"cry_grunt"
 role = &"archer"
 weapon = &"bow"
+missile = &"arrow"
 shield = false
 helmet = &"hood"
 mail = false

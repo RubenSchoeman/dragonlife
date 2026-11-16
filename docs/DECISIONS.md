@@ -662,3 +662,15 @@ Owner request; Phases 15–22; umbrella note `docs/design/castles.md`. Owner cho
 | Castle sync | `CastleGarrison.version`; `EntitySync` sends `[id, counts, version]` once a second to players within 1500 m when the version changed; clients keep `EntitySync.castles` | Humans themselves already sync as creatures; later phases add damage and the cleared flag to the same record |
 | Castle morale | The share of a castle's garrison that is dead counts as the group's loss (`FaunaSim.castle_losses`) | A garrison is one group, also across folding and respawning |
 | Human kill XP | `LevelRules.creature_kill_xp`: the animal mass rule × `xp_human_factor` (1.25, levelling content) for a `HumanDef`; the hunt sense doubles it like any kill | Humans fight back in armour; one ratio in content (rule 5) keeps a footman (53 XP) under a whole level |
+
+## Phase 17 — Archers and catapults (2026-11-16)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Missiles | Arrows and catapult stones are `AbilityDef`s with `shooter` `human`/`siege` and a `shape` (`rock`, `arrow`); the rock spit's flight, replay and splash serve them | One missile stack; a new missile is a file (rule 3) |
+| Shot owner | `Projectile.owner_id` (a dragon, 0 if none) and `creature_id` (the shooter creature); `AbilityService.fire_from(ab, origin, velocity, creature_id)` | The dragon paths keep working as they were; humans and catapults need no `Dragon` |
+| What they hit | A shot no dragon fired hurts only dragons (all live ones, the wolf path `hurt_dragon(d, dmg, null)`), never animals or humans | No friendly fire; the touch test loops over a few dragons, not every creature |
+| No craters | Only a dragon's shot knocks a crater (`AbilityRules.makes_crater`) | Each crater is a saved terrain edit for ever; castles shooting all day would fill the save |
+| Shot messages | A shot no dragon fired is sent only to peers within 600 m (`SHOT_SEND_RANGE`) | Archers shoot often; far peers have nothing to draw |
+| Exact lob | `AbilityRules.lob_pitch` is the exact ballistic low angle (45° over the line when out of reach) | The old flat-ground formula missed by metres from a wall top or onto a hill; NPC dragons aim better too |
+| Touch hits | A shot that stops on a body hurts within at least its touch reach (`splash_reach`) | An arrow (no splash) touching a dragon's side hit nothing |
