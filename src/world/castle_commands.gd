@@ -7,7 +7,7 @@ extends RefCounted
 ## How far `castles` and `castle info` look by default (m).
 const LOOK := 6000.0
 ## Where `tpcastle` puts you.
-const PLACES: Array[StringName] = [&"yard", &"wall", &"tower", &"gate", &"above"]
+const PLACES: Array[StringName] = [&"yard", &"wall", &"tower", &"gate", &"above", &"stable"]
 
 
 static func register(world: World, get_subject: Callable, teleport: Callable) -> void:
@@ -35,7 +35,7 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 		var pos := place_of(world, site, place)
 		teleport.call(pos)
 		return "Moved to %s of %s (%.0f %.0f %.0f)" % [place, site.id, pos.x, pos.y, pos.z],
-		"tpcastle [id|nearest] [yard|wall|tower|gate|above]: go to a castle (default: the nearest one's courtyard)")
+		"tpcastle [id|nearest] [yard|wall|tower|gate|above|stable]: go to a castle (default: the nearest one's courtyard)")
 
 	DebugConsole.register("castle", func(a: PackedStringArray) -> String:
 		if a.is_empty() or a[0] != "info":
@@ -49,7 +49,8 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 
 ## A point to stand at a castle (world frame): `yard` (the courtyard just
 ## inside the gate), `wall` (a wall piece's top), `tower` (a corner tower's
-## top), `gate` (outside the gate, on the ground), `above` (60 m over it).
+## top), `gate` (outside the gate, on the ground), `above` (60 m over it),
+## `stable` (the courtyard spot farthest from the stable).
 static func place_of(world: World, site: CastleSite, place: StringName) -> Vector3:
 	var xf := site.transform()
 	var l := site.layout()
@@ -63,6 +64,10 @@ static func place_of(world: World, site: CastleSite, place: StringName) -> Vecto
 			return Vector3(out.x, maxf(world.shape.height_at(out.x, out.z), site.base) + 2.0, out.z)
 		&"above":
 			return site.centre + Vector3.UP * 60.0
+		&"stable":
+			if not l.stable_spots.is_empty():
+				var far := TameBrain.refuge(site, xf * l.stable_spots[0])
+				return far + Vector3.UP * 1.5
 	# The courtyard spot nearest the gate.
 	var best := Vector3.ZERO
 	var best_d := INF
@@ -88,8 +93,8 @@ static func info(world: World, site: CastleSite, from: Vector3) -> String:
 		"  %.0f m away, yaw %.0f°, plinth top %.1f m, gate on side %d" % [
 				CastleSites.flat(site.centre, from), rad_to_deg(site.yaw), site.base, l.gate_side],
 		"  pieces: %s (%d)" % [", ".join(kinds), l.segments.size()],
-		"  courtyard spots %d, catapult spots %d, wall-walk spots %d" % [l.spots.size(), l.catapult_spots.size(), l.wall_walk.size()],
-		"  garrison %s, catapults %d" % [_garrison(site.def), site.def.catapults],
+		"  courtyard spots %d, catapult spots %d, wall-walk spots %d, stable spots %d" % [l.spots.size(), l.catapult_spots.size(), l.wall_walk.size(), l.stable_spots.size()],
+		"  garrison %s, catapults %d, stable %d" % [_garrison(site.def), site.def.catapults, site.def.stable],
 		"  %s" % state]))
 
 

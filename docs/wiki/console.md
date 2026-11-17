@@ -34,7 +34,7 @@ These are the most useful ones for playing and testing.
 | `timescale <x>` | The world's own time speed (shared, saved) |
 | `findbiome <id>` | Go to the nearest biome of a kind |
 | `castles [radius]`, `castle info [id]` | The castles near you; one castle's details |
-| `tpcastle [id\|nearest] [yard\|wall\|tower\|gate\|above]` | Go to a castle (see [Castles](castles.md)) |
+| `tpcastle [id\|nearest] [yard\|wall\|tower\|gate\|above\|stable]` | Go to a castle (see [Castles](castles.md)) |
 | `difficulty <easy\|normal\|hard>` | Difficulty preset |
 | `creative [on\|off]` | Creative mode |
 | `settings`, `setting <name> <value>` | List or change one ratio: `hunger`, `thirst`, `stamina_cost`, `damage_taken`, `damage_dealt`, `dig_power`, `ability_cost`, `growth_speed`, `pvp`, `xp_gain` |

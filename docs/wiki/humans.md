@@ -12,6 +12,8 @@ Each castle has a **garrison**: so many footmen and archers, and in the big cast
 - **Archers** stand on the walls and shoot. Within about **140 m** an archer stops, draws and lets go every 2–3 s; an arrow takes about 4 health. They aim where you will be when the arrow arrives: near, they mostly hit; far, they mostly miss; and if you turn or change speed after the arrow leaves, it misses. A dragon sweeping fast **across** an archer's view is hard to follow and most arrows go wide; one flying straight at the archer, or hovering, is easy. Out of range they wait on their walls; up close they fight with a knife.
 - **Catapults** stand in the courtyard corners, facing out, with two footmen beside each as crew. Within about **35–130 m** of one, it turns to you (slowly), winds up for about 9 s and throws a heavy stone over the wall: about **35 health** where it lands, and a little less within 3 m of it. The crew cannot follow a fast dragon well and aims a little short of where it will be, so a stone mostly hits a dragon on the ground or circling slowly; a fast one is usually long gone, though now and then one is unlucky. Nearer than 35 m it cannot throw at you.
 
+- **Horses.** Each castle keeps tame horses in its **stable**, an open wooden shed with a hay rack in a corner of the courtyard (a stone castle 6, a fort 3). They graze about the stable. When a dragon comes near (or one of them sees it, or is hit) the whole stable bolts to the far side of the courtyard and waits there, facing away; they never run out of the castle. A tame horse is meat like a wild one, and a dead one is gone from the stable for good. (Soon soldiers will ride them.)
+
 Fly more than about 900 m away and the castle's humans go back to being a number: a hurt human is whole again when you come back, but a dead one stays dead.
 
 ## How they fight
@@ -56,7 +58,7 @@ So: pass a castle fast, never hover near it. Land outside the walls and the cata
 
 ## Coming later
 
-Knights on horses, raids on a nest near a castle, and a castle that fills up again after a while.
+Riders on the stable's horses, knights, raids on a nest near a castle, and a castle that fills up again after a while.
 
 ## Console
 

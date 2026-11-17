@@ -21,7 +21,7 @@ var crew_near := 0
 ## Crewmen: where the engine they crew stands (INF = gone) and its heading.
 var post_pos := Vector3.INF
 var post_yaw := 0.0
-## Humans: the castle it belongs to (null = none).
+## Humans and stable horses: the castle it belongs to (null = none).
 var castle: CastleSite
 ## Humans: share of its group that lies dead (0..1).
 var group_lost := 0.0

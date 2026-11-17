@@ -14,6 +14,13 @@ const GATEHOUSE_LIFT := 2.0
 const SPOT_STEP := 4.0
 ## ...and at least this far from any wall, tower or the keep (m).
 const SPOT_CLEARANCE := 1.5
+## The stable's shed: its roof's height (m), at most this many spots under
+## it, its edge this far round them (m); stable spots keep this far (m) from
+## catapults and the gate.
+const STABLE_HEIGHT := 3.2
+const STABLE_ROOFED := 4
+const STABLE_EDGE := 1.4
+const STABLE_CLEAR := 6.0
 
 var def: CastleDef
 var segments: Array[CastleSegment] = []
@@ -29,6 +36,12 @@ var spots: Array[Vector3] = []
 var catapult_spots: Array[Vector3] = []
 ## The middle of each wall piece's top, where archers stand.
 var wall_walk: Array[Vector3] = []
+## The stable (Phase 18): the open spots in a courtyard corner where tame
+## horses stand (one per horse while there are spots, nearest the corner
+## first), and the open shed over the first few (y 0 .. STABLE_HEIGHT; an
+## empty AABB without a stable). Only a look: nothing collides with it.
+var stable_spots: Array[Vector3] = []
+var stable := AABB()
 
 ## Corner and wall-centre-line distance from the middle (m).
 var _r := 0.0
@@ -101,6 +114,7 @@ func _build(layout_seed: int) -> void:
 	var inner := _r - w * 0.5
 	courtyard = AABB(Vector3(-inner, 0.0, -inner), Vector3(inner * 2.0, 0.0, inner * 2.0))
 	_find_spots(rng)
+	_find_stable(layout_seed)
 
 
 ## A wall run from u = a to u = b on a side, cut into equal pieces.
@@ -195,6 +209,67 @@ func _find_spots(rng: RandomNumberGenerator) -> void:
 			break
 		taken[best] = true
 		catapult_spots.append(spots[best])
+
+
+## The stable: a seeded courtyard corner without a catapult and away from
+## the gate; the open spots nearest it (clear of catapults and the gate) are
+## the horses', and the shed covers the nearest few that fit under one roof
+## clear of every wall, tower and the keep. Its own random numbers, so the
+## rest of the layout is as before stables.
+func _find_stable(layout_seed: int) -> void:
+	if def.stable <= 0 or spots.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([layout_seed, 0x57ab1e])
+	var corners: Array[Vector3] = []
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var corner := Vector3(c.x * _r, 0.0, c.y * _r)
+		if corner.distance_to(gate) < _r * 1.2:
+			continue  # the two corners beside the gate
+		var taken := false
+		for p in catapult_spots:
+			if p.distance_to(corner) < STABLE_CLEAR + def.tower_size:
+				taken = true
+		if not taken:
+			corners.append(corner)
+	if corners.is_empty():
+		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var corner := Vector3(c.x * _r, 0.0, c.y * _r)
+			if corner.distance_to(gate) >= _r * 1.2:
+				corners.append(corner)
+	var corner := corners[rng.randi_range(0, corners.size() - 1)]
+	var free: Array[Vector3] = []
+	for p in spots:
+		if p.distance_to(gate) < def.gate_width + STABLE_CLEAR:
+			continue
+		var near_engine := false
+		for q in catapult_spots:
+			if q.distance_to(p) < STABLE_CLEAR:
+				near_engine = true
+		if not near_engine:
+			free.append(p)
+	free.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(corner) < b.distance_to(corner))
+	stable_spots = free.slice(0, mini(def.stable, free.size()))
+	# The shed: grown spot by spot while the roof stays clear of the stone.
+	var roofed := 0
+	for p in stable_spots:
+		if roofed >= STABLE_ROOFED:
+			break
+		var box := AABB(Vector3(p.x - STABLE_EDGE, 0.0, p.z - STABLE_EDGE), Vector3(STABLE_EDGE * 2.0, STABLE_HEIGHT, STABLE_EDGE * 2.0))
+		var grown := box if roofed == 0 else stable.merge(box)
+		if _hits_stone(grown):
+			continue
+		stable = grown
+		roofed += 1
+
+
+## Whether a box overlaps any segment's solid boxes.
+func _hits_stone(box: AABB) -> bool:
+	for seg in segments:
+		for b in seg.boxes:
+			if b.intersects(box):
+				return true
+	return false
 
 
 func _add(kind: StringName, box: AABB, side: int) -> CastleSegment:

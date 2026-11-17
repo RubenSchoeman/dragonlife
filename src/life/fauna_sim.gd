@@ -242,14 +242,14 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 					and Vector2(other.position.x - c.position.x, other.position.z - c.position.z).length() <= reach:
 				s.crew_near += 1
 		return s
+	if c.castle != &"":
+		s.castle = castles.call(c.castle)
 	if c.def.behaviour == FaunaDef.HUMAN:
 		if c.post_of != 0:
 			var post: Creature = creatures.get(c.post_of)
 			if post != null:
 				s.post_pos = post.position
 				s.post_yaw = post.yaw
-		if c.castle != &"":
-			s.castle = castles.call(c.castle)
 		if s.dragon_dist < INF:
 			s.dragon_above = s.dragon_pos.y - terrain.sample(s.dragon_pos.x, s.dragon_pos.z).x
 		var dead := int(_group_dead.get(c.group, 0)) if c.group != 0 else 0

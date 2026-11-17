@@ -23,6 +23,14 @@ const ROOF_PITCH := 0.45
 ## Arrow slits: width and height (m), and how far they stand out of the face.
 const SLIT := Vector2(0.35, 1.4)
 const SLIT_OUT := 0.04
+## The stable's shed: post width, roof overhang and thickness, the hay rack's
+## depth and height (m), and the colours of its wood and hay.
+const STABLE_POST := 0.25
+const STABLE_EAVE := 0.3
+const STABLE_ROOF := 0.2
+const HAY := Vector2(0.6, 0.8)
+const WOOD := Color(0.42, 0.3, 0.19)
+const HAY_COLOR := Color(0.78, 0.67, 0.33)
 
 
 ## The stone plinth: the whole footprint, from the top (y 0) down below the
@@ -143,6 +151,8 @@ static func build(site: CastleSite, broken: Dictionary = {}) -> ArrayMesh:
 				var rows: Array[float] = [seg.bounds.size.y * 0.35, seg.bounds.size.y * 0.7]
 				_slits(st, seg.bounds, rows, stone.darkened(0.7))
 				_roof(st, roof_points(seg), def.roof_color)
+	if layout.stable.has_volume():
+		_stable(st, layout.stable, def.roof_color)
 	st.generate_normals()
 	var mesh := st.commit()
 	var material := StandardMaterial3D.new()
@@ -220,6 +230,27 @@ static func _roof(st: SurfaceTool, p: PackedVector3Array, color: Color) -> void:
 		var a := p[i]
 		var b := p[(i + 1) % 4]
 		_tri_out(st, a, b, p[4], (a + b) * 0.5 - Vector3(p[4].x, a.y, p[4].z), color.darkened(0.06 * (i % 2)))
+
+
+## The stable's open shed over `b` (the layout's `stable`): a post at each
+## corner, a plank roof, and a hay rack along the side nearest the walls.
+static func _stable(st: SurfaceTool, b: AABB, roof: Color) -> void:
+	var lo := b.position
+	var hi := b.end
+	var p := STABLE_POST
+	for c: Vector2 in [Vector2(lo.x, lo.z), Vector2(hi.x - p, lo.z), Vector2(hi.x - p, hi.z - p), Vector2(lo.x, hi.z - p)]:
+		_box(st, AABB(Vector3(c.x, 0.0, c.y), Vector3(p, b.size.y, p)), WOOD, false)
+	var e := STABLE_EAVE
+	_box(st, AABB(Vector3(lo.x - e, b.size.y, lo.z - e), Vector3(b.size.x + 2.0 * e, STABLE_ROOF, b.size.z + 2.0 * e)), roof.darkened(0.1), true)
+	var mid := b.get_center()
+	var rack: AABB
+	if absf(mid.x) > absf(mid.z):
+		var x := hi.x - HAY.x if mid.x > 0.0 else lo.x
+		rack = AABB(Vector3(x, 0.0, lo.z + p), Vector3(HAY.x, HAY.y, b.size.z - 2.0 * p))
+	else:
+		var z := hi.z - HAY.x if mid.z > 0.0 else lo.z
+		rack = AABB(Vector3(lo.x + p, 0.0, z), Vector3(b.size.x - 2.0 * p, HAY.y, HAY.x))
+	_box(st, rack, HAY_COLOR, false)
 
 
 ## A box with flat faces (`bottom`: also the face underneath).

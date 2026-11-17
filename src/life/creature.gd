@@ -65,9 +65,10 @@ var scared := 0.0
 var spooked_by := Vector3.INF
 var rng := RandomNumberGenerator.new()
 
-## Humans (HumanBrain): the castle it belongs to (site id, empty = none).
+## Humans (HumanBrain) and tame animals (TameBrain): the castle it belongs
+## to (site id, empty = none).
 var castle := &""
-## Humans: where it is walking to on patrol (INF = nowhere yet).
+## Humans and tame animals: where it is walking to (INF = nowhere yet).
 var goal := Vector3.INF
 ## Humans: a dragon it heard shouted about (net id, 0 = none), where it was
 ## and for how much longer (s) the alarm holds.

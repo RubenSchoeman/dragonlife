@@ -30,4 +30,5 @@ garrison = {
 &"footman": 6
 }
 catapults = 0
+stable = 3
 stone_color = Color(0.5, 0.47, 0.42, 1)

@@ -57,6 +57,9 @@ extends Resource
 @export var garrison: Dictionary = {}
 ## Catapults in the courtyard (Phase 17).
 @export_range(0, 8) var catapults := 0
+## Tame horses kept in the stable, an open shed in a courtyard corner
+## (Phase 18). They are counted as the garrison role `horse`.
+@export_range(0, 16) var stable := 0
 
 @export_group("Look")
 @export var stone_color := Color(0.56, 0.54, 0.5)

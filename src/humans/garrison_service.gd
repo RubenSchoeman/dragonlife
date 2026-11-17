@@ -3,7 +3,7 @@ extends RefCounted
 ## The castles' humans on the server: a castle within ENTER m of a player
 ## has its garrison spawned (footmen on courtyard spots, archers on the wall
 ## walk: HumanDef.post, catapults on their spots with footmen posted beside
-## them as crew), up to CAP live humans for the whole server, nearest
+## them as crew, the stable's horses at their stalls: TameBrain), up to CAP live humans for the whole server, nearest
 ## castles first. Beyond LEAVE m of every player the live humans are folded
 ## back into the counts (a hurt one comes back whole). A garrison human's
 ## death lowers its castle's count at once. Plain class over a FaunaSim
@@ -180,18 +180,22 @@ func _spawn_missing(site: CastleSite, budget: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([site.layout_seed, live.size(), 0x6a2])
 	var group := sim.new_group()
+	var herd := 0
 	var fresh := {}
 	for role in g.roles():
 		var def := FaunaDef.find(role)
-		if not (def is HumanDef or def is SiegeDef):
+		var tame := role == CastleGarrison.HORSE and def != null
+		if not (def is HumanDef or def is SiegeDef or tame):
 			continue  # knights come in Phase 19
+		if tame and herd == 0:
+			herd = sim.new_group()  # the stable's horses are a herd of their own
 		var n := int(have.get(role, 0))
 		while n < g.count(role) and made < budget:
 			var p := post(site, def, n)
 			# Catapults face out of the castle, away from its middle.
 			var out := p - site.centre
 			var yaw := atan2(-out.x, -out.z) if def is SiegeDef else rng.randf() * TAU
-			var c := sim.spawn(def, rng.randf_range(def.scale_min, def.scale_max), p, 0 if def is SiegeDef else group, yaw)
+			var c := sim.spawn(def, rng.randf_range(def.scale_min, def.scale_max), p, 0 if def is SiegeDef else (herd if tame else group), yaw)
 			c.castle = site.id
 			live[c.id] = role
 			fresh[c.id] = true
@@ -243,6 +247,8 @@ func post(site: CastleSite, def: FaunaDef, n: int) -> Vector3:
 	var local := Vector3.ZERO
 	if def is SiegeDef and not l.catapult_spots.is_empty():
 		local = l.catapult_spots[n % l.catapult_spots.size()]
+	elif def.id == CastleGarrison.HORSE and not l.stable_spots.is_empty():
+		local = TameBrain.stall(l, n)
 	elif def is HumanDef and (def as HumanDef).post == HumanDef.POST_WALL and not l.wall_walk.is_empty():
 		# Spread round the walls; a second round stands 2 m along.
 		var k := l.wall_walk.size()

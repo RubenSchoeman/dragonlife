@@ -29,3 +29,4 @@ garrison = {
 &"knight": 2
 }
 catapults = 2
+stable = 6

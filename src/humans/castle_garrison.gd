@@ -8,8 +8,12 @@ extends RefCounted
 
 ## The castle's site id.
 var id := &""
-## Siege engines are counted as a role too.
+## Siege engines are counted as a role too...
 const CATAPULT := &"catapult"
+## ...and the stable's tame horses (they do not count toward the castle's
+## losses: a dead horse breaks no one's morale, and a castle whose people
+## are all dead is cleared, horses or not).
+const HORSE := &"horse"
 
 ## role -> count at full strength (from the CastleDef; its `catapults` as
 ## the role `catapult`).
@@ -28,6 +32,8 @@ static func of(site: CastleSite) -> CastleGarrison:
 			g.full[StringName(str(role))] = maxi(int(site.def.garrison[role]), 0)
 		if site.def.catapults > 0:
 			g.full[CATAPULT] = site.def.catapults
+		if site.def.stable > 0:
+			g.full[HORSE] = site.def.stable
 	g.fill()
 	return g
 
@@ -50,14 +56,16 @@ func full_total() -> int:
 	return n
 
 
-## Share of the garrison that has died (0 full .. 1 cleared).
+## Share of the garrison (not its horses) that has died (0 full .. 1
+## cleared).
 func lost() -> float:
-	var f := full_total()
-	return 0.0 if f <= 0 else 1.0 - float(total()) / float(f)
+	var f := full_total() - int(full.get(HORSE, 0))
+	return 0.0 if f <= 0 else 1.0 - float(total() - count(HORSE)) / float(f)
 
 
+## Nobody but horses left.
 func is_cleared() -> bool:
-	return full_total() > 0 and total() <= 0
+	return full_total() - int(full.get(HORSE, 0)) > 0 and total() - count(HORSE) <= 0
 
 
 ## A human of `role` died.
@@ -110,7 +118,8 @@ func from_save(record: Dictionary) -> void:
 
 
 ## The roles in spawn order with their counts left: catapults first (their
-## crews are footmen), then footmen (the courtyard), then the others by name.
+## crews are footmen), then footmen (the courtyard), then the others by name,
+## horses last (short of room, the people come first).
 func roles() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for role: StringName in left:
@@ -120,6 +129,8 @@ func roles() -> Array[StringName]:
 			return a == CATAPULT
 		if (a == &"footman") != (b == &"footman"):
 			return a == &"footman"
+		if (a == HORSE) != (b == HORSE):
+			return b == HORSE
 		return String(a) < String(b))
 	return out
 

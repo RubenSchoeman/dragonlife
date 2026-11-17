@@ -13,7 +13,7 @@ func timeout_seconds() -> float:
 func _live(site: CastleSite) -> Array[Creature]:
 	var out: Array[Creature] = []
 	for c: Creature in main().session.fauna.sim.creatures.values():
-		if c.castle == site.id:
+		if c.castle == site.id and c.def is HumanDef:
 			out.append(c)
 	return out
 
