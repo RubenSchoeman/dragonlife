@@ -31,8 +31,8 @@ Circling a big castle (6 archers, 2 catapults) about 90 m out and 25 m up for 45
 
 | How | Arrows that hit | Health lost (adult) |
 |---|---|---|
-| Slowly (8 m/s) | about 1 in 10 | 40–100 (arrows, and often a stone) |
-| At full sprint (24 m/s) | about 1 in 50 | 5–10 |
+| Slowly (8 m/s) | about 1 in 13 | 30–100 (arrows, and often a stone) |
+| At full sprint (24 m/s) | about 1 in 60 | 5–12 |
 
 So: pass a castle fast, never hover near it. Land outside the walls and the catapults find you; land close (under 35 m from a catapult) and they cannot.
 

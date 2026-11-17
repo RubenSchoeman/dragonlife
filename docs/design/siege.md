@@ -58,7 +58,7 @@ An adult (110–130 health) hovering over a fort with 3 archers loses ~3–4 hea
 - **Arrow 45 m/s** (was 55): longer flights, so a turn after the shot misses by more. `LEAD_PASSES` 4 (2 no longer converged on long shots).
 - **Catapult `lead_share` 0.8** (was 0.5): with half lead a stone never hit even a slow circler.
 - **Test autopilot.** `CircleFlight` (plain rule) on `Dragon.autopilot` flies a circle at a set speed and height, the flight rules skipped; console `circle [speed] [radius] [height]` / `circle off` (round the nearest castle).
-- **Scenario `siege`:** an adult circles the big castle 90 m out, 25 m up, 45 s slow (8 m/s) then 45 s at sprint (24 m/s). Measured (several runs): slow ~6–10 % of arrows hit, 40–100 health lost (a stone in about half the runs); sprint ~1–3 %, 4–11 health lost. Checks: fast arrow rate and arrow damage under half the slow ones, and a sprint circle loses under 60 % of health even with a stone.
+- **Scenario `siege`:** an adult circles the big castle 90 m out, 25 m up, 45 s slow (8 m/s) then 45 s at sprint (24 m/s). Measured (several runs): slow ~6–10 % of arrows hit, 30–105 health lost (a stone in about half the runs); sprint ~1–3 %, 4–12 health lost. Checks: fast arrow rate and arrow damage under 0.6 of the slow ones, and a sprint circle loses under 60 % of health even with a stone.
 
 ## Performance
 

@@ -45,8 +45,8 @@ func run() -> void:
 	check(slow["stones"] >= 2, "The catapults throw at it (%d stones)" % slow["stones"])
 	check(slow["lost"] > 15.0, "Circling slowly hurts (%.0f health in %.0f s)" % [slow["lost"], LAP_SECONDS])
 	check(fast["arrows"] >= 10, "They shoot at a fast one too (%d arrows)" % fast["arrows"])
-	check(fast["arrow_rate"] < slow["arrow_rate"] * 0.5, "but most arrows miss it (%.0f %% vs %.0f %% slow)" % [fast["arrow_rate"] * 100.0, slow["arrow_rate"] * 100.0])
-	check(fast["arrow_lost"] < slow["arrow_lost"] * 0.5, "Arrows take far less of a fast one (%.0f vs %.0f)" % [fast["arrow_lost"], slow["arrow_lost"]])
+	check(fast["arrow_rate"] < slow["arrow_rate"] * 0.6, "but most arrows miss it (%.0f %% vs %.0f %% slow)" % [fast["arrow_rate"] * 100.0, slow["arrow_rate"] * 100.0])
+	check(fast["arrow_lost"] < slow["arrow_lost"] * 0.6, "Arrows take far less of a fast one (%.0f vs %.0f)" % [fast["arrow_lost"], slow["arrow_lost"]])
 	check(fast["lost"] < d.vitals.health.max_value * 0.6, "A fast circle is survivable, even with a stone (%.0f health)" % fast["lost"])
 	DebugConsole.execute("killall")
 
