@@ -82,14 +82,18 @@ func get_creature(id: int) -> Creature:
 
 
 ## Hurts an animal (a dragon's bite or claw, a predator; `breath`: fire,
-## ice, water, rock, a burn); a human's armour takes its share first. A kill
+## ice, water, rock, a burn); a human's armour takes its share first, and
+## its shield when the hit comes `from` in front of it. A kill
 ## is reported as a "died" event and the animal removed. Returns true on a kill.
-func damage(id: int, amount: float, killer: int = 0, breath: bool = false) -> bool:
+func damage(id: int, amount: float, killer: int = 0, breath: bool = false, from: Vector3 = Vector3.INF) -> bool:
 	var c: Creature = creatures.get(id)
 	if c == null:
 		return false
 	if c.def is HumanDef:
-		amount = (c.def as HumanDef).damage_taken(amount, breath)
+		var h := c.def as HumanDef
+		amount = h.damage_taken(amount, breath)
+		if from != Vector3.INF:
+			amount *= h.shield_factor(c.forward(), from - c.position)
 	elif c.def is SiegeDef:
 		amount = (c.def as SiegeDef).damage_taken(amount, breath)
 	if not c.hurt(amount):
@@ -150,6 +154,8 @@ func step(dt: float, viewers: Array[Vector3], dragons: Array[Dictionary], corpse
 		var burnt := c.effects.step(t)
 		if burnt > 0.0 and damage(c.id, burnt, c.effects.burn_source, true):
 			continue
+		if c.charge == KnightCharge.CHARGE and partner != null:
+			_lance(c, partner, dragons)
 		if c.state == Creature.State.ATTACK and c.attack_cooldown <= 0.0:
 			_attack(c, dragons)
 		elif c.state == Creature.State.SHOOT and c.attack_cooldown <= 0.0:
@@ -200,12 +206,28 @@ func _shout(c: Creature) -> void:
 	_events.append({"type": "shout", "creature": c})
 
 
+## A charging knight's lance meets its dragon at a gallop (KnightCharge.hits):
+## one strike (a "bite_dragon" and its cry), then it rides on through.
+func _lance(c: Creature, horse: Creature, dragons: Array[Dictionary]) -> void:
+	for d in dragons:
+		if d["id"] != -c.target:
+			continue
+		if KnightCharge.hits(c, d["position"], float(d.get("length", 0.0))):
+			c.charge = KnightCharge.PASS
+			var dmg := KnightCharge.strike_damage(c.def as HumanDef, c.speed, horse.def.run_speed)
+			_events.append({"type": "bite_dragon", "dragon": d["id"], "damage": dmg, "creature": c})
+			_events.append({"type": "shout", "creature": c})
+		return
+
+
 func _attack(c: Creature, dragons: Array[Dictionary]) -> void:
-	c.attack_cooldown = c.def.attack_interval
-	var bite := c.def.bite_damage * c.scale
+	var on_horse := c.mount_id != 0
+	var h := c.def as HumanDef
+	c.attack_cooldown = h.strike_interval(on_horse) if h != null else c.def.attack_interval
+	var bite := (h.strike_damage(on_horse) if h != null else c.def.bite_damage) * c.scale
 	if c.target < 0:
 		for d in dragons:
-			var reach := c.def.attack_range * 2.0 + 2.0 + float(d.get("length", 0.0)) * 0.5
+			var reach := HumanBrain.strike_range(c) * 2.0 + 2.0 + float(d.get("length", 0.0)) * 0.5
 			if c.mount_id != 0:
 				# Down from the saddle.
 				reach += MountRules.REACH + MountRules.STRIKE_DOWN
@@ -267,8 +289,8 @@ func _unmount_lone(c: Creature) -> void:
 ## A rider chasing a dragon: how far (m, flat) it still has to go before it
 ## can strike (INF = not chasing).
 static func _strike_gap(c: Creature, s: CreatureSenses) -> float:
-	if c.state != Creature.State.CHASE or s.dragon_dist == INF or c.target != -s.dragon_id:
-		return INF
+	if c.state != Creature.State.CHASE or s.dragon_dist == INF or c.target != -s.dragon_id or c.charge != KnightCharge.NONE:
+		return INF  # (a charging knight gallops through)
 	var flat := Vector2(s.dragon_pos.x - c.position.x, s.dragon_pos.z - c.position.z).length()
 	return maxf(flat - (c.def.attack_range * maxf(c.scale, 0.5) + MountRules.REACH + s.dragon_length * 0.5), 0.0)
 

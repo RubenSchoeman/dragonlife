@@ -56,6 +56,9 @@ func test_a_lance_needs_a_horse() -> void:
 	var h := HumanDef.new()
 	h.id = &"bad"
 	h.weapon = &"lance"
+	h.foot_weapon = &"sword"
+	h.foot_damage = 10.0
+	h.foot_range = 1.2
 	assert_eq(h.problems().size(), 1)
 	h.mounted = true
 	assert_eq(h.problems(), PackedStringArray())

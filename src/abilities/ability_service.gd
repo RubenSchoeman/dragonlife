@@ -116,7 +116,7 @@ func _breath_hits(d: Dragon, dealt: float, dt: float) -> PackedStringArray:
 		_affect_creature(c, ab, origin, (at - origin).normalized(), d.net_id, dealt)
 		hit.append(String(c.def.id))
 		if dmg > 0.0:
-			session.fauna.damage(c.id, dmg, -d.net_id, true)
+			session.fauna.damage(c.id, dmg, -d.net_id, true, origin)
 	for od in session.combat.dragon_targets(d):
 		var at := CombatRules.dragon_centre(od.def, od.global_position)
 		if not AbilityRules.in_cone(ab, origin, dir, at, CombatRules.dragon_radius(od.def)):
@@ -388,7 +388,7 @@ func _impact(p: Projectile, ground: bool) -> void:
 			hit.append(String(c.def.id))
 			c.effects.hit_from = p.position
 			c.scared = maxf(c.scared, 2.0)
-			session.fauna.damage(c.id, dmg, -p.owner_id, true)
+			session.fauna.damage(c.id, dmg, -p.owner_id, true, p.position)
 	for d in _shot_targets(p):
 		if not AbilityRules.in_splash(ab, p.position, CombatRules.dragon_centre(d.def, d.global_position), CombatRules.dragon_radius(d.def), not ground):
 			continue

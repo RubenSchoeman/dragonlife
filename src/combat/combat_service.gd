@@ -192,7 +192,7 @@ func _bite_something(player: NetPlayer, ratios: WorldSettings) -> String:
 		return "%s %s" % ["killed" if foe.vitals.dead else "bit", foe.player_name]
 	if target != null:
 		var fauna := session.fauna
-		var killed := fauna.damage(target.id, d.def.bite_damage * ratios.damage_dealt, -d.net_id)
+		var killed := fauna.damage(target.id, d.def.bite_damage * ratios.damage_dealt, -d.net_id, false, d.global_position)
 		if killed:
 			var corpse := fauna.last_corpse
 			if corpse != null and _grab_item(player, corpse):
@@ -316,7 +316,7 @@ func _claw_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector3i:
 		if c.state == Creature.State.HELD or not CombatRules.claw_hits(d.def, chest, d.motion.yaw, CombatRules.centre(c), CombatRules.radius(c), slack):
 			continue
 		hits += 1
-		if session.fauna.damage(c.id, d.def.claw_damage * animal_ratio, -d.net_id):
+		if session.fauna.damage(c.id, d.def.claw_damage * animal_ratio, -d.net_id, false, d.global_position):
 			kills += 1
 	for other in dragon_targets(d):
 		if not CombatRules.claw_hits(d.def, chest, d.motion.yaw, CombatRules.dragon_centre(other.def, other.global_position), CombatRules.dragon_radius(other.def), slack):
@@ -367,7 +367,7 @@ func npc_bite(npc: NpcDragon) -> String:
 		return "%s %s" % ["killed" if foe.vitals.dead else "bit", foe.player_name]
 	if target == null:
 		return "nothing"
-	if session.fauna.damage(target.id, d.def.bite_damage, -d.net_id):
+	if session.fauna.damage(target.id, d.def.bite_damage, -d.net_id, false, d.global_position):
 		npc.kills += 1
 		return "killed %s" % target.def.id
 	return "bit %s" % target.def.id

@@ -250,7 +250,9 @@ static func _biped(def: FaunaDef) -> Dictionary:
 	var arm := shoulder_y - leg - 0.02
 	var arm_l := _begin()
 	var arm_r := _begin()
-	for a in [arm_l, arm_r]:
+	# A mounted human with a weapon for on foot: a second right arm holding it.
+	var arm_f: SurfaceTool = _begin() if h.foot_weapon != &"" else null
+	for a in ([arm_l, arm_r, arm_f] if arm_f != null else [arm_l, arm_r]):
 		FloraMeshes._prism(a, Vector3.ZERO, Vector3(0.0, -arm * 0.48, 0.0), 0.065, 0.055, 5, metal.darkened(0.08) if h.plate else tunic)
 		var forearm := metal if h.plate else (metal.darkened(0.15) if h.mail else skin)
 		FloraMeshes._prism(a, Vector3(0.0, -arm * 0.48, 0.0), Vector3(0.0, -arm * 0.9, 0.0), 0.055 if h.plate else 0.05, 0.045 if h.plate else 0.042, 5, forearm)
@@ -272,6 +274,9 @@ static func _biped(def: FaunaDef) -> Dictionary:
 		out["bow"] = _end(bow)
 	else:
 		_weapon(arm_r, h.weapon, hand, metal, h.color_wood)
+	if arm_f != null:
+		_weapon(arm_f, h.foot_weapon, hand, metal, h.color_wood)
+		out["arm_r_foot"] = _end(arm_f)
 	out["body"] = _end(st)
 	out["leg"] = _end(legs)
 	out["arm_l"] = _end(arm_l)

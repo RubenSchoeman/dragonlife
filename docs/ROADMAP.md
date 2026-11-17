@@ -228,7 +228,7 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 ## 🟨 Phase 19 — Knights (in progress; design note `docs/design/humans.md` addendum)
 
 - [x] `knight` content: high health, armour and breath-resist ratios, plate, shield and lance (task 1)
-- [ ] Mounted lance charge and re-charge; shield blocks from the front; sword on foot (task 2)
+- [x] Mounted lance charge and re-charge; shield blocks from the front; sword on foot (task 2)
 - [ ] A few per castle, regrow last; scenario `knight`; balance; wiki (task 3)
 
 **Play-test:** an adult beats a knight with real effort; a juvenile should flee.

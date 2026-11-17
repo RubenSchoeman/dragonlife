@@ -14,7 +14,7 @@ const STRIKE := 0.15
 ## the strike.
 const SWING_UP := 2.6
 const SWING_DOWN := 0.55
-## A spear (and a lance, until its couched charge): held forward, drawn back, thrust (and how far the arm reaches).
+## A spear (and a lance thrust inside castle walls): held forward, drawn back, thrust (and how far the arm reaches).
 const SPEAR_HOLD := 1.2
 const SPEAR_BACK := 0.85
 const SPEAR_THRUST := 1.55
@@ -39,6 +39,13 @@ const SHIELD_UP := 0.5
 const RIDE_LEGS := 0.55
 const RIDE_SPREAD := 0.45
 const RIDE_ARMS := 0.6
+## A lance is carried tipped up while riding; couched for the charge (over
+## this speed, m/s): the arm down and back so the lance lies level, the
+## shield up, the body leaning in.
+const COUCH_SPEED := 6.0
+const LANCE_CARRY := 0.6
+const LANCE_COUCH := 0.05
+const COUCH_LEAN := -0.35
 
 ## Legs (x), and spread apart (z, each outward; riding).
 var leg_l := 0.0
@@ -90,7 +97,7 @@ static func at(phase: float, speed: float, walk_speed: float, attack_t: float, a
 ## Seated on a horse (`gallop`: 0..1 of a full gallop, `phase`: the
 ## horse's stride, for a bob of the body); swings and shots as on foot.
 static func riding(phase: float, gallop: float, attack_t: float, attacking: bool,
-		weapon: StringName = &"sword", shield: bool = false, shooting: bool = false) -> BipedPose:
+		weapon: StringName = &"sword", shield: bool = false, shooting: bool = false, couched: bool = false) -> BipedPose:
 	var p := BipedPose.new()
 	p.leg_l = RIDE_LEGS
 	p.leg_r = RIDE_LEGS
@@ -98,6 +105,14 @@ static func riding(phase: float, gallop: float, attack_t: float, attacking: bool
 	p.arm_l = RIDE_ARMS
 	p.arm_r = RIDE_ARMS
 	p.lean = -0.25 * clampf(gallop, 0.0, 1.0) + sin(phase * 2.0) * 0.05 * clampf(gallop, 0.0, 1.0)
+	if weapon == &"lance" and not attacking:
+		p.arm_r = LANCE_CARRY
+		if couched:
+			p.arm_r = LANCE_COUCH
+			p.lean = COUCH_LEAN + sin(phase * 2.0) * 0.04
+			if shield:
+				p.arm_l = SHIELD_UP
+		return p
 	if not attacking:
 		return p
 	if shield:

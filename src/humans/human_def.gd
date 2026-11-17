@@ -58,6 +58,29 @@ const POST_WALL := &"wall"
 ## (the wall walk; it keeps to its wall piece).
 @export var post: StringName = POST_YARD
 
+@export_group("Charge")
+## A mounted human with a `lance` charges (KnightCharge): one strike per
+## pass of this much damage at a full gallop (× its speed / the gallop).
+@export var charge_damage := 0.0
+## No strike slower than this (m/s).
+@export var charge_min_speed := 9.0
+## It rides off this far (m) from the dragon before it turns to charge.
+@export var charge_run_up := 35.0
+
+@export_group("Shield")
+## A hit from in front (within `shield_arc` degrees each side of its
+## facing) is × (1 − shield_block); breath too. Needs `shield`.
+@export_range(0.0, 0.9) var shield_block := 0.0
+@export_range(0.0, 180.0) var shield_arc := 60.0
+
+@export_group("On foot")
+## A mounted human without its horse fights with this weapon (empty: the
+## same weapon and numbers as mounted).
+@export var foot_weapon: StringName = &""
+@export var foot_damage := 0.0
+@export var foot_range := 0.0
+@export var foot_interval := 1.0
+
 @export_group("Look")
 @export var color_skin := Color(0.85, 0.67, 0.53)
 @export var color_hair := Color(0.35, 0.24, 0.14)
@@ -86,6 +109,46 @@ func missile_def() -> AbilityDef:
 	return _missile
 
 
+## The weapon in its hand: the main one, or `foot_weapon` on foot.
+func held_weapon(on_horse: bool) -> StringName:
+	return weapon if on_horse or foot_weapon == &"" else foot_weapon
+
+
+## Damage of one swing of the weapon in hand.
+func strike_damage(on_horse: bool) -> float:
+	return bite_damage if on_horse or foot_weapon == &"" else foot_damage
+
+
+## Reach (m) of the weapon in hand.
+func strike_range(on_horse: bool) -> float:
+	return attack_range if on_horse or foot_weapon == &"" else foot_range
+
+
+## Seconds per swing of the weapon in hand.
+func strike_interval(on_horse: bool) -> float:
+	return attack_interval if on_horse or foot_weapon == &"" else foot_interval
+
+
+## Whether it charges with a lance while mounted (KnightCharge).
+func charges() -> bool:
+	return weapon == &"lance" and mounted and charge_damage > 0.0
+
+
+## What share of a hit gets past its shield: a hit from `to_source` (flat
+## or not; from it toward where the hit came from) within `shield_arc` of
+## its facing `forward` is × (1 − shield_block). INF / zero: from nowhere.
+func shield_factor(forward: Vector3, to_source: Vector3) -> float:
+	if not shield or shield_block <= 0.0 or to_source == Vector3.INF:
+		return 1.0
+	var flat := Vector3(to_source.x, 0.0, to_source.z)
+	var fwd := Vector3(forward.x, 0.0, forward.z)
+	if flat.length_squared() < 0.0001 or fwd.length_squared() < 0.0001:
+		return 1.0
+	if rad_to_deg(fwd.angle_to(flat)) > shield_arc:
+		return 1.0
+	return 1.0 - shield_block
+
+
 ## Damage it takes from a hit of `amount` (`breath`: fire, ice, water, rock).
 func damage_taken(amount: float, breath: bool = false) -> float:
 	return amount * (1.0 - armour) * (1.0 - (breath_resist if breath else 0.0))
@@ -103,6 +166,17 @@ func problems() -> PackedStringArray:
 		out.append("%s: unknown weapon '%s'" % [what, weapon])
 	if weapon == &"lance" and not mounted:
 		out.append("%s: a lance needs mounted" % what)
+	if weapon == &"lance" and foot_weapon == &"":
+		out.append("%s: a lance rider needs a foot_weapon" % what)
+	if foot_weapon != &"":
+		if not WEAPONS.has(foot_weapon) or foot_weapon == &"lance" or foot_weapon == &"bow":
+			out.append("%s: foot_weapon must be a hand weapon (not a lance or bow)" % what)
+		if foot_damage <= 0.0 or foot_range <= 0.0 or foot_interval <= 0.2:
+			out.append("%s: the foot weapon needs damage, reach and an interval over 0.2 s" % what)
+	if charge_damage > 0.0 and (charge_min_speed <= 0.0 or charge_run_up <= 0.0):
+		out.append("%s: a charge needs charge_min_speed and charge_run_up over 0" % what)
+	if shield_block > 0.0 and not shield:
+		out.append("%s: shield_block needs a shield" % what)
 	if not HELMETS.has(helmet):
 		out.append("%s: unknown helmet '%s'" % [what, helmet])
 	if height <= leg_length + 0.4 or leg_length <= 0.2:

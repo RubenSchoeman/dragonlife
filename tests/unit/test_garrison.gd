@@ -316,7 +316,8 @@ func test_a_riderless_horse_leaves_the_castle() -> void:
 func test_cavalry_rides_out_of_the_gate() -> void:
 	# Several layouts of both styles: a dragon 60 m out of the gate; every
 	# mounted man gets out (round the keep, through the gate at a trot),
-	# riders strike it, horse archers shoot it from outside the walls.
+	# riders strike it, horse archers shoot it from outside the walls,
+	# knights charge it (a lance strike outside the walls).
 	for style: StringName in [&"fort", &"castle"]:
 		for k in 3:
 			before_each()
@@ -332,10 +333,13 @@ func test_cavalry_rides_out_of_the_gate() -> void:
 			var riders := _riders_of(s.id)
 			var done := {}
 			for i in 400:
-				_sim.step(0.1, viewers, dragons, [] as Array[Dictionary])
+				var struck := {}
+				for e in _sim.step(0.1, viewers, dragons, [] as Array[Dictionary]):
+					if e["type"] == "bite_dragon":
+						struck[(e["creature"] as Creature).id] = true
 				_sim.take_events()
 				for c in riders:
-					if c.state in [Creature.State.ATTACK, Creature.State.SHOOT] and not s.covers(c.position.x, c.position.z):
+					if (c.state in [Creature.State.ATTACK, Creature.State.SHOOT] or struck.has(c.id)) and not s.covers(c.position.x, c.position.z):
 						done[c.id] = true
 				if done.size() == riders.size():
 					break

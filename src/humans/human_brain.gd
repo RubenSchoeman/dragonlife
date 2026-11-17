@@ -60,7 +60,7 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 	if _crew(c, s, seen):
 		return
 	if seen:
-		_fight(c, s)
+		_fight(c, s, dt)
 		return
 	if c.alarm_id != 0 and c.alarm_pos != Vector3.INF:
 		_answer_alarm(c, s)
@@ -103,7 +103,7 @@ static func broken(c: Creature, s: CreatureSenses) -> bool:
 ## `rise` (m, its middle over the human's feet). A rider reaches farther,
 ## and down from the saddle (MountRules).
 static func in_reach(c: Creature, flat: float, rise: float, length: float) -> bool:
-	var reach := c.def.attack_range * maxf(c.scale, 0.5) + length * 0.5
+	var reach := strike_range(c) * maxf(c.scale, 0.5) + length * 0.5
 	var below := STRIKE_HEIGHT
 	if c.mount_id != 0:
 		reach += MountRules.REACH
@@ -111,7 +111,12 @@ static func in_reach(c: Creature, flat: float, rise: float, length: float) -> bo
 	return flat <= reach and rise <= STRIKE_HEIGHT and rise >= -below
 
 
-static func _fight(c: Creature, s: CreatureSenses) -> void:
+## Reach (m) of the weapon in its hand (a knight on foot: its sword).
+static func strike_range(c: Creature) -> float:
+	return (c.def as HumanDef).strike_range(c.mount_id != 0) if c.def is HumanDef else c.def.attack_range
+
+
+static func _fight(c: Creature, s: CreatureSenses, dt: float = CreatureBrain.THINK_INTERVAL) -> void:
 	var to := Vector3(s.dragon_pos.x - c.position.x, 0.0, s.dragon_pos.z - c.position.z)
 	var first := c.target != -s.dragon_id or not (c.state in [Creature.State.ALERT, Creature.State.CHASE, Creature.State.ATTACK, Creature.State.SHOOT])
 	c.target = -s.dragon_id
@@ -146,6 +151,10 @@ static func _fight(c: Creature, s: CreatureSenses) -> void:
 			if to != Vector3.ZERO:
 				c.want_dir = to.normalized()
 		return
+	if KnightCharge.applies(c, s):
+		KnightCharge.think(c, s, dt)
+		return
+	c.charge = KnightCharge.NONE
 	var rise := s.dragon_pos.y - c.position.y
 	if in_reach(c, to.length(), rise, s.dragon_length):
 		c.state = Creature.State.ATTACK
@@ -250,6 +259,7 @@ static func _answer_alarm(c: Creature, s: CreatureSenses) -> void:
 
 
 static func _flee(c: Creature, s: CreatureSenses, h: HumanDef) -> void:
+	c.charge = KnightCharge.NONE
 	if c.state != Creature.State.FLEE:
 		c.state = Creature.State.FLEE
 		c.timer = CALM_SECONDS
@@ -275,6 +285,7 @@ static func _flee(c: Creature, s: CreatureSenses, h: HumanDef) -> void:
 
 
 static func _start_patrol(c: Creature) -> void:
+	c.charge = KnightCharge.NONE
 	c.state = Creature.State.PATROL
 	c.target = 0
 	c.goal = Vector3.INF

@@ -14,7 +14,10 @@ Each castle has a **garrison**: so many footmen and archers, riders, and in the 
 
 - **Horses.** Each castle keeps tame horses in its **stable**, an open wooden shed with a hay rack in a corner of the courtyard (a stone castle 8, a fort 4). The castle's riders, horse archers and knights take theirs from it; the rest graze about the stable. When a dragon comes near (or one of them sees it, or is hit) the whole stable bolts to the far side of the courtyard and waits there, facing away; they never run out of the castle. A tame horse is meat like a wild one, and a dead one is gone from the stable for good.
 - **Riders** (a spear and shield, mail) and **horse archers** wait on their horses in the courtyard (a stone castle 2 of each, a fort 2 riders). When the alarm goes up they trot through the gate and gallop out at you. They chase you much farther than men on foot: up to about **400 m** from the castle, across the open ground round it. Past that they give up and canter home. A horse archer rides out of the gate, stops and shoots from the saddle. With no horse left in the stable a rider comes out on foot. A rider gallops at you at a horse's speed (15 m/s, far faster than a man runs), slows as it closes in and strikes down from the saddle, reaching farther than on foot. Several riders come at you from different sides. Kill the rider and the horse runs off and lives wild (the stable has one horse fewer for good); kill the horse and the rider gets up and fights on foot.
-- **Knights** (a big stone castle has 2) ride out like riders, with a long **lance** and a red shield. They wear **plate** and a great helm: a bite does about half of what it does to a footman, and fire under a quarter. They almost never run. (Their lance charge, the shield and the sword on foot come next; for now a knight fights like a rider with a longer reach.)
+- **Knights** (a big stone castle has 2) ride out like riders, with a long **lance** and a red shield. They wear **plate** and a great helm: a bite does about half of what it does to a footman, and fire under a quarter. They almost never run.
+  - **The charge.** Out on open ground a knight does not stop to fight: it rides off to about 35 m if you are closer, wheels round, gallops at you with its lance couched and strikes once as it thunders past (up to **40** at a full gallop; nothing below about 9 m/s). Then it rides on, turns in a wide circle and comes again, every 5–6 seconds. It follows you only slowly as it charges, so a step aside at the last moment makes it miss. Flying above its lance, it waits below you. Inside the castle walls there is no room to gallop: there it thrusts like a rider.
+  - **The shield.** A hit from in front of it (within 60° of where it faces), bite, claw or breath, does **half**. Come at it from the side or from behind.
+  - **On foot.** Kill its horse and it fights on with a **sword** (14 every 1.3 s, short reach).
 
 Fly more than about 900 m away and the castle's humans go back to being a number: a hurt human is whole again when you come back, but a dead one stays dead.
 
@@ -63,7 +66,7 @@ So: pass a castle fast, never hover near it. Land outside the walls and the cata
 
 ## Coming later
 
-Knights' lance charge, raids on a nest near a castle, and a castle that fills up again after a while.
+Raids on a nest near a castle, and a castle that fills up again after a while.
 
 ## Console
 

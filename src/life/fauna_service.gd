@@ -116,11 +116,12 @@ func remove(id: int) -> void:
 
 
 ## Hurts an animal (`breath`: an ability's hit, which a human's
-## breath_resist softens); a kill leaves a corpse. Returns true on a kill.
-func damage(id: int, amount: float, killer: int = 0, breath: bool = false) -> bool:
+## breath_resist softens; `from`: where it came from, for a shield); a
+## kill leaves a corpse. Returns true on a kill.
+func damage(id: int, amount: float, killer: int = 0, breath: bool = false, from: Vector3 = Vector3.INF) -> bool:
 	var c: Creature = sim.creatures.get(id)
 	var before := c.health if c != null else 0.0
-	var killed := sim.damage(id, amount, killer, breath)
+	var killed := sim.damage(id, amount, killer, breath, from)
 	if c != null:
 		amount = before - maxf(c.health, 0.0)
 	if c != null and amount > 0.0:

@@ -82,6 +82,8 @@ var post_of := 0
 ## Mounted pairs (MountRules): a rider's horse, a ridden horse's rider
 ## (creature id, 0 = none).
 var mount_id := 0
+## A knight's lance charge: where in it (KnightCharge phases; 0 = none).
+var charge := 0
 
 
 func _init(p_id: int = 0, p_def: FaunaDef = null, p_scale: float = 1.0, p_position: Vector3 = Vector3.ZERO) -> void:

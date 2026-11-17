@@ -24,6 +24,9 @@ var _legs: Array[Node3D] = []
 var _arms: Array[Node3D] = []
 ## Humans with a bow: it hangs from the right hand, kept upright.
 var _bow: Node3D
+## Knights: the right arm with the lance (riding) and with the sword (on foot).
+var _arm_mounted: MeshInstance3D
+var _arm_foot: MeshInstance3D
 ## Catapults: the throwing arm's pivot and its angle now.
 var _arm: Node3D
 var _arm_angle := SiegeBrain.ARM_REST
@@ -82,6 +85,14 @@ func _ready() -> void:
 				arm.mesh = meshes["arm_l" if i == 0 else "arm_r"]
 				arm.material_override = material
 				pivot.add_child(arm)
+				if i == 1 and meshes.has("arm_r_foot"):
+					# The lance arm while riding, the sword arm on foot.
+					_arm_mounted = arm
+					_arm_foot = MeshInstance3D.new()
+					_arm_foot.mesh = meshes["arm_r_foot"]
+					_arm_foot.material_override = material
+					_arm_foot.visible = false
+					pivot.add_child(_arm_foot)
 				_body.add_child(pivot)
 				_arms.append(pivot)
 			if meshes.has("bow"):
@@ -214,19 +225,26 @@ func _biped(delta: float, speed: float, lying: bool) -> void:
 	var h := def as HumanDef
 	var shooting := _s1.state == Creature.State.SHOOT and not lying and h != null and h.missile_def() != null
 	var attacking := (_s1.state == Creature.State.ATTACK and not lying) or shooting
+	var on_horse := _s1.riding
 	if attacking:
-		var period := h.missile_def().cooldown if shooting else def.attack_interval
+		var period := h.missile_def().cooldown if shooting else (h.strike_interval(on_horse) if h != null else def.attack_interval)
 		_attack_t = fmod(_attack_t + delta / maxf(period, 0.2), 1.0)
 	else:
 		_attack_t = 0.0
 	var riding := _s1.riding and not lying
+	var weapon := h.held_weapon(on_horse) if h != null else &"sword"
+	if _arm_foot != null:
+		_arm_foot.visible = not on_horse
+		_arm_mounted.visible = on_horse
 	var pose: BipedPose
 	if riding:
+		# A lance couched for the charge: galloping at a dragon.
+		var couched := weapon == &"lance" and _s1.state == Creature.State.CHASE and speed > BipedPose.COUCH_SPEED
 		pose = BipedPose.riding(_phase, speed / RIDE_GALLOP, _attack_t, attacking,
-				h.weapon if h != null else &"sword", h != null and h.shield, shooting)
+				weapon, h != null and h.shield, shooting, couched)
 	else:
 		pose = BipedPose.at(_phase, 0.0 if lying else speed, def.walk_speed, _attack_t, attacking,
-				h.weapon if h != null else &"sword", h != null and h.shield, shooting)
+				weapon, h != null and h.shield, shooting)
 	_legs[0].rotation.x = pose.leg_l
 	_legs[1].rotation.x = pose.leg_r
 	for leg in _legs:
