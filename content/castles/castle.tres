@@ -26,7 +26,9 @@ keep_gap = 3.0
 garrison = {
 &"archer": 6,
 &"footman": 10,
-&"knight": 2
+&"horse_archer": 2,
+&"knight": 2,
+&"rider": 2
 }
 catapults = 2
 stable = 6

@@ -13,6 +13,12 @@ const SIGHT_MIN := 0.33
 const SIGHT_MAX := 1.5
 ## Only dragons within this distance (m) of its home are its business...
 const LEASH := 120.0
+## A mounted human chases a dragon this far (m) from home (out across the
+## plain round its castle).
+const MOUNTED_LEASH := 400.0
+## A mounted human going back to a patrol spot this far (m) off canters
+## (half its run: MountRules.horse_speed makes it half a gallop).
+const RIDE_HOME := 30.0
 ## ...unless one is this close (m).
 const CLOSE := 8.0
 ## A dragon this high (m) over the ground is watched, not chased.
@@ -71,9 +77,14 @@ static func sees(c: Creature, s: CreatureSenses) -> bool:
 		return false
 	if s.dragon_dist < CLOSE:
 		return true
-	if Vector2(s.dragon_pos.x - c.home.x, s.dragon_pos.z - c.home.z).length() > LEASH:
+	if Vector2(s.dragon_pos.x - c.home.x, s.dragon_pos.z - c.home.z).length() > leash(c):
 		return false
 	return s.dragon_dist <= sight_range(c.def as HumanDef, s.dragon_length)
+
+
+## How far (m) from its home a dragon is its business: farther on a horse.
+static func leash(c: Creature) -> float:
+	return MOUNTED_LEASH if c.mount_id != 0 else LEASH
 
 
 ## How far (m) a human of `h` sees a dragon `length` long.
@@ -188,6 +199,13 @@ static func _archer(c: Creature, s: CreatureSenses, ab: AbilityDef, to: Vector3)
 		c.want_dir = face
 		return
 	var centre := s.dragon_centre if s.dragon_centre != Vector3.INF else s.dragon_pos
+	if c.mount_id != 0 and s.castle != null and s.castle.covers(c.position.x, c.position.z) \
+			and not s.castle.covers(s.dragon_pos.x, s.dragon_pos.z):
+		# A horse archer rides out of the gate first (no shooting into the walls).
+		c.state = Creature.State.CHASE
+		c.want_dir = route(c, s.castle, s.dragon_pos)
+		c.want_speed = c.def.run_speed
+		return
 	if ArcherAim.in_range(ab, h, ArcherAim.release_point(c), centre):
 		if c.state != Creature.State.SHOOT:
 			# Nock and draw before the first arrow.
@@ -281,6 +299,8 @@ static func _patrol(c: Creature, s: CreatureSenses) -> void:
 		c.state = Creature.State.PATROL
 		c.want_dir = route(c, s.castle, c.goal)
 		c.want_speed = c.def.walk_speed
+		if c.mount_id != 0 and to.length() > RIDE_HOME:
+			c.want_speed = c.def.run_speed * 0.5  # a canter home
 		return
 	if c.timer > 0.0:
 		return
@@ -324,7 +344,12 @@ static func route(c: Creature, castle: CastleSite, to: Vector3) -> Vector3:
 		if inside != castle.covers(to.x, to.z):
 			goal = _gate_waypoint(c, castle, inside)
 	var dir := Vector3(goal.x - c.position.x, 0.0, goal.z - c.position.z)
-	return dir.normalized() if dir != Vector3.ZERO else c.forward()
+	dir = dir.normalized() if dir != Vector3.ZERO else c.forward()
+	if c.mount_id != 0 and c.blocked:
+		# A horse cannot step round the stone as a man does: it turns along
+		# it (either way, or back out of a corner) until the way is clear.
+		dir = dir.rotated(Vector3.UP, [PI * 0.5, -PI * 0.5, PI * 0.8, -PI * 0.8][c.rng.randi() % 4])
+	return dir
 
 
 ## Leaving (inside): first to the yard side of the gate, then through and
@@ -343,6 +368,24 @@ static func _gate_waypoint(c: Creature, castle: CastleSite, inside: bool) -> Vec
 	var target: Vector3
 	if inside:
 		target = foot if lane and out > -depth - 2.5 else yard
+		if target == yard and c.mount_id != 0:
+			target = around(l, local, yard)
 	else:
 		target = yard if lane and out < depth + ramp + 2.5 else foot
 	return xf * target
+
+
+## A horse cannot squeeze round the keep: from `from` toward `to` (castle
+## frame) the way is straight when clear, else by the courtyard spot that
+## both see clear (the shortest way of those; none: straight).
+static func around(l: CastleLayout, from: Vector3, to: Vector3) -> Vector3:
+	if TameBrain.clear_run(l, from, to):
+		return to
+	var best := to
+	var best_d := INF
+	for spot in l.spots:
+		var d := from.distance_to(spot) + spot.distance_to(to)
+		if d < best_d and from.distance_to(spot) > 1.0 and TameBrain.clear_run(l, from, spot) and TameBrain.clear_run(l, spot, to):
+			best = spot
+			best_d = d
+	return best

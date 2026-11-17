@@ -42,8 +42,8 @@ func run() -> void:
 	check(men.size() == expected, "The castle's garrison is there (%d of %d)" % [men.size(), expected])
 	var on_walls := 0
 	for c in men:
-		if c.position.y > site.base + 1.0:
-			on_walls += 1
+		if c.position.y > site.base + 1.0 and c.mount_id == 0:
+			on_walls += 1  # (riders sit high in the saddle)
 		check(site.covers(c.position.x, c.position.z), "%s is in the castle" % c.describe())
 	check(on_walls == g.count(&"archer"), "The archers stand on the walls (%d)" % on_walls)
 

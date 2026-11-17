@@ -62,6 +62,7 @@ func start(world: World) -> void:
 		var faunas: Array[FaunaDef] = []
 		faunas.assign(ContentRegistry.all("fauna"))
 		spawner = FaunaSpawner.new(world.world_seed, faunas, world.biome_at, sim.terrain)
+		garrisons.spawner = spawner
 	if world.fauna_layer != null:
 		world.fauna_layer.find_dragon = func(id: int) -> Dragon: return session.dragons.get(id)
 

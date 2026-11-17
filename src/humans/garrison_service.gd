@@ -17,6 +17,9 @@ var sim: FaunaSim
 var sites: CastleSites
 ## Sites checked as well (tests).
 var extra: Array[CastleSite] = []
+## The wild animals' spawner: a stray horse becomes one of its cell's
+## animals (null in tests: strays stay).
+var spawner: FaunaSpawner
 ## Off: no new garrisons spawn (live ones stay until folded or killed).
 var enabled := true
 ## site id -> CastleGarrison (made on first look; full unless changed).
@@ -102,6 +105,7 @@ func live_castles() -> Array[StringName]:
 
 ## Spawns and folds garrisons for players at `viewers`.
 func update(viewers: Array[Vector3]) -> void:
+	release_strays()
 	var dist := {}  # id -> [site, distance to the nearest player]
 	for v in viewers:
 		for s in _near(v, LEAVE):
@@ -136,7 +140,12 @@ func update(viewers: Array[Vector3]) -> void:
 func died(c: Creature) -> bool:
 	var live: Dictionary = _live.get(c.castle, {})
 	if not live.has(c.id):
-		return false
+		# A garrison horse that lost its rider has no castle any more.
+		var from := _stray_castle(c.id)
+		if from == &"":
+			return false
+		_release(from, c.id)
+		return true
 	var role: StringName = live[c.id]
 	live.erase(c.id)
 	var g: CastleGarrison = garrisons.get(c.castle)
@@ -146,8 +155,45 @@ func died(c: Creature) -> bool:
 	return true
 
 
+## Live garrison horses that went wild (their rider died, or was snatched
+## off) leave their castle for good: one fewer in its stable, and the
+## horse a wild one in the spawner's cell where it is now (emptied with it;
+## out of every active cell it is removed). Called on every update.
+func release_strays() -> void:
+	for id: StringName in _live.keys():
+		var live: Dictionary = _live[id]
+		for cid: int in live.keys():
+			var c := sim.get_creature(cid)
+			if c != null and c.castle != id:
+				_release(id, cid)
+				c.cell = FaunaSpawner.cell_of(c.position)
+				if spawner != null and not spawner.active.has(c.cell):
+					sim.remove(c.id)
+
+
+## The castle whose live list holds `cid` though the creature left it.
+func _stray_castle(cid: int) -> StringName:
+	for id: StringName in _live:
+		if (_live[id] as Dictionary).has(cid):
+			var c := sim.get_creature(cid)
+			if c == null or c.castle != id:
+				return id
+	return &""
+
+
+func _release(id: StringName, cid: int) -> void:
+	var live: Dictionary = _live.get(id, {})
+	var role: StringName = live.get(cid, &"")
+	live.erase(cid)
+	var g: CastleGarrison = garrisons.get(id)
+	if g != null and role != &"":
+		g.died(role)
+	_update_losses()
+
+
 ## Folds a castle's live humans back into its counts (removed, no corpses).
 func fold(id: StringName) -> void:
+	release_strays()
 	for cid: int in (_live.get(id, {}) as Dictionary):
 		sim.remove(cid)
 	_live.erase(id)
@@ -181,6 +227,7 @@ func _spawn_missing(site: CastleSite, budget: int) -> int:
 	rng.seed = hash([site.layout_seed, live.size(), 0x6a2])
 	var group := sim.new_group()
 	var herd := 0
+	var stall_skip := 0
 	var fresh := {}
 	for role in g.roles():
 		var def := FaunaDef.find(role)
@@ -189,18 +236,44 @@ func _spawn_missing(site: CastleSite, budget: int) -> int:
 			continue  # knights come in Phase 19
 		if tame and herd == 0:
 			herd = sim.new_group()  # the stable's horses are a herd of their own
+		if tame:
+			# Ridden horses are out of the stable: the rest take its stalls.
+			var ridden := 0
+			for cid: int in live:
+				var h := sim.get_creature(cid)
+				if live[cid] == CastleGarrison.HORSE and h != null and h.mount_id != 0:
+					ridden += 1
+			have[role] = int(have.get(role, 0)) - ridden
+			stall_skip = ridden
 		var n := int(have.get(role, 0))
-		while n < g.count(role) and made < budget:
+		var limit := g.count(role) - (stall_skip if tame else 0)
+		var mounted := def is HumanDef and (def as HumanDef).mounted
+		while n < limit and made < budget:
 			var p := post(site, def, n)
 			# Catapults face out of the castle, away from its middle.
 			var out := p - site.centre
 			var yaw := atan2(-out.x, -out.z) if def is SiegeDef else rng.randf() * TAU
+			if mounted:
+				yaw = atan2(-out.x, -out.z) + PI  # facing in, the gate's way does not matter
 			var c := sim.spawn(def, rng.randf_range(def.scale_min, def.scale_max), p, 0 if def is SiegeDef else (herd if tame else group), yaw)
 			c.castle = site.id
 			live[c.id] = role
 			fresh[c.id] = true
 			n += 1
 			made += 1
+			# A mounted role takes a horse from the stable (none left: on foot).
+			var steed := FaunaDef.find((def as HumanDef).mount_fauna) if mounted else null
+			if steed != null and made < budget and int(have.get(CastleGarrison.HORSE, 0)) < g.count(CastleGarrison.HORSE):
+				if herd == 0:
+					herd = sim.new_group()
+				var horse := sim.spawn(steed, rng.randf_range(steed.scale_min, steed.scale_max), p, herd, yaw)
+				horse.castle = site.id
+				live[horse.id] = CastleGarrison.HORSE
+				fresh[horse.id] = true
+				have[CastleGarrison.HORSE] = int(have.get(CastleGarrison.HORSE, 0)) + 1
+				sim.mount(c, horse)
+				c.home = Vector3(p.x, p.y, p.z)
+				made += 1
 	if live.is_empty():
 		_live.erase(site.id)
 	else:
@@ -260,7 +333,13 @@ func post(site: CastleSite, def: FaunaDef, n: int) -> Vector3:
 			local += along * 2.0 * float(n / k)
 	elif not l.spots.is_empty():
 		var order := _order(site)
-		local = l.spots[order[n % order.size()]]
+		var k := n % order.size()
+		if def is HumanDef and (def as HumanDef).mounted:
+			# Riders take the spots from the other end (footmen from the first;
+			# by role name, so a castle's two mounted roles do not share one).
+			k = (order.size() - 1 - n - (order.size() / 3 if (def as HumanDef).missile != &"" else 0)) % order.size()
+			k = (k + order.size()) % order.size()
+		local = l.spots[order[k]]
 		if n >= order.size():
 			local += Vector3(0.8, 0, 0.8) * float(n / order.size())
 	var p := site.transform() * local

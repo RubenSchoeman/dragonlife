@@ -19,6 +19,12 @@ const STRIKE_DOWN := 2.0
 ## gallop (so it does not overshoot by much).
 const CLOSE_IN := 1.5
 const CLOSE_MIN := 0.3
+## Within its castle's walls a horse goes no faster (m/s): it turns in
+## the courtyard and through the gate without running into the stone.
+const WALLED_SPEED := 4.0
+## A tired rider, or one wanting less than its run, canters: this share of
+## the gallop.
+const CANTER := 0.5
 ## Charging, each rider bends its line by one of these (rad, by its id).
 const FAN := [0.0, 0.4, -0.4]
 
@@ -59,14 +65,17 @@ static func seat(rider: Creature, horse: Creature) -> void:
 
 
 ## The rider's wishes become the horse's: a walk stays a walk (in step),
-## anything faster is a gallop; chasing a dragon `dist` m off (flat; INF =
-## not chasing) it slows as it closes in.
-static func command(rider: Creature, horse: Creature, dist: float = INF) -> void:
+## anything faster a canter, its run a gallop; chasing a dragon `dist` m off (flat; INF =
+## not chasing) it slows as it closes in; `walled` (inside its castle) it
+## trots at most.
+static func command(rider: Creature, horse: Creature, dist: float = INF, walled: bool = false) -> void:
 	horse.want_dir = rider.want_dir
 	if dist < INF and dist > 0.0:
 		# Riders fan out to come at it from different sides, not all on one spot.
 		horse.want_dir = rider.want_dir.rotated(Vector3.UP, fan(rider))
 	horse.want_speed = horse_speed(rider, horse, dist)
+	if walled:
+		horse.want_speed = minf(horse.want_speed, WALLED_SPEED)
 	horse.target = rider.target
 	match rider.state:
 		Creature.State.FLEE:
@@ -90,8 +99,8 @@ static func horse_speed(rider: Creature, horse: Creature, dist: float = INF) -> 
 	if want <= walk * 1.01:
 		return horse.def.walk_speed * want / walk
 	var gallop := horse.def.run_speed
-	if rider.tired > 0.0:
-		gallop *= 0.5
+	if rider.tired > 0.0 or want < rider.def.run_speed * 0.99:
+		gallop *= CANTER  # tired, or not in a hurry
 	if dist < INF:
 		gallop = clampf(dist * CLOSE_IN, gallop * CLOSE_MIN, gallop)
 	return gallop

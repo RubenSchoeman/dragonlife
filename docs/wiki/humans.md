@@ -6,20 +6,20 @@
 
 ## The garrison
 
-Each castle has a **garrison**: so many footmen and archers, and in the big castles catapults (see the styles table on the [castles](castles.md#styles) page). Come within about **600 m** of a castle and its garrison is there:
+Each castle has a **garrison**: so many footmen and archers, riders, and in the big castles horse archers and catapults (see the styles table on the [castles](castles.md#styles) page). Come within about **600 m** of a castle and its garrison is there:
 
 - **Footmen** walk about the courtyard, stopping now and then.
 - **Archers** stand on the walls and shoot. Within about **140 m** an archer stops, draws and lets go every 2–3 s; an arrow takes about 4 health. They aim where you will be when the arrow arrives: near, they mostly hit; far, they mostly miss; and if you turn or change speed after the arrow leaves, it misses. A dragon sweeping fast **across** an archer's view is hard to follow and most arrows go wide; one flying straight at the archer, or hovering, is easy. Out of range they wait on their walls; up close they fight with a knife.
 - **Catapults** stand in the courtyard corners, facing out, with two footmen beside each as crew. Within about **35–130 m** of one, it turns to you (slowly), winds up for about 9 s and throws a heavy stone over the wall: about **35 health** where it lands, and a little less within 3 m of it. The crew cannot follow a fast dragon well and aims a little short of where it will be, so a stone mostly hits a dragon on the ground or circling slowly; a fast one is usually long gone, though now and then one is unlucky. Nearer than 35 m it cannot throw at you.
 
-- **Horses.** Each castle keeps tame horses in its **stable**, an open wooden shed with a hay rack in a corner of the courtyard (a stone castle 6, a fort 3). They graze about the stable. When a dragon comes near (or one of them sees it, or is hit) the whole stable bolts to the far side of the courtyard and waits there, facing away; they never run out of the castle. A tame horse is meat like a wild one, and a dead one is gone from the stable for good.
-- **Riders.** A soldier can ride a horse (castles do not send riders out yet; try the `rider` console command). A rider gallops at you at a horse's speed (15 m/s, far faster than a man runs), slows as it closes in and strikes down from the saddle, reaching farther than on foot. Several riders come at you from different sides. Kill the rider and the horse runs off and lives wild; kill the horse and the rider gets up and fights on foot.
+- **Horses.** Each castle keeps tame horses in its **stable**, an open wooden shed with a hay rack in a corner of the courtyard (a stone castle 6, a fort 4). The castle's riders and horse archers take theirs from it; the rest graze about the stable. When a dragon comes near (or one of them sees it, or is hit) the whole stable bolts to the far side of the courtyard and waits there, facing away; they never run out of the castle. A tame horse is meat like a wild one, and a dead one is gone from the stable for good.
+- **Riders** (a spear and shield, mail) and **horse archers** wait on their horses in the courtyard (a stone castle 2 of each, a fort 2 riders). When the alarm goes up they trot through the gate and gallop out at you. They chase you much farther than men on foot: up to about **400 m** from the castle, across the open ground round it. Past that they give up and canter home. A horse archer rides out of the gate, stops and shoots from the saddle. With no horse left in the stable a rider comes out on foot. A rider gallops at you at a horse's speed (15 m/s, far faster than a man runs), slows as it closes in and strikes down from the saddle, reaching farther than on foot. Several riders come at you from different sides. Kill the rider and the horse runs off and lives wild (the stable has one horse fewer for good); kill the horse and the rider gets up and fights on foot.
 
 Fly more than about 900 m away and the castle's humans go back to being a number: a hurt human is whole again when you come back, but a dead one stays dead.
 
 ## How they fight
 
-- **Spotting you.** A human sees a dragon by its size: an adult dragon from far (see the table), a hatchling only from about a third as far. They only care about dragons near their castle (within about 120 m).
+- **Spotting you.** A human sees a dragon by its size: an adult dragon from far (see the table), a hatchling only from about a third as far. They only care about dragons near their castle (within about 120 m; riders 400 m).
 - **The alarm.** The first one to see you stops, turns to you and shouts. Every human of that castle within earshot comes running.
 - **The attack.** Footmen come out through the gate and down its stone ramp, surround you and strike with sword and shield. Each strike is small, but several at once add up.
 - **Flying high.** A dragon more than 60 m above the ground is watched, not chased: they gather in the courtyard and wait.
@@ -55,18 +55,20 @@ So: pass a castle fast, never hover near it. Land outside the walls and the cata
 |---|---|---|---|---|---|---|---|---|---|---|
 | **Archer** | on the walls | bow | 45 | 5 % | 4 every 1.1 s (reach 1.6 m) | 130 m | 6 | 60 % | 22 (meat) | 47 |
 | **Footman** | in the courtyard | sword and shield, mail | 60 | 20 % | 6 every 1.2 s (reach 1.9 m) | 90 m | 5.5 | 40 % | 25 (meat) | 53 |
+| **Horse archer** | in the courtyard | bow | 45 | 5 % | 4 every 1.1 s (reach 1.6 m) | 130 m | 6 | 60 % | 22 (meat) | 47 |
+| **Rider** | in the courtyard | spear and shield, mail | 60 | 20 % | 6 every 1.2 s (reach 1.9 m) | 110 m | 5.5 | 45 % | 25 (meat) | 53 |
 <!-- /table -->
 
 ## Coming later
 
-Castles sending out riders on the stable's horses, knights, raids on a nest near a castle, and a castle that fills up again after a while.
+Knights, raids on a nest near a castle, and a castle that fills up again after a while.
 
 ## Console
 
 | Command | What it does |
 |---|---|
-| `human <footman\|archer> [count] [distance]` | Spawn humans in front of you (near a castle they belong to it) |
-| `rider <footman\|archer> [count] [distance]` | Spawn humans on horses in front of you |
+| `human <footman\|archer\|rider\|horse_archer> [count] [distance]` | Spawn humans in front of you (near a castle they belong to it) |
+| `rider <footman\|archer\|rider\|horse_archer> [count] [distance]` | Spawn humans on horses in front of you |
 | `humans` | The humans near you, with their state and castle |
 | `garrison [id]` | A castle's garrison: how many of each are left, and how many are about |
 | `garrison fill\|empty [id]` | Fill a castle's garrison up again, or empty it |

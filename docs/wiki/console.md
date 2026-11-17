@@ -55,8 +55,8 @@ These are the most useful ones for playing and testing.
 | `missile <arrow\|catapult_stone> [distance] [height]` | An arrow or a catapult stone shot at your dragon from that far in front (40 m) and that high (8 m, a wall top) |
 | `circle [speed] [radius] [height]`, `circle off` | Fly round the nearest castle by yourself (12 m/s, 110 m out, 25 m up by default) to see how a castle shoots at a passing dragon |
 | `siege`, `siege break\|nocrew` | The catapults near you with their crews; break the nearest, or kill its crew |
-| `human <footman\|archer> [count] [distance]`, `humans` | Humans in front of you, facing you (near a castle they belong to it: they patrol its courtyard, shout the alarm and fight you); the humans near you |
-| `rider <footman\|archer> [count] [distance]` | Humans on horses in front of you, facing you; kill the rider and the horse runs off wild, kill the horse and the rider fights on foot |
+| `human <footman\|archer\|rider\|horse_archer> [count] [distance]`, `humans` | Humans in front of you, facing you (near a castle they belong to it: they patrol its courtyard, shout the alarm and fight you); the humans near you |
+| `rider <footman\|archer\|rider\|horse_archer> [count] [distance]` | Humans on horses in front of you, facing you; kill the rider and the horse runs off wild, kill the horse and the rider fights on foot |
 | `killall` | Remove the animals |
 
 ## Dragons, nests and family

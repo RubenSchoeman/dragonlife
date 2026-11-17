@@ -27,8 +27,9 @@ gate_health = 220.0
 keep_health = 800.0
 garrison = {
 &"archer": 3,
-&"footman": 6
+&"footman": 6,
+&"rider": 2
 }
 catapults = 0
-stable = 3
+stable = 4
 stone_color = Color(0.5, 0.47, 0.42, 1)

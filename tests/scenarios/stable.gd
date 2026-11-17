@@ -15,9 +15,19 @@ func timeout_seconds() -> float:
 func _horses(site: CastleSite) -> Array[Creature]:
 	var out: Array[Creature] = []
 	for c: Creature in main().session.fauna.sim.creatures.values():
-		if c.castle == site.id and c.def.id == CastleGarrison.HORSE:
-			out.append(c)
+		if c.castle == site.id and c.def.id == CastleGarrison.HORSE and c.mount_id == 0:
+			out.append(c)  # (not the riders' horses)
 	return out
+
+
+## How many of the stable's horses the castle's riders take.
+func _ridden(site: CastleSite) -> int:
+	var n := 0
+	for role: Variant in site.def.garrison:
+		var h := HumanDef.by_id(StringName(str(role)))
+		if h != null and h.mounted:
+			n += int(site.def.garrison[role])
+	return mini(n, site.def.stable)
 
 
 func _world(site: CastleSite, local: Vector3) -> Vector3:
@@ -49,7 +59,8 @@ func run() -> void:
 	await wait_for_landing(30.0)
 	await wait_seconds(1.5)
 	var horses := _horses(site)
-	check(horses.size() == site.def.stable, "Its stable's horses are there (%d of %d)" % [horses.size(), site.def.stable])
+	var kept := site.def.stable - _ridden(site)
+	check(horses.size() == kept and kept > 0, "Its stable's horses are there (%d of %d, the riders have the rest)" % [horses.size(), kept])
 	check(l.stable.has_volume(), "It has a shed")
 	var shed := _world(site, l.stable.get_center())
 	for c in horses:
@@ -129,5 +140,5 @@ func run() -> void:
 	check(_horses(site).is_empty(), "Far away, the horses are folded back")
 	_put(near)
 	await wait_seconds(1.5)
-	check(_horses(site).size() == site.def.stable - 1, "Back: still one fewer (%d)" % _horses(site).size())
+	check(_horses(site).size() == kept - 1, "Back: still one fewer (%d)" % _horses(site).size())
 	DebugConsole.execute("killall")

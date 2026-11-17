@@ -137,7 +137,7 @@ func step(dt: float, viewers: Array[Vector3], dragons: Array[Dictionary], corpse
 				var s := _sense(c, dragons, corpses, grid, groups)
 				CreatureBrain.think(c, s, thought)
 				if partner != null:
-					MountRules.command(c, partner, _strike_gap(c, s))
+					MountRules.command(c, partner, _strike_gap(c, s), s.castle != null and s.castle.covers(c.position.x, c.position.z))
 				if c.shouted:
 					_shout(c)
 		if partner != null and MountRules.is_rider(c):
