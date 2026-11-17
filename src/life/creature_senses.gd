@@ -30,6 +30,8 @@ var predator_pos := Vector3.INF
 var predator_dist := INF
 ## Average position of the other members of its group (INF = alone).
 var group_centre := Vector3.INF
+## Herds: a danger another member of its group sees and runs from (INF = none).
+var herd_alarm := Vector3.INF
 ## Predators: nearest creature it hunts (null = none in range).
 var prey: Creature
 var prey_dist := INF

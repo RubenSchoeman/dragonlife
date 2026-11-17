@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cry_whinny"
+layers = [{
+"wave": "saw",
+"freq": 900.0,
+"freq_end": 520.0,
+"wobble_rate": 16.0,
+"wobble_depth": 0.12,
+"cutoff": 2600.0,
+"cutoff_end": 1100.0,
+"attack": 0.05,
+"decay": 0.9
+}, {
+"wave": "noise",
+"cutoff": 1800.0,
+"attack": 0.02,
+"decay": 0.35,
+"volume": 0.3
+}]
+length = 1.0
+volume_db = -2.0
+max_distance = 130.0

@@ -19,7 +19,7 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 | **Frost berries** | 8 | 8 | Frost berry bush | Ice dragon +12 |
 | **Goat meat** | 40 | 5 | Mountain goat | Ice dragon +45 |
 | **Lizard meat** | 40 | 5 | Sand lizard | Fire dragon +120 |
-| **Meat** | 40 | 5 | Deer, Rabbit, Wolf | — |
+| **Meat** | 40 | 5 | Deer, Horse, Rabbit, Wolf | — |
 | **Reed shoots** | 3 | 6 | Reed | Water dragon +15 |
 <!-- /table -->
 
@@ -37,12 +37,14 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 | **Deer** | grazer | Plains, Forest | 3–6 | 50 | 80 kg | 60 (meat) | 11 | 40 (hunted 80) |  |
 | **Fish** | fish | Coast, Swamp, Forest, Plains, Snow peaks | 3–7 | 6 | 3 kg | 12 (fish) | 5 | 1.5 (hunted 3) |  |
 | **Mountain goat** | grazer | Snow peaks | 2–5 | 35 | 50 kg | 40 (goat meat) | 9 | 25 (hunted 50) |  |
+| **Horse** | grazer | Plains | 4–9 | 120 | 350 kg | 140 (meat) | 15 | 50 (hunted 100) |  |
 | **Sand lizard** | prey | Desert, Volcanic highlands | 1–2 | 10 | 6 kg | 10 (lizard meat) | 9 | 3 (hunted 6) |  |
 | **Rabbit** | prey | Plains, Forest, Snow peaks | 1–3 | 8 | 2.5 kg | 8 (meat) | 12 | 1.25 (hunted 2.5) |  |
 | **Wolf** | predator | Snow peaks, Forest, Plains | 2–3 | 45 | 40 kg | 30 (meat) | 13 | 20 (hunted 40) | hunts deer, mountain goat, rabbit; attacks eggs and dragons under 1.2 m long |
 <!-- /table -->
 
 - **Grazers** wander in herds and run from dragons and wolves. When they tire they must rest, so a long chase wins.
+- **Horses** live in herds on the plains. They see you coming from far off (60 m), and when one runs the whole herd runs with it. No animal is faster (15 m/s); a dragon catches one best from the air. A horse is a big meal (140 food) but too heavy to carry: eat it where it falls.
 - **Prey** animals run earlier and zigzag.
 - **Wolves** hunt deer, goats and rabbits in packs, and eat bodies they find. They attack eggs and hatchlings, and run from bigger dragons.
 - **Fish** swim in water deeper than 2 m and flee a dragon in or just above the water.

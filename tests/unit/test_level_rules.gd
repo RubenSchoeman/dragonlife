@@ -46,6 +46,7 @@ func test_sources() -> void:
 	assert_eq(LevelRules.food_xp(-5.0, d), 0.0)
 	assert_almost_eq(LevelRules.kill_xp(80.0, d), 40.0, 0.001, "a deer")
 	assert_eq(LevelRules.kill_xp(0.5, d), d.xp_min_kill, "a tiny animal still gives the least")
+	assert_eq(LevelRules.kill_xp(350.0, d), d.xp_max_kill, "a horse: capped, not a whole level")
 	assert_almost_eq(LevelRules.dragon_kill_xp(0.5, d), d.xp_dragon_kill * 0.5, 0.001, "a juvenile is worth half an adult")
 	assert_almost_eq(LevelRules.days_xp(3, d), 3.0 * d.xp_per_day, 0.001)
 

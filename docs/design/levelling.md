@@ -15,6 +15,7 @@ All numbers are data (rule 3) and every effect is a ratio on the dragon's number
 | `xp_per_food` | 0.25 | XP per point of food that went into the food bar (water, energy and food eaten while full give none) |
 | `xp_per_kg` | 0.5 (was 0.25 until task 4) | XP for killing an animal, per kg of its mass (rabbit 2.5 kg → 1.25, deer 80 kg → 40, boar 90 kg → 45) |
 | `xp_min_kill` | 1 | Least XP for any kill |
+| `xp_max_kill` | 50 | Most XP for one animal (before the hunt and human factors; Phase 18, the 350 kg horse) |
 | `xp_dragon_kill` | 80 | XP for killing another dragon (NPC or player), × the victim's stage `size` (an adult 80, a juvenile 40) |
 | `xp_per_day` | 20 | XP for each whole in-game day of age reached while alive |
 | `xp_stage` | 30 (Phase 13 balance pass) | XP for growing into each new stage, hatching too (a new player's first level came ~40 real minutes in; now ~21) |

@@ -9,7 +9,7 @@ Each world is made from its **seed**: the same seed always gives the same mounta
 <!-- table:biomes -->
 | Biome | Plants (most first) | Animals (most first) | Home of |
 |---|---|---|---|
-| **Plains** | Bush, Berry bush, Boulder, Crystal outcrop, Oak | Rabbit, Deer, Fish, Wolf | Earth dragon |
+| **Plains** | Bush, Berry bush, Boulder, Crystal outcrop, Oak | Rabbit, Deer, Fish, Horse, Wolf | Earth dragon |
 | **Forest** | Pine, Bush, Oak, Berry bush, Boulder, Crystal outcrop | Deer, Rabbit, Fish, Boar, Wolf | Earth dragon |
 | **Swamp** | Reed, Swamp tree, Bush, Dead tree, Berry bush | Fish, Boar | Water dragon |
 | **Desert** | Dry bush, Boulder, Cactus, Fire pepper bush | Sand lizard | Fire dragon |

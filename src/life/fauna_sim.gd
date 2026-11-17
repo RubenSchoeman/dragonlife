@@ -233,6 +233,8 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 		if int(g[1]) > 1:
 			# Centre of the others: remove itself from the sum.
 			s.group_centre = ((g[0] as Vector3) - c.position) / float(int(g[1]) - 1)
+		if c.def.herd:
+			s.herd_alarm = g[2]
 	if c.def.behaviour == FaunaDef.SIEGE:
 		var reach := (c.def as SiegeDef).crew_reach
 		for other: Creature in creatures.values():
@@ -321,14 +323,16 @@ func _cell(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / GRID), floori(p.z / GRID))
 
 
-## group -> [sum of positions, count]
+## group -> [sum of positions, count, a danger one member sees (INF = none)]
 func _group_centres() -> Dictionary:
 	var out := {}
 	for c: Creature in creatures.values():
 		if c.group == 0:
 			continue
-		var g: Array = out.get(c.group, [Vector3.ZERO, 0])
+		var g: Array = out.get(c.group, [Vector3.ZERO, 0, Vector3.INF])
 		g[0] = (g[0] as Vector3) + c.position
 		g[1] = int(g[1]) + 1
+		if c.spooked_by != Vector3.INF:
+			g[2] = c.spooked_by
 		out[c.group] = g
 	return out

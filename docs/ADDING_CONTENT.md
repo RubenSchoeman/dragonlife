@@ -77,11 +77,11 @@ Try one in game with the console: `food <id>` puts one in front of the dragon (h
 | Group | Fields | Meaning |
 |---|---|---|
 | — | `id`, `display_name`, `behaviour` | `grazer` (wanders, grazes, flees in groups), `prey` (flees early, zigzags), `predator` (hunts its `prey`, flees big dragons), `fish` (swims in water deeper than 2 m) |
-| Body | `body`, `length`, `height`, `leg_length`, `head_size`, `scale_min/max`, `color_body/belly/detail`, `feature` | `body` is `quadruped` or `fish`; sizes in m at scale 1; `feature` adds `antlers`, `horns`, `tusks` or `ears` |
+| Body | `body`, `length`, `height`, `leg_length`, `head_size`, `scale_min/max`, `color_body/belly/detail`, `feature` | `body` is `quadruped` or `fish`; sizes in m at scale 1; `feature` adds `antlers`, `horns`, `tusks`, `ears` or `mane` (mane, forelock, ears, long tail); `neck_rise` lifts the head above the back (m) |
 | Movement | `walk_speed`, `run_speed`, `turn_rate`, `swim_depth_min` | m/s, rad/s; fish keep at least `swim_depth_min` under the surface |
 | Senses | `flee_distance`, `calm_distance`, `flee_seconds`, `rest_seconds` | Flees a dragon closer than `flee_distance` until it is `calm_distance` away; can run `flee_seconds`, then walks for `rest_seconds` |
 | Life | `max_health`, `mass`, `meat`, `meat_food`, `rot_seconds` | At scale 1 (mass and meat grow with scale³); `meat_food` is the FoodDef of its corpse; corpses rot after `rot_seconds` |
-| Group | `group_min/max`, `group_radius`, `home_radius` | Spawned in groups; wanders within `home_radius` of its spawn point |
+| Group | `group_min/max`, `group_radius`, `home_radius`, `herd` | Spawned in groups; wanders within `home_radius` of its spawn point; `herd`: when one member flees a danger it sees, the whole group flees from it |
 | Hunting | `prey`, `bite_damage`, `attack_range`, `attack_interval`, `attack_dragon_below` | Predators: fauna ids it hunts; attacks dragons shorter than `attack_dragon_below` m, eggs included (an egg and a hatchling are 0.3 × the species' `body_length`: 0.72 m) |
 | Where | `habitats` | Biome id → animals per km² |
 
@@ -189,7 +189,7 @@ Check with `tools/test.sh -gselect=test_nest_rules` (it also holds that no speci
 
 ## Levelling numbers — `content/levelling/default.tres` (`LevellingDef`)
 
-One file (id `default`) with what earns XP and how much each level needs (see `docs/design/levelling.md`): `xp_per_food`, `xp_per_kg` (animals by mass, at least `xp_min_kill`), `xp_dragon_kill` (× the victim's stage size), `xp_per_day`, `xp_hatch`, `xp_raised`; the curve `level_base × (L − 1)^level_power`, `max_level`, `points_per_level`; `heir_share`. An animal's XP comes from its `mass`, so new fauna need nothing extra. Console: `xp`, `xp add <n>`, `xp set <n>`; world ratio `xp_gain`. Check with `tools/test.sh -gselect=test_level_rules`, `-gselect=test_levelling_balance` (levels by the adult day, an adult's pace) and the `xp` scenario.
+One file (id `default`) with what earns XP and how much each level needs (see `docs/design/levelling.md`): `xp_per_food`, `xp_per_kg` (animals by mass, at least `xp_min_kill`, at most `xp_max_kill`), `xp_dragon_kill` (× the victim's stage size), `xp_per_day`, `xp_hatch`, `xp_raised`; the curve `level_base × (L − 1)^level_power`, `max_level`, `points_per_level`; `heir_share`. An animal's XP comes from its `mass`, so new fauna need nothing extra. Console: `xp`, `xp add <n>`, `xp set <n>`; world ratio `xp_gain`. Check with `tools/test.sh -gselect=test_level_rules`, `-gselect=test_levelling_balance` (levels by the adult day, an adult's pace) and the `xp` scenario.
 
 ## Upgrade — `content/upgrades/<id>.tres` (`UpgradeDef`)
 

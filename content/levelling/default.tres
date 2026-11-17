@@ -8,6 +8,7 @@ id = &"default"
 xp_per_food = 0.25
 xp_per_kg = 0.5
 xp_min_kill = 1.0
+xp_max_kill = 50.0
 hunt_xp_factor = 2.0
 xp_human_factor = 1.25
 xp_dragon_kill = 80.0

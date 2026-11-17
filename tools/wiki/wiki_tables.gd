@@ -230,7 +230,7 @@ func fauna() -> String:
 			notes.append("hunts %s" % _names("fauna", a.prey).to_lower())
 		if a.attack_dragon_below > 0.0:
 			notes.append("attacks eggs and dragons under %s m long" % _n(a.attack_dragon_below))
-		var kill := maxf(lv.xp_min_kill, a.mass * lv.xp_per_kg)
+		var kill := LevelRules.kill_xp(a.mass, lv)
 		rows.append([
 			"**%s**" % a.display_name, String(a.behaviour), ", ".join(places), group, _n(a.max_health),
 			"%s kg" % _n(a.mass), "%s (%s)" % [_n(a.meat), _name("foods", a.meat_food).to_lower()],
@@ -330,7 +330,7 @@ func xp() -> String:
 	var lv: Resource = reg.get_def("levelling", &"default")
 	var rows := [
 		["Eating", "%s per point of food that goes into the food bar" % _n(lv.xp_per_food)],
-		["Killing an animal", "%s per kg of its weight (at least %s)" % [_n(lv.xp_per_kg), _n(lv.xp_min_kill)]],
+		["Killing an animal", "%s per kg of its weight (at least %s, at most %s)" % [_n(lv.xp_per_kg), _n(lv.xp_min_kill), _n(lv.xp_max_kill)]],
 		["…marked by the hunt sense", "×%s the kill XP" % _n(lv.hunt_xp_factor)],
 		["Killing a human", "×%s an animal's of the same weight" % _n(lv.xp_human_factor)],
 		["Killing a dragon", "%s × its size (an adult %s, a juvenile %s)" % [_n(lv.xp_dragon_kill), _n(lv.xp_dragon_kill), _n(lv.xp_dragon_kill * 0.5)]],
@@ -405,7 +405,7 @@ func humans() -> String:
 			arms += " and shield"
 		if h.mail:
 			arms += ", mail"
-		var kill: float = maxf(lv.xp_min_kill, h.mass * lv.xp_per_kg) * lv.xp_human_factor
+		var kill: float = LevelRules.kill_xp(h.mass, lv) * lv.xp_human_factor
 		rows.append(["**%s**" % h.display_name, "on the walls" if h.post == &"wall" else "in the courtyard", arms,
 				_n(h.max_health), _pct(h.armour), "%s every %s s (reach %s m)" % [_n(h.bite_damage), _n(h.attack_interval), _n(h.attack_range)],
 				"%s m" % _n(h.sight), _n(h.run_speed), _pct(1.0 - h.morale),

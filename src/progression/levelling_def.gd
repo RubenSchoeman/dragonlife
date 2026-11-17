@@ -13,6 +13,9 @@ extends Resource
 @export var xp_per_kg := 0.5
 ## Least XP for any animal killed.
 @export var xp_min_kill := 1.0
+## Most XP for one animal killed (before the hunt and human factors), so no
+## single kill of a big animal (a horse) is a whole level.
+@export var xp_max_kill := 50.0
 ## The kill XP of an animal the killer's hunt sense marked is this many
 ## times the plain kill's (docs/design/hunting.md).
 @export var hunt_xp_factor := 2.0

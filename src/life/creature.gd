@@ -60,6 +60,9 @@ var effects := StatusEffects.new()
 ## Seconds it keeps running from where an ability hit it
 ## (`effects.hit_from`), whatever it was doing.
 var scared := 0.0
+## The danger it sees itself and runs from (INF = none): a herd's members
+## run from it too (FaunaDef.herd, CreatureSenses.herd_alarm).
+var spooked_by := Vector3.INF
 var rng := RandomNumberGenerator.new()
 
 ## Humans (HumanBrain): the castle it belongs to (site id, empty = none).

@@ -52,9 +52,9 @@ static func food_xp(food: float, d: LevellingDef = def()) -> float:
 	return maxf(food, 0.0) * d.xp_per_food
 
 
-## XP for killing an animal of `mass` kg.
+## XP for killing an animal of `mass` kg (at most `xp_max_kill`).
 static func kill_xp(mass: float, d: LevellingDef = def()) -> float:
-	return maxf(mass * d.xp_per_kg, d.xp_min_kill)
+	return maxf(minf(mass * d.xp_per_kg, d.xp_max_kill), d.xp_min_kill)
 
 
 ## XP for killing an animal of `mass` kg, `hunted` = marked by the

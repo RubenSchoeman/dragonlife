@@ -45,8 +45,11 @@ const KINDS: Array[String] = ["fauna", "humans", "siege"]
 ## Horns, antlers, fins, tail tip.
 @export var color_detail := Color(0.3, 0.22, 0.15)
 ## Small decoration: antlers (deer), horns (goat), tusks (boar), ears
-## (rabbit), none.
+## (rabbit), mane (horse: mane, forelock, ears and a long hanging tail), none.
 @export var feature: StringName = &""
+## How much higher (m at scale 1) the head is carried than the top of the
+## back (a horse's long neck); 0 = level with it.
+@export var neck_rise := 0.0
 
 @export_group("Movement")
 @export var walk_speed := 1.5
@@ -82,6 +85,9 @@ const KINDS: Array[String] = ["fauna", "humans", "siege"]
 @export var group_radius := 12.0
 ## Wanders within this distance (m) of where it was spawned.
 @export var home_radius := 60.0
+## A herd: when one member flees a danger it sees, the whole group flees
+## from the same point (CreatureSenses.herd_alarm).
+@export var herd := false
 
 @export_group("Hunting")
 ## Fauna ids this animal hunts (predators).

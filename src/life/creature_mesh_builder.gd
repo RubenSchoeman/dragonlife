@@ -101,14 +101,15 @@ static func _quadruped(def: FaunaDef) -> Dictionary:
 	FloraMeshes._blob(st, Vector3(0.0, yc, 0.0), Vector3(bw, thick * 0.5, half * 0.62), body, 101, 0.1)
 	FloraMeshes._blob(st, Vector3(0.0, yc - thick * 0.22, 0.0), Vector3(bw * 0.85, thick * 0.32, half * 0.5), belly, 102, 0.08)
 	var chest := Vector3(0.0, yc + thick * 0.15, -half * 0.5)
-	var head := Vector3(0.0, def.height + hs * 0.4, -half * 0.88)
+	var head := Vector3(0.0, def.height + hs * 0.4 + def.neck_rise, -half * 0.88)
 	FloraMeshes._prism(st, chest, head, bw * 0.55, hs * 0.45, 5, body)
 	FloraMeshes._blob(st, head, Vector3(hs * 0.55, hs * 0.55, hs * 0.7), body, 103, 0.08)
 	FloraMeshes._prism(st, head + Vector3(0.0, -hs * 0.1, -hs * 0.4), head + Vector3(0.0, -hs * 0.25, -hs * 1.2), hs * 0.35, hs * 0.22, 5, belly)
 	# Eyes: two dark dots.
 	for side in [-1.0, 1.0]:
 		FloraMeshes._blob(st, head + Vector3(side * hs * 0.45, hs * 0.15, -hs * 0.35), Vector3.ONE * hs * 0.12, Color(0.05, 0.05, 0.05), 104, 0.0)
-	FloraMeshes._prism(st, Vector3(0.0, yc + thick * 0.3, half * 0.55), Vector3(0.0, yc + thick * 0.05, half * 0.8), bw * 0.25, bw * 0.1, 4, detail)
+	if def.feature != &"mane":
+		FloraMeshes._prism(st, Vector3(0.0, yc + thick * 0.3, half * 0.55), Vector3(0.0, yc + thick * 0.05, half * 0.8), bw * 0.25, bw * 0.1, 4, detail)
 	match def.feature:
 		&"antlers":
 			for side in [-1.0, 1.0]:
@@ -131,6 +132,8 @@ static func _quadruped(def: FaunaDef) -> Dictionary:
 			for side in [-1.0, 1.0]:
 				var base := head + Vector3(side * hs * 0.25, hs * 0.4, hs * 0.2)
 				FloraMeshes._prism(st, base, base + Vector3(side * hs * 0.2, hs * 1.6, hs * 0.3), hs * 0.16, hs * 0.08, 4, body)
+		&"mane":
+			_mane(st, chest, head, Vector3(0.0, yc + thick * 0.3, half * 0.55), bw, hs, body, detail)
 	var legs := _begin()
 	FloraMeshes._prism(legs, Vector3.ZERO, Vector3(0.0, -leg * 0.85, 0.0), bw * 0.32, bw * 0.2, 5, body)
 	FloraMeshes._prism(legs, Vector3(0.0, -leg * 0.85, 0.0), Vector3(0.0, -leg, 0.0), bw * 0.2, bw * 0.22, 5, detail)
@@ -139,6 +142,29 @@ static func _quadruped(def: FaunaDef) -> Dictionary:
 		for side in [-1.0, 1.0]:
 			hips.append(Vector3(side * bw * 0.55, leg, z))
 	return {"body": _end(st), "leg": _end(legs), "hips": hips}
+
+
+## A horse's hair and ears: a ridge of hair along the top of the neck from
+## the withers to the poll, a forelock, two upright ears, and a long tail
+## hanging from the rump.
+static func _mane(st: SurfaceTool, chest: Vector3, head: Vector3, rump: Vector3, bw: float, hs: float, body: Color, hair: Color) -> void:
+	var neck_r := bw * 0.55
+	var steps := 5
+	for i in steps:
+		var a := chest.lerp(head, float(i) / steps)
+		var b := chest.lerp(head, float(i + 1) / steps)
+		var up_a := Vector3(0.0, neck_r * 0.9 + hs * 0.05 * i, neck_r * 0.25)
+		var up_b := Vector3(0.0, neck_r * 0.9 + hs * 0.05 * (i + 1), neck_r * 0.25)
+		FloraMeshes._prism(st, a + up_a, b + up_b, hs * 0.14, hs * 0.12, 4, hair)
+	FloraMeshes._prism(st, head + Vector3(0.0, hs * 0.5, -hs * 0.1), head + Vector3(0.0, hs * 0.2, -hs * 0.6), hs * 0.12, hs * 0.05, 4, hair)
+	for side in [-1.0, 1.0]:
+		var base := head + Vector3(side * hs * 0.28, hs * 0.45, hs * 0.15)
+		FloraMeshes._prism(st, base, base + Vector3(side * hs * 0.1, hs * 0.6, hs * 0.05), hs * 0.1, hs * 0.03, 4, body)
+	# Tail: from the rump, out and down to about the hocks.
+	var root := rump + Vector3(0.0, 0.0, bw * 0.25)
+	var mid := root + Vector3(0.0, -bw * 0.45, bw * 0.55)
+	FloraMeshes._prism(st, root, mid, bw * 0.14, bw * 0.2, 5, hair)
+	FloraMeshes._prism(st, mid, mid + Vector3(0.0, -bw * 1.7, bw * 0.2), bw * 0.2, bw * 0.07, 5, hair)
 
 
 static func _fish(def: FaunaDef) -> Dictionary:

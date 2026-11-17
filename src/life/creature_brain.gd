@@ -74,6 +74,11 @@ static func _flee(c: Creature, s: CreatureSenses, dt: float) -> bool:
 	var threat := s.threat() if c.def.behaviour != FaunaDef.PREDATOR else [s.dragon_pos, s.dragon_dist]
 	var threat_pos: Vector3 = threat[0]
 	var scared := float(threat[1]) < (c.def.calm_distance if fleeing else c.def.flee_distance)
+	c.spooked_by = threat_pos if scared else Vector3.INF
+	if not scared and c.def.herd and s.herd_alarm != Vector3.INF:
+		# A herd runs together from what one of them saw.
+		threat_pos = s.herd_alarm
+		scared = true
 	if not scared:
 		if fleeing:
 			c.flee_time = 0.0

@@ -251,3 +251,55 @@ func test_sim_predator_bites_an_egg_and_grazers_ignore_it() -> void:
 		calm.step(0.05, viewers, dragons, none)
 		fled = fled or deer.state == Creature.State.FLEE
 	assert_true(fled, "but it runs from a hatched dragon")
+
+
+func test_herd_alarm_sends_a_member_running_that_saw_nothing() -> void:
+	var c := Creature.new(20, _def(&"horse"))
+	var s := _senses_with_dragon(Vector3(300, 0, 0))
+	s.group_centre = Vector3(5, 0, 0)
+	s.herd_alarm = Vector3(0, 0, 40)
+	CreatureBrain.think(c, s, 0.25)
+	assert_eq(c.state, Creature.State.FLEE, "a herd member runs from what another saw")
+	assert_almost_eq(c.want_dir.z, -1.0, 0.01, "away from that point")
+	assert_eq(c.spooked_by, Vector3.INF, "it did not see the danger itself")
+	s.herd_alarm = Vector3.INF
+	CreatureBrain.think(c, s, 0.25)
+	assert_ne(c.state, Creature.State.FLEE, "no one sees it any more: calm")
+	# A deer is not a herd animal: the same alarm leaves it calm.
+	var deer := Creature.new(21, _def(&"deer"))
+	var s2 := _senses_with_dragon(Vector3(300, 0, 0))
+	s2.herd_alarm = Vector3(0, 0, 40)
+	CreatureBrain.think(deer, s2, 0.25)
+	assert_ne(deer.state, Creature.State.FLEE)
+
+
+func test_sim_a_whole_herd_runs_from_a_dragon_one_saw() -> void:
+	var sim := FaunaSim.new(CreatureTerrain.new())
+	var horse := _def(&"horse")
+	var near := sim.spawn(horse, 1.0, Vector3(0, 0, 0), 9)
+	var far := sim.spawn(horse, 1.0, Vector3(-80, 0, 0), 9)
+	var dragons: Array[Dictionary] = [{"id": 3, "position": Vector3(40, 0, 0), "length": 6.0}]
+	var viewers: Array[Vector3] = [Vector3.ZERO]
+	var none: Array[Dictionary] = []
+	for i in 20:
+		sim.step(0.05, viewers, dragons, none)
+	assert_eq(near.state, Creature.State.FLEE, "the horse that sees the dragon runs")
+	assert_eq(far.state, Creature.State.FLEE, "the one 120 m off runs with it")
+	assert_lt(far.want_dir.x, -0.9, "away from the dragon")
+	var gone: Array[Dictionary] = []
+	for i in 20:
+		sim.step(0.05, viewers, gone, none)
+	assert_ne(far.state, Creature.State.FLEE, "the dragon gone, the herd calms")
+
+
+func test_horse_body_has_a_raised_head_and_outruns_the_others() -> void:
+	var horse := _def(&"horse")
+	assert_true(horse.herd)
+	assert_eq(horse.feature, &"mane")
+	for def: FaunaDef in ContentRegistry.all("fauna"):
+		if def.id != &"horse" and def.behaviour != FaunaDef.FISH:
+			assert_gt(horse.run_speed, def.run_speed, "a horse outruns a %s" % def.id)
+	var m := CreatureMeshBuilder.build(horse)
+	var top := (m["body"] as ArrayMesh).get_aabb().end.y
+	assert_gt(top, horse.height + horse.neck_rise, "the head is carried above the back")
+	assert_eq(horse.habitats.keys(), [&"plains"])
