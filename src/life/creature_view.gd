@@ -20,6 +20,8 @@ var _body: Node3D
 var _legs: Array[Node3D] = []
 ## Bipeds: [left, right] arm pivots, where the shoulders are, and the swing.
 var _arms: Array[Node3D] = []
+## Humans with a bow: it hangs from the right hand, kept upright.
+var _bow: Node3D
 var _shoulders: Array[Vector3] = []
 var _attack_t := 0.0
 var _tail: Node3D
@@ -75,6 +77,13 @@ func _ready() -> void:
 				pivot.add_child(arm)
 				_body.add_child(pivot)
 				_arms.append(pivot)
+			if meshes.has("bow"):
+				var bow := MeshInstance3D.new()
+				bow.mesh = meshes["bow"]
+				bow.material_override = material
+				bow.position = meshes["hand"]
+				_arms[1].add_child(bow)
+				_bow = bow
 	else:
 		_tail = Node3D.new()
 		_tail.position = meshes["tail_at"]
@@ -167,19 +176,23 @@ func _do_process(delta: float) -> void:
 func _biped(delta: float, speed: float, lying: bool) -> void:
 	var stride := maxf(def.leg_length * 1.6 * creature_scale, 0.2)
 	_phase = fmod(_phase + speed / stride * PI * delta, TAU)
-	var attacking := _s1.state == Creature.State.ATTACK and not lying
+	var h := def as HumanDef
+	var shooting := _s1.state == Creature.State.SHOOT and not lying and h != null and h.missile_def() != null
+	var attacking := (_s1.state == Creature.State.ATTACK and not lying) or shooting
 	if attacking:
-		_attack_t = fmod(_attack_t + delta / maxf(def.attack_interval, 0.2), 1.0)
+		var period := h.missile_def().cooldown if shooting else def.attack_interval
+		_attack_t = fmod(_attack_t + delta / maxf(period, 0.2), 1.0)
 	else:
 		_attack_t = 0.0
-	var h := def as HumanDef
 	var pose := BipedPose.at(_phase, 0.0 if lying else speed, def.walk_speed, _attack_t, attacking,
-			h.weapon if h != null else &"sword", h != null and h.shield)
+			h.weapon if h != null else &"sword", h != null and h.shield, shooting)
 	_legs[0].rotation.x = pose.leg_l
 	_legs[1].rotation.x = pose.leg_r
 	_arms[0].rotation.x = pose.arm_l
 	_arms[1].rotation.x = pose.arm_r
 	_arms[1].position.z = _shoulders[1].z - pose.reach_r
+	if _bow != null:
+		_bow.rotation.x = -pose.arm_r
 	_side = lerpf(_side, 1.0 if lying else 0.0, 1.0 - exp(-delta * 8.0))
 	_body.rotation = Vector3(pose.lean + _side * PI * 0.5, pose.twist, 0.0)
 	_body.position.y = lerpf(_centre_y, CreatureMeshBuilder.half_width(def), _side)

@@ -9,7 +9,7 @@
 Each castle has a **garrison**: so many footmen and archers (see the styles table on the [castles](castles.md#styles) page). Come within about **600 m** of a castle and its garrison is there:
 
 - **Footmen** walk about the courtyard, stopping now and then.
-- **Archers** stand on the walls and keep watch. Their bows come later; for now they fight hand to hand like the footmen.
+- **Archers** stand on the walls and shoot. Within about **140 m** an archer stops, draws and lets go every 2–3 s; an arrow takes about 4 health. They aim where you will be when the arrow arrives: near, they mostly hit; far, they mostly miss; and if you turn or change speed after the arrow leaves, it misses. Out of range they wait on their walls; up close they fight with a knife.
 
 Fly more than about 900 m away and the castle's humans go back to being a number: a hurt human is whole again when you come back, but a dead one stays dead.
 
@@ -39,7 +39,7 @@ They never walk through walls, towers or the keep: the only way in or out is the
 
 ## Coming later
 
-Archers that shoot from the walls, catapults in the courtyard, knights on horses, raids on a nest near a castle, and a castle that fills up again after a while.
+Catapults in the courtyard, knights on horses, raids on a nest near a castle, and a castle that fills up again after a while.
 
 ## Console
 

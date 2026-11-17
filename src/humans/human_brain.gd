@@ -34,6 +34,9 @@ const WANDER := 12.0
 const WALL_WANDER := 3.0
 ## Fleeing: once the dragon is past `calm_distance`, it runs on this long (s).
 const CALM_SECONDS := 4.0
+## Archers: the first arrow leaves this share of the missile's cooldown
+## after it starts drawing (BipedPose.BOW_RELEASE: the pose lets go then).
+const DRAW_SHARE := BipedPose.BOW_RELEASE
 
 
 ## One decision (timers other than the alarm's are counted by CreatureBrain).
@@ -54,7 +57,7 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 	if c.alarm_id != 0 and c.alarm_pos != Vector3.INF:
 		_answer_alarm(c, s)
 		return
-	if c.state == Creature.State.CHASE or c.state == Creature.State.ATTACK or c.state == Creature.State.ALERT:
+	if c.state in [Creature.State.CHASE, Creature.State.ATTACK, Creature.State.ALERT, Creature.State.SHOOT]:
 		_start_patrol(c)
 	_patrol(c, s)
 
@@ -91,7 +94,7 @@ static func in_reach(c: Creature, flat: float, rise: float, length: float) -> bo
 
 static func _fight(c: Creature, s: CreatureSenses) -> void:
 	var to := Vector3(s.dragon_pos.x - c.position.x, 0.0, s.dragon_pos.z - c.position.z)
-	var first := c.target != -s.dragon_id or not (c.state in [Creature.State.ALERT, Creature.State.CHASE, Creature.State.ATTACK])
+	var first := c.target != -s.dragon_id or not (c.state in [Creature.State.ALERT, Creature.State.CHASE, Creature.State.ATTACK, Creature.State.SHOOT])
 	c.target = -s.dragon_id
 	c.alarm_pos = s.dragon_pos
 	if first:
@@ -106,6 +109,10 @@ static func _fight(c: Creature, s: CreatureSenses) -> void:
 	if c.state == Creature.State.ALERT and c.timer > 0.0:
 		if to != Vector3.ZERO:
 			c.want_dir = to.normalized()
+		return
+	var ab := (c.def as HumanDef).missile_def()
+	if ab != null:
+		_archer(c, s, ab, to)
 		return
 	if s.dragon_above > HIGH_FLYER:
 		# Out of reach: gather in the courtyard (or at home) and watch it.
@@ -132,10 +139,52 @@ static func _fight(c: Creature, s: CreatureSenses) -> void:
 	c.want_speed = c.def.walk_speed * 1.5 if c.tired > 0.0 else c.def.run_speed
 
 
-## Heard a shout: run to where the dragon was seen.
+## An archer that sees a dragon: the knife within reach; shoot within range
+## (standing, facing it); out of range, wait on its wall or close in from
+## the yard.
+static func _archer(c: Creature, s: CreatureSenses, ab: AbilityDef, to: Vector3) -> void:
+	var h := c.def as HumanDef
+	var face := to.normalized() if to != Vector3.ZERO else c.forward()
+	if in_reach(c, to.length(), s.dragon_pos.y - c.position.y, s.dragon_length):
+		c.state = Creature.State.ATTACK
+		c.want_speed = 0.0
+		c.want_dir = face
+		return
+	var centre := s.dragon_centre if s.dragon_centre != Vector3.INF else s.dragon_pos
+	if ArcherAim.in_range(ab, h, ArcherAim.release_point(c), centre):
+		if c.state != Creature.State.SHOOT:
+			# Nock and draw before the first arrow.
+			c.attack_cooldown = maxf(c.attack_cooldown, ab.cooldown * DRAW_SHARE)
+		c.state = Creature.State.SHOOT
+		c.want_speed = 0.0
+		c.want_dir = face
+		return
+	if on_wall(c, s.castle):
+		c.state = Creature.State.ALERT
+		c.want_speed = 0.0
+		c.want_dir = face
+		return
+	c.state = Creature.State.CHASE
+	c.want_dir = route(c, s.castle, s.dragon_pos)
+	c.want_speed = c.def.walk_speed * 1.5 if c.tired > 0.0 else c.def.run_speed
+
+
+## Whether it is posted on a wall of `castle` (its home is up on it).
+static func on_wall(c: Creature, castle: CastleSite) -> bool:
+	return castle != null and CastleGround.stand(castle, c.home.x, c.home.z, -INF) > castle.base + 1.0
+
+
+## Heard a shout: run to where the dragon was seen (one on a wall turns to
+## look that way and stays).
 static func _answer_alarm(c: Creature, s: CreatureSenses) -> void:
 	var to := Vector3(c.alarm_pos.x - c.position.x, 0.0, c.alarm_pos.z - c.position.z)
 	c.target = -c.alarm_id
+	if on_wall(c, s.castle):
+		c.state = Creature.State.ALERT
+		c.want_speed = 0.0
+		if to != Vector3.ZERO:
+			c.want_dir = to.normalized()
+		return
 	if to.length() < 3.0:
 		c.state = Creature.State.ALERT
 		c.want_speed = 0.0
@@ -206,7 +255,7 @@ static func _patrol(c: Creature, s: CreatureSenses) -> void:
 ## The next place to walk to: a courtyard spot of its castle (one within
 ## reach of its home if it lives outside), or somewhere near home.
 static func next_spot(c: Creature, castle: CastleSite) -> Vector3:
-	if castle != null and CastleGround.stand(castle, c.home.x, c.home.z, -INF) > castle.base + 1.0:
+	if on_wall(c, castle):
 		# Posted on a wall: keeps to its piece (a step off is blocked).
 		var b := c.rng.randf() * TAU
 		return c.home + Vector3(-sin(b), 0.0, -cos(b)) * c.rng.randf_range(0.5, WALL_WANDER)

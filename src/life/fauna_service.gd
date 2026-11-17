@@ -148,13 +148,15 @@ func _step(dt: float) -> void:
 		var d := player.dragon
 		# An egg is the smallest dragon to a predator, and nothing to the rest.
 		if not d.vitals.dead:
-			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length, "egg": d.is_egg()})
+			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length, "egg": d.is_egg(),
+					"centre": CombatRules.dragon_centre(d.def, d.global_position), "velocity": d.motion.velocity})
 	# NPC dragons: animals take them as they take players' (fear the big,
 	# predators go for the small).
 	for npc: NpcDragon in session.npcs.values():
 		var d := npc.dragon
 		if not d.vitals.dead and not d.is_egg():
-			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length})
+			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length,
+					"centre": CombatRules.dragon_centre(d.def, d.global_position), "velocity": d.motion.velocity})
 	var corpses: Array[Dictionary] = []
 	for item: FoodItem in session.world.items.items.values():
 		if item.is_corpse() and item.carried_by == 0:
@@ -183,6 +185,9 @@ func _apply(events: Array[Dictionary]) -> void:
 				var who: Creature = e["creature"]
 				if who.def.cry_sound != &"":
 					session.cue(who.def.cry_sound, CombatRules.centre(who), 1.0, who.scale * 0.8)
+			"shoot":
+				var shooter: Creature = e["creature"]
+				session.abilities.fire_from(e["ability"], e["origin"], e["velocity"], shooter.id)
 			"bite_dragon":
 				var d: Dragon = session.dragons.get(e["dragon"])
 				if d != null:

@@ -19,6 +19,8 @@ const CORPSE_RANGE := 40.0
 const PREDATOR_EAT_RATE := 2.0
 ## Spatial grid cell (m) for finding prey.
 const GRID := 32.0
+## An archer's time between shots: the missile's cooldown × 1 ± this.
+const SHOT_JITTER := 0.15
 
 var terrain: CreatureTerrain
 ## Humans: finds a castle by its site id (StringName -> CastleSite or null).
@@ -82,11 +84,13 @@ func damage(id: int, amount: float, killer: int = 0, breath: bool = false) -> bo
 
 
 ## One server step of `dt` seconds. `viewers`: player dragon positions.
-## `dragons`: [{"id", "position", "length"[, "egg"]}] of living dragons (an
-## egg is prey to predators; other animals take no notice of it). `corpses`:
+## `dragons`: [{"id", "position", "length"[, "egg", "centre", "velocity"]}]
+## of living dragons (an egg is prey to predators; other animals take no
+## notice of it; archers aim at the centre and lead by the velocity). `corpses`:
 ## [{"id", "position"}] of corpses lying about. Returns the events since the
 ## last step: {"type": "died", "creature", "killer"}, {"type": "bite_dragon",
-## "dragon", "damage", "creature"}, {"type": "eat", "item", "food"}.
+## "dragon", "damage", "creature"}, {"type": "eat", "item", "food"},
+## {"type": "shoot", "creature", "ability", "origin", "velocity"}.
 func step(dt: float, viewers: Array[Vector3], dragons: Array[Dictionary], corpses: Array[Dictionary]) -> Array[Dictionary]:
 	var grid := _build_grid()
 	var groups := _group_centres()
@@ -113,6 +117,8 @@ func step(dt: float, viewers: Array[Vector3], dragons: Array[Dictionary], corpse
 			continue
 		if c.state == Creature.State.ATTACK and c.attack_cooldown <= 0.0:
 			_attack(c, dragons)
+		elif c.state == Creature.State.SHOOT and c.attack_cooldown <= 0.0:
+			_shoot(c, dragons)
 		elif c.state == Creature.State.EAT:
 			var corpse := _nearest_corpse(c, corpses)
 			if not corpse.is_empty():
@@ -173,6 +179,25 @@ func _attack(c: Creature, dragons: Array[Dictionary]) -> void:
 		damage(prey.id, bite, c.id)
 
 
+## An archer lets go at its target: a "shoot" event for the Session side
+## to launch (AbilityService.fire_from).
+func _shoot(c: Creature, dragons: Array[Dictionary]) -> void:
+	var h := c.def as HumanDef
+	var ab := h.missile_def() if h != null else null
+	if ab == null:
+		return
+	c.attack_cooldown = ab.cooldown * c.rng.randf_range(1.0 - SHOT_JITTER, 1.0 + SHOT_JITTER)
+	for d in dragons:
+		if d["id"] != -c.target:
+			continue
+		var target: Vector3 = d.get("centre", d["position"])
+		var from := ArcherAim.release_point(c)
+		if ArcherAim.in_range(ab, h, from, target):
+			var vel := ArcherAim.aim(ab, h, from, target, d.get("velocity", Vector3.ZERO), c.rng)
+			_events.append({"type": "shoot", "creature": c, "ability": ab, "origin": from, "velocity": vel})
+		return
+
+
 func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary], grid: Dictionary, groups: Dictionary) -> CreatureSenses:
 	var s := CreatureSenses.new()
 	var hunts := c.def.behaviour == FaunaDef.PREDATOR and not c.is_fish()
@@ -186,6 +211,8 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 			s.dragon_pos = p
 			s.dragon_length = d["length"]
 			s.dragon_id = d["id"]
+			s.dragon_centre = d.get("centre", Vector3.INF)
+			s.dragon_velocity = d.get("velocity", Vector3.ZERO)
 	if c.group != 0 and groups.has(c.group):
 		var g: Array = groups[c.group]
 		if int(g[1]) > 1:

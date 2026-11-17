@@ -5,9 +5,9 @@ extends RefCounted
 ## See docs/design/fauna.md.
 
 ## New states go at the end (the numbers are sent to clients).
-enum State { IDLE, WANDER, GRAZE, FLEE, CHASE, ATTACK, EAT, SWIM, HELD, PATROL, ALERT }
+enum State { IDLE, WANDER, GRAZE, FLEE, CHASE, ATTACK, EAT, SWIM, HELD, PATROL, ALERT, SHOOT }
 
-const STATE_NAMES: Array[String] = ["idle", "wander", "graze", "flee", "chase", "attack", "eat", "swim", "held", "patrol", "alert"]
+const STATE_NAMES: Array[String] = ["idle", "wander", "graze", "flee", "chase", "attack", "eat", "swim", "held", "patrol", "alert", "shoot"]
 
 var id := 0
 var def: FaunaDef

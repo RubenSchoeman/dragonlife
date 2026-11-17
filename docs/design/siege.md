@@ -76,3 +76,13 @@ An adult (110–130 health) hovering over a fort with 3 archers loses ~3–4 hea
 - `AbilityView`: one mesh per ability, shared by its shots; `arrow_mesh` (square shaft, four-sided iron head, three vanes), `arrow_basis` (points it along its velocity each frame); an arrow's landing kicks up 4 small puffs instead of a dust cloud.
 - Console `missile <ability> [distance] [height]` (40 m, 8 m: a wall top).
 - Tests: `tests/unit/test_missiles.gd`; scenario `missile` (an arrow from 40 m, 20 m up takes 4 health of a standing adult; a stone 35, the deer beside it unhurt, no crater; screenshots `arrow`, `stone`).
+
+### Task 2: archer aim (2026-11-17)
+
+- `ArcherAim` (`src/humans/archer_aim.gd`): `reach` (90 % of speed²/g, capped by `HumanDef.missile_range` 140 m), `flight_time`, `lead` (two passes), `spread` (σ rad), `aim` (lob onto the lead point, then `scatter` by two normal draws of σ, yaw and pitch, from the archer's `rng`), `release_point` (the bow hand, 0.82 × height up, 0.4 m ahead).
+- `HumanDef`: `missile_range` 140, `aim_spread` 0.006, `aim_spread_per_m` 0.00025 (σ ≈ 1.6° at 120 m), `missile_def()`; problems: a missile needs a range.
+- `HumanBrain._archer`: knife within reach (`ATTACK`); in range → `SHOOT` (stand, face; entering it sets `attack_cooldown` to the draw time, `BipedPose.BOW_RELEASE` × cooldown); out of range on a wall (`on_wall`: its home stands over the plinth) → `ALERT` and watch; in the yard or open → `CHASE`. A high flyer is shot at, not just watched. An alarm heard on a wall: turn and look, stay. `Creature.State.SHOOT` appended.
+- `FaunaSim._shoot`: when a `SHOOT` human's cooldown runs out: cooldown × (1 ± 0.15), and if the target dragon's centre is in range a `shoot` event; `FaunaService` launches it with `AbilityService.fire_from(..., creature.id)`. The dragons list now carries `centre` and `velocity` (`motion.velocity`, also known for remote players on the server); `CreatureSenses.dragon_centre`, `dragon_velocity`.
+- No line-of-sight test: a hill between takes the arrow (the scenario turns the dragon to a clear heading).
+- `BipedPose` bow branch (`shooting`): bow arm out (1.45 rad), string hand drawn up to the face until `BOW_RELEASE` (0.4 of the cycle), a snap as it lets go, down to the quiver; side-on (twist 0.4). The view runs the cycle over the missile's cooldown. The bow is its own mesh on the hand, kept upright against the arm's turn.
+- Tests: `tests/unit/test_archer_aim.gd` (range, lead meets a steady target and misses a turning one, near 30 m ~100 % / far 130 m ~7 % within 2 m, brain states, sim shots, bow pose); scenario `archers` (3 archers at 40 m: 18 shots, ~78 % hit; at 115 m: ~5 %; screenshot `archer`).

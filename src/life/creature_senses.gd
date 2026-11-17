@@ -10,6 +10,10 @@ var dragon_dist := INF
 var dragon_length := 0.0
 ## Its net id.
 var dragon_id := 0
+## Humans: the middle of its body (INF = not known) and its velocity
+## (archers lead their shots).
+var dragon_centre := Vector3.INF
+var dragon_velocity := Vector3.ZERO
 ## Humans: how high (m) the dragon is over the ground under it.
 var dragon_above := 0.0
 ## Humans: the castle it belongs to (null = none).

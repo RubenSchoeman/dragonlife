@@ -210,7 +210,7 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 ## 🟨 Phase 17 — Archers and catapults (design note `docs/design/siege.md`)
 
 - [x] Projectiles with a non-dragon owner; `arrow` and `catapult_stone` abilities; arrow mesh (task 1)
-- [ ] Archer aim: lead and lob, spread with distance, from walls and towers (task 2)
+- [x] Archer aim: lead and lob, spread with distance, from walls and towers (task 2)
 - [ ] Catapults: crewed siege objects, slow heavy splash; kill the crew or break it (task 3)
 - [ ] Scenario `siege`; balance; wiki (task 4)
 

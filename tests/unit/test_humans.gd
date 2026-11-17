@@ -62,6 +62,7 @@ func test_biped_meshes() -> void:
 		assert_almost_eq(body.end.y, h.height, 0.12, "%s: as tall as its height" % h.id)
 		var leg: AABB = (m["leg"] as ArrayMesh).get_aabb()
 		assert_almost_eq(-leg.position.y, h.leg_length, 0.02, "%s: the leg reaches the ground" % h.id)
+		assert_eq(m.has("bow"), h.weapon == &"bow", "%s: a bow is its own mesh" % h.id)
 		var right: Vector3 = m["shoulders"][1]
 		assert_gt(right.x, 0.0, "the right shoulder is on +x")
 

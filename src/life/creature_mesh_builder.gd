@@ -14,7 +14,8 @@ static var _cache := {}
 
 ## {"body": Mesh, "leg": Mesh (quadruped, biped), "tail": Mesh (fish),
 ## "hips": Array[Vector3] (quadruped, biped), "tail_at": Vector3 (fish),
-## "arm_l", "arm_r": Mesh and "shoulders": [left, right] (biped)}
+## "arm_l", "arm_r": Mesh, "shoulders": [left, right], "hand": Vector3 (arm frame) and
+## "bow": Mesh about the hand, an archer's (biped)}
 static func build(def: FaunaDef) -> Dictionary:
 	if _cache.has(def.id):
 		return _cache[def.id]
@@ -169,9 +170,21 @@ static func _biped(def: FaunaDef) -> Dictionary:
 		_disc(arm_l, at + Vector3(0.0, 0.0, 0.01), Vector3.FORWARD, 0.31, 9, metal.darkened(0.2))
 		_disc(arm_l, at, Vector3.FORWARD, 0.28, 9, h.color_wood)
 		FloraMeshes._blob(arm_l, at + Vector3(0.0, 0.0, -0.05), Vector3(0.07, 0.07, 0.04), metal, 210, 0.0)
-	_weapon(arm_r, h.weapon, hand, metal, h.color_wood)
 	var shoulders: Array[Vector3] = [Vector3(-0.25, shoulder_y - 0.02, 0.0), Vector3(0.25, shoulder_y - 0.02, 0.0)]
-	return {"body": _end(st), "leg": _end(legs), "hips": hips, "arm_l": _end(arm_l), "arm_r": _end(arm_r), "shoulders": shoulders}
+	var out := {"hips": hips, "shoulders": shoulders, "hand": hand}
+	if h.weapon == &"bow":
+		# Its own mesh about the hand, so the view keeps it upright however
+		# the arm turns (hanging or held out to shoot).
+		var bow := _begin()
+		_weapon(bow, h.weapon, Vector3.ZERO, metal, h.color_wood)
+		out["bow"] = _end(bow)
+	else:
+		_weapon(arm_r, h.weapon, hand, metal, h.color_wood)
+	out["body"] = _end(st)
+	out["leg"] = _end(legs)
+	out["arm_l"] = _end(arm_l)
+	out["arm_r"] = _end(arm_r)
+	return out
 
 
 ## The weapon in a hand at `hand` (arm frame): it points forward and a

@@ -33,8 +33,15 @@ const POST_WALL := &"wall"
 @export_range(0.0, 1.0) var morale := 0.5
 ## Its alarm call reaches the humans of its castle this far (m).
 @export var alarm_radius := 60.0
-## An ability it shoots (Phase 17; empty = melee only).
+## An ability it shoots (Phase 17; empty = melee only). See ArcherAim.
 @export var missile: StringName = &""
+## It shoots no farther than this (m; also never past 90 % of the
+## missile's flat reach).
+@export var missile_range := 140.0
+## Aim error (rad, σ of a normal draw): this much at any distance...
+@export_range(0.0, 0.5) var aim_spread := 0.006
+## ...plus this much per metre to the target.
+@export_range(0.0, 0.01) var aim_spread_per_m := 0.00025
 ## Rides a horse (Phase 19).
 @export var mounted := false
 ## Where its castle's garrison puts it: `yard` (courtyard spots) or `wall`
@@ -48,6 +55,9 @@ const POST_WALL := &"wall"
 @export var color_wood := Color(0.42, 0.29, 0.17)
 
 
+var _missile: AbilityDef
+
+
 func _init() -> void:
 	behaviour = FaunaDef.HUMAN
 	body = FaunaDef.BIPED
@@ -55,6 +65,15 @@ func _init() -> void:
 
 static func by_id(p_id: StringName) -> HumanDef:
 	return ContentRegistry.get_def("humans", p_id) as HumanDef
+
+
+## The ability it shoots (null = none or unknown).
+func missile_def() -> AbilityDef:
+	if missile == &"":
+		return null
+	if _missile == null or _missile.id != missile:
+		_missile = AbilityDef.load_by_id(missile)
+	return _missile
 
 
 ## Damage it takes from a hit of `amount` (`breath`: fire, ice, water, rock).
@@ -84,6 +103,8 @@ func problems() -> PackedStringArray:
 		out.append("%s: sight must be over 0" % what)
 	if post != POST_YARD and post != POST_WALL:
 		out.append("%s: post must be yard or wall" % what)
+	if missile != &"" and missile_range <= 0.0:
+		out.append("%s: a missile needs a missile_range over 0" % what)
 	if walk_speed <= 0.0 or run_speed < walk_speed:
 		out.append("%s: run_speed must be at least walk_speed" % what)
 	return out

@@ -19,6 +19,17 @@ const SPEAR_HOLD := 1.2
 const SPEAR_BACK := 0.85
 const SPEAR_THRUST := 1.55
 const SPEAR_REACH := 0.28
+## Shooting a bow (one cycle = the missile's cooldown): the bow arm (right)
+## held out, the string hand drawn up to the face until BOW_RELEASE, a
+## snap as it lets go, then down to the quiver for the next arrow. The body
+## stands side-on.
+const BOW_RELEASE := 0.4
+const BOW_SNAP := 0.12
+const BOW_ARM := 1.45
+const BOW_DRAWN := 1.5
+const BOW_LOOSE := 0.95
+const BOW_QUIVER := 0.55
+const BOW_TWIST := 0.4
 ## The shield arm while fighting: raised to the chest, the shield facing
 ## forward and a little up.
 const SHIELD_UP := 0.5
@@ -37,9 +48,10 @@ var twist := 0.0
 
 ## `phase`: the walk cycle (rad), `speed` and `walk_speed` (m/s),
 ## `attack_t`: where in the swing (0..1) while `attacking`, `weapon`
-## (HumanDef.WEAPONS), `shield`: whether the left arm holds one.
+## (HumanDef.WEAPONS), `shield`: whether the left arm holds one,
+## `shooting`: drawing and loosing a bow (`attack_t`: where in one shot).
 static func at(phase: float, speed: float, walk_speed: float, attack_t: float, attacking: bool,
-		weapon: StringName = &"sword", shield: bool = false) -> BipedPose:
+		weapon: StringName = &"sword", shield: bool = false, shooting: bool = false) -> BipedPose:
 	var p := BipedPose.new()
 	var walk := clampf(speed / maxf(walk_speed, 0.1), 0.0, 1.0)
 	var running := speed > walk_speed * 1.5
@@ -59,11 +71,28 @@ static func at(phase: float, speed: float, walk_speed: float, attack_t: float, a
 	if shield:
 		p.arm_l = SHIELD_UP
 	var t := fposmod(attack_t, 1.0)
-	if weapon == &"spear":
+	if shooting:
+		_shoot(p, t)
+	elif weapon == &"spear":
 		_thrust(p, t)
 	else:
 		_swing(p, t)
 	return p
+
+
+## Bow out, string drawn to the face, a snap as it lets go, a hand to the
+## quiver.
+static func _shoot(p: BipedPose, t: float) -> void:
+	p.arm_r = BOW_ARM
+	p.twist = BOW_TWIST
+	if t < BOW_RELEASE:
+		p.arm_l = lerpf(BOW_QUIVER, BOW_DRAWN, _ease(t / BOW_RELEASE))
+	elif t < BOW_RELEASE + BOW_SNAP:
+		var k := (t - BOW_RELEASE) / BOW_SNAP
+		p.arm_l = lerpf(BOW_DRAWN, BOW_LOOSE, sqrt(k))
+		p.lean = 0.06 * (1.0 - k)
+	else:
+		p.arm_l = lerpf(BOW_LOOSE, BOW_QUIVER, _ease((t - BOW_RELEASE - BOW_SNAP) / (1.0 - BOW_RELEASE - BOW_SNAP)))
 
 
 ## Over the shoulder, a fast chop down, back to rest.
