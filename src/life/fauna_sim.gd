@@ -58,7 +58,23 @@ func new_group() -> int:
 
 
 func remove(id: int) -> void:
+	var c: Creature = creatures.get(id)
 	creatures.erase(id)
+	if c != null and c.mount_id != 0:
+		_unmount(c)
+
+
+## Puts `rider` (a human) on `horse` (MountRules).
+func mount(rider: Creature, horse: Creature) -> void:
+	MountRules.mount(rider, horse)
+
+
+## Breaks the link of `c` with its partner (MountRules.unlink).
+func _unmount(c: Creature) -> void:
+	var other: Creature = creatures.get(c.mount_id)
+	var ground := terrain.sample(other.position.x, other.position.z).x if other != null else 0.0
+	var wild := new_group() if other != null and not MountRules.is_rider(other) else 0
+	MountRules.unlink(c, other, ground, wild)
 
 
 func get_creature(id: int) -> Creature:
@@ -79,6 +95,8 @@ func damage(id: int, amount: float, killer: int = 0, breath: bool = false) -> bo
 	if not c.hurt(amount):
 		return false
 	creatures.erase(id)
+	if c.mount_id != 0:
+		_unmount(c)
 	if c.group != 0 and c.def.behaviour == FaunaDef.HUMAN:
 		_group_dead[c.group] = int(_group_dead.get(c.group, 0)) + 1
 	_events.append({"type": "died", "creature": c, "killer": killer})
@@ -106,14 +124,29 @@ func step(dt: float, viewers: Array[Vector3], dragons: Array[Dictionary], corpse
 		var t := c.pending
 		c.pending = 0.0
 		c.attack_cooldown = maxf(c.attack_cooldown - t, 0.0)
+		var partner: Creature = _partner(c)
 		c.think_in -= t
 		if c.think_in <= 0.0:
 			var thought := CreatureBrain.THINK_INTERVAL - c.think_in
 			c.think_in += CreatureBrain.THINK_INTERVAL
-			CreatureBrain.think(c, _sense(c, dragons, corpses, grid, groups), thought)
-			if c.shouted:
-				_shout(c)
-		CreatureMotion.step(c, terrain, t)
+			if partner != null and not MountRules.is_rider(c):
+				# A ridden horse goes where its rider wants (counted timers only).
+				c.timer -= thought
+				c.scared = maxf(c.scared - thought, 0.0)
+			else:
+				var s := _sense(c, dragons, corpses, grid, groups)
+				CreatureBrain.think(c, s, thought)
+				if partner != null:
+					MountRules.command(c, partner, _strike_gap(c, s))
+				if c.shouted:
+					_shout(c)
+		if partner != null and MountRules.is_rider(c):
+			# The horse carries it.
+			MountRules.seat(c, partner)
+		else:
+			CreatureMotion.step(c, terrain, t)
+			if partner != null:
+				MountRules.seat(partner, c)
 		var burnt := c.effects.step(t)
 		if burnt > 0.0 and damage(c.id, burnt, c.effects.burn_source, true):
 			continue
@@ -173,6 +206,9 @@ func _attack(c: Creature, dragons: Array[Dictionary]) -> void:
 	if c.target < 0:
 		for d in dragons:
 			var reach := c.def.attack_range * 2.0 + 2.0 + float(d.get("length", 0.0)) * 0.5
+			if c.mount_id != 0:
+				# Down from the saddle.
+				reach += MountRules.REACH + MountRules.STRIKE_DOWN
 			if d["id"] == -c.target and (d["position"] as Vector3).distance_to(c.position) <= reach:
 				_events.append({"type": "bite_dragon", "dragon": d["id"], "damage": bite, "creature": c})
 		return
@@ -202,6 +238,39 @@ func _shoot(c: Creature, dragons: Array[Dictionary]) -> void:
 			_events.append({"type": "shoot", "creature": c, "ability": ab, "origin": from, "velocity": vel})
 		return
 	c.attack_cooldown = ab.cooldown
+
+
+## A mounted creature's partner (null = none). A link to one that is gone
+## or held in a dragon's mouth is broken here.
+func _partner(c: Creature) -> Creature:
+	if c.mount_id == 0:
+		return null
+	var other: Creature = creatures.get(c.mount_id)
+	if other == null or other.mount_id != c.id or other.state == Creature.State.HELD or not other.is_alive():
+		if other != null and other.mount_id == c.id:
+			_unmount(other)
+		else:
+			_unmount_lone(c)
+		return null
+	return other
+
+
+## Its partner is gone: a rider is on foot, a horse goes wild.
+func _unmount_lone(c: Creature) -> void:
+	c.mount_id = 0
+	if c.def.behaviour == FaunaDef.HUMAN:
+		c.position.y = terrain.sample(c.position.x, c.position.z).x
+	else:
+		MountRules.go_wild(c, new_group())
+
+
+## A rider chasing a dragon: how far (m, flat) it still has to go before it
+## can strike (INF = not chasing).
+static func _strike_gap(c: Creature, s: CreatureSenses) -> float:
+	if c.state != Creature.State.CHASE or s.dragon_dist == INF or c.target != -s.dragon_id:
+		return INF
+	var flat := Vector2(s.dragon_pos.x - c.position.x, s.dragon_pos.z - c.position.z).length()
+	return maxf(flat - (c.def.attack_range * maxf(c.scale, 0.5) + MountRules.REACH + s.dragon_length * 0.5), 0.0)
 
 
 ## The ability a creature of `def` shoots (null = none).

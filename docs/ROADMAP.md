@@ -220,7 +220,7 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 
 - [x] Wild horse herds: horse body (long legs, mane), plains habitats (task 1)
 - [x] Tame horses at castle stables, part of the garrison (task 2)
-- [ ] Mounted humans: rider and horse pair; rider dies → horse goes wild; horse dies → rider on foot (task 3)
+- [x] Mounted humans: rider and horse pair; rider dies → horse goes wild; horse dies → rider on foot (task 3)
 - [ ] Mounted footmen and archers in the garrison; scenario `cavalry`; wiki (task 4)
 
 **Play-test:** hunt a wild horse; riders chase you across a plain; kill a rider and watch the horse run off.

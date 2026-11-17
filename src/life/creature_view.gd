@@ -6,6 +6,8 @@ extends Node3D
 
 ## Seconds behind the newest state, so there is a newer one to move toward.
 const DELAY := 0.12
+## A rider leans forward fully at this speed (m/s; a horse's gallop).
+const RIDE_GALLOP := 12.0
 
 var def: FaunaDef
 var creature_scale := 1.0
@@ -217,10 +219,18 @@ func _biped(delta: float, speed: float, lying: bool) -> void:
 		_attack_t = fmod(_attack_t + delta / maxf(period, 0.2), 1.0)
 	else:
 		_attack_t = 0.0
-	var pose := BipedPose.at(_phase, 0.0 if lying else speed, def.walk_speed, _attack_t, attacking,
-			h.weapon if h != null else &"sword", h != null and h.shield, shooting)
+	var riding := _s1.riding and not lying
+	var pose: BipedPose
+	if riding:
+		pose = BipedPose.riding(_phase, speed / RIDE_GALLOP, _attack_t, attacking,
+				h.weapon if h != null else &"sword", h != null and h.shield, shooting)
+	else:
+		pose = BipedPose.at(_phase, 0.0 if lying else speed, def.walk_speed, _attack_t, attacking,
+				h.weapon if h != null else &"sword", h != null and h.shield, shooting)
 	_legs[0].rotation.x = pose.leg_l
 	_legs[1].rotation.x = pose.leg_r
+	for leg in _legs:
+		leg.rotation.z = pose.spread * signf(leg.position.x)
 	_arms[0].rotation.x = pose.arm_l
 	_arms[1].rotation.x = pose.arm_r
 	_arms[1].position.z = _shoulders[1].z - pose.reach_r
@@ -228,10 +238,12 @@ func _biped(delta: float, speed: float, lying: bool) -> void:
 		_bow.rotation.x = -pose.arm_r
 	_side = lerpf(_side, 1.0 if lying else 0.0, 1.0 - exp(-delta * 8.0))
 	_body.rotation = Vector3(pose.lean + _side * PI * 0.5, pose.twist, 0.0)
-	_body.position.y = lerpf(_centre_y, CreatureMeshBuilder.half_width(def), _side)
+	# Seated: the hips are at its position (the saddle).
+	_body.position.y = 0.0 if riding else lerpf(_centre_y, CreatureMeshBuilder.half_width(def), _side)
 
 
-## The pose drawn now (tests and scenarios): {"legs": [l, r], "arms": [l, r], "lying": 0..1}.
+## The pose drawn now (tests and scenarios): {"legs": [l, r], "arms": [l, r], "lying": 0..1,
+## "riding", "hips": the hips' height over its position}.
 func pose_now() -> Dictionary:
 	var legs: Array[float] = []
 	for l in _legs:
@@ -239,5 +251,5 @@ func pose_now() -> Dictionary:
 	var arms: Array[float] = []
 	for a in _arms:
 		arms.append(a.rotation.x)
-	return {"legs": legs, "arms": arms, "lying": _side}
+	return {"legs": legs, "arms": arms, "lying": _side, "riding": _s1 != null and _s1.riding, "hips": _body.position.y if _body != null else 0.0}
 

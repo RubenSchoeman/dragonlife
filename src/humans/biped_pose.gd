@@ -34,9 +34,16 @@ const BOW_TWIST := 0.4
 ## forward and a little up.
 const SHIELD_UP := 0.5
 
-## Legs (x).
+## Riding (MountRules): thighs forward and spread round the horse's
+## barrel, hands forward at the reins.
+const RIDE_LEGS := 0.55
+const RIDE_SPREAD := 0.45
+const RIDE_ARMS := 0.6
+
+## Legs (x), and spread apart (z, each outward; riding).
 var leg_l := 0.0
 var leg_r := 0.0
+var spread := 0.0
 ## Arms (x), and the right arm pushed forward (m, spear thrust).
 var arm_l := 0.0
 var arm_r := 0.0
@@ -68,6 +75,31 @@ static func at(phase: float, speed: float, walk_speed: float, attack_t: float, a
 	if walk < 0.2:
 		p.leg_l = 0.25
 		p.leg_r = -0.2
+	if shield:
+		p.arm_l = SHIELD_UP
+	var t := fposmod(attack_t, 1.0)
+	if shooting:
+		_shoot(p, t)
+	elif weapon == &"spear":
+		_thrust(p, t)
+	else:
+		_swing(p, t)
+	return p
+
+
+## Seated on a horse (`gallop`: 0..1 of a full gallop, `phase`: the
+## horse's stride, for a bob of the body); swings and shots as on foot.
+static func riding(phase: float, gallop: float, attack_t: float, attacking: bool,
+		weapon: StringName = &"sword", shield: bool = false, shooting: bool = false) -> BipedPose:
+	var p := BipedPose.new()
+	p.leg_l = RIDE_LEGS
+	p.leg_r = RIDE_LEGS
+	p.spread = RIDE_SPREAD
+	p.arm_l = RIDE_ARMS
+	p.arm_r = RIDE_ARMS
+	p.lean = -0.25 * clampf(gallop, 0.0, 1.0) + sin(phase * 2.0) * 0.05 * clampf(gallop, 0.0, 1.0)
+	if not attacking:
+		return p
 	if shield:
 		p.arm_l = SHIELD_UP
 	var t := fposmod(attack_t, 1.0)

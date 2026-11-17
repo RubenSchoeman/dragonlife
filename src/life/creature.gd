@@ -79,6 +79,9 @@ var alarm_time := 0.0
 var shouted := false
 ## Humans: the siege engine it crews (creature id, 0 = none).
 var post_of := 0
+## Mounted pairs (MountRules): a rider's horse, a ridden horse's rider
+## (creature id, 0 = none).
+var mount_id := 0
 
 
 func _init(p_id: int = 0, p_def: FaunaDef = null, p_scale: float = 1.0, p_position: Vector3 = Vector3.ZERO) -> void:
@@ -125,5 +128,7 @@ func describe() -> String:
 	var text := "%s #%d %s %.0f/%.0f hp at (%.0f, %.0f, %.0f)" % [def.id, id, state_name(), health, def.health_for(scale), position.x, position.y, position.z]
 	if castle != &"":
 		text += " of %s" % castle
+	if mount_id != 0:
+		text += (" riding #%d" if def.behaviour == FaunaDef.HUMAN else " ridden by #%d") % mount_id
 	var fx := effects.describe()
 	return text if fx.is_empty() else "%s; %s" % [text, fx]

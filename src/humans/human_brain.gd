@@ -89,9 +89,15 @@ static func broken(c: Creature, s: CreatureSenses) -> bool:
 
 
 ## Within reach to strike a dragon of `length` at `dist` (m flat) and
-## `rise` (m, its middle over the human's feet).
+## `rise` (m, its middle over the human's feet). A rider reaches farther,
+## and down from the saddle (MountRules).
 static func in_reach(c: Creature, flat: float, rise: float, length: float) -> bool:
-	return flat <= c.def.attack_range * maxf(c.scale, 0.5) + length * 0.5 and absf(rise) <= STRIKE_HEIGHT
+	var reach := c.def.attack_range * maxf(c.scale, 0.5) + length * 0.5
+	var below := STRIKE_HEIGHT
+	if c.mount_id != 0:
+		reach += MountRules.REACH
+		below += MountRules.STRIKE_DOWN
+	return flat <= reach and rise <= STRIKE_HEIGHT and rise >= -below
 
 
 static func _fight(c: Creature, s: CreatureSenses) -> void:

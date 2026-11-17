@@ -627,6 +627,24 @@ func _humans(a: int, b: int, pa: NetPlayer, _pb: NetPlayer) -> void:
 	if not d.vitals.dead:
 		d.vitals.health.set_value(d.vitals.health.max_value)
 
+	# A rider (Phase 18 task 3): BotB sees it riding; killed, its horse is
+	# wild and still seen, not riding.
+	var horse := fauna.spawn(FaunaDef.find(&"horse"), 1.0, d.global_position + d.motion.forward() * 40.0, 0, d.motion.yaw + PI)
+	var rider := fauna.spawn(HumanDef.by_id(&"footman"), 1.0, horse.position, fauna.sim.new_group(), d.motion.yaw + PI)
+	fauna.sim.mount(rider, horse)
+	await wait_seconds(1.0)
+	seen_b = await ask(b, "creatures")
+	check((seen_b.get("riding", []) as Array).has(rider.id), "BotB sees the footman riding (%s)" % rider.describe())
+	check(seen_b.get("ids", []).has(horse.id) and not (seen_b.get("riding", []) as Array).has(horse.id), "and its horse, not riding")
+	fauna.damage(rider.id, 1000.0, -d.net_id)
+	check(horse.mount_id == 0 and horse.state == Creature.State.FLEE, "Its rider killed, the horse bolts (%s)" % horse.describe())
+	await wait_seconds(1.0)
+	seen_b = await ask(b, "creatures")
+	check(not seen_b.get("ids", []).has(rider.id) and seen_b.get("ids", []).has(horse.id), "BotB sees the rider gone, the horse still there")
+	fauna.remove(horse.id)
+	if not d.vitals.dead:
+		d.vitals.health.set_value(d.vitals.health.max_value)
+
 	# Castle state: one castle's garrison loses a footman; BotA is told.
 	var site := world().castle_sites().nearest(d.global_position)
 	if site == null:
@@ -1013,9 +1031,14 @@ func _run_bot() -> void:
 				var fauna := main().session.fauna
 				result["ids"] = fauna.known.keys()
 				var where := {}
+				var riding := []
 				for id: int in fauna.last_states:
-					where[id] = (fauna.last_states[id] as CreatureState).position
+					var st := fauna.last_states[id] as CreatureState
+					where[id] = st.position
+					if st.riding:
+						riding.append(id)
 				result["where"] = where
+				result["riding"] = riding
 			"eat":
 				d.input.eat = true
 				var saw_eating := false

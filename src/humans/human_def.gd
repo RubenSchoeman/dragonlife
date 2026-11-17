@@ -45,8 +45,10 @@ const POST_WALL := &"wall"
 ## ...plus this much per m/s the target crosses its view (a fast dragon
 ## sweeping past is hard to follow; one flying straight at it is not).
 @export_range(0.0, 0.05) var aim_spread_per_speed := 0.002
-## Rides a horse (Phase 19).
+## Rides a horse (garrisons: Phase 18 task 4).
 @export var mounted := false
+## The animal it rides (a FaunaDef id; MountRules).
+@export var mount_fauna: StringName = &"horse"
 ## Where its castle's garrison puts it: `yard` (courtyard spots) or `wall`
 ## (the wall walk; it keeps to its wall piece).
 @export var post: StringName = POST_YARD

@@ -32,6 +32,33 @@ static func register(session: Session) -> void:
 		return "%d %s %.0f m in front of you%s" % [count, def.display_name, dist, (", of castle %s" % castle.id) if castle != null else ""],
 		"human <role> [count] [distance]: put humans in front of the dragon, facing it (server)")
 
+	DebugConsole.register("rider", func(a: PackedStringArray) -> String:
+		var fauna := session.fauna
+		if fauna.sim == null or session.local_dragon == null:
+			return "Only the server can spawn riders (and it needs a local dragon)"
+		if a.is_empty() or HumanDef.by_id(StringName(a[0])) == null:
+			return "usage: rider <%s> [count] [distance]" % "|".join(ContentRegistry.ids("humans"))
+		var def := HumanDef.by_id(StringName(a[0]))
+		var horse_def := FaunaDef.find(def.mount_fauna)
+		if horse_def == null:
+			return "No mount '%s' for %s" % [def.mount_fauna, def.id]
+		var count := clampi(a[1].to_int(), 1, 20) if a.size() >= 2 and a[1].is_valid_int() else 1
+		var dist := clampf(a[2].to_float(), 4.0, 400.0) if a.size() >= 3 and a[2].is_valid_float() else 30.0
+		var d := session.local_dragon
+		var centre := d.global_position + d.motion.forward() * dist
+		var group := fauna.sim.new_group()
+		var castle := session.world.castle_sites().nearest(centre, CASTLE_RANGE)
+		for i in count:
+			var angle := float(i) * 2.4
+			var p := centre + Vector3(cos(angle), 0.0, sin(angle)) * 3.5 * sqrt(float(i))
+			var horse := fauna.spawn(horse_def, randf_range(horse_def.scale_min, horse_def.scale_max), p, 0, d.motion.yaw + PI)
+			var c := fauna.spawn(def, randf_range(def.scale_min, def.scale_max), p, group, d.motion.yaw + PI)
+			if castle != null:
+				c.castle = castle.id
+			fauna.sim.mount(c, horse)
+		return "%d mounted %s %.0f m in front of you%s" % [count, def.display_name, dist, (", of castle %s" % castle.id) if castle != null else ""],
+		"rider <role> [count] [distance]: put humans on horses in front of the dragon, facing it (server)")
+
 	DebugConsole.register("humans", func(_a: PackedStringArray) -> String:
 		var fauna := session.fauna
 		if fauna.sim == null:
