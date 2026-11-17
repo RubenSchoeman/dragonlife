@@ -5,16 +5,26 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise continue Phase 17 (Archers and catapults) with task 3 (catapults) from docs/ROADMAP.md; the design note is docs/design/siege.md. Quick-test each task (tools/check.sh <scenarios>; the full check only at the end of the phase), commit each task, and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise continue Phase 17 (Archers and catapults) with task 4 (scenario siege, balance, wiki; then the full check, as it ends the phase) from docs/ROADMAP.md; the design note is docs/design/siege.md. Quick-test each task (tools/check.sh <scenarios>; the full check only at the end of the phase), commit each task, and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase
 
-**Phase 17 — Archers and catapults: tasks 1–2 of 4 done.** Design note `docs/design/siege.md`. Task 1 (2026-11-16): arrows and catapult stones are abilities (`AbilityDef.shooter` `human`/`siege`, `shape` `rock`/`arrow`); `AbilityService.fire_from` shoots one with no dragon owner (hits only dragons, no crater, sent only to peers within 600 m); `lob_pitch` is now exact off flat ground; a shot touching a body hurts it even with no splash; arrow mesh; console `missile`; scenario `missile`. Task 2 (2026-11-17): archers shoot: `ArcherAim` (lead, exact low arc, aim error growing with distance, range 140 m), state `SHOOT` in `HumanBrain` (wall archers stay on their walls and wait out of range; knife up close), a bow draw pose with the bow kept upright; scenario `archers` (3 archers at 40 m hit ~78 %, at 115 m ~5 %).
+**Phase 17 — Archers and catapults: tasks 1–3 of 4 done.** Design note `docs/design/siege.md`. Task 1 (2026-11-16): arrows and catapult stones are abilities (`AbilityDef.shooter` `human`/`siege`, `shape` `rock`/`arrow`); `AbilityService.fire_from` shoots one with no dragon owner (hits only dragons, no crater, sent only to peers within 600 m); `lob_pitch` is now exact off flat ground; a shot touching a body hurts it even with no splash; arrow mesh; console `missile`; scenario `missile`. Task 2 (2026-11-17): archers shoot: `ArcherAim` (lead, exact low arc, aim error growing with distance, range 140 m), state `SHOOT` in `HumanBrain` (wall archers stay on their walls and wait out of range; knife up close), a bow draw pose with the bow kept upright; scenario `archers` (3 archers at 40 m hit ~78 %, at 115 m ~5 %). Task 3 (2026-11-17): catapults: `SiegeDef` (`content/siege/catapult.tres`), a creature that never moves; the big `castle` style's two stand in courtyard corners facing out, with two footmen each as crew (`post_of`); `SiegeBrain` throws a stone every ~9 s at a dragon 35–130 m off while a crewman is by it; kill the crew or break it (400 health, bites half); 60 XP; console `siege`; scenario `catapult`.
 
 **Phase 16 — Humans on foot: tasks done; owner play-test pending.** Design note `docs/design/humans.md`. Task 1 (2026-11-16): `HumanDef` content (footman, archer), biped body, `BipedPose`; console `human`, `humans`; scenario `human_body`. Task 2 (2026-11-16): `HumanBrain` (patrol the courtyard, spot a dragon by size, shout the alarm to the castle, chase out by the gate, strike, flee when morale breaks), armour in `FaunaSim.damage`, `CastleGround` (creatures stand on the plinth, walls and the keep block; animals are kept out too) and a stone ramp down from each gate; scenario `human_fight`. Task 3 (2026-11-16): garrisons: `CastleGarrison` counts, `GarrisonService` spawns a castle's humans within 600 m of a player (footmen in the yard, archers on the walls), folds them back past 900 m, 60 live at most; deaths lower the count; console `garrison`; scenario `garrison`. Task 4 (2026-11-16): `castles.json` saves the garrisons that differ from the seed; castle counts are sent to clients within 1.5 km; the multiplayer test has footmen fighting a bot, seen and killed for both. Task 5 (2026-11-16): a human kill gives the mass rule × `xp_human_factor` 1.25 (footman 53 XP, archer 47); scenario `garrison` kills two footmen (meat corpses, XP, count down, still dead after leaving and coming back); wiki page `docs/wiki/humans.md`.
 
-Phases 17 (task 1), 16 (humans), 15 (castles) and 14 (home marker, hunt sense) wait for the owner's play-test. Quick checks per task, the full check at a phase's end (owner, 2026-11-17). Last quick check (task 2): all unit tests, `archers`, `human_fight`, `garrison`, `human_body`, `missile`, `mp` passed.
+Phases 17 (task 1), 16 (humans), 15 (castles) and 14 (home marker, hunt sense) wait for the owner's play-test. Quick checks per task, the full check at a phase's end (owner, 2026-11-17). Last quick check (task 3): all unit tests, `catapult`, `archers`, `garrison`, `human_fight`, `missile`, `fauna`, `hunt_sense`, `wild_hunt`, `mp` passed.
+
+## Phase 17 task 3 play-test checklist (owner): catapults
+
+`tools/run.sh -- --seed=1 --nosave`; console: `grow adult`, `castles` (the big `castle` style `0_-1` is 1.8 km E), `tpcastle 0_-1 above`, then `siege`.
+
+- [ ] Two catapults stand in the courtyard corners, facing out, each with two footmen behind it. Does the catapult look right (frame, wheels, arm, stop beam)? Do they stand clear of the corner towers?
+- [ ] Land 50–120 m outside, in front of one: it turns to you (slowly), the arm is cranked back, then it snaps up and a stone with a deep thump comes over the wall. Stand still: some land on you (~35 health). Keep moving: they miss.
+- [ ] Closer than 35 m: it cannot throw at you. Come within ~14 m: the crew fights you.
+- [ ] Kill both crewmen (`siege nocrew` for a quick try): it stops. Bite or burn it (400 health; bites do half): it falls apart with a crash, 60 XP; `garrison` shows catapult 1/2, also after leaving and coming back.
+- [ ] Known: stones fly through the castle's walls; no wreck lies after breaking it.
 
 ## Phase 17 task 2 play-test checklist (owner): archers shoot
 
@@ -83,7 +93,7 @@ Owner request: castles with foot soldiers, archers, catapults and knights; wild 
 ## Next task
 
 1. Apply any new owner play-test feedback first, one task per item.
-2. Otherwise Phase 17 task 3: catapults (`SiegeDef`, catapult body, `SiegeBrain`, crews, breaking one). See `docs/design/siege.md`.
+2. Otherwise Phase 17 task 4: scenario `siege` (circle a castle slow and fast and count hits; stones near a dragon on the ground; crews; breaking), balance, wiki; then the full `tools/check.sh` (end of the phase). See `docs/design/siege.md`.
 
 ## Phase 15 play-test checklist (owner): castles
 

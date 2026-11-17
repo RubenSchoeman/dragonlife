@@ -6,10 +6,11 @@
 
 ## The garrison
 
-Each castle has a **garrison**: so many footmen and archers (see the styles table on the [castles](castles.md#styles) page). Come within about **600 m** of a castle and its garrison is there:
+Each castle has a **garrison**: so many footmen and archers, and in the big castles catapults (see the styles table on the [castles](castles.md#styles) page). Come within about **600 m** of a castle and its garrison is there:
 
 - **Footmen** walk about the courtyard, stopping now and then.
 - **Archers** stand on the walls and shoot. Within about **140 m** an archer stops, draws and lets go every 2–3 s; an arrow takes about 4 health. They aim where you will be when the arrow arrives: near, they mostly hit; far, they mostly miss; and if you turn or change speed after the arrow leaves, it misses. Out of range they wait on their walls; up close they fight with a knife.
+- **Catapults** stand in the courtyard corners, facing out, with two footmen beside each as crew. Within about **35–130 m** of one, it turns to you (slowly), winds up for about 9 s and throws a heavy stone over the wall: about **35 health** where it lands, and a little less within 3 m of it. The crew aims only half as far ahead of a moving dragon as it should, so a stone hits a dragon on the ground or circling slowly; a fast one is long gone. Nearer than 35 m it cannot throw at you.
 
 Fly more than about 900 m away and the castle's humans go back to being a number: a hurt human is whole again when you come back, but a dead one stays dead.
 
@@ -23,6 +24,11 @@ Fly more than about 900 m away and the castle's humans go back to being a number
 - **Armour.** Mail takes part of every bite and claw (see the table). Fire and other breath go through it.
 
 They never walk through walls, towers or the keep: the only way in or out is the gate.
+
+## Stopping a catapult
+
+- **Kill its crew.** A catapult with no crewman beside it stands idle. The crew stays by it unless you come within about 14 m; then they fight.
+- **Break it.** A catapult has 400 health. Bites and claws do half (it is wood and iron); fire and stones do full damage. A broken catapult falls apart (no meat) and gives **60 XP**; the castle has one fewer for good.
 
 ## Killing them
 
@@ -39,7 +45,7 @@ They never walk through walls, towers or the keep: the only way in or out is the
 
 ## Coming later
 
-Catapults in the courtyard, knights on horses, raids on a nest near a castle, and a castle that fills up again after a while.
+Knights on horses, raids on a nest near a castle, and a castle that fills up again after a while.
 
 ## Console
 
@@ -50,3 +56,5 @@ Catapults in the courtyard, knights on horses, raids on a nest near a castle, an
 | `garrison [id]` | A castle's garrison: how many of each are left, and how many are about |
 | `garrison fill\|empty [id]` | Fill a castle's garrison up again, or empty it |
 | `garrison on\|off` | Turn garrisons on or off |
+| `siege` | The catapults near you, with their crews and when they throw next |
+| `siege break\|nocrew` | Break the nearest catapult, or kill its crew |

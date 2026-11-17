@@ -411,7 +411,7 @@ func _look_about(w: WildDragon) -> void:
 	w.prey_id = 0
 	var nearest := PREY_RANGE
 	for c: Creature in sim.creatures.values():
-		if c.is_fish() or c.state == Creature.State.HELD or Territories.flat(c.position, t.lair) > t.radius:
+		if c.is_fish() or c.def.is_siege() or c.state == Creature.State.HELD or Territories.flat(c.position, t.lair) > t.radius:
 			continue
 		if c.position.y < TerrainShape.SEA_LEVEL - WADE_DEPTH:
 			continue  # standing in water too deep to strike it in

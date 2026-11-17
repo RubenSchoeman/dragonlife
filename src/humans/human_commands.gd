@@ -48,6 +48,40 @@ static func register(session: Session) -> void:
 		return "\n".join(lines),
 		"humans: the nearest humans with their state and health (server)")
 
+	DebugConsole.register("siege", func(a: PackedStringArray) -> String:
+		var fauna := session.fauna
+		if fauna.sim == null or session.local_dragon == null:
+			return "The server runs the siege engines (and it needs a local dragon)"
+		var here := session.local_dragon.global_position
+		var list: Array = []
+		for c: Creature in fauna.sim.creatures.values():
+			if c.def is SiegeDef:
+				list.append(c)
+		list.sort_custom(func(x: Creature, y: Creature) -> bool: return x.position.distance_to(here) < y.position.distance_to(here))
+		if list.is_empty():
+			return "No siege engines about (the big `castle` style has two catapults; see `castles`)"
+		var nearest: Creature = list[0]
+		var what := a[0] if not a.is_empty() else ""
+		if what == "break":
+			fauna.damage(nearest.id, nearest.health + 1.0, -session.local_dragon.net_id, true)
+			return "Broke %s" % nearest.describe()
+		if what == "nocrew":
+			var n := 0
+			for c: Creature in fauna.sim.creatures.values():
+				if c.post_of == nearest.id:
+					fauna.damage(c.id, 1.0e6)
+					n += 1
+			return "Killed the %d crew of %s" % [n, nearest.describe()]
+		var lines := PackedStringArray(["%d siege engines" % list.size()])
+		for c: Creature in list.slice(0, 8):
+			var crew := 0
+			for o: Creature in fauna.sim.creatures.values():
+				if o.post_of == c.id:
+					crew += 1
+			lines.append("  %s, crew %d, %.0f m, next throw in %.1f s" % [c.describe(), crew, c.position.distance_to(here), c.attack_cooldown])
+		return "\n".join(lines),
+		"siege [break|nocrew]: the nearest siege engines with their crews; break the nearest, or kill its crew (server)")
+
 	DebugConsole.register("garrison", func(a: PackedStringArray) -> String:
 		var fauna := session.fauna
 		if fauna.garrisons == null:

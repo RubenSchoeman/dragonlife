@@ -144,7 +144,7 @@ func _find_threat(m: Guardian) -> int:
 	var best := 0
 	var best_score := INF
 	for c: Creature in sim.creatures.values():
-		if c.is_fish() or c.state == Creature.State.HELD:
+		if c.is_fish() or c.def.is_siege() or c.state == Creature.State.HELD:
 			continue
 		var dist := Vector2(c.position.x - nest.x, c.position.z - nest.z).length()
 		if dist > GUARD_RANGE:

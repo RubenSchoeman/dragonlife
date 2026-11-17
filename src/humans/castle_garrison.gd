@@ -8,7 +8,11 @@ extends RefCounted
 
 ## The castle's site id.
 var id := &""
-## role -> count at full strength (from the CastleDef).
+## Siege engines are counted as a role too.
+const CATAPULT := &"catapult"
+
+## role -> count at full strength (from the CastleDef; its `catapults` as
+## the role `catapult`).
 var full := {}
 ## role -> count left (live or not).
 var left := {}
@@ -22,6 +26,8 @@ static func of(site: CastleSite) -> CastleGarrison:
 	if site.def != null:
 		for role: Variant in site.def.garrison:
 			g.full[StringName(str(role))] = maxi(int(site.def.garrison[role]), 0)
+		if site.def.catapults > 0:
+			g.full[CATAPULT] = site.def.catapults
 	g.fill()
 	return g
 
@@ -103,13 +109,15 @@ func from_save(record: Dictionary) -> void:
 	version += 1
 
 
-## The roles in spawn order with their counts left: footmen first (the
-## courtyard), then the others by name.
+## The roles in spawn order with their counts left: catapults first (their
+## crews are footmen), then footmen (the courtyard), then the others by name.
 func roles() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for role: StringName in left:
 		out.append(role)
 	out.sort_custom(func(a: StringName, b: StringName) -> bool:
+		if (a == CATAPULT) != (b == CATAPULT):
+			return a == CATAPULT
 		if (a == &"footman") != (b == &"footman"):
 			return a == &"footman"
 		return String(a) < String(b))

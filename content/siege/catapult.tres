@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="SiegeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/humans/siege_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"catapult"
+display_name = "Catapult"
+behaviour = &"siege"
+body = &"catapult"
+length = 4.6
+height = 2.4
+leg_length = 0.5
+head_size = 0.3
+scale_min = 1.0
+scale_max = 1.0
+color_body = Color(0.45, 0.31, 0.18, 1)
+color_belly = Color(0.36, 0.25, 0.15, 1)
+color_detail = Color(0.3, 0.3, 0.32, 1)
+walk_speed = 0.0
+run_speed = 0.0
+turn_rate = 0.5
+flee_distance = 0.0
+calm_distance = 0.0
+max_health = 400.0
+mass = 2500.0
+meat = 0.0
+meat_food = &""
+rot_seconds = 0.0
+group_min = 1
+group_max = 1
+home_radius = 0.0
+bite_damage = 0.0
+attack_range = 0.0
+attack_interval = 9.0
+cry_sound = &""
+role = &"catapult"
+missile = &"catapult_stone"
+crew = 2
+crew_reach = 5.0
+min_range = 35.0
+max_range = 130.0
+aim_spread = 0.02
+aim_spread_per_m = 0.0003
+lead_share = 0.5
+armour = 0.5
+release_height = 3.0
+kill_xp = 60.0

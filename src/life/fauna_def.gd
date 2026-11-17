@@ -11,14 +11,18 @@ const PREDATOR := &"predator"
 const FISH := &"fish"
 ## Humans (HumanDef, content/humans; HumanBrain decides).
 const HUMAN := &"human"
-const BEHAVIOURS: Array[StringName] = [GRAZER, PREY, PREDATOR, FISH, HUMAN]
+## Siege engines (SiegeDef, content/siege; SiegeBrain decides; never moves).
+const SIEGE := &"siege"
+const BEHAVIOURS: Array[StringName] = [GRAZER, PREY, PREDATOR, FISH, HUMAN, SIEGE]
 ## Body plans (`body`).
 const QUADRUPED := &"quadruped"
 const FISH_BODY := &"fish"
 ## Humans (two legs, two arms, a weapon).
 const BIPED := &"biped"
+## A catapult: frame, wheels and a throwing arm.
+const CATAPULT := &"catapult"
 ## Content kinds that hold creatures (FaunaDef or a subclass).
-const KINDS: Array[String] = ["fauna", "humans"]
+const KINDS: Array[String] = ["fauna", "humans", "siege"]
 
 @export var id: StringName
 @export var display_name := ""
@@ -104,6 +108,11 @@ static func find(p_id: StringName) -> FaunaDef:
 		if def != null:
 			return def
 	return null
+
+
+## A siege engine (wood: no blood, no prey to anyone, not a hunt's mark).
+func is_siege() -> bool:
+	return behaviour == SIEGE
 
 
 ## Weight (kg) of an animal of this scale.

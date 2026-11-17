@@ -18,7 +18,7 @@ No trees or bushes grow on a castle. Animals cannot climb the stone base or pass
 ## Styles
 
 <!-- table:castles -->
-| Style | Built in (most first) | Size | Walls | Towers (high) | Keep | Garrison | Catapults (coming) |
+| Style | Built in (most first) | Size | Walls | Towers (high) | Keep | Garrison | Catapults |
 |---|---|---|---|---|---|---|---|
 | **Stone castle** | Coast, Plains, Forest | 56 m | 9 m | 4 corner, 1 on each side, 2 by the gate (14 m) | 20 m | 6 archer, 10 footman, 2 knight | 2 |
 | **Fort** | Forest, Coast, Plains | 40 m | 7 m | 4 corner (10 m) | 13 m | 3 archer, 6 footman | — |
@@ -30,7 +30,7 @@ Castles are held by **humans**. Come within about 600 m of a castle and its garr
 
 ## Coming later
 
-Archers that shoot, catapults in the courtyard and knights on horses. A castle near your nest will **raid** it every few days until every human there is dead, and walls can be broken into ruins.
+Knights on horses. A castle near your nest will **raid** it every few days until every human there is dead, and walls can be broken into ruins.
 
 ## Console
 

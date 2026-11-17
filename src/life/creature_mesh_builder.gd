@@ -23,9 +23,59 @@ static func build(def: FaunaDef) -> Dictionary:
 	match def.body:
 		FaunaDef.FISH_BODY: out = _fish(def)
 		FaunaDef.BIPED: out = _biped(def)
+		FaunaDef.CATAPULT: out = _catapult(def)
 		_: out = _quadruped(def)
 	_cache[def.id] = out
 	return out
+
+
+## Catapult geometry (m at scale 1; −Z is where it throws): the arm's
+## pivot (the twisted rope bundle) and its length.
+const CATAPULT_AXLE := Vector3(0.0, 0.8, 0.9)
+const CATAPULT_ARM := 2.6
+
+
+## A catapult: a frame on four wheels, two uprights with a padded stop beam,
+## the rope bundle; the arm is its own mesh (lying back along +Z from the
+## pivot at "axle", a cup at its end) for the view to swing.
+## {"body", "arm", "axle"}.
+static func _catapult(def: FaunaDef) -> Dictionary:
+	var sd := def as SiegeDef
+	var wood := def.color_body
+	var dark := def.color_belly
+	var iron := def.color_detail
+	var rope := sd.color_rope if sd != null else Color(0.72, 0.62, 0.42)
+	var st := _begin()
+	# Side beams and cross beams.
+	for x in [-0.8, 0.8]:
+		FloraMeshes._prism(st, Vector3(x, 0.6, -2.2), Vector3(x, 0.6, 2.2), 0.13, 0.13, 4, wood)
+	for z in [-2.0, -0.2, 1.9]:
+		FloraMeshes._prism(st, Vector3(-0.9, 0.62, z), Vector3(0.9, 0.62, z), 0.1, 0.1, 4, dark)
+	# Wheels with iron hubs.
+	for x in [-1.0, 1.0]:
+		for z in [-1.6, 1.6]:
+			FloraMeshes._prism(st, Vector3(x - 0.08, 0.45, z), Vector3(x + 0.08, 0.45, z), 0.45, 0.45, 8, dark)
+			FloraMeshes._prism(st, Vector3(x - 0.12, 0.45, z), Vector3(x + 0.12, 0.45, z), 0.1, 0.1, 6, iron)
+	# Uprights, braces and the padded stop beam the arm strikes.
+	for x in [-0.6, 0.6]:
+		FloraMeshes._prism(st, Vector3(x, 0.6, 0.35), Vector3(x, 2.15, 0.35), 0.1, 0.09, 4, wood)
+		FloraMeshes._prism(st, Vector3(x, 0.65, -1.0), Vector3(x, 1.9, 0.3), 0.07, 0.06, 4, dark)
+	FloraMeshes._prism(st, Vector3(-0.72, 2.1, 0.35), Vector3(0.72, 2.1, 0.35), 0.12, 0.12, 4, wood)
+	FloraMeshes._prism(st, Vector3(-0.3, 2.1, 0.42), Vector3(0.3, 2.1, 0.42), 0.13, 0.13, 6, rope.darkened(0.2))
+	# The twisted rope bundle between the side beams, on iron plates.
+	var axle := CATAPULT_AXLE
+	FloraMeshes._prism(st, axle + Vector3(-0.78, 0.0, 0.0), axle + Vector3(0.78, 0.0, 0.0), 0.17, 0.17, 7, rope)
+	for x in [-0.8, 0.8]:
+		FloraMeshes._prism(st, axle + Vector3(x - 0.04, 0.0, 0.0), axle + Vector3(x + 0.04, 0.0, 0.0), 0.26, 0.26, 6, iron)
+	# A winch at the back.
+	FloraMeshes._prism(st, Vector3(-0.85, 0.75, 2.05), Vector3(0.85, 0.75, 2.05), 0.09, 0.09, 6, dark)
+	# The arm: a tapering beam from the bundle back along +Z, the cup at its end.
+	var arm := _begin()
+	FloraMeshes._prism(arm, Vector3(0.0, 0.0, -0.15), Vector3(0.0, 0.0, CATAPULT_ARM), 0.11, 0.07, 4, wood)
+	FloraMeshes._prism(arm, Vector3(0.0, 0.0, CATAPULT_ARM * 0.45), Vector3(0.0, 0.0, CATAPULT_ARM * 0.55), 0.09, 0.09, 4, iron)
+	var cup := Vector3(0.0, 0.12, CATAPULT_ARM - 0.15)
+	FloraMeshes._prism(arm, cup - Vector3(0.0, 0.1, 0.0), cup + Vector3(0.0, 0.12, 0.0), 0.2, 0.3, 7, dark)
+	return {"body": _end(st), "arm": _end(arm), "axle": axle}
 
 
 ## Half the body's width (m at scale 1): how high a corpse on its side lies.

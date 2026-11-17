@@ -73,6 +73,8 @@ var alarm_pos := Vector3.INF
 var alarm_time := 0.0
 ## Humans: it shouted the alarm this think (FaunaSim spreads it).
 var shouted := false
+## Humans: the siege engine it crews (creature id, 0 = none).
+var post_of := 0
 
 
 func _init(p_id: int = 0, p_def: FaunaDef = null, p_scale: float = 1.0, p_position: Vector3 = Vector3.ZERO) -> void:

@@ -124,7 +124,8 @@ func damage(id: int, amount: float, killer: int = 0, breath: bool = false) -> bo
 		amount = before - maxf(c.health, 0.0)
 	if c != null and amount > 0.0:
 		var at := CombatRules.centre(c)
-		session.blood("c%d" % id, at, minf(amount, before), c.def.length * c.scale / 1.6)
+		if not c.def.is_siege():
+			session.blood("c%d" % id, at, minf(amount, before), c.def.length * c.scale / 1.6)
 		session.cue_gated("hit c%d" % id, CombatService.HIT_SOUND_EVERY, &"hit", at, clampf(0.4 + amount / 25.0, 0.4, 1.0),
 				c.def.length * c.scale / 1.6)
 		if not killed and c.def.cry_sound != &"":
@@ -171,6 +172,9 @@ func _apply(events: Array[Dictionary]) -> void:
 				if not garrisons.died(e["creature"]):
 					spawner.record_death(e["creature"], session.server_seconds())
 				var dead: Creature = e["creature"]
+				if dead.def.is_siege():
+					# It breaks apart.
+					session.cue(&"rock_crash", CombatRules.centre(dead), 1.0, 0.7)
 				if dead.def.cry_sound != &"":
 					# Its last cry: longer-drawn (lower) than when hurt.
 					session.cue(dead.def.cry_sound, CombatRules.centre(dead), 1.0, dead.scale * 1.5)

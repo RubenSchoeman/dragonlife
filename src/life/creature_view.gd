@@ -22,6 +22,9 @@ var _legs: Array[Node3D] = []
 var _arms: Array[Node3D] = []
 ## Humans with a bow: it hangs from the right hand, kept upright.
 var _bow: Node3D
+## Catapults: the throwing arm's pivot and its angle now.
+var _arm: Node3D
+var _arm_angle := SiegeBrain.ARM_REST
 var _shoulders: Array[Vector3] = []
 var _attack_t := 0.0
 var _tail: Node3D
@@ -44,6 +47,8 @@ func _ready() -> void:
 	var material := FaunaLayer.shared_material()
 	if def.body == FaunaDef.BIPED:
 		_centre_y = def.leg_length
+	elif def.body == FaunaDef.CATAPULT:
+		_centre_y = 0.0
 	elif def.body != FaunaDef.FISH_BODY:
 		_centre_y = def.leg_length + maxf(def.height - def.leg_length, 0.2) * 0.5
 	_body = Node3D.new()
@@ -84,6 +89,15 @@ func _ready() -> void:
 				bow.position = meshes["hand"]
 				_arms[1].add_child(bow)
 				_bow = bow
+	elif meshes.has("arm"):
+		_arm = Node3D.new()
+		_arm.position = meshes["axle"]
+		var arm := MeshInstance3D.new()
+		arm.mesh = meshes["arm"]
+		arm.material_override = material
+		_arm.add_child(arm)
+		_arm.rotation.x = _arm_angle
+		_body.add_child(_arm)
 	else:
 		_tail = Node3D.new()
 		_tail.position = meshes["tail_at"]
@@ -151,6 +165,9 @@ func _do_process(delta: float) -> void:
 	if def.body == FaunaDef.BIPED:
 		_biped(delta, speed, lying)
 		return
+	if def.body == FaunaDef.CATAPULT:
+		_catapult(delta)
+		return
 	# Legs: diagonal pairs swing together; stride about two leg lengths.
 	var stride := maxf(def.leg_length * 2.2 * creature_scale, 0.2)
 	_phase = fmod(_phase + speed / stride * PI * delta, TAU)
@@ -170,6 +187,22 @@ func _do_process(delta: float) -> void:
 	_side = lerpf(_side, 1.0 if lying else 0.0, 1.0 - exp(-delta * 8.0))
 	_body.rotation = Vector3(_pitch, 0.0, _side * PI * 0.5)
 	_body.position.y = lerpf(_centre_y, CreatureMeshBuilder.half_width(def) if _centre_y > 0.0 else 0.0, _side)
+
+
+## Catapults: the arm swings through SiegeBrain's throw cycle while it
+## shoots (a new wind-up starts from rest); otherwise it eases to rest.
+func _catapult(delta: float) -> void:
+	var sd := def as SiegeDef
+	var ab := sd.missile_def() if sd != null else null
+	if _s1.state == Creature.State.SHOOT and ab != null:
+		if _attack_t <= 0.0:
+			_attack_t = SiegeBrain.START
+		_attack_t = fmod(_attack_t + delta / maxf(ab.cooldown, 0.5), 1.0)
+		_arm_angle = SiegeBrain.arm_angle(_attack_t)
+	else:
+		_attack_t = 0.0
+		_arm_angle = move_toward(_arm_angle, SiegeBrain.ARM_REST, delta * 0.6)
+	_arm.rotation.x = _arm_angle
 
 
 ## Humans: legs, arms and torso from BipedPose; dead ones lie on their back.

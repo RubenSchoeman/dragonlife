@@ -74,6 +74,8 @@ func damage(id: int, amount: float, killer: int = 0, breath: bool = false) -> bo
 		return false
 	if c.def is HumanDef:
 		amount = (c.def as HumanDef).damage_taken(amount, breath)
+	elif c.def is SiegeDef:
+		amount = (c.def as SiegeDef).damage_taken(amount, breath)
 	if not c.hurt(amount):
 		return false
 	creatures.erase(id)
@@ -179,23 +181,36 @@ func _attack(c: Creature, dragons: Array[Dictionary]) -> void:
 		damage(prey.id, bite, c.id)
 
 
-## An archer lets go at its target: a "shoot" event for the Session side
-## to launch (AbilityService.fire_from).
+## An archer lets go (or a catapult throws) at its target: a "shoot" event
+## for the Session side to launch (AbilityService.fire_from). A catapult
+## not yet turned to it waits a little longer.
 func _shoot(c: Creature, dragons: Array[Dictionary]) -> void:
-	var h := c.def as HumanDef
-	var ab := h.missile_def() if h != null else null
+	var ab := missile_of(c.def)
 	if ab == null:
 		return
-	c.attack_cooldown = ab.cooldown * c.rng.randf_range(1.0 - SHOT_JITTER, 1.0 + SHOT_JITTER)
 	for d in dragons:
 		if d["id"] != -c.target:
 			continue
 		var target: Vector3 = d.get("centre", d["position"])
+		if c.def is SiegeDef and not SiegeBrain.facing(c, target):
+			c.attack_cooldown = SiegeBrain.RETRY
+			return
+		c.attack_cooldown = ab.cooldown * c.rng.randf_range(1.0 - SHOT_JITTER, 1.0 + SHOT_JITTER)
 		var from := ArcherAim.release_point(c)
-		if ArcherAim.in_range(ab, h, from, target):
-			var vel := ArcherAim.aim(ab, h, from, target, d.get("velocity", Vector3.ZERO), c.rng)
+		if ArcherAim.in_range(ab, c.def, from, target):
+			var vel := ArcherAim.aim(ab, c.def, from, target, d.get("velocity", Vector3.ZERO), c.rng)
 			_events.append({"type": "shoot", "creature": c, "ability": ab, "origin": from, "velocity": vel})
 		return
+	c.attack_cooldown = ab.cooldown
+
+
+## The ability a creature of `def` shoots (null = none).
+static func missile_of(def: FaunaDef) -> AbilityDef:
+	if def is HumanDef:
+		return (def as HumanDef).missile_def()
+	if def is SiegeDef:
+		return (def as SiegeDef).missile_def()
+	return null
 
 
 func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary], grid: Dictionary, groups: Dictionary) -> CreatureSenses:
@@ -218,7 +233,19 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 		if int(g[1]) > 1:
 			# Centre of the others: remove itself from the sum.
 			s.group_centre = ((g[0] as Vector3) - c.position) / float(int(g[1]) - 1)
+	if c.def.behaviour == FaunaDef.SIEGE:
+		var reach := (c.def as SiegeDef).crew_reach
+		for other: Creature in creatures.values():
+			if other.post_of == c.id and other.state != Creature.State.FLEE \
+					and Vector2(other.position.x - c.position.x, other.position.z - c.position.z).length() <= reach:
+				s.crew_near += 1
+		return s
 	if c.def.behaviour == FaunaDef.HUMAN:
+		if c.post_of != 0:
+			var post: Creature = creatures.get(c.post_of)
+			if post != null:
+				s.post_pos = post.position
+				s.post_yaw = post.yaw
 		if c.castle != &"":
 			s.castle = castles.call(c.castle)
 		if s.dragon_dist < INF:

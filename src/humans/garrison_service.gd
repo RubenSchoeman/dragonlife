@@ -2,7 +2,8 @@ class_name GarrisonService
 extends RefCounted
 ## The castles' humans on the server: a castle within ENTER m of a player
 ## has its garrison spawned (footmen on courtyard spots, archers on the wall
-## walk: HumanDef.post), up to CAP live humans for the whole server, nearest
+## walk: HumanDef.post, catapults on their spots with footmen posted beside
+## them as crew), up to CAP live humans for the whole server, nearest
 ## castles first. Beyond LEAVE m of every player the live humans are folded
 ## back into the counts (a hurt one comes back whole). A garrison human's
 ## death lowers its castle's count at once. Plain class over a FaunaSim
@@ -179,28 +180,70 @@ func _spawn_missing(site: CastleSite, budget: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([site.layout_seed, live.size(), 0x6a2])
 	var group := sim.new_group()
+	var fresh := {}
 	for role in g.roles():
-		var def := HumanDef.by_id(role)
-		if def == null:
+		var def := FaunaDef.find(role)
+		if not (def is HumanDef or def is SiegeDef):
 			continue  # knights come in Phase 19
 		var n := int(have.get(role, 0))
 		while n < g.count(role) and made < budget:
 			var p := post(site, def, n)
-			var c := sim.spawn(def, rng.randf_range(def.scale_min, def.scale_max), p, group, rng.randf() * TAU)
+			# Catapults face out of the castle, away from its middle.
+			var out := p - site.centre
+			var yaw := atan2(-out.x, -out.z) if def is SiegeDef else rng.randf() * TAU
+			var c := sim.spawn(def, rng.randf_range(def.scale_min, def.scale_max), p, 0 if def is SiegeDef else group, yaw)
 			c.castle = site.id
 			live[c.id] = role
+			fresh[c.id] = true
 			n += 1
 			made += 1
 	if live.is_empty():
 		_live.erase(site.id)
+	else:
+		assign_crews(site.id, fresh)
 	return made
 
 
-## Where the `n`th live human of `def` stands at `site` (world).
-func post(site: CastleSite, def: HumanDef, n: int) -> Vector3:
+## Posts footmen of a castle beside each live siege engine short of crew
+## (those spawned just now, `fresh`, first; they are put at their spots).
+func assign_crews(id: StringName, fresh: Dictionary = {}) -> void:
+	var live: Dictionary = _live.get(id, {})
+	var free: Array[Creature] = []
+	var engines: Array[Creature] = []
+	for cid: int in live:
+		var c := sim.get_creature(cid)
+		if c == null:
+			continue
+		if c.def is SiegeDef:
+			engines.append(c)
+		elif c.def is HumanDef and (c.def as HumanDef).role == &"footman" and c.post_of == 0:
+			free.append(c)
+	free.sort_custom(func(a: Creature, b: Creature) -> bool:
+		return fresh.has(a.id) and not fresh.has(b.id))
+	for e in engines:
+		var have := 0
+		for cid: int in live:
+			var c := sim.get_creature(cid)
+			if c != null and c.post_of == e.id:
+				have += 1
+		while have < (e.def as SiegeDef).crew and not free.is_empty():
+			var man: Creature = free.pop_front()
+			man.post_of = e.id
+			if fresh.has(man.id):
+				var spot := SiegeBrain.crew_spot(e.position, e.yaw, man.id % 2)
+				man.position = Vector3(spot.x, e.position.y, spot.z)
+				man.home = man.position
+			have += 1
+
+
+## Where the `n`th live human (or siege engine) of `def` stands at `site`
+## (world).
+func post(site: CastleSite, def: FaunaDef, n: int) -> Vector3:
 	var l := site.layout()
 	var local := Vector3.ZERO
-	if def.post == HumanDef.POST_WALL and not l.wall_walk.is_empty():
+	if def is SiegeDef and not l.catapult_spots.is_empty():
+		local = l.catapult_spots[n % l.catapult_spots.size()]
+	elif def is HumanDef and (def as HumanDef).post == HumanDef.POST_WALL and not l.wall_walk.is_empty():
 		# Spread round the walls; a second round stands 2 m along.
 		var k := l.wall_walk.size()
 		var i := (n * maxi(k / 3, 1) + n / k) % k

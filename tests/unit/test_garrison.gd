@@ -52,20 +52,22 @@ func _humans_of(id: StringName) -> Array[Creature]:
 
 func test_counts() -> void:
 	var g := CastleGarrison.of(_site(&"a", Vector3.ZERO))
-	assert_eq(g.full, {&"archer": 6, &"footman": 10, &"knight": 2})
-	assert_eq(g.total(), 18)
+	assert_eq(g.full, {&"archer": 6, &"footman": 10, &"knight": 2, &"catapult": 2}, "the style's catapults count as a role")
+	assert_eq(g.total(), 20)
 	assert_false(g.differs())
-	assert_eq(g.roles()[0], &"footman", "footmen first")
+	assert_eq(g.roles()[0], &"catapult", "catapults first (their crews are footmen)")
+	assert_eq(g.roles()[1], &"footman", "then footmen")
 	g.died(&"footman")
 	g.died(&"nobody")
 	assert_eq(g.count(&"footman"), 9)
 	assert_true(g.differs())
-	assert_almost_eq(g.lost(), 1.0 / 18.0, 0.0001)
+	assert_almost_eq(g.lost(), 1.0 / 20.0, 0.0001)
 	g.empty()
 	assert_true(g.is_cleared())
 	assert_almost_eq(g.lost(), 1.0, 0.0001)
 	g.fill()
-	assert_eq(g.total(), 18)
+	assert_eq(g.total(), 20)
+	assert_eq(CastleGarrison.of(_site(&"f", Vector3.ZERO, &"fort")).full.has(&"catapult"), false, "a fort has none")
 	g.died(&"archer")
 	assert_true(g.describe().contains("archer 5/6"), g.describe())
 
@@ -76,22 +78,23 @@ func test_spawns_near_a_player_and_folds_far_away() -> void:
 	assert_eq(_sim.creatures.size(), 0, "700 m away: not yet")
 	_service.update([Vector3(500, 0, 0)])
 	var men := _humans_of(&"a")
-	assert_eq(men.size(), 16, "10 footmen and 6 archers (knights later)")
+	assert_eq(men.size(), 18, "10 footmen, 6 archers and 2 catapults (knights later)")
 	var census := _sim.census()
 	assert_eq(census.get(&"footman", 0), 10)
 	assert_eq(census.get(&"archer", 0), 6)
+	assert_eq(census.get(&"catapult", 0), 2)
 	for c in men:
 		assert_true(s.covers(c.position.x, c.position.z), "%s inside the castle" % c.describe())
 		var top := c.position.y - s.base
-		if c.def.id == &"footman":
-			assert_almost_eq(top, 0.0, 0.01, "footmen in the courtyard")
+		if c.def.id == &"footman" or c.def.id == &"catapult":
+			assert_almost_eq(top, 0.0, 0.01, "footmen and catapults in the courtyard")
 		else:
 			assert_almost_eq(top, s.def.wall_height, 0.01, "archers on the walls")
 	_service.update([Vector3(800, 0, 0)])
-	assert_eq(_sim.creatures.size(), 16, "800 m: they stay (no flicker)")
+	assert_eq(_sim.creatures.size(), 18, "800 m: they stay (no flicker)")
 	_service.update([Vector3(1000, 0, 0)])
 	assert_eq(_sim.creatures.size(), 0, "1 km: folded back")
-	assert_eq(_service.garrison_of(s).total(), 18, "the counts are kept")
+	assert_eq(_service.garrison_of(s).total(), 20, "the counts are kept")
 
 
 func test_deaths_lower_the_count_and_stay() -> void:
@@ -107,9 +110,9 @@ func test_deaths_lower_the_count_and_stay() -> void:
 		if e["type"] == "died":
 			assert_true(_service.died(e["creature"]), "a garrison death")
 	assert_eq(_service.garrison_of(s).count(&"footman"), 7)
-	assert_almost_eq(float(_sim.castle_losses[&"a"]), 3.0 / 18.0, 0.0001, "the castle's losses reach the brains")
+	assert_almost_eq(float(_sim.castle_losses[&"a"]), 3.0 / 20.0, 0.0001, "the castle's losses reach the brains")
 	_service.update([Vector3(100, 0, 0)])
-	assert_eq(_humans_of(&"a").size(), 13, "the dead are not replaced")
+	assert_eq(_humans_of(&"a").size(), 15, "the dead are not replaced")
 	_service.update([Vector3(5000, 0, 0)])
 	_service.update([Vector3(100, 0, 0)])
 	assert_eq(_sim.census().get(&"footman", 0), 7, "come back: still seven footmen")
@@ -123,10 +126,10 @@ func test_the_cap_goes_to_the_nearest_castles() -> void:
 		_add(_site(StringName("c%d" % i), Vector3(i * 100.0, 0, 0)))
 	_service.update([Vector3(-50, 0, 0)])
 	assert_eq(_service.live_count(), GarrisonService.CAP)
-	assert_eq(_humans_of(&"c0").size(), 16)
-	assert_eq(_humans_of(&"c1").size(), 16)
-	assert_eq(_humans_of(&"c2").size(), 16)
-	assert_eq(_humans_of(&"c3").size(), 12, "the fourth gets what is left")
+	assert_eq(_humans_of(&"c0").size(), 18)
+	assert_eq(_humans_of(&"c1").size(), 18)
+	assert_eq(_humans_of(&"c2").size(), 18)
+	assert_eq(_humans_of(&"c3").size(), 6, "the fourth gets what is left")
 	assert_eq(_humans_of(&"c4").size(), 0)
 
 
@@ -167,7 +170,7 @@ func test_save_keeps_only_changed_castles() -> void:
 	_service.garrison_of(a).died(&"archer")
 	_service.garrison_of(b)
 	var saved := _service.to_save()
-	assert_eq(saved, {"a": {"garrison": {"archer": 5, "footman": 9, "knight": 2}}}, "only the changed castle")
+	assert_eq(saved, {"a": {"garrison": {"archer": 5, "footman": 9, "knight": 2, "catapult": 2}}}, "only the changed castle")
 	# A new server: the record waits until the castle is looked at.
 	var sim2 := FaunaSim.new(CastleTerrain.new())
 	var other := GarrisonService.new(sim2)
@@ -177,7 +180,7 @@ func test_save_keeps_only_changed_castles() -> void:
 	var g := other.garrison_of(a)
 	assert_eq(g.count(&"footman"), 9)
 	assert_eq(g.count(&"archer"), 5)
-	assert_almost_eq(float(sim2.castle_losses[&"a"]), 2.0 / 18.0, 0.0001)
+	assert_almost_eq(float(sim2.castle_losses[&"a"]), 2.0 / 20.0, 0.0001)
 	# Bad numbers and roles the style no longer has.
 	var h := CastleGarrison.of(a)
 	h.from_save({"garrison": {"footman": 99, "archer": -3, "dragon": 4}})

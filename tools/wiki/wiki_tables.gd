@@ -393,7 +393,7 @@ func castles() -> String:
 		rows.append(["**%s**" % c.display_name, ", ".join(biomes), "%s m" % _n(c.footprint),
 				"%s m" % _n(c.wall_height), "%s (%s m)" % [towers, _n(c.tower_height)], "%s m" % _n(c.keep_height),
 				", ".join(garrison) if not garrison.is_empty() else "—", str(c.catapults) if c.catapults > 0 else "—"])
-	return _table(["Style", "Built in (most first)", "Size", "Walls", "Towers (high)", "Keep", "Garrison", "Catapults (coming)"], rows)
+	return _table(["Style", "Built in (most first)", "Size", "Walls", "Towers (high)", "Keep", "Garrison", "Catapults"], rows)
 
 
 func humans() -> String:

@@ -24,6 +24,7 @@ const KINDS := {
 	"sounds": preload("res://src/audio/sound_def.gd"),
 	"castles": preload("res://src/world/castle_def.gd"),
 	"humans": preload("res://src/humans/human_def.gd"),
+	"siege": preload("res://src/humans/siege_def.gd"),
 }
 
 ## kind -> {id -> Resource}
@@ -206,6 +207,12 @@ func _validate() -> void:
 			_need_ability(human.missile, &"human", "human %s" % human.id)
 		if human.cry_sound != &"":
 			_need("sounds", human.cry_sound, "human %s" % human.id)
+	for engine: SiegeDef in all_raw("siege"):
+		_problems.append_array(engine.problems())
+		for kind in ["fauna", "humans"]:
+			if (_defs.get(kind, {}) as Dictionary).has(engine.id):
+				_problems.append("siege %s: a creature has the same id" % engine.id)
+		_need_ability(engine.missile, &"siege", "siege %s" % engine.id)
 	for castle: CastleDef in all_raw("castles"):
 		_problems.append_array(castle.problems())
 		for biome_id: Variant in castle.biome_weights:

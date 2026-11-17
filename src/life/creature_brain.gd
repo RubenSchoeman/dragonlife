@@ -35,6 +35,9 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 	if c.def.behaviour == FaunaDef.HUMAN:
 		HumanBrain.think(c, s, dt)
 		return
+	if c.def.behaviour == FaunaDef.SIEGE:
+		SiegeBrain.think(c, s, dt)
+		return
 	if c.scared > 0.0 and c.effects.hit_from != Vector3.INF:
 		_run_from_hit(c)
 		return

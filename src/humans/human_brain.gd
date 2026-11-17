@@ -51,6 +51,8 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 		return
 	if c.state == Creature.State.FLEE:
 		_start_patrol(c)
+	if _crew(c, s, seen):
+		return
 	if seen:
 		_fight(c, s)
 		return
@@ -137,6 +139,35 @@ static func _fight(c: Creature, s: CreatureSenses) -> void:
 	c.state = Creature.State.CHASE
 	c.want_dir = route(c, s.castle, s.dragon_pos)
 	c.want_speed = c.def.walk_speed * 1.5 if c.tired > 0.0 else c.def.run_speed
+
+
+## A crewman stays at his siege engine's side, facing the dragon, unless it
+## comes within CREW_DEFEND of the engine (then he fights). Returns false
+## when it is not crew (or the engine is gone: then it no longer is).
+static func _crew(c: Creature, s: CreatureSenses, seen: bool) -> bool:
+	if c.post_of == 0:
+		return false
+	if s.post_pos == Vector3.INF:
+		c.post_of = 0
+		return false
+	if seen and Vector2(s.dragon_pos.x - s.post_pos.x, s.dragon_pos.z - s.post_pos.z).length() < SiegeBrain.CREW_DEFEND:
+		return false
+	var spot := SiegeBrain.crew_spot(s.post_pos, s.post_yaw, c.id % 2)
+	var to := Vector3(spot.x - c.position.x, 0.0, spot.z - c.position.z)
+	c.target = -s.dragon_id if seen else 0
+	if to.length() > ARRIVED and not c.blocked:
+		c.state = Creature.State.PATROL
+		c.want_dir = route(c, s.castle, spot)
+		c.want_speed = c.def.run_speed if seen else c.def.walk_speed
+		return true
+	c.blocked = false
+	c.want_speed = 0.0
+	c.state = Creature.State.ALERT if seen else Creature.State.IDLE
+	var look := (s.dragon_pos if seen else s.post_pos + Vector3(-sin(s.post_yaw), 0.0, -cos(s.post_yaw)) * 10.0) - c.position
+	look.y = 0.0
+	if look != Vector3.ZERO:
+		c.want_dir = look.normalized()
+	return true
 
 
 ## An archer that sees a dragon: the knife within reach; shoot within range
