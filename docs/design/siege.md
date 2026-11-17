@@ -54,7 +54,7 @@ An adult (110–130 health) hovering over a fort with 3 archers loses ~3–4 hea
 
 ## Balance (task 4)
 
-- **Speed spread.** Lead alone could not make a fast dragon hard to hit: a steady circle is nearly a straight line over an arrow's 1–2 s flight. So the aim error also grows with how fast the dragon crosses the shooter's line of sight: σ += `aim_spread_per_speed` × crossing speed (`ArcherAim.crossing_speed`; archer 0.0012, catapult 0.006 rad per m/s). A hovering dragon, or one flying straight at the archer, gets no help.
+- **Speed spread.** Lead alone could not make a fast dragon hard to hit: a steady circle is nearly a straight line over an arrow's 1–2 s flight. So the aim error also grows with how fast the dragon crosses the shooter's line of sight: σ += `aim_spread_per_speed` × crossing speed (`ArcherAim.crossing_speed`; archer 0.002, catapult 0.006 rad per m/s). A hovering dragon, or one flying straight at the archer, gets no help.
 - **Arrow 45 m/s** (was 55): longer flights, so a turn after the shot misses by more. `LEAD_PASSES` 4 (2 no longer converged on long shots).
 - **Catapult `lead_share` 0.8** (was 0.5): with half lead a stone never hit even a slow circler.
 - **Test autopilot.** `CircleFlight` (plain rule) on `Dragon.autopilot` flies a circle at a set speed and height, the flight rules skipped; console `circle [speed] [radius] [height]` / `circle off` (round the nearest castle).
