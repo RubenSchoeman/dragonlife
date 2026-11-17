@@ -233,7 +233,7 @@ func _spawn_missing(site: CastleSite, budget: int) -> int:
 		var def := FaunaDef.find(role)
 		var tame := role == CastleGarrison.HORSE and def != null
 		if not (def is HumanDef or def is SiegeDef or tame):
-			continue  # knights come in Phase 19
+			continue
 		if tame and herd == 0:
 			herd = sim.new_group()  # the stable's horses are a herd of their own
 		if tame:

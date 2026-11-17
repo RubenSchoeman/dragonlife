@@ -2,7 +2,8 @@ extends Scenario
 ## Phase 16 task 1: humans' bodies. `human` spawns footmen and archers on
 ## the server, and they reach the client's fauna layer as humans; a row of
 ## human views stands, walks, runs, swings and lies dead; screenshots up
-## close and beside an adult dragon. See docs/design/humans.md.
+## close and beside an adult dragon. Phase 19: a knight (plate, great helm,
+## lance) stands and thrusts. See docs/design/humans.md.
 
 ## [label, role, speed, state, health]
 const ROW := [
@@ -12,6 +13,8 @@ const ROW := [
 	["archer_run", &"archer", 6.0, Creature.State.FLEE, 1.0],
 	["archer_swing", &"archer", 0.0, Creature.State.ATTACK, 1.0],
 	["dead", &"footman", 0.0, Creature.State.IDLE, 0.0],
+	["knight", &"knight", 0.0, Creature.State.IDLE, 1.0],
+	["knight_thrust", &"knight", 0.0, Creature.State.ATTACK, 1.0],
 ]
 
 
@@ -84,11 +87,16 @@ func run() -> void:
 	check(arms_seen.max() > 1.8, "The swing raises the sword over the shoulder (max %.2f)" % arms_seen.max())
 	check(views[2].pose_now()["arms"][0] > 0.3, "The shield is raised while fighting")
 	check(views[5].pose_now()["lying"] > 0.9, "The dead one lies down")
+	var reach_seen: Array[float] = []
+	for k in 8:
+		reach_seen.append(views[7].pose_now()["arms"][1])
+		await wait_seconds(0.15)
+	check(reach_seen.max() - reach_seen.min() > 0.3, "The knight thrusts its lance (arm %.2f..%.2f)" % [reach_seen.min(), reach_seen.max()])
 	if is_headless():
 		return
 
 	var cam := camera()
-	var mid := start + side * 6.25
+	var mid := start + side * 2.5 * (ROW.size() - 1) * 0.5
 	mid.y = w.shape.height_at(mid.x, mid.z)
 	cam.global_position = _above_ground(mid - fwd * 6.5 - side * 0.5, 1.8)
 	cam.aim_at(mid + Vector3.UP * 0.9)
@@ -99,6 +107,10 @@ func run() -> void:
 	for k in 3:
 		await wait_seconds(0.35)
 		await screenshot("swing%d" % k)
+	cam.global_position = _above_ground(views[6].global_position - fwd * 3.2 + side * 1.4, 1.6)
+	cam.aim_at(views[6].global_position + Vector3.UP * 1.1)
+	await wait_seconds(0.4)
+	await screenshot("knight")
 	var both := (d.global_position + mid) * 0.5
 	note("dragon", [d.global_position, d.is_grounded()])
 	cam.global_position = _above_ground(both - side * 13.0, 3.5)

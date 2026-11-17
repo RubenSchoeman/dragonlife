@@ -21,10 +21,63 @@ func test_content_has_footman_and_archer() -> void:
 	assert_eq(ContentRegistry.problems(), PackedStringArray(), "the registry finds no problems")
 
 
-func test_garrison_roles_are_humans_or_later() -> void:
+func test_garrison_roles_are_humans() -> void:
 	for c: CastleDef in ContentRegistry.all("castles"):
 		for role: Variant in c.garrison:
-			assert_true(HumanDef.by_id(StringName(str(role))) != null or str(role) == "knight", "%s: role %s" % [c.id, role])
+			assert_not_null(HumanDef.by_id(StringName(str(role))), "%s: role %s" % [c.id, role])
+
+
+func test_a_castle_has_horses_for_its_mounted_men_and_spare() -> void:
+	for c: CastleDef in ContentRegistry.all("castles"):
+		var mounted := 0
+		for role: Variant in c.garrison:
+			if HumanDef.by_id(StringName(str(role))).mounted:
+				mounted += int(c.garrison[role])
+		assert_gt(c.stable, mounted, "%s: %d mounted, %d horses" % [c.id, mounted, c.stable])
+
+
+## Phase 19: a knight is far tougher than a footman, through ratios only.
+func test_knight_content() -> void:
+	var k := HumanDef.by_id(&"knight")
+	var f := HumanDef.by_id(&"footman")
+	assert_not_null(k)
+	assert_true(k.mounted and k.plate and k.shield)
+	assert_eq(k.weapon, &"lance")
+	assert_eq(k.helmet, &"great")
+	assert_gt(k.max_health, f.max_health * 3.0, "much more health")
+	# An adult's bite (25) and fire (20 per s): about half and under a quarter.
+	assert_between(k.damage_taken(25.0), 9.0, 13.0, "a bite")
+	assert_between(k.damage_taken(20.0, true), 3.0, 6.0, "a second of fire")
+	assert_gt(f.damage_taken(20.0, true), k.damage_taken(20.0, true) * 3.0, "fire hurts a footman far more")
+	assert_gt(k.morale, 0.8, "a knight hardly ever runs")
+
+
+func test_a_lance_needs_a_horse() -> void:
+	var h := HumanDef.new()
+	h.id = &"bad"
+	h.weapon = &"lance"
+	assert_eq(h.problems().size(), 1)
+	h.mounted = true
+	assert_eq(h.problems(), PackedStringArray())
+
+
+func test_plate_great_helm_and_lance_meshes() -> void:
+	var k := HumanDef.by_id(&"knight")
+	var m := CreatureMeshBuilder.build(k)
+	var plain := k.duplicate() as HumanDef
+	plain.id = &"plain_knight"
+	plain.plate = false
+	plain.helmet = &"none"
+	plain.weapon = &"sword"
+	plain.mounted = false
+	var p := CreatureMeshBuilder.build(plain)
+	var body: AABB = (m["body"] as ArrayMesh).get_aabb()
+	var plain_body: AABB = (p["body"] as ArrayMesh).get_aabb()
+	assert_gt(body.size.x, plain_body.size.x, "pauldrons widen the shoulders")
+	assert_lt(body.position.y, plain_body.position.y - 0.05, "the tabard hangs below the hips")
+	var arm: AABB = (m["arm_r"] as ArrayMesh).get_aabb()
+	assert_gt(-arm.position.z, 2.6, "the lance reaches far forward (%.2f)" % -arm.position.z)
+	assert_gt(arm.end.z, 0.5, "and its butt behind the hand")
 
 
 func test_find_looks_in_animals_and_humans() -> void:

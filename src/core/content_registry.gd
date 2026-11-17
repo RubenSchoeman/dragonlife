@@ -217,8 +217,9 @@ func _validate() -> void:
 		_problems.append_array(castle.problems())
 		for biome_id: Variant in castle.biome_weights:
 			_need("biomes", StringName(str(biome_id)), "castle %s" % castle.id)
-		# Garrison roles are checked against content/humans once knights exist
-		# (Phase 19); until then a role without a HumanDef is never spawned.
+		for role: Variant in castle.garrison:
+			if (_defs.get("humans", {}) as Dictionary).get(StringName(str(role))) == null:
+				_problems.append("castle %s: garrison role '%s' is no human" % [castle.id, role])
 	for up: UpgradeDef in all_raw("upgrades"):
 		var what := "upgrade %s" % up.id
 		if up.max_rank < 1 or up.cost < 1 or up.min_level < 1:

@@ -52,8 +52,8 @@ func _humans_of(id: StringName) -> Array[Creature]:
 
 func test_counts() -> void:
 	var g := CastleGarrison.of(_site(&"a", Vector3.ZERO))
-	assert_eq(g.full, {&"archer": 6, &"footman": 10, &"horse_archer": 2, &"knight": 2, &"rider": 2, &"catapult": 2, &"horse": 6}, "the style's catapults and stable count as roles")
-	assert_eq(g.total(), 30)
+	assert_eq(g.full, {&"archer": 6, &"footman": 10, &"horse_archer": 2, &"knight": 2, &"rider": 2, &"catapult": 2, &"horse": 8}, "the style's catapults and stable count as roles")
+	assert_eq(g.total(), 32)
 	assert_false(g.differs())
 	assert_eq(g.roles()[0], &"catapult", "catapults first (their crews are footmen)")
 	assert_eq(g.roles()[1], &"footman", "then footmen")
@@ -74,12 +74,12 @@ func test_counts() -> void:
 	g.empty()
 	assert_true(g.is_cleared())
 	g.fill()
-	assert_eq(g.total(), 30)
+	assert_eq(g.total(), 32)
 	assert_eq(CastleGarrison.of(_site(&"f", Vector3.ZERO, &"fort")).full.has(&"catapult"), false, "a fort has none")
 	g.died(&"archer")
 	assert_true(g.describe().contains("archer 5/6"), g.describe())
 	g.from_save({"garrison": {"footman": 3}})
-	assert_eq(g.count(&"horse"), 6, "a save from before stables: a full stable")
+	assert_eq(g.count(&"horse"), 8, "a save from before stables: a full stable")
 
 
 func test_spawns_near_a_player_and_folds_far_away() -> void:
@@ -88,12 +88,13 @@ func test_spawns_near_a_player_and_folds_far_away() -> void:
 	assert_eq(_sim.creatures.size(), 0, "700 m away: not yet")
 	_service.update([Vector3(500, 0, 0)])
 	var men := _humans_of(&"a")
-	assert_eq(men.size(), 28, "10 footmen, 6 archers, 2 riders, 2 horse archers, 2 catapults and 6 horses (knights later)")
+	assert_eq(men.size(), 32, "10 footmen, 6 archers, 2 riders, 2 horse archers, 2 knights, 2 catapults and 8 horses")
 	var census := _sim.census()
 	assert_eq(census.get(&"footman", 0), 10)
 	assert_eq(census.get(&"archer", 0), 6)
 	assert_eq(census.get(&"catapult", 0), 2)
-	assert_eq(census.get(&"horse", 0), 6)
+	assert_eq(census.get(&"horse", 0), 8)
+	assert_eq(census.get(&"knight", 0), 2)
 	assert_eq(census.get(&"rider", 0), 2)
 	assert_eq(census.get(&"horse_archer", 0), 2)
 	var herd := -1
@@ -114,7 +115,7 @@ func test_spawns_near_a_player_and_folds_far_away() -> void:
 			assert_almost_eq(top, 0.0, 0.01, "horses in the courtyard")
 			var local := s.transform().affine_inverse() * c.position
 			var stall := false
-			for n in 6:
+			for n in s.def.stable:
 				stall = stall or Vector2(local.x, local.z).distance_to(Vector2(TameBrain.stall(s.layout(), n).x, TameBrain.stall(s.layout(), n).z)) < 0.01
 			assert_true(stall, "%s at a stall" % c.describe())
 			if herd == -1:
@@ -129,10 +130,10 @@ func test_spawns_near_a_player_and_folds_far_away() -> void:
 		else:
 			assert_almost_eq(top, s.def.wall_height, 0.01, "archers on the walls")
 	_service.update([Vector3(800, 0, 0)])
-	assert_eq(_sim.creatures.size(), 28, "800 m: they stay (no flicker)")
+	assert_eq(_sim.creatures.size(), 32, "800 m: they stay (no flicker)")
 	_service.update([Vector3(1000, 0, 0)])
 	assert_eq(_sim.creatures.size(), 0, "1 km: folded back")
-	assert_eq(_service.garrison_of(s).total(), 30, "the counts are kept")
+	assert_eq(_service.garrison_of(s).total(), 32, "the counts are kept")
 
 
 func test_deaths_lower_the_count_and_stay() -> void:
@@ -150,7 +151,7 @@ func test_deaths_lower_the_count_and_stay() -> void:
 	assert_eq(_service.garrison_of(s).count(&"footman"), 7)
 	assert_almost_eq(float(_sim.castle_losses[&"a"]), 3.0 / 24.0, 0.0001, "the castle's losses reach the brains")
 	_service.update([Vector3(100, 0, 0)])
-	assert_eq(_humans_of(&"a").size(), 25, "the dead are not replaced")
+	assert_eq(_humans_of(&"a").size(), 29, "the dead are not replaced")
 	_service.update([Vector3(5000, 0, 0)])
 	_service.update([Vector3(100, 0, 0)])
 	assert_eq(_sim.census().get(&"footman", 0), 7, "come back: still seven footmen")
@@ -164,10 +165,11 @@ func test_the_cap_goes_to_the_nearest_castles() -> void:
 		_add(_site(StringName("c%d" % i), Vector3(i * 100.0, 0, 0)))
 	_service.update([Vector3(-50, 0, 0)])
 	assert_eq(_service.live_count(), GarrisonService.CAP)
-	assert_eq(_humans_of(&"c0").size(), 28)
-	assert_eq(_humans_of(&"c1").size(), 28)
-	assert_eq(_humans_of(&"c2").size(), 4, "the third gets what is left")
-	assert_eq(_sim.census().get(&"footman", 0), 22, "people before the stable's horses")
+	assert_eq(_humans_of(&"c0").size(), 32)
+	assert_eq(_humans_of(&"c1").size(), GarrisonService.CAP - 32, "the second gets what is left")
+	assert_eq(_sim.census().get(&"footman", 0), 20, "people before the stable's horses")
+	assert_eq(_sim.census().get(&"knight", 0), 4)
+	assert_eq(_humans_of(&"c2").size(), 0)
 	assert_eq(_humans_of(&"c3").size(), 0)
 
 
@@ -210,7 +212,7 @@ func test_save_keeps_only_changed_castles() -> void:
 	_service.garrison_of(a).died(&"archer")
 	_service.garrison_of(b)
 	var saved := _service.to_save()
-	assert_eq(saved, {"a": {"garrison": {"archer": 5, "footman": 9, "horse_archer": 2, "knight": 2, "rider": 2, "catapult": 2, "horse": 6}}}, "only the changed castle")
+	assert_eq(saved, {"a": {"garrison": {"archer": 5, "footman": 9, "horse_archer": 2, "knight": 2, "rider": 2, "catapult": 2, "horse": 8}}}, "only the changed castle")
 	# A new server: the record waits until the castle is looked at.
 	var sim2 := FaunaSim.new(CastleTerrain.new())
 	var other := GarrisonService.new(sim2)

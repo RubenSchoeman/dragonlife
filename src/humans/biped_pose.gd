@@ -14,7 +14,7 @@ const STRIKE := 0.15
 ## the strike.
 const SWING_UP := 2.6
 const SWING_DOWN := 0.55
-## A spear: held forward, drawn back, thrust (and how far the arm reaches).
+## A spear (and a lance, until its couched charge): held forward, drawn back, thrust (and how far the arm reaches).
 const SPEAR_HOLD := 1.2
 const SPEAR_BACK := 0.85
 const SPEAR_THRUST := 1.55
@@ -80,7 +80,7 @@ static func at(phase: float, speed: float, walk_speed: float, attack_t: float, a
 	var t := fposmod(attack_t, 1.0)
 	if shooting:
 		_shoot(p, t)
-	elif weapon == &"spear":
+	elif weapon == &"spear" or weapon == &"lance":
 		_thrust(p, t)
 	else:
 		_swing(p, t)
@@ -105,7 +105,7 @@ static func riding(phase: float, gallop: float, attack_t: float, attacking: bool
 	var t := fposmod(attack_t, 1.0)
 	if shooting:
 		_shoot(p, t)
-	elif weapon == &"spear":
+	elif weapon == &"spear" or weapon == &"lance":
 		_thrust(p, t)
 	else:
 		_swing(p, t)

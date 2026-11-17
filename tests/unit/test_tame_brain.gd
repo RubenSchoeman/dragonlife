@@ -72,7 +72,7 @@ func _inside(p: Vector3) -> bool:
 # --- The stable in the layout ---------------------------------------------------
 
 func test_content_has_stables() -> void:
-	assert_eq(CastleDef.by_id(&"castle").stable, 6)
+	assert_eq(CastleDef.by_id(&"castle").stable, 8)
 	assert_eq(CastleDef.by_id(&"fort").stable, 4)
 
 

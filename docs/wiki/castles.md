@@ -20,17 +20,17 @@ No trees or bushes grow on a castle. Animals cannot climb the stone base or pass
 <!-- table:castles -->
 | Style | Built in (most first) | Size | Walls | Towers (high) | Keep | Garrison | Catapults | Horses |
 |---|---|---|---|---|---|---|---|---|
-| **Stone castle** | Coast, Plains, Forest | 56 m | 9 m | 4 corner, 1 on each side, 2 by the gate (14 m) | 20 m | 6 archer, 10 footman, 2 horse archer, 2 knight, 2 rider | 2 | 6 |
+| **Stone castle** | Coast, Plains, Forest | 56 m | 9 m | 4 corner, 1 on each side, 2 by the gate (14 m) | 20 m | 6 archer, 10 footman, 2 horse archer, 2 knight, 2 rider | 2 | 8 |
 | **Fort** | Forest, Coast, Plains | 40 m | 7 m | 4 corner (10 m) | 13 m | 3 archer, 6 footman, 2 rider | — | 4 |
 <!-- /table -->
 
 ## Garrisons
 
-Castles are held by **humans**. Come within about 600 m of a castle and its garrison is there: footmen walking about the courtyard, archers on the walls, riders on their horses, the other horses at the stable. They spot you, shout, come out by the gate and fight; killed ones stay dead. See [Humans](humans.md).
+Castles are held by **humans**. Come within about 600 m of a castle and its garrison is there: footmen walking about the courtyard, archers on the walls, riders and knights on their horses, the other horses at the stable. They spot you, shout, come out by the gate and fight; killed ones stay dead. See [Humans](humans.md).
 
 ## Coming later
 
-Knights. A castle near your nest will **raid** it every few days until every human there is dead, and walls can be broken into ruins.
+Knights' lance charge. A castle near your nest will **raid** it every few days until every human there is dead, and walls can be broken into ruins.
 
 ## Console
 

@@ -406,12 +406,16 @@ func humans() -> String:
 			arms += " and shield"
 		if h.mail:
 			arms += ", mail"
+		if h.plate:
+			arms += ", plate"
+		if h.mounted:
+			arms += ", on a horse"
 		var kill: float = LevelRules.kill_xp(h.mass, lv) * lv.xp_human_factor
 		rows.append(["**%s**" % h.display_name, "on the walls" if h.post == &"wall" else "in the courtyard", arms,
-				_n(h.max_health), _pct(h.armour), "%s every %s s (reach %s m)" % [_n(h.bite_damage), _n(h.attack_interval), _n(h.attack_range)],
+				_n(h.max_health), _pct(h.armour), _pct(h.breath_resist), "%s every %s s (reach %s m)" % [_n(h.bite_damage), _n(h.attack_interval), _n(h.attack_range)],
 				"%s m" % _n(h.sight), _n(h.run_speed), _pct(1.0 - h.morale),
 				"%s (%s)" % [_n(h.meat), _name("foods", h.meat_food).to_lower()], _n(kill, 0)])
-	return _table(["Human", "Stands", "Arms", "Health", "Armour (damage taken off)", "Strikes", "Sees an adult dragon at",
+	return _table(["Human", "Stands", "Arms", "Health", "Armour (damage taken off)", "Breath taken off (after armour)", "Strikes", "Sees an adult dragon at",
 			"Top speed (m/s)", "Runs below (health)", "Food in its body", "XP for a kill"], rows)
 
 

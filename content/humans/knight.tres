@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="HumanDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/humans/human_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"knight"
+display_name = "Knight"
+behaviour = &"human"
+body = &"biped"
+length = 0.5
+height = 1.75
+leg_length = 0.85
+head_size = 0.22
+scale_min = 0.92
+scale_max = 1.08
+color_body = Color(0.55, 0.12, 0.12, 1)
+color_belly = Color(0.25, 0.22, 0.2, 1)
+color_detail = Color(0.74, 0.75, 0.79, 1)
+walk_speed = 1.3
+run_speed = 4.5
+turn_rate = 6.0
+flee_distance = 25.0
+calm_distance = 60.0
+flee_seconds = 20.0
+rest_seconds = 5.0
+max_health = 200.0
+mass = 115.0
+meat = 25.0
+meat_food = &"meat"
+rot_seconds = 600.0
+group_min = 2
+group_max = 2
+group_radius = 6.0
+home_radius = 40.0
+bite_damage = 12.0
+attack_range = 3.2
+attack_interval = 1.4
+cry_sound = &"cry_grunt"
+role = &"knight"
+weapon = &"lance"
+shield = true
+helmet = &"great"
+plate = true
+armour = 0.55
+breath_resist = 0.5
+sight = 120.0
+mounted = true
+morale = 0.9
+alarm_radius = 60.0
+color_skin = Color(0.85, 0.67, 0.53, 1)
+color_hair = Color(0.35, 0.24, 0.14, 1)
+color_wood = Color(0.42, 0.29, 0.17, 1)

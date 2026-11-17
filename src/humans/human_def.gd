@@ -7,15 +7,17 @@ extends FaunaDef
 ## and `attack_interval` (one swing). See docs/design/humans.md.
 
 ## Weapons (`weapon`): what is in its right hand.
-const WEAPONS: Array[StringName] = [&"sword", &"spear", &"axe", &"bow"]
+## A `lance` is for riders only (`mounted`).
+const WEAPONS: Array[StringName] = [&"sword", &"spear", &"axe", &"bow", &"lance"]
 ## Helmets (`helmet`).
-const HELMETS: Array[StringName] = [&"kettle", &"cap", &"hood", &"none"]
+## `great`: a flat-topped great helm over the whole head (knights).
+const HELMETS: Array[StringName] = [&"kettle", &"cap", &"hood", &"great", &"none"]
 ## Where a garrison puts it (`post`): the courtyard or the wall walk.
 const POST_YARD := &"yard"
 const POST_WALL := &"wall"
 
 @export_group("Soldier")
-## footman, archer, knight (garrisons count humans by role).
+## footman, archer, rider, horse_archer, knight (garrisons count humans by role).
 @export var role: StringName = &"footman"
 @export var weapon: StringName = &"sword"
 ## A round shield on the left arm.
@@ -23,6 +25,9 @@ const POST_WALL := &"wall"
 @export var helmet: StringName = &"kettle"
 ## Mail over the tunic.
 @export var mail := false
+## Plate: breastplate, pauldrons, plated forearms and greaves (a look;
+## the toughness is `armour` and `breath_resist`).
+@export var plate := false
 ## Damage taken × (1 − armour).
 @export_range(0.0, 0.9) var armour := 0.0
 ## Breath and ability damage × (1 − breath_resist).
@@ -96,6 +101,8 @@ func problems() -> PackedStringArray:
 		out.append("%s: no role" % what)
 	if not WEAPONS.has(weapon):
 		out.append("%s: unknown weapon '%s'" % [what, weapon])
+	if weapon == &"lance" and not mounted:
+		out.append("%s: a lance needs mounted" % what)
 	if not HELMETS.has(helmet):
 		out.append("%s: unknown helmet '%s'" % [what, helmet])
 	if height <= leg_length + 0.4 or leg_length <= 0.2:

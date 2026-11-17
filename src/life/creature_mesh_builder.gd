@@ -208,6 +208,12 @@ static func _biped(def: FaunaDef) -> Dictionary:
 	FloraMeshes._blob(st, Vector3(0.0, shoulder_y, 0.0), Vector3(0.24, 0.07, 0.12), tunic, 202, 0.03)
 	if h.mail:
 		FloraMeshes._prism(st, Vector3(0.0, leg + 0.12, 0.0), Vector3(0.0, shoulder_y + 0.01, 0.0), 0.175, 0.215, 6, metal.darkened(0.15))
+	if h.plate:
+		# A tabard skirt below a breastplate, and pauldrons.
+		FloraMeshes._prism(st, Vector3(0.0, leg + 0.14, 0.0), Vector3(0.0, leg - 0.24, 0.0), 0.19, 0.22, 6, tunic)
+		FloraMeshes._prism(st, Vector3(0.0, leg + 0.1, 0.0), Vector3(0.0, shoulder_y + 0.02, 0.0), 0.19, 0.23, 6, metal)
+		for side in [-1.0, 1.0]:
+			FloraMeshes._blob(st, Vector3(side * 0.25, shoulder_y - 0.01, 0.0), Vector3(0.1, 0.075, 0.1), metal.darkened(0.08), 213, 0.03)
 	FloraMeshes._prism(st, Vector3(0.0, leg + 0.04, 0.0), Vector3(0.0, leg + 0.1, 0.0), 0.18, 0.18, 6, leather)
 	FloraMeshes._prism(st, Vector3(0.0, shoulder_y - 0.02, 0.0), Vector3(0.0, head_y - hs * 0.6, 0.0), 0.06, 0.055, 5, skin)
 	FloraMeshes._blob(st, Vector3(0.0, head_y, 0.0), Vector3(hs * 0.9, hs, hs * 0.95), skin, 203, 0.05)
@@ -218,6 +224,11 @@ static func _biped(def: FaunaDef) -> Dictionary:
 		&"kettle":
 			FloraMeshes._blob(st, Vector3(0.0, head_y + hs * 0.3, 0.0), Vector3(hs * 1.05, hs * 0.85, hs * 1.08), metal, 211, 0.03)
 			_disc(st, Vector3(0.0, head_y + hs * 0.25, 0.0), Vector3.UP, hs * 1.7, 9, metal.darkened(0.1))
+		&"great":
+			# A flat-topped cylinder over the whole head, a dark eye slit.
+			FloraMeshes._prism(st, Vector3(0.0, head_y - hs * 1.05, 0.0), Vector3(0.0, head_y + hs * 1.08, 0.0), hs * 1.12, hs * 1.1, 8, metal)
+			_disc(st, Vector3(0.0, head_y + hs * 1.08, 0.0), Vector3.UP, hs * 1.1, 8, metal.darkened(0.1))
+			FloraMeshes._blob(st, Vector3(0.0, head_y + hs * 0.15, -hs * 1.1), Vector3(hs * 0.75, hs * 0.07, hs * 0.08), Color(0.04, 0.04, 0.04), 214, 0.0)
 		&"cap":
 			FloraMeshes._blob(st, Vector3(0.0, head_y + hs * 0.35, 0.0), Vector3(hs * 1.02, hs * 0.75, hs * 1.05), metal, 212, 0.03)
 		&"hood":
@@ -227,24 +238,29 @@ static func _biped(def: FaunaDef) -> Dictionary:
 			FloraMeshes._blob(st, Vector3(0.0, head_y + hs * 0.35, hs * 0.15), Vector3(hs * 0.88, hs * 0.65, hs * 0.9), h.color_hair, 207, 0.08)
 	# A leg: thigh, shin, boot with its toe forward.
 	var legs := _begin()
-	FloraMeshes._prism(legs, Vector3.ZERO, Vector3(0.0, -leg * 0.5, 0.0), 0.085, 0.07, 5, trousers)
-	FloraMeshes._prism(legs, Vector3(0.0, -leg * 0.5, 0.0), Vector3(0.0, -leg * 0.88, 0.0), 0.07, 0.06, 5, trousers.darkened(0.06))
-	FloraMeshes._prism(legs, Vector3(0.0, -leg * 0.88, 0.0), Vector3(0.0, -leg + 0.04, 0.0), 0.065, 0.07, 5, leather)
-	FloraMeshes._blob(legs, Vector3(0.0, -leg + 0.045, -0.05), Vector3(0.065, 0.045, 0.12), leather, 208, 0.0)
+	# Plate: steel thighs and greaves, steel shoes.
+	var shin := metal if h.plate else trousers.darkened(0.06)
+	var foot := metal.darkened(0.2) if h.plate else leather
+	FloraMeshes._prism(legs, Vector3.ZERO, Vector3(0.0, -leg * 0.5, 0.0), 0.085, 0.07, 5, metal.darkened(0.08) if h.plate else trousers)
+	FloraMeshes._prism(legs, Vector3(0.0, -leg * 0.5, 0.0), Vector3(0.0, -leg * 0.88, 0.0), 0.075 if h.plate else 0.07, 0.065 if h.plate else 0.06, 5, shin)
+	FloraMeshes._prism(legs, Vector3(0.0, -leg * 0.88, 0.0), Vector3(0.0, -leg + 0.04, 0.0), 0.065, 0.07, 5, foot)
+	FloraMeshes._blob(legs, Vector3(0.0, -leg + 0.045, -0.05), Vector3(0.065, 0.045, 0.12), foot, 208, 0.0)
 	var hips: Array[Vector3] = [Vector3(-0.09, leg, 0.0), Vector3(0.09, leg, 0.0)]
 	# Arms: sleeve, forearm, hand at (0, -arm, 0).
 	var arm := shoulder_y - leg - 0.02
 	var arm_l := _begin()
 	var arm_r := _begin()
 	for a in [arm_l, arm_r]:
-		FloraMeshes._prism(a, Vector3.ZERO, Vector3(0.0, -arm * 0.48, 0.0), 0.065, 0.055, 5, tunic)
-		FloraMeshes._prism(a, Vector3(0.0, -arm * 0.48, 0.0), Vector3(0.0, -arm * 0.9, 0.0), 0.05, 0.042, 5, metal.darkened(0.15) if h.mail else skin)
-		FloraMeshes._blob(a, Vector3(0.0, -arm, 0.0), Vector3.ONE * 0.05, skin, 209, 0.0)
+		FloraMeshes._prism(a, Vector3.ZERO, Vector3(0.0, -arm * 0.48, 0.0), 0.065, 0.055, 5, metal.darkened(0.08) if h.plate else tunic)
+		var forearm := metal if h.plate else (metal.darkened(0.15) if h.mail else skin)
+		FloraMeshes._prism(a, Vector3(0.0, -arm * 0.48, 0.0), Vector3(0.0, -arm * 0.9, 0.0), 0.055 if h.plate else 0.05, 0.045 if h.plate else 0.042, 5, forearm)
+		FloraMeshes._blob(a, Vector3(0.0, -arm, 0.0), Vector3.ONE * 0.05, metal.darkened(0.2) if h.plate else skin, 209, 0.0)
 	var hand := Vector3(0.0, -arm, 0.0)
 	if h.shield:
 		var at := Vector3(0.0, -arm * 0.7, -0.08)
 		_disc(arm_l, at + Vector3(0.0, 0.0, 0.01), Vector3.FORWARD, 0.31, 9, metal.darkened(0.2))
-		_disc(arm_l, at, Vector3.FORWARD, 0.28, 9, h.color_wood)
+		# A knight's shield shows its colours (the tabard's).
+		_disc(arm_l, at, Vector3.FORWARD, 0.28, 9, tunic if h.plate else h.color_wood)
 		FloraMeshes._blob(arm_l, at + Vector3(0.0, 0.0, -0.05), Vector3(0.07, 0.07, 0.04), metal, 210, 0.0)
 	var shoulders: Array[Vector3] = [Vector3(-0.25, shoulder_y - 0.02, 0.0), Vector3(0.25, shoulder_y - 0.02, 0.0)]
 	var out := {"hips": hips, "shoulders": shoulders, "hand": hand}
@@ -272,6 +288,13 @@ static func _weapon(st: SurfaceTool, weapon: StringName, hand: Vector3, metal: C
 			var shaft := Vector3(0.0, 0.05, -1.0).normalized()
 			FloraMeshes._prism(st, hand - shaft * 0.7, hand + shaft * 1.5, 0.022, 0.02, 4, wood)
 			FloraMeshes._prism(st, hand + shaft * 1.5, hand + shaft * 1.78, 0.045, 0.0, 4, metal)
+		&"lance":
+			# Held level from the hand: a thick butt, a cone guard over the
+			# hand, a long tapering shaft and a steel point (3.65 m in all).
+			var shaft := Vector3(0.0, 0.02, -1.0).normalized()
+			FloraMeshes._prism(st, hand - shaft * 0.9, hand + shaft * 2.5, 0.035, 0.02, 5, wood)
+			FloraMeshes._prism(st, hand + shaft * 0.1, hand + shaft * 0.42, 0.13, 0.03, 7, metal)
+			FloraMeshes._prism(st, hand + shaft * 2.5, hand + shaft * 2.75, 0.035, 0.0, 4, metal)
 		&"axe":
 			FloraMeshes._prism(st, hand - dir * 0.08, hand + dir * 0.65, 0.025, 0.022, 4, wood)
 			var head := hand + dir * 0.58

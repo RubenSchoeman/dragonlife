@@ -123,3 +123,62 @@ The umbrella note `docs/design/castles.md` holds the decisions that span phases 
 - XP: `LevelRules.creature_kill_xp(def, hunted)` = the mass rule × `LevellingDef.xp_human_factor` (1.25) for a `HumanDef`; `FaunaService` uses it for every kill. A footman gives 53 XP, an archer 47 (an 80 kg deer 40).
 - Scenario `garrison` extended: two footmen killed by the dragon leave meat corpses and give the XP; the count drops by two; away 1.2 km and back, two fewer are about.
 - Wiki: `docs/wiki/humans.md` (garrison, how they fight, killing them, a generated `humans` table, console); a "Killing a human" XP row; the castles page links to it.
+
+# Knights (Phase 19 addendum)
+
+Goal: knights are the castle's best soldiers. They ride out with a lance, charge a dragon at a gallop, wheel round and charge again, and fight on with a sword when their horse dies. Plate and a shield make them hard to hurt, and fire does little to them. An adult dragon beats a knight with real effort; a juvenile should flee.
+
+Knights are humans like the others: a `HumanDef` (`content/humans/knight.tres`), mounted on a stable horse (Phase 18). Every way they are tougher is a ratio on `HumanDef` (rule 5); no code asks "is this a knight?".
+
+## Content and look (task 1)
+
+- **`knight.tres`:** role `knight`, `mounted`, about 200 health, `armour` 0.55, `breath_resist` 0.5, morale 0.9 (it almost never runs), slower on foot (plate). Its main weapon is the `lance` (the hunting fields: damage, reach, swing time while mounted); task 2 adds the charge and the sword.
+  - An adult's bite (25) does 11 to it; fire (20 per s) does 4.5 per s. A footman takes 20 and 20.
+- **New looks** (data, any human may use them):
+  - `plate` (bool): a breastplate and backplate over the tunic, pauldrons on the shoulders, plated forearms and greaves. `color_detail` is the steel; `color_body` shows as a tabard below the breastplate and on the shield.
+  - Helmet `great`: a flat-topped great helm over the whole head with a dark eye slit.
+  - Weapon `lance`: a 3.6 m shaft with a cone guard (vamplate) by the hand and a steel point. It points forward from the hand. A lance needs `mounted` (`problems()`).
+  - Until task 2 a lance is posed like a spear (held forward, thrust).
+- **Stables:** the big `castle` style keeps 2 riders, 2 horse archers and 2 knights mounted, so its `stable` goes 6 → 8 (two spare horses stay in the stalls). The fort has no knights.
+- **Registry:** every garrison role must now be a `HumanDef` (or the stable's `horse`); an unknown role is a content problem.
+
+## Charge, shield and sword (task 2)
+
+- **Lance charge** (`KnightCharge`, a plain class used by `HumanBrain` for a mounted human with a `lance`):
+  - Run-up: when the dragon is near, the knight rides away from it to `charge_run_up` (~35 m) if closer, turns, and gallops straight at where the dragon is.
+  - The pass: when its lance point comes within reach of the dragon at speed over `charge_min_speed` (~9 m/s), it strikes once: `charge_damage` × speed / full gallop. It does not stop; it rides on through for ~20 m, wheels round in a wide turn and charges again.
+  - A dragon in the air above lance reach is not charged; the knight waits at a canter below it, as riders do.
+  - Fields on `HumanDef`: `charge_damage`, `charge_min_speed`, `charge_run_up`.
+- **Shield:** `shield_block` (0..1) and `shield_arc` (degrees each side of straight ahead). A hit from a dragon within the arc in front of the human's facing is × (1 − `shield_block`); breath too. Knights 0.5 over 60°. Footmen and riders keep 0 (no change) until balance asks.
+- **Sword on foot:** `foot_weapon` with `foot_damage`, `foot_range`, `foot_interval`. A knight without a horse (its horse dead, or none left in the stable) fights with these, swinging like a footman. The view draws the lance while riding and the sword on foot (two right-arm meshes).
+- Sound: the charge's hit plays the shout cry and the bite-hit sound the dragon already hears.
+
+## A few per castle, balance, wiki (task 3)
+
+- `castle` 2 knights (already in its garrison), `fort` 1. **Regrow last:** a `HumanDef.regrow_rank` (knights highest) that Phase 20's regrowth reads; `CastleGarrison.roles()` orders by it.
+- XP: a knight is worth more than its mass says: `HumanDef.xp_factor` (default 1; knight ~2), on top of `xp_human_factor`.
+- Scenario `knight`: a knight charges an adult, wheels and charges again; hits from the front are blocked; fire hurts it little; kill its horse and it fights on foot with a sword; an adult kills a knight with real effort (it takes a beating), a juvenile loses.
+- Balance numbers are set in this task and written into "As built".
+- Wiki `humans.md`: knights, the charge, how to fight one (from the side or behind, bite rather than burn, kill the horse).
+
+## Performance
+
+- Nothing new per tick beyond `HumanBrain`'s branch: the charge is a few vector sums at the brain's 4/s. Knights are 2 per big castle.
+
+## Testing
+
+- Unit: knight content and `problems()` (lance needs mounted), the looks build, the armour numbers, garrison roles in the registry (task 1); `KnightCharge` (run-up, pass, strike once, wheel, re-charge), shield arc and block, foot weapon (task 2); regrow rank and XP (task 3).
+- Scenarios: `human_body` gets a knight in its row (task 1); `knight` (task 3); `cavalry` and `stable` still pass with the bigger stable.
+
+## As built — Phase 19
+
+### Task 1: knight content (2026-11-17)
+
+- `content/humans/knight.tres`: 200 health, `armour` 0.55, `breath_resist` 0.5, morale 0.9, sight 120 m, walk 1.3 / run 4.5 m/s, 115 kg, `mounted`, `lance` 12 per 1.4 s with reach 3.2 m (a placeholder until task 2's charge), shield, red tabard and steel.
+- `HumanDef`: `plate` (bool), helmet `great`, weapon `lance`; `problems()`: a lance needs `mounted`.
+- `CreatureMeshBuilder._biped`: plate = a breastplate over a tabard skirt that hangs below the hips, pauldrons, steel upper arms, forearms and hands, steel thighs, greaves and shoes; a plated human's shield face is its tabard colour. Great helm: an 8-sided flat-topped cylinder with a dark eye slit. Lance: 0.9 m of butt behind the hand, a cone guard, 2.5 m of shaft and a point (3.65 m).
+- `BipedPose`: a lance is posed as a spear until task 2.
+- `castle.tres` `stable` 6 → 8. The registry checks garrison roles are humans; `GarrisonService` lost its "knights later" skip comment (the skip stays for unknown roles).
+- Console: `human knight` and `rider knight` work as for any role.
+- Known: a save made before this keeps the castles it changed at their old stable count (6 horses: every mounted man rides, no spare).
+- Tests: `test_humans` (knight content and its ratios, a lance needs a horse, plate/great helm/lance meshes, every role a human, stables hold every mounted man and spare); scenario `human_body` adds a standing and a thrusting knight and a `knight` screenshot.
