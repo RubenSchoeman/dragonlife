@@ -57,6 +57,12 @@ const POST_WALL := &"wall"
 ## Where its castle's garrison puts it: `yard` (courtyard spots) or `wall`
 ## (the wall walk; it keeps to its wall piece).
 @export var post: StringName = POST_YARD
+## XP for a kill × this, on top of the levelling's `xp_human_factor`
+## (a knight is worth more than its mass says).
+@export_range(0.0, 10.0) var xp_factor := 1.0
+## Regrowth order (Phase 20): a castle regrows its lower ranks first, the
+## highest (knights) last. CastleGarrison.roles() spawns in this order too.
+@export var regrow_rank := 0
 
 @export_group("Charge")
 ## A mounted human with a `lance` charges (KnightCharge): one strike per
@@ -191,6 +197,8 @@ func problems() -> PackedStringArray:
 		out.append("%s: post must be yard or wall" % what)
 	if missile != &"" and missile_range <= 0.0:
 		out.append("%s: a missile needs a missile_range over 0" % what)
+	if xp_factor < 0.0 or regrow_rank < 0:
+		out.append("%s: xp_factor and regrow_rank must not be negative" % what)
 	if walk_speed <= 0.0 or run_speed < walk_speed:
 		out.append("%s: run_speed must be at least walk_speed" % what)
 	return out

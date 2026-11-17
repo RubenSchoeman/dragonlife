@@ -193,3 +193,11 @@ Knights are humans like the others: a `HumanDef` (`content/humans/knight.tres`),
 - Weapon in hand: `HumanDef.held_weapon`/`strike_damage`/`strike_range`/`strike_interval(on_horse)`; `HumanBrain.strike_range(c)`; `FaunaSim._attack` and `in_reach` use them.
 - Look: the lance is carried tipped up (`LANCE_CARRY` 0.6) while riding and couched level with the shield up and the body leaning in when galloping (> 6 m/s) in the chase state (`BipedPose.riding(..., couched)`); `CreatureMeshBuilder` gives a human with a `foot_weapon` an `arm_r_foot` mesh, and `CreatureView` shows it instead of the lance arm when not riding.
 - Tests: `test_knight` (numbers and problems, shield arc and damage from the front/back, the charge strikes once a pass and comes again, a close dragon is ridden off from first, a strike needs speed and the dragon ahead, a flyer is waited under, the sword on foot, the couched pose and the sword arm). The `knight` scenario is task 3.
+
+### Task 3: a fort knight, regrow rank, XP, balance (2026-11-17)
+
+- `fort.tres`: 1 knight; `stable` 4 → 5 (3 mounted men, 2 spare).
+- `HumanDef.regrow_rank` (footman and archer 0, rider and horse archer 1, knight 2) and `HumanDef.xp_factor` (default 1; knight 1.6). `CastleGarrison.roles()` orders catapults first, then humans by rank (footmen first within a rank, then by name), horses last; a castle short of the 60-cap room loses its knights first. Phase 20's regrowth reads the same order.
+- XP: `LevelRules.creature_kill_xp` × `xp_factor`: a knight 100 (a footman 53). The wiki table uses the same rule.
+- Balance: `charge_damage` 40 → 30 (three full hits no longer kill an adult outright). Measured in scenario `knight` (fire adult, 100 health): a bot that dodges every other charge, bites the horse while it wheels and finishes the knight on foot wins in ~23 s down to ~70 %; one that dodges nothing would lose a third of its health a pass. A juvenile (45 health) is dead after two charges. Bite 25 → 11 on plate from the side, 5.6 from the front; a second of fire 4.5 (a footman 17.6).
+- Scenario `knight`: the charge (three strikes at a standing adult, riding 40+ m out between them), shield and plate numbers, fire, the sword on foot, an adult's fight and a juvenile's. `cavalry` counts riders by role (the fort's knight is mounted too).

@@ -48,6 +48,7 @@ breath_resist = 0.0
 sight = 130.0
 post = &"yard"
 mounted = true
+regrow_rank = 1
 morale = 0.4
 alarm_radius = 70.0
 color_skin = Color(0.78, 0.6, 0.46, 1)

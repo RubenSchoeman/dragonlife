@@ -21,7 +21,7 @@ No trees or bushes grow on a castle. Animals cannot climb the stone base or pass
 | Style | Built in (most first) | Size | Walls | Towers (high) | Keep | Garrison | Catapults | Horses |
 |---|---|---|---|---|---|---|---|---|
 | **Stone castle** | Coast, Plains, Forest | 56 m | 9 m | 4 corner, 1 on each side, 2 by the gate (14 m) | 20 m | 6 archer, 10 footman, 2 horse archer, 2 knight, 2 rider | 2 | 8 |
-| **Fort** | Forest, Coast, Plains | 40 m | 7 m | 4 corner (10 m) | 13 m | 3 archer, 6 footman, 2 rider | — | 4 |
+| **Fort** | Forest, Coast, Plains | 40 m | 7 m | 4 corner (10 m) | 13 m | 3 archer, 6 footman, 1 knight, 2 rider | — | 5 |
 <!-- /table -->
 
 ## Garrisons

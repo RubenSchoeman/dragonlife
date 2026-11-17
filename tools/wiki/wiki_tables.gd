@@ -332,7 +332,7 @@ func xp() -> String:
 		["Eating", "%s per point of food that goes into the food bar" % _n(lv.xp_per_food)],
 		["Killing an animal", "%s per kg of its weight (at least %s, at most %s)" % [_n(lv.xp_per_kg), _n(lv.xp_min_kill), _n(lv.xp_max_kill)]],
 		["…marked by the hunt sense", "×%s the kill XP" % _n(lv.hunt_xp_factor)],
-		["Killing a human", "×%s an animal's of the same weight" % _n(lv.xp_human_factor)],
+		["Killing a human", "×%s an animal's of the same weight (a knight ×%s more)" % [_n(lv.xp_human_factor), _n(HumanDef.by_id(&"knight").xp_factor)]],
 		["Killing a dragon", "%s × its size (an adult %s, a juvenile %s)" % [_n(lv.xp_dragon_kill), _n(lv.xp_dragon_kill), _n(lv.xp_dragon_kill * 0.5)]],
 		["Each in-game day alive", _n(lv.xp_per_day)],
 		["Growing into a new stage (hatching too)", _n(lv.xp_stage)],
@@ -410,7 +410,7 @@ func humans() -> String:
 			arms += ", plate"
 		if h.mounted:
 			arms += ", on a horse"
-		var kill: float = LevelRules.kill_xp(h.mass, lv) * lv.xp_human_factor
+		var kill: float = LevelRules.creature_kill_xp(h, false, lv)
 		rows.append(["**%s**" % h.display_name, "on the walls" if h.post == &"wall" else "in the courtyard", arms,
 				_n(h.max_health), _pct(h.armour), _pct(h.breath_resist), "%s every %s s (reach %s m)" % [_n(h.bite_damage), _n(h.attack_interval), _n(h.attack_range)],
 				"%s m" % _n(h.sight), _n(h.run_speed), _pct(1.0 - h.morale),

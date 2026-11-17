@@ -24,7 +24,7 @@ func _of(site: CastleSite, fauna: FaunaService) -> Array[Creature]:
 func _riders(site: CastleSite, fauna: FaunaService) -> Array[Creature]:
 	var out: Array[Creature] = []
 	for c in _of(site, fauna):
-		if c.def is HumanDef and (c.def as HumanDef).mounted:
+		if c.def is HumanDef and (c.def as HumanDef).role == &"rider":
 			out.append(c)
 	return out
 
@@ -91,10 +91,13 @@ func run() -> void:
 		check(horse != null and horse.castle == site.id, "%s sits a horse of the stable" % c.describe())
 		check(site.covers(c.position.x, c.position.z), "%s is in the castle" % c.describe())
 	var stalled := 0
+	var mounted_men := 0
 	for c in _of(site, fauna):
 		if c.def.id == CastleGarrison.HORSE and c.mount_id == 0:
 			stalled += 1
-	check(stalled == site.def.stable - riders.size(), "The other horses stand in the stable (%d)" % stalled)
+		if c.def is HumanDef and (c.def as HumanDef).mounted:
+			mounted_men += 1
+	check(stalled == site.def.stable - mounted_men, "The other horses stand in the stable (%d)" % stalled)
 	if riders.is_empty():
 		return
 	if not is_headless():

@@ -46,6 +46,7 @@ armour = 0.2
 breath_resist = 0.0
 sight = 110.0
 mounted = true
+regrow_rank = 1
 morale = 0.55
 alarm_radius = 60.0
 color_skin = Color(0.85, 0.67, 0.53, 1)

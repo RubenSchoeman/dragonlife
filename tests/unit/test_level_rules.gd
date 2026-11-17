@@ -64,6 +64,12 @@ func test_human_kill_xp() -> void:
 	var footman := HumanDef.by_id(&"footman")
 	assert_not_null(footman)
 	assert_lt(LevelRules.creature_kill_xp(footman, false), LevelRules.xp_for_level(2), "one footman is not a whole level")
+	man.xp_factor = 2.0
+	assert_almost_eq(LevelRules.creature_kill_xp(man, false, d), LevelRules.kill_xp(80.0, d) * 1.5 * 2.0, 0.001, "its own xp_factor on top")
+	var knight := HumanDef.by_id(&"knight")
+	var kxp := LevelRules.creature_kill_xp(knight, false)
+	assert_gt(kxp, 1.8 * LevelRules.creature_kill_xp(footman, false), "a knight is worth about two footmen")
+	assert_almost_eq(kxp, 100.0, 0.5, "a knight: 100 XP")
 
 
 func test_days_crossed() -> void:

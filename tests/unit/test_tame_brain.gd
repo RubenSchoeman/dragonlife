@@ -73,7 +73,7 @@ func _inside(p: Vector3) -> bool:
 
 func test_content_has_stables() -> void:
 	assert_eq(CastleDef.by_id(&"castle").stable, 8)
-	assert_eq(CastleDef.by_id(&"fort").stable, 4)
+	assert_eq(CastleDef.by_id(&"fort").stable, 5)
 
 
 func test_stable_spots_and_shed() -> void:

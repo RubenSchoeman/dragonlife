@@ -58,6 +58,10 @@ func test_counts() -> void:
 	assert_eq(g.roles()[0], &"catapult", "catapults first (their crews are footmen)")
 	assert_eq(g.roles()[1], &"footman", "then footmen")
 	assert_eq(g.roles()[-1], &"horse", "horses last")
+	assert_eq(g.roles()[-2], &"knight", "knights last of the people (highest regrow_rank)")
+	var riders := g.roles().find(&"rider")
+	assert_gt(riders, g.roles().find(&"archer"), "riders after the men on foot")
+	assert_lt(riders, g.roles().find(&"knight"))
 	g.died(&"horse")
 	assert_almost_eq(g.lost(), 0.0, 0.0001, "a dead horse is no loss to morale")
 	g.fill()
@@ -168,7 +172,7 @@ func test_the_cap_goes_to_the_nearest_castles() -> void:
 	assert_eq(_humans_of(&"c0").size(), 32)
 	assert_eq(_humans_of(&"c1").size(), GarrisonService.CAP - 32, "the second gets what is left")
 	assert_eq(_sim.census().get(&"footman", 0), 20, "people before the stable's horses")
-	assert_eq(_sim.census().get(&"knight", 0), 4)
+	assert_eq(_sim.census().get(&"knight", 0), 3, "knights come last: the second castle runs out of room for one")
 	assert_eq(_humans_of(&"c2").size(), 0)
 	assert_eq(_humans_of(&"c3").size(), 0)
 
@@ -176,14 +180,14 @@ func test_the_cap_goes_to_the_nearest_castles() -> void:
 func test_fill_and_empty() -> void:
 	var s := _add(_site(&"a", Vector3.ZERO, &"fort"))
 	_service.update([Vector3.ZERO])
-	assert_eq(_humans_of(&"a").size(), 15, "11 people (2 of them riding) and 4 horses")
+	assert_eq(_humans_of(&"a").size(), 17, "12 people (3 of them riding) and 5 horses")
 	_service.empty(s)
 	assert_eq(_sim.creatures.size(), 0)
 	_service.update([Vector3.ZERO])
 	assert_eq(_sim.creatures.size(), 0, "a cleared castle stays empty")
 	_service.fill(s)
 	_service.update([Vector3.ZERO])
-	assert_eq(_humans_of(&"a").size(), 15)
+	assert_eq(_humans_of(&"a").size(), 17)
 	_service.enabled = false
 	_service.update([Vector3(5000, 0, 0)])
 	_service.update([Vector3.ZERO])
@@ -246,7 +250,7 @@ func test_cavalry_takes_the_stables_horses() -> void:
 	var s := _add(_site(&"a", Vector3.ZERO, &"fort"))
 	_service.update([Vector3.ZERO])
 	var riders := _riders_of(&"a")
-	assert_eq(riders.size(), 2)
+	assert_eq(riders.size(), 3, "2 riders and a knight")
 	var stalls := 0
 	for c in _humans_of(&"a"):
 		if c.def.id == CastleGarrison.HORSE and c.mount_id == 0:
@@ -257,30 +261,29 @@ func test_cavalry_takes_the_stables_horses() -> void:
 				var st := TameBrain.stall(s.layout(), n)
 				at = at or Vector2(local.x, local.z).distance_to(Vector2(st.x, st.z)) < 0.01
 			assert_true(at, "%s at one of the first stalls" % c.describe())
-	assert_eq(stalls, 2, "4 horses: 2 ridden, 2 in the stable")
+	assert_eq(stalls, 2, "5 horses: 3 ridden, 2 in the stable")
 	for c in riders:
 		assert_ne(c.mount_id, 0, "%s rides" % c.describe())
 	assert_ne(riders[0].position, riders[1].position, "not on one spot")
 	# Only one horse left: the second rider goes on foot.
 	_service.update([Vector3(5000, 0, 0)])
 	var g := _service.garrison_of(s)
-	g.died(CastleGarrison.HORSE)
-	g.died(CastleGarrison.HORSE)
-	g.died(CastleGarrison.HORSE)
+	for i in 4:
+		g.died(CastleGarrison.HORSE)
 	_service.update([Vector3.ZERO])
 	riders = _riders_of(&"a")
 	var mounted := 0
 	for c in riders:
 		mounted += 1 if c.mount_id != 0 else 0
-	assert_eq(riders.size(), 2)
-	assert_eq(mounted, 1, "one horse, one rider on it, the other on foot")
+	assert_eq(riders.size(), 3)
+	assert_eq(mounted, 1, "one horse, one rider on it, the others on foot")
 	assert_eq(_sim.census().get(&"horse", 0), 1, "no horse left in the stable")
 
 
 func test_a_riderless_horse_leaves_the_castle() -> void:
 	var s := _add(_site(&"a", Vector3.ZERO, &"fort"))
 	_service.update([Vector3.ZERO])
-	var rider := _riders_of(&"a")[0]
+	var rider: Creature = _riders_of(&"a").filter(func(c: Creature) -> bool: return c.def.id == &"rider")[0]
 	var horse := _sim.get_creature(rider.mount_id)
 	_sim.damage(rider.id, 1000.0, -1)
 	for e in _sim.take_events():
@@ -291,12 +294,12 @@ func test_a_riderless_horse_leaves_the_castle() -> void:
 	assert_eq(horse.castle, &"", "its horse went wild")
 	_service.update([Vector3.ZERO])
 	assert_false(_service.live_of(&"a").has(horse.id), "and left the castle's live list")
-	assert_eq(g.count(CastleGarrison.HORSE), 3, "the stable lost it")
+	assert_eq(g.count(CastleGarrison.HORSE), 4, "the stable lost it")
 	assert_true(_sim.creatures.has(horse.id), "it lives on, wild")
 	_service.update([Vector3(5000, 0, 0)])
 	assert_true(_sim.creatures.has(horse.id), "folding the castle does not take a wild horse")
 	_service.update([Vector3.ZERO])
-	assert_eq(g.count(CastleGarrison.HORSE), 3, "still three")
+	assert_eq(g.count(CastleGarrison.HORSE), 4, "still four")
 	# A runaway killed before the next update is counted once.
 	var r2 := _riders_of(&"a")
 	for c in r2:
@@ -307,9 +310,9 @@ func test_a_riderless_horse_leaves_the_castle() -> void:
 			for e in _sim.take_events():
 				if e["type"] == "died":
 					assert_true(_service.died(e["creature"]), "both of the garrison")
-			assert_eq(g.count(CastleGarrison.HORSE), 2, "the runaway counted once")
+			assert_eq(g.count(CastleGarrison.HORSE), 3, "the runaway counted once")
 			_service.update([Vector3.ZERO])
-			assert_eq(g.count(CastleGarrison.HORSE), 2, "and not again")
+			assert_eq(g.count(CastleGarrison.HORSE), 3, "and not again")
 			break
 
 

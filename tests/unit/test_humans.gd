@@ -50,6 +50,11 @@ func test_knight_content() -> void:
 	assert_between(k.damage_taken(20.0, true), 3.0, 6.0, "a second of fire")
 	assert_gt(f.damage_taken(20.0, true), k.damage_taken(20.0, true) * 3.0, "fire hurts a footman far more")
 	assert_gt(k.morale, 0.8, "a knight hardly ever runs")
+	assert_gt(k.xp_factor, 1.0, "worth more than its mass says")
+	for id: StringName in [&"footman", &"archer", &"rider", &"horse_archer"]:
+		assert_gt(k.regrow_rank, HumanDef.by_id(id).regrow_rank, "knights regrow after %s" % id)
+	assert_eq(CastleDef.by_id(&"fort").garrison.get(&"knight", 0), 1, "a fort keeps one knight")
+	assert_eq(CastleDef.by_id(&"castle").garrison.get(&"knight", 0), 2, "a castle two")
 
 
 func test_a_lance_needs_a_horse() -> void:

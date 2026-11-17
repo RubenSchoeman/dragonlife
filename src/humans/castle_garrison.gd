@@ -117,20 +117,26 @@ func from_save(record: Dictionary) -> void:
 	version += 1
 
 
-## The roles in spawn order with their counts left: catapults first (their
-## crews are footmen), then footmen (the courtyard), then the others by name,
-## horses last (short of room, the people come first).
+## The roles in spawn (and regrowth) order with their counts left:
+## catapults first (their crews are footmen), then the humans by
+## `HumanDef.regrow_rank` (knights last), footmen first within a rank, then
+## by name; horses last (short of room, the people come first).
 func roles() -> Array[StringName]:
 	var out: Array[StringName] = []
+	var rank := {}
 	for role: StringName in left:
 		out.append(role)
+		var h := HumanDef.by_id(role)
+		rank[role] = h.regrow_rank if h != null else 0
 	out.sort_custom(func(a: StringName, b: StringName) -> bool:
 		if (a == CATAPULT) != (b == CATAPULT):
 			return a == CATAPULT
-		if (a == &"footman") != (b == &"footman"):
-			return a == &"footman"
 		if (a == HORSE) != (b == HORSE):
 			return b == HORSE
+		if int(rank[a]) != int(rank[b]):
+			return int(rank[a]) < int(rank[b])
+		if (a == &"footman") != (b == &"footman"):
+			return a == &"footman"
 		return String(a) < String(b))
 	return out
 
