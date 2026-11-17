@@ -42,6 +42,9 @@ const POST_WALL := &"wall"
 @export_range(0.0, 0.5) var aim_spread := 0.006
 ## ...plus this much per metre to the target.
 @export_range(0.0, 0.01) var aim_spread_per_m := 0.00025
+## ...plus this much per m/s the target crosses its view (a fast dragon
+## sweeping past is hard to follow; one flying straight at it is not).
+@export_range(0.0, 0.05) var aim_spread_per_speed := 0.0012
 ## Rides a horse (Phase 19).
 @export var mounted := false
 ## Where its castle's garrison puts it: `yard` (courtyard spots) or `wall`

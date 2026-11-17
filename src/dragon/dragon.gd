@@ -61,6 +61,9 @@ var player_name := ""
 ## False for a puppet: a dragon moved by network states (another player's,
 ## seen from here) instead of by its own movement rules.
 var simulated := true
+## A test autopilot (console `circle`): while set, it flies the dragon and
+## the flight rules are skipped. Null = flown by its input as usual.
+var autopilot: CircleFlight = null
 ## Biting the terrain this tick (drives the dig animation; sent to others).
 var digging := false
 ## Head down eating or drinking this tick (sent to others; the server
@@ -301,7 +304,13 @@ func _do_physics_process(delta: float) -> void:
 	if still:
 		_no_input.look_yaw = input.look_yaw
 		_no_input.look_pitch = input.look_pitch
-	motion.step(_no_input if still else input, is_on_floor(), submersion(), delta)
+	if autopilot != null and not still:
+		motion.mode = DragonMode.AIR
+		motion.flapping = true
+		motion.velocity = autopilot.velocity_at(global_position, world.shape.height_at(global_position.x, global_position.z) if world != null else 0.0)
+		motion.yaw = CircleFlight.yaw_of(motion.velocity, motion.yaw)
+	else:
+		motion.step(_no_input if still else input, is_on_floor(), submersion(), delta)
 	rotation.y = motion.yaw
 	var knock := effects.knock_velocity()
 	velocity = motion.velocity + knock

@@ -44,13 +44,21 @@ The umbrella note `docs/design/castles.md` holds the decisions that span phases 
 
 | | Arrow | Catapult stone |
 |---|---|---|
-| speed | 55 m/s | 38 m/s |
+| speed | 45 m/s (was 55) | 38 m/s |
 | gravity | 9.8 m/s² | 9.8 m/s² |
-| reach (flat) | ~270 m (capped to 140 m by the archer) | ~150 m |
+| reach (flat) | ~205 m (capped to 140 m by the archer) | ~150 m |
 | damage | 4 | 35, splash 3 m |
 | cooldown | 2.5 s | 9 s |
 
 An adult (110–130 health) hovering over a fort with 3 archers loses ~3–4 health a second at short range; a fast circle at 100 m loses little. A stone takes about a quarter of an adult's health.
+
+## Balance (task 4)
+
+- **Speed spread.** Lead alone could not make a fast dragon hard to hit: a steady circle is nearly a straight line over an arrow's 1–2 s flight. So the aim error also grows with how fast the dragon crosses the shooter's line of sight: σ += `aim_spread_per_speed` × crossing speed (`ArcherAim.crossing_speed`; archer 0.0012, catapult 0.006 rad per m/s). A hovering dragon, or one flying straight at the archer, gets no help.
+- **Arrow 45 m/s** (was 55): longer flights, so a turn after the shot misses by more. `LEAD_PASSES` 4 (2 no longer converged on long shots).
+- **Catapult `lead_share` 0.8** (was 0.5): with half lead a stone never hit even a slow circler.
+- **Test autopilot.** `CircleFlight` (plain rule) on `Dragon.autopilot` flies a circle at a set speed and height, the flight rules skipped; console `circle [speed] [radius] [height]` / `circle off` (round the nearest castle).
+- **Scenario `siege`:** an adult circles the big castle 90 m out, 25 m up, 45 s slow (8 m/s) then 45 s at sprint (24 m/s). Measured (several runs): slow ~6–10 % of arrows hit, 40–100 health lost (a stone in about half the runs); sprint ~1–3 %, 4–11 health lost. Checks: fast arrow rate and arrow damage under half the slow ones, and a sprint circle loses under 60 % of health even with a stone.
 
 ## Performance
 
@@ -97,3 +105,10 @@ An adult (110–130 health) hovering over a fort with 3 archers loses ~3–4 hea
 - Mesh (`CreatureMeshBuilder._catapult`): frame on four wheels, uprights with a padded stop beam, rope bundle, winch; the arm is its own mesh (pivot `CATAPULT_AXLE`, length 2.6 m, cup at the end).
 - Console `siege`, `siege break`, `siege nocrew`. Tests: `tests/unit/test_siege.gd`; scenario `catapult` (a big castle's two catapults with crews; a dragon on the ground 80 m in front: 3 stones in 30 s, the nearest 5.6 m off; crew killed → idle; broken → the count drops; screenshot `catapult`).
 - Not done: a wreck that lies after breaking; catapults are placed in the courtyard corners and throw through the walls (shots ignore walls, task 1).
+
+### Task 4: scenario, balance, wiki (2026-11-17)
+
+- See "Balance (task 4)" above: `aim_spread_per_speed` on `HumanDef`/`SiegeDef`, `ArcherAim.crossing_speed`, arrow 45 m/s, `LEAD_PASSES` 4, catapult `lead_share` 0.8.
+- `CircleFlight` (`src/dragon/circle_flight.gd`), `Dragon.autopilot`, console `circle`.
+- Tests: `tests/unit/test_circle_flight.gd`, `test_archer_aim.gd` (crossing speed, spread); scenario `siege` (screenshot `circle_8`, `circle_24`).
+- Wiki: `humans.md` (fast crossing, the catapult's aim, "Flying past a castle" table), `console.md` (`circle`).

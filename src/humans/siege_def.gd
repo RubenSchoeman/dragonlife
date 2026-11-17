@@ -22,9 +22,11 @@ extends FaunaDef
 ## Aim error (rad, σ): this much at any distance, plus this much per metre.
 @export_range(0.0, 0.5) var aim_spread := 0.02
 @export_range(0.0, 0.01) var aim_spread_per_m := 0.0003
+## ...plus this much per m/s the target crosses its view.
+@export_range(0.0, 0.05) var aim_spread_per_speed := 0.006
 ## Share of the target's motion over the flight it allows for (a crew
-## leads a moving dragon by half as much as it should).
-@export_range(0.0, 1.0) var lead_share := 0.5
+## leads a moving dragon by less than it should).
+@export_range(0.0, 1.0) var lead_share := 0.8
 ## Damage taken × (1 − armour) from bites and claws; abilities (fire,
 ## stones) do full damage.
 @export_range(0.0, 0.9) var armour := 0.5

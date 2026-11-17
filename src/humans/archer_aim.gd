@@ -2,7 +2,8 @@ class_name ArcherAim
 extends RefCounted
 ## Where an archer or a catapult shoots: the low arc onto where the
 ## target will be when the shot comes down (lead), turned by an aim error
-## that grows with distance (spread), and never past its range. Plain rules;
+## that grows with distance and with how fast the target crosses its view
+## (spread), and never past its range. Plain rules;
 ## FaunaSim calls them when a shooter (HumanDef or SiegeDef) in SHOOT lets
 ## go. Dodging falls out of the lead: a dragon that turns or changes speed
 ## after the shot is missed.
@@ -12,7 +13,7 @@ extends RefCounted
 ## the arcs stay sane.
 const RANGE_SHARE := 0.9
 ## Rounds of "where will it be when the shot gets there" (fixed point).
-const LEAD_PASSES := 2
+const LEAD_PASSES := 4
 ## The shot leaves this high over its feet (× height × scale): the bow hand.
 const RELEASE_HEIGHT := 0.82
 ## ...and this far (m) in front of it.
@@ -56,13 +57,25 @@ static func lead(ab: AbilityDef, from: Vector3, target: Vector3, velocity: Vecto
 	return p
 
 
-## σ (rad) of the aim error of `def` at `dist` m (0 for a non-shooter).
-static func spread(def: FaunaDef, dist: float) -> float:
+## σ (rad) of the aim error of `def` at `dist` m, at a target crossing its
+## view at `crossing` m/s (0 for a non-shooter).
+static func spread(def: FaunaDef, dist: float, crossing: float = 0.0) -> float:
 	if def is HumanDef:
-		return (def as HumanDef).aim_spread + (def as HumanDef).aim_spread_per_m * dist
+		var h := def as HumanDef
+		return h.aim_spread + h.aim_spread_per_m * dist + h.aim_spread_per_speed * crossing
 	if def is SiegeDef:
-		return (def as SiegeDef).aim_spread + (def as SiegeDef).aim_spread_per_m * dist
+		var g := def as SiegeDef
+		return g.aim_spread + g.aim_spread_per_m * dist + g.aim_spread_per_speed * crossing
 	return 0.0
+
+
+## The part of `velocity` (m/s) across the line from `from` to `target`.
+static func crossing_speed(from: Vector3, target: Vector3, velocity: Vector3) -> float:
+	var los := target - from
+	if los.length_squared() < 1e-6:
+		return velocity.length()
+	los = los.normalized()
+	return (velocity - los * velocity.dot(los)).length()
 
 
 ## The launch velocity of one shot of `ab` by `def` from `from` at a target
@@ -72,7 +85,7 @@ static func aim(ab: AbilityDef, def: FaunaDef, from: Vector3, target: Vector3, v
 		rng: RandomNumberGenerator = null) -> Vector3:
 	var share := (def as SiegeDef).lead_share if def is SiegeDef else 1.0
 	var v := AbilityRules.lob_velocity(ab, from, lead(ab, from, target, velocity, share))
-	var sigma := spread(def, from.distance_to(target)) if def != null else 0.0
+	var sigma := spread(def, from.distance_to(target), crossing_speed(from, target, velocity)) if def != null else 0.0
 	if rng == null or sigma <= 0.0:
 		return v
 	return scatter(v, rng.randfn(0.0, sigma), rng.randfn(0.0, sigma))

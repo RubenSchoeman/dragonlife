@@ -121,6 +121,19 @@ func test_spread_grows_with_distance() -> void:
 			ArcherAim.aim(ab, h, Vector3.ZERO, Vector3(0, 0, -50), Vector3.ZERO, b), "the same seed, the same shot")
 
 
+func test_a_fast_crossing_target_is_harder_to_hit() -> void:
+	var h := _archer_def()
+	var from := Vector3.ZERO
+	var target := Vector3(0, 0, -80)
+	assert_almost_eq(ArcherAim.crossing_speed(from, target, Vector3(0, 0, 24)), 0.0, 0.001, "flying straight at it: no crossing")
+	assert_almost_eq(ArcherAim.crossing_speed(from, target, Vector3(24, 0, 0)), 24.0, 0.001, "across: all of it")
+	assert_almost_eq(ArcherAim.crossing_speed(from, target, Vector3(3, 0, 4)), 3.0, 0.001)
+	assert_gt(ArcherAim.spread(h, 80.0, 24.0), ArcherAim.spread(h, 80.0, 0.0) * 2.0, "a sprinting dragon crossing: over twice the error")
+	assert_eq(ArcherAim.spread(h, 80.0), ArcherAim.spread(h, 80.0, 0.0), "still: as before")
+	var cat := SiegeDef.by_id(&"catapult")
+	assert_gt(ArcherAim.spread(cat, 80.0, 20.0), ArcherAim.spread(cat, 80.0))
+
+
 func test_scatter_turns_the_shot() -> void:
 	var v := Vector3(0, 0, -50)
 	assert_almost_eq(ArcherAim.scatter(v, 0.1, 0.0).length(), 50.0, 0.01)

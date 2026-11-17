@@ -20,6 +20,10 @@ static func register(main: Main) -> void:
 				p.y - main.world.shape.height_at(p.x, p.z)],
 		"Show the dragon's type, movement mode and speed")
 
+	DebugConsole.register("circle", func(a: PackedStringArray) -> String:
+		return DragonCommands.circle(main, a),
+		"circle [speed] [radius] [height] | circle off: fly round the nearest castle by itself (default 12 m/s, 110 m, 25 m up; a test autopilot)")
+
 	DebugConsole.register("drift", func(a: PackedStringArray) -> String:
 		if a.size() >= 1 and a[0].is_valid_float():
 			DragonMotion.drift_scale = maxf(a[0].to_float(), 0.0)
@@ -66,3 +70,22 @@ static func describe_types() -> String:
 				def.flap_speed, def.flap_sprint_speed, def.glide_sink, def.swim_speed, def.swim_sprint_speed,
 				def.bite_damage, def.claw_damage, def.dig_rate, def.dig_radius])
 	return "\n".join(lines)
+
+
+## The `circle` command: puts the dragon on (or off) a circle round the
+## nearest castle (or round where it is, with no castle within 3 km).
+static func circle(main: Main, a: PackedStringArray) -> String:
+	var d := main.dragon
+	if a.size() >= 1 and a[0] == "off":
+		d.autopilot = null
+		return "Autopilot off"
+	var num := func(i: int, fallback: float) -> float:
+		return a[i].to_float() if a.size() > i and a[i].is_valid_float() else fallback
+	var site := main.world.castle_sites().nearest(d.global_position, 3000.0)
+	var centre := site.centre if site != null else d.global_position
+	var flight := CircleFlight.new(centre, num.call(1, 110.0), num.call(0, 12.0), num.call(2, 25.0))
+	if site != null:
+		flight.floor_y = site.base
+	d.autopilot = flight
+	return "Circling %s at %.0f m/s, %.0f m out, %.0f m up (`circle off` to stop)" % [
+			site.id if site != null else "here", flight.speed, flight.radius, flight.height]
