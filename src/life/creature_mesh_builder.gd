@@ -201,12 +201,14 @@ static func _weapon(st: SurfaceTool, weapon: StringName, hand: Vector3, metal: C
 			var head := hand + dir * 0.58
 			FloraMeshes._prism(st, head + Vector3(0.0, 0.0, 0.0), head + Vector3(0.0, 0.18, 0.04), 0.06, 0.1, 4, metal)
 		&"bow":
-			# A bow held upright: an arc of short staves and a string.
+			# A bow held upright by its grip (the middle of the stave, in the
+			# hand); the limbs curve back toward the archer and the string
+			# runs between their tips, 0.18 m behind the hand.
 			var up := Vector3.UP
 			var points: Array[Vector3] = []
 			for i in 7:
 				var a := lerpf(-1.0, 1.0, i / 6.0)
-				points.append(hand + up * a * 0.65 + Vector3(0.0, 0.0, -0.18 * (1.0 - a * a)))
+				points.append(hand + up * a * 0.65 + Vector3(0.0, 0.0, 0.18 * a * a))
 			for i in 6:
 				FloraMeshes._prism(st, points[i], points[i + 1], 0.02, 0.02, 4, wood)
 			FloraMeshes._prism(st, points[0], points[6], 0.005, 0.005, 3, Color(0.9, 0.88, 0.8))
