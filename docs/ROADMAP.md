@@ -216,7 +216,7 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 
 **Play-test:** circle a castle: arrows can be dodged by flying fast, stones hurt; kill a catapult crew.
 
-## ✅ Phase 18 — Horses (design note `docs/design/horses.md`)
+## 🟨 Phase 18 — Horses (tasks done; owner play-test pending; design note `docs/design/horses.md`)
 
 - [x] Wild horse herds: horse body (long legs, mane), plains habitats (task 1)
 - [x] Tame horses at castle stables, part of the garrison (task 2)
