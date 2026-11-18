@@ -233,7 +233,7 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 
 **Play-test:** an adult beats a knight with real effort; a juvenile should flee.
 
-## 🟨 Phase 20 — Breaking castles and regrowth (design note `docs/design/castles.md` addendum)
+## 🟨 Phase 20 — Breaking castles and regrowth (tasks done; owner play-test pending; design note `docs/design/castles.md` addendum)
 
 - [x] Segment health: breath, claws, rock spit and stones break walls into rubble; humans on a fallen section fall (task 1)
 - [x] Segment state sync and save in `castles.json` with a migration (task 2)
