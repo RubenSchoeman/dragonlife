@@ -179,10 +179,15 @@ Goal: a dragon can knock a castle down piece by piece, a castle whose people are
 
 - As above. New files: `src/world/castle_walls.gd`, `castle_strike.gd`, `castle_wall_service.gd` (`Session.castle_walls`); hooks in `CombatService.claw` (players only; a claw that hits stone knocks nothing off plants), `AbilityService._breath_hits` (players and NPC dragons), `_fly` and `_impact` (stat `stone_hits`). `CastleSite.broken`, `rubble()`, `to_local()`; `CastleLayer` keeps each view's broken set in step with its site's.
 - Scenario `castle_break` (seed 1, fort `-1_0`): 25 claw strikes break a wall piece (300); the archer on it fell 5.6 m onto rubble at 17.4 m (wall top 23.0) and kept 32 of its health; 4 rock spits break the next; 3 s of fire take 60; the dragon lands on the heap.
-- Not yet: clients do not get the broken set (task 2), and it is not saved; a reload has whole walls again.
+- Not yet (done in task 2): clients did not get the broken set, and it was not saved.
+
+### As built — task 2 (2026-11-18)
+
+- **Sync.** `EntitySync._sync_castles` sends every castle with a garrison or wall damage (the union of both) within 1.5 km, when either version changed: `[id, {role: count} or null, garrison version, {"index": damage}, walls version]` (`castle_record`; `PROTOCOL_VERSION` 21). A client's `apply_castle_record` keeps what a record does not carry (a walls-only record leaves the garrison) and, when the walls version is new, calls `CastleWallService.set_damage`, which sets `CastleWalls.damage` and works out `CastleSite.broken`; the view rebuilds (collision and mesh). Breaks on a client make no fall (the server moves the creatures) and their sound is the server's `rock_crash` cue.
+- **Saves.** `castles.json` format 2: `{id: {"garrison": {...}, "walls": {"index": damage}}}`; a castle hit but with its full garrison has only `"walls"`. `SaveMigrations._castles_1_to_2` gives format-1 castles `"walls": {}`. `Session.save_world` adds the walls to `GarrisonService.to_save()` (`CastleWallService.add_to_save`); `_apply_save` loads them at once (`from_save`, by site id) so a castle is rubble before anyone comes near.
+- Tests: `test_castle_walls` (record round trip and bad entries, `set_damage`, `add_to_save`, the sync record, `castles.json` keeps walls), `test_save_migrations` (castles 1 → 2), scenario `castle_break` (save, clear, load: rubble and wear come back), mp test (BotA sees a wall the server breaks as rubble).
 
 ### Later tasks
 
-- Task 2: the walls' state in the castle state record (`EntitySync`, with the garrison) and in `castles.json` (`"walls": {index: damage}`), save migration.
 - Task 3: cleared castle (every human dead) → `cleared` for good, XP and a message.
 - Task 4: regrowth clock per castle (one human a day per surviving group of 4, `regrow_rank` order), console `castle regrow`, scenario `castle_clear`, wiki.

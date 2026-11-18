@@ -115,6 +115,20 @@ func run() -> void:
 	note("landed_y", d.global_position.y)
 	check(d.global_position.y < top.y - 2.0 and d.global_position.y > rubble_y - 1.0,
 			"on the heap, below the old wall top (%.1f; heap %.1f, wall %.1f)" % [d.global_position.y, rubble_y, top.y])
+
+	# 5. Saved and loaded (castles.json): the rubble and the worn wall come back.
+	var castles := fauna.garrisons.to_save() if fauna.garrisons != null else {}
+	walls.add_to_save(castles)
+	var text := JSON.stringify(castles)
+	note("castles_json", text)
+	var worn := ws.health_of(seg3)
+	site.broken = {}
+	walls.walls.erase(site.id)
+	walls.from_save(JSON.parse_string(text))
+	check(site.is_broken(seg.index) and site.is_broken(seg2.index), "After a load the broken pieces are rubble")
+	check(absf(walls.walls_of(site).health_of(seg3) - worn) < 0.01, "and the burnt one keeps its wear (%.0f)" % worn)
+	await wait_physics_frames(2)
+	check(view.broken.has(seg.index), "The castle's shape has the rubble again")
 	fauna.paused = false
 
 

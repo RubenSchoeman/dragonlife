@@ -663,6 +663,20 @@ func _humans(a: int, b: int, pa: NetPlayer, _pb: NetPlayer) -> void:
 	check(int((told.get(String(site.id), {}) as Dictionary).get("footman", -1)) == want,
 			"BotA is told castle %s has %d footmen" % [site.id, want])
 	g.fill()
+	# Castle walls: a wall piece the server breaks is rubble for BotA too.
+	var wall_segs := site.layout().of_kind(&"wall")
+	var seg: CastleSegment = wall_segs[0] if not wall_segs.is_empty() else null
+	if seg != null:
+		session.castle_walls.break_now(site, seg)
+		var walls := {}
+		for i in 30:
+			await wait_seconds(0.2)
+			walls = await ask(a, "walls")
+			if (walls.get(String(site.id), []) as Array).has(seg.index):
+				break
+		note("walls_told", walls)
+		check((walls.get(String(site.id), []) as Array).has(seg.index),
+				"BotA sees wall %d of castle %s broken" % [seg.index, site.id])
 	session.entities.castle_range = EntitySync.CASTLE_RANGE
 
 
@@ -1026,7 +1040,12 @@ func _run_bot() -> void:
 				d.input.bite = false
 			"castles":
 				for id: StringName in main().session.entities.castles:
-					result[String(id)] = main().session.entities.castles[id]["garrison"]
+					result[String(id)] = main().session.entities.castles[id].get("garrison", {})
+			"walls":
+				for id: StringName in main().session.entities.castles:
+					var site := main().session.world.castle_sites().by_id(id)
+					if site != null:
+						result[String(id)] = site.broken.keys()
 			"creatures":
 				var fauna := main().session.fauna
 				result["ids"] = fauna.known.keys()

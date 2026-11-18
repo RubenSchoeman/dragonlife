@@ -236,7 +236,7 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 ## 🟨 Phase 20 — Breaking castles and regrowth (design note `docs/design/castles.md` addendum)
 
 - [x] Segment health: breath, claws, rock spit and stones break walls into rubble; humans on a fallen section fall (task 1)
-- [ ] Segment state sync and save in `castles.json` with a migration (task 2)
+- [x] Segment state sync and save in `castles.json` with a migration (task 2)
 - [ ] Cleared castle: every human dead → a ruin for good, XP and a message (task 3)
 - [ ] Regrowth (one a day per surviving group, knights last); console `castle regrow`; scenario `castle_clear`; wiki (task 4)
 

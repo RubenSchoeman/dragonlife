@@ -8,7 +8,7 @@ extends RefCounted
 var id := &""
 ## Segment index -> damage taken (only hit segments).
 var damage := {}
-## Goes up with every change (castle state sync and saves, task 2).
+## Goes up with every change (castle state sync to clients).
 var version := 0
 
 
@@ -40,4 +40,26 @@ func broken(layout: CastleLayout) -> Dictionary:
 	for seg in layout.segments:
 		if is_broken(seg):
 			out[seg.index] = true
+	return out
+
+
+## castles.json and the castle sync record: {"index": damage}.
+func to_save() -> Dictionary:
+	var out := {}
+	for index: int in damage:
+		out[str(index)] = float(damage[index])
+	return out
+
+
+## Segment index -> damage from a castles.json or sync record (bad entries
+## are skipped).
+static func damage_from(data: Variant) -> Dictionary:
+	var out := {}
+	if not data is Dictionary:
+		return out
+	for key: Variant in data:
+		var k := str(key)
+		var v: Variant = data[key]
+		if k.is_valid_int() and int(k) >= 0 and (v is float or v is int) and float(v) > 0.0:
+			out[int(k)] = float(v)
 	return out

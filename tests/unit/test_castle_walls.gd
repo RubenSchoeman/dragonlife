@@ -121,3 +121,73 @@ func test_over_a_segment() -> void:
 	var seg := _wall()
 	assert_true(CastleStrike.over(_site, seg, _world(seg.top_middle())))
 	assert_false(CastleStrike.over(_site, seg, _world(Vector3.ZERO)), "the courtyard's middle")
+
+
+# --- Task 2: saves and sync ------------------------------------------------
+
+func test_damage_save_round_trip() -> void:
+	var w := CastleWalls.new(&"0_0")
+	var seg := _wall()
+	w.hit(seg, 120.0)
+	var saved := w.to_save()
+	assert_eq(saved, {str(seg.index): 120.0}, "JSON-friendly string keys")
+	var back := CastleWalls.damage_from(JSON.parse_string(JSON.stringify(saved)))
+	assert_eq(back, {seg.index: 120.0})
+	assert_eq(CastleWalls.damage_from({"x": 3, "-1": 4, "2": "a", "5": 0, "6": 7}), {6: 7.0}, "bad entries are skipped")
+	assert_eq(CastleWalls.damage_from(null), {})
+
+
+func test_set_damage_turns_broken_segments_to_rubble() -> void:
+	var service := CastleWallService.new(null)
+	var seg := _wall()
+	var other := _site.layout().of_kind(&"wall")[1]
+	service.set_damage(_site, {seg.index: seg.health, other.index: 10.0})
+	assert_eq(_site.broken, {seg.index: true}, "only the emptied one is rubble")
+	assert_eq(service.walls_of(_site).version, 1, "a load counts up")
+	service.set_damage(_site, {seg.index: seg.health}, 7)
+	assert_eq(service.walls_of(_site).version, 7, "a client takes the server's version")
+	assert_eq(service.stats["breaks"], 0, "no falls, no breaks counted")
+
+
+func test_add_to_save_joins_the_garrison_record() -> void:
+	var service := CastleWallService.new(null)
+	var seg := _wall()
+	service.walls_of(_site).hit(seg, 50.0)
+	var other := CastleSite.new()
+	other.id = &"3_3"
+	service.walls_of(other)  # looked at, never hit: not saved
+	var castles := {"0_0": {"garrison": {"footman": 2}}}
+	service.add_to_save(castles)
+	assert_eq(castles["0_0"]["garrison"], {"footman": 2})
+	assert_eq(castles["0_0"]["walls"], {str(seg.index): 50.0})
+	assert_false(castles.has("3_3"))
+
+
+func test_castle_record_keeps_what_it_does_not_carry() -> void:
+	var w := CastleWalls.new(&"0_0")
+	w.hit(_wall(), 30.0)
+	var r := EntitySync.castle_record(&"0_0", null, w)
+	assert_eq(r.size(), 5)
+	assert_null(r[1], "no garrison object: full")
+	assert_eq(int(r[2]), -1)
+	var sync := EntitySync.new(null)
+	sync.castles[&"0_0"] = {"garrison": {"footman": 1}, "version": 4}
+	sync.apply_castle_record(r)
+	var rec: Dictionary = sync.castles[&"0_0"]
+	assert_eq(rec["garrison"], {"footman": 1}, "a walls-only record leaves the garrison")
+	assert_eq(int(rec["walls_version"]), 1)
+	assert_eq(CastleWalls.damage_from(rec["walls"]), {_wall().index: 30.0})
+	sync.free()
+
+
+func test_castles_json_keeps_walls() -> void:
+	const DIR := "user://test_saves/castle_walls"
+	if DirAccess.dir_exists_absolute(DIR):
+		for old in DirAccess.get_files_at(DIR):
+			DirAccess.remove_absolute(DIR.path_join(old))
+	var s := WorldSave.new(DIR)
+	s.castles = {"0_0": {"walls": {"3": 300.0}}}
+	assert_eq(s.write(), OK)
+	var r := WorldSave.read(DIR)
+	assert_false(r.has("error"), str(r.get("error")))
+	assert_eq(CastleWalls.damage_from((r["save"] as WorldSave).castles["0_0"]["walls"]), {3: 300.0})

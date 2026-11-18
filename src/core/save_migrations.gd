@@ -15,7 +15,7 @@ static var STEPS := {
 	# nests.json (Phase 10): the nests players built. Format 1 is the first.
 	"nests": [_nests_1_to_2, _nests_2_to_3, _nests_3_to_4],
 	# castles.json (Phase 16): castles that differ from the seed. Format 1 is the first.
-	"castles": [],
+	"castles": [_castles_1_to_2],
 }
 
 
@@ -187,4 +187,16 @@ static func _nests_3_to_4(d: Dictionary) -> Dictionary:
 		for e: Variant in list:
 			if e is Dictionary and not (e as Dictionary).has("partner"):
 				e["partner"] = ""
+	return d
+
+
+## Castles 2 (Phase 20 task 2): each castle record may have `walls`
+## (segment index -> damage taken). Format-1 castles were whole.
+static func _castles_1_to_2(d: Dictionary) -> Dictionary:
+	var castles: Variant = d.get("castles", {})
+	if castles is Dictionary:
+		for id: Variant in castles:
+			var c: Variant = castles[id]
+			if c is Dictionary and not (c as Dictionary).has("walls"):
+				c["walls"] = {}
 	return d

@@ -98,6 +98,44 @@ func stops_shot(at: Vector3, skip: StringName = &"") -> CastleSite:
 	return site
 
 
+## Sets a castle's damage as a whole (a loaded save, or the server's word
+## on a client): broken segments turn to rubble at once, with no fall and no
+## sound. `version`: the server's (clients); -1 counts up.
+func set_damage(site: CastleSite, damage: Dictionary, version: int = -1) -> void:
+	var w := walls_of(site)
+	w.damage = damage.duplicate()
+	w.version = version if version >= 0 else w.version + 1
+	site.broken = w.broken(site.layout())
+	_show(site)
+
+
+## Adds "walls": {index: damage} to the castles.json record of every castle
+## that was hit (`castles`: GarrisonService.to_save()).
+func add_to_save(castles: Dictionary) -> void:
+	for id: StringName in walls:
+		var w: CastleWalls = walls[id]
+		if w.damage.is_empty():
+			continue
+		var record: Dictionary = castles.get(String(id), {})
+		record["walls"] = w.to_save()
+		castles[String(id)] = record
+
+
+## Takes castles.json's content: the walls of every castle that has some.
+func from_save(castles: Dictionary) -> void:
+	var s := sites()
+	if s == null:
+		return
+	for id: Variant in castles:
+		var record: Variant = castles[id]
+		if not record is Dictionary or not (record as Dictionary).has("walls"):
+			continue
+		var site := s.by_id(StringName(str(id)))
+		var damage := CastleWalls.damage_from(record["walls"])
+		if site != null and not damage.is_empty():
+			set_damage(site, damage)
+
+
 ## Breaks `seg` now (console, tests).
 func break_now(site: CastleSite, seg: CastleSegment, by: int = 0) -> void:
 	if site.is_broken(seg.index):
@@ -111,11 +149,17 @@ func _break(site: CastleSite, seg: CastleSegment, by: int) -> void:
 	site.broken[seg.index] = true
 	stats["breaks"] = int(stats["breaks"]) + 1
 	var at := site.transform() * seg.bounds.get_center()
-	var view := session.world.castle_layer.view_of(site.id) if session.world.castle_layer != null else null
-	if view != null:
-		view.set_broken(site.broken)
+	_show(site)
 	session.cue(&"rock_crash", at, 1.0, clampf(seg.bounds.size.length() / 6.0, 1.0, 3.0))
 	_fall(site, seg, by)
+
+
+## Rebuilds the castle's view (collision and mesh) when it is in the scene.
+func _show(site: CastleSite) -> void:
+	var layer := session.world.castle_layer if session != null and session.world != null else null
+	var view := layer.view_of(site.id) if layer != null else null
+	if view != null:
+		view.set_broken(site.broken)
 
 
 ## Creatures standing on a fallen segment drop onto its rubble and are hurt.

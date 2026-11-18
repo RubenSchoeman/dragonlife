@@ -1,7 +1,7 @@
 class_name EntitySync
 extends Node
 ## Tells each client about the food items (and corpses) near its dragon,
-## and the state of the castles near it (garrison counts): per player an
+## and the state of the castles near it (garrison counts, wall damage): per player an
 ## Interest decides which items enter and leave, and only items and castles
 ## that changed are sent again. Lives at /root/Main/Session/Entities
 ## on every machine (its RPCs need the same path). See docs/design/fauna.md.
@@ -19,12 +19,14 @@ var session: Session
 var _item_interest := {}
 ## Server: peer id -> {item id -> version the client has}.
 var _item_sent := {}
-## Server: peer id -> {castle id -> garrison version the client has}.
+## Server: peer id -> {castle id -> [garrison version, walls version] the client has}.
 var _castle_sent := {}
 ## Server: castles within this distance (m) of a player are sent (tests widen it).
 var castle_range := CASTLE_RANGE
-## Client: castle id -> {"garrison": {role: count}, "version": int} of the
-## castles the server told about (a castle missing here is full).
+## Client: castle id -> {"garrison": {role: count}, "version": int,
+## "walls": {segment index: damage}, "walls_version": int} of the castles
+## the server told about (a castle missing here is full and whole; one
+## with no "garrison" has its full garrison).
 var castles := {}
 
 
@@ -52,25 +54,41 @@ func server_tick(tick: int) -> void:
 
 func _sync_castles(player: NetPlayer) -> void:
 	var g := session.fauna.garrisons
-	if g == null:
-		return
+	var w := session.castle_walls
 	var peer := player.peer_id
 	if not _castle_sent.has(peer):
 		_castle_sent[peer] = {}
 	var sent: Dictionary = _castle_sent[peer]
 	var at := player.dragon.global_position
+	var ids := {}
+	if g != null:
+		ids.merge(g.garrisons)
+	if w != null:
+		ids.merge(w.walls)
 	var records := []
-	for id: StringName in g.garrisons:
-		var garrison: CastleGarrison = g.garrisons[id]
-		if sent.get(id, -1) == garrison.version:
+	for id: StringName in ids:
+		var garrison: CastleGarrison = g.garrisons.get(id) if g != null else null
+		var walls: CastleWalls = w.walls.get(id) if w != null else null
+		var versions := [garrison.version if garrison != null else -1, walls.version if walls != null else -1]
+		if sent.get(id, []) == versions:
 			continue
-		var site := g.find(id)
+		var site := g.find(id) if g != null else session.world.castle_sites().by_id(id)
 		if site == null or CastleSites.flat(site.centre, at) > castle_range:
 			continue
-		sent[id] = garrison.version
-		records.append([String(id), garrison.to_save()["garrison"], garrison.version])
+		sent[id] = versions
+		records.append(castle_record(id, garrison, walls))
 	if not records.is_empty():
 		castle_sync.rpc_id(peer, records)
+
+
+## One castle's state for a client: [id, {role: count} or null, garrison
+## version (-1: none), {segment index: damage}, walls version (-1: none)].
+static func castle_record(id: StringName, garrison: CastleGarrison, walls: CastleWalls) -> Array:
+	return [String(id),
+			garrison.to_save()["garrison"] if garrison != null else null,
+			garrison.version if garrison != null else -1,
+			walls.to_save() if walls != null else {},
+			walls.version if walls != null else -1]
 
 
 func _sync_items(player: NetPlayer, items: Dictionary, positions: Dictionary) -> void:
@@ -125,9 +143,27 @@ func item_sync(records: Array, gone: PackedInt32Array) -> void:
 			world.items.put(item)
 
 
-## Client: castles whose state changed: [id, {role: count}, version].
+## Client: castles whose state changed (records from castle_record()). A
+## change to the walls turns the broken segments to rubble here too.
 @rpc("authority", "call_remote", "reliable")
 func castle_sync(records: Array) -> void:
 	for r: Variant in records:
-		if r is Array and (r as Array).size() == 3 and r[1] is Dictionary:
-			castles[StringName(str(r[0]))] = {"garrison": r[1], "version": int(r[2])}
+		if r is Array and (r as Array).size() == 5:
+			apply_castle_record(r)
+
+
+## Client: takes one castle record.
+func apply_castle_record(r: Array) -> void:
+	var id := StringName(str(r[0]))
+	var rec: Dictionary = castles.get(id, {})
+	if r[1] is Dictionary:
+		rec["garrison"] = r[1]
+		rec["version"] = int(r[2])
+	var walls_version := int(r[4])
+	if walls_version >= 0 and walls_version != int(rec.get("walls_version", -1)):
+		rec["walls"] = r[3] if r[3] is Dictionary else {}
+		rec["walls_version"] = walls_version
+		var site := session.world.castle_sites().by_id(id) if session != null and session.world != null else null
+		if site != null and session.castle_walls != null:
+			session.castle_walls.set_damage(site, CastleWalls.damage_from(rec["walls"]), walls_version)
+	castles[id] = rec
