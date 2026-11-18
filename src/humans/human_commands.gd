@@ -145,7 +145,7 @@ static func register(session: Session) -> void:
 				g.empty(site)
 		var lines := PackedStringArray([
 			"%s %s, %.0f m: %s; %d live (%s)" % [site.def.id, site.id, CastleSites.flat(site.centre, here),
-					g.garrison_of(site).describe(), g.live_of(site.id).size(), "cleared" if g.garrison_of(site).is_cleared() else "held"],
+					g.garrison_of(site).describe(), g.live_of(site.id).size(), "cleared" if g.garrison_of(site).is_cleared() else ("held, regrowing %d a day" % g.garrison_of(site).groups() if g.garrison_of(site).regrowing() else "held")],
 			"  all castles: %d live humans of %d at most; spawning %s" % [g.live_count(), GarrisonService.CAP, "on" if g.enabled else "off"]])
 		return "\n".join(lines),
 		"garrison [fill|empty] [id] | garrison on|off: a castle's humans (default the nearest); fill or empty it; switch garrisons on or off (server)")

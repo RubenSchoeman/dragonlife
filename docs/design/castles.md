@@ -196,6 +196,10 @@ Goal: a dragon can knock a castle down piece by piece, a castle whose people are
 - **Console** `castle clear` (server): the local dragon kills every live human of the nearest castle, striking the unspawned ones off first (`GarrisonService.drop_unspawned`).
 - Tests: `test_garrison` (cleared on the last death, once; horses wild; catapults stay; save round trip; a cleared record with counts; `fill`/`empty`; `drop_unspawned`), scenario `castle_clear` (seed 1, fort `-1_0`: 11 kills then `castle clear` for the last; 665.6 kill XP + 200; the message; away and back: empty; save round trip).
 
-### Later tasks
+### As built — task 4 (2026-11-18)
 
-- Task 4: regrowth clock per castle (one human a day per surviving group of 4, `regrow_rank` order), console `castle regrow`, scenario `castle_clear`, wiki.
+- **Rule.** `CastleGarrison.grow(days)`: while `regrowing()` (not cleared, a human left, someone short), `groups()` = ⌈humans left / 4⌉ humans a day, recounted after each; `regrow` holds the progress to the next (0..1). `regrow_one()` adds the first short role in `roles()` order (footmen first, knights last; never catapults), and a horse with a mounted man while the stable is short; the spare horses come last.
+- **Clock.** `FaunaService` calls `GarrisonService.regrow(days)` once a second with the in-game days passed (`WorldClock.rate()` / `day_length`); it regrows every known garrison and first makes the ones only saved (site found by id). Regrown humans near a player spawn at their posts on the next `update` (they appear there; no march in).
+- **Saves.** `"regrow": progress` in the castle's `castles.json` record (missing = 0; not for a cleared one).
+- **Console.** `castle regrow [days]` (server, nearest castle; the clock does not move); `garrison` shows "regrowing N a day".
+- Tests: `test_garrison` (one a day per group, recounted; order with knights last and horses with riders; none when cleared; saved; a saved castle regrows unseen; regrown men spawn), scenario `castle_clear` (a cleared castle does not regrow; `garrison fill`, all but two archers killed: a world-clock day at 200× brings a footman in ~6.5 s and he stands in the castle; `castle regrow 1` one more; `castle regrow 30` back to full with its knight).

@@ -75,6 +75,8 @@ func from_save(data: Dictionary) -> void:
 			_saved[sid] = {"garrison": counts}
 			if data[id].get("cleared", false) == true:
 				_saved[sid]["cleared"] = true
+			elif data[id].has("regrow"):
+				_saved[sid]["regrow"] = float(data[id]["regrow"])
 			if garrisons.has(sid):
 				(garrisons[sid] as CastleGarrison).from_save(_saved[sid])
 				_saved.erase(sid)
@@ -161,6 +163,27 @@ func died(c: Creature) -> bool:
 			_on_cleared(id)
 	_update_losses()
 	return true
+
+
+## `days` of in-game time pass for every castle short of people and still
+## held (also those saved but not looked at yet, when their site is known):
+## each regrows `CastleGarrison.groups()` humans a day. Those near a
+## player spawn on the next `update`. Returns {site id: roles added}.
+func regrow(days: float) -> Dictionary:
+	var out := {}
+	if days <= 0.0:
+		return out
+	for id: StringName in _saved.keys():
+		var s := find(id)
+		if s != null:
+			garrison_of(s)
+	for id: StringName in garrisons:
+		var added := (garrisons[id] as CastleGarrison).grow(days)
+		if not added.is_empty():
+			out[id] = added
+	if not out.is_empty():
+		_update_losses()
+	return out
 
 
 ## Castles cleared since the last call (each once).
@@ -431,6 +454,10 @@ func _near(from: Vector3, radius: float) -> Array[CastleSite]:
 		if CastleSites.flat(s.centre, from) <= radius:
 			out.append(s)
 	return out
+
+
+func update_losses() -> void:
+	_update_losses()
 
 
 func _update_losses() -> void:

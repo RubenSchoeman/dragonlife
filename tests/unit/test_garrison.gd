@@ -478,3 +478,109 @@ func test_drop_unspawned_then_kill() -> void:
 	_kill_all_humans(&"c1")
 	assert_true(g.cleared)
 	assert_eq(_service.take_cleared(), [&"c1"] as Array[StringName])
+
+
+## Kills `n` of `role` off the counts (not live).
+func _lose(g: CastleGarrison, role: StringName, n: int) -> void:
+	for i in n:
+		g.died(role)
+
+
+func test_regrowth_one_a_day_per_group() -> void:
+	var g := CastleGarrison.of(_site(&"a", Vector3.ZERO, &"fort"))
+	assert_false(g.regrowing(), "full: nothing to regrow")
+	assert_true(g.grow(3.0).is_empty())
+	# Leave 5 humans: 2 groups, 2 a day.
+	var lost := g.humans_left() - 5
+	for role in g.roles():
+		if HumanDef.by_id(role) != null:
+			var n := mini(g.count(role), lost)
+			_lose(g, role, n)
+			lost -= n
+	assert_eq(g.humans_left(), 5)
+	assert_eq(g.groups(), 2)
+	assert_true(g.regrowing())
+	assert_true(g.grow(0.4).is_empty(), "0.8 of a human: nobody yet")
+	assert_almost_eq(g.regrow, 0.8, 0.0001)
+	var added := g.grow(0.1)
+	assert_eq(added.size(), 1, "the half day's first human")
+	assert_eq(g.humans_left(), 6)
+	assert_almost_eq(g.regrow, 0.0, 0.0001)
+	# Still 2 groups up to 8: two more in a day.
+	added = g.grow(1.0)
+	assert_eq(g.humans_left(), 8, "2 a day while 2 groups survive")
+	assert_eq(g.groups(), 2)
+
+
+func test_regrowth_order_knights_last_and_horses() -> void:
+	var g := CastleGarrison.of(_site(&"a", Vector3.ZERO))
+	# Everyone lost but one footman; the stable is empty too.
+	for role in g.roles():
+		if role != CastleGarrison.CATAPULT:
+			_lose(g, role, g.count(role))
+	g.left[&"footman"] = 1
+	_lose(g, CastleGarrison.CATAPULT, 1)
+	var order: Array[StringName] = []
+	for i in 200:
+		order.append_array(g.grow(1.0))
+		if not g.regrowing():
+			break
+	assert_false(g.regrowing(), "back to full")
+	for role in g.full:
+		if role != CastleGarrison.CATAPULT:
+			assert_eq(g.count(role), int(g.full[role]), "%s full" % role)
+	assert_eq(g.count(CastleGarrison.CATAPULT), 1, "catapults do not regrow")
+	var first_knight := order.find(&"knight")
+	assert_true(first_knight >= 0)
+	for i in first_knight:
+		var h := HumanDef.by_id(order[i])
+		if h != null:
+			assert_true(h.regrow_rank <= HumanDef.by_id(&"knight").regrow_rank)
+	for r in order.slice(first_knight):
+		var h := HumanDef.by_id(r)
+		assert_true(h == null or r == &"knight", "only knights (and their horses) after the first knight: %s" % r)
+	var horse_i := order.find(CastleGarrison.HORSE)
+	assert_true(horse_i > 0 and HumanDef.by_id(order[horse_i - 1]).mounted, "a mounted man brings a horse")
+
+
+func test_no_regrowth_when_cleared_and_save() -> void:
+	var s := _site(&"a", Vector3.ZERO, &"fort")
+	var g := CastleGarrison.of(s)
+	g.empty()
+	assert_false(g.regrowing())
+	assert_true(g.grow(10.0).is_empty(), "a ruin for good")
+	g.fill()
+	_lose(g, &"footman", 2)
+	g.grow(0.25)
+	assert_true(g.regrow > 0.0)
+	var rec: Dictionary = JSON.parse_string(JSON.stringify(g.to_save()))
+	assert_true(rec.has("regrow"))
+	var h := CastleGarrison.of(s)
+	h.from_save(rec)
+	assert_almost_eq(h.regrow, g.regrow, 0.001, "the regrowth clock is saved")
+	assert_eq(h.count(&"footman"), g.count(&"footman"))
+	# Through the service (castles.json), and regrown while not looked at.
+	_add(s)
+	var svc := GarrisonService.new(FaunaSim.new(CastleTerrain.new()))
+	svc.extra.append(s)
+	svc.from_save({"a": rec})
+	var out := svc.regrow(1.0)
+	assert_true(out.has(&"a"), "a saved castle regrows before anyone comes")
+	assert_eq(svc.garrison_of(s).count(&"footman"), int(svc.garrison_of(s).full[&"footman"]))
+
+
+func test_regrown_humans_spawn_near_a_player() -> void:
+	var s := _add(_site(&"a", Vector3.ZERO, &"fort"))
+	_service.update([Vector3.ZERO])
+	var men := _humans_of(&"a").filter(func(c: Creature) -> bool: return c.def is HumanDef)
+	var before := men.size()
+	for c: Creature in men.slice(0, 3):
+		_sim.damage(c.id, 1.0e6, -1)
+	for e in _sim.take_events():
+		if e["type"] == "died":
+			_service.died(e["creature"])
+	_service.regrow(1.0)
+	_service.update([Vector3.ZERO])
+	men = _humans_of(&"a").filter(func(c: Creature) -> bool: return c.def is HumanDef)
+	assert_eq(men.size(), before, "a day later the three are back")
+	assert_eq(_service.garrison_of(s).humans_left(), before)

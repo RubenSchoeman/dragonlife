@@ -3,12 +3,14 @@ extends Scenario
 ## kills its garrison: one man left holds it; the last one dead (`castle
 ## clear`) clears it for good: XP for it, a HUD message, the stable's
 ## horses run off wild. Away and back: nobody comes; saved and loaded: still
-## cleared. (Task 4 adds regrowth at a castle with survivors.)
+## cleared. Then regrowth (task 4): `garrison fill`, kill all but two: a
+## day of the world clock brings one back (one group of 4 survives), the
+## console `castle regrow` more, knights last; a cleared castle never.
 ## See docs/design/castles.md, "Phase 20 addendum".
 
 
 func timeout_seconds() -> float:
-	return 120.0
+	return 150.0
 
 
 func _men(site: CastleSite) -> Array[Creature]:
@@ -95,3 +97,43 @@ func run() -> void:
 	other.from_save(JSON.parse_string(text))
 	var g2 := other.garrison_of(site)
 	check(g2.cleared and g2.humans_left() == 0, "After a load it is still a ruin")
+
+	check(DebugConsole.execute("castle regrow 5").contains("ruin"), "A cleared castle does not regrow")
+	check(g.humans_left() == 0, "nobody came back")
+
+	# Regrowth: held again with two survivors (one group: one a day).
+	DebugConsole.execute("garrison fill")
+	await wait_seconds(2.0)
+	fauna.paused = true
+	men = _men(site)
+	check(men.size() == g.humans_left() and men.size() > 2, "Filled again (%d)" % men.size())
+	# Knights die first here, so they are what is missing at the end.
+	men.sort_custom(func(a: Creature, b: Creature) -> bool:
+		return (a.def as HumanDef).regrow_rank > (b.def as HumanDef).regrow_rank)
+	var lost := men.size() - 2
+	for c in men.slice(0, lost):
+		fauna.damage(c.id, 1.0e6, -d.net_id)
+	check(not g.is_cleared() and g.humans_left() == 2 and g.groups() == 1, "Two left: one group")
+	fauna.paused = false
+	var clock := w.clock
+	var scale := clock.time_scale
+	# A day of the world clock in ~6 s.
+	clock.time_scale = clock.day_length / 6.0
+	var t := 0.0
+	while g.humans_left() < 3 and t < 15.0:
+		await wait_seconds(0.5)
+		t += 0.5
+	clock.time_scale = scale
+	note("clock_regrow_s", t)
+	check(g.humans_left() == 3, "A day later one is back (%.1f s at %.0fx)" % [t, clock.day_length / 6.0])
+	check(t >= 3.0, "not sooner than most of a day")
+	await wait_seconds(1.5)
+	check(_men(site).size() == 3, "and stands in the castle (%d live)" % _men(site).size())
+	var said2 := DebugConsole.execute("castle regrow 1.0")
+	note("castle_regrow", said2)
+	check(g.humans_left() == 4, "the console regrows a day: one more (%d)" % g.humans_left())
+	DebugConsole.execute("castle regrow 30")
+	check(not g.regrowing() and g.humans_left() == lost + 2, "Back to full in time")
+	var knight_full := int(g.full.get(&"knight", 0))
+	check(knight_full == 0 or g.count(&"knight") == knight_full, "knights too")
+	note("garrison_regrown", g.describe())

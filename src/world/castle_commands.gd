@@ -39,10 +39,10 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 
 	DebugConsole.register("castle", func(a: PackedStringArray) -> String:
 		return castle_command(world, get_subject, session, a),
-		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle; clear: you kill every human of the nearest castle (server)")
+		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle; clear: you kill every human of the nearest castle;\n  regrow [days]: let [1] in-game day of regrowth pass at the nearest castle (server)")
 
 
-const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all> | clear"
+const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all> | clear | regrow [days]"
 
 
 ## The `castle` console command.
@@ -56,7 +56,7 @@ static func castle_command(world: World, get_subject: Callable, session: Session
 		if a[0] == "walls":
 			return walls_info(session, site)
 		return info(world, site, _here(get_subject))
-	if a[0] == "hit" or a[0] == "break" or a[0] == "clear":
+	if a[0] == "hit" or a[0] == "break" or a[0] == "clear" or a[0] == "regrow":
 		if session == null or not session.is_server():
 			return "server only"
 		var near := _pick(world, get_subject, "nearest")
@@ -64,6 +64,8 @@ static func castle_command(world: World, get_subject: Callable, session: Session
 			return "No castle within %.0f m" % LOOK
 		if a[0] == "clear":
 			return clear_command(session, near)
+		if a[0] == "regrow":
+			return regrow_command(session, near, float(a[1]) if a.size() >= 2 and a[1].is_valid_float() else 1.0)
 		return wall_command(session, near, a)
 	return "usage: " + CASTLE_USAGE
 
@@ -152,6 +154,25 @@ static func clear_command(session: Session, site: CastleSite) -> String:
 		session.fauna.damage(cid, 1.0e6, -session.local_dragon.net_id)
 	return "Killed %d humans of %s (%d more not spawned struck off): %s" % [men.size(), site.id, dropped,
 			"cleared" if g.garrison_of(site).is_cleared() else "still held"]
+
+
+## `castle regrow [days]` (server): `days` of regrowth pass at `site` only
+## (the clock does not move).
+static func regrow_command(session: Session, site: CastleSite, days: float) -> String:
+	var g := session.fauna.garrisons if session.fauna != null else null
+	if g == null:
+		return "server only"
+	var gar := g.garrison_of(site)
+	if gar.is_cleared():
+		return "%s is cleared: a ruin for good, nobody comes back" % site.id
+	var added := gar.grow(maxf(days, 0.0))
+	g.update_losses()
+	var names := PackedStringArray()
+	for r in added:
+		names.append(String(r))
+	return "%.2f days at %s: %s back%s\n  %s" % [days, site.id, ", ".join(names) if not names.is_empty() else "nobody",
+			"; regrowing %d a day (%.0f %% to the next)" % [gar.groups(), gar.regrow * 100.0] if gar.regrowing() else "; full",
+			gar.describe()]
 
 
 ## `castle hit <segment> <amount>` and `castle break <segment|all>` (server).

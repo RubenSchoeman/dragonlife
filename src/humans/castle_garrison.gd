@@ -26,6 +26,12 @@ var version := 0
 ## horses ran off wild). Set by GarrisonService when the last one dies (or
 ## by `empty`), saved; only `fill` (console) takes it back.
 var cleared := false
+## Regrowth progress toward the next human (0..1; saved as "regrow"). A
+## castle short of people gains `groups()` humans per in-game day.
+var regrow := 0.0
+
+## A surviving group: this many humans (any roles) left.
+const GROUP := 4
 
 
 static func of(site: CastleSite) -> CastleGarrison:
@@ -105,6 +111,7 @@ func died(role: StringName) -> void:
 func fill() -> void:
 	left = full.duplicate()
 	cleared = false
+	regrow = 0.0
 	version += 1
 
 
@@ -113,7 +120,65 @@ func empty() -> void:
 	for role: StringName in full:
 		left[role] = 0
 	cleared = has_humans()
+	regrow = 0.0
 	version += 1
+
+
+## Surviving groups of GROUP humans (a part group counts): humans
+## regrown per in-game day.
+func groups() -> int:
+	return ceili(float(humans_left()) / float(GROUP))
+
+
+## The first role short of its full count in regrowth order (humans by
+## `roles()`, knights last; then the stable's horses; never catapults:
+## regrowth refills people, not engines), or &"" when nothing is short.
+func next_regrow() -> StringName:
+	for role in roles():
+		if role != CATAPULT and count(role) < int(full.get(role, 0)):
+			return role
+	return &""
+
+
+## Whether it regrows: held (not cleared, someone left) and short of
+## someone.
+func regrowing() -> bool:
+	return not is_cleared() and humans_left() > 0 and next_regrow() != &""
+
+
+## One regrowth step: the next role short gets one back; a mounted man
+## brings a horse when the stable is short. Returns the roles added.
+func regrow_one() -> Array[StringName]:
+	var out: Array[StringName] = []
+	var role := next_regrow()
+	if role == &"":
+		return out
+	left[role] = count(role) + 1
+	out.append(role)
+	var h := HumanDef.by_id(role)
+	if h != null and h.mounted and count(HORSE) < int(full.get(HORSE, 0)):
+		left[HORSE] = count(HORSE) + 1
+		out.append(HORSE)
+	version += 1
+	return out
+
+
+## `days` of in-game time pass: while it regrows, `groups()` humans a day
+## (counted again after each one). Returns the roles added, in order.
+func grow(days: float) -> Array[StringName]:
+	var out: Array[StringName] = []
+	while days > 0.0 and regrowing():
+		var rate := float(groups())
+		var need := (1.0 - regrow) / rate
+		if days < need:
+			regrow += days * rate
+			return out
+		days -= need
+		regrow = 0.0
+		out.append_array(regrow_one())
+	if not regrowing():
+		regrow = 0.0
+	return out
 
 
 ## Whether it differs from a full garrison (only those are saved, task 4).
@@ -135,6 +200,8 @@ func to_save() -> Dictionary:
 	var out := {"garrison": g}
 	if cleared:
 		out["cleared"] = true
+	elif regrow > 0.0:
+		out["regrow"] = snappedf(regrow, 0.0001)
 	return out
 
 
@@ -149,8 +216,10 @@ func from_save(record: Dictionary) -> void:
 			var r := StringName(str(role))
 			if full.has(r):
 				left[r] = clampi(int(g[role]), 0, int(full[r]))
+	regrow = clampf(float(record.get("regrow", 0.0)), 0.0, 0.9999)
 	if record.get("cleared", false) == true and has_humans():
 		cleared = true
+		regrow = 0.0
 		for role: StringName in full:
 			if role != CATAPULT:
 				left[role] = 0

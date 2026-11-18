@@ -91,6 +91,8 @@ func _server_tick(tick: int) -> void:
 		PerfStats.since(&"fauna_spawn", t)
 	if tick % SPAWN_EVERY == 0:
 		var t := Time.get_ticks_usec()
+		var clock := session.world.clock
+		garrisons.regrow(float(SPAWN_EVERY) / Engine.physics_ticks_per_second * clock.rate() / maxf(clock.day_length, 0.001))
 		garrisons.update(_viewers())
 		PerfStats.since(&"garrisons", t)
 	if tick % SIM_EVERY == 0:
