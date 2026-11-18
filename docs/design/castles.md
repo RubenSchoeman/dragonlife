@@ -187,7 +187,15 @@ Goal: a dragon can knock a castle down piece by piece, a castle whose people are
 - **Saves.** `castles.json` format 2: `{id: {"garrison": {...}, "walls": {"index": damage}}}`; a castle hit but with its full garrison has only `"walls"`. `SaveMigrations._castles_1_to_2` gives format-1 castles `"walls": {}`. `Session.save_world` adds the walls to `GarrisonService.to_save()` (`CastleWallService.add_to_save`); `_apply_save` loads them at once (`from_save`, by site id) so a castle is rubble before anyone comes near.
 - Tests: `test_castle_walls` (record round trip and bad entries, `set_damage`, `add_to_save`, the sync record, `castles.json` keeps walls), `test_save_migrations` (castles 1 → 2), scenario `castle_break` (save, clear, load: rubble and wear come back), mp test (BotA sees a wall the server breaks as rubble).
 
+### As built — task 3 (2026-11-18)
+
+- **Cleared.** `CastleGarrison.cleared`, set by `check_cleared()` the moment no human is left (`humans_left()`: not catapults, not horses; a style without humans is never cleared). `GarrisonService.died` calls it after a garrison death and queues the id (`take_cleared`); `FaunaService._apply` then calls `castle_cleared(site)`: `CastleDef.clear_xp` (fort 200, castle 400) × the world's XP ratio to every live player within `GarrisonService.ENTER` (600 m), and the HUD line "Fort cleared: every soldier is dead. It is a ruin for good. +200 XP".
+- **What is left.** The stable's live horses go wild (`MountRules.go_wild`, then released like a riderless horse); the rest of the stable count is struck off. Catapults stay (crewless, they do nothing; they can still be broken for XP). Nobody spawns there again.
+- **Saves.** The castle's record gets `"cleared": true` (no format change; missing = false). A cleared record sets every human and horse count to 0 on load, whatever the counts say. `garrison empty` (console) also clears (no XP); `garrison fill` takes it back.
+- **Not synced.** Clients see the counts at 0 in the castle record; nothing on a client needs the flag yet.
+- **Console** `castle clear` (server): the local dragon kills every live human of the nearest castle, striking the unspawned ones off first (`GarrisonService.drop_unspawned`).
+- Tests: `test_garrison` (cleared on the last death, once; horses wild; catapults stay; save round trip; a cleared record with counts; `fill`/`empty`; `drop_unspawned`), scenario `castle_clear` (seed 1, fort `-1_0`: 11 kills then `castle clear` for the last; 665.6 kill XP + 200; the message; away and back: empty; save round trip).
+
 ### Later tasks
 
-- Task 3: cleared castle (every human dead) → `cleared` for good, XP and a message.
 - Task 4: regrowth clock per castle (one human a day per surviving group of 4, `regrow_rank` order), console `castle regrow`, scenario `castle_clear`, wiki.

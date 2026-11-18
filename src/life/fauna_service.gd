@@ -187,6 +187,8 @@ func _apply(events: Array[Dictionary]) -> void:
 					var peer := session.hunting.peer_of_dragon(-killer)
 					var hunted := peer != 0 and session.hunting.take_mark(peer, c.id)
 					session.give_xp_to_dragon(-killer, LevelRules.creature_kill_xp(c.def, hunted), "%s a %s" % ["hunted" if hunted else "killed", c.def.id])
+				for id in garrisons.take_cleared():
+					castle_cleared(garrisons.find(id))
 			"shout":
 				var who: Creature = e["creature"]
 				if who.def.cry_sound != &"":
@@ -205,6 +207,20 @@ func _apply(events: Array[Dictionary]) -> void:
 					item.version += 1
 					if item.left <= 0.0001:
 						session.remove_food(item.id)
+
+
+## A castle's last human died (server): XP and a message to every player
+## within GarrisonService.ENTER of it.
+func castle_cleared(site: CastleSite) -> void:
+	if site == null:
+		return
+	var name := site.def.display_name if site.def.display_name != "" else String(site.def.id)
+	for player: NetPlayer in session.players.values():
+		var d := player.dragon
+		if d.vitals.dead or CastleSites.flat(site.centre, d.global_position) > GarrisonService.ENTER:
+			continue
+		var gain := session.give_xp(player, site.def.clear_xp, "cleared %s %s" % [site.def.id, site.id])
+		session.nesting.tell(player.peer_id, PackedStringArray(["%s cleared: every soldier is dead. It is a ruin for good. +%.0f XP" % [name, gain]]), true)
 
 
 ## Puts the corpse of `c` where it died (server). Returns the item.

@@ -237,7 +237,7 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 
 - [x] Segment health: breath, claws, rock spit and stones break walls into rubble; humans on a fallen section fall (task 1)
 - [x] Segment state sync and save in `castles.json` with a migration (task 2)
-- [ ] Cleared castle: every human dead → a ruin for good, XP and a message (task 3)
+- [x] Cleared castle: every human dead → a ruin for good, XP and a message (task 3)
 - [ ] Regrowth (one a day per surviving group, knights last); console `castle regrow`; scenario `castle_clear`; wiki (task 4)
 
 **Play-test:** knock down a wall; clear a castle; leave one alive at another and see it fill up over days.

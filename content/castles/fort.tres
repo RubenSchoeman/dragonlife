@@ -33,4 +33,5 @@ garrison = {
 }
 catapults = 0
 stable = 5
+clear_xp = 200.0
 stone_color = Color(0.5, 0.47, 0.42, 1)

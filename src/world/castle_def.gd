@@ -63,6 +63,9 @@ extends Resource
 ## Tame horses kept in the stable, an open shed in a courtyard corner
 ## (Phase 18). They are counted as the garrison role `horse`.
 @export_range(0, 16) var stable := 0
+## XP for clearing it (every human of it dead, Phase 20), to each player
+## within GarrisonService.ENTER of it (times the world's XP ratio).
+@export var clear_xp := 200.0
 
 @export_group("Look")
 @export var stone_color := Color(0.56, 0.54, 0.5)

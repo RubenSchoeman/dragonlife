@@ -391,3 +391,90 @@ func test_castles_json_in_the_world_save() -> void:
 	assert_true(WorldSave.read(DIR).has("error"), "a newer game's castles.json is refused")
 	for file in DirAccess.get_files_at(DIR):
 		DirAccess.remove_absolute(DIR.path_join(file))
+
+
+func _kill_all_humans(id: StringName) -> int:
+	var n := 0
+	for c in _humans_of(id):
+		if c.def is HumanDef:
+			_sim.damage(c.id, 1.0e6, -1)
+			n += 1
+	for e in _sim.take_events():
+		if e["type"] == "died":
+			_service.died(e["creature"])
+	return n
+
+
+func test_cleared_when_every_human_is_dead() -> void:
+	var s := _add(_site(&"a", Vector3.ZERO))
+	_service.update([Vector3.ZERO])
+	var g := _service.garrison_of(s)
+	assert_false(g.is_cleared())
+	# Kill all but one: still held.
+	var men: Array[Creature] = []
+	for c in _humans_of(&"a"):
+		if c.def is HumanDef:
+			men.append(c)
+	for c in men.slice(1):
+		_sim.damage(c.id, 1.0e6, -1)
+	for e in _sim.take_events():
+		if e["type"] == "died":
+			_service.died(e["creature"])
+	assert_false(g.is_cleared(), "one man holds it")
+	assert_true(_service.take_cleared().is_empty())
+	_sim.damage(men[0].id, 1.0e6, -1)
+	for e in _sim.take_events():
+		if e["type"] == "died":
+			_service.died(e["creature"])
+	assert_true(g.cleared, "the last one dead: cleared")
+	assert_eq(_service.take_cleared(), [&"a"] as Array[StringName], "told once")
+	assert_true(_service.take_cleared().is_empty(), "and only once")
+	assert_eq(g.humans_left(), 0)
+	assert_eq(g.count(CastleGarrison.HORSE), 0, "the stable's horses ran off")
+	assert_eq(g.count(CastleGarrison.CATAPULT), 2, "the catapults stand, without crew")
+	for c: Creature in _sim.creatures.values():
+		if c.def.id == &"horse":
+			assert_eq(c.castle, &"", "%s is wild" % c.describe())
+	assert_true(_service.garrison_of(s).differs())
+	# Saved and loaded: still a ruin.
+	var saved := _service.to_save()
+	assert_eq(saved["a"].get("cleared", false), true)
+	var other := GarrisonService.new(FaunaSim.new(CastleTerrain.new()))
+	other.extra.append(s)
+	other.from_save(JSON.parse_string(JSON.stringify(saved)))
+	var g2 := other.garrison_of(s)
+	assert_true(g2.cleared, "loaded cleared")
+	assert_eq(g2.humans_left(), 0)
+	# A cleared record whose counts say otherwise (a role added later).
+	var h := CastleGarrison.of(s)
+	h.from_save({"garrison": {"footman": 4}, "cleared": true})
+	assert_true(h.cleared)
+	assert_eq(h.humans_left(), 0, "nobody comes back")
+	assert_eq(h.count(CastleGarrison.CATAPULT), 2)
+
+
+func test_catapults_and_horses_do_not_hold_a_castle() -> void:
+	var g := CastleGarrison.of(_site(&"a", Vector3.ZERO))
+	for role in g.roles():
+		if HumanDef.by_id(role) != null:
+			for i in g.count(role):
+				g.died(role)
+	assert_true(g.check_cleared(), "humans gone: cleared, catapults and horses or not")
+	assert_false(g.check_cleared(), "once")
+	g.fill()
+	assert_false(g.is_cleared(), "`fill` takes it back (console)")
+	g.empty()
+	assert_true(g.cleared, "`empty` clears it")
+
+
+func test_drop_unspawned_then_kill() -> void:
+	# More castles than the cap allows: the second is only part spawned.
+	_add(_site(&"c0", Vector3.ZERO))
+	var s1 := _add(_site(&"c1", Vector3(100, 0, 0)))
+	_service.update([Vector3(-50, 0, 0)])
+	var g := _service.garrison_of(s1)
+	assert_true(g.humans_left() > _humans_of(&"c1").filter(func(c: Creature) -> bool: return c.def is HumanDef).size(), "some not spawned")
+	assert_true(_service.drop_unspawned(s1) > 0)
+	_kill_all_humans(&"c1")
+	assert_true(g.cleared)
+	assert_eq(_service.take_cleared(), [&"c1"] as Array[StringName])

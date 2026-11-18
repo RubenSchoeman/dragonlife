@@ -30,6 +30,9 @@ var _live := {}
 var _orders := {}
 ## site id -> save record not yet applied (the castle not looked at yet).
 var _saved := {}
+## Castles cleared since the last `take_cleared` (site ids; FaunaService
+## gives the XP and the message).
+var _cleared: Array[StringName] = []
 
 
 func _init(p_sim: FaunaSim, p_sites: CastleSites = null) -> void:
@@ -70,6 +73,8 @@ func from_save(data: Dictionary) -> void:
 			for role: Variant in data[id]["garrison"]:
 				counts[str(role)] = int(data[id]["garrison"][role])
 			_saved[sid] = {"garrison": counts}
+			if data[id].get("cleared", false) == true:
+				_saved[sid]["cleared"] = true
 			if garrisons.has(sid):
 				(garrisons[sid] as CastleGarrison).from_save(_saved[sid])
 				_saved.erase(sid)
@@ -147,12 +152,43 @@ func died(c: Creature) -> bool:
 		_release(from, c.id)
 		return true
 	var role: StringName = live[c.id]
+	var id := c.castle
 	live.erase(c.id)
-	var g: CastleGarrison = garrisons.get(c.castle)
+	var g: CastleGarrison = garrisons.get(id)
 	if g != null:
 		g.died(role)
+		if g.check_cleared():
+			_on_cleared(id)
 	_update_losses()
 	return true
+
+
+## Castles cleared since the last call (each once).
+func take_cleared() -> Array[StringName]:
+	var out := _cleared
+	_cleared = []
+	return out
+
+
+## Its last human died: the stable's horses run off wild (the live ones
+## leave on the next update, the rest are gone) and it is told once.
+func _on_cleared(id: StringName) -> void:
+	var live: Dictionary = _live.get(id, {})
+	for cid: int in live:
+		var c := sim.get_creature(cid)
+		if c != null and live[cid] == CastleGarrison.HORSE and c.castle == id:
+			MountRules.go_wild(c, sim.new_group())
+	var g: CastleGarrison = garrisons.get(id)
+	if g != null:
+		var spare := g.count(CastleGarrison.HORSE)
+		for cid: int in live:
+			if live[cid] == CastleGarrison.HORSE:
+				spare -= 1
+		for i in maxi(spare, 0):
+			g.died(CastleGarrison.HORSE)
+	release_strays()
+	print("[castle] %s cleared: a ruin for good" % id)
+	_cleared.append(id)
 
 
 ## Live garrison horses that went wild (their rider died, or was snatched
@@ -205,7 +241,26 @@ func fill(site: CastleSite) -> void:
 	_update_losses()
 
 
-## Nobody left: the live humans go too.
+## Strikes the humans of `site` that are counted but not live off its
+## counts (console `castle clear`). Returns how many.
+func drop_unspawned(site: CastleSite) -> int:
+	var g := garrison_of(site)
+	var have := {}
+	var live: Dictionary = _live.get(site.id, {})
+	for cid: int in live:
+		have[live[cid]] = int(have.get(live[cid], 0)) + 1
+	var n := 0
+	for role: StringName in g.full:
+		if HumanDef.by_id(role) == null:
+			continue
+		while g.count(role) > int(have.get(role, 0)):
+			g.died(role)
+			n += 1
+	_update_losses()
+	return n
+
+
+## Nobody left (cleared, with no XP): the live humans go too.
 func empty(site: CastleSite) -> void:
 	fold(site.id)
 	garrison_of(site).empty()

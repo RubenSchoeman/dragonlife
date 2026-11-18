@@ -47,11 +47,13 @@ Health: a stone castle's wall piece 400, tower 700, gatehouse 300, keep 1200; a 
 
 **Anyone standing on a piece that breaks falls** onto the rubble: a fall of more than 2.5 m costs 10 % of their health per metre past that (an archer falling off a fort wall onto the rubble loses about a third). A human killed by the fall counts as your kill.
 
-For now broken walls are not saved and other players do not see them; that comes next.
+## Clearing a castle
+
+Kill **every human** of a castle (footmen, archers, riders, knights; catapults and horses do not count) and it is **cleared**: a ruin for good. Every dragon within about 600 m gets a message and XP on top of the kills: **200** for a fort, **400** for a stone castle. The stable's horses run off wild; catapults stand without crew. Nobody ever comes back to a cleared castle, also after saving and loading.
 
 ## Coming later
 
-A castle whose humans are all dead becomes a ruin for good; one with survivors slowly fills up again. A castle near your nest will **raid** it every few days until every human there is dead.
+A castle with survivors slowly fills up again. A castle near your nest will **raid** it every few days until every human there is dead.
 
 ## Console
 

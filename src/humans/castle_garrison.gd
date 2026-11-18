@@ -22,6 +22,10 @@ var full := {}
 var left := {}
 ## Goes up with every change (castle state sync).
 var version := 0
+## Every human of it died: a ruin for good (no regrowth; its stable's
+## horses ran off wild). Set by GarrisonService when the last one dies (or
+## by `empty`), saved; only `fill` (console) takes it back.
+var cleared := false
 
 
 static func of(site: CastleSite) -> CastleGarrison:
@@ -63,9 +67,31 @@ func lost() -> float:
 	return 0.0 if f <= 0 else 1.0 - float(total() - count(HORSE)) / float(f)
 
 
-## Nobody but horses left.
+## Humans left (not siege engines, not horses; live or not).
+func humans_left() -> int:
+	return total() - count(HORSE) - count(CATAPULT)
+
+
+## Whether the style has humans at all (a castle without can never be
+## cleared).
+func has_humans() -> bool:
+	return full_total() - int(full.get(HORSE, 0)) - int(full.get(CATAPULT, 0)) > 0
+
+
+## Cleared, or no human left to hold it (a catapult without crew holds
+## nothing).
 func is_cleared() -> bool:
-	return full_total() - int(full.get(HORSE, 0)) > 0 and total() - count(HORSE) <= 0
+	return cleared or (has_humans() and humans_left() <= 0)
+
+
+## Marks it cleared when its last human is gone. True only at the moment it
+## happens (once for good).
+func check_cleared() -> bool:
+	if cleared or not has_humans() or humans_left() > 0:
+		return false
+	cleared = true
+	version += 1
+	return true
 
 
 ## A human of `role` died.
@@ -75,45 +101,59 @@ func died(role: StringName) -> void:
 		version += 1
 
 
-## Back to full strength.
+## Back to full strength (and held again).
 func fill() -> void:
 	left = full.duplicate()
+	cleared = false
 	version += 1
 
 
-## Nobody left.
+## Nobody left: cleared.
 func empty() -> void:
 	for role: StringName in full:
 		left[role] = 0
+	cleared = has_humans()
 	version += 1
 
 
 ## Whether it differs from a full garrison (only those are saved, task 4).
 func differs() -> bool:
+	if cleared:
+		return true
 	for role: StringName in full:
 		if count(role) != int(full[role]):
 			return true
 	return false
 
 
-## The save record (castles.json): {"garrison": {role: count}}.
+## The save record (castles.json): {"garrison": {role: count}}, and
+## "cleared": true once cleared.
 func to_save() -> Dictionary:
 	var g := {}
 	for role: StringName in full:
 		g[String(role)] = count(role)
-	return {"garrison": g}
+	var out := {"garrison": g}
+	if cleared:
+		out["cleared"] = true
+	return out
 
 
 ## Takes the counts from a save record: roles the style no longer has are
-## dropped, counts kept within 0..full.
+## dropped, counts kept within 0..full. A cleared castle has no human (nor
+## horse) left, whatever the counts say (a role added to the style later
+## does not bring it back).
 func from_save(record: Dictionary) -> void:
 	var g: Variant = record.get("garrison", {})
-	if not g is Dictionary:
-		return
-	for role: Variant in g:
-		var r := StringName(str(role))
-		if full.has(r):
-			left[r] = clampi(int(g[role]), 0, int(full[r]))
+	if g is Dictionary:
+		for role: Variant in g:
+			var r := StringName(str(role))
+			if full.has(r):
+				left[r] = clampi(int(g[role]), 0, int(full[r]))
+	if record.get("cleared", false) == true and has_humans():
+		cleared = true
+		for role: StringName in full:
+			if role != CATAPULT:
+				left[role] = 0
 	version += 1
 
 

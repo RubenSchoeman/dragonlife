@@ -39,10 +39,10 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 
 	DebugConsole.register("castle", func(a: PackedStringArray) -> String:
 		return castle_command(world, get_subject, session, a),
-		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle (server)")
+		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle; clear: you kill every human of the nearest castle (server)")
 
 
-const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all>"
+const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all> | clear"
 
 
 ## The `castle` console command.
@@ -56,12 +56,14 @@ static func castle_command(world: World, get_subject: Callable, session: Session
 		if a[0] == "walls":
 			return walls_info(session, site)
 		return info(world, site, _here(get_subject))
-	if a[0] == "hit" or a[0] == "break":
+	if a[0] == "hit" or a[0] == "break" or a[0] == "clear":
 		if session == null or not session.is_server():
 			return "server only"
 		var near := _pick(world, get_subject, "nearest")
 		if near == null:
 			return "No castle within %.0f m" % LOOK
+		if a[0] == "clear":
+			return clear_command(session, near)
 		return wall_command(session, near, a)
 	return "usage: " + CASTLE_USAGE
 
@@ -127,6 +129,29 @@ static func walls_info(session: Session, site: CastleSite) -> String:
 			left = 0.0
 		lines.append("  %2d %-5s side %2d  %4.0f / %4.0f%s" % [seg.index, seg.kind, seg.side, left, seg.health, "  rubble" if site.is_broken(seg.index) else ""])
 	return "\n".join(lines)
+
+
+## `castle clear` (server): the local player's dragon kills every live
+## human of `site` (XP for each and for clearing it); those not spawned are
+## struck off the counts first. Its garrison must be live (within
+## GarrisonService.ENTER).
+static func clear_command(session: Session, site: CastleSite) -> String:
+	var g := session.fauna.garrisons if session.fauna != null else null
+	if g == null or session.local_dragon == null:
+		return "server with a dragon only"
+	var live := g.live_of(site.id)
+	var men: Array[int] = []
+	for cid: int in live:
+		var c := session.fauna.sim.get_creature(cid)
+		if c != null and c.def is HumanDef:
+			men.append(cid)
+	if men.is_empty():
+		return "No live humans at %s (come within %.0f m; `garrison`)" % [site.id, GarrisonService.ENTER]
+	var dropped := g.drop_unspawned(site)
+	for cid in men:
+		session.fauna.damage(cid, 1.0e6, -session.local_dragon.net_id)
+	return "Killed %d humans of %s (%d more not spawned struck off): %s" % [men.size(), site.id, dropped,
+			"cleared" if g.garrison_of(site).is_cleared() else "still held"]
 
 
 ## `castle hit <segment> <amount>` and `castle break <segment|all>` (server).
