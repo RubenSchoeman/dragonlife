@@ -45,6 +45,10 @@ const SHAPES: Array[StringName] = [&"rock", &"arrow"]
 ## Projectile: damage on a hit, within `splash_radius` (m) of where it lands.
 @export var damage := 0.0
 @export var splash_radius := 0.0
+## Share of its damage that castle stone takes (0: none). Breath: of its
+## damage per second; projectile: of its damage, to every segment in the
+## splash. See docs/design/castles.md, "Phase 20 addendum".
+@export var stone_ratio := 0.0
 ## What it does besides damage: one of EFFECTS. Strength: burn = damage per
 ## second, push = speed (m/s) away from the mouth, slow = speed factor.
 @export var effect := &"none"

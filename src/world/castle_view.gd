@@ -6,7 +6,8 @@ extends Node3D
 ## CastleLayer. See docs/design/castles.md.
 
 var site: CastleSite
-## Segment index -> true for broken segments (rubble; Phase 20).
+## Segment index -> true for broken segments (rubble), as last built; the
+## site's `broken` is the truth (CastleLayer keeps them in step).
 var broken := {}
 var body: StaticBody3D
 var mesh: MeshInstance3D
@@ -14,7 +15,7 @@ var mesh: MeshInstance3D
 
 func _init(p_site: CastleSite, p_broken: Dictionary = {}) -> void:
 	site = p_site
-	broken = p_broken.duplicate()
+	broken = (p_broken if not p_broken.is_empty() else site.broken).duplicate()
 	name = "Castle_%s" % site.id
 	transform = site.transform()
 

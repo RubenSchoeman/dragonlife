@@ -76,7 +76,9 @@ func update(solid: Array[Vector3], eye: Vector3) -> void:
 			_views[id] = view
 	for id: StringName in _views:
 		var drawn: bool = wanted.get(id, kept.get(id, false))
-		(_views[id] as CastleView).set_drawn(drawn)
+		var view: CastleView = _views[id]
+		view.set_broken(view.site.broken)
+		view.set_drawn(drawn)
 
 
 ## The castles wanted near these points: site id -> whether drawn. Within

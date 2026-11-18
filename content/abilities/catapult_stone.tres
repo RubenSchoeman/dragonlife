@@ -19,3 +19,4 @@ color = Color(0.5, 0.48, 0.44, 1)
 particle_size = 0.6
 sound = &"catapult_throw"
 hit_sound = &"rock_crash"
+stone_ratio = 2.0

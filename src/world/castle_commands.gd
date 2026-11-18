@@ -10,7 +10,7 @@ const LOOK := 6000.0
 const PLACES: Array[StringName] = [&"yard", &"wall", &"tower", &"gate", &"above", &"stable"]
 
 
-static func register(world: World, get_subject: Callable, teleport: Callable) -> void:
+static func register(world: World, get_subject: Callable, teleport: Callable, session: Session = null) -> void:
 	DebugConsole.register("castles", func(a: PackedStringArray) -> String:
 		var radius := a[0].to_float() if a.size() >= 1 and a[0].is_valid_float() else LOOK
 		var from := _here(get_subject)
@@ -38,13 +38,32 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 		"tpcastle [id|nearest] [yard|wall|tower|gate|above|stable]: go to a castle (default: the nearest one's courtyard)")
 
 	DebugConsole.register("castle", func(a: PackedStringArray) -> String:
-		if a.is_empty() or a[0] != "info":
-			return "usage: castle info [id]"
+		return castle_command(world, get_subject, session, a),
+		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle (server)")
+
+
+const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all>"
+
+
+## The `castle` console command.
+static func castle_command(world: World, get_subject: Callable, session: Session, a: PackedStringArray) -> String:
+	if a.is_empty():
+		return "usage: " + CASTLE_USAGE
+	if a[0] == "info" or a[0] == "walls":
 		var site := _pick(world, get_subject, a[1] if a.size() >= 2 else "nearest")
 		if site == null:
 			return "No such castle within %.0f m" % LOOK
-		return info(world, site, _here(get_subject)),
-		"castle info [id]: style, pieces, spots and state of a castle (default: the nearest)")
+		if a[0] == "walls":
+			return walls_info(session, site)
+		return info(world, site, _here(get_subject))
+	if a[0] == "hit" or a[0] == "break":
+		if session == null or not session.is_server():
+			return "server only"
+		var near := _pick(world, get_subject, "nearest")
+		if near == null:
+			return "No castle within %.0f m" % LOOK
+		return wall_command(session, near, a)
+	return "usage: " + CASTLE_USAGE
 
 
 ## A point to stand at a castle (world frame): `yard` (the courtyard just
@@ -96,6 +115,37 @@ static func info(world: World, site: CastleSite, from: Vector3) -> String:
 		"  courtyard spots %d, catapult spots %d, wall-walk spots %d, stable spots %d" % [l.spots.size(), l.catapult_spots.size(), l.wall_walk.size(), l.stable_spots.size()],
 		"  garrison %s, catapults %d, stable %d" % [_garrison(site.def), site.def.catapults, site.def.stable],
 		"  %s" % state]))
+
+
+## Each segment's health (`castle walls`).
+static func walls_info(session: Session, site: CastleSite) -> String:
+	var lines := PackedStringArray(["%s %s: %d segments, %d broken" % [site.def.id, site.id, site.layout().segments.size(), site.broken.size()]])
+	var walls: CastleWalls = session.castle_walls.walls.get(site.id) if session != null and session.castle_walls != null else null
+	for seg in site.layout().segments:
+		var left := walls.health_of(seg) if walls != null else seg.health
+		if site.is_broken(seg.index):
+			left = 0.0
+		lines.append("  %2d %-5s side %2d  %4.0f / %4.0f%s" % [seg.index, seg.kind, seg.side, left, seg.health, "  rubble" if site.is_broken(seg.index) else ""])
+	return "\n".join(lines)
+
+
+## `castle hit <segment> <amount>` and `castle break <segment|all>` (server).
+static func wall_command(session: Session, site: CastleSite, a: PackedStringArray) -> String:
+	var segs := site.layout().segments
+	var walls := session.castle_walls
+	if a[0] == "break" and a.size() >= 2 and a[1] == "all":
+		for seg in segs:
+			walls.break_now(site, seg)
+		return "Broke all %d segments of %s" % [segs.size(), site.id]
+	if a.size() < 2 or not a[1].is_valid_int() or a[1].to_int() < 0 or a[1].to_int() >= segs.size():
+		return "usage: castle hit <segment 0..%d> <amount> | break <segment|all>" % (segs.size() - 1)
+	var seg := segs[a[1].to_int()]
+	if a[0] == "break":
+		walls.break_now(site, seg)
+		return "Broke %s %d of %s (%d fell)" % [seg.kind, seg.index, site.id, int(walls.stats["fell"])]
+	var amount := a[2].to_float() if a.size() >= 3 and a[2].is_valid_float() else 100.0
+	var broke := walls.hit(site, seg, amount)
+	return "%s %d of %s: %.0f / %.0f%s" % [seg.kind, seg.index, site.id, walls.walls_of(site).health_of(seg), seg.health, ", broken" if broke else ""]
 
 
 static func _garrison(def: CastleDef) -> String:

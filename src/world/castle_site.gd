@@ -26,7 +26,11 @@ var base := 0.0
 var biome := &""
 ## Seeds the castle's layout and garrison.
 var layout_seed := 0
+## Segment index -> true for its broken segments (runtime state on every
+## machine: the server's CastleWallService sets it, clients get it by sync).
+var broken := {}
 var _layout: CastleLayout
+var _rubble := {}  # segment index -> Array[AABB]
 
 
 ## Its walls, towers, gate and keep (worked out on first use).
@@ -34,6 +38,23 @@ func layout() -> CastleLayout:
 	if _layout == null and def != null:
 		_layout = CastleLayout.build(def, layout_seed)
 	return _layout
+
+
+## The rubble a broken segment leaves (CastleMeshes.rubble_boxes, cached).
+func rubble(seg: CastleSegment) -> Array[AABB]:
+	if not _rubble.has(seg.index):
+		_rubble[seg.index] = CastleMeshes.rubble_boxes(seg, layout_seed)
+	return _rubble[seg.index]
+
+
+## Whether segment `index` has been broken.
+func is_broken(index: int) -> bool:
+	return broken.has(index)
+
+
+## World point -> the castle's own frame.
+func to_local(p: Vector3) -> Vector3:
+	return transform().affine_inverse() * p
 
 
 ## The castle's frame in the world: CastleLayout's local points to world

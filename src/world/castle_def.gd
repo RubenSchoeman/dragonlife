@@ -46,11 +46,14 @@ extends Resource
 @export var keep_gap := 2.0
 
 @export_group("Health")
-## Hit points of each segment of a kind (breaking comes in Phase 20).
+## Hit points of each segment of a kind.
 @export var wall_health := 400.0
 @export var tower_health := 700.0
 @export var gate_health := 300.0
 @export var keep_health := 1200.0
+## Share of a dragon's claw damage its stone takes (Phase 20; breath and
+## shots: AbilityDef.stone_ratio).
+@export var claw_ratio := 0.5
 
 @export_group("Garrison")
 ## Human role id (content/humans, Phase 16) -> how many live here at most.

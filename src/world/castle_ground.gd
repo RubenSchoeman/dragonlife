@@ -4,7 +4,7 @@ extends RefCounted
 ## the top of a wall, tower or the keep where one stands (so a creature
 ## beside it meets a cliff and is blocked, and one already up on a wall walks
 ## along it), and a ramp down from the gate to the ground outside. Elsewhere
-## the terrain. Plain class, used by WorldCreatureTerrain for every animal
+## the terrain. A broken segment's rubble is stood on instead. Plain class, used by WorldCreatureTerrain for every animal
 ## and human. See docs/design/humans.md, "Brain".
 
 ## The gate ramp falls this much per metre (gentler than
@@ -56,7 +56,7 @@ static func stand(s: CastleSite, x: float, z: float, ground: float) -> float:
 		var b := seg.bounds
 		if local.x < b.position.x or local.x > b.end.x or local.y < b.position.z or local.y > b.end.z:
 			continue
-		for box in seg.boxes:
+		for box in (s.rubble(seg) if s.broken.has(seg.index) else seg.boxes):
 			if box.position.y >= OVERHEAD:
 				continue
 			if local.x >= box.position.x and local.x <= box.end.x and local.y >= box.position.z and local.y <= box.end.z:

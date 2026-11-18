@@ -263,10 +263,14 @@ func claw(peer: int) -> String:
 		player.claw_ready_tick = session.tick + CombatRules.cooldown_ticks(d.def.claw_cooldown, Engine.physics_ticks_per_second)
 		d.vitals.spend_stamina(d.def.claw_stamina, ratios)
 		player.claws += 1
-		var hit := _claw_strike(d, ratios.damage_dealt, 0.0 if d.simulated else CombatRules.REMOTE_SLACK)
+		var slack := 0.0 if d.simulated else CombatRules.REMOTE_SLACK
+		var hit := _claw_strike(d, ratios.damage_dealt, slack)
 		player.dragon_hits += hit.z
+		var stone := session.castle_walls.claw(d, ratios.damage_dealt, slack)
 		result = "hit %d, killed %d" % [hit.x, hit.y]
-		if hit.x == 0:
+		if stone > 0:
+			result += ", stone %d" % stone
+		elif hit.x == 0:
 			var knocked := knock_off(d)
 			if knocked != "":
 				result = knocked

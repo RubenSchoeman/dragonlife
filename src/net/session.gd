@@ -81,6 +81,8 @@ var entities: EntitySync
 var fauna: FaunaService
 ## Bites, claws, gripping and carrying.
 var combat: CombatService
+## Server: damage to castle walls (docs/design/castles.md, Phase 20).
+var castle_walls: CastleWallService
 ## Abilities (breath, projectiles).
 var abilities: AbilityService
 ## Server: edible plants near a mouth, and how much is left on eaten ones.
@@ -135,6 +137,7 @@ func _init(p_config: NetConfig = null) -> void:
 	fauna.name = "Fauna"
 	add_child(fauna)
 	combat = CombatService.new(self)
+	castle_walls = CastleWallService.new(self)
 	combat.name = "Combat"
 	add_child(combat)
 	abilities = AbilityService.new(self)

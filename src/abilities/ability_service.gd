@@ -27,7 +27,7 @@ var last_landing := Vector3.INF
 var landings := 0
 ## Server: what abilities did to the world, for tests and the `ability`
 ## command: "plants_burnt", "plants_watered", "corpses_cooked",
-## "corpses_frozen", "shot_hits", "craters"; shots no dragon fired:
+## "corpses_frozen", "shot_hits", "craters", "stone_hits" (castle walls); shots no dragon fired:
 ## "human_shots", "human_hits".
 var stats := {}
 ## Null on a machine without a screen.
@@ -128,6 +128,9 @@ func _breath_hits(d: Dragon, dealt: float, dt: float) -> PackedStringArray:
 		_affect_dragon(od, ab, origin, (at - origin).normalized(), d)
 		if dmg > 0.0:
 			session.combat.hurt_dragon(od, AbilityRules.breath_damage(ab, dt, 1.0), d)
+	if session.castle_walls.breath(d, ab, origin, dir, dmg) > 0:
+		hit.append("castle")
+		_count("stone_hits")
 	# Eggs of the players' nests that this breath warms (also its own: its
 	# family is not in `dragon_targets`).
 	for y: NestYoung in session.brood.young.values():
@@ -267,6 +270,10 @@ func _fire(d: Dragon) -> Projectile:
 func fire_from(ab: AbilityDef, origin: Vector3, velocity: Vector3, creature_id: int = 0) -> Projectile:
 	var p := _launch(_next_projectile, ab, 0, creature_id, origin, velocity)
 	_next_projectile += 1
+	if creature_id != 0 and session.fauna.sim != null:
+		var c := session.fauna.sim.get_creature(creature_id)
+		if c != null:
+			p.castle = c.castle
 	_count("human_shots")
 	_send_fired(p)
 	return p
@@ -326,7 +333,7 @@ func _fly(dt: float) -> void:
 				last_landing = p.position
 				landings += 1
 				_impact(p, true)
-		elif server and _shot_touches(p, step[0]):
+		elif server and (_shot_touches(p, step[0]) or session.castle_walls.stops_shot(step[0], p.castle) != null):
 			p.position = step[0]
 			p.landed = true
 			p.done = true
@@ -394,6 +401,10 @@ func _impact(p: Projectile, ground: bool) -> void:
 			continue
 		hit.append(d.player_name)
 		session.combat.hurt_dragon(d, ab.damage, shot_by)
+	# Castle stone in the splash (and the segment it flew into).
+	if session.castle_walls.shot(ab, p.position, dmg if p.by_dragon() else ab.damage, p.owner_id, p.castle) > 0:
+		hit.append("castle")
+		_count("stone_hits")
 	if not hit.is_empty():
 		_count("shot_hits" if p.by_dragon() else "human_hits")
 		var shooter := _player_of(p.owner_id)

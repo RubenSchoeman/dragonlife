@@ -10,6 +10,9 @@ var owner_id := 0
 ## Id of the creature (archer, catapult) that shot it (0: none). A shot
 ## without a dragon owner hurts only dragons. See docs/design/siege.md.
 var creature_id := 0
+## The castle its shooter belongs to (a garrison's): the shot flies through
+## that castle's walls (CastleWallService.stops_shot).
+var castle := &""
 var position := Vector3.ZERO
 var velocity := Vector3.ZERO
 ## Seconds in flight.

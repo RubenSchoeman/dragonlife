@@ -28,9 +28,28 @@ No trees or bushes grow on a castle. Animals cannot climb the stone base or pass
 
 Castles are held by **humans**. Come within about 600 m of a castle and its garrison is there: footmen walking about the courtyard, archers on the walls, riders and knights on their horses, the other horses at the stable. They spot you, shout, come out by the gate and fight; killed ones stay dead. See [Humans](humans.md).
 
+## Breaking walls
+
+Every wall piece, tower, the gatehouse and the keep can be broken on its own. A broken piece falls into a low heap of **rubble** you can walk and land on, and the way through is open.
+
+| What | Against stone |
+|---|---|
+| Claws | half their damage (an adult breaks a fort's wall piece in ~25 strikes) |
+| Fire breath | all of it (20 a second) |
+| Frost breath | 60 % |
+| Water jet | 30 % |
+| Rock spit | double, to every piece in the splash (a fort's wall piece in 4 shots) |
+| Bites, arrows | nothing |
+
+Health: a stone castle's wall piece 400, tower 700, gatehouse 300, keep 1200; a fort's 300, 500, 220, 800. Shots no longer fly through walls (but a castle's own archers and catapults still shoot out over theirs).
+
+**Anyone standing on a piece that breaks falls** onto the rubble: a fall of more than 2.5 m costs 10 % of their health per metre past that (an archer falling off a fort wall onto the rubble loses about a third). A human killed by the fall counts as your kill.
+
+For now broken walls are not saved and other players do not see them; that comes next.
+
 ## Coming later
 
-Knights' lance charge. A castle near your nest will **raid** it every few days until every human there is dead, and walls can be broken into ruins.
+A castle whose humans are all dead becomes a ruin for good; one with survivors slowly fills up again. A castle near your nest will **raid** it every few days until every human there is dead.
 
 ## Console
 
@@ -38,4 +57,6 @@ Knights' lance charge. A castle near your nest will **raid** it every few days u
 |---|---|
 | `castles [radius]` | The castles near you (6 km unless you give a radius), nearest first, with distance and direction |
 | `tpcastle [id\|nearest] [yard\|wall\|tower\|gate\|above\|stable]` | Go to a castle: its courtyard (the default), a wall top, a tower top, outside the gate, 60 m above it, or across the courtyard from the stable |
+| `castle walls [id]` | Each piece of a castle (number, kind, side) and its health; rubble marked |
+| `castle hit <piece> <amount>`, `castle break <piece\|all>` | Damage or break a piece of the nearest castle (server) |
 | `castle info [id]` | A castle's style, pieces, spots and whether it is loaded |

@@ -152,3 +152,37 @@ Order matters:
 - Scenario `castle`: nearest castle on seed 1 is the fort `-1_0`, 1.5 km SW of the start. The dragon stands on its wall top (22.97 m) and on the plinth in the courtyard (15.97 m, top 16.0); no plants on the footprint (295 within 30 m round it); drawn only with a renderer; freed 9 km away. With the renderer: three screenshots.
 - Wiki: `docs/wiki/castles.md` (with a `castles` table generated from `content/castles` by `tools/wiki.sh`), linked from the README, `world.md` and `console.md`.
 
+
+## Phase 20 addendum: breaking castles and regrowth
+
+Goal: a dragon can knock a castle down piece by piece, a castle whose people are all dead is a ruin for good, and one with survivors fills up again slowly. Owner choices (umbrella decisions 1, 9, 10): walls break into rubble; regrowth one human a day per surviving group, knights last.
+
+### Segment health (task 1)
+
+- **State.** `CastleWalls` (plain class, one per castle, server): segment index → damage taken, and a `version` that goes up with every change (task 2 sends and saves it). A segment breaks when its damage reaches its `CastleSegment.health`; it stays broken (no mending in this phase; regrowth refills people, not stone).
+- **The broken set lives on the site.** `CastleSite.broken` (segment index → true) is runtime state on every machine: the server's `CastleWallService` sets it, clients get it by sync (task 2). Everything that reads a castle's shape reads it: `CastleGround.stand` (rubble tops instead of the wall), `CastleView` / `CastleLayer` (collision and mesh), projectiles. `CastleSite.rubble(seg)` caches the rubble boxes (seeded, the same everywhere).
+- **What breaks stone (rule 5, ratios as data):**
+  - `AbilityDef.stone_ratio`: the share of an ability's damage that stone takes. Fire breath 1.0 (20 a second), frost 0.6, water jet 0.3, rock spit 2.0 (90 a shot), catapult stone 2.0, arrow 0.
+  - `CastleDef.claw_ratio` (0.5 both styles): a claw strike does `claw_damage × claw_ratio` to every segment in its arc. Bites do nothing to stone.
+  - Both × the player's `damage_dealt` world ratio (NPC dragons 1).
+  - An adult breaks a castle wall piece (400) in ~20 s of breath (about 2 bars), ~5 rock spits or ~33 claw strikes; the keep (1200) is a long job.
+- **Hit tests.** `CastleStrike` (plain static rules) works in the castle's own frame: the closest point on a segment's boxes to the claw's chest (the claw arc test with that point), to points along the breath's axis (the cone test), and to a shot's landing point (the splash test).
+- **Shots stop at walls.** The server's projectile flight now also stops a shot inside a standing segment or the plinth. A shot by a garrison's human or catapult passes through its own castle (they shoot over and out of it); it stops at any other. A stone or rock spit that lands next to a wall (within its splash) hurts it too.
+- **Breaking.** `CastleWallService.hit(site, seg, amount, by)`:
+  - Segment broken → `site.broken`, the castle's view rebuilt at once (collision and mesh), a `rock_crash` cue.
+  - **Humans on a fallen section fall.** Every live creature over the segment's ground and more than 0.5 m above its rubble drops onto the rubble and takes `CastleStrike.fall_damage`: 10 % of its full health per metre past 2.5 m (a 9 m wall: ~45 %; a tower: ~65 %). The dragon that broke it is the killer (XP).
+  - A dragon standing on it falls with the collision.
+- **Console:** `castle walls [id]` (each segment's health), `castle hit <index> <amount>`, `castle break <index|all>` (server).
+- **Tests:** `tests/unit/test_castle_walls.gd` (damage and break, ratios, hit tests, rubble ground, fall damage); scenario `castle_break` (an archer on a wall piece; claws and spit break it, the archer falls and is hurt; the dragon lands on rubble).
+
+### As built — task 1 (2026-11-18)
+
+- As above. New files: `src/world/castle_walls.gd`, `castle_strike.gd`, `castle_wall_service.gd` (`Session.castle_walls`); hooks in `CombatService.claw` (players only; a claw that hits stone knocks nothing off plants), `AbilityService._breath_hits` (players and NPC dragons), `_fly` and `_impact` (stat `stone_hits`). `CastleSite.broken`, `rubble()`, `to_local()`; `CastleLayer` keeps each view's broken set in step with its site's.
+- Scenario `castle_break` (seed 1, fort `-1_0`): 25 claw strikes break a wall piece (300); the archer on it fell 5.6 m onto rubble at 17.4 m (wall top 23.0) and kept 32 of its health; 4 rock spits break the next; 3 s of fire take 60; the dragon lands on the heap.
+- Not yet: clients do not get the broken set (task 2), and it is not saved; a reload has whole walls again.
+
+### Later tasks
+
+- Task 2: the walls' state in the castle state record (`EntitySync`, with the garrison) and in `castles.json` (`"walls": {index: damage}`), save migration.
+- Task 3: cleared castle (every human dead) → `cleared` for good, XP and a message.
+- Task 4: regrowth clock per castle (one human a day per surviving group of 4, `regrow_rank` order), console `castle regrow`, scenario `castle_clear`, wiki.

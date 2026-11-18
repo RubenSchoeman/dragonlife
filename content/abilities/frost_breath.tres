@@ -18,3 +18,4 @@ corpse_effect = &"freeze"
 color = Color(0.82, 0.93, 1, 1)
 particle_size = 0.55
 sound = &"breath_frost"
+stone_ratio = 0.6

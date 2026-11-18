@@ -1,0 +1,43 @@
+class_name CastleWalls
+extends RefCounted
+## How much damage each segment of one castle has taken (server). A segment
+## breaks when its damage reaches its full health and stays broken. Plain
+## class. See docs/design/castles.md, "Phase 20 addendum".
+
+## The castle's site id.
+var id := &""
+## Segment index -> damage taken (only hit segments).
+var damage := {}
+## Goes up with every change (castle state sync and saves, task 2).
+var version := 0
+
+
+func _init(p_id: StringName = &"") -> void:
+	id = p_id
+
+
+## Health left of `seg` (0 when broken).
+func health_of(seg: CastleSegment) -> float:
+	return maxf(seg.health - float(damage.get(seg.index, 0.0)), 0.0)
+
+
+func is_broken(seg: CastleSegment) -> bool:
+	return seg.health > 0.0 and float(damage.get(seg.index, 0.0)) >= seg.health
+
+
+## `seg` takes `amount` damage. Returns true when this hit broke it.
+func hit(seg: CastleSegment, amount: float) -> bool:
+	if amount <= 0.0 or is_broken(seg):
+		return false
+	damage[seg.index] = minf(float(damage.get(seg.index, 0.0)) + amount, seg.health)
+	version += 1
+	return is_broken(seg)
+
+
+## Segment index -> true for every broken segment of `layout`.
+func broken(layout: CastleLayout) -> Dictionary:
+	var out := {}
+	for seg in layout.segments:
+		if is_broken(seg):
+			out[seg.index] = true
+	return out

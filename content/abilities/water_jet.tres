@@ -18,3 +18,4 @@ plant_effect = &"water"
 color = Color(0.35, 0.7, 1, 1)
 particle_size = 0.35
 sound = &"breath_water"
+stone_ratio = 0.3
