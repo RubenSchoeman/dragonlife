@@ -13,6 +13,9 @@ var def: FaunaDef
 var creature_scale := 1.0
 ## Where something held in a mouth hangs (set by FaunaLayer for held ones).
 var held_point := Vector3.INF
+## The dragon holding it (set by FaunaLayer): drawn in that dragon's jaws,
+## turning with its head, instead of at `held_point`.
+var holder: Dragon
 ## Drawn as part of a body that places it (a human player's HumanBody):
 ## the states only pose it; it keeps its own position and turn.
 var attached := false
@@ -56,6 +59,8 @@ func _init(p_def: FaunaDef = null, p_scale: float = 1.0) -> void:
 
 
 func _ready() -> void:
+	# After the dragons are posed, so a held animal follows this frame's jaw.
+	process_priority = 10
 	var meshes := CreatureMeshBuilder.build(def)
 	var material := FaunaLayer.shared_material()
 	if def.body == FaunaDef.BIPED:
@@ -179,11 +184,16 @@ func _do_process(delta: float) -> void:
 			part.material_override = m
 	if attached:
 		pass
+	elif holder != null and is_instance_valid(holder):
+		# Across the jaws by the middle of its body (lying on its side).
+		var held := holder.carry_transform()
+		var b := held.basis.orthonormalized() * Basis(Vector3.UP, PI * 0.5) * Basis.from_scale(Vector3.ONE * creature_scale)
+		global_transform = Transform3D(b, held.origin - b * Vector3(0.0, CreatureMeshBuilder.half_width(def), 0.0))
 	elif held_point != Vector3.INF:
 		position = held_point
 	else:
 		position = _s0.position.lerp(_s1.position, t)
-	if not attached:
+	if not attached and (holder == null or not is_instance_valid(holder)):
 		rotation.y = lerp_angle(_s0.yaw, _s1.yaw, t)
 	var speed := lerpf(_s0.speed, _s1.speed, t)
 	if def.body == FaunaDef.BIPED:

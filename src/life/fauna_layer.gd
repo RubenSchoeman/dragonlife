@@ -74,7 +74,9 @@ func _do_process(_delta: float) -> void:
 	for v: CreatureView in views.values():
 		var s := v.latest()
 		v.held_point = Vector3.INF
+		v.holder = null
 		if s != null and s.held_by != 0 and find_dragon.is_valid():
 			var d: Dragon = find_dragon.call(s.held_by)
 			if d != null:
 				v.held_point = d.carry_point()
+				v.holder = d

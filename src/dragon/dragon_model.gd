@@ -58,6 +58,24 @@ func _ready() -> void:
 	add_child(streaks)
 
 
+## How far from the jaw bone to the tip of the head something held sits
+## (part of the way), and how far under the jaw line (m at adult size).
+const HOLD_ALONG := 0.55
+const HOLD_DROP := 0.04
+
+
+## The frame of the mouth, as drawn this frame: at the bite between the jaws,
+## turned with the jaw bone (so with the head, neck and body). Forward is -Z
+## along the snout, up is +Y. For carried items and held animals.
+func mouth_transform() -> Transform3D:
+	var jaw := rig.index(&"jaw")
+	var tip: Vector3 = rig.points[&"head_tip"]
+	var offset := (tip - rig.position_of(&"jaw")) * HOLD_ALONG
+	offset.y -= HOLD_DROP * def.model_scale
+	var pose := skeleton.get_bone_global_pose(jaw)
+	return skeleton.get_global_transform_interpolated() * pose * Transform3D(Basis.IDENTITY, offset)
+
+
 ## Draws the body without the parts torn off it (a dead dragon): shape ->
 ## how many are gone (PartRules.missing).
 func show_missing(missing: Dictionary) -> void:

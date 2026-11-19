@@ -11,12 +11,20 @@ var items := {}
 ## the Session); returns null for unknown ids.
 var find_dragon: Callable
 var _meshes := {}
+## id -> middle of the item's drawn shape in its own frame at scale 1 (the
+## point held between the jaws when carried).
+var _middles := {}
 var _materials := {}
 ## id -> look drawn (FoodItem.shown)
 var _looks := {}
 ## id of a dead dragon -> its parts as drawn (hash of FoodItem.parts)
 var _parts_drawn := {}
 static var _corpse_tints := {}
+
+
+func _ready() -> void:
+	# After the dragons are posed, so a carried item follows this frame's jaw.
+	process_priority = 10
 
 
 ## Adds an item, or replaces the record with the same id.
@@ -64,6 +72,7 @@ func remove(id: int) -> void:
 	items.erase(id)
 	_looks.erase(id)
 	_parts_drawn.erase(id)
+	_middles.erase(id)
 	var mi: Node = _meshes.get(id)
 	if mi != null:
 		mi.queue_free()
@@ -117,13 +126,17 @@ func _place(item: FoodItem) -> void:
 	var mi: Node3D = _meshes.get(item.id)
 	if mi == null:
 		return
-	var pos := item.position
+	var size := Basis.from_scale(Vector3.ONE * draw_scale(item))
+	var d: Dragon = null
 	if item.carried_by != 0 and find_dragon.is_valid():
-		var d: Dragon = find_dragon.call(item.carried_by)
-		if d != null:
-			pos = d.carry_point()
-	mi.position = pos
-	mi.scale = Vector3.ONE * draw_scale(item)
+		d = find_dragon.call(item.carried_by)
+	if d != null:
+		# Held across the jaws by its middle; turns with the head.
+		var held := d.carry_transform()
+		var b := held.basis.orthonormalized() * Basis(Vector3.UP, PI * 0.5) * size
+		mi.global_transform = Transform3D(b, held.origin - b * _middle_of(item.id, mi))
+	else:
+		mi.global_transform = Transform3D(Basis(Vector3.UP, item.facing()) * size, item.position)
 	if item.dragon_type != &"" and int(_parts_drawn.get(item.id, 0)) != item.parts.hash():
 		# The body shows what was torn off it.
 		_parts_drawn[item.id] = item.parts.hash()
@@ -134,6 +147,32 @@ func _place(item: FoodItem) -> void:
 		var m := dragon_corpse_material(item.shown) if item.dragon_type != &"" else corpse_material(item.shown)
 		for part in mi.find_children("*", "MeshInstance3D", true, false):
 			(part as MeshInstance3D).material_override = m
+
+
+## The middle of a drawn item's bounds in its own frame at scale 1 (cached).
+func _middle_of(id: int, node: Node3D) -> Vector3:
+	if _middles.has(id):
+		return _middles[id]
+	var bounds := AABB()
+	var first := true
+	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	for m: MeshInstance3D in meshes:
+		if m.mesh == null:
+			continue
+		# m's frame relative to the item's own (no item turn or scale).
+		var rel := Transform3D.IDENTITY
+		var n: Node3D = m
+		while n != node and n != null:
+			rel = n.transform * rel
+			n = n.get_parent() as Node3D
+		var box := rel * m.mesh.get_aabb()
+		bounds = box if first else bounds.merge(box)
+		first = false
+	var middle := bounds.get_center() if not first else Vector3.ZERO
+	_middles[id] = middle
+	return middle
 
 
 ## The corpse material for a look (FoodItem.look: 1 cooked, 2 frozen).

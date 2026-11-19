@@ -444,6 +444,15 @@ func carry_point() -> Vector3:
 	return mouth() + Vector3.UP * def.leg_length * 0.5
 
 
+## The frame something carried in the mouth is drawn in: the drawn jaw's
+## (DragonModel.mouth_transform) while there is a model, else at
+## carry_point facing the heading. Drawing only; the server uses carry_point.
+func carry_transform() -> Transform3D:
+	if model != null and model.is_inside_tree() and model.skeleton != null:
+		return model.mouth_transform()
+	return Transform3D(Basis(Vector3.UP, motion.yaw), carry_point())
+
+
 ## Front of the chest, where digging reaches from.
 func chest() -> Vector3:
 	return DigRules.chest(def, global_position, motion.yaw)
