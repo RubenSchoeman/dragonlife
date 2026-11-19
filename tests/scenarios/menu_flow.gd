@@ -72,7 +72,7 @@ func _run() -> void:
 	await wait_frames(2)
 	check(eat.text == "G" and dig.text == "F", "Eat on G swaps with Dig (now F)")
 	var status := (screen.find_child("Status", true, false) as Label).text
-	check(status.contains("Dig now has F"), "and says so: %s" % status)
+	check(status.contains("%s now has F" % KeyBindings.LABELS["dig"]), "and says so: %s" % status)
 	# Flap takes ascend along; a mouse button.
 	(screen.find_child("Key_flap", true, false) as Button).pressed.emit()
 	_press_key(KEY_V)
