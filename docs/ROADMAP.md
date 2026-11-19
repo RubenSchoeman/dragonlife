@@ -266,9 +266,9 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 
 Owner request (2026-11-19): farms near castles (close enough for the castle to come and fight for them), roads between castles and farms that people travel, farm animals (cows milked, chickens lay eggs, pigs, sheep, goats) and crops a dragon can eat, farmers ploughing, planting, watering and harvesting, and a store per farm as the seed of a human economy. Owner choices: farms regrow a castle's garrison; every elemental attack damages every building; a dragon eats animals and crops and raids the store. Umbrella design note: `docs/design/farms.md`. The economy itself (coin, trade, building, barracks) is an outline in the backlog.
 
-## ⬜ Phase 23 — Farm sites and buildings (design note `docs/design/farms.md`)
+## 🟨 Phase 23 — Farm sites and buildings (in progress; design note `docs/design/farms.md`)
 
-- [ ] `FarmSites`: 1–3 farms per castle 150–350 m out, site checks, cached on every machine (task 1)
+- [x] `FarmSites`: 1–3 farms per castle 150–350 m out, site checks, cached on every machine (task 1)
 - [ ] `FarmDef` content (farm, dairy, grain) and `FarmLayout`: yard, house, barn, well, pens, field plots on the slope (task 2)
 - [ ] Wooden flat-shaded meshes, box collision, built by draw range; flora skips yards and fields (task 3)
 - [ ] Console `farms`, `tpfarm`, `farm info`; scenario `farm`; wiki (task 4)

@@ -210,7 +210,7 @@ func try_spot(pos: Vector2, yaw: float, max_bump: float = MAX_BUMP) -> CastleSit
 			hi = maxf(hi, g[0])
 			if hi - lo > max_bump:
 				return null
-	if _lair_near(pos):
+	if lair_near(pos):
 		return null  # last: the first look at a territory cell is dear
 	var site := CastleSite.new()
 	site.yaw = yaw
@@ -223,15 +223,16 @@ func try_spot(pos: Vector2, yaw: float, max_bump: float = MAX_BUMP) -> CastleSit
 	return site
 
 
-func _lair_near(pos: Vector2) -> bool:
+## Whether a wild dragon's lair lies within `clearance` (m) of `pos` (x, z).
+func lair_near(pos: Vector2, clearance: float = CLEARANCE) -> bool:
 	if territories == null:
 		return false
 	var at := Vector3(pos.x, 0.0, pos.y)
 	var home := Territories.cell_of(at)
-	var reach := int(ceil(CLEARANCE / Territories.CELL))
+	var reach := int(ceil(clearance / Territories.CELL))
 	for dx in range(-reach, reach + 1):
 		for dz in range(-reach, reach + 1):
 			var t := territories.territory_of(home + Vector2i(dx, dz))
-			if t != null and Territories.flat(t.lair, at) < CLEARANCE:
+			if t != null and Territories.flat(t.lair, at) < clearance:
 				return true
 	return false

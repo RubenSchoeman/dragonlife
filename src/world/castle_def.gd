@@ -67,6 +67,13 @@ extends Resource
 ## within GarrisonService.ENTER of it (times the world's XP ratio).
 @export var clear_xp := 200.0
 
+@export_group("Farms")
+## How many farms it has round it (Phase 23): a seeded count in
+## farms_min..farms_max, each FarmSites.NEAR..FAR m out, fewer where the
+## ground allows no more.
+@export_range(0, 3) var farms_min := 1
+@export_range(0, 3) var farms_max := 2
+
 @export_group("Raids")
 ## A built nest within this flat distance (m) of the castle's middle is
 ## raided (Phase 21, RaidRules; at most RaidRules.SEARCH).
@@ -167,6 +174,8 @@ func problems() -> PackedStringArray:
 		out.append("%s: raid_warning must be 0 up to less than raid_days_min in hours" % what)
 	if raid_time <= 0.0:
 		out.append("%s: raid_time must be over 0" % what)
+	if farms_min < 0 or farms_max < farms_min or farms_max > FarmSites.MAX_FARMS:
+		out.append("%s: farms need 0 <= farms_min <= farms_max <= %d" % [what, FarmSites.MAX_FARMS])
 	for role: Variant in garrison:
 		if int(garrison[role]) < 0:
 			out.append("%s: garrison '%s' below 0" % [what, role])

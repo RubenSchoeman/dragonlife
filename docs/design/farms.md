@@ -49,7 +49,7 @@ Order matters:
    - A farm stands 150–350 m from the castle's middle (open ground between, so the garrison can run there), on the plains, forest or coast biome, ≥ 4 m above sea, on a flat spot (the castle bump test over the farm yard), ≥ 60 m from other farms and ≥ 400 m from species nests and lairs (as castles).
    - A farm id is `<castle id>/<n>`. A farm without its castle never exists, so a castle cell's work-out also makes its farms (cheap: a few bump tests).
 2. **Farm layout.**
-   - A yard on a low timber plinth (as the castle's stone one, less tall): farmhouse, barn (the store), well, and one pen per animal kind the farm keeps, all wooden fenced.
+   - A yard on an earth terrace behind a dry-stone wall (as the castle's plinth; up to 6 m on its low side, see "As built"): farmhouse, barn (the store), well, and one pen per animal kind the farm keeps, all wooden fenced.
    - Fields lie round the yard, draped on the terrain (no plinth), in plots of ~8 × 8 m; a field must slope < ~15°. Plots that fail are left out.
    - `FarmDef` (`content/farms/*.tres`): yard size, buildings, pens (animal kind → head count), field plot count and crop weights, biome weights, farmer count. Styles to start: `farm` (mixed), `dairy` (cows, goats), `grain` (mostly fields, chickens). Adding a style needs no code.
 3. **Buildings are segments, wood is a ratio.**
@@ -118,3 +118,17 @@ The order the owner's end goal suggests, each a phase or more once planned:
 3. **Castle needs:** soldiers eat from the castle store; a castle short of food regrows slower (the farms then matter for war, not only for show).
 4. **Building:** a human player places a farm, barracks, wall or castle from a blueprint on flat ground, paid in goods and coin; builders (NPCs) put it up over time. Player-built sites are saved, not seeded.
 5. **Barracks and recruiting:** a barracks trains soldiers from coin, food and time; a human player leads or sends them against dragons and their nests.
+
+## As built — Phase 23
+
+### Task 1: `FarmSites` (2026-11-19)
+
+- `src/world/farm_sites.gd` (rules) and `src/world/farm_site.gd` (one farm). `World.farm_sites()` makes it on first use over `World.castle_sites()`; a castle's farms are worked out on first ask (`farms_of`), ~2.3 ms a castle.
+- **How many:** new `CastleDef` "Farms" group, `farms_min`/`farms_max` (castle 2–3, fort 1–2; at most `FarmSites.MAX_FARMS` 3, checked in `problems()`). The count is drawn from the castle's cell hash, so it does not wait for `FarmDef` (task 2).
+- **Spots:** 7 rings (150–350 m) × 28 spokes round the castle's middle, each ring turned half a spoke, from a seeded start angle. A spot passes when: no other castle is within its own distance + `MARGIN` 120 m (so two castles' farms never crowd); no cave mouth; a biome some castle style is built in (`FarmSites.build_biomes`, the castles' for now); ≥ 400 m from species nests; a 5 × 5 ground grid over the turned 32 m yard all ≥ 4 m over the sea and rising ≤ 6 m; no water over 0.5 m deep on the straight way to the castle (every 16 m); no lair within 400 m (`CastleSites.lair_near`, now public with a clearance).
+- **Picking:** flattest first (ties: nearer), each ≥ `APART` 120 m from the farms already taken (fields need room), up to the count. A castle may get fewer, or none, where the ground allows no more.
+- **The yard is a terrace:** the hills are steep (the flattest of 196 spots still rises a few metres over 32 m), so the yard is an earth terrace behind a dry-stone wall, its top 0.2 m over the highest ground (`base`), up to 6 m tall on its low side. A 4 m limit found only 4 farms round 21 castles; 8 m found 40 but walls that tall look like a fort.
+- **A farm:** `id` "<castle id>/<index>" (the save and network key), `castle_id`, `index`, `centre` (on the terrace top), `yaw` (its front, local −z, faces the castle: `FarmSite.yaw_facing`), `footprint` 32, `ground_low`/`ground_high`, `base`, `biome`, `distance`, `layout_seed`. `transform()`, `to_local()` and `covers()` work as `CastleSite`'s.
+- **Queries:** `farms_of(castle)`, `by_id`, `near(from, radius)` (nearest first), `nearest`, `touching(rect, margin)` (for flora, task 3), `covering(x, z, margin)` (only farms worked out). `rejected` counts why spots failed (seed 1: wet, bump, cave mouth and biome in about equal parts).
+- Seed 1, 7 × 7 cells round the middle: 28 farms round 21 castles; 18 castles have at least one. The fort `-1_0` (the one nearest the start, used by many scenarios) has 1.
+- Test: `tests/unit/test_farm_sites.gd`.

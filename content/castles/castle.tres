@@ -32,4 +32,6 @@ garrison = {
 }
 catapults = 2
 stable = 8
+farms_min = 2
+farms_max = 3
 clear_xp = 400.0

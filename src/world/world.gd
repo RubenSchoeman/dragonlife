@@ -44,6 +44,7 @@ var nests: NestSites
 ## first use with territories() and castle_sites()).
 var _territories: Territories
 var _castles: CastleSites
+var _farms: FarmSites
 
 var _voxel_tool: VoxelTool
 
@@ -297,6 +298,13 @@ func castle_sites() -> CastleSites:
 	if _castles == null:
 		_castles = CastleSites.new(shape, biomes, nest_points(), territories())
 	return _castles
+
+
+## The farms round the castles (worked out per castle on first ask).
+func farm_sites() -> FarmSites:
+	if _farms == null:
+		_farms = FarmSites.new(castle_sites())
+	return _farms
 
 
 ## Every species' nest (x, z) that has a site.

@@ -794,3 +794,11 @@ Owner request; Phases 23–28; umbrella note `docs/design/farms.md`. Owner choic
 | Goods and store | New content kind `goods` (`GoodDef`, optional food); `FarmStore` counts with a capacity; a dragon eats edible goods from a broken barn | The seed of the economy; trade comes later without changing the store |
 | Castle regrowth | A castle with no soldiers but a farm with farmers is empty, not cleared; farms send a soldier a day; castle and all its farms empty = ruin for good. Replaces Phase 20's "every human dead = ruin" | Owner choice |
 | Saves | New `farms.json` kind (differences only); `castles.json` migration empties the farms of castles already cleared | Rule 7; old worlds stay as they were |
+
+## Phase 23 — Farm sites and buildings (2026-11-19)
+
+| Decision | Choice | Why |
+|---|---|---|
+| Farm count (task 1) | `CastleDef.farms_min`/`farms_max` (castle 2–3, fort 1–2), drawn from the castle's cell hash | The castle style decides how farmed its land is; known before any `FarmDef` exists |
+| Farm spots (task 1) | 7 rings × 28 spokes 150–350 m out; flattest first, ≥ 120 m apart, ≥ 120 m nearer its own castle than any other; no deep water on the straight way to the castle | Inside the garrison's 600 m bubble; the castle can run to it; neighbours' farms never mix |
+| Farm yard (task 1) | 32 m square earth terrace behind a dry-stone wall, its top 0.2 m over the highest ground, up to 6 m tall on the low side | Seed 1's hills are steep: 4 m gave 4 farms round 21 castles, 6 m gives 28 (18 castles with one), 8 m looks like a fort |
