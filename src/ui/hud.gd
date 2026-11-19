@@ -17,6 +17,8 @@ const COLORS := {
 }
 const XP_COLOR := Color(0.55, 0.9, 0.45)
 const XP_BAR_HEIGHT := 5.0
+## Room for a human's weapon line under the XP bar (px).
+const WEAPON_LINE := 18.0
 const LABELS := {"health": "Health", "food": "Food", "water": "Water", "stamina": "Stamina", "energy": "Ability"}
 const BACK := Color(0.0, 0.0, 0.0, 0.45)
 const TEXT := Color(1.0, 1.0, 1.0, 0.9)
@@ -76,6 +78,8 @@ func _draw_hud() -> void:
 
 	var bars := Vitals.STATS.size() if d != null else Vitals.STATS.size() - 1
 	var y := size.y - MARGIN.y - bars * (BAR_SIZE.y + GAP) - (XP_BAR_HEIGHT + GAP)
+	if d == null:
+		y -= WEAPON_LINE  # a human's weapon line under the XP bar
 	if session.settings.creative:
 		_canvas.draw_string(font, Vector2(MARGIN.x, y - 6.0), "Creative", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT)
 	var blink := int(Time.get_ticks_msec() / 250) % 2 == 0
@@ -94,16 +98,16 @@ func _draw_hud() -> void:
 			label = "Exhausted"
 		_canvas.draw_string(font, Vector2(rect.end.x + 8.0, rect.end.y + 1.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)
 		y += BAR_SIZE.y + GAP
+	_draw_xp(font, y, session.local_body.experience.xp)
 	if d != null:
-		_draw_xp(font, y, d.experience.xp)
 		_draw_hunt(font, y + XP_BAR_HEIGHT + GAP + 2.0)
 	var h := session.local_body as HumanBody
 	if h != null and not v.dead:
-		# The weapon held and what it is doing (a human).
+		# The weapon held and what it is doing (a human), under the XP bar.
 		var line := weapon_line(h)
 		if h.is_mounted():
 			line += "      " + ride_line(h)
-		_canvas.draw_string(font, Vector2(MARGIN.x, y + 12.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT)
+		_canvas.draw_string(font, Vector2(MARGIN.x, y + XP_BAR_HEIGHT + GAP + WEAPON_LINE - 4.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT)
 
 	if v.dead:
 		var msg := "You died" if v.respawn_in <= 0.0 else "You died. Back in %d s" % ceili(v.respawn_in)

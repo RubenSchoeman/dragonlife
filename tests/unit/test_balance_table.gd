@@ -86,3 +86,24 @@ func test_fights_by_stage() -> void:
 				assert_gt(r["power_ratio"], 1.5, "%s: the older wins clearly (%.2f)" % [label, r["power_ratio"]])
 			if p.from_day < w.from_day:
 				assert_lt(r["power_ratio"], 0.67, "%s: the younger should flee (%.2f)" % [label, r["power_ratio"]])
+
+
+## Phase 22 Part E: a lone archer beats a juvenile from range but must not
+## stand and trade with an adult (docs/design/human_player.md).
+func test_a_human_against_dragons() -> void:
+	var bow := WeaponDef.by_id(&"bow")
+	var bolt := WeaponDef.by_id(&"crossbow")
+	assert_gte(bolt.damage, bow.damage * 2.0, "A bolt is worth two arrows at least")
+	for sp in _species():
+		for r in BalanceTable.humans(sp):
+			var what := "%s %s" % [sp.id, r["stage"]]
+			if r["stage"] == &"juvenile":
+				assert_between(r["arrows"], 4, 8, "%s: arrows to kill" % what)
+				assert_gte(r["strikes"], 5, "%s: strikes to kill a human" % what)
+			if r["stage"] == &"adult":
+				assert_gte(r["arrows"], 12, "%s: arrows to kill" % what)
+				assert_gte(r["bow_seconds"], 15.0, "%s: seconds of bow fire" % what)
+				assert_lte(r["strikes"], 3, "%s: strikes to kill a human" % what)
+				assert_gt(r["shield_strikes"], r["strikes"], "%s: a shield holds longer" % what)
+				if r["ability"] == "breath":
+					assert_lte(r["ability_kill"], 10.0, "%s: seconds of breath to kill a human" % what)

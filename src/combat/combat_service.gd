@@ -127,17 +127,26 @@ func hurt_dragon(target: Dragon, amount: float, attacker: Dragon = null) -> floa
 		if by != null:
 			by.kills += 1
 		elif attacker.owner_peer != 0:
-			session.give_xp_to_dragon(attacker.net_id, LevelRules.dragon_kill_xp(target.stage.size), "killed a %s dragon" % target.species.id)
+			session.give_xp_to_body(attacker.net_id, LevelRules.dragon_kill_xp(target.stage.size), "killed a %s dragon" % target.species.id)
 	return lost
 
 
-## Hurts a player body that is no dragon (a human player), by an animal
-## (server). `from`: where the blow came from (a human blocking toward it
-## takes less: WeaponRules.block_factor). Returns the health lost.
-func hurt_body(target: PlayerBody, amount: float, from: Vector3 = Vector3.INF) -> float:
+## Hurts a player body that is no dragon (a human player) (server).
+## `from`: where the blow came from (a human blocking toward it takes
+## less: WeaponRules.block_factor). `attacker`: the dragon that did it
+## (null = an animal or the world): the rules for whom it may hurt and its
+## ratios apply, and a kill gives it XP. Mounted, most of it falls on the
+## horse. Returns the health lost.
+func hurt_body(target: PlayerBody, amount: float, from: Vector3 = Vector3.INF, attacker: PlayerBody = null) -> float:
 	if target is Dragon:
-		return hurt_dragon(target as Dragon, amount)
+		return hurt_by(target as Dragon, amount, attacker) if attacker != null else hurt_dragon(target as Dragon, amount)
+	if target.vitals.dead:
+		return 0.0
 	var ratios := session.settings.effective()
+	if attacker != null:
+		if not CombatRules.can_hurt(attacker.owner_peer != 0, target.owner_peer != 0, false, session.settings.pvp):
+			return 0.0
+		amount *= CombatRules.dealt_ratio(attacker.owner_peer != 0, target.owner_peer != 0, ratios)
 	var h := target as HumanBody
 	if h != null and from != Vector3.INF:
 		var w := h.hand.weapon()
@@ -152,10 +161,29 @@ func hurt_body(target: PlayerBody, amount: float, from: Vector3 = Vector3.INF) -
 		amount = shares[1]
 		var player: NetPlayer = session.players.get(h.owner_peer)
 		if player != null:
-			session.rides.hurt_horse(player, shares[0] * ratios.damage_taken)
+			session.rides.hurt_horse(player, shares[0] * ratios.damage_taken, -attacker.net_id if attacker != null else 0)
 	var lost := target.vitals.damage(amount, ratios)
 	_cue_hit(target, lost)
+	if lost > 0.0 and target.vitals.dead and attacker != null:
+		var npc := session.npc_of(attacker as Dragon) if attacker is Dragon else null
+		if npc != null:
+			npc.kills += 1
+		elif attacker.owner_peer != 0 and h != null:
+			session.give_xp_to_body(attacker.net_id, LevelRules.human_player_kill_xp(HumanDef.by_id(h.def.look)), "killed %s" % target.player_name)
 	return lost
+
+
+## Living human players `d` may hurt (server): every one for an NPC or
+## wild dragon; for a player's dragon only while `pvp` is on.
+func human_targets(d: Dragon) -> Array[HumanBody]:
+	var out: Array[HumanBody] = []
+	if not CombatRules.can_hurt(d.owner_peer != 0, true, false, session.settings.pvp):
+		return out
+	for b: PlayerBody in session.bodies.values():
+		var h := b as HumanBody
+		if h != null and not h.vitals.dead and h.owner_peer != 0:
+			out.append(h)
+	return out
 
 
 ## Hurts a dragon by any body (server): a dragon's blow as `hurt_dragon`;
@@ -169,6 +197,8 @@ func hurt_by(target: Dragon, amount: float, attacker: PlayerBody) -> float:
 	var ratios := session.settings.effective()
 	var lost := apply_damage(target, amount * CombatRules.dealt_ratio(attacker.owner_peer != 0, target.owner_peer != 0, ratios), attacker.net_id)
 	_cue_hit(target, lost)
+	if target.vitals.dead and lost > 0.0 and attacker.owner_peer != 0:
+		session.give_xp_to_body(attacker.net_id, LevelRules.dragon_kill_xp(target.stage.size), "killed a %s dragon" % target.species.id)
 	return lost
 
 
@@ -243,7 +273,15 @@ func _bite_something(player: NetPlayer, ratios: WorldSettings) -> String:
 	var slack := 0.0 if d.simulated else CombatRules.REMOTE_SLACK
 	var target := _nearest_creature(d, mouth, slack)
 	var foe := _nearest_dragon(d, mouth, slack)
-	if foe != null and (target == null or _bite_gap(d, mouth, foe) < mouth.distance_to(CombatRules.centre(target)) - CombatRules.radius(target)):
+	var man := _nearest_human(d, mouth, slack)
+	var to_animal := INF if target == null else mouth.distance_to(CombatRules.centre(target)) - CombatRules.radius(target)
+	var to_foe := INF if foe == null else _bite_gap(d, mouth, foe)
+	if man != null and _human_gap(d, mouth, man) < minf(to_animal, to_foe):
+		# A human player is nearest the teeth. It is not held.
+		hurt_body(man, d.def.bite_damage, d.global_position, d)
+		player.human_hits += 1
+		return "%s %s" % ["killed" if man.vitals.dead else "bit", man.player_name]
+	if foe != null and to_foe < to_animal:
 		# Another dragon is nearer the teeth than any animal. It is not held.
 		hurt_dragon(foe, d.def.bite_damage, d)
 		player.dragon_hits += 1
@@ -324,6 +362,7 @@ func claw(peer: int) -> String:
 		var slack := 0.0 if d.simulated else CombatRules.REMOTE_SLACK
 		var hit := _claw_strike(d, ratios.damage_dealt, slack)
 		player.dragon_hits += hit.z
+		player.human_hits += hit.w
 		var stone := session.castle_walls.claw(d, ratios.damage_dealt, slack)
 		result = "hit %d, killed %d" % [hit.x, hit.y]
 		if stone > 0:
@@ -365,11 +404,13 @@ func server_now() -> float:
 	return session.server_seconds()
 
 
-## One claw strike of `d` (server): every animal and every dragon it may
-## hurt in the arc in front of its chest. `animal_ratio`: what its damage
-## to animals is multiplied by (a player's `damage_dealt`; dragons get
-## theirs in `hurt_dragon`). Returns (bodies hit, of them killed, dragons hit).
-func _claw_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector3i:
+## One claw strike of `d` (server): every animal, every dragon and every
+## human player it may hurt in the arc in front of its chest.
+## `animal_ratio`: what its damage to animals is multiplied by (a player's
+## `damage_dealt`; dragons and humans get theirs in `hurt_dragon` /
+## `hurt_body`). Returns (bodies hit, of them killed, dragons hit, human
+## players hit).
+func _claw_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector4i:
 	var chest := d.chest()
 	var hits := 0
 	var kills := 0
@@ -388,7 +429,16 @@ func _claw_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector3i:
 		hurt_dragon(other, d.def.claw_damage, d)
 		if other.vitals.dead:
 			kills += 1
-	return Vector3i(hits, kills, dragon_hits)
+	var human_hits := 0
+	for h in human_targets(d):
+		if not CombatRules.claw_hits(d.def, chest, d.motion.yaw, h.hit_centre(), h.hit_radius(), slack):
+			continue
+		hits += 1
+		human_hits += 1
+		hurt_body(h, d.def.claw_damage, d.global_position, d)
+		if h.vitals.dead:
+			kills += 1
+	return Vector4i(hits, kills, dragon_hits, human_hits)
 
 
 ## An NPC dragon strikes with its claw (server): the players' reach, arc
@@ -424,7 +474,13 @@ func npc_bite(npc: NpcDragon) -> String:
 	var mouth := d.mouth()
 	var target := _nearest_creature(d, mouth, 0.0)
 	var foe := _nearest_dragon(d, mouth, 0.0)
-	if foe != null and (target == null or _bite_gap(d, mouth, foe) < mouth.distance_to(CombatRules.centre(target)) - CombatRules.radius(target)):
+	var man := _nearest_human(d, mouth, 0.0)
+	var to_animal := INF if target == null else mouth.distance_to(CombatRules.centre(target)) - CombatRules.radius(target)
+	var to_foe := INF if foe == null else _bite_gap(d, mouth, foe)
+	if man != null and _human_gap(d, mouth, man) < minf(to_animal, to_foe):
+		hurt_body(man, d.def.bite_damage, d.global_position, d)
+		return "%s %s" % ["killed" if man.vitals.dead else "bit", man.player_name]
+	if foe != null and to_foe < to_animal:
 		hurt_dragon(foe, d.def.bite_damage, d)
 		return "%s %s" % ["killed" if foe.vitals.dead else "bit", foe.player_name]
 	if target == null:
@@ -574,6 +630,36 @@ func _nearest_dragon(d: Dragon, mouth: Vector3, slack: float) -> Dragon:
 static func _bite_gap(d: Dragon, mouth: Vector3, target: Dragon) -> float:
 	var centre := CombatRules.dragon_centre(target.def, target.global_position)
 	return CombatRules.bite_point(d.def, d.global_position, mouth, centre).distance_to(centre) - CombatRules.dragon_radius(target.def)
+
+
+## The living human player nearest the teeth that `d` may hurt and its
+## bite reaches (server), or null.
+func _nearest_human(d: Dragon, mouth: Vector3, slack: float) -> HumanBody:
+	var best: HumanBody = null
+	var best_gap := INF
+	for h in human_targets(d):
+		var gap := _human_gap(d, mouth, h)
+		if gap <= d.def.bite_reach + slack and gap < best_gap:
+			best_gap = gap
+			best = h
+	return best
+
+
+## Distance (m) from `d`'s teeth to a human player's body (the head rises
+## toward it as toward a dragon).
+static func _human_gap(d: Dragon, mouth: Vector3, h: HumanBody) -> float:
+	var centre := h.hit_centre()
+	return CombatRules.bite_point(d.def, d.global_position, mouth, centre).distance_to(centre) - h.hit_radius()
+
+
+## Whether a bite or a claw strike of `d` now would reach the human player
+## `h` (server; NPC brains, tests).
+func bite_would_reach_human(d: Dragon, h: HumanBody) -> bool:
+	return _human_gap(d, d.mouth(), h) <= d.def.bite_reach
+
+
+func claw_would_hit_human(d: Dragon, h: HumanBody) -> bool:
+	return CombatRules.claw_hits(d.def, d.chest(), d.motion.yaw, h.hit_centre(), h.hit_radius())
 
 
 # --- Any machine --------------------------------------------------------------

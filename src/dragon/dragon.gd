@@ -30,9 +30,6 @@ var age_days := 0.0
 ## command can change it for tests.
 var ability: AbilityDef
 var motion: DragonMotion
-## Experience and upgrades in this life (players' dragons; server's copy
-## is the real one, the owner's client holds a copy). docs/design/levelling.md.
-var experience := Experience.new()
 ## Slowed or pushed by another dragon's ability. The owner's machine moves
 ## the dragon, so it keeps these (the server sends them hits it decides);
 ## burning is the server's (NetPlayer.effects).

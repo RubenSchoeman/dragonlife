@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 25
+const PROTOCOL_VERSION := 26
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -490,6 +490,12 @@ func _update_human(player: NetPlayer, ratios: WorldSettings, dt: float) -> void:
 		player.exhausted_tick = -1
 	elif player.exhausted_tick < 0:
 		player.exhausted_tick = tick
+	# Whole in-game days alive give XP, as a dragon's age does.
+	var old_days := h.days
+	h.days += GrowthRules.age_step(dt, world.clock.rate(), 1.0, world.clock.day_length)
+	var days := LevelRules.days_crossed(old_days, h.days)
+	if days > 0:
+		give_xp(player, LevelRules.days_xp(days), "%d day%s survived" % [days, "" if days == 1 else "s"])
 	if h.input.eat or (not h.simulated and player.last_state != null and player.last_state.eating):
 		_feed(player, dt)
 
@@ -667,6 +673,7 @@ func _respawn_human(player: NetPlayer) -> void:
 	player.effects.clear()
 	player.fall.clear()
 	b.vitals.reset()
+	(b as HumanBody).days = 0.0  # its XP stays: a soldier's record
 	var spot := human_spawn_point(b.global_position)
 	teleport_player(player.peer_id, spot["position"])
 	if not b.simulated:
@@ -936,35 +943,39 @@ func blood_burst(at: Vector3, lost: float, size: float) -> void:
 
 # --- Levelling (server) ------------------------------------------------------
 
-## Gives a player's dragon `amount` XP times the world's `xp_gain`, telling
+## Gives a player's body `amount` XP times the world's `xp_gain`, telling
 ## its owner on a new level. `why` is printed when given (big gains);
 ## `loud` false keeps the steady trickle from eating quiet. Returns the XP given.
 func give_xp(player: NetPlayer, amount: float, why: String = "", loud: bool = true) -> float:
-	var d := player.dragon
-	if d.vitals.dead or amount <= 0.0:
+	var body := player.body
+	if body.vitals.dead or amount <= 0.0:
 		return 0.0
 	var gain := amount * settings.xp_gain
 	if gain <= 0.0:
 		return 0.0
-	var before := d.experience.level()
-	d.experience.xp += gain
-	var after := d.experience.level()
+	var exp := body.experience
+	var before := exp.level()
+	exp.xp += gain
+	var after := exp.level()
 	if loud and why != "":
-		print("[xp] %s +%.1f (%s): %.1f" % [player.player_name, gain, why, d.experience.xp])
+		print("[xp] %s +%.1f (%s): %.1f" % [player.player_name, gain, why, exp.xp])
 	if after > before:
 		print("[xp] %s reached level %d" % [player.player_name, after])
 		cue_for(player.peer_id, &"level_up")
-		var points := LevelRules.points(d.experience.xp) - LevelRules.points(LevelRules.xp_for_level(before))
-		nesting.tell(player.peer_id, PackedStringArray(["Level %d! You have %d new upgrade point%s: press %s to spend %s." % [after, points,
-				"" if points == 1 else "s", InputDefaults.key_name("upgrades"), "it" if points == 1 else "them"]]), true)
+		if player.dragon == null:
+			nesting.tell(player.peer_id, PackedStringArray(["Level %d!" % after]), true)
+		else:
+			var points := LevelRules.points(exp.xp) - LevelRules.points(LevelRules.xp_for_level(before))
+			nesting.tell(player.peer_id, PackedStringArray(["Level %d! You have %d new upgrade point%s: press %s to spend %s." % [after, points,
+					"" if points == 1 else "s", InputDefaults.key_name("upgrades"), "it" if points == 1 else "them"]]), true)
 		player.sent_xp = -1.0  # tell the client at once
 	return gain
 
 
-## Gives XP to the player whose dragon has `net_id` (no-op for NPCs).
-func give_xp_to_dragon(net_id: int, amount: float, why: String) -> float:
+## Gives XP to the player whose body has `net_id` (no-op for NPCs).
+func give_xp_to_body(net_id: int, amount: float, why: String) -> float:
 	for player: NetPlayer in players.values():
-		if player.body.net_id == net_id and player.dragon != null:
+		if player.body.net_id == net_id:
 			return give_xp(player, amount, why)
 	return 0.0
 
@@ -982,7 +993,7 @@ func set_player_xp(peer: int, xp: float) -> void:
 	var player: NetPlayer = players.get(peer)
 	if player == null:
 		return
-	player.dragon.experience.xp = maxf(xp, 0.0)
+	player.body.experience.xp = maxf(xp, 0.0)
 	player.sent_xp = -1.0
 
 
@@ -1062,11 +1073,11 @@ func player_upgrades(ranks: Dictionary) -> void:
 		local_dragon.regrow()
 
 
-## The server's word on the local dragon's XP.
+## The server's word on the local body's XP.
 @rpc("authority", "call_remote", "reliable")
 func player_xp(xp: float) -> void:
-	if local_dragon != null:
-		local_dragon.experience.xp = xp
+	if local_body != null:
+		local_body.experience.xp = xp
 
 
 ## Puts a food item in the world (server). Clients near it hear of it
@@ -1137,11 +1148,9 @@ func _send_vitals() -> void:
 	for player: NetPlayer in players.values():
 		if not player.body.simulated:
 			vitals.rpc_id(player.peer_id, player.body.vitals.pack())
-			if player.dragon == null:
-				continue  # a human has no XP or upgrades (yet: Part E)
-			if player.upgrades_dirty:
+			if player.dragon != null and player.upgrades_dirty:
 				_send_upgrades(player)
-			var xp := player.dragon.experience.xp
+			var xp := player.body.experience.xp
 			if xp != player.sent_xp or tick - player.sent_xp_tick >= XP_RESEND_TICKS:
 				player.sent_xp = xp
 				player.sent_xp_tick = tick
@@ -1259,7 +1268,9 @@ func _remember_player(player: NetPlayer) -> void:
 		var record := old.duplicate()
 		var h := player.body as HumanBody
 		record["body"] = String(PlayerBody.KIND_HUMAN)
-		record["human"] = {"position": h.position, "yaw": h.motion.yaw, "vitals": h.vitals.to_dict()}
+		# `xp` and `days` optional (absent: 0), so the players format stays 6.
+		record["human"] = {"position": h.position, "yaw": h.motion.yaw, "vitals": h.vitals.to_dict(),
+				"xp": snappedf(h.experience.xp, 0.001), "days": snappedf(h.days, 0.0001)}
 		if h.is_mounted():
 			# Optional (absent: on foot), so the players format stays 6.
 			record["human"]["horse"] = {"fauna": String(h.horse.id), "scale": h.horse_scale, "health": snappedf(h.horse_health, 0.01)}
@@ -1452,9 +1463,11 @@ func _add_human_player(peer: int, p_name: String) -> NetPlayer:
 	var saved: Dictionary = (_saved_players.get(p_name, {}) as Dictionary).get("human", {})
 	var h := _make_human(id, HumanPlayerDef.default_def(), peer, p_name, local)
 	var saved_vitals: Dictionary = saved.get("vitals", {})
+	h.experience.xp = maxf(float(saved.get("xp", 0.0)), 0.0)
 	if not saved.is_empty() and float(saved_vitals.get("health", 1.0)) > 0.0:
 		h.teleport(saved["position"], float(saved.get("yaw", 0.0)))
 		h.vitals.from_dict(saved_vitals)
+		h.days = maxf(float(saved.get("days", 0.0)), 0.0)
 		var horse: Dictionary = saved.get("horse", {})
 		var horse_def := ContentRegistry.get_def("fauna", StringName(str(horse.get("fauna", "")))) as FaunaDef
 		if horse_def != null and horse_def.rideable:

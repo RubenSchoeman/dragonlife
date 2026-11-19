@@ -27,6 +27,10 @@ var net_buffer: StateBuffer
 ## What it is asked to do this tick (the player controller, a bot or a
 ## scenario writes it; puppets: from network states).
 var input := DragonInput.new()
+## Experience (a dragon's: in this life, with its upgrades; a human's: its
+## record as a soldier, no upgrades). The server's copy is the real one,
+## the owner's client holds a copy. docs/design/levelling.md.
+var experience := Experience.new()
 ## Physics ticks spent waiting for terrain to load since the last teleport
 ## (should stay near zero; scenarios watch it).
 var waiting_ticks := 0

@@ -7,9 +7,9 @@ extends RefCounted
 
 static func register(session: Session) -> void:
 	DebugConsole.register("xp", func(a: PackedStringArray) -> String:
-		var d := session.local_dragon
+		var d := session.local_body
 		if d == null:
-			return "no local dragon"
+			return "no local body"
 		if a.is_empty():
 			return describe(d.experience.xp, d.experience.upgrades)
 		if not session.is_server():

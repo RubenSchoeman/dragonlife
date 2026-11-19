@@ -63,6 +63,7 @@ func tick() -> void:
 		var hit_pass := session.tick % HIT_EVERY == 0
 		for player: NetPlayer in session.players.values():
 			if player.dragon == null:
+				_burn(player, ratios, dt)  # a human player set burning
 				continue
 			if _breathe(player.dragon, ratios.ability_cost, dt):
 				player.breath_seconds += dt
@@ -130,6 +131,17 @@ func _breath_hits(d: Dragon, dealt: float, dt: float) -> PackedStringArray:
 		_affect_dragon(od, ab, origin, (at - origin).normalized(), d)
 		if dmg > 0.0:
 			session.combat.hurt_dragon(od, AbilityRules.breath_damage(ab, dt, 1.0), d)
+	for h in session.combat.human_targets(d):
+		if not AbilityRules.in_cone(ab, origin, dir, h.hit_centre(), h.hit_radius()):
+			continue
+		hit.append(h.player_name)
+		_affect_human(h, ab, origin, (h.hit_centre() - origin).normalized(), d)
+		if dmg > 0.0:
+			# A shield raised toward the mouth takes some of it.
+			session.combat.hurt_body(h, AbilityRules.breath_damage(ab, dt, 1.0), origin, d)
+		var by := _player_of(d.net_id)
+		if by != null:
+			by.human_hits += 1
 	if session.castle_walls.breath(d, ab, origin, dir, dmg) > 0:
 		hit.append("castle")
 		_count("stone_hits")
@@ -193,15 +205,26 @@ func _affect_dragon(d: Dragon, ab: AbilityDef, from: Vector3, dir: Vector3, atta
 		ability_hit.rpc_id(target.peer_id, String(ab.id), from, dir)
 
 
-## Burning on a player's dragon (server).
+## An ability's effect on a human player (server): burning only (slow and
+## push are not applied to a human body yet).
+func _affect_human(h: HumanBody, ab: AbilityDef, from: Vector3, dir: Vector3, attacker: Dragon) -> void:
+	if ab.effect != &"burn":
+		return
+	var target: NetPlayer = session.players.get(h.owner_peer)
+	if target != null:
+		target.effects.apply(ab, from, dir, -attacker.net_id,
+				CombatRules.dealt_ratio(attacker.owner_peer != 0, true, session.settings.effective()))
+
+
+## Burning on a player's body (server).
 func _burn(player: NetPlayer, ratios: WorldSettings, dt: float) -> void:
-	var d := player.dragon
-	if d.vitals.dead:
+	var b := player.body
+	if b.vitals.dead:
 		player.effects.clear()
 		return
 	var burnt := player.effects.step(dt)
 	if burnt > 0.0:
-		d.vitals.damage(burnt, ratios)
+		b.vitals.damage(burnt, ratios)
 
 
 func _count(what: String) -> void:
@@ -368,7 +391,20 @@ func _shot_touches(p: Projectile, at: Vector3) -> bool:
 	for d in _shot_targets(p):
 		if AbilityRules.shot_hits(p.ability, at, CombatRules.dragon_centre(d.def, d.global_position), CombatRules.dragon_radius(d.def)):
 			return true
+	for h in _shot_humans(p):
+		if AbilityRules.shot_hits(p.ability, at, h.hit_centre(), h.hit_radius()):
+			return true
 	return false
+
+
+## The human players a shot can hit (server): a dragon's shot, those its
+## shooter may hurt. Castle archers', catapults' and human players' shots
+## never hit a human player.
+func _shot_humans(p: Projectile) -> Array[HumanBody]:
+	if not p.by_dragon():
+		return [] as Array[HumanBody]
+	var shooter: Dragon = session.dragons.get(p.owner_id)
+	return session.combat.human_targets(shooter) if shooter != null else ([] as Array[HumanBody])
 
 
 ## The dragons a shot can hit (server): those its shooter may hurt; every
@@ -415,6 +451,14 @@ func _impact(p: Projectile, ground: bool) -> void:
 			continue
 		hit.append(d.player_name)
 		session.combat.hurt_by(d, base, shot_by)
+	for h in _shot_humans(p):
+		if not AbilityRules.in_splash(ab, p.position, h.hit_centre(), h.hit_radius(), not ground):
+			continue
+		hit.append(h.player_name)
+		session.combat.hurt_body(h, base, p.position, shot_by)
+		var by := _player_of(p.owner_id)
+		if by != null:
+			by.human_hits += 1
 	# Castle stone in the splash (and the segment it flew into).
 	if session.castle_walls.shot(ab, p.position, dmg if p.hits_animals() else base, p.owner_id, p.castle) > 0:
 		hit.append("castle")

@@ -113,3 +113,10 @@ func test_experience_round_trip() -> void:
 	e.clear()
 	assert_eq(e.xp, 0.0)
 	assert_eq(e.upgrades, {})
+
+
+func test_human_player_kill_xp() -> void:
+	var footman := HumanDef.by_id(&"footman")
+	assert_almost_eq(LevelRules.human_player_kill_xp(footman), LevelRules.creature_kill_xp(footman, false), 0.0001, "as a footman's")
+	assert_gt(LevelRules.human_player_kill_xp(footman), LevelRules.kill_xp(footman.mass), "more than an animal of its weight")
+	assert_almost_eq(LevelRules.human_player_kill_xp(null), LevelRules.def().xp_min_kill, 0.0001)

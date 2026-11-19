@@ -69,6 +69,9 @@ var last_bite := ""
 var last_claw := ""
 ## Bites and claw strikes of its that reached another dragon.
 var dragon_hits := 0
+## Server: bites, claws, breath passes and shots of its dragon that hit a
+## human player (tests).
+var human_hits := 0
 ## Parts it tore off dead dragons.
 var parts_torn := 0
 ## Abilities: tick when the next shot is allowed, shots, last shot result,

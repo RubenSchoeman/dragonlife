@@ -13,6 +13,8 @@ const FLOOR_SNAP := 0.4
 const SIZE := 0.3
 ## How long it is to an animal (FaunaSim's dragon length).
 const LENGTH := 0.5
+## Radius (m) of the ball a human on foot is hit as.
+const HIT_RADIUS := 0.45
 
 var def: HumanPlayerDef
 var motion: HumanMotion
@@ -34,6 +36,8 @@ var views: Array[CreatureView] = []
 var horse: FaunaDef
 var horse_scale := 1.0
 var horse_health := 0.0
+## In-game days since it last came back (server; whole days give XP).
+var days := 0.0
 ## The use key went down (RideService takes it).
 var ride_pressed := false
 ## The horse drawn under it (null: on foot or no screen).
@@ -414,6 +418,14 @@ func hit_centre() -> Vector3:
 	if horse != null:
 		return global_position + Vector3.UP * horse.height * horse_scale * 0.6
 	return global_position + Vector3.UP * def.height * 0.55
+
+
+## Radius (m) of the ball a dragon's blows, breath and shots hit it as:
+## its own on foot; mounted, the horse's (as an animal is hit).
+func hit_radius() -> float:
+	if horse != null:
+		return horse.length * 0.4 * horse_scale
+	return HIT_RADIUS
 
 
 func body_size() -> float:

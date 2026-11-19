@@ -81,6 +81,14 @@ static func dragon_kill_xp(size: float, d: LevellingDef = def()) -> float:
 	return d.xp_dragon_kill * maxf(size, 0.0)
 
 
+## XP for killing a human player whose body looks like `look` (a castle
+## human's kind): as for killing one of those (`creature_kill_xp`).
+static func human_player_kill_xp(look: HumanDef, d: LevellingDef = def()) -> float:
+	if look == null:
+		return maxf(d.xp_min_kill, 0.0)
+	return creature_kill_xp(look, false, d)
+
+
 ## Whole days crossed going from age `old_age` to `new_age` (0 when it got
 ## younger or stayed within one day).
 static func days_crossed(old_age: float, new_age: float) -> int:

@@ -88,4 +88,4 @@ These are the most useful ones for playing and testing.
 | `music`, `music play\|stop`, `music mood <day\|night\|danger\|auto>` | The music |
 | `ambience` | What you hear where you are |
 | `perf`, `perf reset` | Where the frame time goes, fps and draw calls |
-| `balance [mother\|levels\|<species>]` | The numbers of one life |
+| `balance [stages\|foods\|mother\|levels\|fight\|humans] [species]` | The numbers of one life; `humans`: a human player against each flying stage |

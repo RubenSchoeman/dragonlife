@@ -15,7 +15,9 @@ const TYPICAL_DRAIN := 1.3
 const TRIP_FLIGHT_SECONDS := 40.0
 ## Steps per in-game day when summing the food a life uses.
 const STEPS := 40
-const SECTIONS: Array[String] = ["stages", "foods", "mother", "levels", "fight"]
+const SECTIONS: Array[String] = ["stages", "foods", "mother", "levels", "fight", "humans"]
+## The dragon stages a human player is weighed against (the ones that fly).
+const HUMAN_FOES: Array[StringName] = [&"juvenile", &"adolescent", &"adult"]
 
 
 ## Real seconds of one in-game day at time scale 1.
@@ -195,14 +197,49 @@ static func fight(species: DragonDef) -> Array[Dictionary]:
 	return out
 
 
-## Strikes (teeth and claw in turn, teeth first) until `health` is dealt.
-static func strikes_to_kill(attacker: DragonDef, health: float) -> int:
+## Strikes (teeth and claw in turn, teeth first) until `health` is dealt;
+## each lands times `factor` (a shield's share kept off: 1 − block_share).
+static func strikes_to_kill(attacker: DragonDef, health: float, factor: float = 1.0) -> int:
 	var dealt := 0.0
 	var n := 0
 	while dealt < health and n < 999:
-		dealt += attacker.bite_damage if n % 2 == 0 else attacker.claw_damage
+		dealt += (attacker.bite_damage if n % 2 == 0 else attacker.claw_damage) * maxf(factor, 0.0)
 		n += 1
 	return n
+
+
+## A human player (on foot, no upgrades, its first weapons at a full draw)
+## against each flying stage of `species` (Phase 22 Part E): {"stage",
+## "health" (the dragon's), "arrows", "bow_seconds" (a full draw and the
+## pause after each), "bolts", "sword" (blows), "strikes" (the dragon's
+## bites and claws to kill the human), "shield_strikes" (behind a raised
+## shield), "ability" ("breath"/"shot"/""), "ability_kill" (seconds of
+## breath, or shots, to kill the human)}.
+static func humans(species: DragonDef) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var man := HumanPlayerDef.default_def()
+	var bow := WeaponDef.by_id(&"bow")
+	var bolt := WeaponDef.by_id(&"crossbow")
+	var sword := WeaponDef.by_id(&"sword")
+	var ab := AbilityDef.load_by_id(species.ability) if species.ability != &"" else null
+	for id in HUMAN_FOES:
+		var s := GrowthRules.by_id(id)
+		var d := GrowthRules.grown_def(species, s)
+		var a := GrowthRules.grown_ability(ab, s)
+		var arrows := ceili(d.max_health / maxf(bow.damage, 0.001))
+		var kind := "" if a == null else "breath" if a.is_breath() else "shot"
+		var kill := INF
+		if kind == "breath" and a.damage_per_second > 0.0:
+			kill = man.max_health / a.damage_per_second
+		elif kind == "shot" and a.damage > 0.0:
+			kill = ceilf(man.max_health / a.damage)
+		out.append({
+			"stage": id, "health": d.max_health, "arrows": arrows, "bow_seconds": arrows * (bow.draw_time + bow.swing_time),
+			"bolts": ceili(d.max_health / maxf(bolt.damage, 0.001)), "sword": ceili(d.max_health / maxf(sword.damage, 0.001)),
+			"strikes": strikes_to_kill(d, man.max_health), "shield_strikes": strikes_to_kill(d, man.max_health, 1.0 - sword.block_share),
+			"ability": kind, "ability_kill": kill,
+		})
+	return out
 
 
 ## Text of one section (or all with ""), for the console and the docs.
@@ -251,6 +288,14 @@ static func describe(section: String = "", species_id: StringName = &"fire") -> 
 		parts.append("|---|---|---|---|---|")
 		for r in fight(species):
 			parts.append("| %s | %s | %.2f | %d | %d |" % [r["wild"], r["player"], r["power_ratio"], r["player_hits"], r["wild_hits"]])
+	if section == "" or section == "humans":
+		parts.append("A human player against a %s dragon (on foot, full draws; the dragon's bite and claw in turn; ability: seconds of breath or shots)" % species.id)
+		parts.append("| Dragon | Health | Arrows | Bow s | Bolts | Sword blows | Its strikes to kill | Behind a shield | Its ability to kill |")
+		parts.append("|---|---|---|---|---|---|---|---|---|")
+		for r in humans(species):
+			var ab_text := "–" if r["ability"] == "" else ("%.1f s" % r["ability_kill"] if r["ability"] == "breath" else "%d shots" % int(r["ability_kill"]))
+			parts.append("| %s | %.0f | %d | %.0f | %d | %d | %d | %d | %s |" % [r["stage"], r["health"], r["arrows"], r["bow_seconds"],
+					r["bolts"], r["sword"], r["strikes"], r["shield_strikes"], ab_text])
 	if parts.is_empty():
 		return "No section %s (%s)" % [section, ", ".join(SECTIONS)]
 	return "\n".join(parts)

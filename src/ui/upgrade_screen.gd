@@ -134,19 +134,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## Shows the local dragon's level, points and each upgrade's row as they are.
+## Shows the local dragon's level, points and each upgrade's row as they
+## are; a human's level alone (humans have no upgrades).
 func refresh() -> void:
-	var d := session.local_dragon if session != null else null
-	if d == null:
+	var body := session.local_body if session != null else null
+	if body == null:
 		return
-	var xp := d.experience.xp
-	var ranks := d.experience.upgrades
+	var xp := body.experience.xp
 	var level := LevelRules.level_for(xp)
 	if level >= LevelRules.def().max_level:
 		_level.text = "Level %d (max): %.0f XP" % [level, xp]
 	else:
 		_level.text = "Level %d: %.0f XP, %.0f to level %d" % [level, xp, LevelRules.xp_for_level(level + 1) - xp, level + 1]
 	_bar.value = LevelRules.progress(xp)
+	var d := body as Dragon
+	_scroll.visible = d != null
+	if d == null:
+		_points.text = "Humans have no upgrades"
+		return
+	var ranks := d.experience.upgrades
 	var left := UpgradeRules.points_left(xp, ranks)
 	_points.text = "%d upgrade point%s to spend" % [left, "" if left == 1 else "s"]
 	var has_ability := d.species.ability != &""

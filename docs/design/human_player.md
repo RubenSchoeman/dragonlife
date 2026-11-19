@@ -192,10 +192,61 @@ Detailed 2026-11-19. A human player rides a tame horse: it gets on with the use 
 - Unit: `test_ride_rules` (mountable: tame, rideable, reach, ridden, wild; speeds; hit split; throw damage; lance damage; kinds index round trip), `test_weapon_hand` (mounted switching skips, couch and strike), `test_human_motion` (trot, gallop, no jump mounted), `test_dragon_state` (three weapon bits, kind bits).
 - Scenario `human_ride`: a human player near a castle stable gets on a stable horse (the stable count falls by one), trots and gallops at the horse's speeds, cannot take up the crossbow mounted, kills a deer with the sword from the saddle, couches the lance and strikes a still NPC dragon at a gallop (a slow pass does nothing), refuses deep water, gets off (the horse stands there, tame) and on again, and is thrown when the horse dies (corpse, rider hurt, on foot).
 
-## Part E: multiplayer and balance (task 5)
+## Part E: humans vs dragons, XP, balance (task 5)
 
-- Dragons and human players hurt each other (`can_hurt` rules, world ratio `pvp` already applies to dragons). XP for a human: kills of dragons and animals, days survived.
-- Balance a human with a bow against a juvenile and an adult dragon; mp test with one human and one dragon bot; wiki page `docs/wiki/playing-as-a-human.md`.
+Detailed 2026-11-19. Until Part E a human player could hurt dragons but nothing a dragon did reached it (only animal bites did). Part E closes the loop: every blow a dragon deals can hit a human player, a human earns XP, and the numbers are set so that a lone archer can beat a juvenile but must not stand and trade blows with an adult.
+
+### A human player as a target
+
+- Hit as a ball: centre `HumanBody.hit_centre()` (as before), radius `HumanBody.hit_radius()` — 0.45 m on foot, the horse's `length × 0.4 × scale` mounted (as an animal is hit).
+- `CombatService.human_targets(attacker: Dragon) -> Array[HumanBody]`: the living human players a dragon may hurt, by `CombatRules.can_hurt(attacker is a player, true, family = false, pvp)`: a player's dragon hurts a human player only while the world's `pvp` > 0; an NPC or wild dragon always.
+- `CombatService.hurt_body(target, amount, from, attacker: PlayerBody = null)`: with an attacker it first checks `can_hurt` and multiplies by `CombatRules.dealt_ratio` (`damage_dealt`, `pvp` between players); then, as before, the block (toward `from`), the horse's share (`RideRules.split`; a horse killed by a dragon gives that dragon the animal kill XP, `hurt_horse(..., killer)`), the target's `damage_taken`, the hit cue. A human player killed by a player's dragon gives it `LevelRules.human_player_kill_xp()` (the kill XP of the human's `look`, a footman: `creature_kill_xp`); an NPC dragon counts the kill on its record.
+- **Bite** (`_bite_something`, `npc_bite`): the nearest of an animal, a dragon and a human player to the teeth is bitten (gap = distance to the centre − radius, by `bite_reach`). A human is not held or carried.
+- **Claw** (`_claw_strike`): every human player in reach and arc too (`CombatRules.claw_hits` on its ball).
+- **Breath** (`_breath_hits`): every human player in the cone takes the breath's damage, from the mouth (a shield held toward the dragon blocks it, as a blow). Fire sets it burning (`NetPlayer.effects`, now run for any body by `_burn`). Slow and push (ice, water) are not applied to a human (`HumanMotion` has no effects): a follow-up.
+- **Shots** (`_shot_touches`, `_impact`): a dragon's projectile touches and splashes human players too. Castle archers' and catapults' shots still never hit a human player (a friend), and human players' shots do not hit each other (no human-vs-human fighting yet).
+
+### XP for a human
+
+- `experience: Experience` moves from `Dragon` to `PlayerBody`, so both bodies have one. `Session.give_xp(player, …)` works on `player.body.experience`; on a new level a human is told only "Level N!" (humans have no upgrades: the upgrade key says so). `give_xp_to_dragon` becomes `give_xp_to_body` (any player's body by net id).
+- Sources: animals killed (as a dragon: `creature_kill_xp`, no hunt mark), dragons killed (`hurt_by`: `dragon_kill_xp(target size)`, as a dragon gets), whole in-game days survived (`HumanBody.days`, the time since it last came back: `xp_per_day` each). No food XP, no stage XP.
+- A human's XP is its record as a soldier: it is kept when it dies (unlike a dragon's life); the days count starts again. Saved in the human record (`"xp"`, `"days"`; absent = 0, so the players format stays 6).
+- Network: `_send_vitals` sends a human's XP as a dragon's (`player_xp` now sets `local_body.experience`); `PROTOCOL_VERSION` 26. HUD: the XP bar for either body (the hunt line only for a dragon).
+
+### Balance: a bow against a juvenile and an adult
+
+`BalanceTable` gains a section `humans` (console `balance humans [species]`): for each flying stage (juvenile, adolescent, adult) of a species, the human's arrows (full draw), bolts and sword blows to kill it and seconds of bow fire (a full draw + `swing_time` per arrow), and the dragon's strikes (bite and claw in turn) to kill a human on foot, unblocked and behind a raised shield, and its seconds of breath (or shots) to kill one.
+
+Targets (checked by `test_balance_table` for every species):
+
+| | Target | Why |
+|---|---|---|
+| Arrows to kill a juvenile | 4–8 | a juvenile is an even fight the archer wins from range (earth, the tough one: 8) |
+| A juvenile's strikes to kill a human | ≥ 5 | it must close in and keep at it |
+| Arrows to kill an adult | ≥ 12 (≥ 15 s of fire) | a lone archer does not shoot an adult down |
+| An adult's strikes to kill a human | ≤ 3 | an adult that reaches a man kills him |
+| An adult's breath to kill a human | ≤ 10 s | fire 3 s, frost about as fast; water's jet pushes more than it hurts (10 s) |
+| A bolt | ≥ 2 arrows | the crossbow is the heavy shot |
+
+Changes: the bow's arrow 10 → 8 damage at a full draw (a fire juvenile, 45 health: 6 arrows in 8 s; an adult, 100: 13 arrows, 18 s); the rest already met the targets (a fire adult's bite 25 + claw 18: 3 strikes, 10 behind a shield; its breath 20/s: 3 s; a juvenile's 11.2 / 8.1: 7 strikes). The numbers are data (weapons, dragons), so the table follows content.
+
+### Multiplayer test: a human bot
+
+`tools/run_mp_test.sh` starts a third bot, `BotH`, with `--body=human`, once the server writes `out/mp_server/want_human` (so the dragon sections run as before). The server's section `_human_vs_dragon` (after the raid):
+
+- BotH is welcomed as a human and stands at a castle gate; the server puts it 12 m in front of BotA. BotA sees BotH's human where the server has it, BotH sees BotA's dragon.
+- BotH draws the bow fully and looses at BotA: BotA loses health on the server.
+- BotA bites and claws BotH: BotH's health falls on the server and on BotH's client.
+- A tame horse beside BotH; BotH presses the use key: mounted on the server; BotA sees it riding (state bits); BotH gallops 4 s with no rejected moves and BotA sees it near where the server has it; BotA claws it: the horse takes most.
+- A deer killed by BotH (server): BotH's client gets the XP.
+- BotA kills BotH: BotA gains the human kill XP; BotH comes back at a castle gate, on foot, XP kept.
+- BotH leaves.
+
+### Console and testing
+
+- Console: `balance humans [species]`; `xp` works for a human.
+- Unit: `test_combat_rules` (a human's ball: claw and bite reach), `test_balance_table` (the targets above), `test_level_rules` (human kill XP), `test_player_body` (experience on the base, `hit_radius`).
+- Scenario `human_vs_dragon`: a human player with a bow against a still NPC juvenile (arrows to kill as the table says, XP for it) and a still NPC adult; the adult's bite, claw, breath (burning) and a rock spit hurt the human, a raised shield takes less, mounted the horse takes most; killed, the human keeps its XP and comes back at a gate; with `pvp` 0 nothing a player's dragon does hurts it.
 
 ## Testing
 

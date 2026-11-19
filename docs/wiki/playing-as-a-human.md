@@ -4,7 +4,7 @@
 
 Instead of a dragon you can play a human: a soldier on foot. Choose **Play as: Human** on the New game or Join page of the start menu (from the command line: `tools/run.sh -- --body=human`).
 
-This is new and still growing: fighting other players' dragons comes next.
+Play a human to fight your friends' dragons in a multiplayer game (see [Humans against dragons](#humans-against-dragons)).
 
 ## Where you start
 
@@ -48,7 +48,7 @@ You carry a sword with a shield, a spear, a bow, a crossbow and a lance. The nex
 <!-- table:weapons -->
 | Weapon | Used | Left mouse | Right mouse (hold) | Damage | Reach | Time between | Stamina |
 |---|---|---|---|---|---|---|---|
-| **Bow** | on foot and on a horse | hold to draw (full in 1 s), let go to loose; under 30 % nothing flies | — | 10 at a full draw | flies 50 m/s at a full draw | — | 4 |
+| **Bow** | on foot and on a horse | hold to draw (full in 1 s), let go to loose; under 30 % nothing flies | — | 8 at a full draw | flies 50 m/s at a full draw | — | 4 |
 | **Crossbow** | on foot only | a press shoots | — | 22 | flies 70 m/s | reloads in 3 s | 3 |
 | **Lance** | on a horse only | hold to couch it; at 9 m/s or faster the first thing the tip meets is struck once | — | 30 at a full gallop | 3.2 m | 1.5 s after a strike | 5 |
 | **Spear** | on foot and on a horse | a thrust (20° each side) | 35 % less from in front (45°), 5 stamina a blocked hit | 18 | 2.6 m | 1.1 s | 10 |
@@ -57,7 +57,33 @@ You carry a sword with a shield, a spear, a bow, a crossbow and a lance. The nex
 
 A half-drawn bow shoots slower and weaker (a 50 % draw: 75 % speed and damage). Aim with the camera: shots fly where the screen centre looks, and arrows drop with distance. While you block or draw a bow you walk, you do not run. You cannot fight while swimming.
 
-Your blows and shots hurt animals and dragons (another player's dragon only when the world allows player fights), never the castle's people, their catapults or their horses. Blocking works against animals' bites; dragons fighting human players comes later.
+Your blows and shots hurt animals and dragons (another player's dragon only when the world allows player fights), never the castle's people, their catapults or their horses, nor other human players. Blocking works against animals' bites and dragons' blows and breath.
+
+## Humans against dragons
+
+A dragon's bite, claw strike, breath and shots hurt a human player: a wild or NPC dragon's always, another player's dragon only when the world allows player fights. A raised shield (or spear) facing the dragon takes its share of a bite, a claw or a breath; a fire breath sets you burning for a few seconds after. On a horse most of a blow falls on the horse (70 %); when the horse dies you are thrown.
+
+How a lone human with a bow fares (a fire dragon, full draws; the console's `balance humans [species]` prints it for any species):
+
+| Dragon | Health | Arrows to kill | Seconds of bow fire | Its bites and claws to kill you | Behind a shield | Its breath kills you in |
+|---|---|---|---|---|---|---|
+| Juvenile | 45 | 6 | 8 | 7 | 21 | 6 s |
+| Adolescent | 70 | 9 | 13 | 4 | 13 | 4 s |
+| Adult | 100 | 13 | 18 | 3 | 10 | 3 s |
+
+So a juvenile is a fair fight you win if you keep your distance; an adult that reaches you kills you in three blows. Against an adult keep moving, ride, use the crossbow (22 a bolt) or the lance, and bring friends.
+
+Wild dragons do not (yet) come after a human on their own; a dragon played by a friend will.
+
+## XP
+
+A human earns XP and levels as a dragon does (the bar under your health bars), from:
+
+- animals you kill (as a dragon gets for them),
+- dragons you kill (80 × the dragon's size: an adult 80, a juvenile 40),
+- each whole in-game day you stay alive (20).
+
+Your XP is your record as a soldier: you keep it when you die (the day count starts again). Humans have no upgrades to spend it on yet. A dragon that kills a human player gets the XP of killing a castle footman.
 
 ## Staying alive
 

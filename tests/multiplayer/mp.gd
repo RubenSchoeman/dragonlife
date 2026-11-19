@@ -9,7 +9,9 @@ extends Scenario
 ## the mother's fight, a wild dragon that warns and hurts a bot, a part torn
 ## off its body, a nest built by a bot, a family (two bots pair, lay, warm,
 ## and one lives on as the egg with a share of its XP), levelling (XP and
-## buying upgrades from a client), and leaving.
+## buying upgrades from a client), a human player (BotH, started late by
+## the run script: it shoots BotA, is bitten and clawed, rides, earns XP,
+## is killed and comes back), and leaving.
 
 const NEAR := 1.0
 
@@ -587,6 +589,10 @@ func _run_server() -> void:
 	# broken; the party goes home.
 	await _raid(a, b, pa, pb)
 
+	# A human player (Phase 22 task 5): BotH joins as a human; it and BotA
+	# fight; it rides; it earns XP; BotA kills it; it comes back.
+	await _human_vs_dragon(a, pa)
+
 	# Leave.
 	ask_later(a, "leave")
 	check(await _wait_until(func() -> bool: return not session.players.has(a), 10.0), "The server should drop BotA when it leaves")
@@ -683,6 +689,163 @@ func _humans(a: int, b: int, pa: NetPlayer, _pb: NetPlayer) -> void:
 		check((walls.get(String(site.id), []) as Array).has(seg.index),
 				"BotA sees wall %d of castle %s broken" % [seg.index, site.id])
 	session.entities.castle_range = EntitySync.CASTLE_RANGE
+
+
+func _human_vs_dragon(a: int, pa: NetPlayer) -> void:
+	var session := main().session
+	var fauna := session.fauna
+	# The run script starts BotH (a human) once this file is there.
+	var marker := FileAccess.open(out_dir.path_join("want_human"), FileAccess.WRITE)
+	if marker != null:
+		marker.store_string("1")
+		marker.close()
+	check(await _wait_until(func() -> bool: return _bots.has("BotH"), 90.0), "BotH should join as a human")
+	if not _bots.has("BotH"):
+		return
+	var hp: int = _bots["BotH"]
+	var ph: NetPlayer = session.players[hp]
+	var h := ph.body as HumanBody
+	check(h != null and ph.dragon == null, "BotH plays a human on the server")
+	var d := pa.dragon
+	if h == null or d.vitals.dead or d.is_egg():
+		check(false, "BotA is about for the human (%s)" % [d.vitals.dead])
+		return
+	var id_a := d.net_id
+	var id_h := h.net_id
+	session.settings.pvp = 1.0
+	d.vitals.reset()
+	fauna.garrisons.enabled = false
+
+	# BotH stands 12 m in front of BotA; each sees the other.
+	session.teleport_player(hp, _in_front_of(d, 12.0))
+	await ask(hp, "settle")
+	await wait_seconds(1.0)
+	var view_a := await ask(a, "view")
+	var view_h := await ask(hp, "view")
+	check(_near(view_a, id_h, h.global_position, NEAR), "BotA sees BotH's human where the server has it: %s" % _miss(view_a, id_h, h.global_position))
+	check(_near(view_h, id_a, d.global_position, NEAR), "BotH sees BotA's dragon where the server has it: %s" % _miss(view_h, id_a, d.global_position))
+	check(_near(view_h, id_h, h.global_position, NEAR), "The server's copy of BotH matches BotH's own body")
+
+	# BotH draws its bow fully and looses at BotA.
+	var a_health := d.vitals.health.value
+	var shots := int(session.abilities.stats.get("player_shots", 0))
+	var shot := await ask(hp, "shoot", {"target": CombatRules.dragon_centre(d.def, d.global_position)})
+	await wait_seconds(1.0)
+	note("human_shot", [shot, a_health - d.vitals.health.value, session.weapons.last_result])
+	check(int(session.abilities.stats.get("player_shots", 0)) == shots + 1, "BotH's arrow flies on the server (%s)" % session.weapons.last_result)
+	check(d.vitals.health.value < a_health, "BotH's arrow hurts BotA (%.1f)" % (a_health - d.vitals.health.value))
+
+	# BotA bites and claws BotH.
+	d.vitals.reset()
+	session.teleport_player(hp, _in_front_of(d, 0.8))
+	await ask(hp, "settle")
+	var h_health := h.vitals.health.value
+	var human_hits := pa.human_hits
+	await ask(a, "bite", {"hold": 0.2})
+	await wait_seconds(0.3)
+	note("bite_human", [pa.last_bite, h_health - h.vitals.health.value])
+	check(absf(h_health - h.vitals.health.value - d.def.bite_damage) < 0.5 and pa.human_hits == human_hits + 1,
+			"BotA's bite hurts BotH by its bite damage (%s, %.1f)" % [pa.last_bite, h_health - h.vitals.health.value])
+	await wait_seconds(d.def.claw_cooldown)
+	h_health = h.vitals.health.value
+	await ask(a, "claw")
+	await wait_seconds(0.3)
+	note("claw_human", [pa.last_claw, h_health - h.vitals.health.value])
+	check(absf(h_health - h.vitals.health.value - d.def.claw_damage) < 0.5, "BotA's claw hurts BotH by its claw damage (%s)" % pa.last_claw)
+	var vh := await ask(hp, "vitals")
+	check(absf(float(vh.get("health", 0.0)) - h.vitals.health.value) < 3.0, "BotH knows it was hurt (%s vs %.1f)" % [vh.get("health"), h.vitals.health.value])
+	session.settings.pvp = 0.0
+	await wait_seconds(d.def.claw_cooldown + 0.2)
+	h_health = h.vitals.health.value
+	await ask(a, "claw")
+	await wait_seconds(0.3)
+	check(h.vitals.health.value >= h_health, "With PvP off BotA's claw does not reach BotH (%s)" % pa.last_claw)
+	session.settings.pvp = 1.0
+	h.vitals.reset()
+
+	# A tame horse beside BotH: it gets on with the use key, BotA sees it
+	# riding, it gallops. Far enough from BotA that the horse does not bolt.
+	session.teleport_player(hp, _in_front_of(d, 120.0))
+	await ask(hp, "settle")
+	var kinds := RideRules.kinds()
+	var horse := fauna.spawn(kinds[0], 1.0, h.global_position + Vector3(1.5, 0.0, 0.0), fauna.sim.new_group(), 0.0)
+	horse.tame = true
+	await wait_seconds(0.5)
+	await ask(hp, "use")
+	await wait_seconds(0.5)
+	check(h.is_mounted(), "BotH gets on the tame horse with the use key (%s)" % session.rides.last_result)
+	await wait_seconds(1.0)
+	var riding := await ask(a, "riding")
+	check((riding.get("ids", []) as Array).has(id_h), "BotA sees BotH riding (%s)" % [riding])
+	var start := h.global_position
+	var rejected := ph.rejected_moves
+	await ask(hp, "gallop", {"seconds": 4.0})
+	await wait_seconds(0.5)
+	note("gallop_m", start.distance_to(h.global_position))
+	check(start.distance_to(h.global_position) > 30.0, "BotH gallops more than 30 m (%.0f)" % start.distance_to(h.global_position))
+	check(ph.rejected_moves == rejected, "A gallop is an honest move (%d rejected)" % (ph.rejected_moves - rejected))
+	view_a = await ask(a, "view")
+	check(_near(view_a, id_h, h.global_position, 3.0), "BotA sees the rider where the server has it: %s" % _miss(view_a, id_h, h.global_position))
+	var vr := await ask(hp, "ride")
+	check(bool(vr.get("mounted", false)), "BotH's own client knows it rides (%s)" % [vr])
+
+	# BotA claws the rider: the horse takes most of it.
+	if h.is_mounted():
+		session.teleport_player(hp, _in_front_of(d, 1.5))
+		await ask(hp, "settle")
+		await wait_seconds(d.def.claw_cooldown)
+		var horse_before := h.horse_health
+		h_health = h.vitals.health.value
+		await ask(a, "claw")
+		await wait_seconds(0.3)
+		var horse_lost := horse_before - h.horse_health
+		var rider_lost := h_health - h.vitals.health.value
+		note("claw_rider", [pa.last_claw, horse_lost, rider_lost])
+		check(horse_lost > rider_lost and horse_lost > 0.0, "The horse takes most of BotA's claw (%.1f, rider %.1f)" % [horse_lost, rider_lost])
+
+	# XP: a deer BotH kills reaches BotH's client.
+	var deer := fauna.spawn(FaunaDef.find(&"deer"), 1.0, h.global_position + Vector3(3.0, 0.0, 0.0), fauna.sim.new_group(), 0.0)
+	fauna.damage(deer.id, 1000.0, -h.net_id)
+	check(h.experience.xp > 0.0, "Killing a deer gives BotH XP (%.1f)" % h.experience.xp)
+	await wait_seconds(1.0)
+	var xh := await ask(hp, "xp")
+	check(absf(float(xh.get("xp", -1.0)) - h.experience.xp) < 0.01, "BotH's client has its XP (%s vs %.1f)" % [xh.get("xp"), h.experience.xp])
+
+	# BotA kills BotH: BotA gains the kill XP; BotH comes back on foot with its XP.
+	var a_xp := d.experience.xp
+	var h_xp := h.experience.xp
+	session.teleport_player(hp, _in_front_of(d, 0.8))
+	await ask(hp, "settle")
+	h.vitals.health.set_value(3.0)
+	await wait_seconds(d.def.bite_cooldown)
+	for i in 3:
+		await ask(a, "bite", {"hold": 0.2})
+		await wait_seconds(d.def.bite_cooldown + 0.1)
+		if h.vitals.dead:
+			break
+	note("kill_human", [pa.last_bite, d.experience.xp - a_xp])
+	check(h.vitals.dead, "BotA's bite kills BotH (%s)" % pa.last_bite)
+	var want := LevelRules.human_player_kill_xp(HumanDef.by_id(h.def.look)) * session.settings.xp_gain
+	check(d.experience.xp >= a_xp + want - 0.01, "BotA gets the kill XP (%.1f, want %.1f)" % [d.experience.xp - a_xp, want])
+	check(await _wait_until(func() -> bool: return not h.vitals.dead, Session.RESPAWN_SECONDS + 10.0), "BotH comes back")
+	check(not h.is_mounted() and absf(h.experience.xp - h_xp) < 0.01, "on foot, its XP kept (%.1f)" % h.experience.xp)
+	await ask(hp, "settle")
+	var vback := await ask(hp, "vitals")
+	check(not bool(vback.get("dead", true)), "BotH's client knows it is alive again")
+
+	ask_later(hp, "leave")
+	check(await _wait_until(func() -> bool: return not session.players.has(hp), 10.0), "The server drops BotH when it leaves")
+	await wait_seconds(1.0)
+	view_a = await ask(a, "view")
+	check(not view_a.has(id_h), "BotA sees BotH's human go")
+
+
+## A ground point `gap` m in front of `d`'s mouth (server).
+func _in_front_of(d: Dragon, gap: float) -> Vector3:
+	var forward := Vector3(-sin(d.motion.yaw), 0.0, -cos(d.motion.yaw))
+	var mouth := d.mouth()
+	var at := Vector3(mouth.x, 0.0, mouth.z) + forward * gap
+	return main().session.combat.ground_below(Vector3(at.x, mouth.y + 4.0, at.z)) + Vector3.UP * 0.2
 
 
 func _raid(a: int, b: int, pa: NetPlayer, pb: NetPlayer) -> void:
@@ -1016,6 +1179,9 @@ func bot_reply(id: int, result: Dictionary) -> void:
 # --- Bot --------------------------------------------------------------------------
 
 func _run_bot() -> void:
+	if main().config.body_kind == PlayerBody.KIND_HUMAN:
+		await _run_human_bot()
+		return
 	check(await _wait_until(func() -> bool: return main().dragon != null, 30.0), "The bot should be welcomed and get a dragon")
 	if failures.size() > 0:
 		return
@@ -1034,6 +1200,14 @@ func _run_bot() -> void:
 				result["time"] = world().clock.seconds
 				for id: int in main().session.dragons:
 					result[id] = (main().session.dragons[id] as Dragon).global_position
+				for id: int in main().session.bodies:
+					result[id] = (main().session.bodies[id] as PlayerBody).global_position
+			"riding":
+				var ids := []
+				for b: PlayerBody in main().session.bodies.values():
+					if b is HumanBody and (b as HumanBody).is_mounted():
+						ids.append(b.net_id)
+				result["ids"] = ids
 			"fly":
 				d.input.look_yaw = d.motion.yaw
 				d.input.move = Vector2(0.0, 1.0)
@@ -1221,6 +1395,90 @@ func _run_bot() -> void:
 				check(true, "Finished")
 				return
 		bot_reply.rpc_id(1, c["id"], result)
+
+
+## A bot that plays a human (BotH): its own commands.
+func _run_human_bot() -> void:
+	var session := main().session
+	check(await _wait_until(func() -> bool: return session.local_body is HumanBody, 30.0), "The bot should be welcomed as a human")
+	if failures.size() > 0:
+		return
+	var h := body() as HumanBody  # keyboard control off: the bot drives it
+	check(await _wait_grounded(h, 60.0), "The human should stand on the ground after spawning")
+	bot_ready.rpc_id(1, main().config.player_name)
+	while true:
+		if _commands.is_empty():
+			if not await _wait_until(func() -> bool: return not _commands.is_empty(), 200.0):
+				check(false, "The server stopped sending commands")
+				return
+		var c: Dictionary = _commands.pop_front()
+		var result := {}
+		match c["command"]:
+			"view":
+				result["time"] = world().clock.seconds
+				for id: int in session.bodies:
+					result[id] = (session.bodies[id] as PlayerBody).global_position
+			"settle":
+				await wait_physics_frames(5)
+				result["grounded"] = await _wait_grounded(h, 30.0)
+				await wait_physics_frames(20)
+			"vitals":
+				var v := session.local_vitals()
+				for stat_name in Vitals.STATS:
+					result[stat_name] = v.stat(stat_name).value
+				result["dead"] = v.dead
+			"xp":
+				result["xp"] = h.experience.xp
+				result["level"] = h.experience.level()
+			"ride":
+				result["mounted"] = h.is_mounted()
+				result["health"] = h.horse_health
+			"shoot":
+				# Takes up the bow, draws fully at the target and looses.
+				var bow := WeaponDef.by_id(&"bow")
+				session.weapons.switch_to(h, &"bow")
+				await wait_seconds(WeaponHand.SWITCH_TIME + 0.2)
+				var target: Vector3 = c["args"]["target"]
+				var from := h.global_position + Vector3.UP * h.def.height * 0.88
+				var to := target - from
+				var flat := Vector2(to.x, to.z).length()
+				h.input.look_yaw = atan2(-to.x, -to.z)
+				h.input.look_pitch = atan2(to.y, flat) + bow.missile_def().gravity * flat / (2.0 * bow.missile_speed * bow.missile_speed)
+				await wait_physics_frames(3)
+				h.input.bite = true
+				await wait_seconds(bow.draw_time + 0.15)
+				h.input.bite = false
+				await wait_physics_frames(3)
+				result["hand"] = h.hand.describe()
+			"use":
+				h.input.dig = true
+				await wait_physics_frames(3)
+				h.input.dig = false
+				await wait_seconds(0.3)
+			"gallop":
+				h.input.look_yaw = h.motion.yaw
+				h.input.look_pitch = 0.0
+				h.input.move = Vector2(0.0, 1.0)
+				h.input.sprint = true
+				await wait_seconds(float(c["args"]["seconds"]))
+				h.input.clear()
+				await wait_seconds(1.0)
+			"leave":
+				bot_reply.rpc_id(1, c["id"], result)
+				await wait_seconds(0.2)
+				multiplayer.multiplayer_peer.close()
+				note("left", true)
+				check(true, "Left the game")
+				return
+		bot_reply.rpc_id(1, c["id"], result)
+
+
+func _wait_grounded(h: HumanBody, seconds: float) -> bool:
+	for i in roundi(seconds * 60.0):
+		await get_tree().physics_frame
+		if h.is_grounded():
+			return true
+	return false
 
 
 @rpc("authority", "call_remote", "reliable")

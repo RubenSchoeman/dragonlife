@@ -2,7 +2,7 @@
 
 [← Wiki home](README.md)
 
-What your dragon does earns **XP**. XP gives **levels**, and each level gives an **upgrade point** to spend. Growing up is the big change in a life; levels are the smaller ones you choose.
+What your dragon does earns **XP**. XP gives **levels**, and each level gives an **upgrade point** to spend. Growing up is the big change in a life; levels are the smaller ones you choose. (A human player earns XP and levels too, but has no upgrades: see [Playing as a human](playing-as-a-human.md#xp).)
 
 ## Earning XP
 

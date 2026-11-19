@@ -128,6 +128,25 @@ func test_human_body_calls() -> void:
 	assert_eq(h.move_refusal(10.0, DragonState.new(), DragonState.new(), 5.0), "", "no flight to refuse")
 
 
+func test_every_body_has_experience() -> void:
+	var h := _human()
+	h.experience.xp = 70.0
+	assert_eq(h.experience.level(), LevelRules.level_for(70.0), "a human levels as a dragon does")
+	var d := Dragon.new()
+	add_child_autofree(d)
+	assert_not_null(d.experience, "a dragon's is on the base too")
+
+
+func test_human_hit_ball() -> void:
+	var h := _human()
+	assert_almost_eq(h.hit_radius(), HumanBody.HIT_RADIUS, 0.0001, "on foot: its own")
+	var horse := FaunaDef.find(&"horse")
+	h.mount_horse(horse, 1.2)
+	assert_almost_eq(h.hit_radius(), horse.length * 0.4 * 1.2, 0.0001, "mounted: the horse's, as an animal")
+	h.dismount_horse()
+	assert_almost_eq(h.hit_radius(), HumanBody.HIT_RADIUS, 0.0001)
+
+
 func test_human_state_round_trip() -> void:
 	var h := _human()
 	h.motion.yaw = -0.7
