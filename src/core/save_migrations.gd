@@ -8,7 +8,7 @@ extends RefCounted
 ## File kind -> steps; steps[i] upgrades format i + 1 to i + 2.
 ## Format 1 is the first.
 static var STEPS := {
-	"world": [_world_1_to_2, _world_2_to_3],
+	"world": [_world_1_to_2, _world_2_to_3, _world_3_to_4],
 	"players": [_players_1_to_2, _players_2_to_3, _players_3_to_4, _players_4_to_5],
 	"entities": [_entities_1_to_2, _entities_2_to_3],
 	"edits": [],
@@ -68,6 +68,32 @@ static func _world_2_to_3(d: Dictionary) -> Dictionary:
 		d["player"] = ""
 	if not d.has("start_stage"):
 		d["start_stage"] = "egg"
+	return d
+
+
+## World 4 (Phase 21): the `raids` ratio (raid size). A world whose ratios
+## match the easy or hard preset of the time gets that preset's value (so it
+## still reads as that preset), any other 1.
+static func _world_3_to_4(d: Dictionary) -> Dictionary:
+	var settings: Variant = d.get("settings", {})
+	if not settings is Dictionary:
+		settings = {}
+	if not (settings as Dictionary).has("raids"):
+		var raids := 1.0
+		var presets := {
+			0.5: {"hunger": 0.5, "thirst": 0.5, "stamina_cost": 0.7, "damage_taken": 0.5, "damage_dealt": 1.0},
+			1.5: {"hunger": 1.5, "thirst": 1.5, "stamina_cost": 1.2, "damage_taken": 1.5, "damage_dealt": 0.8},
+		}
+		for value: float in presets:
+			var all := true
+			for k: String in presets[value]:
+				var v: Variant = settings.get(k, 1.0)
+				if not (v is float or v is int) or not is_equal_approx(float(v), float(presets[value][k])):
+					all = false
+			if all:
+				raids = value
+		settings["raids"] = raids
+	d["settings"] = settings
 	return d
 
 

@@ -5,11 +5,11 @@ extends RefCounted
 ## See docs/design/vitals.md.
 
 ## Ratio names, in the order they are listed.
-const RATIOS: Array[String] = ["hunger", "thirst", "stamina_cost", "damage_taken", "damage_dealt", "dig_power", "ability_cost", "growth_speed", "pvp", "xp_gain"]
+const RATIOS: Array[String] = ["hunger", "thirst", "stamina_cost", "damage_taken", "damage_dealt", "dig_power", "ability_cost", "growth_speed", "pvp", "xp_gain", "raids"]
 const PRESETS := {
-	"easy": {"hunger": 0.5, "thirst": 0.5, "stamina_cost": 0.7, "damage_taken": 0.5, "damage_dealt": 1.0},
-	"normal": {"hunger": 1.0, "thirst": 1.0, "stamina_cost": 1.0, "damage_taken": 1.0, "damage_dealt": 1.0},
-	"hard": {"hunger": 1.5, "thirst": 1.5, "stamina_cost": 1.2, "damage_taken": 1.5, "damage_dealt": 0.8},
+	"easy": {"hunger": 0.5, "thirst": 0.5, "stamina_cost": 0.7, "damage_taken": 0.5, "damage_dealt": 1.0, "raids": 0.5},
+	"normal": {"hunger": 1.0, "thirst": 1.0, "stamina_cost": 1.0, "damage_taken": 1.0, "damage_dealt": 1.0, "raids": 1.0},
+	"hard": {"hunger": 1.5, "thirst": 1.5, "stamina_cost": 1.2, "damage_taken": 1.5, "damage_dealt": 0.8, "raids": 1.5},
 }
 const MAX_RATIO := 100.0
 
@@ -27,6 +27,8 @@ var growth_speed := 1.0
 var pvp := 1.0
 ## Experience earned (0 = no levelling; docs/design/levelling.md).
 var xp_gain := 1.0
+## Size of castle raids on nests (0 = no raids; docs/design/raids.md).
+var raids := 1.0
 ## No drain and no damage (the ratios read as 0 through `effective()`).
 var creative := false
 

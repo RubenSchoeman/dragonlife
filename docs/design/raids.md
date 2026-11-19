@@ -1,0 +1,63 @@
+# Raids on the nest (Phase 21)
+
+Goal (owner request, 2026-11-16): a castle near a player's nest sends a group of humans to raid it every few days, more of them the higher the player's level. They go for the eggs and young, the mate and the player. Survivors go home. The raids stop for good when the castle is cleared.
+
+The umbrella note `docs/design/castles.md` (decision 8) holds the shape; this note holds how Phase 21 builds it. Reused: `CastleSites`, `CastleGarrison` (`humans_left`, `is_cleared`), `GarrisonService` (spawning humans, folding them back), `HumanBrain` (fighting), `NestService` / `BuiltNest`, `BroodService` (eggs and young), `MateService` / `GuardianService` (the mate), `WorldClock` deadlines in clock seconds.
+
+## Who raids whom (task 1, `RaidRules`)
+
+`RaidRules` (`src/humans/raid_rules.gd`) is a plain class of static rules, unit-tested headless (rule 4). It knows nothing about the scene tree or the services.
+
+- **Eligibility.** A nest is raided by a castle when:
+  - the nest is a built nest (any owner, any state: an empty nest is still a dragon's home);
+  - the castle is within the style's `CastleDef.raid_range` (both styles 1500 m, flat distance from the castle's middle to the nest);
+  - the castle is held: not cleared, at least one human left (`CastleGarrison.humans_left() > 0`). A castle style without humans never raids;
+  - the world's `raids` ratio is over 0.
+- **One raider per nest.** Only the nearest eligible castle raids a nest (`RaidRules.raider`). With two castles in range, clearing the nearer one hands the nest to the next. One timer per nest keeps the pace at one raid every few days, never two.
+- **When.** The gap to the next raid is `raid_days_min` .. `raid_days_max` in-game days (both styles 2–4), drawn from a hash of the world seed, the castle id, the nest id and the raid count (`RaidRules.gap_days`). So the same world plays out the same, and every machine could work it out (only the server does). `next_time(from, …)` = `from` + gap × the day length, in `WorldClock.seconds`.
+  - The first raid on a nest counts from when the castle first finds it (it is built in range, or a raider takes over), so a new nest gets the same 2–4 days of peace.
+  - The gap is not scaled by difficulty: the ratio makes raids bigger, not more often (one knob for one thing).
+- **How many.** `RaidRules.group_size(level, ratio, garrison, def)`:
+  - wanted = round((`raid_base` + `raid_per_level` × level) × the `raids` ratio), at least 1 while the ratio is over 0;
+  - capped by the humans the castle can spare: humans left minus a home guard of ⌊humans left × `raid_keep`⌋, and at least one;
+  - level = the nest owner's level; for a pair's nest the higher of the two.
+  - Numbers (both styles): `raid_base` 3, `raid_per_level` 0.25, `raid_keep` 0.25. Level 1: 3; level 10: 6; level 20: 8; level 30: 11. A full fort (12 humans) sends at most 9, a castle (22) 17. Hard (×1.5) at level 10: 8; easy (×0.5) at level 1: 2.
+- **Difficulty is a ratio** (rule 5): a new world ratio `raids` (easy 0.5, normal 1, hard 1.5; 0 turns raids off). World save format 4 adds it (`SaveMigrations._world_3_to_4`): a world whose ratios match the easy or hard preset gets that preset's value, any other world 1.
+
+## Timer and warning (task 2)
+
+- **`RaidService`** (server, `Session.raids`): one record per raided nest: `{castle id, next time, raid count}`. Once a second it finds each nest's raider (nests are few; castles are cached), starts, moves or drops the timer as the raider changes, and starts the raid when the time comes.
+- **Saved** in `castles.json` under the raiding castle: `"raids": {nest id: {"next": seconds, "count": n}}` (format 3, a migration giving older castles none). A nest that no longer exists, or a castle that no longer raids it, drops its record on load.
+- **Warning.** `raid_warning` in-game hours before (1 h: 50 s at the default day length) the nest's players hear a war horn from the castle's direction and get a HUD line ("A war horn sounds from the fort to the north-east. Raiders are coming to your nest."). The home marker shows a raid sign until the raid is over.
+
+## March and attack (task 3)
+
+- The raid party is taken from the garrison's counts in `roles()` order without the knights first (footmen, archers, riders, then knights; never catapults or spare horses), and walks out of the gate as live humans with a raid order: a target nest and a home castle. They count in the garrison as before (a death lowers its count; the cap of 60 live humans holds).
+- They go straight for the nest (the creature motion handles the ground), and on reaching it attack, in order: eggs and young in the nest, then the mate, then any dragon of the nest's players near it. An egg or young is struck like a creature (`BroodService` damage); the mate as the guardian it is.
+- **Going home.** When half the party is dead, or each has struck down an egg or young, or after `raid_time` (6 in-game hours) they turn for home; reaching the castle they fold back into its counts. Morale (`HumanDef.morale`) still makes single humans run.
+- Killing raiders gives the usual kill XP; there is no raid bonus (the castle's `clear_xp` is the big reward).
+
+## Off-screen raids (task 4)
+
+- When no player is within `GarrisonService.ENTER` (600 m) of the nest at raid time, nothing is spawned. `RaidRules.settle` works it out: raid strength (the party's health × damage per second, from the `HumanDef`s) against the mate's (its species' numbers × its health share; 0 without a mate).
+  - The stronger side wins; the loser's losses are drawn from the seed and the raid count. A lost fight costs the nest one egg or young (the youngest egg first) and hurts the mate; raiders lost are struck off the garrison.
+  - The nest's players get a message the next time they are near, or at once when online ("Raiders came to your nest while you were away: an egg was lost").
+
+## Console, tests, wiki (task 5)
+
+- Console: `raid info` (the nest's raider, next time, group size), `raid now` (the next raid at once; server), `raid off` / `raid on` for the world ratio through `setting raids`.
+- Unit test `test_raid_rules` (task 1); `test_raid_service` (task 2).
+- Scenarios `raid` (a nest near a fort: horn, march, attack on an egg, survivors home; clear the fort, no more raids) and `raid_offline`. Multiplayer test: a client sees the horn, the party and the attack.
+- Wiki `raids.md`, `castles.md`, `console.md`.
+
+## Performance
+
+- The raid party is at most 17 live humans, inside the 60 cap; the service's once-a-second pass touches only nests (a few) and their nearest castles.
+- Off-screen raids cost nothing between raids.
+
+## As built — task 1 (2026-11-19)
+
+- `RaidRules` as above: `eligible`, `raider`, `gap_days`, `next_time`, `wanted`, `spare`, `group_size`, `level_of`.
+- `CastleDef` "Raids" group: `raid_range` 1500, `raid_days_min` 2, `raid_days_max` 4, `raid_base` 3, `raid_per_level` 0.25, `raid_keep` 0.25 (checked in `problems()`).
+- `WorldSettings.raids` (presets easy 0.5, normal 1, hard 1.5); world format 4 (`_world_3_to_4`).
+- Tests: `test_raid_rules`, `test_world_settings`, `test_save_migrations`.

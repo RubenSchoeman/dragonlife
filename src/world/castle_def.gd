@@ -67,6 +67,20 @@ extends Resource
 ## within GarrisonService.ENTER of it (times the world's XP ratio).
 @export var clear_xp := 200.0
 
+@export_group("Raids")
+## A built nest within this flat distance (m) of the castle's middle is
+## raided (Phase 21, RaidRules; at most RaidRules.SEARCH).
+@export var raid_range := 1500.0
+## In-game days between raids on one nest, drawn between these.
+@export var raid_days_min := 2.0
+@export var raid_days_max := 4.0
+## Raiders wanted: raid_base + raid_per_level x the owner's level, x the
+## world's `raids` ratio...
+@export var raid_base := 3.0
+@export var raid_per_level := 0.25
+## ...and this share of the humans left stays home (at least one goes).
+@export_range(0.0, 1.0) var raid_keep := 0.25
+
 @export_group("Look")
 @export var stone_color := Color(0.56, 0.54, 0.5)
 @export var roof_color := Color(0.42, 0.22, 0.16)
@@ -137,6 +151,12 @@ func problems() -> PackedStringArray:
 	for biome_id: Variant in biome_weights:
 		if float(biome_weights[biome_id]) <= 0.0:
 			out.append("%s: biome '%s' has no weight" % [what, biome_id])
+	if raid_range < 0.0 or raid_range > RaidRules.SEARCH:
+		out.append("%s: raid_range must be 0..%.0f" % [what, RaidRules.SEARCH])
+	if raid_days_min <= 0.0 or raid_days_max < raid_days_min:
+		out.append("%s: raid days need 0 < raid_days_min <= raid_days_max" % what)
+	if raid_base < 0.0 or raid_per_level < 0.0 or raid_keep < 0.0 or raid_keep >= 1.0:
+		out.append("%s: raid_base and raid_per_level must not be negative, raid_keep 0..1" % what)
 	for role: Variant in garrison:
 		if int(garrison[role]) < 0:
 			out.append("%s: garrison '%s' below 0" % [what, role])

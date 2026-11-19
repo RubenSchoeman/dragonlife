@@ -242,9 +242,9 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 
 **Play-test:** knock down a wall; clear a castle; leave one alive at another and see it fill up over days.
 
-## ⬜ Phase 21 — Raids on the nest (design note `docs/design/raids.md`)
+## 🟨 Phase 21 — Raids on the nest (design note `docs/design/raids.md`)
 
-- [ ] `RaidRules`: eligibility, next raid time from the seed, group size from level, difficulty and garrison (task 1)
+- [x] `RaidRules`: eligibility, next raid time from the seed, group size from level, difficulty and garrison (task 1)
 - [ ] Raid timer per castle and nest, saved; warning: horn, HUD line, home-marker hint (task 2)
 - [ ] Raid march and attack on eggs, young, mate and player; survivors go home (task 3)
 - [ ] Off-screen raid resolution when no player is near the nest (task 4)

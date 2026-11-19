@@ -40,7 +40,7 @@ These are the most useful ones for playing and testing.
 | `tpcastle [id\|nearest] [yard\|wall\|tower\|gate\|above\|stable]` | Go to a castle (see [Castles](castles.md)) |
 | `difficulty <easy\|normal\|hard>` | Difficulty preset |
 | `creative [on\|off]` | Creative mode |
-| `settings`, `setting <name> <value>` | List or change one ratio: `hunger`, `thirst`, `stamina_cost`, `damage_taken`, `damage_dealt`, `dig_power`, `ability_cost`, `growth_speed`, `pvp`, `xp_gain` |
+| `settings`, `setting <name> <value>` | List or change one ratio: `hunger`, `thirst`, `stamina_cost`, `damage_taken`, `damage_dealt`, `dig_power`, `ability_cost`, `growth_speed`, `pvp`, `xp_gain`, `raids` |
 | `save`, `saveinfo` | Save now; where the save is |
 | `freecam [on\|off]` | The free-flying camera (also **F3**) |
 

@@ -80,3 +80,17 @@ func test_xp_gain_ratio() -> void:
 	var old := WorldSettings.new()
 	old.from_dict({"hunger": 1.0})
 	assert_eq(old.xp_gain, 1.0, "a save from before levelling reads 1")
+
+
+func test_raids_ratio() -> void:
+	var s := WorldSettings.new()
+	assert_eq(s.raids, 1.0)
+	assert_true(s.apply_preset("easy"))
+	assert_eq(s.raids, 0.5)
+	assert_true(s.apply_preset("hard"))
+	assert_eq(s.raids, 1.5)
+	assert_eq(s.set_text("raids", "0"), "", "0 turns raids off")
+	assert_eq(s.preset_name(), "custom")
+	var old := WorldSettings.new()
+	old.from_dict({"hunger": 1.0})
+	assert_eq(old.raids, 1.0, "a save from before raids reads 1")

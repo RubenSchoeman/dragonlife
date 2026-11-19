@@ -49,12 +49,33 @@ func test_world_1_to_2_adds_default_settings_and_keeps_dig_power() -> void:
 func test_world_2_to_3_adds_no_player_and_egg_start() -> void:
 	var r := SaveMigrations.upgrade("world", {"format": 2, "seed": 5, "settings": {}})
 	var d: Dictionary = r["data"]
-	assert_eq(d["format"], 3)
+	assert_eq(d["format"], SaveMigrations.current("world"))
 	assert_eq(d["player"], "")
 	assert_eq(d["start_stage"], "egg")
 	var kept := SaveMigrations.upgrade("world", {"format": 2, "player": "Ann", "start_stage": "adult"})
 	assert_eq(kept["data"]["player"], "Ann", "a value already there is kept")
 	assert_eq(kept["data"]["start_stage"], "adult")
+
+
+func test_world_3_to_4_adds_raids_by_preset() -> void:
+	var cases := {
+		"easy": {"hunger": 0.5, "thirst": 0.5, "stamina_cost": 0.7, "damage_taken": 0.5, "damage_dealt": 1.0, "dig_power": 1.0},
+		"normal": {"hunger": 1.0, "thirst": 1.0, "stamina_cost": 1.0, "damage_taken": 1.0, "damage_dealt": 1.0},
+		"hard": {"hunger": 1.5, "thirst": 1.5, "stamina_cost": 1.2, "damage_taken": 1.5, "damage_dealt": 0.8, "xp_gain": 2.0},
+	}
+	for preset: String in cases:
+		var r := SaveMigrations.upgrade("world", {"format": 3, "seed": 5, "settings": cases[preset]})
+		var d: Dictionary = r["data"]
+		assert_eq(d["format"], 4)
+		var s := WorldSettings.new()
+		s.from_dict(d["settings"])
+		assert_eq(s.preset_name(), preset, "a %s world stays %s" % [preset, preset])
+	var custom := SaveMigrations.upgrade("world", {"format": 3, "settings": {"hunger": 0.5}})
+	assert_eq(custom["data"]["settings"]["raids"], 1.0, "a custom world gets 1")
+	var none := SaveMigrations.upgrade("world", {"format": 3})
+	assert_eq(none["data"]["settings"]["raids"], 1.0)
+	var kept := SaveMigrations.upgrade("world", {"format": 3, "settings": {"raids": 0.0}})
+	assert_eq(kept["data"]["settings"]["raids"], 0.0, "a value already there is kept")
 
 
 func test_players_1_to_2_gives_full_vitals() -> void:

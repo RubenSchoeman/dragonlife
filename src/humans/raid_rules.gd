@@ -1,0 +1,99 @@
+class_name RaidRules
+extends RefCounted
+## Who raids which nest, when, and with how many: castles near a built nest
+## send raids every few in-game days, bigger at a higher level, until they
+## are cleared. Plain static rules (no scene tree). See docs/design/raids.md.
+
+## The farthest any style raids (m): CastleDef.raid_range is at most this,
+## so services look for raiders within it.
+const SEARCH := 2000.0
+## Mixed into the gap hash (raids only).
+const SALT := 0x7a1d5
+
+
+## Whether the nest at `nest_pos` is within the castle's raid range (flat).
+static func in_range(site: CastleSite, nest_pos: Vector3) -> bool:
+	return site != null and site.def != null \
+			and CastleSites.flat(site.centre, nest_pos) <= site.def.raid_range
+
+
+## Whether a castle raids the nest at `nest_pos`: in range, held (not
+## cleared, a human left; a style without humans never raids) and raids on
+## in the world (`ratio` = WorldSettings.raids over 0).
+static func eligible(site: CastleSite, garrison: CastleGarrison, nest_pos: Vector3, ratio: float) -> bool:
+	if ratio <= 0.0 or garrison == null or not in_range(site, nest_pos):
+		return false
+	return garrison.has_humans() and not garrison.is_cleared() and garrison.humans_left() > 0
+
+
+## The castle that raids the nest at `nest_pos`: the nearest eligible one of
+## `sites`, or null. `garrisons` maps site id -> CastleGarrison; a site
+## without an entry has its full garrison.
+static func raider(nest_pos: Vector3, sites: Array[CastleSite], garrisons: Dictionary, ratio: float) -> CastleSite:
+	var best: CastleSite = null
+	var best_d := INF
+	for site in sites:
+		if site == null or site.def == null:
+			continue
+		var g: CastleGarrison = garrisons.get(site.id)
+		if g == null:
+			g = CastleGarrison.of(site)
+		if not eligible(site, g, nest_pos, ratio):
+			continue
+		var d := CastleSites.flat(site.centre, nest_pos)
+		if d < best_d or (d == best_d and String(site.id) < String(best.id)):
+			best = site
+			best_d = d
+	return best
+
+
+## In-game days from raid `count` (0 = the first) to the next, between the
+## style's raid_days_min and raid_days_max, drawn from the world seed, the
+## castle and the nest (the same world plays out the same).
+static func gap_days(world_seed: int, castle_id: StringName, nest_id: int, count: int, def: CastleDef) -> float:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([world_seed, String(castle_id), nest_id, count, SALT])
+	var low := maxf(def.raid_days_min, 0.0)
+	return lerpf(low, maxf(def.raid_days_max, low), rng.randf())
+
+
+## The clock time (WorldClock.seconds) of the next raid: `from` (the last
+## raid, or when the castle first found the nest) plus the gap.
+static func next_time(from: float, world_seed: int, castle_id: StringName, nest_id: int, count: int,
+		def: CastleDef, day_length: float) -> float:
+	return from + gap_days(world_seed, castle_id, nest_id, count, def) * day_length
+
+
+## Raiders the castle would like to send at the owner's `level` (before what
+## it can spare): (raid_base + raid_per_level x level) x ratio, rounded, at
+## least 1 while ratio is over 0.
+static func wanted(level: int, ratio: float, def: CastleDef) -> int:
+	if ratio <= 0.0:
+		return 0
+	return maxi(roundi((def.raid_base + def.raid_per_level * maxi(level, 0)) * ratio), 1)
+
+
+## Humans the castle can spare: those left minus a home guard of
+## floor(left x raid_keep), at least one while any is left.
+static func spare(garrison: CastleGarrison, def: CastleDef) -> int:
+	var left := garrison.humans_left()
+	if left <= 0:
+		return 0
+	return maxi(left - floori(left * clampf(def.raid_keep, 0.0, 1.0)), 1)
+
+
+## The raid party's size: what it wants, capped by what it can spare (0 when
+## it cannot raid).
+static func group_size(level: int, ratio: float, garrison: CastleGarrison, def: CastleDef) -> int:
+	if garrison == null or garrison.is_cleared():
+		return 0
+	return mini(wanted(level, ratio, def), spare(garrison, def))
+
+
+## The level a raid is sized by: the highest of the nest's players' levels
+## (a pair's nest: the higher of the two), at least 1.
+static func level_of(levels: Array[int]) -> int:
+	var best := 1
+	for l in levels:
+		best = maxi(best, l)
+	return best
