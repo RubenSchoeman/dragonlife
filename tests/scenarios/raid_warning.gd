@@ -4,7 +4,7 @@ extends Scenario
 ## next raid 2-4 in-game days off). `raid warn`: the war horn sounds from
 ## the castle's way, a HUD line says so, the home marker shows the raid
 ## sign. The timer is saved in castles.json and loaded. The raid time comes:
-## the raid starts (task 3 marches it), the sign goes, the next one is 2-4
+## the raid starts (task 3 marches it: scenario raid_march), the next one is 2-4
 ## days on. The castle cleared: no more raids. Screenshot: sign.
 ## See docs/design/raids.md, "Timer and warning".
 
@@ -91,7 +91,7 @@ func run() -> void:
 	clock.seconds = next
 	raids.update()
 	check(started == [[nest.id, site.id, 0]], "The raid starts at its time (%s)" % [started])
-	check(not nest.raid_warned, "The sign is gone when the raid is over")
+	check(nest.raid_warned == not raids.party_of(nest.id).is_empty(), "The sign stays only while a party is out (task 3)")
 	var t2 := raids.timer_of(nest.id)
 	ahead = (float(t2["next"]) - clock.seconds) / clock.day_length
 	check(int(t2["count"]) == 1 and ahead >= 2.0 and ahead <= 4.0, "The next raid is 2-4 days on (%.2f)" % ahead)

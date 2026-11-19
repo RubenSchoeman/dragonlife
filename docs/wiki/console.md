@@ -37,7 +37,7 @@ These are the most useful ones for playing and testing.
 | `castle walls [id]`, `castle hit <piece> <amount>`, `castle break <piece\|all>` | Each piece's health; damage or break a piece of the nearest castle (see [Castles](castles.md)) |
 | `castle clear` | You kill every human of the nearest castle (come within 600 m first): it is cleared, with the XP |
 | `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle (a held castle short of people) |
-| `raid [info\|warn\|now]` | Your nest's raider, its next raid and the party's size; `warn`: the war horn now (the raid an in-game hour later); `now`: the raid now (see [Castles](castles.md)) |
+| `raid [info\|warn\|now]` | Your nest's raider, its next raid, the party's size and a party that is out; `warn`: the war horn now (the raid an in-game hour later); `now`: the raid now (see [Castles](castles.md)) |
 | `tpcastle [id\|nearest] [yard\|wall\|tower\|gate\|above\|stable]` | Go to a castle (see [Castles](castles.md)) |
 | `difficulty <easy\|normal\|hard>` | Difficulty preset |
 | `creative [on\|off]` | Creative mode |

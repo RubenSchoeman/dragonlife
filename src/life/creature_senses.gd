@@ -14,6 +14,9 @@ var dragon_id := 0
 ## (archers lead their shots).
 var dragon_centre := Vector3.INF
 var dragon_velocity := Vector3.ZERO
+## Raiders: the dragon above is one of their raid's targets (an egg or
+## young of the nest, its mate, one of its players).
+var raid_target := false
 ## Humans: how high (m) the dragon is over the ground under it.
 var dragon_above := 0.0
 ## Siege engines: crewmen at their posts beside it.

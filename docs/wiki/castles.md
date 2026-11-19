@@ -61,7 +61,11 @@ A built nest within **1.5 km** of a held castle (anyone still alive in it) is th
 
 An in-game hour before a raid (about 50 s) you hear a **war horn** from the castle's direction, a line on screen tells you which castle and which way ("A war horn sounds from the fort to the north-east"), and your **home marker** turns red with a crossed sign and "Raid!" until the raid is over. The raid timer is saved with the world.
 
-Clear the castle and its raids stop for good (the next held castle in range, if any, takes over). The march and the attack itself are still to come.
+When the raid comes and you (or your partner) are within 600 m of the nest, the raiders **march out of the castle's gate** and go straight for your nest. There they attack, in this order: your **eggs and young**, then your **mate**, then **you** (or your partner) if you are within 60 m of the nest. Soldiers fight as they do at the castle: archers shoot, riders and knights charge. A raider ignores other dragons unless one comes right up to it.
+
+They **turn for home** when half of them are dead, when they have struck down as many eggs and young as there are raiders, when nothing is left at the nest to attack, or after 6 in-game hours there. Survivors walk back into their castle and are part of its garrison again; every raider you kill is one fewer in the castle (with the usual kill XP). If everyone leaves the area (900 m), the raiders are simply home. While a raid party is out, the home marker keeps its raid sign. (When nobody is near the nest at raid time, nothing happens yet: off-screen raids come later.)
+
+Clear the castle and its raids stop for good (the next held castle in range, if any, takes over).
 
 ## Console
 
@@ -72,6 +76,6 @@ Clear the castle and its raids stop for good (the next held castle in range, if 
 | `castle walls [id]` | Each piece of a castle (number, kind, side) and its health; rubble marked |
 | `castle hit <piece> <amount>`, `castle break <piece\|all>` | Damage or break a piece of the nearest castle (server) |
 | `castle clear` | You kill every human of the nearest castle (within 600 m): cleared, with the XP (server) |
-| `raid [info\|warn\|now]` | Your nest's raider, its next raid and the party's size; `warn`: the war horn now (the raid an hour later); `now`: the raid now (server) |
+| `raid [info\|warn\|now]` | Your nest's raider, its next raid, the party's size and a party that is out; `warn`: the war horn now (the raid an hour later); `now`: the raid now (server) |
 | `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle (server) |
 | `castle info [id]` | A castle's style, pieces, spots and whether it is loaded |

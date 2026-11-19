@@ -84,6 +84,13 @@ var post_of := 0
 var mount_id := 0
 ## A knight's lance charge: where in it (KnightCharge phases; 0 = none).
 var charge := 0
+## Raiders (and their horses): the raid party (RaidService; 0 = none), the
+## nest it raids (BuiltNest id), where that nest is, and whether it is on
+## its way home. See docs/design/raids.md, "March and attack".
+var raid := 0
+var raid_nest := 0
+var raid_to := Vector3.INF
+var raid_home := false
 
 
 func _init(p_id: int = 0, p_def: FaunaDef = null, p_scale: float = 1.0, p_position: Vector3 = Vector3.ZERO) -> void:
@@ -130,6 +137,8 @@ func describe() -> String:
 	var text := "%s #%d %s %.0f/%.0f hp at (%.0f, %.0f, %.0f)" % [def.id, id, state_name(), health, def.health_for(scale), position.x, position.y, position.z]
 	if castle != &"":
 		text += " of %s" % castle
+	if raid != 0:
+		text += " raiding nest %d%s" % [raid_nest, " (going home)" if raid_home else ""]
 	if mount_id != 0:
 		text += (" riding #%d" if def.behaviour == FaunaDef.HUMAN else " ridden by #%d") % mount_id
 	var fx := effects.describe()

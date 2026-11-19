@@ -10,7 +10,11 @@ extends RefCounted
 ## shows a raid sign until the raid is over. Timers are saved in
 ## castles.json under the raiding castle. `step` is the plain rule part
 ## (tests drive it); `server_tick` feeds it from the session and acts on its
-## events. See docs/design/raids.md, "Timer and warning".
+## events. When a raid comes with a player near the nest, `march` sends a
+## party out of the castle's gate (GarrisonService.send_raid); it attacks
+## the nest's eggs and young, its mate, its players (`ranks`), turns for
+## home by RaidRules.turn_home and folds back into the garrison. See
+## docs/design/raids.md, "Timer and warning" and "March and attack".
 
 ## Physics ticks between passes (once a second).
 const EVERY := 60
@@ -19,7 +23,7 @@ const EVERY := 60
 const HORN_DISTANCE := 150.0
 const HORN := &"war_horn"
 
-## A raid came: the march (task 3) takes it from here.
+## A raid came (`march` sends the party).
 signal raid_started(nest: BuiltNest, site: CastleSite, count: int)
 
 var session: Session
@@ -35,6 +39,18 @@ var _near := {}
 ## Raids so far, warnings so far (tests, console).
 var raids := 0
 var warnings := 0
+## Raid parties out now: party id -> {"id", "nest" (id), "castle" (site id),
+## "size", "members" (creature ids still out), "back" (home again), "struck"
+## (eggs and young struck down), "start", "at_nest" (clock seconds; INF
+## before the first gets there), "home" (turned for home), "why"}.
+var parties := {}
+var _next_party := 1
+## Net id -> {nest id: RaidRules rank} of the dragons raiders go for (the
+## nests with a party out); made each pass.
+var ranks := {}
+## Parties sent, and ended (tests, console).
+var marches := 0
+var ended := 0
 
 
 func _init(p_session: Session = null) -> void:
@@ -88,7 +104,7 @@ func step(now: float, nests: Array, sites_near: Callable, garrison_of: Callable,
 			# off, fast forward) brings one raid, not a burst.
 			t["next"] = RaidRules.next_time(now, world_seed, site.id, n.id, int(t["count"]), site.def, day_length)
 			t["warned"] = false
-			# The march (task 3) ends the raid; until then it is over at once.
+			# Over at once unless a party marches (`march` puts the sign back).
 			n.raid_warned = false
 	for id: int in timers.keys():
 		if not alive.has(id):
@@ -217,9 +233,193 @@ func update() -> void:
 				raids += 1
 				print("[raid] castle %s raids nest %d (raid %d)" % [(e["site"] as CastleSite).id, n.id, int(e["count"]) + 1])
 				raid_started.emit(n, e["site"], int(e["count"]))
+				march(n, e["site"])
 				changed = true
+	if _step_parties(world.clock.seconds):
+		changed = true
 	if changed:
 		session.nesting.mark_changed()
+
+
+# --- March and attack (docs/design/raids.md) -----------------------------------
+
+## Sends a party from `site` against nest `n` (server). Only while a player
+## is within GarrisonService.ENTER of the nest (task 4 settles the others),
+## one party per nest at a time. Returns the party id (0: none went).
+func march(n: BuiltNest, site: CastleSite) -> int:
+	for p: Dictionary in parties.values():
+		if p["nest"] == n.id:
+			return 0
+	if not _player_near(n.position, GarrisonService.ENTER):
+		print("[raid] nobody is near nest %d: no party marches (off-screen raids come in task 4)" % n.id)
+		return 0
+	var garrisons := session.fauna.garrisons
+	var size := RaidRules.group_size(level_of(n), session.settings.raids, garrisons.garrison_of(site), site.def)
+	var id := _next_party
+	_next_party += 1
+	var men := garrisons.send_raid(site, id, n.id, n.position, size)
+	if men.is_empty():
+		return 0
+	var members: Array[int] = []
+	for c in men:
+		members.append(c.id)
+	parties[id] = {"id": id, "nest": n.id, "castle": site.id, "size": men.size(), "members": members, "back": 0,
+			"struck": 0, "start": session.world.clock.seconds, "at_nest": INF, "home": false, "why": ""}
+	marches += 1
+	n.raid_warned = true
+	print("[raid] party %d of %d leaves castle %s for nest %d" % [id, men.size(), site.id, n.id])
+	_update_ranks()
+	return id
+
+
+## Whether a player's dragon is within `radius` (m, flat) of `pos`.
+func _player_near(pos: Vector3, radius: float) -> bool:
+	for player: NetPlayer in session.players.values():
+		if CastleSites.flat(player.dragon.global_position, pos) <= radius:
+			return true
+	return false
+
+
+## The party out against nest `id` ({} = none).
+func party_of(nest_id: int) -> Dictionary:
+	for p: Dictionary in parties.values():
+		if p["nest"] == nest_id:
+			return p
+	return {}
+
+
+## A raider of party `party` struck down dragon `net_id` (FaunaService):
+## counted when it was an egg or young of the raided nest.
+func struck(party: int, net_id: int) -> void:
+	var p: Dictionary = parties.get(party, {})
+	if not p.is_empty() and int((ranks.get(net_id, {}) as Dictionary).get(p["nest"], -1)) == RaidRules.RANK_YOUNG:
+		p["struck"] = int(p["struck"]) + 1
+
+
+## The dragons raiders go for: eggs and young, the mate, the players of
+## each nest with a party out that has not turned for home.
+func _update_ranks() -> void:
+	ranks.clear()
+	for p: Dictionary in parties.values():
+		if p["home"]:
+			continue
+		var n: BuiltNest = session.nesting.nests.get(p["nest"])
+		if n == null:
+			continue
+		for y in session.brood.of_nest(n.id):
+			_rank(y.dragon, n.id, RaidRules.RANK_YOUNG)
+		for owner in n.owners():
+			var g := session.mates.mate_of(owner)
+			if g != null and g.nest_id == n.id:
+				_rank(g.dragon, n.id, RaidRules.RANK_MATE)
+		for player: NetPlayer in session.players.values():
+			if n.belongs_to(player.player_name):
+				_rank(player.dragon, n.id, RaidRules.RANK_PLAYER)
+
+
+func _rank(d: Dragon, nest_id: int, rank: int) -> void:
+	if d == null or d.vitals.dead:
+		return
+	if not ranks.has(d.net_id):
+		ranks[d.net_id] = {}
+	ranks[d.net_id][nest_id] = rank
+
+
+## Whether any target of nest `n` is within RaidRules.AREA of it.
+func _targets_left(n: BuiltNest) -> bool:
+	for net_id: int in ranks:
+		if not (ranks[net_id] as Dictionary).has(n.id):
+			continue
+		var d: Dragon = session.dragons.get(net_id)
+		if d != null and not d.vitals.dead and CastleSites.flat(d.global_position, n.position) <= RaidRules.AREA:
+			return true
+	return false
+
+
+## Once a second: each party's members still out; it turns for home when
+## RaidRules.turn_home says so (the nest's players are told); raiders back
+## in their castle's walls fold back into its garrison; with nobody within
+## GarrisonService.LEAVE of the nest or of any of them they all are home at
+## once. A party with nobody left out is over: the raid sign goes. Returns
+## true when a party ended.
+func _step_parties(now: float) -> bool:
+	if parties.is_empty():
+		ranks.clear()
+		return false
+	_update_ranks()
+	var garrisons := session.fauna.garrisons
+	var sim := garrisons.sim
+	var any_ended := false
+	for id: int in parties.keys():
+		var p: Dictionary = parties[id]
+		var n: BuiltNest = session.nesting.nests.get(p["nest"])
+		var site := garrisons.find(p["castle"])
+		var out: Array[Creature] = []
+		for cid: int in p["members"]:
+			var c := sim.get_creature(cid)
+			if c != null and c.raid == id:
+				out.append(c)
+		var dead := int(p["size"]) - out.size() - int(p["back"])
+		if n != null and p["at_nest"] == INF:
+			for c in out:
+				if CastleSites.flat(c.position, n.position) <= RaidRules.AT_NEST * 2.0:
+					p["at_nest"] = now
+					print("[raid] party %d is at nest %d" % [id, n.id])
+					break
+		if not p["home"]:
+			var why := "the nest is gone" if n == null or site == null else RaidRules.turn_home(int(p["size"]), dead, int(p["struck"]),
+					now - float(p["at_nest"]) if p["at_nest"] != INF else INF, now - float(p["start"]),
+					_targets_left(n), site.def, session.world.clock.day_length)
+			if why != "":
+				p["home"] = true
+				p["why"] = why
+				for c in out:
+					c.raid_home = true
+					c.target = 0
+				print("[raid] party %d turns for home: %s (%d dead, %d struck down)" % [id, why, dead, int(p["struck"])])
+				if n != null:
+					_tell_nest(n, "The raiders turn for home." if dead == 0 else "The raiders turn for home, %d of %d dead." % [dead, int(p["size"])])
+		var fold_all := site == null or not _anyone_near(n, out)
+		var still: Array[int] = []
+		for c in out:
+			if fold_all or (c.raid_home and site.covers(c.position.x, c.position.z)):
+				if fold_all:
+					garrisons.fold_raider(c)
+				else:
+					garrisons.home_from_raid(site, c)
+				p["back"] = int(p["back"]) + 1
+			else:
+				still.append(c.id)
+		p["members"] = still
+		if still.is_empty():
+			parties.erase(id)
+			ended += 1
+			any_ended = true
+			print("[raid] party %d is over: %d home, %d dead, %d struck down" % [id, int(p["back"]), dead, int(p["struck"])])
+			if n != null and party_of(n.id).is_empty():
+				n.raid_warned = false
+	if any_ended:
+		_update_ranks()
+		garrisons.update_losses()
+	return any_ended
+
+
+## Whether a player is within GarrisonService.LEAVE of nest `n` or of a
+## raider of `out`.
+func _anyone_near(n: BuiltNest, out: Array[Creature]) -> bool:
+	if n != null and _player_near(n.position, GarrisonService.LEAVE):
+		return true
+	for c in out:
+		if _player_near(c.position, GarrisonService.LEAVE):
+			return true
+	return false
+
+
+## Tells every player of nest `n` in the game.
+func _tell_nest(n: BuiltNest, line: String) -> void:
+	for player: NetPlayer in session.players.values():
+		if n.belongs_to(player.player_name):
+			session.nesting.tell(player.peer_id, PackedStringArray([line]), true)
 
 
 ## The war horn: every player of nest `n` in the game hears it from the
@@ -264,7 +464,7 @@ func level_of(n: BuiltNest) -> int:
 func describe(n: BuiltNest) -> String:
 	var t: Dictionary = timers.get(n.id, {})
 	if t.is_empty():
-		return "Nest %d: no castle raids it%s" % [n.id, " (raids are off in this world)" if session.settings.raids <= 0.0 else ""]
+		return "Nest %d: no castle raids it%s%s" % [n.id, " (raids are off in this world)" if session.settings.raids <= 0.0 else "", describe_party(n)]
 	var garrisons := session.fauna.garrisons
 	var site := garrisons.find(t["castle"])
 	if site == null:
@@ -272,6 +472,19 @@ func describe(n: BuiltNest) -> String:
 	var clock := session.world.clock
 	var left := float(t["next"]) - clock.seconds
 	var size := RaidRules.group_size(level_of(n), session.settings.raids, garrisons.garrison_of(site), site.def)
-	return "Nest %d: raided by %s %s, %.0f m %s; raid %d in %.2f days (%.0f s)%s; %d raiders (level %d)" % [n.id, site.def.id, site.id,
+	var text := "Nest %d: raided by %s %s, %.0f m %s; raid %d in %.2f days (%.0f s)%s; %d raiders (level %d)" % [n.id, site.def.id, site.id,
 			CastleSites.flat(site.centre, n.position), RaidRules.compass(n.position, site.centre), int(t["count"]) + 1,
 			left / clock.day_length, left / maxf(clock.rate(), 0.001), ", horn sounded" if t["warned"] else "", size, level_of(n)]
+	return text + describe_party(n)
+
+
+## "; a party of 6 is out: 4 marching, 1 dead, 1 home; ..." ("" = none).
+func describe_party(n: BuiltNest) -> String:
+	var p := party_of(n.id)
+	if p.is_empty():
+		return ""
+	var out: int = (p["members"] as Array).size()
+	var dead := int(p["size"]) - out - int(p["back"])
+	var where := "going home (%s)" % p["why"] if p["home"] else ("at the nest" if p["at_nest"] != INF else "marching")
+	return "\nA party of %d from %s is out: %d %s, %d dead, %d home; %d eggs or young struck down" % [int(p["size"]), p["castle"],
+			out, where, dead, int(p["back"]), int(p["struck"])]

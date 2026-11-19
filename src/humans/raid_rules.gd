@@ -9,6 +9,15 @@ extends RefCounted
 const SEARCH := 2000.0
 ## Mixed into the gap hash (raids only).
 const SALT := 0x7a1d5
+## Raiders go for targets within this distance (m, flat) of the nest.
+const AREA := 60.0
+## A raider this close (m, flat) to the nest's middle has got there.
+const AT_NEST := 4.0
+## Target ranks: lower goes first (eggs and young, then the mate, then the
+## nest's players).
+const RANK_YOUNG := 0
+const RANK_MATE := 1
+const RANK_PLAYER := 2
 
 
 ## Whether the nest at `nest_pos` is within the castle's raid range (flat).
@@ -97,6 +106,46 @@ static func level_of(levels: Array[int]) -> int:
 	for l in levels:
 		best = maxi(best, l)
 	return best
+
+
+## The roles a party of `size` is made of: in `order` (CastleGarrison.roles():
+## footmen, archers, riders, knights last), as many of each as `available`
+## (role -> humans of it free to go) gives, until it is `size`. Catapults
+## and horses never go.
+static func party_roles(order: Array[StringName], available: Dictionary, size: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for role in order:
+		if role == CastleGarrison.CATAPULT or role == CastleGarrison.HORSE:
+			continue
+		for i in int(available.get(role, 0)):
+			if out.size() >= size:
+				return out
+			out.append(role)
+	return out
+
+
+## Whether a raid party turns for home, and why ("" = not yet): half of it
+## dead, or it struck down as many eggs and young as it numbered, or it got
+## to the nest and nothing is left there to attack, or its time is up
+## (`at_nest`: clock seconds since the first got there, INF before;
+## `out`: since it set off).
+static func turn_home(size: int, dead: int, struck: int, at_nest: float, out: float, targets_left: bool,
+		def: CastleDef, day_length: float) -> String:
+	if size <= 0 or dead * 2 >= size:
+		return "half the party is dead"
+	if struck >= size:
+		return "each struck down an egg or young"
+	if at_nest != INF and not targets_left:
+		return "nothing left to attack"
+	var stay := raid_seconds(def, day_length)
+	if (at_nest != INF and at_nest >= stay) or out >= stay * 2.0:
+		return "its time is up"
+	return ""
+
+
+## Clock seconds a party stays at the nest (CastleDef.raid_time).
+static func raid_seconds(def: CastleDef, day_length: float) -> float:
+	return maxf(def.raid_time, 0.0) / 24.0 * day_length
 
 
 ## Clock seconds before a raid that its warning (the war horn) comes.

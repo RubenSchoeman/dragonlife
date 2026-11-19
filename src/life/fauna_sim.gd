@@ -108,9 +108,11 @@ func damage(id: int, amount: float, killer: int = 0, breath: bool = false, from:
 
 
 ## One server step of `dt` seconds. `viewers`: player dragon positions.
-## `dragons`: [{"id", "position", "length"[, "egg", "centre", "velocity"]}]
-## of living dragons (an egg is prey to predators; other animals take no
-## notice of it; archers aim at the centre and lead by the velocity). `corpses`:
+## `dragons`: [{"id", "position", "length"[, "egg", "centre", "velocity",
+## "raid", "raid_only"]}] of living dragons (an egg is prey to predators;
+## other animals take no notice of it; archers aim at the centre and lead
+## by the velocity; "raid": {nest id: RaidRules rank} for raiders of those
+## nests; "raid_only": only raiders see it). `corpses`:
 ## [{"id", "position"}] of corpses lying about. Returns the events since the
 ## last step: {"type": "died", "creature", "killer"}, {"type": "bite_dragon",
 ## "dragon", "damage", "creature"}, {"type": "eat", "item", "food"},
@@ -307,18 +309,19 @@ static func missile_of(def: FaunaDef) -> AbilityDef:
 func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary], grid: Dictionary, groups: Dictionary) -> CreatureSenses:
 	var s := CreatureSenses.new()
 	var hunts := c.def.behaviour == FaunaDef.PREDATOR and not c.is_fish()
+	if c.raid != 0 and c.def.behaviour == FaunaDef.HUMAN:
+		_sense_raid(c, s, dragons)
 	for d in dragons:
-		if not hunts and d.get("egg", false):
+		if s.raid_target:
+			break
+		if (not hunts and d.get("egg", false)) or d.get("raid_only", false):
 			continue
 		var p: Vector3 = d["position"]
 		var dist := p.distance_to(c.position)
+		if c.raid != 0 and dist >= HumanBrain.CLOSE:
+			continue  # a raider takes on only its targets, or a dragon right by it
 		if dist < s.dragon_dist:
-			s.dragon_dist = dist
-			s.dragon_pos = p
-			s.dragon_length = d["length"]
-			s.dragon_id = d["id"]
-			s.dragon_centre = d.get("centre", Vector3.INF)
-			s.dragon_velocity = d.get("velocity", Vector3.ZERO)
+			_sense_dragon(s, d, dist)
 	if c.group != 0 and groups.has(c.group):
 		var g: Array = groups[c.group]
 		if int(g[1]) > 1:
@@ -358,6 +361,37 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 		if not c.def.prey.is_empty():
 			_find_prey(c, s, grid)
 	return s
+
+
+func _sense_dragon(s: CreatureSenses, d: Dictionary, dist: float) -> void:
+	s.dragon_dist = dist
+	s.dragon_pos = d["position"]
+	s.dragon_length = d["length"]
+	s.dragon_id = d["id"]
+	s.dragon_centre = d.get("centre", Vector3.INF)
+	s.dragon_velocity = d.get("velocity", Vector3.ZERO)
+
+
+## A raider on its way to (or at) the nest: the target it goes for among
+## `dragons` whose "raid" ({nest id: RaidRules rank}) names its nest, within
+## RaidRules.AREA of the nest: the lowest rank, then the nearest.
+func _sense_raid(c: Creature, s: CreatureSenses, dragons: Array[Dictionary]) -> void:
+	if c.raid_home:
+		return
+	var best_rank := 1 << 30
+	for d in dragons:
+		var ranks: Dictionary = d.get("raid", {})
+		if not ranks.has(c.raid_nest):
+			continue
+		var p: Vector3 = d["position"]
+		if Vector2(p.x - c.raid_to.x, p.z - c.raid_to.z).length() > RaidRules.AREA:
+			continue
+		var rank := int(ranks[c.raid_nest])
+		var dist := p.distance_to(c.position)
+		if rank < best_rank or (rank == best_rank and dist < s.dragon_dist):
+			best_rank = rank
+			_sense_dragon(s, d, dist)
+			s.raid_target = true
 
 
 func _nearest_corpse(c: Creature, corpses: Array[Dictionary]) -> Dictionary:

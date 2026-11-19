@@ -40,6 +40,8 @@ const WANDER := 12.0
 const WALL_WANDER := 3.0
 ## Fleeing: once the dragon is past `calm_distance`, it runs on this long (s).
 const CALM_SECONDS := 4.0
+## A blocked raider tries the other way round after this many seconds.
+const DETOUR_SECONDS := 3.0
 ## Archers: the first arrow leaves this share of the missile's cooldown
 ## after it starts drawing (BipedPose.BOW_RELEASE: the pose lets go then).
 const DRAW_SHARE := BipedPose.BOW_RELEASE
@@ -57,6 +59,9 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 		return
 	if c.state == Creature.State.FLEE:
 		_start_patrol(c)
+	if c.raid != 0:
+		_raid(c, s, seen, dt)
+		return
 	if _crew(c, s, seen):
 		return
 	if seen:
@@ -75,7 +80,7 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 static func sees(c: Creature, s: CreatureSenses) -> bool:
 	if s.dragon_dist == INF:
 		return false
-	if s.dragon_dist < CLOSE:
+	if s.raid_target or s.dragon_dist < CLOSE:
 		return true
 	if Vector2(s.dragon_pos.x - c.home.x, s.dragon_pos.z - c.home.z).length() > leash(c):
 		return false
@@ -141,7 +146,7 @@ static func _fight(c: Creature, s: CreatureSenses, dt: float = CreatureBrain.THI
 	if s.dragon_above > HIGH_FLYER:
 		# Out of reach: gather in the courtyard (or at home) and watch it.
 		c.state = Creature.State.ALERT
-		var gather := s.castle.centre if s.castle != null else c.home
+		var gather := c.raid_to if c.raid != 0 and not c.raid_home else (s.castle.centre if s.castle != null else c.home)
 		var go := Vector3(gather.x - c.position.x, 0.0, gather.z - c.position.z)
 		if go.length() > 3.0:
 			c.want_dir = route(c, s.castle, gather)
@@ -165,6 +170,34 @@ static func _fight(c: Creature, s: CreatureSenses, dt: float = CreatureBrain.THI
 	c.state = Creature.State.CHASE
 	c.want_dir = route(c, s.castle, s.dragon_pos)
 	c.want_speed = c.def.walk_speed * 1.5 if c.tired > 0.0 else c.def.run_speed
+
+
+## A raider (docs/design/raids.md, "March and attack"): fights a target
+## the senses picked (FaunaSim: the nest's eggs and young first, then its
+## mate, then its players; a dragon right by it), else marches to the nest
+## (out of its castle's gate first) and waits there; going home, it marches
+## back into its castle's courtyard (RaidService folds it back).
+static func _raid(c: Creature, s: CreatureSenses, seen: bool, dt: float) -> void:
+	if seen and not c.raid_home:
+		_fight(c, s, dt)
+		return
+	c.charge = KnightCharge.NONE
+	c.target = 0
+	var to := c.raid_to
+	if c.raid_home:
+		to = s.castle.centre if s.castle != null else c.home
+	var flat := Vector2(to.x - c.position.x, to.z - c.position.z).length()
+	if not c.raid_home and flat < RaidRules.AT_NEST:
+		c.state = Creature.State.ALERT
+		c.want_speed = 0.0
+		return
+	c.state = Creature.State.PATROL
+	c.want_dir = route(c, s.castle, to)
+	# On foot at a run; a rider at a canter (MountRules: half a gallop), so
+	# the party keeps somewhat together.
+	c.want_speed = c.def.run_speed * (0.5 if c.mount_id != 0 else 1.0)
+	if c.tired > 0.0:
+		c.want_speed = c.def.walk_speed * 1.5
 
 
 ## A crewman stays at his siege engine's side, facing the dragon, unless it
@@ -360,6 +393,13 @@ static func route(c: Creature, castle: CastleSite, to: Vector3) -> Vector3:
 		# A horse cannot step round the stone as a man does: it turns along
 		# it (either way, or back out of a corner) until the way is clear.
 		dir = dir.rotated(Vector3.UP, [PI * 0.5, -PI * 0.5, PI * 0.8, -PI * 0.8][c.rng.randi() % 4])
+	elif c.raid != 0 and c.blocked and (castle == null or not castle.covers(c.position.x, c.position.z)):
+		# A raider far from home walks along a steep bank or water's edge
+		# until it can go on, trying the other side after every
+		# DETOUR_SECONDS blocked (`zigzag` counts them; a human never zigzags).
+		c.zigzag += CreatureBrain.THINK_INTERVAL
+		var side := 1.0 if (c.id + int(c.zigzag / DETOUR_SECONDS)) % 2 == 0 else -1.0
+		dir = dir.rotated(Vector3.UP, PI * 0.5 * side)
 	return dir
 
 

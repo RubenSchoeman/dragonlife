@@ -157,11 +157,17 @@ func _step(dt: float) -> void:
 					"centre": CombatRules.dragon_centre(d.def, d.global_position), "velocity": d.motion.velocity})
 	# NPC dragons: animals take them as they take players' (fear the big,
 	# predators go for the small).
+	# An egg in a nest is seen by the raiders of that nest only.
+	var ranks := session.raids.ranks
 	for npc: NpcDragon in session.npcs.values():
 		var d := npc.dragon
-		if not d.vitals.dead and not d.is_egg():
-			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length,
-					"centre": CombatRules.dragon_centre(d.def, d.global_position), "velocity": d.motion.velocity})
+		if not d.vitals.dead and (not d.is_egg() or ranks.has(d.net_id)):
+			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length, "egg": d.is_egg(),
+					"raid_only": d.is_egg(), "centre": CombatRules.dragon_centre(d.def, d.global_position), "velocity": d.motion.velocity})
+	if not ranks.is_empty():
+		for e in dragons:
+			if ranks.has(e["id"]):
+				e["raid"] = ranks[e["id"]]
 	var corpses: Array[Dictionary] = []
 	for item: FoodItem in session.world.items.items.values():
 		if item.is_corpse() and item.carried_by == 0:
@@ -202,6 +208,9 @@ func _apply(events: Array[Dictionary]) -> void:
 				var d: Dragon = session.dragons.get(e["dragon"])
 				if d != null:
 					session.combat.hurt_dragon(d, e["damage"])
+					var by: Creature = e["creature"]
+					if by.raid != 0 and d.vitals.dead:
+						session.raids.struck(by.raid, d.net_id)
 			"eat":
 				var item: FoodItem = session.world.items.items.get(e["item"])
 				if item != null:

@@ -130,7 +130,7 @@ func update(viewers: Array[Vector3]) -> void:
 		keep[(e[0] as CastleSite).id] = true
 	for id: StringName in _live.keys():
 		if not keep.has(id):
-			fold(id)
+			fold(id, true)
 		else:
 			_prune(id)
 	if enabled:
@@ -250,12 +250,157 @@ func _release(id: StringName, cid: int) -> void:
 	_update_losses()
 
 
-## Folds a castle's live humans back into its counts (removed, no corpses).
-func fold(id: StringName) -> void:
+## Folds a castle's live humans back into its counts (removed, no corpses);
+## `keep_raiders`: those out on a raid (and their horses) stay.
+func fold(id: StringName, keep_raiders: bool = false) -> void:
 	release_strays()
-	for cid: int in (_live.get(id, {}) as Dictionary):
+	var live: Dictionary = _live.get(id, {})
+	for cid: int in live.keys():
+		var c := sim.get_creature(cid)
+		if keep_raiders and c != null and c.raid != 0:
+			continue
 		sim.remove(cid)
-	_live.erase(id)
+		live.erase(cid)
+	if live.is_empty():
+		_live.erase(id)
+
+
+# --- Raids ---------------------------------------------------------------------
+
+## Sends a raid party of `size` from `site` to the nest `nest_id` at
+## `nest_pos` (docs/design/raids.md, "March and attack"): its roles by
+## RaidRules.party_roles; a live human of a role that is free (not crew,
+## not out already) goes first, the rest are spawned at the yard side of
+## the gate, riders on stable horses while there are some (live horses not
+## ridden first). All are tagged with the party (`party`, a new group) and
+## head for the nest. Within CAP. Returns the raiders (not their horses).
+func send_raid(site: CastleSite, party: int, nest_id: int, nest_pos: Vector3, size: int) -> Array[Creature]:
+	var out: Array[Creature] = []
+	var g := garrison_of(site)
+	if not _live.has(site.id):
+		_live[site.id] = {}
+	var live: Dictionary = _live[site.id]
+	var free := {}  # role -> [live creatures free to go]
+	var have := {}  # role -> live count
+	for cid: int in live:
+		var c := sim.get_creature(cid)
+		if c == null:
+			continue
+		var role: StringName = live[cid]
+		have[role] = int(have.get(role, 0)) + 1
+		if c.def is HumanDef and c.raid == 0 and c.post_of == 0 and c.state != Creature.State.FLEE:
+			if not free.has(role):
+				free[role] = []
+			free[role].append(c)
+	var available := {}
+	for role in g.roles():
+		available[role] = (free.get(role, []) as Array).size() + maxi(g.count(role) - int(have.get(role, 0)), 0)
+	var roles := RaidRules.party_roles(g.roles(), available, size)
+	var group := sim.new_group()
+	var l := site.layout()
+	var gate := l.gate - l.gate_out * (site.def.tower_size * 0.5 + 3.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([site.layout_seed, party, 0x4a1d])
+	var budget := CAP - live_count()
+	for role in roles:
+		var c: Creature = null
+		var list: Array = free.get(role, [])
+		if not list.is_empty():
+			c = list.pop_front()
+		elif budget > 0:
+			var def := FaunaDef.find(role)
+			var local := gate + Vector3(rng.randf_range(-2.0, 2.0), 0.0, rng.randf_range(-2.0, 2.0)) \
+					- l.gate_out * rng.randf_range(0.0, 4.0)
+			var p := site.transform() * local
+			p = Vector3(p.x, site.base, p.z)
+			var out_dir := site.transform().basis * l.gate_out
+			c = sim.spawn(def, rng.randf_range(def.scale_min, def.scale_max), p, group, atan2(-out_dir.x, -out_dir.z))
+			c.castle = site.id
+			live[c.id] = role
+			budget -= 1
+			if (def as HumanDef).mounted and budget > 0:
+				_horse_for(site, c, live, budget, rng)
+				if c.mount_id != 0:
+					budget -= 1
+		if c == null:
+			break
+		c.group = group
+		c.raid = party
+		c.raid_nest = nest_id
+		c.raid_to = nest_pos
+		c.raid_home = false
+		c.home = nest_pos
+		c.alarm_id = 0
+		c.state = Creature.State.PATROL
+		c.goal = Vector3.INF
+		var horse := sim.get_creature(c.mount_id) if c.mount_id != 0 else null
+		if horse != null:
+			horse.raid = party
+		out.append(c)
+	if live.is_empty():
+		_live.erase(site.id)
+	_update_losses()
+	return out
+
+
+## A stable horse for raider `c` spawned at the gate: a live one standing
+## in its stall first, else a new one while the stable has more horses than
+## are live.
+func _horse_for(site: CastleSite, c: Creature, live: Dictionary, budget: int, rng: RandomNumberGenerator) -> void:
+	var steed := FaunaDef.find((c.def as HumanDef).mount_fauna)
+	if steed == null:
+		return
+	var horses := 0
+	for cid: int in live:
+		if live[cid] != CastleGarrison.HORSE:
+			continue
+		horses += 1
+		var h := sim.get_creature(cid)
+		if h != null and h.mount_id == 0 and h.castle == site.id:
+			h.position = c.position
+			h.yaw = c.yaw
+			h.state = Creature.State.IDLE
+			sim.mount(c, h)
+			return
+	if horses >= garrison_of(site).count(CastleGarrison.HORSE) or budget <= 0:
+		return
+	var horse := sim.spawn(steed, rng.randf_range(steed.scale_min, steed.scale_max), c.position, sim.new_group(), c.yaw)
+	horse.castle = site.id
+	live[horse.id] = CastleGarrison.HORSE
+	sim.mount(c, horse)
+
+
+## A raider of `site` back home: no longer on the raid; it lives in the
+## courtyard again (folded with the rest when nobody is near).
+func home_from_raid(site: CastleSite, c: Creature) -> void:
+	for x: Creature in [c, sim.get_creature(c.mount_id) if c.mount_id != 0 else null]:
+		if x == null:
+			continue
+		x.raid = 0
+		x.raid_nest = 0
+		x.raid_to = Vector3.INF
+		x.raid_home = false
+		x.goal = Vector3.INF
+	# A courtyard spot (an archer too: the walls are no way up from the yard).
+	var spots := site.layout().spots
+	var p := site.centre
+	if not spots.is_empty():
+		p = site.transform() * spots[c.id % spots.size()]
+	c.home = Vector3(p.x, site.base, p.z)
+	c.state = Creature.State.PATROL
+
+
+## Folds raider `c` (and its horse) back into its castle's counts at once:
+## it is home (removed; nobody saw it go).
+func fold_raider(c: Creature) -> void:
+	var live: Dictionary = _live.get(c.castle, {})
+	if c.mount_id != 0:
+		live.erase(c.mount_id)
+		sim.remove(c.mount_id)
+	live.erase(c.id)
+	sim.remove(c.id)
+	if live.is_empty():
+		_live.erase(c.castle)
 
 
 ## Back to full strength (the missing spawn on the next update if near).

@@ -82,6 +82,10 @@ extends Resource
 @export_range(0.0, 1.0) var raid_keep := 0.25
 ## In-game hours before a raid that the nest's players hear the war horn.
 @export var raid_warning := 1.0
+## In-game hours a raid party stays at the nest before it turns for home
+## (counted from when the first of it gets there; one that never gets
+## there turns after twice this from the start).
+@export var raid_time := 6.0
 
 @export_group("Look")
 @export var stone_color := Color(0.56, 0.54, 0.5)
@@ -161,6 +165,8 @@ func problems() -> PackedStringArray:
 		out.append("%s: raid_base and raid_per_level must not be negative, raid_keep 0..1" % what)
 	if raid_warning < 0.0 or raid_warning >= raid_days_min * 24.0:
 		out.append("%s: raid_warning must be 0 up to less than raid_days_min in hours" % what)
+	if raid_time <= 0.0:
+		out.append("%s: raid_time must be over 0" % what)
 	for role: Variant in garrison:
 		if int(garrison[role]) < 0:
 			out.append("%s: garrison '%s' below 0" % [what, role])
