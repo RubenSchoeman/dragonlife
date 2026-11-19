@@ -274,9 +274,12 @@ static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector
 	_tri_out(st, a, c, d, out, color)
 
 
-## A triangle facing `out` (the winding is turned to match).
+## A triangle facing `out` (the winding is turned to match). Godot's front
+## faces wind clockwise seen from the front, so (b - a) x (c - a) points
+## away from `out`; the other way round the faces are culled and the castle
+## shows only its insides.
 static func _tri_out(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, out: Vector3, color: Color) -> void:
-	if (b - a).cross(c - a).dot(out) < 0.0:
+	if (b - a).cross(c - a).dot(out) > 0.0:
 		var t := b
 		b = c
 		c = t

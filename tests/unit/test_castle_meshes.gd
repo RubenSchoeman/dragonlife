@@ -134,15 +134,21 @@ func test_gate_ramp_runs_from_the_gate_down_to_the_ground() -> void:
 func test_faces_point_outward() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0xFFFFFFFF)  # flat, as CastleMeshes.build
 	var box := AABB(Vector3(1, 2, 3), Vector3(2, 5, 1))
 	CastleMeshes._box(st, box, Color.GRAY, true)
 	var arrays := st.commit_to_arrays()
 	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	assert_eq(v.size(), 36)
+	# Godot's front faces wind clockwise seen from the front: (b - a) x (c - a)
+	# points into the box, and the normal generated from it points out.
+	st.generate_normals()
+	var normals: PackedVector3Array = st.commit_to_arrays()[Mesh.ARRAY_NORMAL]
 	for i in range(0, v.size(), 3):
-		var normal := (v[i + 1] - v[i]).cross(v[i + 2] - v[i])
+		var winding := (v[i + 1] - v[i]).cross(v[i + 2] - v[i])
 		var mid := (v[i] + v[i + 1] + v[i + 2]) / 3.0
-		assert_gt(normal.dot(mid - box.get_center()), 0.0, "triangle %d faces out" % (i / 3))
+		assert_lt(winding.dot(mid - box.get_center()), 0.0, "triangle %d winds clockwise from outside" % (i / 3))
+		assert_gt(normals[i].dot(mid - box.get_center()), 0.0, "triangle %d normal points out" % (i / 3))
 
 
 func test_touching_finds_castles_near_a_rect() -> void:
