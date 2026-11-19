@@ -262,6 +262,64 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 
 **Play-test:** start as a human, ride a horse, shoot a dragon with a bow; a friend plays the dragon.
 
+## Farms, roads and the human economy (Phases 23–28)
+
+Owner request (2026-11-19): farms near castles (close enough for the castle to come and fight for them), roads between castles and farms that people travel, farm animals (cows milked, chickens lay eggs, pigs, sheep, goats) and crops a dragon can eat, farmers ploughing, planting, watering and harvesting, and a store per farm as the seed of a human economy. Owner choices: farms regrow a castle's garrison; every elemental attack damages every building; a dragon eats animals and crops and raids the store. Umbrella design note: `docs/design/farms.md`. The economy itself (coin, trade, building, barracks) is an outline in the backlog.
+
+## ⬜ Phase 23 — Farm sites and buildings (design note `docs/design/farms.md`)
+
+- [ ] `FarmSites`: 1–3 farms per castle 150–350 m out, site checks, cached on every machine (task 1)
+- [ ] `FarmDef` content (farm, dairy, grain) and `FarmLayout`: yard, house, barn, well, pens, field plots on the slope (task 2)
+- [ ] Wooden flat-shaded meshes, box collision, built by draw range; flora skips yards and fields (task 3)
+- [ ] Console `farms`, `tpfarm`, `farm info`; scenario `farm`; wiki (task 4)
+
+**Play-test:** fly from a castle to its farms; they sit well on the ground, fields follow the slope; the frame rate holds.
+
+## ⬜ Phase 24 — Roads
+
+- [ ] `RoadNet`: castle ↔ its farms, castle ↔ two nearest castles within 4 km; seeded, from either end (task 1)
+- [ ] `RoadRoute`: A* over the terrain shape (slope cost, no deep water, gates open), smoothing, cache on a worker (task 2)
+- [ ] Ribbon meshes by draw range; flora skips roads; strips over dug ground hidden (task 3)
+- [ ] `RoadFollow` for humans (road speed ratio); console `roads`, `tproad`; scenario `road`; wiki (task 4)
+
+**Play-test:** follow a road from a castle to its farms and on to the next castle; it looks like a road, never climbs a cliff or runs into a lake.
+
+## ⬜ Phase 25 — Farm animals
+
+- [ ] `cow`, `pig`, `sheep` bodies and content; `chicken` with a small bird body; tame goat (task 1)
+- [ ] Pen counts per farm, spawned near players, `TameBrain` in the pen; broken fence → they go wild (task 2)
+- [ ] Produce as data (milk, eggs, wool; timers); meat foods (beef, pork, mutton, chicken); kill XP (task 3)
+- [ ] `farms.json` save kind (counts) and farm state sync; scenario `farm_animals`; mp test; wiki (task 4)
+
+**Play-test:** swoop on a farm and carry off a cow; chickens scatter in the coop; the dead stay dead after leaving and coming back.
+
+## ⬜ Phase 26 — Crops and farmers
+
+- [ ] `CropDef` content (wheat, barley, cabbage, carrots, turnips) and `FieldRules`: plough, sow, water, grow, ripe, spoil; off-screen advance (task 1)
+- [ ] Plot state saved and synced; plants drawn as a `MultiMesh` per farm and stage (task 2)
+- [ ] `farmer` content and `FarmerBrain`: job choice, walk, work poses, carry to the barn; milking, shearing, eggs; sleep at night (task 3)
+- [ ] A dragon eats a ripe plot; console `field`; scenario `crops`; perf with a farm in range; wiki (task 4)
+
+**Play-test:** watch a farmer plough, sow, water and harvest a plot over a few days; eat a ripe wheat field.
+
+## ⬜ Phase 27 — Farm store and broken farms
+
+- [ ] `GoodDef` content kind (milk, eggs, wool, grains, vegetables, meats; edible ones name a food) (task 1)
+- [ ] `FarmStore` per farm: farmers fill it, capacity; saved and synced; console `store` (task 2)
+- [ ] Farm buildings and fences with health: `AbilityDef.wood_ratio`; every elemental ability hurts every building (checked); claws (task 3)
+- [ ] A broken barn: the dragon eats the store, bite by bite; scenario `farm_store`; wiki (task 4)
+
+**Play-test:** burn a barn down with fire, freeze or wash another; eat the eggs and milk inside; the wool stays.
+
+## ⬜ Phase 28 — Defending farms, travel and regrowth
+
+- [ ] Farm alarm: farmers flee by road; the castle sends a sally party along the road and marches it home (task 1)
+- [ ] Farmers carry goods to the castle store by road (task 2)
+- [ ] Farms regrow the castle: an empty castle with farmers left gets soldiers back; farmers and herds regrow; a castle and all its farms empty is a ruin; `castles.json` migration (task 3)
+- [ ] Console `farm alarm`, `farm regrow`; scenarios `farm_defence`, `castle_refill`; mp test; balance; wiki (task 4)
+
+**Play-test:** attack a farm: the castle's soldiers run down the road to fight; kill every soldier at a castle and watch new ones walk in from its farms over the days.
+
 ---
 
 ## After the base game
@@ -270,5 +328,6 @@ New features follow the same loop: design note → new numbered phase here → c
 
 ### Backlog (unscheduled ideas)
 
+- Human economy (after Phase 28; outline in `docs/design/farms.md`): coin and prices, trade at farm stores and castle markets, castle food needs, a human player building farms, walls, barracks and castles, recruiting soldiers
 - Steam / relay networking instead of join-by-IP
 - More dragon types, biomes, weather

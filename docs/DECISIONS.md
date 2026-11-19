@@ -777,3 +777,20 @@ Design note `docs/design/human_player.md`.
 | Balance (part E) | `BalanceTable.humans` (console `balance humans`) and targets in `test_balance_table`: a juvenile takes 4–8 full arrows and ≥ 5 strikes to kill a human; an adult ≥ 12 arrows (≥ 15 s) and kills a human in ≤ 3 strikes, ≤ 10 s of breath; a bolt ≥ 2 arrows. Bow arrow 10 → 8 | Owner: a human with a bow against a juvenile and an adult; a lone archer must not out-trade an adult |
 | MP test (part E) | A third bot, BotH (`--body=human`), started by `run_mp_test.sh` when the server writes `out/mp_server/want_human`, so the dragon sections run as before | A late joiner tests the human spawn message too |
 | Bite target by aim (after Phase 22, owner request) | A player's bite takes, of everything in reach of the teeth (animals, dragons, humans, items), the one nearest the aim dot: `CombatRules.aim_ray` rebuilds the screen-centre ray on the server from the look yaw and pitch and the camera's orbit point (`DragonCamera.DRAGON_HEIGHT` × size; the camera sits on that line), `aim_gap` is the angle off it less the body's size. Replaces "human, then dragon, then animal by nearness to the teeth; items only with no living target; loose parts before bodies". NPC bites unchanged | Owner: bite toward what the aim dot is on. No new network data: look yaw and pitch are already sent |
+
+## Farms, roads and the human economy — plan (2026-11-19)
+
+Owner request; Phases 23–28; umbrella note `docs/design/farms.md`. Owner choices: farms regrow a castle's garrison; every elemental attack damages every building; a dragon eats farm animals and ripe crops and raids the farm store; the economy (coin, trade, building, barracks) is a backlog outline for now.
+
+| Topic | Decision | Why |
+|---|---|---|
+| Farm sites | 1–3 per castle (by style), 150–350 m from its middle, seeded from the castle id; castle-style checks (biome, height, bump test, clear of nests and lairs); worked out with the castle cell, never sent or saved | Inside the garrison's 600 m bubble, so the castle can come and fight; same pattern as `CastleSites` |
+| Farm buildings | Code-built wooden segments with box collision and health, as castle segments; fields draped on the terrain in ~8 m plots | Reuses `CastleSegment`, `CastleWalls`, `CastleStrike`; no terrain edits |
+| Building damage | New `AbilityDef.wood_ratio` beside `stone_ratio` (fire 2, frost 0.6, water 0.4, rock 1.5); every elemental ability must have both > 0 (checked) | Owner choice: every element hurts every building; rule 5 |
+| Roads | Ribbon meshes over `TerrainShape` heights, not terrain edits; castle ↔ farms and castle ↔ 2 nearest castles within 4 km; A* on 8 m cells (slope cost, no deep water); cached, never saved or sent | Terrain generator and saves unchanged (`GENERATOR_VERSION` 1); deterministic on every machine |
+| Farm animals | `FaunaDef`s (cow, pig, sheep, chicken; tame goat) in pens as counts per farm, `TameBrain`; produce as data (`produce`, `produce_every`, `produce_by`) | A creature costs 2–4 µs; the stable pattern already works |
+| Crops | `CropDef` content; plot state per farm (stage, `stage_at`, watered) on the server; `FieldRules` advances off-screen from elapsed time and farmer count | A farm visited after days looks as worked as one watched; cheap |
+| Farmers | `HumanDef` `farmer` + `FarmerBrain` job choice (harvest, water, animals, plough, sow) | Rule 4: job choice is a plain, tested rule |
+| Goods and store | New content kind `goods` (`GoodDef`, optional food); `FarmStore` counts with a capacity; a dragon eats edible goods from a broken barn | The seed of the economy; trade comes later without changing the store |
+| Castle regrowth | A castle with no soldiers but a farm with farmers is empty, not cleared; farms send a soldier a day; castle and all its farms empty = ruin for good. Replaces Phase 20's "every human dead = ruin" | Owner choice |
+| Saves | New `farms.json` kind (differences only); `castles.json` migration empties the farms of castles already cleared | Rule 7; old worlds stay as they were |

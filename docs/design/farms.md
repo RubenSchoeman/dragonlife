@@ -1,0 +1,120 @@
+# Farms, roads and the human economy (Phases 23–28, umbrella note)
+
+Goal (owner request, 2026-11-19):
+- Farms near castles, close enough that the castle's people come out to fight for the farmers when a farm is attacked.
+- Roads between castles and farms that people travel on.
+- Farms hold different animals and crops; a dragon can eat them.
+- Farmers go through a cycle: plough, plant, water, harvest.
+- Farm animals give goods: cows are milked, chickens lay eggs, pigs give meat; sheep and goats too.
+- Each farm has a store that its farmers fill, so that later human players and NPCs can buy and sell.
+- End goal (later, not planned in detail here): an economy for the human side, where a human player builds castles, farms, barracks and more to raise soldiers against the dragons.
+
+Owner choices (2026-11-19):
+- **Farms regrow the castle.** A castle whose soldiers are all dead is no longer a ruin for good while one of its farms still has farmers: the farms slowly send new soldiers until the garrison is back. Only a castle *and* all its farms emptied is a ruin for good. This changes Phase 20's "cleared castle" rule (decision 9 below).
+- **Dragons:** eat farm animals and ripe crops; break into the farm store and eat its food; every elemental attack (fire, frost, water, rock) damages every building, castles' and farms' alike.
+- **Plan depth:** farms, roads, animals, crops, farmers and stores are numbered phases (23–28). Money, trade and building are a backlog outline, planned in detail later.
+
+This note holds the shape of the whole feature and the decisions that span phases. Each phase adds an "As built" section here (or its own note when one gets large) when it starts.
+
+## Phases
+
+| Phase | What |
+|---|---|
+| 23 | Farm sites and buildings: `FarmSites` beside castles, `FarmDef`, layout (yard, house, barn, pens, well, fields), meshes, collision, flora skip |
+| 24 | Roads: a seeded road net (castle ↔ its farms, castle ↔ neighbour castles), routed over the terrain shape, drawn as ribbons |
+| 25 | Farm animals: cow, pig, chicken, sheep, tame goat in pens; produce (milk, eggs, wool); meat when killed; saved and synced |
+| 26 | Crops and farmers: `CropDef`, field plots with a growth cycle, `FarmerBrain` (plough, plant, water, harvest, milk, gather eggs); off-screen progress |
+| 27 | Farm store and broken farms: goods as data, a store per farm filled by farmers; buildings with health; a dragon breaks the barn and eats the store |
+| 28 | Defending farms, travel and regrowth: farm alarm brings the castle out along the road; farmers carry goods to the castle by road; farms refill a castle's garrison |
+
+Order matters:
+- Sites (23) before roads (24): roads join farms and castles.
+- Animals (25) before farmers (26): the farmer's cycle includes milking and gathering eggs.
+- The store (27) needs goods from both animals and crops.
+- Defence and regrowth (28) need roads to walk and the store's goods to carry.
+
+## What is reused
+
+- **Sites from the seed, never sent or saved:** `CastleSites` (`src/world/castle_sites.gd`): hashed cells, `TerrainShape.height_at` bump tests, a cache worked out on every machine, `covering`/`touching` for flora.
+- **Buildings = castle segments:** `CastleSegment` boxes, `CastleMeshes`-style flat-shaded meshes, box collision on the terrain layer, `CastleWalls` health, `CastleStrike` hit tests, rubble swap, the `EntitySync` castle record.
+- **People and animals = creatures:** `Creature`, `FaunaSim`, `CreatureBrain`, `FaunaService` roster and states, `CreatureView`. Farmers are `HumanDef`s (no weapon to speak of, low morale). Pen animals use `TameBrain` (the stable's), kept in a pen instead of a courtyard.
+- **Counts until a player is near:** `CastleGarrison` / `GarrisonService` (spawn within 600 m of a player, fold back past 900 m). A farm 150–350 m from its castle is inside the same bubble, so a player at a farm also wakes the castle.
+- **Food:** `FoodDef` / `FoodItems` (meat, berries on the ground); corpses give meat.
+- **Off-screen time:** `WorldClock` deadlines and rule classes that work out state from elapsed time (as `RaidRules.settle`, castle regrowth).
+
+## Decisions
+
+1. **Farm sites belong to a castle.**
+   - Each castle site (every style) gets 1–3 farm sites, hashed from the seed and the castle id: `FarmDef.per_castle`, by style.
+   - A farm stands 150–350 m from the castle's middle (open ground between, so the garrison can run there), on the plains, forest or coast biome, ≥ 4 m above sea, on a flat spot (the castle bump test over the farm yard), ≥ 60 m from other farms and ≥ 400 m from species nests and lairs (as castles).
+   - A farm id is `<castle id>/<n>`. A farm without its castle never exists, so a castle cell's work-out also makes its farms (cheap: a few bump tests).
+2. **Farm layout.**
+   - A yard on a low timber plinth (as the castle's stone one, less tall): farmhouse, barn (the store), well, and one pen per animal kind the farm keeps, all wooden fenced.
+   - Fields lie round the yard, draped on the terrain (no plinth), in plots of ~8 × 8 m; a field must slope < ~15°. Plots that fail are left out.
+   - `FarmDef` (`content/farms/*.tres`): yard size, buildings, pens (animal kind → head count), field plot count and crop weights, biome weights, farmer count. Styles to start: `farm` (mixed), `dairy` (cows, goats), `grain` (mostly fields, chickens). Adding a style needs no code.
+3. **Buildings are segments, wood is a ratio.**
+   - Farm buildings and fences are `CastleSegment`-like boxes with health. New `AbilityDef.wood_ratio` beside `stone_ratio`: fire 2.0 (wood burns), frost 0.6, water 0.4, rock spit 1.5, catapult stone 1.5, arrow 0.
+   - Owner choice: **every elemental attack damages every building** — no ability that is an element has a 0 ratio for stone or wood. (Today water 0.3 and frost 0.6 on stone already do; this is a rule for new abilities too, checked in `AbilityDef.problems()`.)
+   - Claws break buildings (`FarmDef.claw_ratio`). A broken fence lets the animals out (they go wild and bolt).
+4. **Roads.**
+   - **Ribbons, not terrain edits.** A road is a polyline; its mesh is a flat-shaded strip ~3 m wide laid 5 cm over `TerrainShape` heights, built per area in draw range. The generator is not changed (`GENERATOR_VERSION` stays 1) and nothing is saved or sent.
+   - **The net:** each castle to each of its farms; each castle to its two nearest neighbour castles within 4 km (an edge kept once, keyed by the two ids in order). Both ends are seeded, so each road can be worked out from either end on any machine.
+   - **Routing:** A* over a coarse grid (8 m) on `TerrainShape.height_at`: cost rises steeply with slope, water deeper than 0.5 m is closed (no bridges in Phase 24), castle and farm footprints closed except their gates. Smoothed and cached per edge. No route within a cost cap → no road.
+   - Flora skips road strips (as castle footprints). Digging under a road leaves the ribbon floating there: the road view hides strip pieces whose ground was edited (the edit log is known on every machine).
+   - Humans walking a road follow its polyline (`RoadFollow`), and go faster on it (`road_speed` ratio 1.2).
+5. **Farm animals are fauna.**
+   - New `FaunaDef`s: `cow`, `pig`, `chicken`, `sheep`; a tame goat reuses `goat` with a pen. Chickens need a small bird body (two legs, wings that flap but do not fly far); the rest are four-legged bodies with new features (udder, wool, snout, horns as now).
+   - Pen animals are counts per farm until a player is near (as a stable's horses), spawned in their pen with `TameBrain` keeping them there, bolting inside it when a dragon comes.
+   - **Produce is data:** `FaunaDef.produce` (a good id), `produce_every` (in-game hours) and `produce_by` (`farmer`: milked/sheared by a farmer; `self`: an egg left in the coop). Pigs give nothing but meat.
+   - Killed, they leave meat corpses like wild animals (new foods: `beef`, `pork`, `mutton`, `chicken_meat`) and XP by the mass rule. A farm animal killed is struck off the farm's count.
+6. **Crops are plots with a state.**
+   - `CropDef` (`content/crops/*.tres`): stages (ploughed → sown → sprouting → growing → ripe), hours per stage, water needed per stage, yield (a good id and amount), look (colours, heights), and the `FoodDef` a dragon gets by eating it ripe. Start with wheat, barley, cabbage, carrots, turnips.
+   - A plot's state is server state per farm: crop, stage, `stage_at` (clock), watered, and is saved and synced (decision 10).
+   - **The cycle:** a farmer ploughs an empty plot, sows the farm's chosen crop, waters it (bucket from the well) each stage that needs it, and harvests when ripe into the store; a plot not watered stops growing (it waits; it does not die in this phase). Ripe crops left unharvested for 2 days spoil back to ploughed.
+   - **Off-screen:** with no player near, `FieldRules.advance(plot, clock, farmers)` works the same cycle out from elapsed time and how many farmers the farm has, so a farm visited after days is as far along as if it had been watched.
+   - A dragon eats a ripe (or growing, for less) plot by biting it: the plot goes back to ploughed and the dragon gets the crop's food.
+   - Plants are drawn as instanced low-poly clumps per plot (a `MultiMesh` per farm per crop stage), built in draw range.
+7. **Farmers.**
+   - `content/humans/farmer.tres`: low health, no armour, pitchfork (a weak melee strike), low morale (flees from a dragon unless it is a hatchling).
+   - `FarmerBrain` picks the next job from the farm's state: urgent first (harvest ripe, water dry), then animals (milk, shear, gather eggs), then plough and sow; walks there, works a few seconds with a pose, carries the result to the barn. At night they sleep in the house (not spawned).
+   - Farmer counts per farm, like a garrison (saved, regrowth).
+8. **The farm store.**
+   - New content kind `goods` (`GoodDef`): id, name, look, stack weight, and an optional `food` (a `FoodDef` id) when a dragon can eat it. Milk, eggs, wool, wheat, barley, cabbage, carrots, turnips, beef, pork, mutton, chicken meat.
+   - `FarmStore` (plain): good id → count, with a capacity from `FarmDef`. Farmers add to it; in Phase 28 they carry some to the castle (whose store feeds its soldiers, a hook for the economy later).
+   - **Raided by a dragon:** the barn is a building; once it is broken (or the dragon is inside its door), the dragon can bite the store: each bite takes one stack of the most filling edible good and eats it (the food goes through `FeedRules` like any food). Non-food goods (wool) can't be eaten.
+   - The store is the economy's seed: buying and selling come later (backlog), but goods, counts and saves are built now.
+9. **Defence and regrowth.**
+   - **Alarm:** a farmer or animal that sees a dragon raises the farm's alarm; the farmers run for the house or the castle by road; the castle hears it (as the castle's own alarm) and sends a sally party (`RaidRules`-like party picker, a home guard stays) along the road to the farm; they fight there and march back when the dragon is gone. Off-screen a dragon cannot attack a farm (only players are at farms), so there is no off-screen farm fight.
+   - **Farms regrow the castle (owner choice, replaces Phase 20 decision 9's "ruin for good"):** a castle with no soldier left but a farm with farmers is *empty*, not cleared. Each in-game day each farm with ≥ 2 farmers sends one new soldier (footmen and archers first, riders and knights only once the castle has a group of 4 again), walking the road; a soldier reaching the castle adds to its count. The farmers themselves regrow one a day per farm with ≥ 2 left, up to its size. A castle and all its farms emptied is a ruin for good (cleared XP then), and raids from it stop.
+   - The farm's animals regrow from the herd: one head a day per pen with ≥ 2 of its kind.
+10. **Saves.**
+    - New `farms.json` kind in `WorldSave` and `SaveMigrations.STEPS`, only differences from the seed per farm id: farmer and animal counts, plot states (stage, crop, `stage_at`, watered), the store, building damage, regrowth clocks. A missing file means every farm is untouched (fields at their seeded starting stages).
+    - `castles.json` gets the "empty but held by farms" state; the Phase 20 `cleared` flag keeps its meaning (a ruin for good) and a migration checks old cleared castles: their farms are emptied too, so old worlds stay as they were.
+11. **Network.**
+    - Farm sites and roads are known on every machine. A farm's state record (counts, plot stages, store totals, building damage), versioned, the `EntitySync` way, within 1.5 km, sent on change. Plots change at most a few times an in-game hour, so the record is small and rare.
+    - Farmers and animals go through the fauna roster and states.
+
+## Performance budget
+
+- **Live creatures:** farmers count under the 60 live humans cap; pen animals get their own cap (~80 live near players). Each ≤ 4 µs a tick.
+- **Fields:** plots are drawn as one `MultiMesh` per farm and stage; no per-plant nodes. Plot state ticks once a second on the server, only for farms within 900 m of a player; the rest are worked out from elapsed time when next needed.
+- **Roads:** routed once per edge (A* on 8 m cells, budget ≤ 20 ms per edge, spread over frames on a worker as flora is), cached; ribbon meshes per area in draw range only.
+- The frame (8 ms avg) and server (`perf_full` < 60 ms/s) budgets in `DECISIONS.md` must still hold; `perf_server` gets a farm in range in Phase 26.
+
+## Testing
+
+- Unit tests for every rule class: `FarmSites`, `FarmLayout`, `RoadNet` / `RoadRoute`, produce timers, `FieldRules` (cycle, watering, spoil, off-screen advance), `FarmerBrain` job choice, `FarmStore`, farm regrowth and the castle's "empty but held" rule, the save migration.
+- Scenarios: `farm` (sites, buildings, flora), `road` (a road joins a castle and its farms, walkable, no plants on it), `farm_animals` (pens, produce, eat a cow), `crops` (a farmer works a plot through the cycle; a dragon eats a ripe one), `farm_store` (break the barn, eat the store), `farm_defence` (alarm, the castle sallies by road), `castle_refill` (clear a castle; farms send soldiers back).
+- `Scenario.wants_farms()` (off by default), as `wants_castles()`, keeps older scenarios as they are.
+- Console with each phase: `farms`, `tpfarm`, `farm info`, `roads`, `tproad`, `farm animals`, `field <plot> <stage>`, `field grow <hours>`, `store`, `store add`, `farm alarm`, `farm regrow`.
+- Quick checks per task (`tools/check.sh <scenarios>`, plus `mp` when networking changes); the full check at each phase's end.
+
+## Economy outline (backlog, not yet planned)
+
+The order the owner's end goal suggests, each a phase or more once planned:
+
+1. **Coin and prices:** a coin good; each store prices goods by its supply and the castle's needs.
+2. **Trade:** a human player buys and sells at a farm's store or a castle's market (a trade screen); NPC carters carry goods between castles by road.
+3. **Castle needs:** soldiers eat from the castle store; a castle short of food regrows slower (the farms then matter for war, not only for show).
+4. **Building:** a human player places a farm, barracks, wall or castle from a blueprint on flat ground, paid in goods and coin; builders (NPCs) put it up over time. Player-built sites are saved, not seeded.
+5. **Barracks and recruiting:** a barracks trains soldiers from coin, food and time; a human player leads or sends them against dragons and their nests.
