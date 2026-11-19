@@ -120,3 +120,23 @@ func test_level_of_takes_the_highest() -> void:
 	assert_eq(RaidRules.level_of([] as Array[int]), 1)
 	assert_eq(RaidRules.level_of([4] as Array[int]), 4)
 	assert_eq(RaidRules.level_of([4, 9] as Array[int]), 9)
+
+
+func test_warning_an_hour_before() -> void:
+	var def := CastleDef.by_id(&"fort")
+	assert_eq(def.raid_warning, 1.0)
+	assert_almost_eq(RaidRules.warning_seconds(def, 1200.0), 50.0, 0.001)
+	var bad := def.duplicate() as CastleDef
+	bad.raid_warning = 48.0
+	assert_eq(bad.problems().size(), 1, "warned before the last raid")
+
+
+func test_compass() -> void:
+	var o := Vector3.ZERO
+	assert_eq(RaidRules.compass(o, Vector3(0, 0, -100)), "north")
+	assert_eq(RaidRules.compass(o, Vector3(100, 5, -100)), "north-east")
+	assert_eq(RaidRules.compass(o, Vector3(100, 0, 0)), "east")
+	assert_eq(RaidRules.compass(o, Vector3(0, 0, 100)), "south")
+	assert_eq(RaidRules.compass(o, Vector3(-100, 0, 10)), "west")
+	assert_eq(RaidRules.compass(o, Vector3(-100, 0, -90)), "north-west")
+	assert_eq(RaidRules.compass(o, o), "")

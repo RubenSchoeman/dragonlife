@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 21
+const PROTOCOL_VERSION := 22
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -102,6 +102,8 @@ var wild: WildDragonService
 var courtship: CourtshipService
 ## The nests players built (docs/design/nesting.md).
 var nesting: NestService
+## Server: raid timers of the nests near castles (docs/design/raids.md).
+var raids: RaidService
 ## The hunt sense (Phase 14).
 var hunting: HuntService
 ## Server: every dragon nobody plays, net id -> NpcDragon.
@@ -154,6 +156,7 @@ func _init(p_config: NetConfig = null) -> void:
 	brood = BroodService.new(self)
 	wild = WildDragonService.new(self)
 	courtship = CourtshipService.new(self)
+	raids = RaidService.new(self)
 	cues = SoundCues.new()
 	cues.name = "Cues"
 	add_child(cues)
@@ -345,6 +348,7 @@ func _physics_process(_delta: float) -> void:
 		t = _lap(&"snapshots", t)
 		fauna.server_tick(tick)
 		t = _lap(&"fauna", t)
+		raids.server_tick(tick)
 		entities.server_tick(tick)
 		if tick % VITALS_EVERY == 0:
 			_send_vitals()
@@ -748,6 +752,23 @@ func cue_for(peer: int, id: StringName, loudness: float = 1.0) -> void:
 		sound_for.rpc_id(peer, String(id), loudness)
 
 
+## Server: sound `id` at `at` for player `peer` alone, wherever it is (a
+## war horn sounding from a castle's way).
+func cue_heard_by(peer: int, id: StringName, at: Vector3, loudness: float = 1.0) -> void:
+	if not is_server() or peer == 0 or not SoundDef.exists(id):
+		return
+	if peer == multiplayer.get_unique_id():
+		cues.play_at(id, at, loudness, 1.0)
+	elif players.has(peer):
+		sound_cue.rpc_id(peer, String(id), at, loudness, 1.0)
+
+
+## Server: what the save knows of player `p_name` when it was last seen
+## ({} for none): XP, vitals, where it was.
+func saved_player(p_name: String) -> Dictionary:
+	return _saved_players.get(p_name, {})
+
+
 ## Server: a hit and (gated) cry or grunt at most every `every` s per `key`.
 func cue_gated(key: Variant, every: float, id: StringName, at: Vector3, loudness: float = 1.0, size: float = 1.0, except: int = 0) -> void:
 	if cue_gate.allow(key, server_seconds(), every):
@@ -1079,6 +1100,7 @@ func _apply_save() -> void:
 	if fauna.garrisons != null:
 		fauna.garrisons.from_save(world_save.castles)
 	castle_walls.from_save(world_save.castles)
+	raids.from_save(world_save.castles)
 	_saved_players = world_save.players.duplicate(true)
 
 
@@ -1112,6 +1134,7 @@ func save_world(auto: bool = false) -> String:
 	else:
 		world_save.castles = {}
 	castle_walls.add_to_save(world_save.castles)
+	raids.add_to_save(world_save.castles)
 	var err := world_save.write()
 	var msg := "Saved %s" % world_save.describe() if err == OK else "Saving failed (error %d)" % err
 	print("[save] ", msg)

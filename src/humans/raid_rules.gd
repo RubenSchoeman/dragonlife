@@ -97,3 +97,20 @@ static func level_of(levels: Array[int]) -> int:
 	for l in levels:
 		best = maxi(best, l)
 	return best
+
+
+## Clock seconds before a raid that its warning (the war horn) comes.
+static func warning_seconds(def: CastleDef, day_length: float) -> float:
+	return maxf(def.raid_warning, 0.0) / 24.0 * day_length
+
+
+## The compass word for the way from `from` to `to` (flat; north is -Z,
+## east +X): "north", "north-east", ... "" when they are on one spot.
+static func compass(from: Vector3, to: Vector3) -> String:
+	var d := Vector2(to.x - from.x, to.z - from.z)
+	if d.length_squared() < 0.0001:
+		return ""
+	# Degrees clockwise from north.
+	var bearing := fposmod(rad_to_deg(atan2(d.x, -d.y)), 360.0)
+	const NAMES := ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+	return NAMES[int(round(bearing / 45.0)) % 8]

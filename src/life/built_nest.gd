@@ -39,6 +39,10 @@ var clutch_day := NO_CLUTCH
 var clutch_laid := 0
 ## Young raised in it that grew up and left.
 var raised := 0
+## A raid is coming (the war horn sounded) and not over yet: the home
+## marker shows a raid sign. Server state from RaidService; sent to
+## clients, not saved (the timer is, in castles.json).
+var raid_warned := false
 
 ## `clutch_day` of a nest that never had a clutch.
 const NO_CLUTCH := -1000.0
@@ -152,7 +156,7 @@ func _young_from(list: Variant) -> void:
 
 ## The record sent to clients.
 func to_record() -> Array:
-	return [id, owner, String(species), position, yaw, quality, founded_day, materials, mate, young, clutch_day, clutch_laid, raised, partner]
+	return [id, owner, String(species), position, yaw, quality, founded_day, materials, mate, young, clutch_day, clutch_laid, raised, partner, raid_warned]
 
 
 static func from_record(r: Array) -> BuiltNest:
@@ -176,6 +180,8 @@ static func from_record(r: Array) -> BuiltNest:
 		n.raised = int(r[12])
 	if r.size() > 13:
 		n.partner = str(r[13])
+	if r.size() > 14:
+		n.raid_warned = r[14] == true
 	return n
 
 

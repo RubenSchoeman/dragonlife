@@ -11,6 +11,8 @@ const HIDE_NEAR := 30.0
 const FULL_FROM := 60.0
 ## Most opacity of the marker (it is meant to be quiet).
 const ALPHA := 0.5
+## Opacity of the marker while a raid is coming (shown even near home).
+const RAID_ALPHA := 0.9
 ## Kept this far inside the screen's edge (px) when off screen.
 const EDGE_INSET := 40.0
 ## Drawn this far above the nest's floor (m).
@@ -30,6 +32,15 @@ static func home_of(d: Dragon, nesting: NestService, world: World) -> Vector3:
 	if d.stage != null and not d.stage.can_nest and world != null and world.nests != null:
 		return world.nests.ground_of(d.species)
 	return Vector3.INF
+
+
+## Whether a raid is coming to `d`'s built nest (the war horn sounded):
+## the marker shows a raid sign. Client data (the nests list).
+static func raid_coming(d: Dragon, nesting: NestService) -> bool:
+	if d == null or nesting == null:
+		return false
+	var n := nesting.nest_of(d.player_name)
+	return n != null and n.raid_warned
 
 
 ## Opacity of the marker `distance` m from home (0 = hidden).

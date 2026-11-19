@@ -55,9 +55,13 @@ Kill **every human** of a castle (footmen, archers, riders, knights; catapults a
 
 A castle you leave with **anyone alive** fills up again, slowly: every in-game day it gains **one human for every 4 still there** (a part group counts: 1–4 left, one a day; 5–8, two a day). Footmen and archers come back first, then the riders (each bringing a horse while the stable is short), **knights last**; then the stable's spare horses. Broken catapults and broken walls do not come back. It goes on while you are away, and the clock is saved. `garrison` shows "regrowing N a day".
 
-## Coming later
+## Raids on your nest
 
-A castle near your nest will **raid** it every few days until every human there is dead.
+A built nest within **1.5 km** of a held castle (anyone still alive in it) is that castle's target; with several castles in range, only the nearest raids it. Every **2–4 in-game days** it sends a raid; a new nest gets the same 2–4 days of peace first. How big a raid is depends on your level and the world's raids setting (see [Survival](survival.md)).
+
+An in-game hour before a raid (about 50 s) you hear a **war horn** from the castle's direction, a line on screen tells you which castle and which way ("A war horn sounds from the fort to the north-east"), and your **home marker** turns red with a crossed sign and "Raid!" until the raid is over. The raid timer is saved with the world.
+
+Clear the castle and its raids stop for good (the next held castle in range, if any, takes over). The march and the attack itself are still to come.
 
 ## Console
 
@@ -68,5 +72,6 @@ A castle near your nest will **raid** it every few days until every human there 
 | `castle walls [id]` | Each piece of a castle (number, kind, side) and its health; rubble marked |
 | `castle hit <piece> <amount>`, `castle break <piece\|all>` | Damage or break a piece of the nearest castle (server) |
 | `castle clear` | You kill every human of the nearest castle (within 600 m): cleared, with the XP (server) |
+| `raid [info\|warn\|now]` | Your nest's raider, its next raid and the party's size; `warn`: the war horn now (the raid an hour later); `now`: the raid now (server) |
 | `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle (server) |
 | `castle info [id]` | A castle's style, pieces, spots and whether it is loaded |

@@ -150,6 +150,14 @@ func test_nests_3_to_4_gives_every_nest_no_partner() -> void:
 func test_castles_1_to_2_gives_every_castle_whole_walls() -> void:
 	var r := SaveMigrations.upgrade("castles", {"format": 1, "castles": {"4_-2": {"garrison": {"footman": 3}}}})
 	var d: Dictionary = r["data"]
-	assert_eq(int(d["format"]), 2)
+	assert_eq(int(d["format"]), SaveMigrations.current("castles"))
 	assert_eq(d["castles"]["4_-2"]["walls"], {})
 	assert_eq(int(d["castles"]["4_-2"]["garrison"]["footman"]), 3)
+
+
+func test_castles_2_to_3_gives_every_castle_no_raids() -> void:
+	var r := SaveMigrations.upgrade("castles", {"format": 2, "castles": {"4_-2": {"walls": {"3": 50.0}}}})
+	var d: Dictionary = r["data"]
+	assert_eq(int(d["format"]), 3)
+	assert_eq(d["castles"]["4_-2"]["raids"], {})
+	assert_eq(float(d["castles"]["4_-2"]["walls"]["3"]), 50.0)

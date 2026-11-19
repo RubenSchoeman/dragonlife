@@ -108,12 +108,15 @@ func home_spot(d: Dragon, size: Vector2) -> Dictionary:
 	if home == Vector3.INF or camera == null:
 		return {}
 	var distance := Vector2(home.x - d.global_position.x, home.z - d.global_position.z).length()
+	var raid := HomeMarker.raid_coming(d, session.nesting)
 	var alpha := HomeMarker.alpha(distance)
+	if raid:
+		alpha = maxf(alpha, HomeMarker.RAID_ALPHA)
 	if alpha <= 0.0:
 		return {}
 	var point := home + Vector3.UP * HomeMarker.LIFT
 	var spot := HomeMarker.place(camera.unproject_position(point), camera.is_position_behind(point), size)
-	return {"at": spot[0], "edge": spot[1], "dir": spot[2], "alpha": alpha, "distance": distance}
+	return {"at": spot[0], "edge": spot[1], "dir": spot[2], "alpha": alpha, "distance": distance, "raid": raid}
 
 
 ## The quiet diamond that shows the way home (HomeMarker).
@@ -124,7 +127,8 @@ func _draw_home(font: Font, size: Vector2, d: Dragon) -> void:
 	var at: Vector2 = spot["at"]
 	var alpha: float = spot["alpha"]
 	var distance: float = spot["distance"]
-	var line := Color(1.0, 0.95, 0.8, alpha)
+	var raid: bool = spot["raid"]
+	var line := Color(1.0, 0.95, 0.8, alpha) if not raid else Color(1.0, 0.35, 0.25, alpha)
 	var shade := Color(0.0, 0.0, 0.0, alpha * 0.8)
 	var r := 7.0
 	var pts: PackedVector2Array
@@ -138,6 +142,11 @@ func _draw_home(font: Font, size: Vector2, d: Dragon) -> void:
 	_canvas.draw_polyline(pts, shade, 3.5, true)
 	_canvas.draw_polyline(pts, line, 1.5, true)
 	var text := HomeMarker.distance_text(distance)
+	if raid:
+		text = "Raid! " + text
+		# A crossed pair of strokes over the diamond: the raid sign.
+		_canvas.draw_line(at + Vector2(-r, -r * 1.8), at + Vector2(r, -r * 0.4), line, 2.0, true)
+		_canvas.draw_line(at + Vector2(r, -r * 1.8), at + Vector2(-r, -r * 0.4), line, 2.0, true)
 	var below := at + Vector2(-40.0, r + 14.0)
 	if spot["edge"] and (spot["dir"] as Vector2).y > 0.5:
 		below = at + Vector2(-40.0, -r - 8.0)

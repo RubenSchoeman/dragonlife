@@ -61,3 +61,12 @@ The umbrella note `docs/design/castles.md` (decision 8) holds the shape; this no
 - `CastleDef` "Raids" group: `raid_range` 1500, `raid_days_min` 2, `raid_days_max` 4, `raid_base` 3, `raid_per_level` 0.25, `raid_keep` 0.25 (checked in `problems()`).
 - `WorldSettings.raids` (presets easy 0.5, normal 1, hard 1.5); world format 4 (`_world_3_to_4`).
 - Tests: `test_raid_rules`, `test_world_settings`, `test_save_migrations`.
+
+## As built — task 2 (2026-11-19)
+
+- `RaidService` (`src/humans/raid_service.gd`, `Session.raids`): `step(now, nests, sites_near, garrison_of, ratio, seed, day_length)` is the plain part (events `found`, `dropped`, `warn`, `raid`); `server_tick` runs `update()` once a second; signal `raid_started(nest, site, count)` for task 3. The castles near each nest are cached per nest.
+- The next raid counts from the time it came (not from when it was due), so a long pause brings one raid.
+- Saves: `castles.json` format 3 (`_castles_2_to_3`), `"raids"` under the raiding castle; every saved claim on a nest is kept until the first pass picks the raider's.
+- Warning: `CastleDef.raid_warning` (1 h); `war_horn` sound (`content/sounds/war_horn.tres`) played for each online player of the nest 150 m away in the castle's direction (`Session.cue_heard_by`); HUD line (`RaidService.warning_text`, `RaidRules.compass`: north is −Z); `BuiltNest.raid_warned` in the nest record (`PROTOCOL_VERSION` 22), the home marker red with a crossed sign and "Raid!" (`HomeMarker.raid_coming`, `RAID_ALPHA`).
+- Console `raid [info|warn|now]` (`RaidCommands`; task 5 adds the rest).
+- Tests: `test_raid_service`, `test_raid_rules` (warning, compass), `test_save_migrations`; scenario `raid_warning`.
