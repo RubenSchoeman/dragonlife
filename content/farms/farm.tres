@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="FarmDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/farm_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"farm"
+display_name = "Farm"
+biome_weights = {
+&"coast": 2.0,
+&"forest": 2.0,
+&"plains": 3.0
+}
+pens = {
+&"chicken": 10,
+&"cow": 3,
+&"pig": 4
+}
+pen_area = {
+&"chicken": 1.5,
+&"cow": 14.0,
+&"pig": 7.0
+}
+plots = 10
+crop_weights = {
+&"cabbage": 1.0,
+&"carrot": 1.0,
+&"turnip": 1.0,
+&"wheat": 2.0
+}
+farmers = 3

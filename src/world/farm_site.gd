@@ -26,6 +26,19 @@ var biome := &""
 var distance := 0.0
 ## Seeds the farm's layout and stock.
 var layout_seed := 0
+## Its style, picked by the biome's weights.
+var def: FarmDef
+## Its field plots (FarmSites.plots_of lays them on first ask).
+var plots: Array[FarmPlot] = []
+var plots_laid := false
+var _layout: FarmLayout
+
+
+## Its yard: fence, buildings, pens, well (worked out on first use).
+func layout() -> FarmLayout:
+	if _layout == null and def != null:
+		_layout = FarmLayout.build(def, layout_seed)
+	return _layout
 
 
 ## Yaw that turns the local front (-z) towards world direction `dir` (x, z).
@@ -52,5 +65,5 @@ func covers(x: float, z: float, margin: float = 0.0) -> bool:
 
 
 func describe() -> String:
-	return "farm %s at (%.0f, %.0f, %.0f), %.0f m from its castle, %s, ground %.1f..%.1f" % [
-			id, centre.x, centre.y, centre.z, distance, biome, ground_low, ground_high]
+	return "%s %s at (%.0f, %.0f, %.0f), %.0f m from its castle, %s, ground %.1f..%.1f" % [
+			def.id if def != null else &"farm", id, centre.x, centre.y, centre.z, distance, biome, ground_low, ground_high]

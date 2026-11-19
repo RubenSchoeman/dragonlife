@@ -119,6 +119,58 @@ func test_farms_are_spaced_and_clear_of_nests_and_lairs() -> void:
 			assert_gte(Territories.flat(t.lair, f.centre), FarmSites.CLEARANCE, "%s: clear of lair" % f.id)
 
 
+func test_every_farm_has_a_style_by_its_biome() -> void:
+	var styles := {}
+	for f in _all:
+		assert_not_null(f.def, "%s: style" % f.id)
+		if f.def != null:
+			assert_gt(float(f.def.biome_weights.get(f.biome, 0.0)), 0.0, "%s: its style is built in %s" % [f.id, f.biome])
+			styles[f.def.id] = int(styles.get(f.def.id, 0)) + 1
+			assert_not_null(f.layout(), "%s: layout" % f.id)
+			assert_eq(f.layout(), f.layout(), "cached")
+	gut.p("styles: %s" % styles)
+	assert_eq(styles.size(), _sites.defs.size(), "every style is built somewhere")
+
+
+func test_plots_lie_round_the_yard_on_gentle_dry_ground() -> void:
+	var started := Time.get_ticks_usec()
+	var total := 0
+	var wanted := 0
+	var short := 0
+	for f in _all:
+		var plots := _sites.plots_of(f)
+		assert_eq(_sites.plots_of(f), plots, "kept")
+		total += plots.size()
+		wanted += f.def.plots
+		if plots.size() < f.def.plots:
+			short += 1
+		var castle := _castles.by_id(f.castle_id)
+		var max_rise := f.def.plot_size * tan(deg_to_rad(f.def.max_field_slope))
+		for i in plots.size():
+			var p := plots[i]
+			var what := "%s plot %d" % [f.id, i]
+			assert_eq(p.index, i)
+			assert_eq(p.size, f.def.plot_size)
+			assert_lte(p.rise, max_rise + 0.001, "%s: gentle" % what)
+			assert_gte(p.centre.y, TerrainShape.SEA_LEVEL + FarmSites.WADE, "%s: dry" % what)
+			# Off the terrace by PLOT_GAP, and not in front of the gate.
+			assert_gte(maxf(absf(p.local.x), absf(p.local.z)) - p.size * 0.5, f.footprint * 0.5 + FarmSites.PLOT_GAP - 0.001, "%s: off the yard" % what)
+			assert_false(absf(p.local.x) < 0.01 and p.local.z < 0.0, "%s: off the lane to the castle" % what)
+			var world := f.transform() * p.local
+			assert_almost_eq(world.x, p.centre.x, 0.01)
+			assert_almost_eq(world.z, p.centre.z, 0.01)
+			assert_false(castle.covers(p.centre.x, p.centre.z, FarmSites.PLOT_CASTLE), "%s: off the castle" % what)
+			assert_false(f.covers(p.centre.x, p.centre.z, p.size * 0.5 - 0.01), "%s: off its yard" % what)
+			for other in _all:
+				if other != f:
+					assert_lt(CastleSites.flat(p.centre, f.centre), CastleSites.flat(p.centre, other.centre), "%s: nearer its own farm" % what)
+			for j in range(i + 1, plots.size()):
+				assert_ne(p.local, plots[j].local, "%s: one plot a cell" % what)
+	gut.p("%d of %d plots wanted; %d farms short; %.2f ms a farm" % [total, wanted, short,
+			(Time.get_ticks_usec() - started) / 1000.0 / maxf(_all.size(), 1.0)])
+	assert_gt(total, wanted / 2, "most plots wanted are found")
+
+
 func test_yaw_facing_and_covers() -> void:
 	for dir: Vector2 in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, -1).normalized(), Vector2(0.3, -0.9).normalized()]:
 		var f := FarmSite.new()

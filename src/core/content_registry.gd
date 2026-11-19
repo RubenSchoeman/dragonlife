@@ -23,6 +23,7 @@ const KINDS := {
 	"upgrades": preload("res://src/progression/upgrade_def.gd"),
 	"sounds": preload("res://src/audio/sound_def.gd"),
 	"castles": preload("res://src/world/castle_def.gd"),
+	"farms": preload("res://src/world/farm_def.gd"),
 	"humans": preload("res://src/humans/human_def.gd"),
 	"siege": preload("res://src/humans/siege_def.gd"),
 	"players": preload("res://src/humans/human_player_def.gd"),
@@ -239,6 +240,10 @@ func _validate() -> void:
 		for role: Variant in castle.garrison:
 			if (_defs.get("humans", {}) as Dictionary).get(StringName(str(role))) == null:
 				_problems.append("castle %s: garrison role '%s' is no human" % [castle.id, role])
+	for farm: FarmDef in all_raw("farms"):
+		_problems.append_array(farm.problems())
+		for biome_id: Variant in farm.biome_weights:
+			_need("biomes", StringName(str(biome_id)), "farm %s" % farm.id)
 	for up: UpgradeDef in all_raw("upgrades"):
 		var what := "upgrade %s" % up.id
 		if up.max_rank < 1 or up.cost < 1 or up.min_level < 1:

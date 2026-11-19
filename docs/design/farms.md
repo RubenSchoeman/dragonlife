@@ -132,3 +132,22 @@ The order the owner's end goal suggests, each a phase or more once planned:
 - **Queries:** `farms_of(castle)`, `by_id`, `near(from, radius)` (nearest first), `nearest`, `touching(rect, margin)` (for flora, task 3), `covering(x, z, margin)` (only farms worked out). `rejected` counts why spots failed (seed 1: wet, bump, cave mouth and biome in about equal parts).
 - Seed 1, 7 × 7 cells round the middle: 28 farms round 21 castles; 18 castles have at least one. The fort `-1_0` (the one nearest the start, used by many scenarios) has 1.
 - Test: `tests/unit/test_farm_sites.gd`.
+
+### Task 2: `FarmDef` and `FarmLayout` (2026-11-19)
+
+- `FarmDef` (`src/world/farm_def.gd`, content kind `farms`): see `docs/ADDING_CONTENT.md`. Three styles:
+  - `farm`: 3 cows, 4 pigs, 10 chickens; 10 plots (wheat 2, cabbage, carrot, turnip 1); 3 farmers; plains 3, forest 2, coast 2.
+  - `dairy`: 6 cows, 5 goats, 6 sheep, a 14 m barn; 4 plots (barley, turnip); 3 farmers; forest 2, plains 1, coast 1.
+  - `grain`: 14 chickens, 3 pigs, a 14 × 9 m barn 5.5 m high; 18 plots (wheat 3, barley 2); 4 farmers; plains 3, coast 1, forest 0.5.
+  - Seed 1, 7 × 7 cells: 13 farm, 9 dairy, 6 grain.
+- `FarmSites` now takes the styles (`defs`, empty = every one in content); the biomes farms are built in are the styles' weighted biomes; each farm picks its style (`FarmSite.def`) with a roll drawn after the layout seeds (so the seeds did not move).
+- `FarmLayout.build(def, layout_seed)` (`src/world/farm_layout.gd`): the yard in the farm's own frame (origin on the terrace top at the middle, front −z facing the castle).
+  - A fence ring (`fence` segments, pieces ≤ 6 m, 1.3 m high) on the terrace edge with the gate opening in the front middle; `lane` (the gate + 0.5 m each side) stays clear to the middle.
+  - Packing on a 1 m grid, each piece as near a yard corner or edge as it fits (either way round), 1.5 m inside the fence and 2 m from the others: barn (a back corner, a seeded mirror picks which), house (the other back corner), pens biggest first (front corners, then the sides, then the back), the well beside the lane. Pulling to corners matters: pulling towards points part-way in left only slivers between pieces and the dairy's third pen did not fit.
+  - A pen (`FarmPen`, `src/world/farm_pen.gd`): its rect (heads × area a head, at least 4 m each way), `pen_fence` pieces round it and one `pen_gate` piece (2 m) in the side facing the yard's middle, `gate`, animal `spots` (1.5 m grid, 0.8 m in).
+  - Buildings and the well are one box each (`house`, `barn`, `well` segments; roofs come with the meshes in task 3); `house_door`/`barn_door` are just outside the middle of the side facing the yard's middle. Open `spots` for people on a 3 m grid, 1.2 m clear of anything and outside pens.
+  - Segments are `CastleSegment`s (kind, boxes, bounds, `index` = the key for health in saves and sync, health from `FarmDef.health_of`), so Phase 27 can break them as castle walls are broken.
+  - `unplaced` lists any piece that did not fit (tests require none).
+- **Field plots** (`FarmPlot`, `src/world/farm_plot.gd`; `FarmSites.plots_of(farm)`, laid on first ask and kept on the site): a grid of the style's `plot_size` centred on the yard, in the farm's frame; rings from the first whose cells clear the terrace by `PLOT_GAP` 1 m (for 8 m plots on a 32 m yard: 4 m off it) out to 3 rings. A plot is skipped in front of the gate (the column at x = 0, local −z: the way to the castle), within 10 m of the castle, nearer another farm than this one, over a cave mouth, under 1 m over the sea, or rising more than `plot_size × tan(max_field_slope)` (8 m at 15°: 2.1 m) over a 3 × 3 sample. Nearest ring first, flattest first within it, up to `plots`. A plot keeps `index`, `local`, `centre` (world, y the mean ground), `size`, `rise`, `ring`.
+  - Seed 1: all 274 plots wanted found for 28 farms (~4 ms a farm, once).
+- Tests: `tests/unit/test_farm_layout.gd` (every style × 24 seeds: all fits, inside the yard, pieces apart and off the lane, lane and gate open, the fence closed elsewhere, doors clear, pens closed but for one gate on the inner side with room for their heads, spots; mirror varies; style checks and pick), `test_farm_sites` (every farm has a style by its biome and a layout; plots gentle, dry, off the yard, the lane and the castle, nearer their own farm).

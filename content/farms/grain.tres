@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="FarmDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/farm_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"grain"
+display_name = "Grain farm"
+biome_weights = {
+&"coast": 1.0,
+&"forest": 0.5,
+&"plains": 3.0
+}
+barn_size = Vector3(14, 5.5, 9)
+pens = {
+&"chicken": 14,
+&"pig": 3
+}
+pen_area = {
+&"chicken": 1.5,
+&"pig": 7.0
+}
+plots = 18
+crop_weights = {
+&"barley": 2.0,
+&"wheat": 3.0
+}
+farmers = 4

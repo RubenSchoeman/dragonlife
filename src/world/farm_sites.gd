@@ -40,11 +40,18 @@ const WAY_STEP := 16.0
 const WADE := 0.5
 ## Most farms a castle style may ask for.
 const MAX_FARMS := 3
+## Field plots: the grid round the yard reaches this many plot sides past
+## the first ring; plots on it lie at least PLOT_GAP (m) off the terrace,
+## at least WADE + 0.5 m over the sea, at least PLOT_CASTLE (m) off a castle.
+const PLOT_RINGS := 3
+const PLOT_GAP := 1.0
+const PLOT_CASTLE := 10.0
 
 var castles: CastleSites
 var shape: TerrainShape
 var biomes: BiomeSet
-## Biome ids farms are built in (the castles' by default).
+## The farm styles (FarmDef), and the biomes any of them is built in.
+var defs: Array[FarmDef] = []
 var build_biomes := {}
 ## Why spots failed: reason -> count (for tuning and the console).
 var rejected := {}
@@ -52,11 +59,18 @@ var rejected := {}
 var _cache := {}
 
 
-func _init(p_castles: CastleSites, p_build_biomes: Dictionary = {}) -> void:
+## `p_defs` empty: every style in content/farms.
+func _init(p_castles: CastleSites, p_defs: Array[FarmDef] = []) -> void:
 	castles = p_castles
 	shape = castles.shape
 	biomes = castles.biomes
-	build_biomes = p_build_biomes if not p_build_biomes.is_empty() else castles.build_biomes
+	if p_defs.is_empty():
+		defs.assign(ContentRegistry.all("farms"))
+	else:
+		defs = p_defs
+	for def in defs:
+		for biome_id: Variant in def.biome_weights:
+			build_biomes[StringName(str(biome_id))] = true
 
 
 ## The farms of `castle` (worked out on first ask), by index.
@@ -138,6 +152,9 @@ func _work_out(castle: CastleSite) -> Array[FarmSite]:
 	var seeds: Array[int] = []
 	for i in MAX_FARMS:
 		seeds.append(rng.randi())
+	var rolls: Array[float] = []
+	for i in MAX_FARMS:
+		rolls.append(rng.randf())
 	if wanted <= 0:
 		return out
 	var middle := Vector2(castle.centre.x, castle.centre.z)
@@ -173,6 +190,7 @@ func _work_out(castle: CastleSite) -> Array[FarmSite]:
 		s.index = out.size()
 		s.id = StringName("%s/%d" % [castle.id, s.index])
 		s.layout_seed = seeds[s.index]
+		s.def = FarmDef.pick(defs, s.biome, rolls[s.index])
 		out.append(s)
 	return out
 
@@ -221,6 +239,86 @@ func try_spot(pos: Vector2, castle_at: Vector2, others: Array[CastleSite] = []) 
 	site.centre = Vector3(pos.x, site.base, pos.y)
 	site.biome = biome.id
 	return site
+
+
+## The field plots of `farm` (laid out on first ask, then kept on it): on a
+## grid of the style's plot size round the yard, nearest ring first, each
+## dry, out of caves, no steeper than the style allows, not in the lane
+## in front of the gate (the way to the castle), off the castle and nearer
+## this farm than any other. At most the style's `plots`.
+func plots_of(farm: FarmSite) -> Array[FarmPlot]:
+	if farm.plots_laid:
+		return farm.plots
+	farm.plots_laid = true
+	if farm.def == null or farm.def.plots <= 0:
+		return farm.plots
+	var size := farm.def.plot_size
+	var max_rise := size * tan(deg_to_rad(farm.def.max_field_slope))
+	var castle := castles.by_id(farm.castle_id)
+	var neighbours: Array[FarmSite] = near(farm.centre, APART * 2.0)
+	neighbours.erase(farm)
+	# Cells of a grid centred on the yard; the first ring is the first whose
+	# cells clear the terrace by PLOT_GAP.
+	var first := ceili((farm.footprint * 0.5 + PLOT_GAP) / size + 0.5)
+	var last := first + PLOT_RINGS - 1
+	var xf := farm.transform()
+	var found: Array[FarmPlot] = []
+	for ring in range(first, last + 1):
+		for i in range(-ring, ring + 1):
+			for j in range(-ring, ring + 1):
+				if maxi(absi(i), absi(j)) != ring:
+					continue
+				if i == 0 and j < 0:
+					continue  # the lane to the castle
+				var local := Vector3(i * size, 0.0, j * size)
+				var plot := _try_plot(farm, xf * local, size, max_rise, castle, neighbours)
+				if plot != null:
+					plot.local = local
+					plot.ring = ring - first + 1
+					found.append(plot)
+		if found.size() >= farm.def.plots:
+			break
+	# Nearest ring first, flattest first within it.
+	found.sort_custom(func(a: FarmPlot, b: FarmPlot) -> bool:
+		return a.ring < b.ring if a.ring != b.ring else (a.rise < b.rise if a.rise != b.rise else a.local.x * 1000.0 + a.local.z < b.local.x * 1000.0 + b.local.z))
+	for plot in found:
+		if farm.plots.size() >= farm.def.plots:
+			break
+		plot.index = farm.plots.size()
+		farm.plots.append(plot)
+	return farm.plots
+
+
+func _try_plot(farm: FarmSite, at: Vector3, size: float, max_rise: float,
+		castle: CastleSite, neighbours: Array[FarmSite]) -> FarmPlot:
+	if castle != null and castle.covers(at.x, at.z, PLOT_CASTLE + size * 0.5):
+		return null
+	var own := CastleSites.flat(at, farm.centre)
+	for n in neighbours:
+		if CastleSites.flat(at, n.centre) <= own:
+			return null
+	if shape.sample(at.x, at.z)[4] > 0.05:
+		return null  # a cave opens here
+	var lo := INF
+	var hi := -INF
+	var sum := 0.0
+	var half := size * 0.5
+	for gx in 3:
+		for gz in 3:
+			var p := Vector2(at.x, at.z) + Vector2((gx - 1) * half, (gz - 1) * half).rotated(farm.yaw)
+			var h := shape.height_at(p.x, p.y)
+			if h < TerrainShape.SEA_LEVEL + WADE + 0.5:
+				return null
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+			sum += h
+			if hi - lo > max_rise:
+				return null
+	var plot := FarmPlot.new()
+	plot.size = size
+	plot.rise = hi - lo
+	plot.centre = Vector3(at.x, sum / 9.0, at.z)
+	return plot
 
 
 ## Whether the straight way from `a` to `b` (x, z) crosses no water deeper

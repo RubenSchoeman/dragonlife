@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="FarmDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/farm_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dairy"
+display_name = "Dairy"
+biome_weights = {
+&"coast": 1.0,
+&"forest": 2.0,
+&"plains": 1.0
+}
+barn_size = Vector3(14, 4.5, 8)
+pens = {
+&"cow": 6,
+&"goat": 5,
+&"sheep": 6
+}
+pen_area = {
+&"cow": 14.0,
+&"goat": 6.0,
+&"sheep": 6.0
+}
+plots = 4
+crop_weights = {
+&"barley": 1.0,
+&"turnip": 1.0
+}
+farmers = 3
+roof_color = Color(0.55, 0.3, 0.2, 1)
