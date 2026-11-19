@@ -92,13 +92,19 @@ func run() -> void:
 	note("message_mate", msg)
 	check(msg.contains("drove them off"), "Told the mate won")
 
-	# 3. A hurt mate: the next raid wins through it, and keeps it alive.
+	# 3. A hurt mate, raided again at once: it may lose, and lives.
 	DebugConsole.execute("raid now")
 	r = raids.last_settled
 	note("result_hurt", str(r))
 	check(float(nest.mate.get("health", 0.0)) >= 100.0 * RaidRules.MATE_FLOOR - 0.01, "The mate lives (%.1f)" % float(nest.mate.get("health", 0.0)))
 	if r.get("raiders_win", false):
 		check(nest.young.is_empty(), "Beaten: the last egg is taken")
+	# Two days on (the shortest gap) the mate is whole again.
+	w.clock.seconds += 2.0 * w.clock.day_length
+	DebugConsole.execute("raid now")
+	r = raids.last_settled
+	note("result_healed", str(r))
+	check(absf(float(r.get("mate_before", 0.0)) - 100.0) < 0.01, "Two days on the mate fights at full health (%.1f)" % float(r.get("mate_before", 0.0)))
 
 	# 4. A nest whose player is away keeps the news.
 	var far := site.centre + Vector3(-200.0, 0.0, 0.0)

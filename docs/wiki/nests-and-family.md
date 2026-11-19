@@ -23,6 +23,7 @@ So a water dragon nests on an open shore, a fire dragon on hot open ground, an i
 - **Hold N** for 1.5 seconds to build. You must be an adult, standing on the ground, not carrying anything, at least 25 m from any other nest, at a spot of at least 50 % quality.
 - You have **one** nest. Building a new one gives up the old one, which is refused while it holds eggs or young.
 - Within 6 m of your own nest, tapping **N** reports on the nest instead: place, comfort, quality, materials, eggs and young, and when the next clutch is due.
+- **Mind the castles.** A nest within 1.5 km of a held castle is raided every few days (see [Raids on your nest](raids.md)).
 
 Console `nest spot` takes you to a suitable spot for your species (and digs a hollow for an ice or earth dragon).
 

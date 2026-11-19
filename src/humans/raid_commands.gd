@@ -4,10 +4,16 @@ extends RefCounted
 ## docs/design/raids.md.
 
 
+## The `raids` ratio `raid on` brings back (the last one `raid off` saw).
+static var _ratio_before := 1.0
+
+
 static func register(session: Session) -> void:
 	DebugConsole.register("raid", func(a: PackedStringArray) -> String:
 		if not session.is_server() or session.world == null:
 			return "Only the server knows the raids"
+		if not a.is_empty() and (a[0] == "off" or a[0] == "on"):
+			return _switch(session, a)
 		var d := session.local_dragon
 		var n := session.nesting.nest_of(d.player_name) if d != null else null
 		if n == null:
@@ -29,5 +35,24 @@ static func register(session: Session) -> void:
 				raids.set_next(n.id, at)
 				raids.update()
 				return raids.describe(n)
-		return "usage: raid [info|warn|now]",
-		"raid [info|warn|now]: your nest's raider and next raid; warn: the horn now; now: the raid now (server)")
+		return "usage: raid [info|warn|now|off|on [ratio]]",
+		"raid [info|warn|now|off|on [ratio]]: your nest's raider and next raid; warn: the horn now; now: the raid now; off/on: the world's raids ratio (setting raids) (server)")
+
+
+## `raid off`: the world's `raids` ratio to 0 (parties out turn for home);
+## `raid on [ratio]`: back to `ratio`, else the value before `raid off` (1).
+static func _switch(session: Session, a: PackedStringArray) -> String:
+	var value := "0"
+	if a[0] == "on":
+		value = a[1] if a.size() > 1 else str(_ratio_before)
+	elif session.settings.raids > 0.0:
+		_ratio_before = session.settings.raids
+	var s := session.settings.copy()
+	var error := s.set_text("raids", value)
+	if not error.is_empty():
+		return error
+	if s.raids <= 0.0 and a[0] == "on":
+		return "usage: raid on [ratio over 0]"
+	session.apply_settings(s)
+	session.raids.update()
+	return "Raids are %s (raids ratio %s)" % ["on" if s.raids > 0.0 else "off", str(s.raids)]

@@ -143,13 +143,14 @@ func timer_of(id: int) -> Dictionary:
 	return timers.get(id, {})
 
 
-## Moves nest `id`'s next raid to `at` (console). False without a timer.
+## Moves nest `id`'s next raid to `at` (console). A horn already sounded
+## stands when the raid comes sooner (no second horn). False without a timer.
 func set_next(id: int, at: float) -> bool:
 	var t: Dictionary = timers.get(id, {})
 	if t.is_empty():
 		return false
+	t["warned"] = t["warned"] and at <= float(t["next"])
 	t["next"] = at
-	t["warned"] = false
 	return true
 
 
@@ -312,8 +313,8 @@ func settle_away(n: BuiltNest, site: CastleSite, count: int) -> Dictionary:
 			full = guard.dragon.vitals.health.max_value
 		elif mate_def != null:
 			full = mate_def.max_health * GrowthRules.adult(GrowthRules.stages()).health
-			var saved := float(n.mate.get("health", -1.0))
-			health = full if saved < 0.0 else minf(saved, full)
+			# Healed since it was last hurt (a mate at home is fed).
+			health = MateService.health_now(n, mate_def, full, session.world.clock.seconds)
 	var r := RaidRules.settle(roles.size(), RaidRules.party_power(roles), RaidRules.mate_power(mate_def, health), full,
 			hash([session.world.world_seed, String(site.id), n.id, count]))
 	var lost: Array[StringName] = []
@@ -327,7 +328,7 @@ func settle_away(n: BuiltNest, site: CastleSite, count: int) -> Dictionary:
 		after = maxf(after, 1.0)
 		if guard != null:
 			guard.dragon.vitals.health.set_value(after)
-		n.mate["health"] = snappedf(after, 0.01)
+		MateService.keep_health(n, after, session.world.clock.seconds)
 	var taken := &""
 	if r["raiders_win"]:
 		var i := RaidRules.victim(n.young)
@@ -465,7 +466,7 @@ func _step_parties(now: float) -> bool:
 					print("[raid] party %d is at nest %d" % [id, n.id])
 					break
 		if not p["home"]:
-			var why := "the nest is gone" if n == null or site == null else RaidRules.turn_home(int(p["size"]), dead, int(p["struck"]),
+			var why := "the nest is gone" if n == null or site == null else "raids are off" if session.settings.raids <= 0.0 else RaidRules.turn_home(int(p["size"]), dead, int(p["struck"]),
 					now - float(p["at_nest"]) if p["at_nest"] != INF else INF, now - float(p["start"]),
 					_targets_left(n), site.def, session.world.clock.day_length)
 			if why != "":

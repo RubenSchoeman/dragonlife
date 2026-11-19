@@ -53,6 +53,15 @@ func test_full_mate_beats_a_level_one_party_but_is_hurt() -> void:
 	assert_lt(float(easy["mate_loss"]), float(hard["mate_loss"]))
 
 
+func test_full_mate_holds_to_level_five() -> void:
+	var fire := DragonDef.load_by_id(&"fire")
+	var mate := RaidRules.mate_power(fire, 100.0)
+	assert_false(RaidRules.settle(4, RaidRules.party_power(_footmen(4)), mate, 100.0, 1)["raiders_win"], "4 footmen (levels 2-5) are driven off")
+	assert_true(RaidRules.settle(5, RaidRules.party_power(_footmen(5)), mate, 100.0, 1)["raiders_win"], "5 (level 6 on) win")
+	var r := RaidRules.settle(3, RaidRules.party_power(_footmen(3)), mate, 100.0, 1)
+	assert_between(100.0 - float(r["mate_loss"]), 65.0, 80.0, "a level-1 party costs a full mate about a quarter")
+
+
 func test_hurt_mate_loses_and_keeps_a_floor() -> void:
 	var fire := DragonDef.load_by_id(&"fire")
 	var party := RaidRules.party_power(_footmen(3))
@@ -130,3 +139,19 @@ func test_nest_keeps_raid_news() -> void:
 	var back := BuiltNest.from_dict(n.to_dict())
 	assert_eq(back.raid_news, PackedStringArray(["Raiders came."]))
 	assert_eq(BuiltNest.from_dict({"id": 4, "species": "fire", "position": [0, 0, 0]}).raid_news.size(), 0, "older saves have none")
+
+
+func test_away_mate_heals_between_raids() -> void:
+	var fire := DragonDef.load_by_id(&"fire")
+	var n := BuiltNest.new()
+	n.mate = {"species": "fire"}
+	assert_eq(MateService.health_now(n, fire, 100.0, 50.0), 100.0, "no health kept: full")
+	n.mate["health"] = 24.0
+	assert_eq(MateService.health_now(n, fire, 100.0, 50.0), 24.0, "older saves (no time) have not healed")
+	MateService.keep_health(n, 24.0, 1000.0)
+	assert_eq(n.mate["health_at"], 1000.0)
+	assert_almost_eq(MateService.health_now(n, fire, 100.0, 1100.0), 24.0 + fire.health_regen * 100.0, 0.01, "heals at its regen")
+	assert_eq(MateService.health_now(n, fire, 100.0, 900.0), 24.0, "never less than kept")
+	# Raids are 2 days or more apart: a hurt mate is whole again by the next.
+	var day := WorldClock.DEFAULT_DAY_LENGTH
+	assert_eq(MateService.health_now(n, fire, 100.0, 1000.0 + 2.0 * day), 100.0, "whole again two days on")

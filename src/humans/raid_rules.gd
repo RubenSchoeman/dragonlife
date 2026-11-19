@@ -167,8 +167,10 @@ static func compass(from: Vector3, to: Vector3) -> String:
 
 # --- Off-screen raids (docs/design/raids.md, "Off-screen raids") -------------
 
-## The mate fights at home: its strength counts this many times.
-const HOME_EDGE := 2.0
+## The mate fights at home: its strength counts this many times. 4: a full
+## fire mate (1792 alone) holds off 3 or 4 footmen (levels 1-5: 3375, 6000)
+## and loses to 5 (level 6 on: 9375), when the fort is the player's to clear.
+const HOME_EDGE := 4.0
 ## A beaten party loses each raider with this chance (they run when half
 ## are down), at least one.
 const LOSER_DEATH := 0.5

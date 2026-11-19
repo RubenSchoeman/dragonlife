@@ -55,10 +55,19 @@ The umbrella note `docs/design/castles.md` (decision 8) holds the shape; this no
 
 ## Console, tests, wiki (task 5)
 
-- Console: `raid info` (the nest's raider, next time, group size), `raid now` (the next raid at once; server), `raid off` / `raid on` for the world ratio through `setting raids`.
+- Console: `raid info` (the nest's raider, next time, group size), `raid now` (the next raid at once; server), `raid off` / `raid on` for the world ratio through `setting raids`. (Built: see "As built — task 5".)
 - Unit test `test_raid_rules` (task 1); `test_raid_service` (task 2).
 - Scenarios `raid` (a nest near a fort: horn, march, attack on an egg, survivors home; clear the fort, no more raids) and `raid_offline`. Multiplayer test: a client sees the horn, the party and the attack.
 - Wiki `raids.md`, `castles.md`, `console.md`.
+
+## As built — task 5 (2026-11-19)
+
+- Console `raid off` / `raid on [ratio]` (`RaidCommands._switch`): the world ratio `raids` through `WorldSettings.set_text` and `Session.apply_settings`; `raid off` remembers the ratio for `raid on`. With raids off `_step_parties` turns a party out for home ("raids are off") and `step` drops every timer.
+- `set_next` keeps a horn already sounded when the raid comes sooner (no second horn on `raid warn` + `raid now`).
+- Balance: `HOME_EDGE` 2 → 4 (a full fire mate drives off 3–4 footmen, levels 1–5, keeping ~73 % against 3; loses to 5+ from level 6). A mate out of the game heals at `health_regen` from `"health_at"` (`MateService.keep_health`, `health_now`), so it is whole again by the next raid (≥ 2 days; 0.5 health/s fills 100 in under 4 min). Before, a hurt mate never recovered and lost every later raid.
+- In-game: three footmen kill an idle adult in well under a minute (5 damage/s each); a player is expected to fight them off (the wiki says so).
+- Scenario `raid` (horn, the timer's raid, a party breaks an egg, one killed, the rest home, the garrison one short; raid off/on; a party out turns home with raids off; the castle cleared: no timer from it six days on). `raid_offline` gains a healed-mate step. Multiplayer test `_raid`: BotA hears the horn (BotB does not), both see the whole party, both see the egg go, BotA told; the party goes home.
+- Wiki `raids.md` (new, with the generated `raids` table: sizes by level per style and difficulty, and whether a full mate holds), `castles.md` (summary + link), `console.md`, `nests-and-family.md`, `survival.md`, `README.md`.
 
 ## Performance
 

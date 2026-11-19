@@ -36,6 +36,7 @@ func tables() -> Dictionary:
 		"upgrades": upgrades(),
 		"castles": castles(),
 		"humans": humans(),
+		"raids": raids(),
 	}
 
 
@@ -395,6 +396,39 @@ func castles() -> String:
 				", ".join(garrison) if not garrison.is_empty() else "—", str(c.catapults) if c.catapults > 0 else "—",
 				str(c.stable) if c.stable > 0 else "—"])
 	return _table(["Style", "Built in (most first)", "Size", "Walls", "Towers (high)", "Keep", "Garrison", "Catapults", "Horses"], rows)
+
+
+## Raid sizes by level for each castle style and difficulty, and whether a
+## full fire mate alone at home drives the party off (an off-screen raid).
+func raids() -> String:
+	var list: Array = reg.all("castles")
+	list.sort_custom(func(x: Resource, y: Resource) -> bool: return x.footprint < y.footprint)
+	var fire: Resource = reg.get_def("dragons", &"fire")
+	var full: float = fire.max_health * GrowthRules.adult(GrowthRules.stages()).health
+	var mate := RaidRules.mate_power(fire, full)
+	var head: Array = ["Your level"]
+	for c: Resource in list:
+		head.append("From a %s (easy / normal / hard)" % String(c.display_name).to_lower())
+	head.append("A full Fire mate alone at home (normal)")
+	var rows: Array = []
+	for level in [1, 2, 5, 6, 10, 15, 20, 30]:
+		var row: Array = [str(level)]
+		var holds := PackedStringArray()
+		for c: Resource in list:
+			var site := CastleSite.new()
+			site.def = c
+			var g := CastleGarrison.of(site)
+			var sizes := PackedStringArray()
+			for ratio: float in [WorldSettings.PRESETS["easy"]["raids"], WorldSettings.PRESETS["normal"]["raids"], WorldSettings.PRESETS["hard"]["raids"]]:
+				sizes.append(str(RaidRules.group_size(level, ratio, g, c)))
+			row.append(" / ".join(sizes))
+			var size := RaidRules.group_size(level, 1.0, g, c)
+			var roles := RaidRules.party_roles(g.roles(), g.left, size)
+			var r := RaidRules.settle(roles.size(), RaidRules.party_power(roles), mate, full, 1)
+			holds.append("%s: %s" % [String(c.display_name).to_lower(), "loses" if r["raiders_win"] else "drives them off"])
+		row.append(", ".join(holds))
+		rows.append(row)
+	return _table(head, rows)
 
 
 func humans() -> String:

@@ -57,24 +57,7 @@ A castle you leave with **anyone alive** fills up again, slowly: every in-game d
 
 ## Raids on your nest
 
-A built nest within **1.5 km** of a held castle (anyone still alive in it) is that castle's target; with several castles in range, only the nearest raids it. Every **2–4 in-game days** it sends a raid; a new nest gets the same 2–4 days of peace first. How big a raid is depends on your level and the world's raids setting (see [Survival](survival.md)).
-
-An in-game hour before a raid (about 50 s) you hear a **war horn** from the castle's direction, a line on screen tells you which castle and which way ("A war horn sounds from the fort to the north-east"), and your **home marker** turns red with a crossed sign and "Raid!" until the raid is over. The raid timer is saved with the world.
-
-When the raid comes and you (or your partner) are within 600 m of the nest, the raiders **march out of the castle's gate** and go straight for your nest. There they attack, in this order: your **eggs and young**, then your **mate**, then **you** (or your partner) if you are within 60 m of the nest. Soldiers fight as they do at the castle: archers shoot, riders and knights charge. A raider ignores other dragons unless one comes right up to it.
-
-They **turn for home** when half of them are dead, when they have struck down as many eggs and young as there are raiders, when nothing is left at the nest to attack, or after 6 in-game hours there. Survivors walk back into their castle and are part of its garrison again; every raider you kill is one fewer in the castle (with the usual kill XP). If everyone leaves the area (900 m), the raiders are simply home. While a raid party is out, the home marker keeps its raid sign.
-
-### While you are away
-
-When nobody is within 600 m of the nest at raid time, no soldiers are seen: the fight is worked out at once. The raid party (the soldiers the castle has free) is weighed against your **mate** at the nest: their health and damage against the mate's, the mate counting double because it fights at home. With no mate (or a partner who is away too) nobody stands in their way.
-
-- **The mate wins:** about half the raiders fall and are gone from the castle for good; the mate is hurt, the more the closer the fight.
-- **The raiders win:** they take **one egg or young** (the youngest; an egg laid last goes first), the mate loses half its health (it is driven off, never killed: it keeps at least a tenth), and some raiders may fall.
-
-At full health a mate beats a level-1 raid (three footmen) but comes out badly hurt, and a hurt mate loses the next one: come home between raids. You are told at once if you are in the game ("Raiders from the fort came to your nest while you were away: an egg was lost."), otherwise when you next join.
-
-Clear the castle and its raids stop for good (the next held castle in range, if any, takes over).
+A held castle within **1.5 km** of your built nest sends a raid every **2–4 in-game days**: a war horn an hour before, then soldiers who march on the nest and go for your eggs, young and mate. While you are away the fight is worked out against your mate. Clear the castle and its raids stop for good. The whole story, with raid sizes by level, is on [Raids on your nest](raids.md).
 
 ## Console
 
@@ -85,6 +68,6 @@ Clear the castle and its raids stop for good (the next held castle in range, if 
 | `castle walls [id]` | Each piece of a castle (number, kind, side) and its health; rubble marked |
 | `castle hit <piece> <amount>`, `castle break <piece\|all>` | Damage or break a piece of the nearest castle (server) |
 | `castle clear` | You kill every human of the nearest castle (within 600 m): cleared, with the XP (server) |
-| `raid [info\|warn\|now]` | Your nest's raider, its next raid, the party's size and a party that is out; `warn`: the war horn now (the raid an hour later); `now`: the raid now (server) |
+| `raid [info\|warn\|now\|off\|on]` | Your nest's raider and next raid; the horn now; the raid now; raids off or on for the world (see [Raids](raids.md)) |
 | `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle (server) |
 | `castle info [id]` | A castle's style, pieces, spots and whether it is loaded |

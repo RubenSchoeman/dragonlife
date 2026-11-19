@@ -88,7 +88,8 @@ func run() -> void:
 	# 4. The raid time comes.
 	var started := []
 	raids.raid_started.connect(func(n: BuiltNest, s: CastleSite, count: int) -> void: started.append([n.id, s.id, count]))
-	clock.seconds = next
+	# The loaded time (the save rounds it to 0.01 s, maybe up).
+	clock.seconds = float(raids.timer_of(nest.id)["next"])
 	raids.update()
 	check(started == [[nest.id, site.id, 0]], "The raid starts at its time (%s)" % [started])
 	check(nest.raid_warned == not raids.party_of(nest.id).is_empty(), "The sign stays only while a party is out (task 3)")

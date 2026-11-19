@@ -89,7 +89,7 @@ func store() -> void:
 	for g: Guardian in mates.values():
 		var n: BuiltNest = session.nesting.nests.get(g.nest_id)
 		if n != null and n.has_mate():
-			n.mate["health"] = snappedf(g.dragon.vitals.health.value, 0.01)
+			keep_health(n, g.dragon.vitals.health.value, session.world.clock.seconds)
 
 
 ## Takes every mate out of the game (their records stay).
@@ -106,7 +106,8 @@ func settle(w: WildDragon, n: BuiltNest) -> Guardian:
 	var clock := session.world.clock
 	var t := w.territory
 	n.mate = {"species": String(d.species.id), "health": snappedf(d.vitals.health.value, 0.01), "seed": t.brain_seed,
-			"cell": [t.cell.x, t.cell.y] if t.from_seed else [], "since_day": snappedf(clock.seconds / clock.day_length, 0.01)}
+			"cell": [t.cell.x, t.cell.y] if t.from_seed else [], "since_day": snappedf(clock.seconds / clock.day_length, 0.01),
+			"health_at": snappedf(clock.seconds, 0.01)}
 	var at := w.pilot.position
 	var yaw := w.pilot.yaw
 	session.wild.release(w)
@@ -192,7 +193,7 @@ func _check() -> void:
 			print("[life] %s's mate leaves (no nest)" % owner)
 			_remove(g)
 		elif not _near(n.position, viewers, DESPAWN_RADIUS):
-			n.mate["health"] = snappedf(g.dragon.vitals.health.value, 0.01)
+			keep_health(n, g.dragon.vitals.health.value, session.world.clock.seconds)
 			_remove(g)
 	for n: BuiltNest in session.nesting.nests.values():
 		if n.has_mate() and _grown_up(n):
@@ -228,14 +229,33 @@ func _spawn(n: BuiltNest, at: Vector3, yaw: float) -> Guardian:
 	# Bound to the name, not to `g`: g holds the NPC, so an NPC holding g
 	# would be a reference cycle and never be freed.
 	g.npc.on_death = _died_of.bind(n.owner)
-	var health := float(n.mate.get("health", -1.0))
-	if health >= 0.0:
-		g.dragon.vitals.health.set_value(maxf(health, 1.0))
+	var health := health_now(n, def, g.dragon.vitals.health.max_value, session.world.clock.seconds)
+	g.dragon.vitals.health.set_value(maxf(health, 1.0))
 	_show(g)
 	mates[n.owner] = g
 	_spawned += 1
 	print("[life] %s's %s mate is at its nest (dragon %d)" % [n.owner, def.id, g.dragon.net_id])
 	return g
+
+
+## Writes a mate's health into nest `n`'s record with the clock time it was
+## taken at (`health_now` heals it from there while it is out of the game).
+static func keep_health(n: BuiltNest, health: float, now: float) -> void:
+	n.mate["health"] = snappedf(health, 0.01)
+	n.mate["health_at"] = snappedf(now, 0.01)
+
+
+## The health of nest `n`'s mate out of the game at clock time `now`: its
+## kept health, healed at its species' `health_regen` (fed, at home) for the
+## clock seconds since it was kept, up to `full`. A record with no health is
+## full; one with no time (older saves) has not healed.
+static func health_now(n: BuiltNest, def: DragonDef, full: float, now: float) -> float:
+	var kept := float(n.mate.get("health", -1.0))
+	if kept < 0.0:
+		return full
+	if n.mate.has("health_at") and def != null:
+		kept += def.health_regen * maxf(now - float(n.mate["health_at"]), 0.0)
+	return minf(kept, full)
 
 
 func _remove(g: Guardian) -> void:

@@ -22,7 +22,7 @@ var _bots := {}
 
 
 func timeout_seconds() -> float:
-	return 450.0
+	return 600.0
 
 
 func wants_fauna() -> bool:
@@ -582,6 +582,11 @@ func _run_server() -> void:
 	# one killed is gone for both. A castle's garrison count reaches BotA.
 	await _humans(a, b, pa, pb)
 
+	# Raids (Phase 21 task 5): BotA's nest 200 m from a castle with an egg;
+	# BotA hears the war horn, both bots see the party march and the egg
+	# broken; the party goes home.
+	await _raid(a, b, pa, pb)
+
 	# Leave.
 	ask_later(a, "leave")
 	check(await _wait_until(func() -> bool: return not session.players.has(a), 10.0), "The server should drop BotA when it leaves")
@@ -678,6 +683,105 @@ func _humans(a: int, b: int, pa: NetPlayer, _pb: NetPlayer) -> void:
 		check((walls.get(String(site.id), []) as Array).has(seg.index),
 				"BotA sees wall %d of castle %s broken" % [seg.index, site.id])
 	session.entities.castle_range = EntitySync.CASTLE_RANGE
+
+
+func _raid(a: int, b: int, pa: NetPlayer, pb: NetPlayer) -> void:
+	var session := main().session
+	var fauna := session.fauna
+	var raids := session.raids
+	var back_a := pa.dragon.global_position
+	var back_b := pb.dragon.global_position
+	var site := world().castle_sites().nearest(back_a)
+	check(site != null, "A castle for the raid")
+	if site == null or pa.dragon.vitals.dead:
+		return
+	fauna.garrisons.enabled = false  # only the raiders come out
+	var at := _ground_point(site.centre + Vector3(200.0, 0.0, 0.0))
+	var nest := session.nesting.add("BotA", pa.dragon.species.id, at - Vector3.UP, 0.0, 0.6)
+	session.brood.lay(nest)
+	check(nest.young.size() == 1, "An egg in BotA's raided nest")
+	if nest.young.is_empty():
+		fauna.garrisons.enabled = true
+		session.nesting.remove(nest.id)
+		return
+	nest.young[0]["warmth"] = 1.0
+	var egg_id := session.brood.of_nest(nest.id)[0].dragon.net_id
+	# Both 80-90 m off: near enough for a march, out of the raiders' way.
+	session.teleport_player(a, _ground_point(nest.position + Vector3(80.0, 0.0, 0.0)))
+	session.teleport_player(b, _ground_point(nest.position + Vector3(0.0, 0.0, 90.0)))
+	await ask(a, "settle")
+	await ask(b, "settle")
+	raids.update()
+	check(raids.timer_of(nest.id).get("castle", &"") == site.id, "Castle %s times a raid on BotA's nest" % site.id)
+	if raids.timer_of(nest.id).is_empty():
+		fauna.garrisons.enabled = true
+		session.nesting.remove(nest.id)
+		return
+	var horns_b := int((await ask(b, "sounds")).get("played", {}).get(String(RaidService.HORN), 0))
+	var horns_a := int((await ask(a, "sounds")).get("played", {}).get(String(RaidService.HORN), 0))
+	var clock := world().clock
+	raids.set_next(nest.id, clock.seconds + RaidRules.warning_seconds(site.def, clock.day_length))
+	raids.update()
+	await wait_seconds(1.0)
+	var heard_a := await ask(a, "sounds")
+	var told_a := await ask(a, "nests")
+	note("raid_horn_a", told_a.get("message"))
+	check(int(heard_a.get("played", {}).get(String(RaidService.HORN), 0)) == horns_a + 1, "BotA hears the war horn (%s)" % [heard_a.get("played")])
+	check(str(told_a.get("message")).contains("war horn"), "BotA is told raiders are coming (%s)" % [told_a.get("message")])
+	var heard_b := await ask(b, "sounds")
+	check(int(heard_b.get("played", {}).get(String(RaidService.HORN), 0)) == horns_b, "BotB, not of the nest, hears no horn")
+	nest.young[0]["warmth"] = 1.0
+	raids.set_next(nest.id, clock.seconds)
+	raids.update()
+	var p := raids.party_of(nest.id)
+	check(not p.is_empty(), "A party marches on BotA's nest")
+	if not p.is_empty():
+		var members: Array = (p["members"] as Array).duplicate()
+		await wait_seconds(1.5)
+		var seen_a := await ask(a, "creatures")
+		var seen_b := await ask(b, "creatures")
+		var in_a := 0
+		var in_b := 0
+		for id: int in members:
+			in_a += 1 if seen_a.get("ids", []).has(id) else 0
+			in_b += 1 if seen_b.get("ids", []).has(id) else 0
+		check(in_a == members.size() and in_b == members.size(), "Both bots see the party of %d (BotA %d, BotB %d)" % [members.size(), in_a, in_b])
+		var gone := false
+		for i in 30:
+			# Kept warm (its parent is out of the raiders' way, too far to warm it).
+			for rec: Dictionary in nest.young:
+				rec["warmth"] = 1.0
+			await wait_seconds(3.0)
+			var st := await ask(a, "stages")
+			await ask(b, "view")
+			if not st.has(egg_id):
+				gone = true
+				break
+		check(gone and int(raids.party_of(nest.id).get("struck", 0)) == 1, "The raiders break the egg; BotA sees it go (%s)" % [raids.describe_party(nest)])
+		var stages_b := await ask(b, "stages")
+		check(not stages_b.has(egg_id), "and BotB")
+		var said := await ask(a, "nests")
+		note("raid_egg_a", said.get("message"))
+		check(str(said.get("message")).contains("egg was broken"), "BotA is told (%s)" % [said.get("message")])
+		var home := false
+		for i in 40:
+			await wait_seconds(3.0)
+			await ask(a, "view")
+			await ask(b, "view")
+			if raids.party_of(nest.id).is_empty():
+				home = true
+				break
+		check(home, "The party goes home (%s)" % [raids.describe_party(nest)])
+		var out := 0
+		for c: Creature in fauna.sim.creatures.values():
+			out += 1 if c.raid != 0 else 0
+		check(out == 0, "Nobody is on a raid any more (%d)" % out)
+	fauna.garrisons.enabled = true
+	session.nesting.remove(nest.id)
+	session.teleport_player(a, back_a)
+	session.teleport_player(b, back_b)
+	await ask(a, "settle")
+	await ask(b, "settle")
 
 
 func _levelling(a: int, b: int, pa: NetPlayer, pb: NetPlayer) -> void:
