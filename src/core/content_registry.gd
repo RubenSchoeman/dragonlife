@@ -26,6 +26,7 @@ const KINDS := {
 	"humans": preload("res://src/humans/human_def.gd"),
 	"siege": preload("res://src/humans/siege_def.gd"),
 	"players": preload("res://src/humans/human_player_def.gd"),
+	"weapons": preload("res://src/humans/weapon_def.gd"),
 }
 
 ## kind -> {id -> Resource}
@@ -217,6 +218,12 @@ func _validate() -> void:
 	for player: HumanPlayerDef in all_raw("players"):
 		_problems.append_array(player.problems())
 		_need("humans", player.look, "player %s" % player.id)
+		for weapon_id in player.weapons:
+			_need("weapons", weapon_id, "player %s" % player.id)
+	for weapon: WeaponDef in all_raw("weapons"):
+		_problems.append_array(weapon.problems())
+		if weapon.is_ranged():
+			_need_ability(weapon.missile, &"human", "weapon %s" % weapon.id)
 	for castle: CastleDef in all_raw("castles"):
 		_problems.append_array(castle.problems())
 		for biome_id: Variant in castle.biome_weights:

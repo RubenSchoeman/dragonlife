@@ -97,10 +97,20 @@ func _draw_hud() -> void:
 	if d != null:
 		_draw_xp(font, y, d.experience.xp)
 		_draw_hunt(font, y + XP_BAR_HEIGHT + GAP + 2.0)
+	var h := session.local_body as HumanBody
+	if h != null and not v.dead:
+		# The weapon held and what it is doing (a human).
+		_canvas.draw_string(font, Vector2(MARGIN.x, y + 12.0), weapon_line(h), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT)
 
 	if v.dead:
 		var msg := "You died" if v.respawn_in <= 0.0 else "You died. Back in %d s" % ceili(v.respawn_in)
 		_canvas.draw_string(font, Vector2(0.0, size.y * 0.4), msg, HORIZONTAL_ALIGNMENT_CENTER, size.x, 36, Color(1, 0.85, 0.8))
+
+
+## The HUD's weapon line for a human player: "Bow: drawn 70 %  (X: next)".
+static func weapon_line(h: HumanBody) -> String:
+	h.hand.tick(HumanBody.clock())
+	return "%s   (%s: next weapon)" % [h.hand.describe(), InputDefaults.key_name("switch_weapon")]
 
 
 ## Where the home marker is drawn now: {at, edge, dir, alpha, distance},

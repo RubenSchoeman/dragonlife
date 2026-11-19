@@ -13,6 +13,11 @@ var creature_id := 0
 ## The castle its shooter belongs to (a garrison's): the shot flies through
 ## that castle's walls (CastleWallService.stops_shot).
 var castle := &""
+## Shot by a human player (`owner_id` is its body; server). It hits animals
+## and the dragons it may hurt, never its friends; it makes no crater.
+var human_shooter := false
+## Its damage (≥ 0: a human player's draw; < 0: the ability's own).
+var damage := -1.0
 var position := Vector3.ZERO
 var velocity := Vector3.ZERO
 ## Seconds in flight.
@@ -24,4 +29,10 @@ var landed := false
 
 ## Shot by a dragon (else by a human, a siege engine or the console).
 func by_dragon() -> bool:
+	return owner_id != 0 and not human_shooter
+
+
+## Shot by a player's or NPC's body (a dragon or a human player): it hits
+## animals too.
+func hits_animals() -> bool:
 	return owner_id != 0

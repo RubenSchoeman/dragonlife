@@ -55,11 +55,29 @@ func _physics_process(_delta: float) -> void:
 	input.nest = Input.is_action_pressed("nest")
 	input.display = Input.is_action_pressed("display")
 	input.hunt = Input.is_action_pressed("hunt")
+	input.switch_weapon = Input.is_action_pressed("switch_weapon")
 	# The click that captures the mouse is not a bite.
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	input.bite = captured and Input.is_action_pressed("bite")
 	input.claw = captured and Input.is_action_pressed("claw")
 	input.dig_target = _dig_target() if input.dig and dragon != null else Vector3.INF
+	if body is HumanBody and camera != null:
+		# A human's shots fly from its eyes toward what the screen centre shows.
+		input.look_pitch = _aim_pitch(body as HumanBody)
+
+
+## The look pitch from a human's eyes to the point the screen centre shows
+## (terrain within AIM_DISTANCE, else that far along the view).
+func _aim_pitch(h: HumanBody) -> float:
+	var from := camera.global_position
+	var aim := from - camera.global_basis.z * AIM_DISTANCE
+	var query := PhysicsRayQueryParameters3D.create(from, aim, 1 << (Dragon.LAYER_TERRAIN - 1))
+	var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty() and (hit["position"] as Vector3).distance_to(from) > 3.0:
+		aim = hit["position"]
+	var eye := h.global_position + Vector3.UP * h.def.height * 0.88
+	var to := aim - eye
+	return atan2(to.y, Vector2(to.x, to.z).length())
 
 
 ## The surface point the dragon would dig: toward what the screen centre

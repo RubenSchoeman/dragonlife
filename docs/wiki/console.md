@@ -25,6 +25,7 @@ These are the most useful ones for playing and testing.
 | `bloodline` | Your generation and who you would live on as |
 | `dragontypes` | Every species with its main numbers |
 | `dragon` | Your movement mode and speed (says `human` when you play one) |
+| `weapon`, `weapon next`, `weapon <sword\|spear\|bow\|crossbow>` | A human: what you hold and what it is doing; take up another weapon |
 
 ## World and time
 

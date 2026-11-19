@@ -38,6 +38,8 @@ var nest := false
 var display := false
 ## Held (H): a press starts the hunt sense.
 var hunt := false
+## Held (X): a press takes up the next weapon (a human).
+var switch_weapon := false
 
 
 func clear() -> void:
@@ -55,6 +57,7 @@ func clear() -> void:
 	nest = false
 	display = false
 	hunt = false
+	switch_weapon = false
 
 
 ## Horizontal world direction the move keys ask for (zero if none), length 0..1.

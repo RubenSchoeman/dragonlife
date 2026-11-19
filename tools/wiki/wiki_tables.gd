@@ -37,6 +37,7 @@ func tables() -> Dictionary:
 		"castles": castles(),
 		"humans": humans(),
 		"raids": raids(),
+		"weapons": weapons(),
 	}
 
 
@@ -451,6 +452,33 @@ func humans() -> String:
 				"%s (%s)" % [_n(h.meat), _name("foods", h.meat_food).to_lower()], _n(kill, 0)])
 	return _table(["Human", "Stands", "Arms", "Health", "Armour (damage taken off)", "Breath taken off (after armour)", "Strikes", "Sees an adult dragon at",
 			"Top speed (m/s)", "Runs below (health)", "Food in its body", "XP for a kill"], rows)
+
+
+## A human player's weapons (Phase 22 part C).
+func weapons() -> String:
+	var rows: Array = []
+	for w: Resource in reg.all("weapons"):
+		var name := String(w.display_name) + (" and shield" if w.shield else "")
+		var attack := ""
+		var reach := ""
+		var between := ""
+		if w.missile == &"":
+			attack = "a swing (%s° each side)" % _n(w.arc, 0) if w.held != &"spear" else "a thrust (%s° each side)" % _n(w.arc, 0)
+			reach = "%s m" % _n(w.reach)
+			between = "%s s" % _n(w.swing_time)
+		elif w.reload:
+			attack = "a press shoots"
+			reach = "flies %s m/s" % _n(w.missile_speed, 0)
+			between = "reloads in %s s" % _n(w.draw_time)
+		else:
+			attack = "hold to draw (full in %s s), let go to loose; under %s %% nothing flies" % [_n(w.draw_time), _n(w.min_draw * 100.0, 0)]
+			reach = "flies %s m/s at a full draw" % _n(w.missile_speed, 0)
+			between = "—"
+		var block := "—"
+		if w.missile == &"" and w.block_share > 0.0:
+			block = "%s less from in front (%s°), %s stamina a blocked hit" % [_pct(w.block_share), _n(w.block_arc, 0), _n(w.block_stamina)]
+		rows.append(["**%s**" % name, attack, block, _n(w.damage) + (" at a full draw" if w.missile != &"" and not w.reload else ""), reach, between, _n(w.stamina)])
+	return _table(["Weapon", "Left mouse", "Right mouse (hold)", "Damage", "Reach", "Time between", "Stamina"], rows)
 
 
 static func _table(head: Array, rows: Array) -> String:

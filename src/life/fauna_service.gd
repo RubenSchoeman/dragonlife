@@ -207,7 +207,7 @@ func _apply(events: Array[Dictionary]) -> void:
 				var d: Dragon = session.dragons.get(e["dragon"])
 				var other: PlayerBody = session.bodies.get(e["dragon"])
 				if d == null and other != null:
-					session.combat.hurt_body(other, e["damage"])
+					session.combat.hurt_body(other, e["damage"], (e["creature"] as Creature).position)
 				if d != null:
 					session.combat.hurt_dragon(d, e["damage"])
 					var by: Creature = e["creature"]

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/humans/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bow"
+display_name = "Bow"
+held = &"bow"
+damage = 10.0
+swing_time = 0.4
+stamina = 4.0
+missile = &"arrow"
+missile_speed = 50.0
+draw_time = 1.0
+min_draw = 0.3

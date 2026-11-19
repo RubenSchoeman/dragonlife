@@ -269,14 +269,16 @@ func _fire(d: Dragon) -> Projectile:
 ## A shot no dragon fired (server): an archer's arrow, a catapult's stone
 ## (`creature_id`, the shooter), or the console's (0). It hurts only
 ## dragons. The aim is the caller's (`velocity`).
-func fire_from(ab: AbilityDef, origin: Vector3, velocity: Vector3, creature_id: int = 0) -> Projectile:
-	var p := _launch(_next_projectile, ab, 0, creature_id, origin, velocity)
+func fire_from(ab: AbilityDef, origin: Vector3, velocity: Vector3, creature_id: int = 0, human_player := 0, damage := -1.0) -> Projectile:
+	var p := _launch(_next_projectile, ab, human_player, creature_id, origin, velocity)
 	_next_projectile += 1
+	p.human_shooter = human_player != 0
+	p.damage = damage
 	if creature_id != 0 and session.fauna.sim != null:
 		var c := session.fauna.sim.get_creature(creature_id)
 		if c != null:
 			p.castle = c.castle
-	_count("human_shots")
+	_count("player_shots" if p.human_shooter else "human_shots")
 	_send_fired(p)
 	return p
 
@@ -357,8 +359,10 @@ func _fly(dt: float) -> void:
 ## Whether a shot at `at` touches an animal or a dragon other than the one
 ## that shot it (server). A shot no dragon fired touches only dragons.
 func _shot_touches(p: Projectile, at: Vector3) -> bool:
-	if p.by_dragon() and session.fauna.sim != null:
+	if p.hits_animals() and session.fauna.sim != null:
 		for c: Creature in session.fauna.sim.creatures.values():
+			if p.human_shooter and WeaponService.is_friend(c):
+				continue
 			if c.state != Creature.State.HELD and AbilityRules.shot_hits(p.ability, at, CombatRules.centre(c), CombatRules.radius(c)):
 				return true
 	for d in _shot_targets(p):
@@ -370,6 +374,9 @@ func _shot_touches(p: Projectile, at: Vector3) -> bool:
 ## The dragons a shot can hit (server): those its shooter may hurt; every
 ## live one for a shot no dragon fired.
 func _shot_targets(p: Projectile) -> Array[Dragon]:
+	if p.human_shooter:
+		var human: PlayerBody = session.bodies.get(p.owner_id)
+		return session.combat.body_targets(human) if human != null else ([] as Array[Dragon])
 	if not p.by_dragon():
 		var all: Array[Dragon] = []
 		for d: Dragon in session.dragons.values():
@@ -386,12 +393,17 @@ func _shot_targets(p: Projectile) -> Array[Dragon]:
 func _impact(p: Projectile, ground: bool) -> void:
 	var ab := p.ability
 	var ratios := session.settings.effective()
-	var shot_by: Dragon = session.dragons.get(p.owner_id)
+	var shot_by: PlayerBody = session.dragons.get(p.owner_id)
+	if shot_by == null:
+		shot_by = session.bodies.get(p.owner_id)
+	var base := p.damage if p.damage >= 0.0 else ab.damage
 	# World ratios are about players: an NPC's shot hurts animals as it is.
-	var dmg := ab.damage * (1.0 if shot_by != null and shot_by.owner_peer == 0 else ratios.damage_dealt)
+	var dmg := base * (1.0 if shot_by != null and shot_by.owner_peer == 0 else ratios.damage_dealt)
 	var hit := PackedStringArray()
-	if p.by_dragon() and session.fauna.sim != null and dmg > 0.0:
+	if p.hits_animals() and session.fauna.sim != null and dmg > 0.0:
 		for c: Creature in session.fauna.sim.creatures.values():
+			if p.human_shooter and WeaponService.is_friend(c):
+				continue
 			if c.state == Creature.State.HELD or not AbilityRules.in_splash(ab, p.position, CombatRules.centre(c), CombatRules.radius(c), not ground):
 				continue
 			hit.append(String(c.def.id))
@@ -402,13 +414,13 @@ func _impact(p: Projectile, ground: bool) -> void:
 		if not AbilityRules.in_splash(ab, p.position, CombatRules.dragon_centre(d.def, d.global_position), CombatRules.dragon_radius(d.def), not ground):
 			continue
 		hit.append(d.player_name)
-		session.combat.hurt_dragon(d, ab.damage, shot_by)
+		session.combat.hurt_by(d, base, shot_by)
 	# Castle stone in the splash (and the segment it flew into).
-	if session.castle_walls.shot(ab, p.position, dmg if p.by_dragon() else ab.damage, p.owner_id, p.castle) > 0:
+	if session.castle_walls.shot(ab, p.position, dmg if p.hits_animals() else base, p.owner_id, p.castle) > 0:
 		hit.append("castle")
 		_count("stone_hits")
 	if not hit.is_empty():
-		_count("shot_hits" if p.by_dragon() else "human_hits")
+		_count("player_shot_hits" if p.human_shooter else "shot_hits" if p.by_dragon() else "human_hits")
 		var shooter := _player_of(p.owner_id)
 		if shooter != null:
 			shooter.ability_hits += 1

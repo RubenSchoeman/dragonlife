@@ -19,6 +19,8 @@ const FISH_DROP_WATER := 2.0
 const HIT_SOUND_EVERY := 0.25
 ## Things knocked off plants by claw strikes (server; tests, console).
 var things_knocked := 0
+## Hits a human player blocked (server; tests).
+var blocked := 0
 
 var session: Session
 ## Every machine: finds tree trunks to cling to (created with the world).
@@ -130,13 +132,52 @@ func hurt_dragon(target: Dragon, amount: float, attacker: Dragon = null) -> floa
 
 
 ## Hurts a player body that is no dragon (a human player), by an animal
-## (server). Returns the health lost.
-func hurt_body(target: PlayerBody, amount: float) -> float:
+## (server). `from`: where the blow came from (a human blocking toward it
+## takes less: WeaponRules.block_factor). Returns the health lost.
+func hurt_body(target: PlayerBody, amount: float, from: Vector3 = Vector3.INF) -> float:
 	if target is Dragon:
 		return hurt_dragon(target as Dragon, amount)
-	var lost := target.vitals.damage(amount, session.settings.effective())
+	var ratios := session.settings.effective()
+	var h := target as HumanBody
+	if h != null and from != Vector3.INF:
+		var w := h.hand.weapon()
+		var factor := WeaponRules.block_factor(w, h.hand.blocking, Vector3(-sin(h.motion.yaw), 0.0, -cos(h.motion.yaw)), from - h.global_position)
+		if factor < 1.0 and h.vitals.can_spend_stamina(w.block_stamina, ratios):
+			h.vitals.spend_stamina(w.block_stamina, ratios)
+			amount *= factor
+			blocked += 1
+	var lost := target.vitals.damage(amount, ratios)
 	_cue_hit(target, lost)
 	return lost
+
+
+## Hurts a dragon by any body (server): a dragon's blow as `hurt_dragon`;
+## a human player's by the rules for a player (no family; `pvp` between
+## players; its `damage_dealt`). Returns the health lost.
+func hurt_by(target: Dragon, amount: float, attacker: PlayerBody) -> float:
+	if attacker == null or attacker is Dragon:
+		return hurt_dragon(target, amount, attacker as Dragon)
+	if target.vitals.dead or not _body_may_hurt(attacker, target):
+		return 0.0
+	var ratios := session.settings.effective()
+	var lost := apply_damage(target, amount * CombatRules.dealt_ratio(attacker.owner_peer != 0, target.owner_peer != 0, ratios), attacker.net_id)
+	_cue_hit(target, lost)
+	return lost
+
+
+## Living dragons a body that is no dragon (a human player) may hurt (server).
+func body_targets(attacker: PlayerBody) -> Array[Dragon]:
+	if attacker is Dragon:
+		return dragon_targets(attacker as Dragon)
+	var out: Array[Dragon] = []
+	for d: Dragon in session.dragons.values():
+		if not d.vitals.dead and _body_may_hurt(attacker, d):
+			out.append(d)
+	return out
+
+
+func _body_may_hurt(attacker: PlayerBody, target: Dragon) -> bool:
+	return CombatRules.can_hurt(attacker.owner_peer != 0, target.owner_peer != 0, false, session.settings.pvp)
 
 
 ## The sound of a blow landing on `target` and its grunt (server). Its

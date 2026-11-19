@@ -16,11 +16,26 @@ const LENGTH := 0.5
 
 var def: HumanPlayerDef
 var motion: HumanMotion
-## Null on a headless server.
+## Its weapons and what it does with them (Part C). The server's is the
+## real one; its owner's a prediction for the picture.
+var hand: WeaponHand
+## Attack, block and switch requests from its input, for WeaponService:
+## {"do": "press" | "release" | "block" | "switch", "on", "index"}.
+var weapon_intents: Array[Dictionary] = []
+## Another client's puppet: shows the weapon state it receives instead of
+## its own hand's.
+var shows_states := false
+## The view of the weapon held (null on a headless server).
 var view: CreatureView
+## One view per carried weapon (its look with that weapon).
+var views: Array[CreatureView] = []
 
 var _puppet_dead := false
 var _no_input := DragonInput.new()
+var _shown := DragonState.new()
+var _attack_held := false
+var _block_held := false
+var _switch_held := false
 
 
 func _init(p_def: HumanPlayerDef = null, p_world: World = null) -> void:
@@ -28,6 +43,12 @@ func _init(p_def: HumanPlayerDef = null, p_world: World = null) -> void:
 	world = p_world
 	motion = HumanMotion.new(def)
 	vitals = Vitals.new(def)
+	hand = WeaponHand.of(def.weapons)
+
+
+## This machine's clock for weapon timing (s).
+static func clock() -> float:
+	return float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
 
 
 func _ready() -> void:
@@ -47,18 +68,42 @@ func _ready() -> void:
 	if World.has_visuals():
 		var look := HumanDef.by_id(def.look)
 		if look != null:
-			view = CreatureView.new(look)
-			view.name = "Model"
-			view.attached = true
-			view.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-			add_child(view)
+			var looks: Array[HumanDef] = []
+			for w in hand.weapons:
+				looks.append(armed_look(look, w))
+			if looks.is_empty():
+				looks.append(look)
+			for i in looks.size():
+				var v := CreatureView.new(looks[i])
+				v.name = "Model" if i == 0 else "Model%d" % i
+				v.attached = true
+				v.visible = i == 0
+				v.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+				add_child(v)
+				views.append(v)
+			view = views[0]
+
+
+## Its look holding weapon `w`: the mesh in the hand, a shield or not, the
+## missile (a bow's draw pose) and the swing's length.
+static func armed_look(look: HumanDef, w: WeaponDef) -> HumanDef:
+	var h := look.duplicate() as HumanDef
+	# Its own id: meshes are cached by id (CreatureMeshBuilder).
+	h.id = StringName("%s+%s" % [look.id, w.id])
+	h.weapon = w.held
+	h.foot_weapon = &""
+	h.shield = w.shield
+	h.missile = w.missile
+	h.attack_interval = w.swing_time
+	return h
 
 
 func _physics_process(delta: float) -> void:
 	if not simulated:
 		return
 	var dead := vitals.dead
-	motion.sprint_allowed = not vitals.exhausted and not dead
+	_read_weapon_keys(dead)
+	motion.sprint_allowed = not vitals.exhausted and not dead and not hand.slowed()
 	if not is_terrain_ready():
 		return
 	motion.step(_no_input if dead else input, is_on_floor(), submersion(), delta)
@@ -69,13 +114,60 @@ func _physics_process(delta: float) -> void:
 	motion.velocity = velocity
 
 
+## Edges of the attack (Mouse 1), block (Mouse 2) and switch keys become
+## weapon intents (the body its owner moves).
+func _read_weapon_keys(dead: bool) -> void:
+	var attack := input.bite and not dead
+	var block := input.claw and not dead
+	if attack != _attack_held:
+		weapon_intents.append({"do": "press" if attack else "release"})
+		_attack_held = attack
+	if block != _block_held:
+		weapon_intents.append({"do": "block", "on": block})
+		_block_held = block
+	if input.switch_weapon and not _switch_held and not dead:
+		weapon_intents.append({"do": "switch", "index": hand.index + 1})
+	_switch_held = input.switch_weapon
+
+
+## The weapon state it shows: its hand's, or a puppet's received one.
+func weapon_look() -> DragonState:
+	if shows_states:
+		return _shown
+	hand.tick(clock())
+	var s := DragonState.new()
+	s.weapon = hand.index
+	s.biting = hand.is_swinging()
+	s.grip = hand.blocking
+	s.breathing = hand.is_drawing()
+	return s
+
+
 func _process(_delta: float) -> void:
-	if view == null:
+	if views.is_empty():
 		return
+	var look := weapon_look()
+	var i := clampi(look.weapon, 0, views.size() - 1)
+	if views[i] != view:
+		view.visible = false
+		view = views[i]
+		view.visible = true
+	var w := hand.weapons[i] if i < hand.weapons.size() else null
 	var s := CreatureState.new()
 	s.id = net_id
 	s.speed = motion.horizontal_speed()
 	s.state = Creature.State.SWIM if motion.mode == DragonMode.SWIM else Creature.State.WANDER
+	view.hold_attack = -1.0
+	view.guard = look.grip and not is_dead()
+	if w != null and not is_dead() and motion.mode != DragonMode.SWIM:
+		if look.breathing:
+			# A bow drawn: the shot pose held at the draw.
+			s.state = Creature.State.SHOOT
+			view.hold_attack = BipedPose.BOW_RELEASE * (hand.draw_share() if not shows_states else 1.0)
+		elif look.biting:
+			s.state = Creature.State.SHOOT if w.is_ranged() else Creature.State.ATTACK
+			if w.is_ranged():
+				view.hold_attack = BipedPose.BOW_RELEASE + BipedPose.BOW_SNAP * 0.5
 	s.health = 0.0 if is_dead() else 1.0
 	view.push(s, Time.get_ticks_msec() / 1000.0)
 
@@ -87,6 +179,16 @@ func is_grounded() -> bool:
 
 func is_dead() -> bool:
 	return vitals.dead or (not simulated and _puppet_dead)
+
+
+## Where its blows start from (the chest).
+func chest() -> Vector3:
+	return global_position + Vector3.UP * def.height * 0.68
+
+
+## Where a shot leaves: before the eyes, a little forward along the look.
+func shot_origin() -> Vector3:
+	return global_position + Vector3.UP * def.height * 0.88 + WeaponRules.aim_direction(input.look_yaw, input.look_pitch) * 0.5
 
 
 ## Hands at the ground a step in front (picking food up, scooping water).
@@ -112,6 +214,11 @@ func capture_state(id: int) -> DragonState:
 	s.flapping = motion.jumped
 	s.eating = input.eat and not is_dead()
 	s.dead = is_dead()
+	var look := weapon_look()
+	s.weapon = look.weapon
+	s.biting = look.biting
+	s.grip = look.grip
+	s.breathing = look.breathing
 	return s
 
 
@@ -122,6 +229,10 @@ func apply_state(s: DragonState, _delta: float) -> void:
 	motion.yaw = s.yaw
 	motion.mode = s.mode
 	_puppet_dead = s.dead
+	_shown.weapon = s.weapon
+	_shown.biting = s.biting
+	_shown.grip = s.grip
+	_shown.breathing = s.breathing
 	input.look_yaw = s.look_yaw
 	input.look_pitch = s.look_pitch
 

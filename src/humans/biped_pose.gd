@@ -34,6 +34,13 @@ const BOW_TWIST := 0.4
 ## forward and a little up.
 const SHIELD_UP := 0.5
 
+## Blocking (a human player): the shield held high before the face, the
+## weapon arm across the body.
+const GUARD_SHIELD := 1.25
+const GUARD_WEAPON := 1.0
+## A crossbow at the shoulder: both arms forward.
+const CROSSBOW_AIM := 1.45
+
 ## Riding (MountRules): thighs forward and spread round the horse's
 ## barrel, hands forward at the reins.
 const RIDE_LEGS := 0.55
@@ -85,13 +92,29 @@ static func at(phase: float, speed: float, walk_speed: float, attack_t: float, a
 	if shield:
 		p.arm_l = SHIELD_UP
 	var t := fposmod(attack_t, 1.0)
-	if shooting:
+	if shooting and weapon == &"crossbow":
+		_aim_crossbow(p)
+	elif shooting:
 		_shoot(p, t)
 	elif weapon == &"spear" or weapon == &"lance":
 		_thrust(p, t)
 	else:
 		_swing(p, t)
 	return p
+
+
+## Raises the guard on a pose (a human player blocking).
+static func guard(p: BipedPose, shield: bool) -> void:
+	p.arm_l = GUARD_SHIELD if shield else GUARD_WEAPON
+	p.arm_r = GUARD_WEAPON
+	p.reach_r = 0.0
+
+
+## A crossbow held at the shoulder, aimed.
+static func _aim_crossbow(p: BipedPose) -> void:
+	p.arm_l = CROSSBOW_AIM
+	p.arm_r = CROSSBOW_AIM
+	p.twist = 0.0
 
 
 ## Seated on a horse (`gallop`: 0..1 of a full gallop, `phase`: the

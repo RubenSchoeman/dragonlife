@@ -304,6 +304,16 @@ static func _weapon(st: SurfaceTool, weapon: StringName, hand: Vector3, metal: C
 			FloraMeshes._prism(st, hand - dir * 0.08, hand + dir * 0.65, 0.025, 0.022, 4, wood)
 			var head := hand + dir * 0.58
 			FloraMeshes._prism(st, head + Vector3(0.0, 0.0, 0.0), head + Vector3(0.0, 0.18, 0.04), 0.06, 0.1, 4, metal)
+		&"crossbow":
+			# A stock pointing forward from the hand, a short bow across
+			# its front end and the string drawn back to the nut.
+			var stock := Vector3(0.0, 0.0, -1.0)
+			FloraMeshes._prism(st, hand - stock * 0.2, hand + stock * 0.5, 0.03, 0.025, 4, wood)
+			var front := hand + stock * 0.45
+			FloraMeshes._prism(st, front + Vector3(-0.3, 0.0, 0.06), front, 0.018, 0.022, 4, metal.darkened(0.1))
+			FloraMeshes._prism(st, front, front + Vector3(0.3, 0.0, 0.06), 0.022, 0.018, 4, metal.darkened(0.1))
+			FloraMeshes._prism(st, front + Vector3(-0.3, 0.0, 0.06), hand + stock * 0.1, 0.004, 0.004, 3, Color(0.9, 0.88, 0.8))
+			FloraMeshes._prism(st, hand + stock * 0.1, front + Vector3(0.3, 0.0, 0.06), 0.004, 0.004, 3, Color(0.9, 0.88, 0.8))
 		&"bow":
 			# A bow held upright by its grip (the middle of the stave, in the
 			# hand); the limbs curve back toward the archer and the string

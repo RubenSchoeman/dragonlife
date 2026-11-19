@@ -111,3 +111,14 @@ func test_capture_and_apply_to_puppet() -> void:
 	assert_almost_eq(d.rotation.y, 1.5, 0.0001)
 	assert_almost_eq(d.motion.turn_rate, 1.0, 0.0001, "0.5 rad in 0.5 s")
 	assert_almost_eq(d.input.look_pitch, -0.2, 0.0001)
+
+
+func test_weapon_index_round_trip() -> void:
+	var a := _state(5, Vector3.ZERO, 0.0)
+	a.tucked = true
+	for i in 4:
+		a.weapon = i
+		var b := DragonState.unpack(a.pack())
+		assert_eq(b.weapon, i, "weapon %d travels" % i)
+		assert_true(b.tucked, "beside the other second-byte flags")
+		assert_eq(b.duplicate_state().weapon, i)

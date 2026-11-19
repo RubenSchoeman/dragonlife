@@ -16,6 +16,11 @@ var held_point := Vector3.INF
 ## Drawn as part of a body that places it (a human player's HumanBody):
 ## the states only pose it; it keeps its own position and turn.
 var attached := false
+## A human player's pose (HumanBody): where in the attack to hold it
+## (≥ 0: a bow drawn this far; < 0: the attack runs on its clock), and
+## the guard up (blocking).
+var hold_attack := -1.0
+var guard := false
 ## Last two states and when they arrived (s, local clock).
 var _s0: CreatureState
 var _s1: CreatureState
@@ -235,6 +240,8 @@ func _biped(delta: float, speed: float, lying: bool) -> void:
 	if attacking:
 		var period := h.missile_def().cooldown if shooting else (h.strike_interval(on_horse) if h != null else def.attack_interval)
 		_attack_t = fmod(_attack_t + delta / maxf(period, 0.2), 1.0)
+		if hold_attack >= 0.0:
+			_attack_t = hold_attack
 	else:
 		_attack_t = 0.0
 	var riding := _s1.riding and not lying
@@ -251,6 +258,8 @@ func _biped(delta: float, speed: float, lying: bool) -> void:
 	else:
 		pose = BipedPose.at(_phase, 0.0 if lying else speed, def.walk_speed, _attack_t, attacking,
 				weapon, h != null and h.shield, shooting)
+	if guard and not lying:
+		BipedPose.guard(pose, h != null and h.shield)
 	_legs[0].rotation.x = pose.leg_l
 	_legs[1].rotation.x = pose.leg_r
 	for leg in _legs:

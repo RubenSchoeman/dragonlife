@@ -27,6 +27,8 @@ const KEYS := {
 	"display": KEY_R,
 	# Dragon: the hunt sense (animals and wild dragons near glow for a while).
 	"hunt": KEY_H,
+	# Human: take up the next weapon.
+	"switch_weapon": KEY_X,
 	# Time menu (singleplayer): pause / play, faster, slower.
 	"time_pause": KEY_P,
 	"time_faster": KEY_BRACKETRIGHT,
@@ -41,9 +43,9 @@ const KEYS := {
 const MOUSE_BUTTONS := {
 	"zoom_in": MOUSE_BUTTON_WHEEL_UP,
 	"zoom_out": MOUSE_BUTTON_WHEEL_DOWN,
-	# Dragon: bite; hold to grip and carry, or to cling to a tree.
+	# Dragon: bite; hold to grip and carry, or to cling to a tree. Human: attack (hold to draw a bow).
 	"bite": MOUSE_BUTTON_LEFT,
-	# Dragon: claw strike.
+	# Dragon: claw strike. Human: hold to block.
 	"claw": MOUSE_BUTTON_RIGHT,
 	# Dragon: hold while gliding to tuck the wings in (a fast stoop).
 	"tuck_wings": MOUSE_BUTTON_MIDDLE,

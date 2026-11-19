@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 23
+const PROTOCOL_VERSION := 24
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -93,6 +93,8 @@ var entities: EntitySync
 var fauna: FaunaService
 ## Bites, claws, gripping and carrying.
 var combat: CombatService
+## A human player's weapons (Phase 22 Part C).
+var weapons: WeaponService
 ## Server: damage to castle walls (docs/design/castles.md, Phase 20).
 var castle_walls: CastleWallService
 ## Abilities (breath, projectiles).
@@ -157,6 +159,9 @@ func _init(p_config: NetConfig = null) -> void:
 	abilities = AbilityService.new(self)
 	abilities.name = "Abilities"
 	add_child(abilities)
+	weapons = WeaponService.new(self)
+	weapons.name = "Weapons"
+	add_child(weapons)
 	hunting = HuntService.new(self)
 	hunting.name = "Hunting"
 	add_child(hunting)
@@ -334,6 +339,7 @@ func _physics_process(_delta: float) -> void:
 		combat.tick()
 		t = _lap(&"combat", t)
 		abilities.tick()
+		weapons.tick()
 		t = _lap(&"abilities", t)
 	if is_server():
 		_update_vitals()

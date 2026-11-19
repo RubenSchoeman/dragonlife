@@ -17,14 +17,15 @@ Every key can be changed in **Options → Controls**: click an action, then pres
 | Take off / flap / swim up | `Space` |
 | Dive / swim down | `C` |
 | Tuck wings (fast dive) | `Middle mouse` |
-| Bite / grip | `Left mouse` |
-| Claw | `Right mouse` |
+| Bite / grip; human: attack | `Left mouse` |
+| Claw; human: block | `Right mouse` |
 | Ability (breath) | `Q` |
 | Dig | `E` |
 | Eat / drink | `F` |
 | Nest | `N` |
 | Courtship display | `R` |
 | Hunt sense | `H` |
+| Human: next weapon | `X` |
 | Zoom in | `Wheel up` |
 | Zoom out | `Wheel down` |
 | Upgrades | `U` |

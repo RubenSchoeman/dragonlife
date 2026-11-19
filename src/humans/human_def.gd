@@ -8,7 +8,8 @@ extends FaunaDef
 
 ## Weapons (`weapon`): what is in its right hand.
 ## A `lance` is for riders only (`mounted`).
-const WEAPONS: Array[StringName] = [&"sword", &"spear", &"axe", &"bow", &"lance"]
+## A `crossbow` is for human players (WeaponDef) only so far.
+const WEAPONS: Array[StringName] = [&"sword", &"spear", &"axe", &"bow", &"lance", &"crossbow"]
 ## Helmets (`helmet`).
 ## `great`: a flat-topped great helm over the whole head (knights).
 const HELMETS: Array[StringName] = [&"kettle", &"cap", &"hood", &"great", &"none"]

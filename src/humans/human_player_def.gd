@@ -11,6 +11,10 @@ extends BodyDef
 @export var height := 1.75
 @export var radius := 0.3
 
+## What it carries (WeaponDef ids, `content/weapons/`), in switch order;
+## it starts with the first.
+@export var weapons: Array[StringName] = [&"sword", &"spear", &"bow", &"crossbow"]
+
 @export_group("Ground")
 @export var walk_speed := 1.6
 @export var run_speed := 5.5

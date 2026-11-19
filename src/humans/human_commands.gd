@@ -8,6 +8,23 @@ const CASTLE_RANGE := 100.0
 
 
 static func register(session: Session) -> void:
+	DebugConsole.register("weapon", func(a: PackedStringArray) -> String:
+		var h := session.local_body as HumanBody
+		if h == null:
+			return "Only a human carries weapons"
+		if a.is_empty():
+			var ids := PackedStringArray()
+			for w in h.hand.weapons:
+				ids.append(String(w.id))
+			return "%s (carries %s)" % [Hud.weapon_line(h), ", ".join(ids)]
+		if a[0] == "next":
+			h.weapon_intents.append({"do": "switch", "index": h.hand.index + 1})
+			return "Next weapon"
+		if not session.weapons.switch_to(h, StringName(a[0])):
+			return "usage: weapon [next|<%s>]" % "|".join(h.hand.weapons.map(func(w: WeaponDef) -> String: return String(w.id)))
+		return "Takes up the %s" % a[0],
+		"weapon [next|<id>]: what a human holds, or take up another weapon")
+
 	DebugConsole.register("human", func(a: PackedStringArray) -> String:
 		var fauna := session.fauna
 		if fauna.sim == null or session.local_dragon == null:

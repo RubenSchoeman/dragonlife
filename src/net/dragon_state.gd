@@ -21,6 +21,9 @@ const FLAG2_WOBBLE := 1
 const FLAG2_DISPLAY := 2
 ## Second flags byte: wings tucked in (a stoop).
 const FLAG2_TUCK := 4
+## Second flags byte, bits 3–4: a human's weapon (index in what it carries).
+const WEAPON_SHIFT := 3
+const WEAPON_MASK := 3
 
 ## Network id of the dragon.
 var id := 0
@@ -43,6 +46,9 @@ var breathing := false
 var wobbling := false
 var displaying := false
 var tucked := false
+## A human's weapon: the index in what it carries (0..3). A human reads
+## `biting` as an attack, `grip` as blocking, `breathing` as a bow drawn.
+var weapon := 0
 
 
 static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
@@ -108,7 +114,8 @@ func write(buf: PackedByteArray, at: int) -> void:
 	buf.encode_u8(at + 28, mode)
 	buf.encode_u8(at + 29, (FLAG_FLAPPING if flapping else 0) | (FLAG_DIGGING if digging else 0) | (FLAG_EATING if eating else 0) | (FLAG_DEAD if dead else 0) \
 			| (FLAG_BITE if biting else 0) | (FLAG_GRIP if grip else 0) | (FLAG_CLAW if clawing else 0) | (FLAG_BREATH if breathing else 0))
-	buf.encode_u8(at + 30, (FLAG2_WOBBLE if wobbling else 0) | (FLAG2_DISPLAY if displaying else 0) | (FLAG2_TUCK if tucked else 0))
+	buf.encode_u8(at + 30, (FLAG2_WOBBLE if wobbling else 0) | (FLAG2_DISPLAY if displaying else 0) | (FLAG2_TUCK if tucked else 0) \
+			| ((weapon & WEAPON_MASK) << WEAPON_SHIFT))
 
 
 static func read(buf: PackedByteArray, at: int) -> DragonState:
@@ -131,6 +138,7 @@ static func read(buf: PackedByteArray, at: int) -> DragonState:
 	s.wobbling = (buf.decode_u8(at + 30) & FLAG2_WOBBLE) != 0
 	s.displaying = (buf.decode_u8(at + 30) & FLAG2_DISPLAY) != 0
 	s.tucked = (buf.decode_u8(at + 30) & FLAG2_TUCK) != 0
+	s.weapon = (buf.decode_u8(at + 30) >> WEAPON_SHIFT) & WEAPON_MASK
 	return s
 
 
@@ -183,6 +191,7 @@ func duplicate_state() -> DragonState:
 	s.wobbling = wobbling
 	s.displaying = displaying
 	s.tucked = tucked
+	s.weapon = weapon
 	return s
 
 

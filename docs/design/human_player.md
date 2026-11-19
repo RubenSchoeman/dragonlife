@@ -104,8 +104,47 @@ Detailed 2026-11-19. A player may start as a human: a soldier on foot who walks,
 
 ## Part C: weapons (task 3)
 
-- `WeaponDef` resources (`content/weapons/`: sword, spear, bow, crossbow): damage, reach, swing time, stamina cost, block share and arc, missile id and draw time for ranged weapons. Hits on dragons go through `CombatService.hurt_dragon(target, dmg, null)` with a player source for XP; on creatures through `FaunaService.damage`.
-- Swing (attack key), block (block key, a shield arc like `HumanDef.shield_block`), draw-and-release for bows; a weapon switch key cycles what the player carries.
+Detailed 2026-11-19. A human player carries a sword (with a shield), a spear, a bow and a crossbow, and switches between them. It swings, blocks and shoots; the server decides every hit. Dragons-vs-human XP and balance are Part E.
+
+### Weapons as data: `WeaponDef`
+
+`WeaponDef` (`src/humans/weapon_def.gd`), a new content kind `weapons` (`content/weapons/<id>.tres`):
+
+| Field | What |
+|---|---|
+| `held` | the mesh in the hand (`HumanDef.WEAPONS`: sword, spear, bow, new `crossbow`); `shield` a round shield on the left arm |
+| `damage` | a melee hit; for a missile, its damage at a full draw (`Projectile.damage`, over the ability's own) |
+| `reach`, `arc` | melee: metres from the chest to the target's body; degrees each side of the facing |
+| `swing_time`, `stamina` | seconds between attacks; stamina an attack costs |
+| `block_share`, `block_arc`, `block_stamina` | blocking: a hit from within `block_arc` of the facing is × (1 − `block_share`) and costs `block_stamina` (none left: no block); 0 = cannot block |
+| `missile`, `missile_speed` | ranged: an `AbilityDef` (`shooter` `human`) and its launch speed at a full draw |
+| `draw_time`, `min_draw` | bow: hold the attack key to draw (full after `draw_time`), let go to loose; under `min_draw` nothing flies; speed and damage × (0.5 + 0.5 × draw). Crossbow (`reload` true): a press shoots at once at full power, then it reloads for `draw_time` |
+
+Numbers (first pass; Part E balances): sword 14 damage, reach 1.6 m, arc 55°, 0.8 s, 8 stamina, shield blocks 70 % in 65° for 4 stamina; spear 18, 2.6 m, 20°, 1.1 s, 10 stamina, blocks 35 % in 45°; bow arrow (`arrow`) 10 damage at 50 m/s, draw 1.0 s, min 0.3, 4 stamina; crossbow bolt (new ability `bolt`) 22 damage at 70 m/s, reload 3.0 s, 3 stamina. `HumanPlayerDef.weapons` = [sword, spear, bow, crossbow].
+
+### Rules: `WeaponHand` and `WeaponRules`
+
+- `WeaponHand` (`src/humans/weapon_hand.gd`, plain): what one body holds and does — `index`, `blocking`, draw start, crossbow `loaded` / reload end, next attack time, the last attack's time (the animation). Calls at a time `now` (s): `switch(i)` (0.5 s before the next attack; cancels a draw and a block), `press()` → `{act: swing | draw | shoot, power}` or `{why}` (too fast, blocking, reloading), `release()` → a bow's `shoot` with its power, `set_block(on)` (not while drawing; a weapon with no block cannot), `slowed()` (blocking or drawing: it walks). State for the network: `index`, `swinging`, `blocking`, `drawing`.
+- `WeaponRules` (`src/humans/weapon_rules.gd`, static): `melee_hits(chest, yaw, weapon, target, radius, slack)`, `block_factor(weapon, blocking, forward, to_source)`, `shot_velocity(look_yaw, look_pitch, weapon, power)`, `draw_power(share)`.
+
+### Who runs it
+
+- `HumanBody` notices edges of its `input` (Mouse 1 `bite` = attack, Mouse 2 `claw` = block, new action `switch_weapon` X = next weapon) and queues them (`weapon_intents`). `WeaponService` (`Session/Weapons`, every machine) takes the local body's intents each tick: the server applies them at once (`press`, `release`, `block`, `switch` for a peer); a client also runs them on its own `hand` (its animation, no effect) and sends them by reliable RPC. The server's `hand` of each human player is the real one (time = physics frames / tick rate on each machine).
+- Server effects. A swing: every animal in reach and arc (`FaunaService.damage`, `-net_id` as killer, `from` the body for a garrison shield) and every dragon it may hurt (`CombatService.hurt_by(target, damage, body)`: `CombatRules.can_hurt` with the human as a player, `pvp` between players, `dealt_ratio`). A shot: `AbilityService.fire_from(missile, eye, velocity, 0, net_id, damage)`; a human player's shot hits animals and the dragons it may hurt, makes no crater. Neither hits its friends: castle humans, catapults, stable horses (`Creature.castle` set). Stamina is spent on the server (too tired: nothing happens).
+- Block: `CombatService.hurt_body(target, amount, from)`: a human player blocking toward `from` takes × (1 − `block_share`) and spends `block_stamina`. Animal bites pass `from` (the biter).
+
+### Network and view
+
+- `DragonState` of a human: `biting` = an attack animation running, `grip` = blocking, `breathing` = drawing a bow, second flags byte bits 3–4 = weapon index. `PROTOCOL_VERSION` 24. The server's captured state comes from its own `hand`; another client's puppet shows the state (`HumanBody.shown`).
+- `HumanBody` makes one `CreatureView` per carried weapon (its `look` with that weapon, shield and missile) and shows the held one. Attacking: `ATTACK` (spear thrust, sword swing over `swing_time`), a bow drawing: the shot pose held at the draw (`CreatureView.hold_attack`), a crossbow: held to the shoulder after a shot; blocking: `CreatureView.guard` (shield or weapon raised). New crossbow mesh and pose (`BipedPose`, both hands forward).
+- HUD: the weapon held and its state ("Bow — drawn 70 %", "Crossbow — reloading").
+- Saves: none. Every life starts with the first weapon (the sword); saving the held weapon would need the welcome message to set the client's own hand too, not worth it now.
+
+### Console and testing
+
+- Console `weapon [<id>|next]` (switch; no argument: what it holds and its state). `spawn` and `npc` work for a human body.
+- Unit: `test_weapon_hand` (switch, swing cooldown, bow draw and release powers, crossbow reload, block only with a block weapon, slowed), `test_weapon_rules` (reach and arc, block arc and share, shot velocity), `test_dragon_state` (weapon flags round trip), content check (every `WeaponDef` valid; a missile is a `human` ability).
+- Scenario `human_weapons`: a human player kills a deer with the sword (stamina falls, too-fast swings do nothing), hits a still NPC dragon with the spear at 2.4 m where the sword misses, draws the bow (a short draw shoots nothing, a full one hits the dragon 20 m off), shoots the crossbow (a second press while reloading does nothing), blocks a wolf's bites with the shield (less damage than unblocked), and castle humans are never hurt by its blows.
 
 ## Part D: riding (task 4)
 

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/humans/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crossbow"
+display_name = "Crossbow"
+held = &"crossbow"
+damage = 22.0
+swing_time = 0.4
+stamina = 3.0
+missile = &"bolt"
+missile_speed = 70.0
+draw_time = 3.0
+min_draw = 1.0
+reload = true
