@@ -1,0 +1,40 @@
+# Farms
+
+[← Wiki home](README.md)
+
+Every [castle](castles.md) has **farms** round it: a stone castle two or three, a fort one or two, fewer where the ground is too steep or wet. A farm stands **150–350 m** from its castle, close enough that the castle's people can come and fight for it, with its gate facing the castle. Like castles, farms come from the **seed**: the same seed always has the same farms, and every player sees them.
+
+## What a farm looks like
+
+- A **yard** of packed earth on a **terrace**: a dry-stone wall as high as the hill falls away under it (up to about 6 m on its low side), with a **ramp** down from the gate.
+- A **fence** round the yard, open at the gate.
+- The **farmhouse** (white plaster, timber corners) and the **barn** (wood), in the back corners, under gabled roofs. The barn will be the farm's store.
+- **Pens** for the animals, each fenced with one gate towards the middle of the yard.
+- A stone **well** with a little roof.
+- **Fields** round the yard on the open ground: square plots of ploughed, furrowed earth that follow the hill. None lie in front of the gate, where the way to the castle runs.
+
+No trees or bushes grow on a farm's yard, ramp or fields. You can land in the yard, on the roofs and on the fields. Farms can be seen from about 1.2 km away (further with a higher view distance).
+
+## Styles
+
+<!-- table:farms -->
+| Style | Built in (most first) | Yard | Animals | Fields | Crops (most first) | Farmers |
+|---|---|---|---|---|---|---|
+| **Dairy** | Forest, Coast, Plains | 32 m | 6 cows, 6 sheep, 5 goats | 4 plots of 8 m | barley, turnip | 3 |
+| **Farm** | Plains, Coast, Forest | 32 m | 10 chickens, 4 pigs, 3 cows | 10 plots of 8 m | wheat, cabbage, carrot, turnip | 3 |
+| **Grain farm** | Plains, Coast, Forest | 32 m | 14 chickens, 3 pigs | 18 plots of 8 m | wheat, barley | 4 |
+<!-- /table -->
+
+The animals and crops are what each farm *will* keep: farm animals and crops come in later updates (the pens and fields are empty for now).
+
+## Coming next
+
+Farms are the start of the **human economy**: roads between castles and farms, cows, pigs, sheep, goats and chickens in the pens, farmers who plough, sow, water and harvest, and a store in each barn. A dragon will be able to eat the animals and crops, break into the barn and eat what is stored, and burn, freeze or wash the buildings down. Attack a farm and its castle sends soldiers down the road to fight for it.
+
+## Console
+
+| Command | What it does |
+|---|---|
+| `farms [radius]` | The farms near you, nearest first (6 km by default) |
+| `tpfarm [id\|nearest] [yard\|barn\|house\|field\|gate\|above]` | Go to a farm: its yard (the default), the barn's or house's roof, a field, the foot of the gate ramp, or 40 m above it |
+| `farm info [id]` | One farm's style, castle, buildings, pens and fields |

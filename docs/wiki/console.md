@@ -42,6 +42,8 @@ These are the most useful ones for playing and testing.
 | `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle (a held castle short of people) |
 | `raid [info\|warn\|now\|off\|on [ratio]]` | Your nest's raider, its next raid, the party's size and a party that is out; `warn`: the war horn now (the raid an in-game hour later); `now`: the raid now (more than 600 m from the nest: settled at once, as while you are away); `off`: raids off for the world (`setting raids 0`; a party out turns for home); `on`: back at the size they had, or `ratio` (see [Raids on your nest](raids.md)) |
 | `tpcastle [id\|nearest] [yard\|wall\|tower\|gate\|above\|stable]` | Go to a castle (see [Castles](castles.md)) |
+| `farms [radius]`, `farm info [id]` | The farms near you; one farm's details (see [Farms](farms.md)) |
+| `tpfarm [id\|nearest] [yard\|barn\|house\|field\|gate\|above]` | Go to a farm |
 | `difficulty <easy\|normal\|hard>` | Difficulty preset |
 | `creative [on\|off]` | Creative mode |
 | `settings`, `setting <name> <value>` | List or change one ratio: `hunger`, `thirst`, `stamina_cost`, `damage_taken`, `damage_dealt`, `dig_power`, `ability_cost`, `growth_speed`, `pvp`, `xp_gain`, `raids` |

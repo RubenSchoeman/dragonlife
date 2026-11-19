@@ -168,3 +168,10 @@ The order the owner's end goal suggests, each a phase or more once planned:
 - Seen with the renderer (seed 1): farm, dairy and grain yards sit on their terraces with the ramp down the front, the plots lie as furrowed fields round them, faces all point out (a first build had no vertex-colour material and was all white).
 - Not yet: creatures do not stand on the terrace (animals and humans walk through it) — Phase 25 needs farm-aware ground, as `CastleGround`. Digging under a plot leaves it floating.
 - Test: `tests/unit/test_farm_meshes.gd` (terrace into the ground, collision, ramp, mesh size and plots on the ground, roof faces out, no plants on a yard, ramp or plot, the layer makes, draws, frees and pins farms, a server never draws).
+
+### Task 4: console, scenario, wiki (2026-11-19)
+
+- `FarmCommands` (`src/world/farm_commands.gd`, registered by `Main` beside the castle commands): `farms [radius]` (6 km by default; id, style, biome, distance, compass way, "[in scene]"), `tpfarm [id|nearest] [yard|barn|house|field|gate|above]` (`place_of`: the yard spot nearest the gate, the middle of the barn's or house's ridge, the first plot, 3 m past the foot of the gate ramp on the ground, 40 m over the middle; `FarmLayer.ensure` first), `farm info [id]`. `CastleCommands.compass` is now public (both lists use it).
+- Scenario `farm` (seed 1): the nearest farm is `-1_0/0` (a `farm`, forest, 150 m from the fort `-1_0`, terrace 2.8 m on its low side, 10 plots). The dragon lands on the terrace (12.91 m, top 12.9), on the barn's ridge (21.0 m; eaves 17.4) and on a field (on the ground); no plants on the yard, ramp or plots (245 round it); drawn only with a renderer; freed 9 km away. With the renderer: three screenshots (`out/farm_view*.png`).
+- `Scenario.wants_farms()` was not needed: farms have no live state yet (no creatures, no saves), so older scenarios are unchanged. It comes with farm animals (Phase 25).
+- Wiki: `docs/wiki/farms.md` (with a `farms` table from `content/farms` by `tools/wiki.sh`), a Farms column in the castles table, links from the README, `castles.md`, `world.md` and `console.md`.

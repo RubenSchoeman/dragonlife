@@ -58,7 +58,7 @@ Tunnels and caverns run under the land, down to about 150 m. They break through 
 
 ## Castles
 
-Humans have built stone castles on gentle ground in the plains, forests and along the coast, from the seed like everything else. See [Castles](castles.md).
+Humans have built stone castles on gentle ground in the plains, forests and along the coast, from the seed like everything else. See [Castles](castles.md). Round each castle lie a few [farms](farms.md) with fields.
 
 ## Day and night
 

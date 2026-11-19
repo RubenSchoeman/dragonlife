@@ -35,6 +35,7 @@ func tables() -> Dictionary:
 		"levels": levels(),
 		"upgrades": upgrades(),
 		"castles": castles(),
+		"farms": farms(),
 		"humans": humans(),
 		"raids": raids(),
 		"weapons": weapons(),
@@ -395,8 +396,33 @@ func castles() -> String:
 		rows.append(["**%s**" % c.display_name, ", ".join(biomes), "%s m" % _n(c.footprint),
 				"%s m" % _n(c.wall_height), "%s (%s m)" % [towers, _n(c.tower_height)], "%s m" % _n(c.keep_height),
 				", ".join(garrison) if not garrison.is_empty() else "—", str(c.catapults) if c.catapults > 0 else "—",
-				str(c.stable) if c.stable > 0 else "—"])
-	return _table(["Style", "Built in (most first)", "Size", "Walls", "Towers (high)", "Keep", "Garrison", "Catapults", "Horses"], rows)
+				str(c.stable) if c.stable > 0 else "—",
+				("%d–%d" % [c.farms_min, c.farms_max]) if c.farms_max > c.farms_min else str(c.farms_max)])
+	return _table(["Style", "Built in (most first)", "Size", "Walls", "Towers (high)", "Keep", "Garrison", "Catapults", "Horses", "Farms"], rows)
+
+
+## The farm styles: where, yard and buildings, animals, fields and people.
+func farms() -> String:
+	var list: Array = reg.all("farms")
+	list.sort_custom(func(x: Resource, y: Resource) -> bool: return String(x.id) < String(y.id))
+	var rows: Array = []
+	for f: Resource in list:
+		var biomes := PackedStringArray()
+		for b: StringName in _by_value(f.biome_weights):
+			biomes.append(_name("biomes", b))
+		var animals := PackedStringArray()
+		for kind: StringName in _by_value(f.pens):
+			var n := int(f.pens[kind])
+			var word := String(kind).replace("_", " ")
+			animals.append("%d %s" % [n, word if n == 1 or word.ends_with("sheep") else word + "s"])
+		var crops := PackedStringArray()
+		for crop: StringName in _by_value(f.crop_weights):
+			crops.append(String(crop).replace("_", " "))
+		rows.append(["**%s**" % f.display_name, ", ".join(biomes), "%s m" % _n(f.yard),
+				", ".join(animals) if not animals.is_empty() else "—",
+				"%d plots of %s m" % [f.plots, _n(f.plot_size)] if f.plots > 0 else "—",
+				", ".join(crops) if not crops.is_empty() else "—", str(f.farmers)])
+	return _table(["Style", "Built in (most first)", "Yard", "Animals", "Fields", "Crops (most first)", "Farmers"], rows)
 
 
 ## Raid sizes by level for each castle style and difficulty, and whether a

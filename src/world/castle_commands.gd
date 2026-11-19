@@ -204,12 +204,12 @@ static func _garrison(def: CastleDef) -> String:
 static func _line(world: World, s: CastleSite, from: Vector3) -> String:
 	var d := Vector2(s.centre.x - from.x, s.centre.z - from.z)
 	var view := world.castle_layer.view_of(s.id)
-	return "%s  %s (%s)  %.0f m %s%s" % [s.id, s.def.id, s.biome, d.length(), _compass(d),
+	return "%s  %s (%s)  %.0f m %s%s" % [s.id, s.def.id, s.biome, d.length(), compass(d),
 			"  [in scene]" if view != null else ""]
 
 
 ## Compass way of a flat offset (-z is north).
-static func _compass(d: Vector2) -> String:
+static func compass(d: Vector2) -> String:
 	if d.length() < 1.0:
 		return "here"
 	const NAMES := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]

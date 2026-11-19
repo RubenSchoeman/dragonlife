@@ -25,6 +25,7 @@ This wiki is for players. The numbers in its tables come straight from the game'
 - [Digging](digging.md): tunnels, caves and burrows
 - [Wild dragons and fighting](wild-dragons.md): territories, who attacks whom, dragon parts
 - [Castles](castles.md): where humans build, what a castle looks like, castle styles
+- [Farms](farms.md): the farms round each castle, their yards, pens and fields
 - [Humans](humans.md): castle garrisons, how footmen and archers fight, killing them
 - [Raids on your nest](raids.md): the war horn, raid parties, raids while you are away, making them stop
 
