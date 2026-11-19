@@ -10,6 +10,10 @@ const CELL := 64.0
 const STRIDE := 5
 ## No plant stands within this of a castle's footprint (m).
 const CASTLE_MARGIN := 2.0
+## No plant within this of a farm's yard (its terrace wall) or of a field
+## plot (m).
+const FARM_MARGIN := 2.0
+const PLOT_MARGIN := 0.5
 
 
 static func cell_of(x: float, z: float) -> Vector2i:
@@ -21,10 +25,11 @@ static func cell_of(x: float, z: float) -> Vector2i:
 ## in the cell are left out. The result for one type does not depend on which
 ## other types are asked for.
 ## `castles`: the castles that may reach into the cell (`castles_for`);
-## no plant stands on them. Every machine must pass the same ones, as plants
+## no plant stands on them. `farms` (`farms_for`): nor on farm yards and
+## their field plots. Every machine must pass the same ones, as plants
 ## are known by their index in the cell (PlantHarvest).
 static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs: Array[FloraDef], cell: Vector2i,
-		castles: Array[CastleSite] = []) -> Dictionary:
+		castles: Array[CastleSite] = [], farms: Array[FarmSite] = []) -> Dictionary:
 	var out := {}
 	var rng := RandomNumberGenerator.new()
 	var origin := Vector2(cell) * CELL
@@ -58,7 +63,7 @@ static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs
 				continue
 			if shape.sdf_with_height(x, h - 1.5, z, h, s[4]) > 0.0:
 				continue  # cave mouth
-			if _on_castle(castles, x, z):
+			if _on_castle(castles, x, z) or _on_farm(farms, x, z):
 				continue
 			plants.append(x)
 			plants.append(h - def.sink * size)
@@ -83,6 +88,33 @@ static func castles_for(sites: CastleSites, cell: Vector2i) -> Array[CastleSite]
 	for c in out:
 		c.layout()  # built here, not on a worker thread
 	return out
+
+
+## The farms whose yard or fields may reach into `cell` (none when `sites`
+## is null), their plots laid. Works out castles and farms: call on the
+## main thread.
+static func farms_for(sites: FarmSites, cell: Vector2i) -> Array[FarmSite]:
+	if sites == null:
+		return []
+	var out := sites.touching(Rect2(Vector2(cell) * CELL, Vector2(CELL, CELL)), sites.reach() + FARM_MARGIN)
+	for f in out:
+		sites.plots_of(f)  # laid here, not on a worker thread
+	return out
+
+
+## On a farm's yard (or by its terrace wall), its gate ramp or one of its
+## field plots.
+static func _on_farm(farms: Array[FarmSite], x: float, z: float) -> bool:
+	for f in farms:
+		var local := Vector2(x - f.centre.x, z - f.centre.z).rotated(-f.yaw)
+		var half := f.footprint * 0.5 + FARM_MARGIN
+		if absf(local.x) <= half and absf(local.y) <= half or f.on_ramp(local, FARM_MARGIN):
+			return true
+		for p in f.plots:
+			var reach := p.size * 0.5 + PLOT_MARGIN
+			if absf(local.x - p.local.x) <= reach and absf(local.y - p.local.z) <= reach:
+				return true
+	return false
 
 
 ## On a castle, near one, or on its gate ramp.

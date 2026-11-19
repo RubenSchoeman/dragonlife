@@ -41,6 +41,28 @@ func layout() -> FarmLayout:
 	return _layout
 
 
+## The ramp from the gate down the terrace's front: its length and fall (m).
+## It falls to the lowest ground under the yard (sinking into higher ground),
+## RAMP_SLOPE m down a metre out, RAMP_MIN..RAMP_MAX long.
+const RAMP_SLOPE := 0.6
+const RAMP_MIN := 2.0
+const RAMP_MAX := 12.0
+
+
+func ramp_size() -> Vector2:
+	var drop := maxf(base - ground_low, 0.0)
+	return Vector2(clampf(drop / RAMP_SLOPE, RAMP_MIN, RAMP_MAX), drop)
+
+
+## Whether local (x, z) is on the gate ramp, widened by `margin` (m).
+func on_ramp(local: Vector2, margin: float = 0.0) -> bool:
+	if def == null:
+		return false
+	var half := footprint * 0.5
+	return absf(local.x) <= def.gate_width * 0.5 + margin and local.y <= -half + margin \
+			and local.y >= -half - ramp_size().x - margin
+
+
 ## Yaw that turns the local front (-z) towards world direction `dir` (x, z).
 static func yaw_facing(dir: Vector2) -> float:
 	return atan2(dir.x, -dir.y)

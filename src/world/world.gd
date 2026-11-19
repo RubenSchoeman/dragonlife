@@ -38,6 +38,7 @@ var blood: BloodSpatter
 var fauna_layer: FaunaLayer
 ## The castles near players and the camera (every machine).
 var castle_layer: CastleLayer
+var farm_layer: FarmLayer
 ## Where each species' nest is (from the seed; every machine works it out).
 var nests: NestSites
 ## Where the wild dragons' lairs and the castles are (from the seed; made on
@@ -90,6 +91,11 @@ func _ready() -> void:
 	castle_layer.max_draw = view_distance
 	castle_layer.range_scale = flora_scale
 	add_child(castle_layer)
+	farm_layer = FarmLayer.new(farm_sites(), shape, has_visuals())
+	farm_layer.name = "Farms"
+	farm_layer.max_draw = view_distance
+	farm_layer.range_scale = flora_scale
+	add_child(farm_layer)
 	items = FoodItems.new()
 	items.name = "Items"
 	add_child(items)
@@ -102,6 +108,7 @@ func _ready() -> void:
 		flora_layer.set_range_scale(flora_scale)
 		flora_layer.edit_log = edits.edit_log
 		flora_layer.castles = castle_sites()
+		flora_layer.farms = farm_sites()
 		edits.applied.connect(func(_i: int, op: DigOp, _live: bool) -> void: flora_layer.on_edit(op))
 		flora_layer.name = "Flora"
 		add_child(flora_layer)
@@ -143,6 +150,9 @@ func use_options(o: GameOptions) -> void:
 	if castle_layer != null:
 		castle_layer.max_draw = view_distance
 		castle_layer.range_scale = flora_scale
+	if farm_layer != null:
+		farm_layer.max_draw = view_distance
+		farm_layer.range_scale = flora_scale
 
 
 func _process(delta: float) -> void:
@@ -207,7 +217,8 @@ func biome_at(x: float, z: float) -> BiomeDef:
 ## Includes plants over dug holes (they are not drawn).
 func flora_in_cell_at(x: float, z: float) -> Dictionary:
 	var cell := FloraScatter.cell_of(x, z)
-	return FloraScatter.scatter(shape, biomes, flora, flora.all(), cell, FloraScatter.castles_for(castle_sites(), cell))
+	return FloraScatter.scatter(shape, biomes, flora, flora.all(), cell, FloraScatter.castles_for(castle_sites(), cell),
+			FloraScatter.farms_for(farm_sites(), cell))
 
 
 ## Makes terrain load around `node`. The server needs one (with collisions) at

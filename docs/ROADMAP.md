@@ -270,7 +270,7 @@ Owner request (2026-11-19): farms near castles (close enough for the castle to c
 
 - [x] `FarmSites`: 1–3 farms per castle 150–350 m out, site checks, cached on every machine (task 1)
 - [x] `FarmDef` content (farm, dairy, grain) and `FarmLayout`: yard, house, barn, well, pens, field plots on the slope (task 2)
-- [ ] Wooden flat-shaded meshes, box collision, built by draw range; flora skips yards and fields (task 3)
+- [x] Wooden flat-shaded meshes, box collision, built by draw range; flora skips yards and fields (task 3)
 - [ ] Console `farms`, `tpfarm`, `farm info`; scenario `farm`; wiki (task 4)
 
 **Play-test:** fly from a castle to its farms; they sit well on the ground, fields follow the slope; the frame rate holds.

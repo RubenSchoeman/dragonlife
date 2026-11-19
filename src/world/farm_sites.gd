@@ -241,6 +241,22 @@ func try_spot(pos: Vector2, castle_at: Vector2, others: Array[CastleSite] = []) 
 	return site
 
 
+## How far a farm's ground (its yard or a plot's corner) can lie from its
+## middle (m), for the biggest style.
+func reach() -> float:
+	var out := YARD * 0.5 * sqrt(2.0)
+	for def in defs:
+		if def.plots > 0:
+			var ring := _first_ring(def.plot_size) + PLOT_RINGS - 1
+			out = maxf(out, (ring + 0.5) * def.plot_size * sqrt(2.0))
+	return out
+
+
+## The first ring of plots whose cells clear the yard's terrace by PLOT_GAP.
+static func _first_ring(size: float) -> int:
+	return ceili((YARD * 0.5 + PLOT_GAP) / size + 0.5)
+
+
 ## The field plots of `farm` (laid out on first ask, then kept on it): on a
 ## grid of the style's plot size round the yard, nearest ring first, each
 ## dry, out of caves, no steeper than the style allows, not in the lane
@@ -259,7 +275,7 @@ func plots_of(farm: FarmSite) -> Array[FarmPlot]:
 	neighbours.erase(farm)
 	# Cells of a grid centred on the yard; the first ring is the first whose
 	# cells clear the terrace by PLOT_GAP.
-	var first := ceili((farm.footprint * 0.5 + PLOT_GAP) / size + 0.5)
+	var first := _first_ring(size)
 	var last := first + PLOT_RINGS - 1
 	var xf := farm.transform()
 	var found: Array[FarmPlot] = []

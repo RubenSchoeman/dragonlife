@@ -254,6 +254,20 @@ static func _stable(st: SurfaceTool, b: AABB, roof: Color) -> void:
 
 
 ## A box with flat faces (`bottom`: also the face underneath).
+## Public helpers for other code-built meshes (FarmMeshes): a box, a quad and
+## a triangle facing `out`, flat-shaded with a vertex colour.
+static func box(st: SurfaceTool, b: AABB, color: Color, bottom: bool = false) -> void:
+	_box(st, b, color, bottom)
+
+
+static func quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, out: Vector3, color: Color) -> void:
+	_quad(st, a, b, c, d, out, color)
+
+
+static func tri_out(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, out: Vector3, color: Color) -> void:
+	_tri_out(st, a, b, c, out, color)
+
+
 static func _box(st: SurfaceTool, b: AABB, color: Color, bottom: bool) -> void:
 	var lo := b.position
 	var hi := b.end
