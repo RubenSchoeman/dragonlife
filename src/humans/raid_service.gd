@@ -374,7 +374,7 @@ func _pass_news() -> bool:
 ## Whether a player's dragon is within `radius` (m, flat) of `pos`.
 func _player_near(pos: Vector3, radius: float) -> bool:
 	for player: NetPlayer in session.players.values():
-		if CastleSites.flat(player.dragon.global_position, pos) <= radius:
+		if CastleSites.flat(player.body.global_position, pos) <= radius:
 			return true
 	return false
 
@@ -528,7 +528,7 @@ func warn(n: BuiltNest, site: CastleSite) -> void:
 	for player: NetPlayer in session.players.values():
 		if not n.belongs_to(player.player_name):
 			continue
-		var from := player.dragon.global_position
+		var from := player.body.global_position
 		var way := Vector3(site.centre.x - from.x, 0.0, site.centre.z - from.z)
 		var dir := way.normalized() if way.length_squared() > 0.01 else Vector3.FORWARD
 		session.cue_heard_by(player.peer_id, HORN, from + dir * HORN_DISTANCE + Vector3.UP * 20.0)
@@ -550,7 +550,7 @@ func level_of(n: BuiltNest) -> int:
 	for name in n.owners():
 		var found := false
 		for player: NetPlayer in session.players.values():
-			if player.player_name == name:
+			if player.player_name == name and player.dragon != null:
 				levels.append(player.dragon.experience.level())
 				found = true
 		if not found:

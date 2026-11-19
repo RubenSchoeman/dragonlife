@@ -43,12 +43,12 @@ func server_tick(tick: int) -> void:
 	for id: int in items:
 		positions[id] = (items[id] as FoodItem).position
 	for player: NetPlayer in session.players.values():
-		if player.dragon.simulated:
+		if player.body.simulated:
 			continue  # this machine's own player reads the records directly
 		_sync_items(player, items, positions)
 	if tick % CASTLE_EVERY == 0:
 		for player: NetPlayer in session.players.values():
-			if not player.dragon.simulated:
+			if not player.body.simulated:
 				_sync_castles(player)
 
 
@@ -59,7 +59,7 @@ func _sync_castles(player: NetPlayer) -> void:
 	if not _castle_sent.has(peer):
 		_castle_sent[peer] = {}
 	var sent: Dictionary = _castle_sent[peer]
-	var at := player.dragon.global_position
+	var at := player.body.global_position
 	var ids := {}
 	if g != null:
 		ids.merge(g.garrisons)
@@ -101,7 +101,7 @@ func _sync_items(player: NetPlayer, items: Dictionary, positions: Dictionary) ->
 		_item_sent[peer] = {}
 	var interest: Interest = _item_interest[peer]
 	var sent: Dictionary = _item_sent[peer]
-	var change := interest.update(player.dragon.global_position, positions)
+	var change := interest.update(player.body.global_position, positions)
 	var gone := PackedInt32Array()
 	for id: int in change["leave"]:
 		gone.append(id)

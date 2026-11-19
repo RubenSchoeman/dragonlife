@@ -68,7 +68,7 @@ func needs_of(species_id: StringName) -> Dictionary:
 	var food := FoodDef.load_by_id(DragonDef.load_by_id(species_id).mother_food)
 	for player: NetPlayer in session.players.values():
 		var d := player.dragon
-		if d.species.id != species_id or not d.stage.mother_feeds or _has_own_nest(player):
+		if d == null or d.species.id != species_id or not d.stage.mother_feeds or _has_own_nest(player):
 			continue
 		out["young"] += 1
 		if not d.is_egg():
@@ -90,6 +90,8 @@ func _has_own_nest(player: NetPlayer) -> bool:
 ## Brings a mother to every nest whose young need one.
 func _check_nests() -> void:
 	for player: NetPlayer in session.players.values():
+		if player.dragon == null:
+			continue
 		var species := player.dragon.species
 		if mothers.has(species.id) or not player.dragon.stage.mother_feeds or _has_own_nest(player):
 			continue

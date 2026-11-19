@@ -11,7 +11,9 @@ var config: NetConfig
 var session: Session
 ## Null on a client until the server has welcomed it.
 var world: World
-## The local player's dragon; null on a dedicated server.
+## The local player's body; null on a dedicated server.
+var body: PlayerBody
+## The local player's dragon; null on a dedicated server (or for a human).
 var dragon: Dragon
 var dragon_camera: DragonCamera
 var free_camera: FreeFlyCamera
@@ -138,7 +140,7 @@ func start_game(c: NetConfig) -> Error:
 	session.name = "Session"
 	session.dragon_parent = self
 	session.world_ready.connect(_on_world_ready)
-	session.local_dragon_ready.connect(_on_local_dragon_ready)
+	session.local_body_ready.connect(_on_local_body_ready)
 	session.ended.connect(_on_session_ended)
 	session.autosave_every = GameOptions.active().autosave_ticks()
 	add_child(session)
@@ -167,6 +169,15 @@ func _on_world_ready(p_world: World) -> void:
 	if config.has_local_player():
 		WorldCommands.register(world, subject, teleport_subject)
 		CastleCommands.register(world, subject, teleport_subject, session)
+
+
+func _on_local_body_ready(p_body: PlayerBody) -> void:
+	body = p_body
+	match p_body.body_kind():
+		PlayerBody.KIND_DRAGON:
+			_on_local_dragon_ready(p_body as Dragon)
+		_:
+			push_error("No camera or controls for a %s body yet" % p_body.body_kind())
 
 
 func _on_local_dragon_ready(p_dragon: Dragon) -> void:

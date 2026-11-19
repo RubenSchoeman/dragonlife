@@ -162,7 +162,7 @@ func spawn_at(species: DragonDef, stage: GrowthStageDef, at: Vector3) -> WildDra
 func _viewers() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for player: NetPlayer in session.players.values():
-		out.append(player.dragon.global_position)
+		out.append(player.body.global_position)
 	return out
 
 

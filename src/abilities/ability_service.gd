@@ -62,6 +62,8 @@ func tick() -> void:
 		var ratios := session.settings.effective()
 		var hit_pass := session.tick % HIT_EVERY == 0
 		for player: NetPlayer in session.players.values():
+			if player.dragon == null:
+				continue
 			if _breathe(player.dragon, ratios.ability_cost, dt):
 				player.breath_seconds += dt
 			if hit_pass:
@@ -295,7 +297,7 @@ func _peers_for(p: Projectile) -> Array[int]:
 	var near := {}
 	for player: NetPlayer in session.players.values():
 		if player.peer_id != own:
-			near[player.peer_id] = player.dragon.global_position
+			near[player.peer_id] = player.body.global_position
 	return AbilityRules.shot_peers(p.position, near, p.by_dragon(), SHOT_SEND_RANGE)
 
 
@@ -422,7 +424,7 @@ func _impact(p: Projectile, ground: bool) -> void:
 
 func _player_of(net_id: int) -> NetPlayer:
 	for player: NetPlayer in session.players.values():
-		if player.dragon.net_id == net_id:
+		if player.body.net_id == net_id:
 			return player
 	return null
 

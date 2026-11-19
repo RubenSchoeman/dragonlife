@@ -168,7 +168,7 @@ func _grown_up(n: BuiltNest) -> bool:
 		return false
 	for player: NetPlayer in session.players.values():
 		if player.player_name == child:
-			return not player.dragon.is_dead() and player.dragon.stage.can_nest
+			return player.dragon != null and not player.dragon.is_dead() and player.dragon.stage.can_nest
 	return false
 
 
@@ -178,7 +178,7 @@ func _grown_up(n: BuiltNest) -> bool:
 func _check() -> void:
 	var viewers: Array[Vector3] = []
 	for player: NetPlayer in session.players.values():
-		viewers.append(player.dragon.global_position)
+		viewers.append(player.body.global_position)
 	for owner: String in mates.keys():
 		var g: Guardian = mates[owner]
 		var n: BuiltNest = session.nesting.nests.get(g.nest_id)

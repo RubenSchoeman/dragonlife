@@ -134,7 +134,7 @@ func server_scan() -> void:
 		if not HuntRules.active(now, s["started"], s["seconds"]):
 			continue
 		var until := HuntRules.mark_until(s["started"], s["seconds"])
-		var from := player.dragon.global_position
+		var from := player.body.global_position
 		var mine: Dictionary = marks.get(peer, {})
 		for c: Creature in sim.creatures.values():
 			if c.health > 0.0 and not c.def.is_siege() and HuntRules.in_range(from, c.position, s["reach"]):

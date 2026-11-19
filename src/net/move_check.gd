@@ -22,6 +22,13 @@ func _init(def: DragonDef = null) -> void:
 	max_speed = fastest_speed(def)
 
 
+## The check for a player's body (its own top speed).
+static func for_body(body: PlayerBody) -> MoveCheck:
+	var check := MoveCheck.new()
+	check.max_speed = body.fastest_speed()
+	return check
+
+
 ## Highest speed (m/s, any direction) the movement rules can reach, with
 ## room to spare: fastest horizontal plus fastest vertical.
 static func fastest_speed(def: DragonDef) -> float:

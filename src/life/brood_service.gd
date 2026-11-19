@@ -478,7 +478,7 @@ static func _foods(species: DragonDef) -> String:
 func _check() -> void:
 	var viewers: Array[Vector3] = []
 	for player: NetPlayer in session.players.values():
-		viewers.append(player.dragon.global_position)
+		viewers.append(player.body.global_position)
 	for key: String in young.keys():
 		var y: NestYoung = young[key]
 		if y.leaving:

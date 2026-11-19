@@ -1,5 +1,5 @@
 class_name Dragon
-extends CharacterBody3D
+extends PlayerBody
 ## A dragon in the world. Thin wrapper: the rules are in DragonMotion, the
 ## look in DragonModel. Origin is on the ground under the body; forward is -Z.
 ## Whoever controls it writes `input` every physics tick.
@@ -31,11 +31,7 @@ var age_days := 0.0
 ## Its species' ability (from `def.ability`; null = none). The `ability`
 ## command can change it for tests.
 var ability: AbilityDef
-var world: World
 var motion: DragonMotion
-## Health, food, water, stamina, energy. The server's copy is the real one;
-## the owner's client holds a copy sent by the server (for its HUD).
-var vitals: Vitals
 ## Experience and upgrades in this life (players' dragons; server's copy
 ## is the real one, the owner's client holds a copy). docs/design/levelling.md.
 var experience := Experience.new()
@@ -53,14 +49,6 @@ var wobbling := false
 ## Its body sounds (null without a screen unless a scenario added them).
 var sounds: DragonSounds
 
-## Network identity (set by Session). `owner_peer` is the multiplayer peer id
-## of the player it belongs to (0 = nobody, e.g. NPCs later).
-var net_id := 0
-var owner_peer := 0
-var player_name := ""
-## False for a puppet: a dragon moved by network states (another player's,
-## seen from here) instead of by its own movement rules.
-var simulated := true
 ## A test autopilot (console `circle`): while set, it flies the dragon and
 ## the flight rules are skipped. Null = flown by its input as usual.
 var autopilot: CircleFlight = null
@@ -96,8 +84,6 @@ var fizzles := 0
 ## to cling to (set by the Session; plain functions of this dragon).
 var has_bite_target: Callable
 var find_trunk: Callable
-## Puppets only: received states to interpolate.
-var net_buffer: StateBuffer
 
 ## Physics ticks spent waiting for terrain to load since the last teleport
 ## (should stay near zero in normal flight; scenarios watch it).
@@ -509,8 +495,11 @@ func dig_target_toward(aim: Vector3) -> Vector3:
 	return Vector3.INF if hit.is_empty() else hit["position"]
 
 
-## Moves the dragon at once, standing still, facing `p_yaw`.
-func teleport(pos: Vector3, p_yaw: float = motion.yaw) -> void:
+## Moves the dragon at once, standing still, facing `p_yaw` (NAN = as it
+## faces).
+func teleport(pos: Vector3, p_yaw: float = NAN) -> void:
+	if is_nan(p_yaw):
+		p_yaw = motion.yaw
 	global_position = pos
 	motion.velocity = Vector3.ZERO
 	motion.yaw = p_yaw
@@ -519,3 +508,58 @@ func teleport(pos: Vector3, p_yaw: float = motion.yaw) -> void:
 	_ready_ticks = 0
 	waiting_ticks = 0
 	reset_physics_interpolation()
+
+
+# --- PlayerBody ---------------------------------------------------------------
+
+func body_kind() -> StringName:
+	return KIND_DRAGON
+
+
+func capture_state(id: int) -> DragonState:
+	return DragonState.capture(self, id)
+
+
+func apply_state(s: DragonState, delta: float) -> void:
+	s.apply_to_puppet(self, delta)
+
+
+func apply_correction(s: DragonState) -> void:
+	teleport(s.position, s.yaw)
+	motion.mode = s.mode
+	motion.velocity = s.velocity
+	motion.flapping = false
+
+
+func heading() -> float:
+	return motion.yaw
+
+
+func fastest_speed() -> float:
+	return MoveCheck.fastest_speed(def)
+
+
+## The body centre: legs and half the body up from the feet.
+func buried_point(at: Vector3) -> Vector3:
+	return at + Vector3.UP * (def.leg_length + def.body_radius)
+
+
+## A dragon out of stamina may not flap (MoveCheck.flap_ok).
+func move_refusal(exhausted_seconds: float, from: DragonState, to: DragonState, climb: float) -> String:
+	if not MoveCheck.flap_ok(def, exhausted_seconds, from, to, climb):
+		return "flapping while exhausted"
+	return ""
+
+
+## An egg is the smallest dragon to a predator, and nothing to the rest.
+func target_record() -> Dictionary:
+	return {"id": net_id, "position": global_position, "length": def.body_length, "egg": is_egg(),
+			"centre": CombatRules.dragon_centre(def, global_position), "velocity": motion.velocity}
+
+
+func hit_centre() -> Vector3:
+	return CombatRules.dragon_centre(def, global_position)
+
+
+func body_size() -> float:
+	return size()

@@ -7,8 +7,8 @@ extends Node
 ## See docs/design/networking.md.
 
 signal world_ready(world: World)
-## The local player's own dragon exists (not on a dedicated server).
-signal local_dragon_ready(dragon: Dragon)
+## The local player's own body exists (not on a dedicated server).
+signal local_body_ready(body: PlayerBody)
 ## The game cannot go on (connection lost or refused).
 signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
@@ -56,9 +56,16 @@ var world: World
 var dragon_parent: Node
 ## Physics ticks since this session started (60 per second).
 var tick := 0
-## This machine's own dragon (null on a dedicated server or before welcome).
-var local_dragon: Dragon
-## net id -> Dragon, every dragon this machine knows about.
+## This machine's own player body (null on a dedicated server or before
+## welcome). docs/design/human_player.md.
+var local_body: PlayerBody
+## The local body if it is a dragon, else null.
+var local_dragon: Dragon:
+	get:
+		return local_body as Dragon
+## net id -> PlayerBody, every networked body this machine knows about.
+var bodies := {}
+## net id -> Dragon: the dragons among `bodies` (NPC dragons, dragon players).
 var dragons := {}
 ## Server only: peer id -> NetPlayer.
 var players := {}
@@ -212,9 +219,7 @@ func start() -> Error:
 	_apply_save()
 	if config.has_local_player():
 		var player := _add_player(multiplayer.get_unique_id(), config.player_name, DragonDef.load_by_id(config.dragon_type))
-		local_dragon = player.dragon
-		combat.attach(local_dragon)
-		local_dragon_ready.emit(local_dragon)
+		_set_local_body(player.body)
 	return OK
 
 
@@ -240,29 +245,29 @@ func apply_time_control() -> String:
 	return "Time: %s" % time_control.label()
 
 
-## Moves the local player's dragon (debug `tp`). The server decides where
-## dragons are, so a client asks it.
+## Moves the local player's body (debug `tp`). The server decides where
+## bodies are, so a client asks it.
 func teleport_local(pos: Vector3) -> void:
-	if local_dragon == null:
+	if local_body == null:
 		return
 	if is_server():
-		local_dragon.teleport(pos)
+		local_body.teleport(pos)
 	else:
 		request_teleport.rpc_id(1, pos)
 
 
-## Moves a player's dragon (server).
+## Moves a player's body (server).
 func teleport_player(peer: int, pos: Vector3) -> void:
 	var player: NetPlayer = players.get(peer)
 	if player == null:
 		return
-	if player.dragon.simulated:
-		player.dragon.teleport(pos)
+	if player.body.simulated:
+		player.body.teleport(pos)
 	else:
 		var s := player.last_state.duplicate_state()
 		s.position = pos
 		s.velocity = Vector3.ZERO
-		s.dead = player.dragon.vitals.dead
+		s.dead = player.body.vitals.dead
 		_correct(player, s)
 	player.fall.clear()
 
@@ -274,8 +279,8 @@ func apply_settings(new_settings: WorldSettings) -> void:
 	settings = new_settings.copy()
 	if settings.creative and not was_creative:
 		for player: NetPlayer in players.values():
-			if not player.dragon.vitals.dead:
-				player.dragon.vitals.reset()
+			if not player.body.vitals.dead:
+				player.body.vitals.reset()
 	if config.mode != NetConfig.Mode.SINGLEPLAYER:
 		world_settings.rpc(settings.to_dict())
 
@@ -291,11 +296,11 @@ func describe() -> String:
 	lines.append("%s, peer %d, tick %d, %d dragons" % [config.mode_name(), multiplayer.get_unique_id(), tick, dragons.size()])
 	for peer: int in players:
 		var p: NetPlayer = players[peer]
-		var pos := p.dragon.global_position
-		lines.append("  peer %d %s: dragon %d at %.0f %.0f %.0f, %d reports, %d rejected %s, %d bites, %d refused %s" % [
-				peer, p.player_name, p.dragon.net_id, pos.x, pos.y, pos.z, p.reports, p.rejected_moves, p.last_rejection,
+		var pos := p.body.global_position
+		lines.append("  peer %d %s: %s %d at %.0f %.0f %.0f, %d reports, %d rejected %s, %d bites, %d refused %s" % [
+				peer, p.player_name, p.body.body_kind(), p.body.net_id, pos.x, pos.y, pos.z, p.reports, p.rejected_moves, p.last_rejection,
 				p.digs, p.refused_digs, p.last_dig_refusal])
-		lines.append("    %s; last ate %s" % [p.dragon.vitals.describe(), p.last_feed if not p.last_feed.is_empty() else "nothing yet"])
+		lines.append("    %s; last ate %s" % [p.body.vitals.describe(), p.last_feed if not p.last_feed.is_empty() else "nothing yet"])
 	return "\n".join(lines)
 
 
@@ -355,9 +360,9 @@ func _physics_process(_delta: float) -> void:
 		if tick % TIME_SYNC_EVERY == 0 and config.mode != NetConfig.Mode.SINGLEPLAYER:
 			sync_time.rpc(world.clock.seconds, world.clock.rate())
 		t = _lap(&"entities", t)
-	elif local_dragon != null and _is_connected():
+	elif local_body != null and _is_connected():
 		_age_local(1.0 / Engine.physics_ticks_per_second)
-		report_move.rpc_id(1, tick, _correction_seq, DragonState.capture(local_dragon, local_dragon.net_id).pack())
+		report_move.rpc_id(1, tick, _correction_seq, local_body.capture_state(local_body.net_id).pack())
 	PerfStats.add(&"session", Time.get_ticks_usec() - t0)
 
 
@@ -377,13 +382,13 @@ func _is_connected() -> bool:
 func _update_puppets() -> void:
 	var t := float(tick) - (SERVER_DELAY_TICKS if is_server() else CLIENT_DELAY_TICKS)
 	var dt := 1.0 / Engine.physics_ticks_per_second
-	for d: Dragon in dragons.values():
-		if d.simulated or d.net_buffer == null:
+	for b: PlayerBody in bodies.values():
+		if b.simulated or b.net_buffer == null:
 			continue
-		var s := d.net_buffer.sample(t)
+		var s := b.net_buffer.sample(t)
 		if s != null:
-			s.apply_to_puppet(d, dt)
-			d.net_buffer.drop_before(t)
+			b.apply_state(s, dt)
+			b.net_buffer.drop_before(t)
 
 
 ## Asks for a bite while the local player holds the dig key, at the
@@ -404,9 +409,9 @@ func _update_local_dig() -> void:
 
 
 ## The local player's vitals (the real ones on a server, the copy sent by
-## the server on a client); null without a local dragon.
+## the server on a client); null without a local body.
 func local_vitals() -> Vitals:
-	return local_dragon.vitals if local_dragon != null else null
+	return local_body.vitals if local_body != null else null
 
 
 ## Runs every player's vitals for one tick (server).
@@ -415,6 +420,8 @@ func _update_vitals() -> void:
 	var dt := 1.0 / Engine.physics_ticks_per_second
 	for player: NetPlayer in players.values():
 		var d := player.dragon
+		if d == null:
+			continue  # Phase 22 part B: a human's vitals
 		if d.vitals.dead:
 			_update_dead(player)
 			continue
@@ -465,7 +472,7 @@ func set_player_age(peer: int, days: float) -> GrowthStageDef:
 	var stage := GrowthRules.stage_for(d.age_days)
 	if stage.id != d.stage.id:
 		d.set_stage(stage)
-		player.move_check = MoveCheck.new(d.def)
+		player.move_check = MoveCheck.for_body(d)
 		print("[life] %s grew: %s (day %.1f)" % [player.player_name, stage.id, d.age_days])
 		if config.mode != NetConfig.Mode.SINGLEPLAYER:
 			dragon_stage.rpc(d.net_id, String(stage.id))
@@ -661,7 +668,7 @@ func new_life_point(species: DragonDef, stage: GrowthStageDef, peer: int = 0) ->
 	# Siblings already in the nest: take the next free place.
 	var taken := 0
 	for other: NetPlayer in players.values():
-		if other.peer_id == peer or other.dragon.species.id != species.id:
+		if other.peer_id == peer or other.dragon == null or other.dragon.species.id != species.id:
 			continue
 		var p := other.dragon.global_position
 		if Vector2(p.x - nest.x, p.z - nest.z).length() < NestModel.RING_INNER:
@@ -733,11 +740,11 @@ func cue(id: StringName, at: Vector3, loudness: float = 1.0, size: float = 1.0, 
 	var reach := SoundCueRules.reach(def, size)
 	var listeners := {}
 	for player: NetPlayer in players.values():
-		if player.dragon.simulated:
-			if player.peer_id != except and SoundCueRules.hears(at, player.dragon.global_position, reach):
+		if player.body.simulated:
+			if player.peer_id != except and SoundCueRules.hears(at, player.body.global_position, reach):
 				cues.play_at(id, at, loudness, size)
 		else:
-			listeners[player.peer_id] = player.dragon.global_position
+			listeners[player.peer_id] = player.body.global_position
 	for peer in SoundCueRules.hearers(at, reach, listeners, except):
 		sound_cue.rpc_id(peer, String(id), at, loudness, size)
 
@@ -775,13 +782,13 @@ func cue_gated(key: Variant, every: float, id: StringName, at: Vector3, loudness
 		cue(id, at, loudness, size, except)
 
 
-## Any machine: plays sound `id` at `at` here if the local dragon can hear
+## Any machine: plays sound `id` at `at` here if the local player can hear
 ## it (the shots each machine flies itself). No network.
 func play_local(id: StringName, at: Vector3, loudness: float = 1.0, size: float = 1.0) -> void:
-	if id == &"" or local_dragon == null:
+	if id == &"" or local_body == null:
 		return
 	var def := SoundDef.load_by_id(id)
-	if def != null and SoundCueRules.hears(at, local_dragon.global_position, SoundCueRules.reach(def, size)):
+	if def != null and SoundCueRules.hears(at, local_body.global_position, SoundCueRules.reach(def, size)):
 		cues.play_at(id, at, loudness, size)
 
 
@@ -809,10 +816,10 @@ func blood(key: String, at: Vector3, lost: float, size: float) -> void:
 	var viewers := {}
 	var here := false
 	for player: NetPlayer in players.values():
-		if player.dragon.simulated:
-			here = here or BloodRules.sees(at, player.dragon.global_position)
+		if player.body.simulated:
+			here = here or BloodRules.sees(at, player.body.global_position)
 		else:
-			viewers[player.peer_id] = player.dragon.global_position
+			viewers[player.peer_id] = player.body.global_position
 	if here:
 		_show_blood(at, lost, size)
 	for peer in BloodRules.seen_by(at, viewers):
@@ -864,7 +871,7 @@ func give_xp(player: NetPlayer, amount: float, why: String = "", loud: bool = tr
 ## Gives XP to the player whose dragon has `net_id` (no-op for NPCs).
 func give_xp_to_dragon(net_id: int, amount: float, why: String) -> float:
 	for player: NetPlayer in players.values():
-		if player.dragon.net_id == net_id:
+		if player.body.net_id == net_id and player.dragon != null:
 			return give_xp(player, amount, why)
 	return 0.0
 
@@ -933,9 +940,9 @@ func upgrade_points(d: Dragon) -> int:
 ## A player's ranks changed: new numbers, and its client hears of them.
 func _upgrades_changed(player: NetPlayer) -> void:
 	player.dragon.regrow()
-	player.move_check = MoveCheck.new(player.dragon.def)
+	player.move_check = MoveCheck.for_body(player.dragon)
 	player.upgrades_dirty = true
-	if not player.dragon.simulated:
+	if not player.body.simulated:
 		_send_upgrades(player)
 
 
@@ -1032,11 +1039,13 @@ func server_seconds() -> float:
 	return float(tick) / Engine.physics_ticks_per_second
 
 
-## Sends each remote player its own dragon's vitals (server).
+## Sends each remote player its own body's vitals (server).
 func _send_vitals() -> void:
 	for player: NetPlayer in players.values():
-		if not player.dragon.simulated:
-			vitals.rpc_id(player.peer_id, player.dragon.vitals.pack())
+		if not player.body.simulated:
+			vitals.rpc_id(player.peer_id, player.body.vitals.pack())
+			if player.dragon == null:
+				continue  # XP and upgrades: Phase 22 part B
 			if player.upgrades_dirty:
 				_send_upgrades(player)
 			var xp := player.dragon.experience.xp
@@ -1048,8 +1057,8 @@ func _send_vitals() -> void:
 
 @rpc("authority", "call_remote", "unreliable_ordered", CHANNEL_VITALS)
 func vitals(bytes: PackedByteArray) -> void:
-	if local_dragon != null:
-		local_dragon.vitals.apply_packed(bytes)
+	if local_body != null:
+		local_body.vitals.apply_packed(bytes)
 
 
 # --- Saves (server) ----------------------------------------------------------
@@ -1147,6 +1156,8 @@ func save_world(auto: bool = false) -> String:
 
 func _remember_player(player: NetPlayer) -> void:
 	var d := player.dragon
+	if d == null:
+		return  # Phase 22 part B: a human's save record
 	# `position`, not global_position: also works while the tree is shutting
 	# down (dragons sit directly under Main, at the origin).
 	_saved_players[player.player_name] = {"dragon": String(d.def.id), "position": d.position, "yaw": d.motion.yaw,
@@ -1177,15 +1188,30 @@ func _create_world(world_seed: int) -> void:
 func _make_dragon(id: int, def: DragonDef, owner: int, p_name: String, simulated: bool, stage: GrowthStageDef = null) -> Dragon:
 	var d := Dragon.new(def, world, stage)
 	d.name = "Dragon%d" % id
-	d.net_id = id
-	d.owner_peer = owner
-	d.player_name = p_name
-	d.simulated = simulated
-	if not simulated:
-		d.net_buffer = StateBuffer.new(Engine.physics_ticks_per_second)
-	dragon_parent.add_child(d)
-	dragons[id] = d
+	_add_body(id, d, owner, p_name, simulated)
 	return d
+
+
+## Names, registers and adds a networked body under `dragon_parent`.
+func _add_body(id: int, b: PlayerBody, owner: int, p_name: String, simulated: bool) -> void:
+	b.net_id = id
+	b.owner_peer = owner
+	b.player_name = p_name
+	b.simulated = simulated
+	if not simulated:
+		b.net_buffer = StateBuffer.new(Engine.physics_ticks_per_second)
+	dragon_parent.add_child(b)
+	bodies[id] = b
+	if b is Dragon:
+		dragons[id] = b
+
+
+## This machine's own body is ready: hook it up and tell Main.
+func _set_local_body(b: PlayerBody) -> void:
+	local_body = b
+	if b is Dragon:
+		combat.attach(b)
+	local_body_ready.emit(b)
 
 
 ## A dragon nobody owns (owner 0), moved on the server by whoever made it
@@ -1209,7 +1235,7 @@ func add_npc_dragon(def: DragonDef, p_name: String, pos: Vector3, yaw: float, st
 ## told with the next snapshot.
 func remove_npc_dragon(id: int) -> void:
 	npcs.erase(id)
-	_remove_dragon(id)
+	_remove_body(id)
 
 
 ## The record of an NPC dragon, or null (a player's dragon, or gone).
@@ -1236,12 +1262,13 @@ func _update_npcs() -> void:
 			npc.show()
 
 
-func _remove_dragon(id: int) -> void:
-	var d: Dragon = dragons.get(id)
-	if d == null:
+func _remove_body(id: int) -> void:
+	var b: PlayerBody = bodies.get(id)
+	if b == null:
 		return
+	bodies.erase(id)
 	dragons.erase(id)
-	d.queue_free()
+	b.queue_free()
 
 
 # --- Server -----------------------------------------------------------------
@@ -1295,7 +1322,7 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 	# round one viewer only (a host's would follow a client instead of its
 	# own camera). The server checks terrain with World.terrain_sdf.
 	var player := NetPlayer.new(peer, p_name, d)
-	player.last_state = DragonState.capture(d, id)
+	player.last_state = d.capture_state(id)
 	player.last_server_tick = tick
 	player.generation = generation
 	players[peer] = player
@@ -1328,10 +1355,10 @@ func _on_peer_disconnected(peer: int) -> void:
 	entities.forget_peer(peer)
 	fauna.forget_peer(peer)
 	print("[net] %s left (peer %d)" % [player.player_name, peer])
-	_remove_dragon(player.dragon.net_id)
+	_remove_body(player.body.net_id)
 
 
-## Puts a remote player's dragon somewhere else: the server copy at once,
+## Puts a remote player's body somewhere else: the server copy at once,
 ## the client when the correction arrives.
 func _correct(player: NetPlayer, state: DragonState) -> void:
 	player.correction_seq += 1
@@ -1339,11 +1366,11 @@ func _correct(player: NetPlayer, state: DragonState) -> void:
 	player.air_climb = 0.0
 	player.last_client_tick = -1
 	player.last_server_tick = tick
-	var d := player.dragon
-	d.net_buffer.clear()
-	d.net_buffer.push(float(tick), state)
-	state.apply_to_puppet(d, 0.0)
-	d.reset_physics_interpolation()
+	var b := player.body
+	b.net_buffer.clear()
+	b.net_buffer.push(float(tick), state)
+	b.apply_state(state, 0.0)
+	b.reset_physics_interpolation()
 	correct.rpc_id(player.peer_id, player.correction_seq, state.pack())
 
 
@@ -1447,31 +1474,40 @@ func request_teleport(pos: Vector3) -> void:
 		teleport_player(multiplayer.get_remote_sender_id(), pos)
 
 
-## Tells each client about the dragons near it (spawn / despawn) and sends
+## Tells each client about the bodies near it (spawn / despawn) and sends
 ## their current states.
 func _send_snapshots() -> void:
 	var positions := {}
 	var packed := {}
-	for id: int in dragons:
-		var d: Dragon = dragons[id]
-		positions[id] = d.global_position
-		packed[id] = DragonState.capture(d, id).pack()
+	for id: int in bodies:
+		var b: PlayerBody = bodies[id]
+		positions[id] = b.global_position
+		packed[id] = b.capture_state(id).pack()
 	for player: NetPlayer in players.values():
-		if player.dragon.simulated:
+		if player.body.simulated:
 			continue  # this machine's own player sees everything already
-		var own := player.dragon.net_id
+		var own := player.body.net_id
 		var others := positions.duplicate()
 		others.erase(own)
 		var change := player.interest.update(positions[own], others)
 		for id: int in change["leave"]:
 			despawn_dragon.rpc_id(player.peer_id, id)
 		for id: int in change["enter"]:
-			var d: Dragon = dragons[id]
-			spawn_dragon.rpc_id(player.peer_id, id, d.owner_peer, d.player_name, String(d.def.id), String(d.stage.id), packed[id])
+			_send_spawn(player.peer_id, bodies[id], packed[id])
 		var bytes := PackedByteArray()
 		for id: int in player.interest.visible:
 			bytes.append_array(packed[id])
 		snapshot.rpc_id(player.peer_id, tick, bytes)
+
+
+## Tells client `peer` about a body it now sees, with its state `bytes`.
+func _send_spawn(peer: int, b: PlayerBody, bytes: PackedByteArray) -> void:
+	match b.body_kind():
+		PlayerBody.KIND_DRAGON:
+			var d := b as Dragon
+			spawn_dragon.rpc_id(peer, d.net_id, d.owner_peer, d.player_name, String(d.def.id), String(d.stage.id), bytes)
+		_:
+			push_error("No spawn message for a %s body" % b.body_kind())
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", CHANNEL_REPORT)
@@ -1479,16 +1515,17 @@ func report_move(client_tick: int, seq: int, bytes: PackedByteArray) -> void:
 	if not is_server():
 		return
 	var player: NetPlayer = players.get(multiplayer.get_remote_sender_id())
-	if player == null or player.dragon.simulated or seq != player.correction_seq:
+	if player == null or player.body.simulated or seq != player.correction_seq:
 		return  # unknown, or sent before the client saw our last correction
 	var s := DragonState.unpack(bytes)
 	if s == null or client_tick <= player.last_client_tick:
 		return
-	s.id = player.dragon.net_id
+	var b := player.body
+	s.id = b.net_id
 	# Whether it is dead is the server's call, not the client's copy.
-	s.dead = player.dragon.vitals.dead
+	s.dead = b.vitals.dead
 	# So is whether there is anything left in the bar to breathe with.
-	s.breathing = s.breathing and not s.dead and not player.dragon.vitals.energy.is_empty()
+	s.breathing = s.breathing and not s.dead and not b.vitals.energy.is_empty()
 	player.reports += 1
 	var rate := float(Engine.physics_ticks_per_second)
 	var server_ticks := tick - player.last_server_tick
@@ -1498,10 +1535,10 @@ func report_move(client_tick: int, seq: int, bytes: PackedByteArray) -> void:
 	var climb := MoveCheck.smooth_climb(player.air_climb, player.last_state, s, _climb_rate(player.last_state, s, seconds))
 	if not player.move_check.move_ok(player.last_state.position, s.position, seconds):
 		reason = "%.1f m in %.2f s" % [player.last_state.position.distance_to(s.position), seconds]
-	elif _is_buried(s, player.dragon.def):
+	elif MoveCheck.is_buried(world.terrain_sdf(b.buried_point(s.position))):
 		reason = "inside the ground"
-	elif not MoveCheck.flap_ok(player.dragon.def, _exhausted_seconds(player), player.last_state, s, climb):
-		reason = "flapping while exhausted"
+	else:
+		reason = b.move_refusal(_exhausted_seconds(player), player.last_state, s, climb)
 	if not reason.is_empty():
 		player.rejected_moves += 1
 		player.last_rejection = reason
@@ -1516,7 +1553,7 @@ func report_move(client_tick: int, seq: int, bytes: PackedByteArray) -> void:
 	player.last_client_tick = client_tick
 	player.last_server_tick = tick
 	player.clock.observe(client_tick, tick)
-	player.dragon.net_buffer.push(player.clock.to_local(client_tick), s)
+	b.net_buffer.push(player.clock.to_local(client_tick), s)
 
 
 ## Metres per second risen between two reported states.
@@ -1529,12 +1566,6 @@ func _exhausted_seconds(player: NetPlayer) -> float:
 	if player.exhausted_tick < 0:
 		return -1.0
 	return float(tick - player.exhausted_tick) / Engine.physics_ticks_per_second
-
-
-## True when the dragon's body centre would be inside solid ground.
-func _is_buried(s: DragonState, def: DragonDef) -> bool:
-	var centre := s.position + Vector3.UP * (def.leg_length + def.body_radius)
-	return MoveCheck.is_buried(world.terrain_sdf(centre))
 
 
 func _refuse(peer: int, reason: String) -> void:
@@ -1603,21 +1634,20 @@ func welcome(world_seed: int, server_tick: int, world_seconds: float, dragon_id:
 	_create_world(world_seed)
 	world.clock.seconds = world_seconds
 	# The time scale arrives with the first sync_time (within 10 s).
-	local_dragon = _make_dragon(dragon_id, DragonDef.load_by_id(config.dragon_type), multiplayer.get_unique_id(), config.player_name, true,
+	var d := _make_dragon(dragon_id, DragonDef.load_by_id(config.dragon_type), multiplayer.get_unique_id(), config.player_name, true,
 			GrowthRules.by_id(StringName(stage)))
-	local_dragon.age_days = age_days
-	local_dragon.teleport(pos, yaw)
-	combat.attach(local_dragon)
-	local_dragon_ready.emit(local_dragon)
+	d.age_days = age_days
+	d.teleport(pos, yaw)
+	_set_local_body(d)
 
 
 @rpc("authority", "call_remote", "reliable")
 func spawn_dragon(id: int, owner: int, p_name: String, dragon_type: String, stage: String, bytes: PackedByteArray) -> void:
 	var s := DragonState.unpack(bytes)
-	if world == null or dragons.has(id) or s == null:
+	if world == null or bodies.has(id) or s == null:
 		return
 	var d := _make_dragon(id, DragonDef.load_by_id(StringName(dragon_type)), owner, p_name, false, GrowthRules.by_id(StringName(stage)))
-	s.apply_to_puppet(d, 0.0)
+	d.apply_state(s, 0.0)
 	d.reset_physics_interpolation()
 
 
@@ -1640,9 +1670,9 @@ func player_age(days: float) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func despawn_dragon(id: int) -> void:
-	var d: Dragon = dragons.get(id)
-	if d != null and not d.simulated:
-		_remove_dragon(id)
+	var b: PlayerBody = bodies.get(id)
+	if b != null and not b.simulated:
+		_remove_body(id)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered", CHANNEL_SNAPSHOT)
@@ -1652,9 +1682,9 @@ func snapshot(server_tick: int, bytes: PackedByteArray) -> void:
 	_server_clock.observe(server_tick, tick)
 	var t := _server_clock.to_local(server_tick)
 	for s in DragonState.unpack_all(bytes):
-		var d: Dragon = dragons.get(s.id)
-		if d != null and not d.simulated:
-			d.net_buffer.push(t, s)
+		var b: PlayerBody = bodies.get(s.id)
+		if b != null and not b.simulated:
+			b.net_buffer.push(t, s)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -1672,10 +1702,7 @@ func refused(reason: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func correct(seq: int, bytes: PackedByteArray) -> void:
 	var s := DragonState.unpack(bytes)
-	if local_dragon == null or s == null:
+	if local_body == null or s == null:
 		return
 	_correction_seq = seq
-	local_dragon.teleport(s.position, s.yaw)
-	local_dragon.motion.mode = s.mode
-	local_dragon.motion.velocity = s.velocity
-	local_dragon.motion.flapping = false
+	local_body.apply_correction(s)

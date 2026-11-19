@@ -252,9 +252,9 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 
 **Play-test:** nest near a castle: a raid comes in a few days, bigger at a higher level; clear the castle and the raids stop.
 
-## ⬜ Phase 22 — Play as a human (design note `docs/design/human_player.md`; several sessions, in parts)
+## 🟨 Phase 22 — Play as a human (design note `docs/design/human_player.md`; several sessions, in parts)
 
-- [ ] Part A: body refactor — a player holds a `Dragon` or a `HumanBody`; spawn, snapshot, move check, combat and HUD through the body; no gameplay change (task 1)
+- [x] Part A: body refactor — a player holds a `Dragon` or a `HumanBody`; spawn, snapshot, move check, combat and HUD through the body; no gameplay change (task 1)
 - [ ] Part B: the human player — walk, run, jump, swim, stamina; camera and controls; start menu "Play as"; respawn at a friendly castle; save migration (task 2)
 - [ ] Part C: weapons as data — sword, spear, bow, crossbow; swing, block, draw; weapon switch (task 3)
 - [ ] Part D: riding — mount and dismount tame horses; mounted weapons (task 4)

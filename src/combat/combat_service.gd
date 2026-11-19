@@ -132,11 +132,11 @@ func hurt_dragon(target: Dragon, amount: float, attacker: Dragon = null) -> floa
 ## The sound of a blow landing on `target` and its grunt (server). Its
 ## owner hears its own grunt from its health (DragonSounds.hear_health); a
 ## dying dragon's groan comes from its state.
-func _cue_hit(target: Dragon, lost: float) -> void:
+func _cue_hit(target: PlayerBody, lost: float) -> void:
 	if lost <= 0.0:
 		return
-	var at := CombatRules.dragon_centre(target.def, target.global_position)
-	var size := target.size()
+	var at := target.hit_centre()
+	var size := target.body_size()
 	session.blood("d%d" % target.net_id, at, lost, size)
 	session.cue_gated("hit d%d" % target.net_id, HIT_SOUND_EVERY, &"hit", at, clampf(0.4 + lost / 25.0, 0.4, 1.0), size)
 	if not target.is_dead():

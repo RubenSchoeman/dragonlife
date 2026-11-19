@@ -138,11 +138,11 @@ func damage(id: int, amount: float, killer: int = 0, breath: bool = false, from:
 	return killed
 
 
-## Where the players' dragons are.
+## Where the players' bodies are.
 func _viewers() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for player: NetPlayer in session.players.values():
-		out.append(player.dragon.global_position)
+		out.append(player.body.global_position)
 	return out
 
 
@@ -150,11 +150,9 @@ func _step(dt: float) -> void:
 	var viewers := _viewers()
 	var dragons: Array[Dictionary] = []
 	for player: NetPlayer in session.players.values():
-		var d := player.dragon
-		# An egg is the smallest dragon to a predator, and nothing to the rest.
-		if not d.vitals.dead:
-			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length, "egg": d.is_egg(),
-					"centre": CombatRules.dragon_centre(d.def, d.global_position), "velocity": d.motion.velocity})
+		# What they sense of each player's body (PlayerBody.target_record).
+		if not player.body.vitals.dead:
+			dragons.append(player.body.target_record())
 	# NPC dragons: animals take them as they take players' (fear the big,
 	# predators go for the small).
 	# An egg in a nest is seen by the raiders of that nest only.
@@ -162,8 +160,9 @@ func _step(dt: float) -> void:
 	for npc: NpcDragon in session.npcs.values():
 		var d := npc.dragon
 		if not d.vitals.dead and (not d.is_egg() or ranks.has(d.net_id)):
-			dragons.append({"id": d.net_id, "position": d.global_position, "length": d.def.body_length, "egg": d.is_egg(),
-					"raid_only": d.is_egg(), "centre": CombatRules.dragon_centre(d.def, d.global_position), "velocity": d.motion.velocity})
+			var e := d.target_record()
+			e["raid_only"] = d.is_egg()
+			dragons.append(e)
 	if not ranks.is_empty():
 		for e in dragons:
 			if ranks.has(e["id"]):
@@ -228,7 +227,7 @@ func castle_cleared(site: CastleSite) -> void:
 	var name := site.def.display_name if site.def.display_name != "" else String(site.def.id)
 	for player: NetPlayer in session.players.values():
 		var d := player.dragon
-		if d.vitals.dead or CastleSites.flat(site.centre, d.global_position) > GarrisonService.ENTER:
+		if d == null or d.vitals.dead or CastleSites.flat(site.centre, d.global_position) > GarrisonService.ENTER:
 			continue
 		var gain := session.give_xp(player, site.def.clear_xp, "cleared %s %s" % [site.def.id, site.id])
 		session.nesting.tell(player.peer_id, PackedStringArray(["%s cleared: every soldier is dead. It is a ruin for good. +%.0f XP" % [name, gain]]), true)
@@ -295,7 +294,7 @@ func _focus() -> Vector3:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam != null:
 		return cam.global_position
-	return session.local_dragon.global_position if session.local_dragon != null else Vector3.ZERO
+	return session.local_body.global_position if session.local_body != null else Vector3.ZERO
 
 
 func _send() -> void:
@@ -305,7 +304,7 @@ func _send() -> void:
 	# Each animal's state is packed once, for every client that sees it.
 	var packed := {}
 	for player: NetPlayer in session.players.values():
-		if player.dragon.simulated:
+		if player.body.simulated:
 			continue
 		var peer := player.peer_id
 		if not _interest.has(peer):
@@ -314,7 +313,7 @@ func _send() -> void:
 			fresh.leave_range = LEAVE_RANGE
 			_interest[peer] = fresh
 		var interest: Interest = _interest[peer]
-		var change := interest.update(player.dragon.global_position, positions)
+		var change := interest.update(player.body.global_position, positions)
 		var entered := []
 		for id: int in change["enter"]:
 			var c: Creature = sim.creatures[id]

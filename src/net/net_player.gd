@@ -4,7 +4,13 @@ extends RefCounted
 
 var peer_id := 0
 var player_name := ""
-var dragon: Dragon
+## What it plays (docs/design/human_player.md): a Dragon, later a HumanBody.
+var body: PlayerBody
+## Its body if that is a dragon, else null. Dragon-only systems (growth,
+## feeding, nests, abilities...) read this and skip players without one.
+var dragon: Dragon:
+	get:
+		return body as Dragon
 ## What this player's client has been told about (unused for the local player).
 var interest := Interest.new()
 var move_check: MoveCheck
@@ -74,7 +80,7 @@ var breath_seconds := 0.0
 var ability_hits := 0
 var last_ability_hit := ""
 var boosted_digs := 0
-## Server: burning on this player's dragon (the burn damage is the
+## Server: burning on this player's body (the burn damage is the
 ## server's; slow and push are the owner's, Dragon.effects).
 var effects := StatusEffects.new()
 ## What it carries in its mouth: a food item or corpse id, or a living
@@ -90,8 +96,8 @@ var grip_grace_tick := 0
 var last_feed := ""
 
 
-func _init(p_peer_id: int, p_name: String, p_dragon: Dragon) -> void:
+func _init(p_peer_id: int, p_name: String, p_body: PlayerBody) -> void:
 	peer_id = p_peer_id
 	player_name = p_name
-	dragon = p_dragon
-	move_check = MoveCheck.new(p_dragon.def)
+	body = p_body
+	move_check = MoveCheck.for_body(p_body)

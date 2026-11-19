@@ -40,6 +40,8 @@ func _init(p_session: Session = null) -> void:
 func server_tick() -> void:
 	for player: NetPlayer in session.players.values():
 		var d := player.dragon
+		if d == null:
+			continue
 		var on := d.display_anim > 0.0 and not d.is_dead() and not d.is_egg()
 		var was: bool = _displaying.get(player.peer_id, false)
 		_displaying[player.peer_id] = on
@@ -90,7 +92,7 @@ func _display_to_players(player: NetPlayer, now: float) -> bool:
 	var meant := false
 	for other: NetPlayer in session.players.values():
 		var od := other.dragon
-		if other == player or od.is_dead() or od.global_position.distance_to(d.global_position) > PairRules.PAIR_RANGE:
+		if other == player or od == null or od.is_dead() or od.global_position.distance_to(d.global_position) > PairRules.PAIR_RANGE:
 			continue
 		if not CourtshipRules.can_court(d.species, d.stage, od.species, od.stage):
 			continue

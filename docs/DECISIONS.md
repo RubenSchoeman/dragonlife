@@ -734,3 +734,14 @@ Owner request; Phases 15–22; umbrella note `docs/design/castles.md`. Owner cho
 | Raids off and on (task 5) | Console `raid off` sets the world ratio `raids` to 0 (remembering the old value), `raid on [ratio]` sets it back (or to `ratio`). With raids off a party that is out turns for home ("raids are off") and every timer is dropped; switched back on, the castle starts a fresh timer (2–4 days) | One knob (the setting) for both the console and the start menu; turning raids off should stop a raid in progress, not only the next one |
 | Moving a raid sooner (task 5) | `RaidService.set_next` keeps a horn that already sounded when the raid comes sooner | `raid warn` then `raid now` played the horn twice |
 
+
+## Phase 22 — Play as a human (2026-11-19)
+
+Design note `docs/design/human_player.md`.
+
+| Topic | Decision | Why |
+|---|---|---|
+| Body seam (part A) | `PlayerBody` (`src/net/player_body.gd`, `extends CharacterBody3D`) holds what every networked body has (`world`, `vitals`, `net_id`, `owner_peer`, `player_name`, `simulated`, `net_buffer`) and virtual calls (`body_kind`, `capture_state`, `apply_state`, `apply_correction`, `teleport`, `heading`, `fastest_speed`, `buried_point`, `move_refusal`, `target_record`, `hit_centre`, `body_size`). `Dragon extends PlayerBody` | One inheritance step keeps every `Dragon` caller as it was; GDScript has no interfaces, and a base class gives typed calls the session can make on any body |
+| Who holds it (part A) | `NetPlayer.body`; `NetPlayer.dragon` is a read-only `body as Dragon`. `Session.bodies` (every networked body) beside `Session.dragons` (the dragon subset); `Session.local_body`, `local_dragon` reads it as a dragon; signal `local_body_ready` | The ~40 places that look for dragons (NPCs, targets, abilities) stay right as they are; dragon-only systems skip a player whose `dragon` is null |
+| State record (part A) | `DragonState` stays the one state for every body; the spawn message is picked by `body_kind()` | Its fields (position, velocity, yaw, look, mode, flags) fit a human; renaming would touch every net file for nothing |
+| No change (part A) | No protocol, save or gameplay change | The refactor alone is checked by the dragon scenarios and the mp test passing unchanged |
