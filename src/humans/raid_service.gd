@@ -13,8 +13,10 @@ extends RefCounted
 ## events. When a raid comes with a player near the nest, `march` sends a
 ## party out of the castle's gate (GarrisonService.send_raid); it attacks
 ## the nest's eggs and young, its mate, its players (`ranks`), turns for
-## home by RaidRules.turn_home and folds back into the garrison. See
-## docs/design/raids.md, "Timer and warning" and "March and attack".
+## home by RaidRules.turn_home and folds back into the garrison. With
+## nobody near, `settle_away` works the raid out at once (RaidRules.settle).
+## See docs/design/raids.md, "Timer and warning", "March and attack" and
+## "Off-screen raids".
 
 ## Physics ticks between passes (once a second).
 const EVERY := 60
@@ -51,6 +53,11 @@ var ranks := {}
 ## Parties sent, and ended (tests, console).
 var marches := 0
 var ended := 0
+## Raids settled with nobody near (tests, console), and the last result:
+## {"nest", "castle", "roles", "raiders_win", "lost" (roles), "mate_before",
+## "mate_after", "taken" (stage id or ""), "text"}.
+var settled := 0
+var last_settled := {}
 
 
 func _init(p_session: Session = null) -> void:
@@ -233,9 +240,14 @@ func update() -> void:
 				raids += 1
 				print("[raid] castle %s raids nest %d (raid %d)" % [(e["site"] as CastleSite).id, n.id, int(e["count"]) + 1])
 				raid_started.emit(n, e["site"], int(e["count"]))
-				march(n, e["site"])
+				if _player_near(n.position, GarrisonService.ENTER):
+					march(n, e["site"])
+				else:
+					settle_away(n, e["site"], int(e["count"]))
 				changed = true
 	if _step_parties(world.clock.seconds):
+		changed = true
+	if _pass_news():
 		changed = true
 	if changed:
 		session.nesting.mark_changed()
@@ -251,7 +263,6 @@ func march(n: BuiltNest, site: CastleSite) -> int:
 		if p["nest"] == n.id:
 			return 0
 	if not _player_near(n.position, GarrisonService.ENTER):
-		print("[raid] nobody is near nest %d: no party marches (off-screen raids come in task 4)" % n.id)
 		return 0
 	var garrisons := session.fauna.garrisons
 	var size := RaidRules.group_size(level_of(n), session.settings.raids, garrisons.garrison_of(site), site.def)
@@ -270,6 +281,93 @@ func march(n: BuiltNest, site: CastleSite) -> int:
 	print("[raid] party %d of %d leaves castle %s for nest %d" % [id, men.size(), site.id, n.id])
 	_update_ranks()
 	return id
+
+
+## A raid on nest `n` with no player within GarrisonService.ENTER of it
+## (server): nothing is spawned. The party the castle would send (its men
+## not in the game) fights the mate by RaidRules.settle: raiders lost are
+## struck off the garrison, the mate is hurt, a won raid takes the youngest
+## egg or young. The nest's players are told now when one is in the game,
+## else when one comes back (`BuiltNest.raid_news`). `count`: raids before
+## this one. Returns `last_settled` ({} when no party could go).
+func settle_away(n: BuiltNest, site: CastleSite, count: int) -> Dictionary:
+	var garrisons := session.fauna.garrisons
+	var size := RaidRules.group_size(level_of(n), session.settings.raids, garrisons.garrison_of(site), site.def)
+	var roles := RaidRules.party_roles(garrisons.garrison_of(site).roles(), garrisons.unspawned(site), size)
+	if roles.is_empty():
+		print("[raid] castle %s has nobody free to raid nest %d" % [site.id, n.id])
+		return {}
+	var guard: Guardian = null
+	var mate_def: DragonDef = null
+	var health := 0.0
+	var full := 0.0
+	if n.has_mate():
+		for owner in n.owners():
+			var g := session.mates.mate_of(owner)
+			if g != null and g.nest_id == n.id:
+				guard = g
+		mate_def = DragonDef.load_by_id(StringName(str(n.mate.get("species", n.species))))
+		if guard != null:
+			health = guard.dragon.vitals.health.value
+			full = guard.dragon.vitals.health.max_value
+		elif mate_def != null:
+			full = mate_def.max_health * GrowthRules.adult(GrowthRules.stages()).health
+			var saved := float(n.mate.get("health", -1.0))
+			health = full if saved < 0.0 else minf(saved, full)
+	var r := RaidRules.settle(roles.size(), RaidRules.party_power(roles), RaidRules.mate_power(mate_def, health), full,
+			hash([session.world.world_seed, String(site.id), n.id, count]))
+	var lost: Array[StringName] = []
+	for i: int in r["lost"]:
+		lost.append(roles[i])
+	garrisons.strike_off(site, lost)
+	var after := health
+	var loss: float = r["mate_loss"]
+	if loss > 0.0 and health > 0.0:
+		after = maxf(health - loss, minf(health, full * RaidRules.MATE_FLOOR))
+		after = maxf(after, 1.0)
+		if guard != null:
+			guard.dragon.vitals.health.set_value(after)
+		n.mate["health"] = snappedf(after, 0.01)
+	var taken := &""
+	if r["raiders_win"]:
+		var i := RaidRules.victim(n.young)
+		if i >= 0:
+			taken = session.brood.take(n, n.young[i])
+	var mate_word := ""
+	if health > 0.0:
+		var hurt := after < health - 0.5
+		mate_word = ("hurt" if hurt else "") if r["raiders_win"] else ("won hurt" if hurt else "won")
+	var lost_word := "" if taken == &"" else ("egg" if taken == &"egg" else ("hatchling" if taken == &"hatchling" else "young one"))
+	var castle := site.def.display_name.to_lower() if site.def.display_name != "" else String(site.def.id)
+	var text := RaidRules.away_text(castle, r["raiders_win"], lost_word, mate_word, lost.size(), roles.size())
+	settled += 1
+	last_settled = {"nest": n.id, "castle": site.id, "roles": roles, "raiders_win": r["raiders_win"], "lost": lost,
+			"mate_before": health, "mate_after": after, "taken": taken, "text": text}
+	print("[raid] nobody near nest %d: %d raiders of %s against %s: %s; %d raiders lost, mate %.0f -> %.0f, took %s" % [n.id,
+			roles.size(), site.id, "its mate" if health > 0.0 else "no mate", "raiders win" if r["raiders_win"] else "the mate wins",
+			lost.size(), health, after, taken if taken != &"" else "nothing"])
+	n.raid_news.append(text)
+	_pass_news()
+	session.nesting.mark_changed()
+	return last_settled
+
+
+## Tells the players of each nest with raid news that are in the game, and
+## forgets the news told. True when any was told.
+func _pass_news() -> bool:
+	var any := false
+	for n: BuiltNest in session.nesting.nests.values():
+		if n.raid_news.is_empty():
+			continue
+		var told := false
+		for player: NetPlayer in session.players.values():
+			if n.belongs_to(player.player_name):
+				session.nesting.tell(player.peer_id, n.raid_news, true)
+				told = true
+		if told:
+			n.raid_news = PackedStringArray()
+			any = true
+	return any
 
 
 ## Whether a player's dragon is within `radius` (m, flat) of `pos`.

@@ -247,7 +247,7 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 - [x] `RaidRules`: eligibility, next raid time from the seed, group size from level, difficulty and garrison (task 1)
 - [x] Raid timer per castle and nest, saved; warning: horn, HUD line, home-marker hint (task 2)
 - [x] Raid march and attack on eggs, young, mate and player; survivors go home (task 3)
-- [ ] Off-screen raid resolution when no player is near the nest (task 4)
+- [x] Off-screen raid resolution when no player is near the nest (task 4)
 - [ ] Console `raid now`, `raid info`; scenarios `raid`, `raid_offline`; multiplayer test; balance; wiki (task 5)
 
 **Play-test:** nest near a castle: a raid comes in a few days, bigger at a higher level; clear the castle and the raids stop.

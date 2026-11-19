@@ -43,6 +43,16 @@ The umbrella note `docs/design/castles.md` (decision 8) holds the shape; this no
   - The stronger side wins; the loser's losses are drawn from the seed and the raid count. A lost fight costs the nest one egg or young (the youngest egg first) and hurts the mate; raiders lost are struck off the garrison.
   - The nest's players get a message the next time they are near, or at once when online ("Raiders came to your nest while you were away: an egg was lost").
 
+## As built — task 4 (2026-11-19)
+
+- `RaidService.update`: a raid with a player within `GarrisonService.ENTER` of the nest marches (task 3), else `settle_away(n, site, count)`.
+- Party: `RaidRules.group_size` as for a march, roles by `party_roles` from the men not in the game (`GarrisonService.unspawned`).
+- `RaidRules.human_power` (x = `max_health / (1 − armour)`, y = `bite_damage / attack_interval`), `party_power`, `mate_power` (health now; (bite + claw) / 2 per `StrikeTurn.PAUSE`), `strength` = x × y. `settle(size, raid, mate, mate_max, seed)`: the mate × `HOME_EDGE` 2, a tie is the mate's; winner's loss share 1 − √(1 − weaker / stronger); beaten party: each raider falls with `LOSER_DEATH` 0.5 (at least one); beaten mate: `MATE_HURT` 0.5 of its health, kept at `MATE_FLOOR` 0.1 of full or more. Seed: world seed, castle, nest, raid count.
+- Numbers (fire mate, 100 health): 3 footmen (level 1) 3375 against 3584: the mate wins, down to ~24; the next raid wins through it (to ~12) and takes an egg.
+- A won raid takes `RaidRules.victim` (lowest age, the higher id of a tie) by `BroodService.take` (its NPC goes too if it is in the game). The mate: its guardian's health if in the game, else `BuiltNest.mate["health"]`. Fallen: `GarrisonService.strike_off` (may clear the castle).
+- Message `RaidRules.away_text`; kept in `BuiltNest.raid_news` (saved as `"raid_news"` when not empty) until a player of the nest is in the game (`_pass_news`, every pass). `last_settled`, `settled` for tests.
+- Tests: `test_raid_settle`; scenario `raid_offline` (no mate at 700 m: the last egg taken out of the game, nobody falls, told at once; a full mate 3 km off wins hurt, a fallen footman struck off; a hurt mate loses; news kept for a nest whose player is away, saved, told when one is in).
+
 ## Console, tests, wiki (task 5)
 
 - Console: `raid info` (the nest's raider, next time, group size), `raid now` (the next raid at once; server), `raid off` / `raid on` for the world ratio through `setting raids`.

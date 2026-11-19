@@ -163,3 +163,118 @@ static func compass(from: Vector3, to: Vector3) -> String:
 	var bearing := fposmod(rad_to_deg(atan2(d.x, -d.y)), 360.0)
 	const NAMES := ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
 	return NAMES[int(round(bearing / 45.0)) % 8]
+
+
+# --- Off-screen raids (docs/design/raids.md, "Off-screen raids") -------------
+
+## The mate fights at home: its strength counts this many times.
+const HOME_EDGE := 2.0
+## A beaten party loses each raider with this chance (they run when half
+## are down), at least one.
+const LOSER_DEATH := 0.5
+## A beaten mate loses this share of its health, but keeps at least
+## MATE_FLOOR of its full health (it is driven off, not killed).
+const MATE_HURT := 0.5
+const MATE_FLOOR := 0.1
+## Mixed into the settle hash.
+const SETTLE_SALT := 0x5e771e
+
+
+## One human's fighting power: x = health counting its armour (max_health /
+## (1 - armour)), y = damage per second of its hand weapon.
+static func human_power(def: HumanDef) -> Vector2:
+	if def == null:
+		return Vector2.ZERO
+	return Vector2(def.max_health / maxf(1.0 - def.armour, 0.1), def.bite_damage / maxf(def.attack_interval, 0.1))
+
+
+## A party's power: the sums of its humans' (`roles`: HumanDef ids).
+static func party_power(roles: Array[StringName]) -> Vector2:
+	var p := Vector2.ZERO
+	for role in roles:
+		p += human_power(HumanDef.by_id(role))
+	return p
+
+
+## The mate's power: x = its health now, y = its species' bite and claw in
+## turn, one strike every StrikeTurn.PAUSE (zero without a mate).
+static func mate_power(def: DragonDef, health: float) -> Vector2:
+	if def == null or health <= 0.0:
+		return Vector2.ZERO
+	return Vector2(health, (def.bite_damage + def.claw_damage) * 0.5 / StrikeTurn.PAUSE)
+
+
+## A side's strength: health x damage per second (the square law: twice the
+## men are four times as strong).
+static func strength(power: Vector2) -> float:
+	return power.x * power.y
+
+
+## The fight at a nest nobody is near: a party of `size` (power `raid`)
+## against the mate (power `mate`, full health `mate_max`; zero = no mate).
+## The stronger wins (the mate with HOME_EDGE; a tie is the mate's). The
+## winner loses 1 - sqrt(1 - weaker / stronger) of itself; a beaten party
+## loses each raider with LOSER_DEATH (at least one), a beaten mate
+## MATE_HURT of its health (down to MATE_FLOOR of full). Raider deaths are
+## drawn from `rng_seed`. Returns {"raiders_win": bool, "lost": Array[int]
+## (indices into the party), "mate_loss": float (health)}.
+static func settle(size: int, raid: Vector2, mate: Vector2, mate_max: float, rng_seed: int) -> Dictionary:
+	var out := {"raiders_win": false, "lost": [] as Array[int], "mate_loss": 0.0}
+	if size <= 0:
+		return out
+	var r_s := strength(raid)
+	var m_s := strength(mate) * HOME_EDGE
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([rng_seed, SETTLE_SALT])
+	var death := LOSER_DEATH
+	if r_s > m_s:
+		out["raiders_win"] = true
+		death = 1.0 - sqrt(1.0 - m_s / r_s)
+		if mate.x > 0.0:
+			out["mate_loss"] = clampf(mate.x * MATE_HURT, 0.0, maxf(mate.x - mate_max * MATE_FLOOR, 0.0))
+	else:
+		out["mate_loss"] = mate.x * (1.0 - sqrt(maxf(1.0 - r_s / maxf(m_s, 0.001), 0.0)))
+	var lost: Array[int] = []
+	for i in size:
+		if rng.randf() < death:
+			lost.append(i)
+	if not out["raiders_win"] and lost.is_empty():
+		lost.append(rng.randi_range(0, size - 1))
+	out["lost"] = lost
+	return out
+
+
+## The record raiders take from a nest that lost a fight: the youngest
+## (eggs first, as they are youngest), by `age`, the one laid last of a
+## tie; -1 when there is none.
+## `young`: BuiltNest.young.
+static func victim(young: Array[Dictionary]) -> int:
+	var best := -1
+	for i in young.size():
+		if best < 0:
+			best = i
+			continue
+		var a := float(young[i].get("age", 0.0))
+		var b := float(young[best].get("age", 0.0))
+		if a < b or (a == b and int(young[i].get("id", 0)) > int(young[best].get("id", 0))):
+			best = i
+	return best
+
+
+## What the nest's players are told about a raid they were away for.
+## `castle`: "fort"; `lost`: "egg", "hatchling", "young one" or "" (none);
+## `mate`: "" (no mate), "hurt", "won", "won hurt"; raiders fallen of size.
+static func away_text(castle: String, raiders_win: bool, lost: String, mate: String, fallen: int, size: int) -> String:
+	var head := "Raiders from the %s came to your nest while you were away" % castle
+	var parts := PackedStringArray()
+	if not raiders_win:
+		parts.append("your mate drove them off" + (" but was hurt" if mate == "won hurt" else ""))
+	else:
+		if lost != "":
+			parts.append(("an egg was lost" if lost == "egg" else "your %s was killed" % lost))
+		if mate == "hurt":
+			parts.append("your mate was hurt")
+		if parts.is_empty():
+			return head + " and found nothing to take."
+	var tail := "" if fallen <= 0 else " (%d of %d raiders fell)" % [fallen, size]
+	return head + ": " + ", ".join(parts) + tail + "."

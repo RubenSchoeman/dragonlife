@@ -63,7 +63,16 @@ An in-game hour before a raid (about 50 s) you hear a **war horn** from the cast
 
 When the raid comes and you (or your partner) are within 600 m of the nest, the raiders **march out of the castle's gate** and go straight for your nest. There they attack, in this order: your **eggs and young**, then your **mate**, then **you** (or your partner) if you are within 60 m of the nest. Soldiers fight as they do at the castle: archers shoot, riders and knights charge. A raider ignores other dragons unless one comes right up to it.
 
-They **turn for home** when half of them are dead, when they have struck down as many eggs and young as there are raiders, when nothing is left at the nest to attack, or after 6 in-game hours there. Survivors walk back into their castle and are part of its garrison again; every raider you kill is one fewer in the castle (with the usual kill XP). If everyone leaves the area (900 m), the raiders are simply home. While a raid party is out, the home marker keeps its raid sign. (When nobody is near the nest at raid time, nothing happens yet: off-screen raids come later.)
+They **turn for home** when half of them are dead, when they have struck down as many eggs and young as there are raiders, when nothing is left at the nest to attack, or after 6 in-game hours there. Survivors walk back into their castle and are part of its garrison again; every raider you kill is one fewer in the castle (with the usual kill XP). If everyone leaves the area (900 m), the raiders are simply home. While a raid party is out, the home marker keeps its raid sign.
+
+### While you are away
+
+When nobody is within 600 m of the nest at raid time, no soldiers are seen: the fight is worked out at once. The raid party (the soldiers the castle has free) is weighed against your **mate** at the nest: their health and damage against the mate's, the mate counting double because it fights at home. With no mate (or a partner who is away too) nobody stands in their way.
+
+- **The mate wins:** about half the raiders fall and are gone from the castle for good; the mate is hurt, the more the closer the fight.
+- **The raiders win:** they take **one egg or young** (the youngest; an egg laid last goes first), the mate loses half its health (it is driven off, never killed: it keeps at least a tenth), and some raiders may fall.
+
+At full health a mate beats a level-1 raid (three footmen) but comes out badly hurt, and a hurt mate loses the next one: come home between raids. You are told at once if you are in the game ("Raiders from the fort came to your nest while you were away: an egg was lost."), otherwise when you next join.
 
 Clear the castle and its raids stop for good (the next held castle in range, if any, takes over).
 

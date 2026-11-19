@@ -428,6 +428,34 @@ func drop_unspawned(site: CastleSite) -> int:
 	return n
 
 
+## Role -> humans of `site` counted but not live (free to go on a raid
+## nobody sees; no catapults or horses).
+func unspawned(site: CastleSite) -> Dictionary:
+	var g := garrison_of(site)
+	var out := {}
+	for role: StringName in g.left:
+		if role != CastleGarrison.CATAPULT and role != CastleGarrison.HORSE:
+			out[role] = g.count(role)
+	var live: Dictionary = _live.get(site.id, {})
+	for cid: int in live:
+		if out.has(live[cid]):
+			out[live[cid]] = maxi(int(out[live[cid]]) - 1, 0)
+	return out
+
+
+## Raiders of `site` that fell where nobody saw (`roles`, one each) are
+## struck off its counts; its last human gone, it is cleared.
+func strike_off(site: CastleSite, roles: Array[StringName]) -> void:
+	if roles.is_empty():
+		return
+	var g := garrison_of(site)
+	for role in roles:
+		g.died(role)
+	if g.check_cleared():
+		_on_cleared(site.id)
+	_update_losses()
+
+
 ## Nobody left (cleared, with no XP): the live humans go too.
 func empty(site: CastleSite) -> void:
 	fold(site.id)

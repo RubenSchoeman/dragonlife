@@ -43,6 +43,9 @@ var raised := 0
 ## marker shows a raid sign. Server state from RaidService; sent to
 ## clients, not saved (the timer is, in castles.json).
 var raid_warned := false
+## Lines about raids that came while none of its players was in the game
+## (RaidService tells them when one comes back). Saved; not sent.
+var raid_news := PackedStringArray()
 
 ## `clutch_day` of a nest that never had a clutch.
 const NO_CLUTCH := -1000.0
@@ -108,9 +111,12 @@ func young_by_id(young_id: int) -> Dictionary:
 
 
 func to_dict() -> Dictionary:
-	return {"id": id, "owner": owner, "partner": partner, "species": String(species), "position": [position.x, position.y, position.z], "yaw": yaw,
+	var out := {"id": id, "owner": owner, "partner": partner, "species": String(species), "position": [position.x, position.y, position.z], "yaw": yaw,
 			"quality": quality, "founded_day": founded_day, "materials": materials.duplicate(), "mate": mate.duplicate(true),
 			"young": young.duplicate(true), "next_young": next_young, "clutch_day": clutch_day, "clutch_laid": clutch_laid, "raised": raised}
+	if not raid_news.is_empty():
+		out["raid_news"] = Array(raid_news)
+	return out
 
 
 ## A nest from a saved dictionary, or null when it is not one.
@@ -139,6 +145,10 @@ static func from_dict(d: Dictionary) -> BuiltNest:
 	n.clutch_day = float(d.get("clutch_day", NO_CLUTCH))
 	n.clutch_laid = int(d.get("clutch_laid", 0))
 	n.raised = int(d.get("raised", 0))
+	var news: Variant = d.get("raid_news", [])
+	if news is Array:
+		for line: Variant in news:
+			n.raid_news.append(str(line))
 	return n
 
 

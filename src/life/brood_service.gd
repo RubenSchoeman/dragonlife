@@ -210,6 +210,24 @@ func lay(n: BuiltNest) -> NestYoung:
 	return _spawn(n, rec)
 
 
+## Server: raiders nobody saw took the egg or young of record `rec` of
+## nest `n` (RaidService): its record goes, and its dragon if it is in the
+## game. Returns its stage id (&"" when the record is not there).
+func take(n: BuiltNest, rec: Dictionary) -> StringName:
+	var at := n.young.find(rec)
+	if at < 0:
+		return &""
+	var stage := GrowthRules.stage_for(float(rec.get("age", 0.0))).id
+	var y: NestYoung = young.get("%d:%d" % [n.id, int(rec["id"])])
+	if y != null:
+		_remove(y)
+	n.young.remove_at(at)
+	deaths += 1
+	session.nesting.mark_changed()
+	print("[life] raiders took %s's %s from nest %d" % [n.owner, stage, n.id])
+	return stage
+
+
 ## Writes the state of those in the game into their records (before a save).
 func store() -> void:
 	for y: NestYoung in young.values():
