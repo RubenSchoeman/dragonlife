@@ -14,6 +14,8 @@ var world_name := "World"
 var seed_text := ""
 var player_name := "Dragon"
 var dragon_type := &"fire"
+## Play as a dragon or a human (NetConfig.BODY_KINDS).
+var body_kind := &"dragon"
 var start_stage := &"egg"
 var creative := false
 ## A key of WorldSettings.PRESETS.
@@ -44,6 +46,8 @@ func problem() -> String:
 		return "Your name is too long (at most %d letters)" % MAX_PLAYER_NAME
 	if ContentRegistry.get_def("dragons", dragon_type) == null:
 		return "Unknown dragon type %s" % dragon_type
+	if not NetConfig.BODY_KINDS.has(body_kind):
+		return "Unknown body %s" % body_kind
 	if not START_STAGES.has(start_stage):
 		return "Unknown start %s" % start_stage
 	if not WorldSettings.PRESETS.has(difficulty):
@@ -82,6 +86,7 @@ func to_config(taken: PackedStringArray, random: int) -> NetConfig:
 	c.world_seed = seed_from_text(seed_text, random)
 	c.player_name = player_name.strip_edges()
 	c.dragon_type = dragon_type
+	c.body_kind = body_kind
 	c.start_stage = start_stage
 	c.world_settings = world_settings()
 	return apply_host(c, host, port_text)

@@ -215,6 +215,10 @@ A human is a creature, so a `HumanDef` has every `FaunaDef` field (body, movemen
 - Colours: `color_body` tunic, `color_belly` trousers, `color_detail` metal, `color_skin`, `color_hair`, `color_wood` (shafts, bows, shields, boots).
 - `height` about 1.75 m (top of the head), `leg_length` about 0.85 m.
 
+## Human player — `content/players/<id>.tres` (`HumanPlayerDef`)
+
+What a player who plays a human is (`docs/design/human_player.md`, Phase 22). `human.tres` is the one played. It has the vital numbers every body has (`BodyDef`, the same names as a dragon's "Vitals" group: `max_health`, drains, `run_stamina`, `swim_stamina` (stamina per second swimming; dragons have 0), `swim_sprint_stamina`, `stamina_regen`, `eat_rate`, `drink_rate`, `fall_damage_speed`, `fall_lethal_speed`; `max_energy` near 0: a human has no ability bar), and: `look` (a `content/humans` id it is drawn as; the registry reports an unknown one), `height`, `radius` (its capsule), `walk_speed`, `run_speed`, `ground_accel`, `turn_rate`, `gravity`, `jump_speed`, `jump_stamina`, `max_fall_speed`, `air_control`, `swim_speed`, `swim_sprint_speed`, `swim_vertical_speed`, `swim_accel`, `float_depth`. The registry reports speeds below zero or out of order and a capsule shorter than it is wide. Check with `tools/test.sh -gselect=test_human_motion` and `tools/run_scenario.sh human_walk`.
+
 ## The player wiki
 
 `docs/wiki/` shows most content in tables made from these files. After adding or changing content, run `tools/wiki.sh`; the unit test `test_wiki` fails until you do. A new kind of content, or a new field players should see, needs a table in `tools/wiki/wiki_tables.gd` and its marker on a page.

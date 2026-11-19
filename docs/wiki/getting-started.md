@@ -16,13 +16,15 @@ From the source code, run `tools/setup.sh` once, then `tools/run.sh`.
 - **New game** starts a new world:
   - **World name**: the save's name.
   - **Seed**: the number the world is made from. Leave it empty for a random world. Any text works too: "dragons" is always the same world.
-  - **Your name** and **Dragon**: your species (see [Dragon species](dragon-species.md)).
+  - **Your name**.
+  - **Play as**: *Dragon*, or *Human*, a soldier on foot who starts at a castle gate (see [Playing as a human](playing-as-a-human.md)).
+  - **Dragon**: your species, when you play a dragon (see [Dragon species](dragon-species.md)).
   - **Start as**: *Egg* (the whole life, recommended) or *Adult*.
   - **Mode**: *Survival*, or *Creative* (no hunger, thirst, stamina cost or damage: you cannot die).
   - **Difficulty**: *Easy*, *Normal* or *Hard* (see [Survival](survival.md#difficulty)).
   - **Players**: alone, or *Host: others may join* (see [Multiplayer](multiplayer.md)).
 - **Load game** lists your saves with species and age. You can play or delete each.
-- **Join a game** connects to someone else's game.
+- **Join a game** connects to someone else's game (you choose *Play as* there too).
 - **Options**: sound, picture, game settings and key bindings (see [Options and saves](options-and-saves.md)).
 
 ## Your first life

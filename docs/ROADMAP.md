@@ -255,7 +255,7 @@ Owner request (2026-11-16): human castles with foot soldiers, archers, catapults
 ## 🟨 Phase 22 — Play as a human (design note `docs/design/human_player.md`; several sessions, in parts)
 
 - [x] Part A: body refactor — a player holds a `Dragon` or a `HumanBody`; spawn, snapshot, move check, combat and HUD through the body; no gameplay change (task 1)
-- [ ] Part B: the human player — walk, run, jump, swim, stamina; camera and controls; start menu "Play as"; respawn at a friendly castle; save migration (task 2)
+- [x] Part B: the human player — walk, run, jump, swim, stamina; camera and controls; start menu "Play as"; respawn at a friendly castle; save migration (task 2)
 - [ ] Part C: weapons as data — sword, spear, bow, crossbow; swing, block, draw; weapon switch (task 3)
 - [ ] Part D: riding — mount and dismount tame horses; mounted weapons (task 4)
 - [ ] Part E: humans vs dragons in multiplayer; balance; wiki (task 5)

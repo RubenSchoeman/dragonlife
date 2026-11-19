@@ -9,7 +9,7 @@ extends RefCounted
 ## Format 1 is the first.
 static var STEPS := {
 	"world": [_world_1_to_2, _world_2_to_3, _world_3_to_4],
-	"players": [_players_1_to_2, _players_2_to_3, _players_3_to_4, _players_4_to_5],
+	"players": [_players_1_to_2, _players_2_to_3, _players_3_to_4, _players_4_to_5, _players_5_to_6],
 	"entities": [_entities_1_to_2, _entities_2_to_3],
 	"edits": [],
 	# nests.json (Phase 10): the nests players built. Format 1 is the first.
@@ -145,6 +145,19 @@ static func _players_4_to_5(d: Dictionary) -> Dictionary:
 					p["xp"] = 0.0
 				if not (p as Dictionary).has("upgrades"):
 					p["upgrades"] = {}
+	return d
+
+
+## Players 6 (Phase 22 part B): each player says which body it played
+## last (`body`: dragon or human) and may keep a human's record (`human`).
+## Every older player played a dragon.
+static func _players_5_to_6(d: Dictionary) -> Dictionary:
+	var players: Variant = d.get("players", {})
+	if players is Dictionary:
+		for player_name: String in players:
+			var p: Variant = players[player_name]
+			if p is Dictionary and not (p as Dictionary).has("body"):
+				p["body"] = "dragon"
 	return d
 
 

@@ -28,6 +28,8 @@ var _world_name: LineEdit
 var _seed: LineEdit
 var _player_name: LineEdit
 var _dragon: OptionButton
+var _play_as: OptionButton
+var _join_play_as: OptionButton
 var _start: OptionButton
 var _mode: OptionButton
 var _difficulty: OptionButton
@@ -108,6 +110,8 @@ func _build_new_game() -> void:
 	_player_name = MenuKit.line_edit("PlayerName", GameOptions.active().player_name)
 	_player_name.max_length = GameSetup.MAX_PLAYER_NAME
 	MenuKit.field(col, "Your name", _player_name)
+	_play_as = _body_choice()
+	MenuKit.field(col, "Play as", _play_as)
 	_dragon = MenuKit.choice("Dragon", _species())
 	MenuKit.field(col, "Dragon", _dragon)
 	_start = MenuKit.choice("StartAs", [["Egg (the whole life)", &"egg"], ["Adult", &"adult"]])
@@ -179,6 +183,8 @@ func _build_join() -> void:
 	_join_name = MenuKit.line_edit("PlayerName", GameOptions.active().player_name)
 	_join_name.max_length = GameSetup.MAX_PLAYER_NAME
 	MenuKit.field(col, "Your name", _join_name)
+	_join_play_as = _body_choice()
+	MenuKit.field(col, "Play as", _join_play_as)
 	_join_dragon = MenuKit.choice("Dragon", _species())
 	MenuKit.field(col, "Dragon", _join_dragon)
 	col.add_child(MenuKit.label("The host's world decides the rest. Use the same name to get your dragon back.", 13, MenuKit.DIM))
@@ -208,6 +214,13 @@ static func _species() -> Array:
 	for def: DragonDef in ContentRegistry.all("dragons"):
 		out.append([def.display_name if not def.display_name.is_empty() else String(def.id).capitalize(), def.id])
 	return out
+
+
+## Dragon or human (docs/design/human_player.md).
+static func _body_choice() -> OptionButton:
+	var c := MenuKit.choice("PlayAs", [["Dragon", &"dragon"], ["Human (a soldier on foot)", &"human"]])
+	c.tooltip_text = "A human starts at a castle gate; the castle's people are friends. The dragon choice is for a dragon."
+	return c
 
 
 static func _host_choice() -> OptionButton:
@@ -264,6 +277,7 @@ func setup() -> GameSetup:
 	g.seed_text = _seed.text
 	g.player_name = _player_name.text
 	g.dragon_type = MenuKit.value_of(_dragon)
+	g.body_kind = MenuKit.value_of(_play_as)
 	g.start_stage = MenuKit.value_of(_start)
 	g.creative = MenuKit.value_of(_mode)
 	g.difficulty = MenuKit.value_of(_difficulty)
@@ -279,6 +293,7 @@ func fill(g: GameSetup) -> void:
 	_seed.text = g.seed_text
 	_player_name.text = g.player_name
 	MenuKit.select_value(_dragon, g.dragon_type)
+	MenuKit.select_value(_play_as, g.body_kind)
 	MenuKit.select_value(_start, g.start_stage)
 	MenuKit.select_value(_mode, g.creative)
 	MenuKit.select_value(_difficulty, g.difficulty)
@@ -372,6 +387,7 @@ func join_setup() -> JoinSetup:
 	j.address_text = _join_address.text
 	j.player_name = _join_name.text
 	j.dragon_type = MenuKit.value_of(_join_dragon)
+	j.body_kind = MenuKit.value_of(_join_play_as)
 	return j
 
 
@@ -381,6 +397,7 @@ func fill_join(j: JoinSetup) -> void:
 	_join_address.text = j.address_text
 	_join_name.text = j.player_name
 	MenuKit.select_value(_join_dragon, j.dragon_type)
+	MenuKit.select_value(_join_play_as, j.body_kind)
 
 
 func join_game() -> void:

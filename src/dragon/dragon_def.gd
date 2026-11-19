@@ -1,11 +1,9 @@
 class_name DragonDef
-extends Resource
+extends BodyDef
 ## One dragon type as data (`content/dragons/*.tres`): proportions, colours
 ## and movement numbers. Lengths in metres, speeds in m/s, angles in radians.
-## See docs/design/dragon.md.
-
-@export var id: StringName
-@export var display_name := ""
+## The vital numbers (health, food, stamina...) are BodyDef's. See
+## docs/design/dragon.md.
 
 @export_group("Colours")
 @export var color_body := Color(0.62, 0.16, 0.12)
@@ -156,28 +154,7 @@ extends Resource
 @export var dig_reach := 5.0
 
 
-@export_group("Vitals")
-@export var max_health := 100.0
-@export var max_food := 100.0
-@export var max_water := 100.0
-@export var max_stamina := 100.0
-@export var max_energy := 100.0
-## Food and water lost per second at rest (busy dragons lose more).
-@export var food_drain := 100.0 / 1800.0
-@export var water_drain := 100.0 / 1200.0
-## Health lost per second while food (or water) is empty.
-@export var starve_damage := 1.0
-@export var thirst_damage := 1.0
-## Health regained per second while food and water are both above
-## `regen_threshold` (share of their maximum); each point costs food.
-@export var health_regen := 0.5
-@export var regen_threshold := 0.5
-@export var regen_food_cost := 0.2
-## Stamina per second.
-@export var run_stamina := 6.0
-@export var swim_sprint_stamina := 6.0
-@export var flap_stamina := 8.0
-@export var flap_sprint_stamina := 14.0
+@export_group("Vitals (dragon)")
 ## Stamina per bite of digging.
 @export var dig_stamina := 2.0
 ## Stamina one courtship display costs (the `display` key).
@@ -188,22 +165,6 @@ extends Resource
 @export var hunt_seconds := 6.0
 @export var hunt_range := 70.0
 @export var hunt_cooldown := 20.0
-## Stamina regained per second at rest / while gliding, after this delay (s).
-@export var stamina_regen := 20.0
-@export var glide_stamina_regen := 8.0
-@export var stamina_regen_delay := 1.0
-## Exhaustion ends when stamina is back to this share of its maximum.
-@export var exhaustion_recover := 0.25
-## Ability bar regained per second by itself (eating `energy_foods` is the
-## real way to refill it).
-@export var energy_regen := 0.2
-## Food and water taken in per second while eating or drinking.
-@export var eat_rate := 25.0
-@export var drink_rate := 30.0
-## Hitting the ground faster than this (impact m/s: Vitals.impact_speed)
-## hurts, more the faster, and at `fall_lethal_speed` it kills.
-@export var fall_damage_speed := 14.0
-@export var fall_lethal_speed := 40.0
 
 
 @export_group("Combat")
@@ -237,6 +198,11 @@ extends Resource
 
 
 const TAIL_TIPS: Array[StringName] = [&"none", &"spade", &"fin", &"club", &"spikes"]
+
+
+## A landing may carry a glide's forward speed without hurting.
+func safe_forward_speed() -> float:
+	return glide_speed
 
 
 ## Ability energy one whole portion of `food_id` gives this species (0 = none).

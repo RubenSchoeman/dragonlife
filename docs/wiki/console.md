@@ -11,7 +11,7 @@ These are the most useful ones for playing and testing.
 | Command | What it does |
 |---|---|
 | `where` | Your position, height and biome |
-| `tp <x> <z>` | Teleport |
+| `tp <x> <z>` | Teleport (a dragon 30 m up; a human on the ground) |
 | `vitals` | Your bars as numbers |
 | `setvital <bar> <value>` | Set a bar (`health`, `food`, `water`, `stamina`, `energy`) |
 | `hurt <n>` / `kill` / `respawn` | Take damage, die, start the next life now |
@@ -24,6 +24,7 @@ These are the most useful ones for playing and testing.
 | `hunt [status]` | Start the hunt sense now, or show its state |
 | `bloodline` | Your generation and who you would live on as |
 | `dragontypes` | Every species with its main numbers |
+| `dragon` | Your movement mode and speed (says `human` when you play one) |
 
 ## World and time
 

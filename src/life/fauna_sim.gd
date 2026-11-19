@@ -316,6 +316,8 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 			break
 		if (not hunts and d.get("egg", false)) or d.get("raid_only", false):
 			continue
+		if d.get("human", false) and c.def.behaviour == FaunaDef.HUMAN:
+			continue  # a human player is one of them (docs/design/human_player.md)
 		var p: Vector3 = d["position"]
 		var dist := p.distance_to(c.position)
 		if c.raid != 0 and dist >= HumanBrain.CLOSE:

@@ -14,6 +14,14 @@ static func register(main: Main) -> void:
 
 	DebugConsole.register("dragon", func(_a: PackedStringArray) -> String:
 		var d := main.dragon
+		if d == null:
+			var h := main.body as HumanBody
+			if h == null:
+				return "No body"
+			var hp := h.global_position
+			return "human  mode %s  speed %.1f  climb %.1f  height above ground %.1f" % [
+					DragonMode.NAMES[h.motion.mode], h.motion.horizontal_speed(), h.motion.velocity.y,
+					hp.y - main.world.shape.height_at(hp.x, hp.z)]
 		var p := d.global_position
 		return "%s  mode %s  speed %.1f  climb %.1f  height above ground %.1f" % [
 				d.def.id, DragonMode.NAMES[d.motion.mode], d.motion.horizontal_speed(), d.motion.velocity.y,

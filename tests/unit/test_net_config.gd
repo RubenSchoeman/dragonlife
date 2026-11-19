@@ -78,3 +78,11 @@ func test_given_lists_the_typed_keys() -> void:
 	assert_true(c.was_given("seed"))
 	assert_false(c.was_given("start"))
 	assert_eq(NetConfig.new().given.size(), 0, "a menu's config has none")
+
+
+func test_body_kind() -> void:
+	assert_eq(_config([]).body_kind, &"dragon", "players are dragons by default")
+	assert_eq(_config(["--body=human"]).body_kind, &"human")
+	assert_false(_config(["--body=elf"]).error.is_empty(), "an unknown body is an error")
+	assert_eq(Scenario.body_of(Scenario.path_of("dig")), &"dragon")
+	assert_eq(Scenario.body_of(Scenario.path_of("human_walk")), &"human", "a scenario may play a human")

@@ -25,6 +25,7 @@ const KINDS := {
 	"castles": preload("res://src/world/castle_def.gd"),
 	"humans": preload("res://src/humans/human_def.gd"),
 	"siege": preload("res://src/humans/siege_def.gd"),
+	"players": preload("res://src/humans/human_player_def.gd"),
 }
 
 ## kind -> {id -> Resource}
@@ -213,6 +214,9 @@ func _validate() -> void:
 			if (_defs.get(kind, {}) as Dictionary).has(engine.id):
 				_problems.append("siege %s: a creature has the same id" % engine.id)
 		_need_ability(engine.missile, &"siege", "siege %s" % engine.id)
+	for player: HumanPlayerDef in all_raw("players"):
+		_problems.append_array(player.problems())
+		_need("humans", player.look, "player %s" % player.id)
 	for castle: CastleDef in all_raw("castles"):
 		_problems.append_array(castle.problems())
 		for biome_id: Variant in castle.biome_weights:

@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="HumanPlayerDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/humans/human_player_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"human"
+display_name = "Human"
+max_health = 60.0
+max_energy = 0.001
+run_stamina = 8.0
+swim_sprint_stamina = 10.0
+swim_stamina = 2.0
+flap_stamina = 0.0
+flap_sprint_stamina = 0.0
+stamina_regen = 15.0
+glide_stamina_regen = 15.0
+energy_regen = 0.0
+eat_rate = 15.0
+drink_rate = 20.0
+fall_damage_speed = 9.0
+fall_lethal_speed = 18.0
+look = &"footman"
+height = 1.75
+radius = 0.3
+walk_speed = 1.6
+run_speed = 5.5
+ground_accel = 20.0
+turn_rate = 10.0
+gravity = 20.0
+jump_speed = 5.0
+jump_stamina = 6.0
+max_fall_speed = 45.0
+swim_speed = 1.4
+swim_sprint_speed = 2.4
+swim_vertical_speed = 1.2
+swim_accel = 4.0
+float_depth = 1.4

@@ -1,33 +1,36 @@
 class_name PlayerController
 extends Node
-## Turns the local player's input actions and camera direction into the
-## dragon's DragonInput each physics tick. Disable it to drive the dragon from
-## a scenario or bot instead.
+## Turns the local player's input actions and camera direction into its
+## body's DragonInput (a dragon's or a human's) each physics tick. Disable
+## it to drive the body from a scenario or bot instead.
 
 ## How far the camera's aim ray looks for terrain (m).
 const AIM_DISTANCE := 200.0
 
+var body: PlayerBody
+## `body` if it is a dragon (bank turns, digging), else null.
 var dragon: Dragon
 var camera: DragonCamera
 var enabled := true:
 	set(value):
 		enabled = value
-		if dragon != null:
-			dragon.input.clear()
+		if body != null:
+			body.input.clear()
 			# A scenario or bot drives it now: bots' flight controls (A/D
 			# turn, W flies at flap speed), not the player's it had a tick ago.
-			dragon.input.player_flight = enabled
+			body.input.player_flight = enabled
 
 
-func _init(p_dragon: Dragon = null, p_camera: DragonCamera = null) -> void:
-	dragon = p_dragon
+func _init(p_body: PlayerBody = null, p_camera: DragonCamera = null) -> void:
+	body = p_body
+	dragon = p_body as Dragon
 	camera = p_camera
 
 
 func _physics_process(_delta: float) -> void:
-	if not enabled or dragon == null:
+	if not enabled or body == null:
 		return
-	var input := dragon.input
+	var input := body.input
 	input.move = Vector2(
 			Input.get_axis("move_left", "move_right"),
 			Input.get_axis("move_back", "move_forward"))
@@ -40,10 +43,12 @@ func _physics_process(_delta: float) -> void:
 		# The camera rests a little above the dragon looking down; that counts as level.
 		input.look_pitch = camera.pitch - DragonCamera.REST_PITCH
 		input.player_flight = true
-		# A banked turn turns the camera with the dragon.
-		camera.yaw = wrapf(camera.yaw + dragon.motion.bank_turn, -PI, PI)
-		input.look_yaw = camera.yaw
-	dragon.motion.bank_turn = 0.0
+		if dragon != null:
+			# A banked turn turns the camera with the dragon.
+			camera.yaw = wrapf(camera.yaw + dragon.motion.bank_turn, -PI, PI)
+			input.look_yaw = camera.yaw
+	if dragon != null:
+		dragon.motion.bank_turn = 0.0
 	input.dig = Input.is_action_pressed("dig")
 	input.eat = Input.is_action_pressed("eat")
 	input.ability = Input.is_action_pressed("ability")
@@ -54,7 +59,7 @@ func _physics_process(_delta: float) -> void:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	input.bite = captured and Input.is_action_pressed("bite")
 	input.claw = captured and Input.is_action_pressed("claw")
-	input.dig_target = _dig_target() if input.dig else Vector3.INF
+	input.dig_target = _dig_target() if input.dig and dragon != null else Vector3.INF
 
 
 ## The surface point the dragon would dig: toward what the screen centre

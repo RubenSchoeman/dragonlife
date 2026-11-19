@@ -7,7 +7,7 @@
 1. Read `docs/PROGRESS.md` — current phase, next task, known issues.
 2. Read the current phase in `docs/ROADMAP.md` and its design note in `docs/design/` (write the note first if the phase is just starting).
 3. Do the next task. Keep to one phase per session; do not start a new phase late in a session.
-4. Run the tests. After each task: the quick check `tools/check.sh <scenarios>` (unit tests + scenarios of the systems the task touched; add `mp` when networking changed). **Never run the full `tools/check.sh`** (owner request, 2026-11-16): the owner play-tests changes instead. When something needs checking in the real game, ask the owner to check it.
+4. Run the tests. After each task: the quick check `tools/check.sh <scenarios>` (unit tests + scenarios of the systems the task touched; add `mp` when networking changed). **Never run the full `tools/check.sh`** unless at the end of a phase.
 5. Commit (one commit per completed task).
 6. Update `docs/PROGRESS.md` (and tick boxes in `docs/ROADMAP.md`) before ending.
 

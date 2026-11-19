@@ -1,12 +1,13 @@
 class_name PlayerBody
 extends CharacterBody3D
-## What a player plays and the network moves: a Dragon (and, from Phase 22
-## part B, a HumanBody). The session, move check, snapshots, combat targets
+## What a player plays and the network moves: a Dragon or a HumanBody. The session, move check, snapshots, combat targets
 ## and HUD talk to this; each kind of body fills the calls in.
 ## See docs/design/human_player.md ("Part A").
 
 const KIND_DRAGON := &"dragon"
 const KIND_HUMAN := &"human"
+## Physics ticks of loaded terrain required before the body may move.
+const READY_TICKS := 10
 
 var world: World
 ## Health, food, water, stamina, energy. The server's copy is the real one;
@@ -23,6 +24,42 @@ var player_name := ""
 var simulated := true
 ## Puppets only: received states to interpolate.
 var net_buffer: StateBuffer
+## What it is asked to do this tick (the player controller, a bot or a
+## scenario writes it; puppets: from network states).
+var input := DragonInput.new()
+## Physics ticks spent waiting for terrain to load since the last teleport
+## (should stay near zero; scenarios watch it).
+var waiting_ticks := 0
+
+var _ready_ticks := 0
+
+
+## False while the terrain around the body is still loading; it does not
+## move then, so it cannot fall through ground that has no collision yet.
+func is_terrain_ready() -> bool:
+	if world == null:
+		return true
+	if not world.is_collision_ready(global_position):
+		_ready_ticks = 0
+		waiting_ticks += 1
+		return false
+	_ready_ticks += 1
+	return _ready_ticks >= READY_TICKS
+
+
+## How far the feet are below the water surface (m); negative out of water.
+func submersion() -> float:
+	if world == null:
+		return -1000.0
+	var p := global_position
+	if world.shape.water_depth_at(p.x, p.z) <= 0.0:
+		return -1000.0
+	return TerrainShape.SEA_LEVEL - p.y
+
+
+## Where it takes food and water in (eating, drinking).
+func mouth() -> Vector3:
+	return global_position
 
 
 ## `KIND_DRAGON` or `KIND_HUMAN`.

@@ -4,8 +4,6 @@ extends PlayerBody
 ## look in DragonModel. Origin is on the ground under the body; forward is -Z.
 ## Whoever controls it writes `input` every physics tick.
 
-## Physics ticks of loaded terrain required before the dragon may move.
-const READY_TICKS := 10
 ## Physics layers: 1 = terrain, 2 = creatures.
 const LAYER_TERRAIN := 1
 const LAYER_CREATURES := 2
@@ -39,7 +37,6 @@ var experience := Experience.new()
 ## the dragon, so it keeps these (the server sends them hits it decides);
 ## burning is the server's (NetPlayer.effects).
 var effects := StatusEffects.new()
-var input := DragonInput.new()
 ## Null on a headless server, and while it is an egg.
 var model: DragonModel
 ## Drawn instead of `model` while it is an egg (null on a headless server).
@@ -85,11 +82,6 @@ var fizzles := 0
 var has_bite_target: Callable
 var find_trunk: Callable
 
-## Physics ticks spent waiting for terrain to load since the last teleport
-## (should stay near zero in normal flight; scenarios watch it).
-var waiting_ticks := 0
-
-var _ready_ticks := 0
 ## Puppets only: the last network state said this dragon is dead.
 var _puppet_dead := false
 ## What a dead dragon is "asked" to do: nothing.
@@ -434,33 +426,10 @@ func set_puppet_dead(value: bool) -> void:
 	_puppet_dead = value
 
 
-## How far the feet are below the water surface (m); negative out of water.
-func submersion() -> float:
-	if world == null:
-		return -1000.0
-	var p := global_position
-	if world.shape.water_depth_at(p.x, p.z) <= 0.0:
-		return -1000.0
-	return TerrainShape.SEA_LEVEL - p.y
-
-
 ## Where the head should look, relative to the body: x = yaw (positive left),
 ## y = pitch (positive up), radians. The body itself only turns to move.
 func look_relative() -> Vector2:
 	return Vector2(angle_difference(motion.yaw, input.look_yaw), input.look_pitch)
-
-
-## False while the terrain around the dragon is still loading; it does not
-## move then, so it cannot fall through ground that has no collision yet.
-func is_terrain_ready() -> bool:
-	if world == null:
-		return true
-	if not world.is_collision_ready(global_position):
-		_ready_ticks = 0
-		waiting_ticks += 1
-		return false
-	_ready_ticks += 1
-	return _ready_ticks >= READY_TICKS
 
 
 ## True when the dragon stands on loaded ground.

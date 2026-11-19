@@ -129,6 +129,16 @@ func hurt_dragon(target: Dragon, amount: float, attacker: Dragon = null) -> floa
 	return lost
 
 
+## Hurts a player body that is no dragon (a human player), by an animal
+## (server). Returns the health lost.
+func hurt_body(target: PlayerBody, amount: float) -> float:
+	if target is Dragon:
+		return hurt_dragon(target as Dragon, amount)
+	var lost := target.vitals.damage(amount, session.settings.effective())
+	_cue_hit(target, lost)
+	return lost
+
+
 ## The sound of a blow landing on `target` and its grunt (server). Its
 ## owner hears its own grunt from its health (DragonSounds.hear_health); a
 ## dying dragon's groan comes from its state.

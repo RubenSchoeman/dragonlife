@@ -39,7 +39,7 @@ static func names(root: String = WorldSave.SAVES_DIR) -> PackedStringArray:
 
 
 static func summary(dir: String) -> Dictionary:
-	var s := {"name": dir.get_file(), "dir": dir, "seed": 0, "saved_at": "", "player": "", "dragon": "",
+	var s := {"name": dir.get_file(), "dir": dir, "seed": 0, "saved_at": "", "player": "", "dragon": "", "body": "dragon",
 			"age_days": 0.0, "generation": 1, "start_stage": "egg", "error": ""}
 	var world := WorldSave.read_json(dir.path_join("world.json"), "world")
 	if world.has("error"):
@@ -69,6 +69,7 @@ static func summary(dir: String) -> Dictionary:
 	var p: Variant = (pd as Dictionary).get(s["player"], {})
 	if p is Dictionary:
 		s["dragon"] = str((p as Dictionary).get("dragon", ""))
+		s["body"] = str((p as Dictionary).get("body", "dragon"))
 		s["age_days"] = float((p as Dictionary).get("age_days", 0.0))
 		s["generation"] = int((p as Dictionary).get("generation", 1))
 	return s
@@ -78,6 +79,8 @@ static func summary(dir: String) -> Dictionary:
 static func describe(s: Dictionary) -> String:
 	if not (s["error"] as String).is_empty():
 		return "Cannot be loaded: %s" % s["error"]
+	if s.get("body", "dragon") == "human":
+		return "Human"
 	if (s["dragon"] as String).is_empty():
 		return "Seed %d, no dragon yet" % s["seed"]
 	var def := ContentRegistry.get_def("dragons", StringName(s["dragon"])) as DragonDef
@@ -160,4 +163,5 @@ static func config_for(s: Dictionary) -> NetConfig:
 	if not (s["dragon"] as String).is_empty():
 		c.dragon_type = StringName(s["dragon"])
 	c.start_stage = StringName(s["start_stage"])
+	c.body_kind = StringName(s.get("body", "dragon"))
 	return c

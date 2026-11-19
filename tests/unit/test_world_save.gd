@@ -100,3 +100,23 @@ func test_damaged_edits() -> void:
 
 func test_missing_folder() -> void:
 	assert_true(WorldSave.read("user://test_saves/nothing_here").has("error"))
+
+
+func test_a_human_record_round_trips() -> void:
+	var s := _sample()
+	s.players["Ann"]["body"] = "human"
+	s.players["Ann"]["human"] = {"position": Vector3(4, 5, 6), "yaw": 0.5, "vitals": {"health": 30.0}}
+	s.players["Bo"] = {"body": "human", "human": {"position": Vector3(1, 2, 3), "yaw": 0.0, "vitals": {}}}
+	assert_eq(s.write(), OK)
+	var back: WorldSave = WorldSave.read(DIR)["save"]
+	var ann: Dictionary = back.players["Ann"]
+	assert_eq(ann["body"], "human")
+	assert_eq(ann["human"]["position"], Vector3(4, 5, 6))
+	assert_almost_eq(float(ann["human"]["yaw"]), 0.5, 0.0001)
+	assert_almost_eq(float(ann["human"]["vitals"]["health"]), 30.0, 0.01)
+	assert_eq(ann["dragon"], "fire", "its dragon's life is kept beside it")
+	assert_eq(back.players["Bo"]["dragon"], "", "a human who never was a dragon")
+	assert_eq(back.players["Bo"]["human"]["position"], Vector3(1, 2, 3))
+	var plain := _sample()
+	assert_eq(plain.write(), OK)
+	assert_eq(WorldSave.read(DIR)["save"].players["Ann"]["body"], "dragon", "a dragon by default")

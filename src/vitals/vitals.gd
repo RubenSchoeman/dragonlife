@@ -1,9 +1,9 @@
 class_name Vitals
 extends RefCounted
-## A dragon's health, food, water, stamina and ability energy, and the rules
+## A body's (a dragon's or a human's) health, food, water, stamina and ability energy, and the rules
 ## that move them. Plain class: the server calls `step()` every physics tick
 ## (the owner's client only holds a copy for its HUD). Numbers come from the
-## dragon type (DragonDef "Vitals"), ratios from WorldSettings.
+## body's BodyDef (DragonDef, HumanPlayerDef), ratios from WorldSettings.
 ## See docs/design/vitals.md.
 
 const STATS: Array[String] = ["health", "food", "water", "stamina", "energy"]
@@ -11,7 +11,7 @@ const PACKED_SIZE := 7
 const FLAG_DEAD := 1
 const FLAG_EXHAUSTED := 2
 
-var def: DragonDef
+var def: BodyDef
 var health: Stat
 var food: Stat
 var water: Stat
@@ -30,7 +30,7 @@ var activity: int = VitalsActivity.REST
 var since_spent := 1000.0
 
 
-func _init(p_def: DragonDef = null) -> void:
+func _init(p_def: BodyDef = null) -> void:
 	def = p_def if p_def != null else DragonDef.new()
 	health = Stat.new(def.max_health)
 	food = Stat.new(def.max_food)
@@ -41,7 +41,7 @@ func _init(p_def: DragonDef = null) -> void:
 
 ## Takes new maximums from `new_def` (a dragon grew); each bar keeps its
 ## share of its maximum.
-func resize(new_def: DragonDef) -> void:
+func resize(new_def: BodyDef) -> void:
 	def = new_def
 	for s in STATS:
 		var st := stat(s)
@@ -148,17 +148,18 @@ func die() -> void:
 
 ## Health lost by hitting the ground at `impact_speed` m/s (before
 ## ratios): none up to `fall_damage_speed`, all of it at `fall_lethal_speed`.
-static func fall_damage(p_def: DragonDef, impact_speed: float) -> float:
+static func fall_damage(p_def: BodyDef, impact_speed: float) -> float:
 	var span := maxf(p_def.fall_lethal_speed - p_def.fall_damage_speed, 0.001)
 	return clampf((impact_speed - p_def.fall_damage_speed) / span, 0.0, 1.0) * p_def.max_health
 
 
-## How hard a dragon moving at `velocity` hits the ground (m/s): its speed
-## down, plus half of any forward speed above a glide's (a plain glide or a
-## braked landing is safe; flying into the ground in a dive is not).
-static func impact_speed(p_def: DragonDef, velocity: Vector3) -> float:
+## How hard a body moving at `velocity` hits the ground (m/s): its speed
+## down, plus half of any forward speed above its safe one (a dragon's
+## glide: a plain glide or a braked landing is safe; flying into the ground
+## in a dive is not).
+static func impact_speed(p_def: BodyDef, velocity: Vector3) -> float:
 	var forward := Vector2(velocity.x, velocity.z).length()
-	return maxf(-velocity.y, 0.0) + maxf(forward - p_def.glide_speed, 0.0) * 0.5
+	return maxf(-velocity.y, 0.0) + maxf(forward - p_def.safe_forward_speed(), 0.0) * 0.5
 
 
 func describe() -> String:

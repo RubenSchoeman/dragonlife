@@ -66,6 +66,15 @@ func _process(delta: float) -> void:
 	global_transform = Transform3D(basis_now, pivot + back * _current_distance)
 
 
+## Closer and lower, for a human player.
+func fit_human() -> void:
+	distance = 5.0
+	min_distance = 2.0
+	max_distance = 14.0
+	height = 1.5
+	_current_distance = distance
+
+
 ## Puts the camera straight behind a target facing `target_yaw`.
 func look_from_behind(target_yaw: float) -> void:
 	yaw = target_yaw

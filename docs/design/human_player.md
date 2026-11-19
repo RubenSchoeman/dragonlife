@@ -65,14 +65,42 @@ And the calls the session, network, combat and HUD make (virtual; `Dragon` overr
 
 No gameplay, protocol or save change: `PROTOCOL_VERSION` and save formats stay.
 
-## Part B: the human player (task 2; to be detailed when it starts)
+## Part B: the human player (task 2)
 
-- `HumanBody extends PlayerBody`: capsule `CharacterBody3D`, `HumanMotion` rules (walk 1.6, run 5.5 m/s, jump, swim; no flight), stamina for running and swimming; the biped mesh and `BipedPose` driven by its state.
-- Its numbers in content: `content/players/human.tres`, a `HumanPlayerDef`. The vital numbers `Vitals` reads (`max_*`, drains, regen) move from `DragonDef` into a shared base `BodyDef` that both extend, so `Vitals` works for both (rule 3).
-- Camera: a closer third-person follow; same InputMap actions (move, look, jump, sprint; bite = attack, claw = block).
-- Start menu "Play as: dragon / human"; `NetConfig.body_kind`, `hello` carries it (protocol bump); save player record gains `"body"` (migration: old records are dragons).
-- Respawn at the nearest castle not cleared (its gate), else the world spawn. Humans of castles are friendly to a human player (no alarm), dragons are not.
-- A `spawn_human` RPC; the human's look comes from the `HumanDef` it plays.
+Detailed 2026-11-19. A player may start as a human: a soldier on foot who walks, runs, jumps and swims, gets tired, hungry and thirsty, and starts (and comes back) at a castle. No weapons yet (Part C): the attack keys do nothing.
+
+### Numbers as data: `BodyDef`
+
+- `BodyDef` (`src/vitals/body_def.gd`, `extends Resource`): `id`, `display_name` and everything `Vitals` and `VitalsActivity` read — the "Vitals" group of `DragonDef` moves here unchanged (maximums, drains, regen, stamina costs, eat and drink rates, fall speeds). New: `swim_stamina` (stamina per second swimming at normal speed; 0 for dragons, so nothing changes for them). A virtual `safe_forward_speed()` is the forward speed a landing may carry without hurting (`Vitals.impact_speed`): a dragon's `glide_speed`, a human's run speed.
+- `DragonDef extends BodyDef`; content files do not change (the property names stay).
+- `HumanPlayerDef extends BodyDef` (`src/humans/human_player_def.gd`), a new content kind `players` (`content/players/human.tres`): `look` (a `HumanDef` id whose body and colours are drawn: `footman`), `height` 1.75, `radius` 0.3, `walk_speed` 1.6, `run_speed` 5.5, `ground_accel` 20, `turn_rate` 10, `gravity` 20, `jump_speed` 5 (about 0.6 m), `jump_stamina` 6, `swim_speed` 1.4, `swim_sprint_speed` 2.4, `swim_accel` 4, `float_depth` 1.4 (head out of water), `max_fall_speed` 45. Vitals: health 60, stamina 100 (run 8/s, swim 2/s, swim sprint 10/s, regen 15/s after 1 s), food and water like a dragon's, energy 0 (no ability bar: the HUD hides it), fall damage from 9 m/s, death at 18 m/s.
+
+### Body and movement
+
+- `HumanMotion` (`src/humans/human_motion.gd`, plain rules): `step(input, on_floor, submersion, delta)` with `DragonMode` modes `GROUND`, `AIR` (jumping and falling) and `SWIM`. Move keys walk where the camera looks; sprint runs; the body turns to face the way it moves. Jump (`flap`) on the ground and not exhausted. In water deeper than `float_depth` it swims at the surface; `descend` dives, `flap` comes up; it walks out where the ground rises. `sprint_allowed` false (exhausted) walks.
+- `PlayerBody` gains what both bodies share: `input: DragonInput`, `is_terrain_ready()` (with `waiting_ticks`), `submersion()`, `mouth()` (where food and water are taken).
+- `HumanBody extends PlayerBody` (`src/humans/human_body.gd`): an upright capsule (`radius`, `height`), `HumanMotion`, `HumanPlayerDef`. With a screen it draws a `CreatureView` of its `look` (attached: no position of its own; fed a `CreatureState` each frame for the walk, the swim and lying dead). Body calls: `capture_state` / `apply_state` fill the same `DragonState` (mode, velocity, yaw, look, dead; `flapping` = a jump), `fastest_speed` = run or swim sprint plus `max_fall_speed`, `buried_point` = half its height up, `move_refusal` "" (no flight to refuse), `target_record` adds `"human": true` (length 0.5), `hit_centre` 1 m up, `body_size` 0.3.
+- Vitals: `Session._update_vitals` runs a human's vitals with `VitalsActivity.of_human` (rest, walk, run, swim, swim sprint; a jump costs `jump_stamina` once, charged by the server when it sees the jump begin), fall damage as for dragons; eating (food items in reach, water) as for a dragon with no ability energy. No growth, XP or upgrades.
+
+### Friends and foes
+
+- Castle humans do not see a human player (`FaunaSim._sense` skips `"human"` records for human creatures): no alarm, no chase, no arrows. Animals see a small body: predators may hunt it, grazers run. A predator's bite (`bite_dragon` event) hurts any player body (`CombatService.hurt_body`).
+
+### Camera and controls
+
+- `Main._on_local_body_ready` sets up camera, controller, HUD and menus for either body (`_setup_local`). The camera is the same `DragonCamera`, closer for a human (distance 5, 2–14, pivot 1.5 m up). `PlayerController` drives any `PlayerBody`'s `input`; the dragon-only bits (bank turn, dig aim) only for a dragon. Same InputMap actions: move, look, sprint, jump (`flap`), dive (`descend`), eat.
+
+### Start menu, network, saves
+
+- `NetConfig.body_kind` (`&"dragon"` or `&"human"`; command line `--body=human`; scenarios `const BODY := "human"`). Start menu New game and Join: "Play as" Dragon / Human (`GameSetup.body_kind`, `JoinSetup.body_kind`); the dragon choice stays for a dragon.
+- `hello(version, name, dragon_type, body_kind)` (`PROTOCOL_VERSION` 23); `welcome` makes the client's own body of its kind; `spawn_human(id, owner, name, look, state)` shows another player's human.
+- Save (players format 6, `_players_5_to_6`: `"body": "dragon"`): each player record keeps its dragon fields and gains `"body"` (what it played last) and, once it played a human, `"human": {position, yaw, vitals}`. Playing a human leaves the dragon's life as it was, and back. The Load page lists a save as "Human" when its player last played one and starts it as that.
+- New human players start, and dead ones come back after `RESPAWN_SECONDS`, outside the gate of the nearest castle still held (not cleared) to where they died or to the world spawn (`Session.human_spawn_point`, `HumanBrain.gate_point`); with no castle within 3 km, at the world spawn.
+
+### Testing (Part B)
+
+- Unit: `test_human_motion` (walk and run speeds, turning, jump, fall, swim at the surface, dive, exhausted walks), `test_player_body` (a HumanBody's calls), `test_vitals` (a `HumanPlayerDef` in `Vitals`; swim stamina), `test_save_migrations` (players 5 → 6), `test_game_setup` (body kind), the fauna sim skipping a human player for castle humans.
+- Scenario `human_walk`: a human player walks, runs (stamina falls, exhausted it walks), jumps, swims, drinks, dies of a fall and comes back at a castle gate; castle humans leave it alone; save and reload keeps it a human where it was.
 
 ## Part C: weapons (task 3)
 

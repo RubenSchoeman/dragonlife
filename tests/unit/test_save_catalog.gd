@@ -113,3 +113,19 @@ func test_config_for_a_save() -> void:
 	assert_eq(c.dragon_type, &"water")
 	assert_eq(c.start_stage, &"adult")
 	assert_eq(c.world_seed, 9)
+
+
+func test_a_human_save_loads_as_a_human() -> void:
+	_save("Soldier", "Ann", "fire", 0.0, 0)
+	var path := ROOT.path_join("Soldier").path_join("players.json")
+	var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	p["players"]["Ann"]["body"] = "human"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(p))
+	f.close()
+	var s := SaveCatalog.summary(ROOT.path_join("Soldier"))
+	assert_eq(s["body"], "human")
+	assert_eq(SaveCatalog.describe(s), "Human")
+	assert_eq(SaveCatalog.config_for(s).body_kind, &"human")
+	_save("Beast", "Bo", "fire", 0.0, 1)
+	assert_eq(SaveCatalog.config_for(SaveCatalog.summary(ROOT.path_join("Beast"))).body_kind, &"dragon", "a dragon save loads as a dragon")

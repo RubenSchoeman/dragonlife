@@ -22,6 +22,11 @@ func timeout_seconds() -> float:
 	return 60.0
 
 
+## A scenario plays a human when it declares `const BODY := "human"`.
+static func body_of(script_path: String) -> StringName:
+	return StringName(_constant_of(script_path, "BODY", &"dragon"))
+
+
 ## A scenario plays this species when it declares `const DRAGON_TYPE :=
 ## &"<id>"` (the game is set up before the scenario is created; an explicit
 ## `--dragon=` wins). Empty = the default.
@@ -144,6 +149,14 @@ func dragon() -> Dragon:
 	main().set_freecam(false)
 	main().controller.enabled = false
 	return main().dragon
+
+
+## The player's body (a dragon or a human), with keyboard control switched
+## off: the scenario drives it by writing `body().input`.
+func body() -> PlayerBody:
+	main().set_freecam(false)
+	main().controller.enabled = false
+	return main().body
 
 
 ## Waits until the dragon stands on the ground; false on timeout.

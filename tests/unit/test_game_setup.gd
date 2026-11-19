@@ -79,3 +79,18 @@ func test_host_choice() -> void:
 	assert_eq(g.problem(), "", "the port does not matter when playing alone")
 	var loaded := GameSetup.apply_host(NetConfig.new(), true, "")
 	assert_eq(loaded.mode, NetConfig.Mode.HOST, "a loaded save can be hosted")
+
+
+func test_play_as() -> void:
+	var g := GameSetup.new()
+	assert_eq(g.body_kind, &"dragon")
+	g.body_kind = &"human"
+	assert_eq(g.problem(), "")
+	assert_eq(g.to_config(PackedStringArray(), 5).body_kind, &"human")
+	g.body_kind = &"elf"
+	assert_string_contains(g.problem(), "Unknown body")
+	var j := JoinSetup.new()
+	j.address_text = "10.0.0.2"
+	j.body_kind = &"human"
+	assert_eq(j.problem(), "")
+	assert_eq(j.to_config().body_kind, &"human")

@@ -288,3 +288,18 @@ func test_garrison_sallies_out_and_fights() -> void:
 	for i in 10:
 		sim.step(0.1, [dragon], _dragon(dragon), [])
 	assert_eq(men[3].state, Creature.State.FLEE, "three of four dead breaks the last")
+
+
+func test_a_human_player_is_no_foe_to_castle_humans() -> void:
+	var sim := _sim()
+	var c := _footman(sim, _world(Vector3(0, 0, 0)))
+	var player := {"id": 8, "position": c.position + Vector3(0, 0, -10), "length": HumanBody.LENGTH, "egg": false, "human": true}
+	var s := sim._sense(c, [player], [], {}, {})
+	assert_eq(s.dragon_dist, INF, "a human player is one of them")
+	var beast := {"id": 9, "position": c.position + Vector3(0, 0, -30), "length": 2.4, "egg": false}
+	s = sim._sense(c, [player, beast], [], {}, {})
+	assert_eq(s.dragon_id, 9, "a dragon near it is still its foe")
+	var wolf := sim.spawn(FaunaDef.find(&"wolf"), 1.0, c.position + Vector3(20, 0, 0), 2)
+	if wolf != null:
+		s = sim._sense(wolf, [player], [], {}, {})
+		assert_eq(s.dragon_id, 8, "animals do see a human player")

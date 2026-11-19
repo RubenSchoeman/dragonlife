@@ -74,11 +74,14 @@ func _draw_hud() -> void:
 	if d != null and not v.dead:
 		_draw_prey(size)
 
-	var y := size.y - MARGIN.y - Vitals.STATS.size() * (BAR_SIZE.y + GAP) - (XP_BAR_HEIGHT + GAP)
+	var bars := Vitals.STATS.size() if d != null else Vitals.STATS.size() - 1
+	var y := size.y - MARGIN.y - bars * (BAR_SIZE.y + GAP) - (XP_BAR_HEIGHT + GAP)
 	if session.settings.creative:
 		_canvas.draw_string(font, Vector2(MARGIN.x, y - 6.0), "Creative", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT)
 	var blink := int(Time.get_ticks_msec() / 250) % 2 == 0
 	for stat_name in Vitals.STATS:
+		if stat_name == "energy" and d == null:
+			continue  # a human has no ability bar
 		var s := v.stat(stat_name)
 		var color: Color = COLORS[stat_name]
 		if stat_name == "stamina" and v.exhausted:

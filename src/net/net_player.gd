@@ -4,7 +4,7 @@ extends RefCounted
 
 var peer_id := 0
 var player_name := ""
-## What it plays (docs/design/human_player.md): a Dragon, later a HumanBody.
+## What it plays (docs/design/human_player.md): a Dragon or a HumanBody.
 var body: PlayerBody
 ## Its body if that is a dragon, else null. Dragon-only systems (growth,
 ## feeding, nests, abilities...) read this and skip players without one.
@@ -30,6 +30,8 @@ var last_server_tick := 0
 var exhausted_tick := -1
 ## Smoothed rate (m/s) its reported flight rises at (MoveCheck.smooth_climb).
 var air_climb := 0.0
+## A human player's movement mode last tick (a jump is GROUND -> AIR).
+var last_mode: int = DragonMode.GROUND
 
 ## Watches for hard landings (fall damage).
 var fall := FallTracker.new()

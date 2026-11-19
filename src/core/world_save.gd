@@ -54,10 +54,15 @@ func write() -> Error:
 	var player_data := {}
 	for player_name: String in players:
 		var p: Dictionary = players[player_name]
-		var pos: Vector3 = p["position"]
-		player_data[player_name] = {"dragon": p["dragon"], "position": [pos.x, pos.y, pos.z], "yaw": p["yaw"], "vitals": p.get("vitals", {}),
+		var pos: Vector3 = p.get("position", Vector3.ZERO)
+		var record := {"dragon": str(p.get("dragon", "")), "position": [pos.x, pos.y, pos.z], "yaw": float(p.get("yaw", 0.0)), "vitals": p.get("vitals", {}),
 				"age_days": float(p.get("age_days", 0.0)), "generation": int(p.get("generation", 1)),
-				"xp": float(p.get("xp", 0.0)), "upgrades": p.get("upgrades", {})}
+				"xp": float(p.get("xp", 0.0)), "upgrades": p.get("upgrades", {}), "body": str(p.get("body", "dragon"))}
+		var human: Dictionary = p.get("human", {})
+		if not human.is_empty():
+			var hp: Vector3 = human.get("position", Vector3.ZERO)
+			record["human"] = {"position": [hp.x, hp.y, hp.z], "yaw": float(human.get("yaw", 0.0)), "vitals": human.get("vitals", {})}
+		player_data[player_name] = record
 	var files := {
 		"world.json": _json({
 			"format": SaveMigrations.current("world"),
@@ -113,7 +118,14 @@ static func read(p_dir: String) -> Dictionary:
 		s.players[player_name] = {"dragon": str(p.get("dragon", "")), "position": Vector3(a[0], a[1], a[2]), "yaw": float(p.get("yaw", 0.0)),
 				"vitals": vitals if vitals is Dictionary else {}, "age_days": float(p.get("age_days", 0.0)),
 				"generation": int(p.get("generation", 1)), "xp": float(p.get("xp", 0.0)),
-				"upgrades": p.get("upgrades", {}) if p.get("upgrades", {}) is Dictionary else {}}
+				"upgrades": p.get("upgrades", {}) if p.get("upgrades", {}) is Dictionary else {},
+				"body": str(p.get("body", "dragon"))}
+		var human: Variant = p.get("human", {})
+		if human is Dictionary and not (human as Dictionary).is_empty():
+			var ha: Array = (human as Dictionary).get("position", [0, 0, 0])
+			var hv: Variant = (human as Dictionary).get("vitals", {})
+			s.players[player_name]["human"] = {"position": Vector3(ha[0], ha[1], ha[2]), "yaw": float((human as Dictionary).get("yaw", 0.0)),
+					"vitals": hv if hv is Dictionary else {}}
 
 	var entities := read_json(p_dir.path_join("entities.json"), "entities")
 	if entities.has("error"):

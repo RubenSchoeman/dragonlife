@@ -13,7 +13,7 @@ var session: Session
 var world: World
 ## The local player's body; null on a dedicated server.
 var body: PlayerBody
-## The local player's dragon; null on a dedicated server (or for a human).
+## The local player's dragon; null on a dedicated server or for a human.
 var dragon: Dragon
 var dragon_camera: DragonCamera
 var free_camera: FreeFlyCamera
@@ -62,6 +62,8 @@ func _ready() -> void:
 		if scenario_type != &"":
 			c.dragon_type = scenario_type
 			c.given.append("dragon")
+	if args.has("scenario") and not args.has("body"):
+		c.body_kind = Scenario.body_of(Scenario.path_of(args["scenario"]))
 	if args.has("scenario") and not args.has("start"):
 		c.start_stage = Scenario.start_stage_of(Scenario.path_of(args["scenario"]))
 		c.given.append("start")
@@ -171,19 +173,14 @@ func _on_world_ready(p_world: World) -> void:
 		CastleCommands.register(world, subject, teleport_subject, session)
 
 
+## The local player's body is ready: camera, controls, HUD and menus for
+## a dragon or a human (docs/design/human_player.md, "Part B").
 func _on_local_body_ready(p_body: PlayerBody) -> void:
 	body = p_body
-	match p_body.body_kind():
-		PlayerBody.KIND_DRAGON:
-			_on_local_dragon_ready(p_body as Dragon)
-		_:
-			push_error("No camera or controls for a %s body yet" % p_body.body_kind())
-
-
-func _on_local_dragon_ready(p_dragon: Dragon) -> void:
-	dragon = p_dragon
+	dragon = p_body as Dragon
 	if World.has_visuals():
-		dragon.ensure_sounds().hear_health = true
+		if dragon != null:
+			dragon.ensure_sounds().hear_health = true
 		ensure_ambience()
 		ensure_music()
 	if start_menu != null:
@@ -192,20 +189,22 @@ func _on_local_dragon_ready(p_dragon: Dragon) -> void:
 	focus = Node3D.new()
 	focus.name = "Focus"
 	add_child(focus)
-	focus.position = dragon.global_position
+	focus.position = body.global_position
 	world.add_viewer(focus)
 
-	dragon_camera = DragonCamera.new(dragon)
+	dragon_camera = DragonCamera.new(body)
 	dragon_camera.name = "DragonCamera"
+	if body.body_kind() == PlayerBody.KIND_HUMAN:
+		dragon_camera.fit_human()
 	add_child(dragon_camera)
-	dragon_camera.look_from_behind(dragon.motion.yaw)
+	dragon_camera.look_from_behind(body.heading())
 	dragon_camera.current = true
 
 	free_camera = FreeFlyCamera.new()
 	free_camera.name = "FreeFlyCamera"
 	add_child(free_camera)
 
-	controller = PlayerController.new(dragon, dragon_camera)
+	controller = PlayerController.new(body, dragon_camera)
 	controller.name = "PlayerController"
 	add_child(controller)
 	DragonCommands.register(self)
@@ -258,7 +257,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dragon == null or console == null or console.is_open():
+	if body == null or console == null or console.is_open():
 		return
 	# The upgrade screen keeps the mouse free while it is open.
 	if upgrade_screen != null and upgrade_screen.is_open():
@@ -300,7 +299,7 @@ func is_freecam() -> bool:
 
 ## Switches between playing the dragon and the free-flying debug camera.
 func set_freecam(on: bool) -> void:
-	if on == is_freecam() or dragon == null:
+	if on == is_freecam() or body == null:
 		return
 	if on:
 		free_camera.global_transform = dragon_camera.global_transform
@@ -310,7 +309,6 @@ func set_freecam(on: bool) -> void:
 	controller.enabled = not on
 
 
-## What the player currently controls: the dragon, or the free camera.
 ## The ambience, made now if there is none (headless scenarios call this).
 func ensure_ambience() -> Ambience:
 	if ambience == null and world != null:
@@ -332,14 +330,19 @@ func ensure_music() -> Music:
 	return music
 
 
+## What the player currently controls: its body, or the free camera.
 func subject() -> Node3D:
-	return free_camera if is_freecam() else dragon
+	return free_camera if is_freecam() else body
 
 
 func teleport_subject(pos: Vector3) -> void:
 	if is_freecam():
 		free_camera.global_position = pos
 	else:
-		# The server decides where dragons are; on a client this asks it.
+		if body is HumanBody and session.is_server():
+			# A human cannot fly: `tp` puts it on the ground (in water, on
+			# the bottom; it swims up), not 30 m up.
+			pos = session.combat.ground_below(pos) + Vector3.UP * 0.3
+		# The server decides where bodies are; on a client this asks it.
 		session.teleport_local(pos)
 	focus.global_position = pos

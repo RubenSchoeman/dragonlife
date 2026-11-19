@@ -7,6 +7,7 @@ extends RefCounted
 ##   --connect=ip[:port]        client
 ##   --server[=port]            dedicated server, no local player (run headless)
 ## Also --seed=<n> (server), --name=<text>, --dragon=<type id>,
+## --body=dragon|human (what the player plays; docs/design/human_player.md),
 ## --save=<name> (server; default seed<n>, none in scenarios), --nosave,
 ## --start=<growth stage> (server: new players and new lives start at this
 ## stage; default egg, in its species' nest; scenarios default adult).
@@ -14,9 +15,11 @@ extends RefCounted
 enum Mode { SINGLEPLAYER, HOST, CLIENT, DEDICATED }
 
 const DEFAULT_PORT := 24555
+## What a player may play (`body_kind`).
+const BODY_KINDS: Array[StringName] = [&"dragon", &"human"]
 const MODE_NAMES: Array[String] = ["singleplayer", "host", "client", "dedicated"]
 ## Command-line keys that start a game at once instead of the start menu.
-const GAME_ARGS: Array[String] = ["host", "server", "connect", "scenario", "seed", "save", "nosave", "dragon", "start", "name"]
+const GAME_ARGS: Array[String] = ["host", "server", "connect", "scenario", "seed", "save", "nosave", "dragon", "start", "name", "body"]
 
 var mode := Mode.SINGLEPLAYER
 var address := "127.0.0.1"
@@ -24,6 +27,8 @@ var port := DEFAULT_PORT
 var world_seed := 1
 var player_name := "Dragon"
 var dragon_type := &"fire"
+## What the local player plays: `PlayerBody.KIND_DRAGON` or `KIND_HUMAN`.
+var body_kind := &"dragon"
 ## Growth stage new players (and every new life after a death) start at
 ## (server). Eggs and hatchlings start in the species' nest, others at the
 ## world spawn point.
@@ -55,6 +60,9 @@ static func from_args(args: Dictionary) -> NetConfig:
 	c.player_name = str(args.get("name", "Dragon"))
 	c.dragon_type = StringName(args.get("dragon", "fire"))
 	c.start_stage = StringName(args.get("start", "egg"))
+	c.body_kind = StringName(args.get("body", "dragon"))
+	if not BODY_KINDS.has(c.body_kind):
+		c.error = "Unknown --body %s (dragon or human)" % c.body_kind
 	var modes := 0
 	if args.has("host"):
 		c.mode = Mode.HOST

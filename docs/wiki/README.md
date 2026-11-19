@@ -28,6 +28,10 @@ This wiki is for players. The numbers in its tables come straight from the game'
 - [Humans](humans.md): castle garrisons, how footmen and archers fight, killing them
 - [Raids on your nest](raids.md): the war horn, raid parties, raids while you are away, making them stop
 
+**Playing a human**
+
+- [Playing as a human](playing-as-a-human.md): a soldier on foot: moving, stamina, castles as home
+
 **Family and growth**
 
 - [Nests and family](nests-and-family.md): building a nest, courtship, eggs, young, your bloodline

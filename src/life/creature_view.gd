@@ -13,6 +13,9 @@ var def: FaunaDef
 var creature_scale := 1.0
 ## Where something held in a mouth hangs (set by FaunaLayer for held ones).
 var held_point := Vector3.INF
+## Drawn as part of a body that places it (a human player's HumanBody):
+## the states only pose it; it keeps its own position and turn.
+var attached := false
 ## Last two states and when they arrived (s, local clock).
 var _s0: CreatureState
 var _s1: CreatureState
@@ -133,7 +136,7 @@ func push(s: CreatureState, now: float) -> void:
 		_t0 = _t1
 	_s1 = s
 	_t1 = now
-	if _s0 == s:
+	if _s0 == s and not attached:
 		position = s.position
 
 
@@ -169,11 +172,14 @@ func _do_process(delta: float) -> void:
 		var m := FaunaLayer.tinted_material(_tint)
 		for part in _parts:
 			part.material_override = m
-	if held_point != Vector3.INF:
+	if attached:
+		pass
+	elif held_point != Vector3.INF:
 		position = held_point
 	else:
 		position = _s0.position.lerp(_s1.position, t)
-	rotation.y = lerp_angle(_s0.yaw, _s1.yaw, t)
+	if not attached:
+		rotation.y = lerp_angle(_s0.yaw, _s1.yaw, t)
 	var speed := lerpf(_s0.speed, _s1.speed, t)
 	if def.body == FaunaDef.BIPED:
 		_biped(delta, speed, lying)

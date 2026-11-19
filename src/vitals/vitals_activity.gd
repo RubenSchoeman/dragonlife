@@ -28,6 +28,18 @@ static func of(def: DragonDef, mode: int, flapping: bool, horizontal_speed: floa
 	return RUN if horizontal_speed > def.walk_speed * SPRINT_MARGIN else WALK
 
 
+## A human player (no wings): resting, walking, running, swimming; a jump
+## or a fall is walking.
+static func of_human(def: HumanPlayerDef, mode: int, horizontal_speed: float) -> int:
+	if mode == DragonMode.SWIM:
+		return SWIM_SPRINT if horizontal_speed > def.swim_speed * SPRINT_MARGIN else SWIM
+	if mode == DragonMode.AIR:
+		return WALK
+	if horizontal_speed < REST_SPEED:
+		return REST
+	return RUN if horizontal_speed > def.walk_speed * SPRINT_MARGIN else WALK
+
+
 static func of_dragon(d: Dragon) -> int:
 	return of(d.def, d.motion.mode, d.motion.flapping, d.motion.horizontal_speed())
 
@@ -37,10 +49,12 @@ static func drain(activity: int) -> float:
 
 
 ## Stamina per second this activity costs (0 = it recovers instead).
-static func stamina_cost(def: DragonDef, activity: int) -> float:
+static func stamina_cost(def: BodyDef, activity: int) -> float:
 	match activity:
 		RUN:
 			return def.run_stamina
+		SWIM:
+			return def.swim_stamina
 		SWIM_SPRINT:
 			return def.swim_sprint_stamina
 		FLAP:

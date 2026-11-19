@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 22
+const PROTOCOL_VERSION := 23
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -39,6 +39,11 @@ const VITALS_EVERY := 6
 const CHANNEL_VITALS := 3
 ## Seconds a dead dragon lies there before its next life starts.
 const RESPAWN_SECONDS := 5.0
+## A human player starts at the gate of a held castle within this (m) of
+## where it died or of the world spawn; else at the world spawn.
+const HUMAN_CASTLE_RANGE := 3000.0
+## How far outside the gate's ramp a human player appears (m).
+const HUMAN_GATE_OUT := 6.0
 ## Ticks after which a player's XP is sent again even if unchanged.
 const XP_RESEND_TICKS := 300
 
@@ -218,7 +223,7 @@ func start() -> Error:
 	_create_world(config.world_seed)
 	_apply_save()
 	if config.has_local_player():
-		var player := _add_player(multiplayer.get_unique_id(), config.player_name, DragonDef.load_by_id(config.dragon_type))
+		var player := _add_player(multiplayer.get_unique_id(), config.player_name, DragonDef.load_by_id(config.dragon_type), config.body_kind)
 		_set_local_body(player.body)
 	return OK
 
@@ -421,7 +426,8 @@ func _update_vitals() -> void:
 	for player: NetPlayer in players.values():
 		var d := player.dragon
 		if d == null:
-			continue  # Phase 22 part B: a human's vitals
+			_update_human(player, ratios, dt)
+			continue
 		if d.vitals.dead:
 			_update_dead(player)
 			continue
@@ -441,6 +447,38 @@ func _update_vitals() -> void:
 			player.exhausted_tick = tick
 		if d.eating and not d.vitals.dead and not d.is_egg():
 			_feed(player, dt)
+
+
+## Runs a human player's vitals for one tick (server): walking, running,
+## swimming, a jump's stamina, falls, eating and drinking.
+func _update_human(player: NetPlayer, ratios: WorldSettings, dt: float) -> void:
+	var h := player.body as HumanBody
+	if h == null:
+		return
+	var v := h.vitals
+	if v.dead:
+		_update_dead(player)
+		return
+	var mode := h.motion.mode
+	v.step(VitalsActivity.of_human(h.def, mode, h.motion.horizontal_speed()), ratios, dt)
+	# A jump: off the ground going up (seen the same for remote players,
+	# whose body shows their reported states).
+	if mode == DragonMode.AIR and player.last_mode == DragonMode.GROUND and h.motion.velocity.y > 1.0:
+		v.spend_stamina(h.def.jump_stamina, ratios)
+	player.last_mode = mode
+	var impact := player.fall.observe(mode, -Vitals.impact_speed(h.def, h.motion.velocity))
+	if impact > 0.0:
+		player.last_fall_impact = impact
+		v.damage(Vitals.fall_damage(h.def, impact), ratios)
+	if v.dead:
+		_update_dead(player)
+		return
+	if not v.exhausted:
+		player.exhausted_tick = -1
+	elif player.exhausted_tick < 0:
+		player.exhausted_tick = tick
+	if h.input.eat or (not h.simulated and player.last_state != null and player.last_state.eating):
+		_feed(player, dt)
 
 
 ## Ages a living player's dragon by one tick and moves it to the next stage
@@ -540,7 +578,7 @@ func _age_local(dt: float) -> void:
 ## A dead player's dragon: start the countdown when it has just died (from
 ## any cause, commands too), bring it back when it runs out (server).
 func _update_dead(player: NetPlayer) -> void:
-	var v := player.dragon.vitals
+	var v := player.body.vitals
 	player.exhausted_tick = -1
 	if player.respawn_tick < 0:
 		player.respawn_tick = tick + roundi(RESPAWN_SECONDS * Engine.physics_ticks_per_second)
@@ -558,6 +596,9 @@ func _update_dead(player: NetPlayer) -> void:
 func respawn_player(peer: int) -> void:
 	var player: NetPlayer = players.get(peer)
 	if player == null:
+		return
+	if player.dragon == null:
+		_respawn_human(player)
 		return
 	var d := player.dragon
 	var v := d.vitals
@@ -602,6 +643,42 @@ func respawn_player(peer: int) -> void:
 		vitals.rpc_id(peer, v.pack())
 	if not lines.is_empty():
 		nesting.tell(peer, lines)
+
+
+## A human player's next life (server): full vitals at the gate of the
+## held castle nearest where it fell.
+func _respawn_human(player: NetPlayer) -> void:
+	var b := player.body
+	player.respawn_tick = -1
+	player.exhausted_tick = -1
+	player.effects.clear()
+	player.fall.clear()
+	b.vitals.reset()
+	var spot := human_spawn_point(b.global_position)
+	teleport_player(player.peer_id, spot["position"])
+	if not b.simulated:
+		vitals.rpc_id(player.peer_id, b.vitals.pack())
+	print("[life] %s starts again at %s" % [player.player_name, spot["castle"] if spot["castle"] != &"" else "the world spawn"])
+
+
+## Where a human player starts (server): {position, yaw, castle}: outside
+## the gate of the held (not cleared) castle nearest `near` (default: the
+## world spawn) within HUMAN_CASTLE_RANGE, facing away from it; else the
+## world spawn (castle &"").
+func human_spawn_point(near: Vector3 = Vector3.INF) -> Dictionary:
+	if near == Vector3.INF:
+		near = _spawn_point(0)
+	var sites := world.castle_sites()
+	for site: CastleSite in sites.near(near, HUMAN_CASTLE_RANGE) if sites != null else []:
+		var g := fauna.garrisons.garrison_of(site) if fauna.garrisons != null else null
+		if g != null and g.is_cleared():
+			continue
+		var at := HumanBrain.gate_point(site, HUMAN_GATE_OUT)
+		var ground := combat.ground_below(Vector3(at.x, world.shape.height_at(at.x, at.z) + 2.0, at.z))
+		var away := Vector3(at.x - site.centre.x, 0.0, at.z - site.centre.z)
+		var yaw := atan2(-away.x, -away.z) if away != Vector3.ZERO else 0.0
+		return {"position": ground + Vector3.UP * 0.2, "yaw": yaw, "castle": site.id}
+	return {"position": _spawn_point(_players_joined), "yaw": PI * 0.75, "castle": &""}
 
 
 ## A player's dragon takes over a young dragon of its nest (`heir`, from
@@ -680,17 +757,20 @@ func new_life_point(species: DragonDef, stage: GrowthStageDef, peer: int = 0) ->
 ## One tick of eating or drinking for a dragon holding the eat key
 ## (server): food in reach of its mouth first, else water.
 func _feed(player: NetPlayer, dt: float) -> void:
+	# A human (no dragon) eats the same food, with no ability bar to fill.
 	var d := player.dragon
-	var v := d.vitals
-	var mouth := d.mouth()
-	var slack := 0.0 if d.simulated else FeedRules.REACH_SLACK
+	var b := player.body
+	var v := b.vitals
+	var eat_rate := v.def.eat_rate
+	var mouth := b.mouth()
+	var slack := 0.0 if b.simulated else FeedRules.REACH_SLACK
 	var item := world.items.nearest(mouth, FeedRules.FOOD_REACH + slack, FoodItems.FOOD)
 	if item != null:
 		player.last_feed = "food:%s" % item.def.id
-		var item_energy := d.def.energy_for_item(item)
+		var item_energy := d.def.energy_for_item(item) if d != null else 0.0
 		if not FeedRules.wants(v, item.def, item_energy):
 			return  # full: leave it
-		var share := minf(FeedRules.portions_per_tick_for(v, item.def, item_energy, d.def.eat_rate, dt) / maxf(item.portions, 0.001), item.left)
+		var share := minf(FeedRules.portions_per_tick_for(v, item.def, item_energy, eat_rate, dt) / maxf(item.portions, 0.001), item.left)
 		_fed_xp(player, FeedRules.take_in(v, item.def, item_energy, share * item.portions))
 		item.left -= share
 		item.version += 1
@@ -706,14 +786,14 @@ func _feed(player: NetPlayer, dt: float) -> void:
 		if food == null or not harvest.can_eat(plant["key"], pdef, now):
 			player.last_feed = "plant:%s:bare" % pdef.id
 			return
-		var plant_energy := d.def.energy_per_portion(food.id)
+		var plant_energy := d.def.energy_per_portion(food.id) if d != null else 0.0
 		if not FeedRules.wants(v, food, plant_energy):
 			return
-		var servings := harvest.take(plant["key"], pdef, FeedRules.portions_per_tick_for(v, food, plant_energy, d.def.eat_rate, dt), now)
+		var servings := harvest.take(plant["key"], pdef, FeedRules.portions_per_tick_for(v, food, plant_energy, eat_rate, dt), now)
 		_fed_xp(player, FeedRules.take_in(v, food, plant_energy, servings))
 	elif FeedRules.can_drink(mouth, world.shape.water_depth_at(mouth.x, mouth.z)):
 		player.last_feed = "water"
-		v.water.add(d.def.drink_rate * dt)
+		v.water.add(v.def.drink_rate * dt)
 	else:
 		player.last_feed = "nothing"
 
@@ -1045,7 +1125,7 @@ func _send_vitals() -> void:
 		if not player.body.simulated:
 			vitals.rpc_id(player.peer_id, player.body.vitals.pack())
 			if player.dragon == null:
-				continue  # XP and upgrades: Phase 22 part B
+				continue  # a human has no XP or upgrades (yet: Part E)
 			if player.upgrades_dirty:
 				_send_upgrades(player)
 			var xp := player.dragon.experience.xp
@@ -1154,15 +1234,27 @@ func save_world(auto: bool = false) -> String:
 	return msg
 
 
+## The player's save record: its dragon's life, and its human's
+## (`"human"`) once it played one; `"body"` says which it played last.
+## Playing one leaves the other's record as it was.
 func _remember_player(player: NetPlayer) -> void:
+	var old: Dictionary = _saved_players.get(player.player_name, {})
 	var d := player.dragon
-	if d == null:
-		return  # Phase 22 part B: a human's save record
 	# `position`, not global_position: also works while the tree is shutting
-	# down (dragons sit directly under Main, at the origin).
-	_saved_players[player.player_name] = {"dragon": String(d.def.id), "position": d.position, "yaw": d.motion.yaw,
+	# down (bodies sit directly under Main, at the origin).
+	if d == null:
+		var record := old.duplicate()
+		var h := player.body as HumanBody
+		record["body"] = String(PlayerBody.KIND_HUMAN)
+		record["human"] = {"position": h.position, "yaw": h.motion.yaw, "vitals": h.vitals.to_dict()}
+		_saved_players[player.player_name] = record
+		return
+	var rec := {"dragon": String(d.def.id), "position": d.position, "yaw": d.motion.yaw,
 			"vitals": d.vitals.to_dict(), "age_days": snappedf(d.age_days, 0.0001), "generation": player.generation,
-			"xp": snappedf(d.experience.xp, 0.001), "upgrades": d.experience.upgrades.duplicate()}
+			"xp": snappedf(d.experience.xp, 0.001), "upgrades": d.experience.upgrades.duplicate(), "body": String(PlayerBody.KIND_DRAGON)}
+	if old.has("human"):
+		rec["human"] = old["human"]
+	_saved_players[player.player_name] = rec
 
 
 # --- Shared -----------------------------------------------------------------
@@ -1273,15 +1365,18 @@ func _remove_body(id: int) -> void:
 
 # --- Server -----------------------------------------------------------------
 
-## Creates a player and its dragon at a spawn point (server).
-func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
+## Creates a player and its body at a spawn point (server): a dragon of
+## `def`, or a human (`kind`).
+func _add_player(peer: int, p_name: String, def: DragonDef, kind: StringName = PlayerBody.KIND_DRAGON) -> NetPlayer:
+	if kind == PlayerBody.KIND_HUMAN:
+		return _add_human_player(peer, p_name)
 	var id := _next_id
 	_next_id += 1
 	var local := peer == multiplayer.get_unique_id()
 	var saved: Dictionary = _saved_players.get(p_name, {})
 	var saved_vitals: Dictionary = saved.get("vitals", {})
 	var died := float(saved_vitals.get("health", 1.0)) <= 0.0
-	var same: bool = not saved.is_empty() and saved["dragon"] == String(def.id)
+	var same: bool = str(saved.get("dragon", "")) == String(def.id)
 	var resume := same and not died
 	var generation := maxi(int(saved.get("generation", BloodlineRules.FIRST)), BloodlineRules.FIRST) if same else BloodlineRules.FIRST
 	# Left while dead: it lives on as its oldest young (bloodline), else
@@ -1330,6 +1425,38 @@ func _add_player(peer: int, p_name: String, def: DragonDef) -> NetPlayer:
 	if not lines.is_empty():
 		nesting.tell(peer, lines)
 	return player
+
+
+## Creates a player who plays a human (server): back where its human was
+## (as it was), else at a castle gate (HUMAN_CASTLE_RANGE of the spawn).
+func _add_human_player(peer: int, p_name: String) -> NetPlayer:
+	var id := _next_id
+	_next_id += 1
+	var local := peer == multiplayer.get_unique_id()
+	var saved: Dictionary = (_saved_players.get(p_name, {}) as Dictionary).get("human", {})
+	var h := _make_human(id, HumanPlayerDef.default_def(), peer, p_name, local)
+	var saved_vitals: Dictionary = saved.get("vitals", {})
+	if not saved.is_empty() and float(saved_vitals.get("health", 1.0)) > 0.0:
+		h.teleport(saved["position"], float(saved.get("yaw", 0.0)))
+		h.vitals.from_dict(saved_vitals)
+	else:
+		var spot := human_spawn_point()
+		h.teleport(spot["position"], spot["yaw"])
+	_players_joined += 1
+	var player := NetPlayer.new(peer, p_name, h)
+	player.last_state = h.capture_state(id)
+	player.last_server_tick = tick
+	players[peer] = player
+	print("[net] %s joined (peer %d, human %d)" % [p_name, peer, id])
+	return player
+
+
+## Creates a human player's body node (see `_make_dragon`).
+func _make_human(id: int, def: HumanPlayerDef, owner: int, p_name: String, simulated: bool) -> HumanBody:
+	var h := HumanBody.new(def, world)
+	h.name = "Human%d" % id
+	_add_body(id, h, owner, p_name, simulated)
+	return h
 
 
 ## Where the n-th player to join appears: on land near the world centre,
@@ -1506,6 +1633,9 @@ func _send_spawn(peer: int, b: PlayerBody, bytes: PackedByteArray) -> void:
 		PlayerBody.KIND_DRAGON:
 			var d := b as Dragon
 			spawn_dragon.rpc_id(peer, d.net_id, d.owner_peer, d.player_name, String(d.def.id), String(d.stage.id), bytes)
+		PlayerBody.KIND_HUMAN:
+			var h := b as HumanBody
+			spawn_human.rpc_id(peer, h.net_id, h.owner_peer, h.player_name, String(h.def.id), bytes)
 		_:
 			push_error("No spawn message for a %s body" % b.body_kind())
 
@@ -1577,7 +1707,7 @@ func _refuse(peer: int, reason: String) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func hello(version: int, p_name: String, dragon_type: String) -> void:
+func hello(version: int, p_name: String, dragon_type: String, body_kind: String) -> void:
 	if not is_server():
 		return
 	var peer := multiplayer.get_remote_sender_id()
@@ -1589,9 +1719,14 @@ func hello(version: int, p_name: String, dragon_type: String) -> void:
 	if not DragonDef.exists(StringName(dragon_type)):
 		_refuse(peer, "Unknown dragon type: %s" % dragon_type)
 		return
-	var player := _add_player(peer, p_name.left(32), DragonDef.load_by_id(StringName(dragon_type)))
+	if not [PlayerBody.KIND_DRAGON, PlayerBody.KIND_HUMAN].has(StringName(body_kind)):
+		_refuse(peer, "Unknown body: %s" % body_kind)
+		return
+	var player := _add_player(peer, p_name.left(32), DragonDef.load_by_id(StringName(dragon_type)), StringName(body_kind))
+	var b := player.body
 	var d := player.dragon
-	welcome.rpc_id(peer, world.world_seed, tick, world.clock.seconds, d.net_id, d.global_position, d.motion.yaw, String(d.stage.id), d.age_days)
+	welcome.rpc_id(peer, world.world_seed, tick, world.clock.seconds, b.net_id, b.global_position, b.heading(),
+			String(d.stage.id) if d != null else "", d.age_days if d != null else 0.0)
 	world_settings.rpc_id(peer, settings.to_dict())
 	_send_edit_log(peer)
 	nesting.send_all(peer)
@@ -1622,7 +1757,7 @@ func _on_connect_timeout() -> void:
 
 func _on_connected() -> void:
 	print("[net] connected as peer %d" % multiplayer.get_unique_id())
-	hello.rpc_id(1, PROTOCOL_VERSION, config.player_name, String(config.dragon_type))
+	hello.rpc_id(1, PROTOCOL_VERSION, config.player_name, String(config.dragon_type), String(config.body_kind))
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -1634,6 +1769,11 @@ func welcome(world_seed: int, server_tick: int, world_seconds: float, dragon_id:
 	_create_world(world_seed)
 	world.clock.seconds = world_seconds
 	# The time scale arrives with the first sync_time (within 10 s).
+	if config.body_kind == PlayerBody.KIND_HUMAN:
+		var h := _make_human(dragon_id, HumanPlayerDef.default_def(), multiplayer.get_unique_id(), config.player_name, true)
+		h.teleport(pos, yaw)
+		_set_local_body(h)
+		return
 	var d := _make_dragon(dragon_id, DragonDef.load_by_id(config.dragon_type), multiplayer.get_unique_id(), config.player_name, true,
 			GrowthRules.by_id(StringName(stage)))
 	d.age_days = age_days
@@ -1649,6 +1789,18 @@ func spawn_dragon(id: int, owner: int, p_name: String, dragon_type: String, stag
 	var d := _make_dragon(id, DragonDef.load_by_id(StringName(dragon_type)), owner, p_name, false, GrowthRules.by_id(StringName(stage)))
 	d.apply_state(s, 0.0)
 	d.reset_physics_interpolation()
+
+
+## Another player's human comes into view (`def_id`: its HumanPlayerDef).
+@rpc("authority", "call_remote", "reliable")
+func spawn_human(id: int, owner: int, p_name: String, def_id: String, bytes: PackedByteArray) -> void:
+	var s := DragonState.unpack(bytes)
+	if world == null or bodies.has(id) or s == null:
+		return
+	var def := HumanPlayerDef.by_id(StringName(def_id))
+	var h := _make_human(id, def if def != null else HumanPlayerDef.default_def(), owner, p_name, false)
+	h.apply_state(s, 0.0)
+	h.reset_physics_interpolation()
 
 
 ## A dragon moved to another life stage (sent to every peer; one that does
