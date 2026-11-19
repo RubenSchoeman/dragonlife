@@ -100,7 +100,10 @@ func _draw_hud() -> void:
 	var h := session.local_body as HumanBody
 	if h != null and not v.dead:
 		# The weapon held and what it is doing (a human).
-		_canvas.draw_string(font, Vector2(MARGIN.x, y + 12.0), weapon_line(h), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT)
+		var line := weapon_line(h)
+		if h.is_mounted():
+			line += "      " + ride_line(h)
+		_canvas.draw_string(font, Vector2(MARGIN.x, y + 12.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT)
 
 	if v.dead:
 		var msg := "You died" if v.respawn_in <= 0.0 else "You died. Back in %d s" % ceili(v.respawn_in)
@@ -111,6 +114,12 @@ func _draw_hud() -> void:
 static func weapon_line(h: HumanBody) -> String:
 	h.hand.tick(HumanBody.clock())
 	return "%s   (%s: next weapon)" % [h.hand.describe(), InputDefaults.key_name("switch_weapon")]
+
+
+## The HUD's horse line for a mounted human: "Horse 84/120   (E: get off)".
+static func ride_line(h: HumanBody) -> String:
+	return "%s %.0f/%.0f   (%s: get off)" % [h.horse.display_name if h.horse.display_name != "" else String(h.horse.id),
+			maxf(h.horse_health, 0.0), h.horse_max(), InputDefaults.key_name("dig")]
 
 
 ## Where the home marker is drawn now: {at, edge, dir, alpha, distance},

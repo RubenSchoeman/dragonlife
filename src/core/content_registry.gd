@@ -220,6 +220,14 @@ func _validate() -> void:
 		_need("humans", player.look, "player %s" % player.id)
 		for weapon_id in player.weapons:
 			_need("weapons", weapon_id, "player %s" % player.id)
+		if player.weapons.size() > DragonState.WEAPON_MASK + 1:
+			_problems.append("player %s: at most %d weapons" % [player.id, DragonState.WEAPON_MASK + 1])
+	var rideable := 0
+	for animal: FaunaDef in all_raw("fauna"):
+		if animal.rideable:
+			rideable += 1
+	if rideable > RideRules.MAX_KINDS:
+		_problems.append("fauna: at most %d rideable kinds" % RideRules.MAX_KINDS)
 	for weapon: WeaponDef in all_raw("weapons"):
 		_problems.append_array(weapon.problems())
 		if weapon.is_ranged():

@@ -462,7 +462,11 @@ func weapons() -> String:
 		var attack := ""
 		var reach := ""
 		var between := ""
-		if w.missile == &"":
+		if w.couch:
+			attack = "hold to couch it; at %s m/s or faster the first thing the tip meets is struck once" % _n(w.charge_min_speed, 0)
+			reach = "%s m" % _n(w.reach)
+			between = "%s s after a strike" % _n(w.swing_time)
+		elif w.missile == &"":
 			attack = "a swing (%s° each side)" % _n(w.arc, 0) if w.held != &"spear" else "a thrust (%s° each side)" % _n(w.arc, 0)
 			reach = "%s m" % _n(w.reach)
 			between = "%s s" % _n(w.swing_time)
@@ -477,8 +481,10 @@ func weapons() -> String:
 		var block := "—"
 		if w.missile == &"" and w.block_share > 0.0:
 			block = "%s less from in front (%s°), %s stamina a blocked hit" % [_pct(w.block_share), _n(w.block_arc, 0), _n(w.block_stamina)]
-		rows.append(["**%s**" % name, attack, block, _n(w.damage) + (" at a full draw" if w.missile != &"" and not w.reload else ""), reach, between, _n(w.stamina)])
-	return _table(["Weapon", "Left mouse", "Right mouse (hold)", "Damage", "Reach", "Time between", "Stamina"], rows)
+		var dmg: String = _n(w.damage) + (" at a full draw" if w.missile != &"" and not w.reload else "") + (" at a full gallop" if w.couch else "")
+		var used: String = {"both": "on foot and on a horse", "foot": "on foot only", "horse": "on a horse only"}.get(String(w.use_on), "")
+		rows.append(["**%s**" % name, used, attack, block, dmg, reach, between, _n(w.stamina)])
+	return _table(["Weapon", "Used", "Left mouse", "Right mouse (hold)", "Damage", "Reach", "Time between", "Stamina"], rows)
 
 
 static func _table(head: Array, rows: Array) -> String:

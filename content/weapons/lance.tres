@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/humans/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lance"
+display_name = "Lance"
+held = &"lance"
+use_on = "horse"
+damage = 30.0
+reach = 3.2
+arc = 15.0
+swing_time = 1.5
+stamina = 5.0
+couch = true
+charge_min_speed = 9.0

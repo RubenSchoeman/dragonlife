@@ -22,6 +22,8 @@ var sprint_allowed := true
 var speed_factor := 1.0
 ## This step a jump began (the server charges its stamina).
 var jumped := false
+## The horse it rides (Part D; null: on foot): its speeds and turning.
+var horse: FaunaDef
 
 var _jump_was := false
 
@@ -54,7 +56,7 @@ func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -
 		DragonMode.GROUND:
 			_walk(input, delta, 1.0)
 			velocity.y = 0.0
-			if jump_pressed and sprint_allowed:
+			if jump_pressed and sprint_allowed and horse == null:
 				velocity.y = def.jump_speed
 				mode = DragonMode.AIR
 				jumped = true
@@ -66,12 +68,20 @@ func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -
 
 ## Flat speed it wants: run with sprint held (and allowed), else walk.
 func wanted_speed(sprint: bool) -> float:
+	if horse != null:
+		# A trot, or a gallop (a horse does not tire).
+		return RideRules.speed(horse, sprint) * speed_factor
 	return (def.run_speed if sprint and sprint_allowed else def.walk_speed) * speed_factor
 
 
 func _walk(input: DragonInput, delta: float, control: float) -> void:
 	var want := input.wanted_direction() * wanted_speed(input.sprint)
-	var flat := Vector3(velocity.x, 0.0, velocity.z).move_toward(want, def.ground_accel * control * delta)
+	if horse != null:
+		# A horse goes the way it faces and turns (at its rate) toward the
+		# way asked for (_face).
+		want = Vector3(-sin(yaw), 0.0, -cos(yaw)) * want.length()
+	var accel := RideRules.ACCEL if horse != null else def.ground_accel
+	var flat := Vector3(velocity.x, 0.0, velocity.z).move_toward(want, accel * control * delta)
 	velocity.x = flat.x
 	velocity.z = flat.z
 
@@ -102,9 +112,13 @@ func _face(input: DragonInput, delta: float) -> void:
 	if dir == Vector3.ZERO or horizontal_speed() < TURN_SPEED and mode != DragonMode.GROUND:
 		return
 	var want := atan2(-dir.x, -dir.z)
-	yaw = wrapf(yaw + clampf(angle_difference(yaw, want), -def.turn_rate * delta, def.turn_rate * delta), -PI, PI)
+	var rate := horse.turn_rate if horse != null else def.turn_rate
+	yaw = wrapf(yaw + clampf(angle_difference(yaw, want), -rate * delta, rate * delta), -PI, PI)
 
 
 ## Highest speed (m/s, any direction) these rules reach.
-static func fastest_speed(p_def: HumanPlayerDef) -> float:
-	return maxf(p_def.run_speed, p_def.swim_sprint_speed) + maxf(p_def.jump_speed, p_def.max_fall_speed)
+static func fastest_speed(p_def: HumanPlayerDef, p_horse: FaunaDef = null) -> float:
+	var flat := maxf(p_def.run_speed, p_def.swim_sprint_speed)
+	if p_horse != null:
+		flat = maxf(flat, p_horse.run_speed)
+	return flat + maxf(p_def.jump_speed, p_def.max_fall_speed)

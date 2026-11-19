@@ -148,8 +148,49 @@ Numbers (first pass; Part E balances): sword 14 damage, reach 1.6 m, arc 55°, 0
 
 ## Part D: riding (task 4)
 
-- Mount a tame (stable) horse near you with the use key; the horse becomes part of the player's body state (`riding` flag, horse creature id). Speeds from the horse's `FaunaDef`; dismount, or thrown when the horse dies.
-- Mounted weapons: lance charge (`KnightCharge` numbers), sword, horse bow.
+Detailed 2026-11-19. A human player rides a tame horse: it gets on with the use key, trots and gallops at the horse's speeds, fights from the saddle with the sword, the bow or a couched lance, and gets off with the same key. Hits on a mounted player fall mostly on the horse; when the horse dies the rider is thrown.
+
+### Which horses
+
+- A horse is rideable when its `FaunaDef.rideable` is true (`horse.tres`; data, so a pony or mule can follow). It must be tame: a castle's stable horse (`Creature.castle` set) or one a player got off (`Creature.tame`, new). Wild herd horses cannot be ridden. Alive, not ridden by a castle rider (`mount_id` 0), not held, within `RideRules.MOUNT_REACH` (3 m, flat) of the player.
+- Taking a stable horse takes it from its castle for good: `GarrisonService.take(cid)` releases it from the live list and stable count (as a runaway, Phase 18), so the castle regrows it. Castle humans do not mind (a human player is a friend).
+
+### The horse is part of the body
+
+- While ridden the horse is **not** a fauna creature: `FaunaService` removes it, and the player's `HumanBody` carries it (`horse: FaunaDef`, `horse_scale`, `horse_health`). Getting off puts it back: a new creature (`tame`, its own group, the health it had) standing where the body is, facing its way. A tame horse with no castle grazes and flees as a wild one but stays where it was left (its home) and is never a target of its owner's (or any human player's) blows (`WeaponService.is_friend`).
+- One record for every machine: `DragonState` second flags byte: weapon index in bits 3–5 (0..7; Part C's two bits are now three), the ridden kind in bits 6–7 (0 = on foot, 1..3 = index + 1 in `RideRules.kinds()`, the rideable `FaunaDef`s sorted by id). `PROTOCOL_VERSION` 25. Puppets draw the horse from it; the owner learns its own mount by RPC `RideService.mounted(kind, health, max)` (sent whenever the server's mount or its rounded health changes).
+- Saves: the human record gains an optional `"horse": {fauna, scale, health}`; a load puts it back in the saddle (absent = on foot: no migration needed, players format stays 6).
+
+### Moving on a horse: `HumanMotion` with a horse
+
+- `HumanMotion.horse` (a `FaunaDef` or null). Mounted: the move keys trot at `RideRules.TROT` (0.45) of the horse's `run_speed` (6.75 m/s for a horse), sprint gallops at `run_speed` (15 m/s); acceleration `RideRules.ACCEL` 6 m/s², turning at the horse's `turn_rate` (2.5 rad/s); no jumping; the rider spends no stamina (the horse does not tire: a first pass). Water deeper than `RideRules.wade_depth(horse)` (half its height) is refused: `HumanBody` stops a step into it. In deeper water anyway (a teleport) the server puts the rider off.
+- `HumanBody` swaps its capsule for a mounted one (radius 0.55, height of the horse + 0.9) and draws a `CreatureView` of the horse at its origin with the rider's view seated on it (`CreatureState.riding`, hips at `MountRules.saddle` height). `fastest_speed` adds the horse's gallop; `target_record` is as long as the horse (animals see a horse-sized body); `hit_centre` the horse's middle.
+- Vitals: riding counts as resting (`VitalsActivity.REST`); falls still hurt the rider.
+
+### Getting on and off: `RideService`
+
+`RideService` (`src/humans/ride_service.gd`, `Session/Rides`, every machine), as `WeaponService`: `HumanBody` turns a press of the use key (the dig action, `E`; a human does not dig) into a ride intent; the server applies it at once, a client sends it by RPC `request_ride`.
+
+- `use(peer)` (server): mounted → get off; on foot → get on the nearest rideable horse in reach (or say why not: "no tame horse near"). Not while dead or swimming.
+- Every tick (server): a dead rider's horse is put back; a mounted body in deep water gets off; the owner is told of a changed mount.
+- Thrown: when `horse_health` reaches 0 the horse dies — a corpse at the spot (`FaunaService.make_corpse`), the killer's XP as for any animal kill — and the rider falls off and takes `Vitals.fall_damage` at the speed it was riding (a gallop: ~25 % of a human's health; standing: none).
+
+### Hits on a mounted player
+
+`CombatService.hurt_body` of a mounted human (after its block): `RideRules.HORSE_SHARE` (0.7) of the hit goes to the horse, the rest to the rider. The horse's share kills it at 0 (thrown).
+
+### Mounted weapons
+
+- `WeaponDef.use_on`: `both` (sword, spear, bow), `foot` (crossbow: no reloading in the saddle), `horse` (the new `lance`). `WeaponHand.mounted`: switching skips weapons it cannot use now; getting on or off with an unusable one in hand takes up the first usable.
+- Melee from the saddle: blows start from the rider's chest (saddle + 0.6 m) and reach `MountRules.REACH` (1.2 m) farther, so a sword reaches a wolf at the horse's feet.
+- The lance (`content/weapons/lance.tres`, held `lance`, `couch` true): hold Mouse 1 to couch it (the knights' couched pose), let go to raise it. While couched at `charge_min_speed` (9 m/s) or more, the first animal or dragon the tip meets (reach 3.2 m, arc 15°) is struck once for `damage` (30, the knights' `charge_damage`) × speed / the horse's gallop, and the lance comes up (`swing_time` 1.5 s before it can couch again). The server checks a couched lance every tick (`WeaponService.server_tick`).
+- `HumanPlayerDef.weapons` = sword, spear, bow, crossbow, lance (a human on foot carries the lance but cannot take it up).
+
+### Console and testing
+
+- Console `ride` (what it rides), `ride on` / `ride off` (the use key's action), `ride horse` (a tame horse beside a human player, for tests), `ride hurt <n>` (the horse takes `n`).
+- Unit: `test_ride_rules` (mountable: tame, rideable, reach, ridden, wild; speeds; hit split; throw damage; lance damage; kinds index round trip), `test_weapon_hand` (mounted switching skips, couch and strike), `test_human_motion` (trot, gallop, no jump mounted), `test_dragon_state` (three weapon bits, kind bits).
+- Scenario `human_ride`: a human player near a castle stable gets on a stable horse (the stable count falls by one), trots and gallops at the horse's speeds, cannot take up the crossbow mounted, kills a deer with the sword from the saddle, couches the lance and strikes a still NPC dragon at a gallop (a slow pass does nothing), refuses deep water, gets off (the horse stands there, tame) and on again, and is thrown when the horse dies (corpse, rider hurt, on foot).
 
 ## Part E: multiplayer and balance (task 5)
 

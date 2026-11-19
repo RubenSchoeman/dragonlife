@@ -13,7 +13,7 @@ extends BodyDef
 
 ## What it carries (WeaponDef ids, `content/weapons/`), in switch order;
 ## it starts with the first.
-@export var weapons: Array[StringName] = [&"sword", &"spear", &"bow", &"crossbow"]
+@export var weapons: Array[StringName] = [&"sword", &"spear", &"bow", &"crossbow", &"lance"]
 
 @export_group("Ground")
 @export var walk_speed := 1.6

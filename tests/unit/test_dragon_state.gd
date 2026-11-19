@@ -116,9 +116,12 @@ func test_capture_and_apply_to_puppet() -> void:
 func test_weapon_index_round_trip() -> void:
 	var a := _state(5, Vector3.ZERO, 0.0)
 	a.tucked = true
-	for i in 4:
+	for i in 8:
 		a.weapon = i
+		a.ride = i % 4
 		var b := DragonState.unpack(a.pack())
 		assert_eq(b.weapon, i, "weapon %d travels" % i)
+		assert_eq(b.ride, i % 4, "the horse kind travels beside it")
 		assert_true(b.tucked, "beside the other second-byte flags")
 		assert_eq(b.duplicate_state().weapon, i)
+		assert_eq(b.duplicate_state().ride, i % 4)

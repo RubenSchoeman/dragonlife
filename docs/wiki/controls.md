@@ -20,7 +20,7 @@ Every key can be changed in **Options → Controls**: click an action, then pres
 | Bite / grip; human: attack | `Left mouse` |
 | Claw; human: block | `Right mouse` |
 | Ability (breath) | `Q` |
-| Dig | `E` |
+| Dig; human: get on / off a horse | `E` |
 | Eat / drink | `F` |
 | Nest | `N` |
 | Courtship display | `R` |

@@ -29,6 +29,15 @@ var shows_states := false
 var view: CreatureView
 ## One view per carried weapon (its look with that weapon).
 var views: Array[CreatureView] = []
+## The horse it rides (Part D; null: on foot), its size and health (the
+## server's are real; the owner's copy comes with RideService.mounted).
+var horse: FaunaDef
+var horse_scale := 1.0
+var horse_health := 0.0
+## The use key went down (RideService takes it).
+var ride_pressed := false
+## The horse drawn under it (null: on foot or no screen).
+var horse_view: CreatureView
 
 var _puppet_dead := false
 var _no_input := DragonInput.new()
@@ -36,6 +45,8 @@ var _shown := DragonState.new()
 var _attack_held := false
 var _block_held := false
 var _switch_held := false
+var _use_held := false
+var _shape: CollisionShape3D
 
 
 func _init(p_def: HumanPlayerDef = null, p_world: World = null) -> void:
@@ -57,14 +68,11 @@ func _ready() -> void:
 	collision_mask = LAYER_TERRAIN
 	floor_max_angle = deg_to_rad(50.0)
 	floor_snap_length = FLOOR_SNAP
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = def.radius
-	capsule.height = def.height
-	var shape := CollisionShape3D.new()
-	shape.name = "Body"
-	shape.shape = capsule
-	shape.position.y = def.height * 0.5
-	add_child(shape)
+	_shape = CollisionShape3D.new()
+	_shape.name = "Body"
+	_shape.shape = CapsuleShape3D.new()
+	add_child(_shape)
+	_fit_shape()
 	if World.has_visuals():
 		var look := HumanDef.by_id(def.look)
 		if look != null:
@@ -82,6 +90,73 @@ func _ready() -> void:
 				add_child(v)
 				views.append(v)
 			view = views[0]
+	if horse != null:
+		_show_horse()
+
+
+## Its capsule: a person's, or (mounted) one tall and wide enough for the horse.
+func _fit_shape() -> void:
+	if _shape == null:
+		return
+	var capsule := _shape.shape as CapsuleShape3D
+	capsule.radius = RideRules.RADIUS if horse != null else def.radius
+	capsule.height = horse.height * horse_scale + RideRules.RIDER_HEIGHT if horse != null else def.height
+	_shape.position.y = capsule.height * 0.5
+
+
+# --- Riding (Part D) ----------------------------------------------------------
+
+func is_mounted() -> bool:
+	return horse != null
+
+
+## The horse's full health.
+func horse_max() -> float:
+	return horse.health_for(horse_scale) if horse != null else 0.0
+
+
+## Gets on a horse of `p_def` (`health` < 0: full).
+func mount_horse(p_def: FaunaDef, p_scale: float = 1.0, health: float = -1.0) -> void:
+	horse = p_def
+	horse_scale = p_scale
+	horse_health = horse_max() if health < 0.0 else health
+	motion.horse = p_def
+	hand.set_mounted(true, clock())
+	_fit_shape()
+	_show_horse()
+
+
+## Gets off (the horse is the caller's to put back).
+func dismount_horse() -> void:
+	horse = null
+	horse_health = 0.0
+	motion.horse = null
+	hand.set_mounted(false, clock())
+	_fit_shape()
+	_show_horse()
+
+
+## The horse's view under it and the riders' seats.
+func _show_horse() -> void:
+	if not is_inside_tree() or views.is_empty():
+		return
+	if horse_view != null and (horse == null or horse_view.def != horse):
+		horse_view.queue_free()
+		horse_view = null
+	if horse != null and horse_view == null:
+		horse_view = CreatureView.new(horse, horse_scale)
+		horse_view.name = "Horse"
+		horse_view.attached = true
+		horse_view.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(horse_view)
+	var seat := RideRules.saddle_height(horse, horse_scale) if horse != null else 0.0
+	for v in views:
+		v.position.y = seat
+
+
+## Raises the camera's orbit point (m) while mounted.
+func camera_lift() -> float:
+	return RideRules.saddle_height(horse, horse_scale) * 0.8 if horse != null else 0.0
 
 
 ## Its look holding weapon `w`: the mesh in the hand, a shield or not, the
@@ -95,6 +170,7 @@ static func armed_look(look: HumanDef, w: WeaponDef) -> HumanDef:
 	h.shield = w.shield
 	h.missile = w.missile
 	h.attack_interval = w.swing_time
+	h.mounted = w.held == &"lance"
 	return h
 
 
@@ -110,8 +186,24 @@ func _physics_process(delta: float) -> void:
 	rotation.y = motion.yaw
 	velocity = motion.velocity
 	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND else 0.0
+	if horse != null:
+		_refuse_deep_water()
 	move_and_slide()
 	motion.velocity = velocity
+
+
+## A horse does not walk into water deeper than it wades.
+func _refuse_deep_water() -> void:
+	if world == null:
+		return
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if flat.length() < 0.1:
+		return
+	var ahead := global_position + flat.normalized() * 1.5
+	var deep := world.shape.water_depth_at(ahead.x, ahead.z)
+	if deep > RideRules.wade_depth(horse, horse_scale) and deep > world.shape.water_depth_at(global_position.x, global_position.z):
+		velocity.x = 0.0
+		velocity.z = 0.0
 
 
 ## Edges of the attack (Mouse 1), block (Mouse 2) and switch keys become
@@ -128,6 +220,10 @@ func _read_weapon_keys(dead: bool) -> void:
 	if input.switch_weapon and not _switch_held and not dead:
 		weapon_intents.append({"do": "switch", "index": hand.index + 1})
 	_switch_held = input.switch_weapon
+	# The use key (the dig action: a human does not dig) gets on or off a horse.
+	if input.dig and not _use_held and not dead:
+		ride_pressed = true
+	_use_held = input.dig
 
 
 ## The weapon state it shows: its hand's, or a puppet's received one.
@@ -140,6 +236,8 @@ func weapon_look() -> DragonState:
 	s.biting = hand.is_swinging()
 	s.grip = hand.blocking
 	s.breathing = hand.is_drawing()
+	s.clawing = hand.couched
+	s.ride = RideRules.kind_index(horse)
 	return s
 
 
@@ -169,7 +267,22 @@ func _process(_delta: float) -> void:
 			if w.is_ranged():
 				view.hold_attack = BipedPose.BOW_RELEASE + BipedPose.BOW_SNAP * 0.5
 	s.health = 0.0 if is_dead() else 1.0
-	view.push(s, Time.get_ticks_msec() / 1000.0)
+	s.riding = horse != null and not is_dead()
+	if s.riding and look.clawing:
+		# A couched lance: the knights' charge pose.
+		s.state = Creature.State.CHASE
+		s.speed = maxf(s.speed, BipedPose.COUCH_SPEED + 0.1)
+	var now := Time.get_ticks_msec() / 1000.0
+	if horse_view != null:
+		var hs := CreatureState.new()
+		hs.id = net_id
+		hs.speed = motion.horizontal_speed()
+		hs.state = Creature.State.WANDER
+		hs.health = 0.0 if is_dead() else 1.0
+		horse_view.push(hs, now)
+		if is_dead():
+			s.riding = false
+	view.push(s, now)
 
 
 ## Standing on loaded ground.
@@ -181,14 +294,24 @@ func is_dead() -> bool:
 	return vitals.dead or (not simulated and _puppet_dead)
 
 
-## Where its blows start from (the chest).
+## Where its blows start from (the chest; in the saddle, above it).
 func chest() -> Vector3:
+	if horse != null:
+		return global_position + Vector3.UP * (RideRules.saddle_height(horse, horse_scale) + RideRules.CHEST)
 	return global_position + Vector3.UP * def.height * 0.68
+
+
+## Its eyes (aiming).
+func eye() -> Vector3:
+	var up := def.height * 0.88
+	if horse != null:
+		up = RideRules.saddle_height(horse, horse_scale) + RideRules.CHEST + 0.25
+	return global_position + Vector3.UP * up
 
 
 ## Where a shot leaves: before the eyes, a little forward along the look.
 func shot_origin() -> Vector3:
-	return global_position + Vector3.UP * def.height * 0.88 + WeaponRules.aim_direction(input.look_yaw, input.look_pitch) * 0.5
+	return eye() + WeaponRules.aim_direction(input.look_yaw, input.look_pitch) * 0.5
 
 
 ## Hands at the ground a step in front (picking food up, scooping water).
@@ -219,6 +342,8 @@ func capture_state(id: int) -> DragonState:
 	s.biting = look.biting
 	s.grip = look.grip
 	s.breathing = look.breathing
+	s.clawing = look.clawing
+	s.ride = look.ride
 	return s
 
 
@@ -233,6 +358,15 @@ func apply_state(s: DragonState, _delta: float) -> void:
 	_shown.biting = s.biting
 	_shown.grip = s.grip
 	_shown.breathing = s.breathing
+	_shown.clawing = s.clawing
+	_shown.ride = s.ride
+	if shows_states and s.ride != RideRules.kind_index(horse):
+		# Another's body: the horse it is seen on.
+		var kind := RideRules.kind_of(s.ride)
+		if kind == null:
+			dismount_horse()
+		else:
+			mount_horse(kind)
 	input.look_yaw = s.look_yaw
 	input.look_pitch = s.look_pitch
 
@@ -261,7 +395,7 @@ func heading() -> float:
 
 
 func fastest_speed() -> float:
-	return HumanMotion.fastest_speed(def)
+	return HumanMotion.fastest_speed(def, horse)
 
 
 ## Half its height up from the feet.
@@ -271,11 +405,14 @@ func buried_point(at: Vector3) -> Vector3:
 
 ## Animals see a small body; castle humans see a friend (`human`).
 func target_record() -> Dictionary:
-	return {"id": net_id, "position": global_position, "length": LENGTH, "egg": false,
+	var length := horse.length * horse_scale if horse != null else LENGTH
+	return {"id": net_id, "position": global_position, "length": length, "egg": false,
 			"centre": hit_centre(), "velocity": motion.velocity, "human": true}
 
 
 func hit_centre() -> Vector3:
+	if horse != null:
+		return global_position + Vector3.UP * horse.height * horse_scale * 0.6
 	return global_position + Vector3.UP * def.height * 0.55
 
 

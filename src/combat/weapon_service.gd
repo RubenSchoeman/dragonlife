@@ -20,8 +20,18 @@ func _init(p_session: Session = null) -> void:
 	session = p_session
 
 
-## Every physics tick (all machines): sends on the local human's intents.
+## Lance strikes (tests).
+var lance_hits := 0
+
+
+## Every physics tick (all machines): sends on the local human's intents;
+## on the server, every couched lance.
 func tick() -> void:
+	if session.is_server():
+		for player: NetPlayer in session.players.values():
+			var rider := player.body as HumanBody
+			if rider != null and rider.hand.couched and rider.is_mounted() and not rider.vitals.dead:
+				_lance(rider)
 	var h := session.local_body as HumanBody
 	if h == null or h.weapon_intents.is_empty():
 		return
@@ -95,6 +105,9 @@ func _swing(player: NetPlayer, h: HumanBody, w: WeaponDef, ratios: WorldSettings
 	var chest := h.chest()
 	var yaw := h.motion.yaw
 	var slack := 0.0 if h.simulated else CombatRules.REMOTE_SLACK
+	if h.is_mounted():
+		# Down from the saddle it reaches farther.
+		slack += MountRules.REACH
 	var hits := PackedStringArray()
 	var fauna := session.fauna
 	if fauna.sim != null:
@@ -115,6 +128,42 @@ func _swing(player: NetPlayer, h: HumanBody, w: WeaponDef, ratios: WorldSettings
 	return "swung %s: %s" % [w.id, "missed" if hits.is_empty() else ", ".join(hits)]
 
 
+## A couched lance (server, every tick): at a gallop the first animal or
+## dragon its tip meets is struck once, and it comes up.
+func _lance(h: HumanBody) -> void:
+	var w := h.hand.weapon()
+	var speed := h.motion.horizontal_speed()
+	var dmg := RideRules.lance_damage(w, speed, h.horse.run_speed)
+	if dmg <= 0.0:
+		return
+	var chest := h.chest()
+	var yaw := h.motion.yaw
+	var slack := 0.0 if h.simulated else CombatRules.REMOTE_SLACK
+	var ratios := session.settings.effective()
+	var hit := ""
+	var fauna := session.fauna
+	if fauna.sim != null:
+		for c: Creature in fauna.sim.creatures.values():
+			if c.state == Creature.State.HELD or is_friend(c):
+				continue
+			if WeaponRules.melee_hits(w, chest, yaw, CombatRules.centre(c), CombatRules.radius(c), slack):
+				var killed := fauna.damage(c.id, dmg * ratios.damage_dealt, -h.net_id, false, h.global_position)
+				hit = "%s %s" % ["killed" if killed else "hit", c.def.id]
+				break
+	if hit == "":
+		for d in session.combat.body_targets(h):
+			if WeaponRules.melee_hits(w, chest, yaw, CombatRules.dragon_centre(d.def, d.global_position), CombatRules.dragon_radius(d.def), slack):
+				if session.combat.hurt_by(d, dmg, h) > 0.0:
+					hit = "%s %s" % ["killed" if d.vitals.dead else "hit", d.player_name]
+				break
+	if hit == "":
+		return
+	h.hand.lance_struck(HumanBody.clock())
+	lance_hits += 1
+	session.cue(&"claw_swipe", chest, 0.8, 0.25)
+	last_result = "lance at %.0f m/s (%.0f): %s" % [speed, dmg, hit]
+
+
 ## A shot (server): the weapon's missile along the look.
 func _shoot(h: HumanBody, w: WeaponDef, power: float) -> String:
 	var ab := w.missile_def()
@@ -129,7 +178,7 @@ func _shoot(h: HumanBody, w: WeaponDef, power: float) -> String:
 ## A creature a human player's blows and shots leave alone: a castle's
 ## people, its catapults and its stable horses.
 static func is_friend(c: Creature) -> bool:
-	return c.castle != &"" or c.def is HumanDef or c.def is SiegeDef
+	return c.castle != &"" or c.tame or c.def is HumanDef or c.def is SiegeDef
 
 
 func _connected() -> bool:

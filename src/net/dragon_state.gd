@@ -21,9 +21,12 @@ const FLAG2_WOBBLE := 1
 const FLAG2_DISPLAY := 2
 ## Second flags byte: wings tucked in (a stoop).
 const FLAG2_TUCK := 4
-## Second flags byte, bits 3–4: a human's weapon (index in what it carries).
+## Second flags byte, bits 3–5: a human's weapon (index in what it carries).
 const WEAPON_SHIFT := 3
-const WEAPON_MASK := 3
+const WEAPON_MASK := 7
+## Second flags byte, bits 6–7: what a human rides (RideRules.kind_index; 0 = on foot).
+const RIDE_SHIFT := 6
+const RIDE_MASK := 3
 
 ## Network id of the dragon.
 var id := 0
@@ -49,6 +52,8 @@ var tucked := false
 ## A human's weapon: the index in what it carries (0..3). A human reads
 ## `biting` as an attack, `grip` as blocking, `breathing` as a bow drawn.
 var weapon := 0
+## A human on a horse: RideRules.kind_index of the horse (0 = on foot).
+var ride := 0
 
 
 static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
@@ -115,7 +120,7 @@ func write(buf: PackedByteArray, at: int) -> void:
 	buf.encode_u8(at + 29, (FLAG_FLAPPING if flapping else 0) | (FLAG_DIGGING if digging else 0) | (FLAG_EATING if eating else 0) | (FLAG_DEAD if dead else 0) \
 			| (FLAG_BITE if biting else 0) | (FLAG_GRIP if grip else 0) | (FLAG_CLAW if clawing else 0) | (FLAG_BREATH if breathing else 0))
 	buf.encode_u8(at + 30, (FLAG2_WOBBLE if wobbling else 0) | (FLAG2_DISPLAY if displaying else 0) | (FLAG2_TUCK if tucked else 0) \
-			| ((weapon & WEAPON_MASK) << WEAPON_SHIFT))
+			| ((weapon & WEAPON_MASK) << WEAPON_SHIFT) | ((ride & RIDE_MASK) << RIDE_SHIFT))
 
 
 static func read(buf: PackedByteArray, at: int) -> DragonState:
@@ -139,6 +144,7 @@ static func read(buf: PackedByteArray, at: int) -> DragonState:
 	s.displaying = (buf.decode_u8(at + 30) & FLAG2_DISPLAY) != 0
 	s.tucked = (buf.decode_u8(at + 30) & FLAG2_TUCK) != 0
 	s.weapon = (buf.decode_u8(at + 30) >> WEAPON_SHIFT) & WEAPON_MASK
+	s.ride = (buf.decode_u8(at + 30) >> RIDE_SHIFT) & RIDE_MASK
 	return s
 
 
@@ -192,6 +198,7 @@ func duplicate_state() -> DragonState:
 	s.displaying = displaying
 	s.tucked = tucked
 	s.weapon = weapon
+	s.ride = ride
 	return s
 
 

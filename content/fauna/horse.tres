@@ -33,6 +33,7 @@ group_max = 9
 group_radius = 18.0
 home_radius = 150.0
 herd = true
+rideable = true
 cry_sound = &"cry_whinny"
 habitats = {
 &"plains": 12.0

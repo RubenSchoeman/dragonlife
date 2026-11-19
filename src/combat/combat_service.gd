@@ -146,6 +146,13 @@ func hurt_body(target: PlayerBody, amount: float, from: Vector3 = Vector3.INF) -
 			h.vitals.spend_stamina(w.block_stamina, ratios)
 			amount *= factor
 			blocked += 1
+	if h != null and h.is_mounted():
+		# Most of it falls on the horse (killed: the rider is thrown).
+		var shares := RideRules.split(amount)
+		amount = shares[1]
+		var player: NetPlayer = session.players.get(h.owner_peer)
+		if player != null:
+			session.rides.hurt_horse(player, shares[0] * ratios.damage_taken)
 	var lost := target.vitals.damage(amount, ratios)
 	_cue_hit(target, lost)
 	return lost

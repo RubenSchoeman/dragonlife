@@ -96,3 +96,33 @@ func test_swims_at_the_surface() -> void:
 	assert_lt(m.velocity.y, -0.5, "descend dives")
 	_run(m, _keys(1.0), DT, true, 0.2)
 	assert_eq(m.mode, DragonMode.GROUND, "walks out where the ground rises")
+
+
+func test_rides_a_horse() -> void:
+	var horse := FaunaDef.find(&"horse")
+	var m := HumanMotion.new(def)
+	m.horse = horse
+	_run(m, _keys(1.0), 3.0)
+	assert_almost_eq(m.horizontal_speed(), horse.run_speed * RideRules.TROT, 0.05, "the move keys trot")
+	_run(m, _keys(1.0, true), 4.0)
+	assert_almost_eq(m.horizontal_speed(), horse.run_speed, 0.05, "sprint gallops at the horse's speed")
+	m.sprint_allowed = false
+	_run(m, _keys(1.0, true), 0.1)
+	assert_gt(m.horizontal_speed(), horse.run_speed * 0.9, "a tired rider still gallops (the horse runs)")
+	var jump := _keys()
+	jump.flap = true
+	_run(m, jump, 0.2)
+	assert_eq(m.mode, DragonMode.GROUND, "no jumping on a horse")
+	assert_gt(HumanMotion.fastest_speed(def, horse), HumanMotion.fastest_speed(def), "the move check allows a gallop")
+
+
+func test_a_horse_turns_at_its_rate() -> void:
+	var horse := FaunaDef.find(&"horse")
+	var m := HumanMotion.new(def)
+	m.horse = horse
+	var left := _keys(1.0)
+	left.look_yaw = PI * 0.5
+	_run(m, left, 0.2)
+	assert_almost_eq(m.yaw, horse.turn_rate * 0.2, 0.05, "turns at the horse's rate, not a person's")
+	var fwd := Vector3(-sin(m.yaw), 0.0, -cos(m.yaw))
+	assert_gt(Vector3(m.velocity.x, 0.0, m.velocity.z).normalized().dot(fwd), 0.95, "it goes (about) the way it faces")

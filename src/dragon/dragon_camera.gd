@@ -50,6 +50,9 @@ func _process(delta: float) -> void:
 	# A young dragon is small: the camera comes in closer and lower.
 	var view_scale := clampf((target as Dragon).size(), 0.2, 1.0) if target is Dragon else 1.0
 	var pivot := target.get_global_transform_interpolated().origin + Vector3.UP * height * view_scale
+	if target is HumanBody:
+		# In the saddle: the orbit point rises with the rider.
+		pivot += Vector3.UP * (target as HumanBody).camera_lift()
 	var basis_now := Basis.from_euler(Vector3(pitch, yaw, 0.0))
 	var back := basis_now.z
 	var dist := distance * view_scale

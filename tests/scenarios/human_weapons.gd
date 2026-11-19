@@ -47,7 +47,7 @@ func run() -> void:
 	DebugConsole.execute("time 10")
 	DebugConsole.execute("garrison on")
 	check(await _wait_grounded(h, 40.0), "It stands on the ground")
-	check(h.hand.weapons.size() == 4 and h.hand.weapon_id() == &"sword", "It carries four weapons and holds the sword")
+	check(h.hand.weapons.size() == 5 and h.hand.weapon_id() == &"sword", "It carries five weapons and holds the sword")
 	check(DebugConsole.execute("weapon").begins_with("Sword"), "`weapon` says it holds the sword")
 
 	# The attack key swings (the input path).

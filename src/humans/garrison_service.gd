@@ -230,6 +230,15 @@ func release_strays() -> void:
 					sim.remove(c.id)
 
 
+## A human player takes stable horse `c` (RideService): it leaves its
+## castle for good, one fewer in the stable (regrowth brings another).
+func take(c: Creature) -> void:
+	var id := c.castle
+	c.castle = &""
+	if (_live.get(id, {}) as Dictionary).has(c.id):
+		_release(id, c.id)
+
+
 ## The castle whose live list holds `cid` though the creature left it.
 func _stray_castle(cid: int) -> StringName:
 	for id: StringName in _live:

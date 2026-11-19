@@ -12,6 +12,8 @@ extends Resource
 @export var held: StringName = &"sword"
 ## A round shield on the left arm while it is held.
 @export var shield := false
+## Where it can be used (Part D): `both`, on `foot` only, or on a `horse` only.
+@export_enum("both", "foot", "horse") var use_on := "both"
 
 @export_group("Attack")
 ## A melee hit; for a missile, its damage at a full draw.
@@ -46,6 +48,18 @@ extends Resource
 ## Crossbow: a press shoots at once (when loaded), then it reloads.
 @export var reload := false
 
+@export_group("Lance")
+## Hold the attack key to couch it (a lance, on a horse): the first body
+## its tip meets at `charge_min_speed` or more is struck once for `damage`
+## × speed / the horse's gallop (RideRules.lance_damage).
+@export var couch := false
+@export var charge_min_speed := 9.0
+
+
+## Whether it can be used on a horse (`mounted`) or on foot.
+func usable(mounted: bool) -> bool:
+	return use_on == "both" or use_on == ("horse" if mounted else "foot")
+
 
 func is_ranged() -> bool:
 	return missile != &""
@@ -64,8 +78,12 @@ func missile_def() -> AbilityDef:
 func problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	var what := "weapon %s" % id
-	if not HumanDef.WEAPONS.has(held) or held == &"lance":
-		out.append("%s: held must be a hand weapon of HumanDef.WEAPONS (not a lance)" % what)
+	if not HumanDef.WEAPONS.has(held):
+		out.append("%s: held must be one of HumanDef.WEAPONS" % what)
+	if held == &"lance" and (not couch or use_on != "horse"):
+		out.append("%s: a lance is couched, on a horse only" % what)
+	if couch and (is_ranged() or charge_min_speed <= 0.0):
+		out.append("%s: a couched weapon is melee with charge_min_speed over 0" % what)
 	if damage <= 0.0 or swing_time < 0.2 or stamina < 0.0:
 		out.append("%s: damage over 0, swing_time at least 0.2 s, stamina not negative" % what)
 	if is_ranged():

@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 24
+const PROTOCOL_VERSION := 25
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -95,6 +95,8 @@ var fauna: FaunaService
 var combat: CombatService
 ## A human player's weapons (Phase 22 Part C).
 var weapons: WeaponService
+## Human players on horses (Phase 22 Part D).
+var rides: RideService
 ## Server: damage to castle walls (docs/design/castles.md, Phase 20).
 var castle_walls: CastleWallService
 ## Abilities (breath, projectiles).
@@ -162,6 +164,9 @@ func _init(p_config: NetConfig = null) -> void:
 	weapons = WeaponService.new(self)
 	weapons.name = "Weapons"
 	add_child(weapons)
+	rides = RideService.new(self)
+	rides.name = "Rides"
+	add_child(rides)
 	hunting = HuntService.new(self)
 	hunting.name = "Hunting"
 	add_child(hunting)
@@ -340,6 +345,7 @@ func _physics_process(_delta: float) -> void:
 		t = _lap(&"combat", t)
 		abilities.tick()
 		weapons.tick()
+		rides.tick()
 		t = _lap(&"abilities", t)
 	if is_server():
 		_update_vitals()
@@ -466,7 +472,8 @@ func _update_human(player: NetPlayer, ratios: WorldSettings, dt: float) -> void:
 		_update_dead(player)
 		return
 	var mode := h.motion.mode
-	v.step(VitalsActivity.of_human(h.def, mode, h.motion.horizontal_speed()), ratios, dt)
+	# In the saddle it rests: the horse does the running.
+	v.step(VitalsActivity.of_human(h.def, mode, 0.0 if h.is_mounted() else h.motion.horizontal_speed()), ratios, dt)
 	# A jump: off the ground going up (seen the same for remote players,
 	# whose body shows their reported states).
 	if mode == DragonMode.AIR and player.last_mode == DragonMode.GROUND and h.motion.velocity.y > 1.0:
@@ -1253,6 +1260,9 @@ func _remember_player(player: NetPlayer) -> void:
 		var h := player.body as HumanBody
 		record["body"] = String(PlayerBody.KIND_HUMAN)
 		record["human"] = {"position": h.position, "yaw": h.motion.yaw, "vitals": h.vitals.to_dict()}
+		if h.is_mounted():
+			# Optional (absent: on foot), so the players format stays 6.
+			record["human"]["horse"] = {"fauna": String(h.horse.id), "scale": h.horse_scale, "health": snappedf(h.horse_health, 0.01)}
 		_saved_players[player.player_name] = record
 		return
 	var rec := {"dragon": String(d.def.id), "position": d.position, "yaw": d.motion.yaw,
@@ -1445,6 +1455,10 @@ func _add_human_player(peer: int, p_name: String) -> NetPlayer:
 	if not saved.is_empty() and float(saved_vitals.get("health", 1.0)) > 0.0:
 		h.teleport(saved["position"], float(saved.get("yaw", 0.0)))
 		h.vitals.from_dict(saved_vitals)
+		var horse: Dictionary = saved.get("horse", {})
+		var horse_def := ContentRegistry.get_def("fauna", StringName(str(horse.get("fauna", "")))) as FaunaDef
+		if horse_def != null and horse_def.rideable:
+			h.mount_horse(horse_def, float(horse.get("scale", 1.0)), float(horse.get("health", -1.0)))
 	else:
 		var spot := human_spawn_point()
 		h.teleport(spot["position"], spot["yaw"])
@@ -1805,6 +1819,8 @@ func spawn_human(id: int, owner: int, p_name: String, def_id: String, bytes: Pac
 		return
 	var def := HumanPlayerDef.by_id(StringName(def_id))
 	var h := _make_human(id, def if def != null else HumanPlayerDef.default_def(), owner, p_name, false)
+	# Its weapon and horse come with its states (the server's hand is the real one).
+	h.shows_states = true
 	h.apply_state(s, 0.0)
 	h.reset_physics_interpolation()
 

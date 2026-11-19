@@ -82,6 +82,9 @@ var post_of := 0
 ## Mounted pairs (MountRules): a rider's horse, a ridden horse's rider
 ## (creature id, 0 = none).
 var mount_id := 0
+## A horse a human player got off (RideRules): it may be ridden again and
+## human players' blows leave it alone.
+var tame := false
 ## A knight's lance charge: where in it (KnightCharge phases; 0 = none).
 var charge := 0
 ## Raiders (and their horses): the raid party (RaidService; 0 = none), the

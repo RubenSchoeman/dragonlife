@@ -15,7 +15,7 @@ const KEYS := {
 	"descend": KEY_C,
 	# Free camera: move up.
 	"ascend": KEY_SPACE,
-	# Dragon: hold to dig where the camera aims.
+	# Dragon: hold to dig where the camera aims. Human: get on or off a tame horse.
 	"dig": KEY_E,
 	# Dragon: hold to eat food in front of the mouth, or drink at water.
 	"eat": KEY_F,

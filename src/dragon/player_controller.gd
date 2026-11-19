@@ -75,7 +75,7 @@ func _aim_pitch(h: HumanBody) -> float:
 	var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty() and (hit["position"] as Vector3).distance_to(from) > 3.0:
 		aim = hit["position"]
-	var eye := h.global_position + Vector3.UP * h.def.height * 0.88
+	var eye := h.eye()
 	var to := aim - eye
 	return atan2(to.y, Vector2(to.x, to.z).length())
 

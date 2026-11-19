@@ -88,6 +88,9 @@ const KINDS: Array[String] = ["fauna", "humans", "siege"]
 ## A herd: when one member flees a danger it sees, the whole group flees
 ## from the same point (CreatureSenses.herd_alarm).
 @export var herd := false
+## A human player may ride a tame one (RideRules; at most RideRules.MAX_KINDS
+## rideable kinds).
+@export var rideable := false
 
 @export_group("Hunting")
 ## Fauna ids this animal hunts (predators).

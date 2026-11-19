@@ -25,6 +25,36 @@ static func register(session: Session) -> void:
 		return "Takes up the %s" % a[0],
 		"weapon [next|<id>]: what a human holds, or take up another weapon")
 
+	DebugConsole.register("ride", func(a: PackedStringArray) -> String:
+		var h := session.local_body as HumanBody
+		var player: NetPlayer = session.players.get(session.multiplayer.get_unique_id())
+		if h == null or player == null or not session.is_server():
+			return "Only a human on the server rides"
+		var what := a[0] if not a.is_empty() else ""
+		match what:
+			"":
+				return Hud.ride_line(h) if h.is_mounted() else "On foot"
+			"on":
+				return "Riding already" if h.is_mounted() else session.rides.mount_nearest(player)
+			"off":
+				return session.rides.dismount(player)
+			"horse":
+				var kinds := RideRules.kinds()
+				if kinds.is_empty() or session.fauna.sim == null:
+					return "No rideable animals"
+				var def := kinds[0]
+				var side := Vector3(cos(h.motion.yaw), 0.0, -sin(h.motion.yaw)) * 2.0
+				var c := session.fauna.spawn(def, 1.0, h.global_position + side, session.fauna.sim.new_group(), h.motion.yaw)
+				c.tame = true
+				return "A tame %s (#%d) beside you" % [def.id, c.id]
+			"hurt":
+				if not h.is_mounted() or a.size() < 2 or not a[1].is_valid_float():
+					return "usage: ride hurt <amount> (while riding)"
+				session.rides.hurt_horse(player, a[1].to_float())
+				return Hud.ride_line(h) if h.is_mounted() else "The horse died; thrown off"
+		return "usage: ride [on|off|horse|hurt <n>]",
+		"ride [on|off|horse|hurt <n>]: what a human rides; get on the nearest tame horse or off; a tame horse beside you; hurt the horse")
+
 	DebugConsole.register("human", func(a: PackedStringArray) -> String:
 		var fauna := session.fauna
 		if fauna.sim == null or session.local_dragon == null:

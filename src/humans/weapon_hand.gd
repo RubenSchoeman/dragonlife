@@ -16,6 +16,10 @@ var index := 0
 var blocking := false
 ## Crossbow: loaded and ready to shoot.
 var loaded := true
+## On a horse (Part D): only weapons usable there can be taken up.
+var mounted := false
+## A lance held couched (the attack key down).
+var couched := false
 
 ## When the next attack may come.
 var _ready_at := 0.0
@@ -56,21 +60,51 @@ func tick(now: float) -> void:
 		loaded = true
 
 
-## Takes up weapon `i` (wraps). Cancels a draw and a block.
+## Takes up weapon `i` (wraps; past one it cannot use now, to the next it
+## can). Cancels a draw, a couch and a block.
 func switch(i: int, now: float) -> void:
 	tick(now)
 	if weapons.is_empty():
 		return
-	i = posmod(i, weapons.size())
-	if i == index:
+	i = usable_from(i)
+	if i == index or i < 0:
 		return
 	index = i
 	_draw_from = -1.0
+	couched = false
 	blocking = false
 	_ready_at = maxf(_ready_at, now + SWITCH_TIME)
 	var w := weapon()
 	if w.reload and not loaded:
 		_reload_at = maxf(_reload_at, now + w.draw_time)
+
+
+## The first weapon from `i` on (wrapping) usable now (-1: none).
+func usable_from(i: int) -> int:
+	for k in weapons.size():
+		var j := posmod(i + k, weapons.size())
+		if weapons[j].usable(mounted):
+			return j
+	return -1
+
+
+## Gets on or off a horse: a weapon it cannot use now is swapped for the
+## next it can; a couch ends.
+func set_mounted(on: bool, now: float) -> void:
+	tick(now)
+	mounted = on
+	couched = false
+	var w := weapon()
+	if w != null and not w.usable(on):
+		switch(index + 1, now)
+
+
+## A couched lance struck: it comes up, and can be couched again after its swing time.
+func lance_struck(now: float) -> void:
+	tick(now)
+	couched = false
+	var w := weapon()
+	_attacked(now, w.swing_time if w != null else 1.0, SHOT_POSE)
 
 
 ## The id of `weapon()`, or "" when none.
@@ -96,8 +130,13 @@ func press(now: float) -> Dictionary:
 		return {"why": "no weapon"}
 	if blocking:
 		return {"why": "blocking"}
+	if not w.usable(mounted):
+		return {"why": "on a horse" if mounted else "on foot"}
 	if now < _ready_at - 0.0001:
 		return {"why": "too fast"}
+	if w.couch:
+		couched = true
+		return {"act": "couch", "power": 1.0}
 	if not w.is_ranged():
 		_attacked(now, w.swing_time, w.swing_time)
 		return {"act": "swing", "power": 1.0}
@@ -119,6 +158,9 @@ func press(now: float) -> Dictionary:
 func release(now: float) -> Dictionary:
 	tick(now)
 	var w := weapon()
+	if couched:
+		couched = false
+		return {"act": "raise"}
 	if w == null or _draw_from < 0.0:
 		return {"why": "not drawing"}
 	var share := draw_share()
@@ -177,6 +219,10 @@ func describe() -> String:
 	var text := w.display_name
 	if blocking:
 		text += ": blocking"
+	elif couched:
+		text += ": couched"
+	elif not w.usable(mounted):
+		text += " (on foot only)" if mounted else " (on a horse only)"
 	elif is_drawing():
 		text += ": drawn %d %%" % roundi(draw_share() * 100.0)
 	elif w.reload:
