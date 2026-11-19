@@ -41,6 +41,30 @@ static func bite_point(def: DragonDef, pos: Vector3, mouth: Vector3, target: Vec
 	return Vector3(mouth.x, clampf(target.y, minf(mouth.y, top), top), mouth.z)
 
 
+## The ray through the player's aim dot (the screen centre), from the point
+## the dragon camera orbits: the camera sits on this line behind it, so
+## whatever the dot shows lies along it. `pos`: the dragon's origin; `size`:
+## Dragon.size(); look yaw and pitch as DragonInput's (pitch 0 = the camera
+## at rest). Returns [origin, unit direction].
+static func aim_ray(pos: Vector3, size: float, look_yaw: float, look_pitch: float) -> Array[Vector3]:
+	var view_scale := clampf(size, 0.2, 1.0)
+	var origin := pos + Vector3.UP * DragonCamera.DRAGON_HEIGHT * view_scale
+	var dir := -Basis.from_euler(Vector3(look_pitch + DragonCamera.REST_PITCH, look_yaw, 0.0)).z
+	return [origin, dir]
+
+
+## How far a body (centre, radius) is from the aim ray (aim_ray) by angle
+## (rad), its own size taken off: 0 when the dot is on it. Bodies behind
+## the ray's origin are measured from the origin.
+static func aim_gap(ray: Array[Vector3], centre: Vector3, target_radius: float) -> float:
+	var to := centre - ray[0]
+	var dist := to.length()
+	if dist < 0.001:
+		return 0.0
+	var angle := ray[1].angle_to(to)
+	return maxf(angle - asin(clampf(target_radius / dist, 0.0, 1.0)), 0.0)
+
+
 ## Whether a dragon can hurt another at all. `family`: one of them is an
 ## NPC dragon that counts the other, a player's dragon of its species, as
 ## its own (a mother and her young: neither hurts the other), or both are

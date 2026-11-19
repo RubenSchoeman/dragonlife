@@ -114,3 +114,24 @@ func test_the_head_rises_to_bite_a_dragon() -> void:
 	assert_almost_eq(CombatRules.bite_point(def, Vector3.ZERO, mouth, Vector3(0, 2.0, -5)).y, 2.0, 0.0001, "level with a target in the neck's range")
 	assert_almost_eq(CombatRules.bite_point(def, Vector3.ZERO, mouth, Vector3(0, 30.0, -5)).y, top, 0.0001, "no higher than the neck lifts the head")
 	assert_eq(CombatRules.bite_point(def, Vector3.ZERO, mouth, Vector3(4, 2.0, -5)).x, mouth.x, "the mouth stays in front of the chest")
+
+
+func test_aim_ray_runs_through_the_camera_orbit_point() -> void:
+	var ray := CombatRules.aim_ray(Vector3(10, 0, 0), 1.0, 0.0, 0.0)
+	assert_eq(ray[0], Vector3(10, DragonCamera.DRAGON_HEIGHT, 0), "from the orbit point above the dragon")
+	assert_almost_eq(ray[1].y, sin(DragonCamera.REST_PITCH), 0.0001, "the camera at rest looks a little down")
+	assert_lt(ray[1].z, 0.0, "yaw 0 looks along -Z")
+	var small := CombatRules.aim_ray(Vector3.ZERO, 0.1, PI * 0.5, -DragonCamera.REST_PITCH)
+	assert_almost_eq(small[0].y, DragonCamera.DRAGON_HEIGHT * 0.2, 0.0001, "a young dragon's orbit point is lower")
+	assert_almost_eq(small[1].x, -1.0, 0.0001, "yaw +90 degrees looks along -X, level")
+
+
+func test_aim_gap_prefers_what_the_dot_is_on() -> void:
+	var ray: Array[Vector3] = [Vector3.ZERO, Vector3(0, 0, -1)]
+	assert_eq(CombatRules.aim_gap(ray, Vector3(0.2, 0, -5), 0.5), 0.0, "the dot on the body")
+	var left := CombatRules.aim_gap(ray, Vector3(-2, 0, -5), 0.5)
+	var right := CombatRules.aim_gap(ray, Vector3(3, 0, -5), 0.5)
+	assert_gt(left, 0.0)
+	assert_lt(left, right, "the nearer the dot, the smaller the gap")
+	assert_lt(CombatRules.aim_gap(ray, Vector3(3, 0, -5), 2.0), right, "a bigger body is easier to hit")
+	assert_gt(CombatRules.aim_gap(ray, Vector3(0, 0, 5), 0.5), PI * 0.9, "behind is far off the dot")

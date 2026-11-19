@@ -7,6 +7,9 @@ const PITCH_MIN := -1.35
 const PITCH_MAX := 1.2
 ## Pitch when the camera sits in its usual place behind and above the target.
 const REST_PITCH := -0.3
+## Height of the orbit point above an adult dragon's origin (CombatRules.aim_ray
+## rebuilds the aim dot's ray from it on the server).
+const DRAGON_HEIGHT := 3.0
 
 var target: Node3D
 ## Radians. Yaw 0 looks along -Z; positive yaw turns left; positive pitch looks up.
@@ -16,7 +19,7 @@ var distance := 14.0
 var min_distance := 6.0
 var max_distance := 40.0
 ## Height of the orbit point above the target's origin.
-var height := 3.0
+var height := DRAGON_HEIGHT
 var mouse_sensitivity := 0.003
 
 var _current_distance := 14.0

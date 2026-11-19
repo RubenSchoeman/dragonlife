@@ -99,6 +99,7 @@ func run() -> void:
 	# A hatchling is a small target with little health: one bite.
 	var baby := NpcCommands.spawn_still(s, DragonDef.load_by_id(&"ice"), GrowthRules.by_id(&"hatchling"), d.mouth() + d.motion.forward() * 0.5, d.motion.yaw)
 	var baby_id := baby.net_id
+	aim_dot_at(CombatRules.dragon_centre(baby.def, baby.global_position))
 	await wait_physics_frames(3)
 	var bites := 0
 	while s.dragons.has(baby_id) and bites < 4:

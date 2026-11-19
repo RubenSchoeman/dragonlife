@@ -45,6 +45,7 @@ func run() -> void:
 	d.input.bite = false
 	await wait_physics_frames(3)
 	check(held.carried_by == 0 and absf(held.position.y - world().shape.height_at(held.position.x, held.position.z)) < 1.0, "Let go, it lies on the ground")
+	aim_dot_at(held.position)
 	torn = await _bite(d, p)
 	check(torn == "picked up earth %s" % held.part and held.carried_by == d.net_id and PartRules.count(body.parts) == 11,
 			"The next bite picks the loose part up, it tears nothing (%s)" % torn)

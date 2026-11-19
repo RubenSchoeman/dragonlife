@@ -271,21 +271,45 @@ func _bite_something(player: NetPlayer, ratios: WorldSettings) -> String:
 	var d := player.dragon
 	var mouth := d.mouth()
 	var slack := 0.0 if d.simulated else CombatRules.REMOTE_SLACK
-	var target := _nearest_creature(d, mouth, slack)
-	var foe := _nearest_dragon(d, mouth, slack)
-	var man := _nearest_human(d, mouth, slack)
-	var to_animal := INF if target == null else mouth.distance_to(CombatRules.centre(target)) - CombatRules.radius(target)
-	var to_foe := INF if foe == null else _bite_gap(d, mouth, foe)
-	if man != null and _human_gap(d, mouth, man) < minf(to_animal, to_foe):
-		# A human player is nearest the teeth. It is not held.
+	# Of everything in reach of the teeth, what lies nearest the aim dot.
+	var ray := CombatRules.aim_ray(d.global_position, d.size(), d.input.look_yaw, d.input.look_pitch)
+	var best: Object = null
+	var best_gap := INF
+	for c in _creatures_in_reach(d, mouth, slack):
+		var gap := CombatRules.aim_gap(ray, CombatRules.centre(c), CombatRules.radius(c))
+		if gap < best_gap:
+			best_gap = gap
+			best = c
+	for other in dragon_targets(d):
+		if _bite_gap(d, mouth, other) <= d.def.bite_reach + slack:
+			var gap := CombatRules.aim_gap(ray, CombatRules.dragon_centre(other.def, other.global_position), CombatRules.dragon_radius(other.def))
+			if gap < best_gap:
+				best_gap = gap
+				best = other
+	for h in human_targets(d):
+		if _human_gap(d, mouth, h) <= d.def.bite_reach + slack:
+			var gap := CombatRules.aim_gap(ray, h.hit_centre(), h.hit_radius())
+			if gap < best_gap:
+				best_gap = gap
+				best = h
+	for item in _items_in_reach(mouth, slack):
+		var gap := CombatRules.aim_gap(ray, item.position, item.reach_extra())
+		if gap < best_gap:
+			best_gap = gap
+			best = item
+	if best is HumanBody:
+		var man := best as HumanBody
+		# A human player is not held.
 		hurt_body(man, d.def.bite_damage, d.global_position, d)
 		player.human_hits += 1
 		return "%s %s" % ["killed" if man.vitals.dead else "bit", man.player_name]
-	if foe != null and to_foe < to_animal:
-		# Another dragon is nearer the teeth than any animal. It is not held.
+	if best is Dragon:
+		var foe := best as Dragon
+		# Another dragon is not held.
 		hurt_dragon(foe, d.def.bite_damage, d)
 		player.dragon_hits += 1
 		return "%s %s" % ["killed" if foe.vitals.dead else "bit", foe.player_name]
+	var target := best as Creature
 	if target != null:
 		var fauna := session.fauna
 		var killed := fauna.damage(target.id, d.def.bite_damage * ratios.damage_dealt, -d.net_id, false, d.global_position)
@@ -302,12 +326,7 @@ func _bite_something(player: NetPlayer, ratios: WorldSettings) -> String:
 			player.grip_grace_tick = session.tick + roundi(GRIP_GRACE * Engine.physics_ticks_per_second)
 			return "bit %s, holding it" % target.def.id
 		return "bit %s" % target.def.id
-	# A loose dragon part in reach is picked up before anything is torn off
-	# a body beside it.
-	var items := session.world.items
-	var item := items.nearest(mouth, PICKUP_REACH + slack, FoodItems.PARTS)
-	if item == null:
-		item = items.nearest(mouth, PICKUP_REACH + slack)
+	var item := best as FoodItem
 	if item != null:
 		if item.dragon_type != &"" and _nothing_carried(player):
 			var torn := _tear_part(player, item, mouth)
@@ -594,6 +613,24 @@ func _grab_item(player: NetPlayer, item: FoodItem) -> bool:
 
 func _nothing_carried(player: NetPlayer) -> bool:
 	return player.carried_item == 0 and player.held_creature == 0
+
+
+## The animals the teeth reach (server), none held.
+func _creatures_in_reach(d: Dragon, mouth: Vector3, slack: float) -> Array[Creature]:
+	var out: Array[Creature] = []
+	for c: Creature in session.fauna.sim.creatures.values():
+		if c.state != Creature.State.HELD and CombatRules.bite_reaches(d.def, mouth, CombatRules.centre(c), CombatRules.radius(c), slack):
+			out.append(c)
+	return out
+
+
+## The items lying in pick-up reach of the mouth (server), none carried.
+func _items_in_reach(mouth: Vector3, slack: float) -> Array[FoodItem]:
+	var out: Array[FoodItem] = []
+	for item: FoodItem in session.world.items.items.values():
+		if item.carried_by == 0 and item.position.distance_to(mouth) - item.reach_extra() <= PICKUP_REACH + slack:
+			out.append(item)
+	return out
 
 
 func _nearest_creature(d: Dragon, mouth: Vector3, slack: float) -> Creature:

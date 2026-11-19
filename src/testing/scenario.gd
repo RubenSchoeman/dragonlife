@@ -153,6 +153,16 @@ func dragon() -> Dragon:
 
 ## The player's body (a dragon or a human), with keyboard control switched
 ## off: the scenario drives it by writing `body().input`.
+## Points the player's aim dot (the screen centre) at `target`, as turning
+## the camera would: sets the dragon's look yaw and pitch (CombatRules.aim_ray).
+func aim_dot_at(target: Vector3) -> void:
+	var d := dragon()
+	var ray := CombatRules.aim_ray(d.global_position, d.size(), 0.0, 0.0)
+	var dir := (target - ray[0]).normalized()
+	d.input.look_yaw = atan2(-dir.x, -dir.z)
+	d.input.look_pitch = asin(clampf(dir.y, -1.0, 1.0)) - DragonCamera.REST_PITCH
+
+
 func body() -> PlayerBody:
 	main().set_freecam(false)
 	main().controller.enabled = false
