@@ -89,7 +89,12 @@ func _fight(knight: Creature, seconds: float, give_up: float, dodge: bool = true
 		var dist := Vector2(to.x, to.z).length()
 		var in_bite := s.combat.bite_would_reach(d, knight) or (mount != null and s.combat.bite_would_reach(d, mount))
 		var in_claw := s.combat.claw_would_hit(d, knight) or (mount != null and s.combat.claw_would_hit(d, mount))
-		d.input.look_yaw = atan2(-to.x, -to.z)
+		# The aim dot on whichever of rider and horse is nearer the teeth (a
+		# bite takes what is nearest the dot).
+		var aim := knight
+		if mount != null and d.mouth().distance_to(CombatRules.centre(mount)) < d.mouth().distance_to(CombatRules.centre(knight)):
+			aim = mount
+		aim_dot_at(CombatRules.centre(aim))
 		if knight.charge == KnightCharge.CHARGE and was != KnightCharge.CHARGE:
 			charges += 1
 		was = knight.charge
