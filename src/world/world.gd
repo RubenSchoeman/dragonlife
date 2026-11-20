@@ -46,6 +46,7 @@ var nests: NestSites
 var _territories: Territories
 var _castles: CastleSites
 var _farms: FarmSites
+var _roads: RoadNet
 
 var _voxel_tool: VoxelTool
 
@@ -316,6 +317,13 @@ func farm_sites() -> FarmSites:
 	if _farms == null:
 		_farms = FarmSites.new(castle_sites())
 	return _farms
+
+
+## The roads between castles and to their farms (worked out on first ask).
+func road_net() -> RoadNet:
+	if _roads == null:
+		_roads = RoadNet.new(farm_sites())
+	return _roads
 
 
 ## Every species' nest (x, z) that has a site.

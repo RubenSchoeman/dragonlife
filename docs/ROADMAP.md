@@ -275,9 +275,9 @@ Owner request (2026-11-19): farms near castles (close enough for the castle to c
 
 **Play-test:** fly from a castle to its farms; they sit well on the ground, fields follow the slope; the frame rate holds.
 
-## ⬜ Phase 24 — Roads
+## 🟨 Phase 24 — Roads (in progress; design note `docs/design/farms.md`)
 
-- [ ] `RoadNet`: castle ↔ its farms, castle ↔ two nearest castles within 4 km; seeded, from either end (task 1)
+- [x] `RoadNet`: castle ↔ its farms, castle ↔ neighbour castles within 4 km (relative neighbourhood graph); seeded, from either end (task 1)
 - [ ] `RoadRoute`: A* over the terrain shape (slope cost, no deep water, gates open), smoothing, cache on a worker (task 2)
 - [ ] Ribbon meshes by draw range; flora skips roads; strips over dug ground hidden (task 3)
 - [ ] `RoadFollow` for humans (road speed ratio); console `roads`, `tproad`; scenario `road`; wiki (task 4)

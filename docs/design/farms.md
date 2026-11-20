@@ -58,7 +58,7 @@ Order matters:
    - Claws break buildings (`FarmDef.claw_ratio`). A broken fence lets the animals out (they go wild and bolt).
 4. **Roads.**
    - **Ribbons, not terrain edits.** A road is a polyline; its mesh is a flat-shaded strip ~3 m wide laid 5 cm over `TerrainShape` heights, built per area in draw range. The generator is not changed (`GENERATOR_VERSION` stays 1) and nothing is saved or sent.
-   - **The net:** each castle to each of its farms; each castle to its two nearest neighbour castles within 4 km (an edge kept once, keyed by the two ids in order). Both ends are seeded, so each road can be worked out from either end on any machine.
+   - **The net:** each castle to each of its farms; castles within 4 km to each other when no third castle is nearer to both (the relative neighbourhood graph; Phase 24 replaced the planned "two nearest", see "As built — Phase 24"). An edge is kept once, keyed by the two ids in order, and can be worked out from either end on any machine.
    - **Routing:** A* over a coarse grid (8 m) on `TerrainShape.height_at`: cost rises steeply with slope, water deeper than 0.5 m is closed (no bridges in Phase 24), castle and farm footprints closed except their gates. Smoothed and cached per edge. No route within a cost cap → no road.
    - Flora skips road strips (as castle footprints). Digging under a road leaves the ribbon floating there: the road view hides strip pieces whose ground was edited (the edit log is known on every machine).
    - Humans walking a road follow its polyline (`RoadFollow`), and go faster on it (`road_speed` ratio 1.2).
@@ -175,3 +175,15 @@ The order the owner's end goal suggests, each a phase or more once planned:
 - Scenario `farm` (seed 1): the nearest farm is `-1_0/0` (a `farm`, forest, 150 m from the fort `-1_0`, terrace 2.8 m on its low side, 10 plots). The dragon lands on the terrace (12.91 m, top 12.9), on the barn's ridge (21.0 m; eaves 17.4) and on a field (on the ground); no plants on the yard, ramp or plots (245 round it); drawn only with a renderer; freed 9 km away. With the renderer: three screenshots (`out/farm_view*.png`).
 - `Scenario.wants_farms()` was not needed: farms have no live state yet (no creatures, no saves), so older scenarios are unchanged. It comes with farm animals (Phase 25).
 - Wiki: `docs/wiki/farms.md` (with a `farms` table from `content/farms` by `tools/wiki.sh`), a Farms column in the castles table, links from the README, `castles.md`, `world.md` and `console.md`.
+
+## As built — Phase 24
+
+### Task 1: `RoadNet` (2026-11-20)
+
+- `src/world/road_net.gd` (rules) and `src/world/road_edge.gd` (one road). `World.road_net()` makes it on first use over `World.farm_sites()`.
+- **Which castles are joined:** the plan said each castle to its two nearest within 4 km. That rule is not symmetric (B may be among A's two nearest while A is not among B's), so a castle's roads would hang on castles up to 8 km off. Built instead: castles A and B, at most `MAX_CASTLE_ROAD` 4 km apart, are joined when no third castle is nearer to both of them than they are to each other (`joined`: the relative neighbourhood graph). It is symmetric, joins every castle to its nearest neighbour, never runs a road past a castle that stands between, and needs only the castles within 4 km of one end. Seed 1 (no nests or lairs checked), 7 × 7 cells: 2.5 castle roads a castle, every castle has one.
+- **Farm roads:** each castle to each of its farms (`road_of_farm`).
+- **A road** (`RoadEdge`): `id` "<a>|<b>" with the two site ids in string order (`id_of`; a farm id holds a "/", a castle id never), `kind` `castle` or `farm`, `a`/`b`, and their points `a_point`/`b_point`: 3 m (`GATE_CLEAR`) past the foot of the gate ramp, straight out of the gate, on the ground (`castle_gate` from `CastleGround.ramp_frame`, `farm_gate` from `FarmSite.ramp_size`). `span()`, `end_at(site, other)`, `has_end`. The same object is given from either end (cached by id).
+- **Queries:** `roads_of(castle)` (its farms' roads, then its castle roads nearest first), `neighbours(castle)`, `by_id`, `near(from, radius)` (by the straight line between the ends, nearest first; task 3 replaces it with the routed way), `distance_to(road, point)`.
+- ~8 ms a castle the first time (castle cells within 4 km and their farms), then cached.
+- Test: `tests/unit/test_road_net.gd` (ids from either end, symmetric and shared, the neighbour rule checked against every pair, the nearest is always joined, a road per farm, ends past the gates on the ground, `near`, the same seed the same roads).

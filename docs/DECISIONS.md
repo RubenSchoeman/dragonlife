@@ -808,3 +808,10 @@ Owner request; Phases 23–28; umbrella note `docs/design/farms.md`. Owner choic
 | Farm meshes and layer (task 3) | One mesh per farm (terrace, ramp, post-and-rail fences, gabled roofs, well, plots draped on the terrain); `FarmLayer` like `CastleLayer` but solid within 400 m and drawn within 1200 m | Farms are small and many (~1.3 per castle); a nearer range keeps the draw cost down |
 | Fence collision (task 3) | A fence collides as its whole box, though drawn as posts and rails | Pen animals (Phase 25) must not slip between rails; simple boxes keep collision cheap |
 | No plants on farms (task 3) | `FloraScatter` skips yards (+2 m), gate ramps and plots, worked out on the main thread (`farms_for`) and passed by every flora user | Plants are known by index; every machine must skip the same ones |
+
+## Phase 24 — Roads (2026-11-20)
+
+| Decision | Choice | Why |
+|---|---|---|
+| Castle-to-castle roads (task 1) | Castles ≤ 4 km apart are joined when no third castle is nearer to both (relative neighbourhood graph), not "the two nearest" planned | Symmetric (a road is the same from either end) and needs only castles within 4 km of one end; every castle reaches its nearest; no road runs past a castle in between |
+| Road ends (task 1) | 3 m past the foot of each gate ramp, straight out of the gate, on the ground; roads keyed "<a>|<b>" in string order | Both machines and both ends agree; the routing (task 2) starts off the ramps |
