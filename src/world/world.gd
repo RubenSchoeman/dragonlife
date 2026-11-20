@@ -326,6 +326,11 @@ func road_net() -> RoadNet:
 	return _roads
 
 
+func _exit_tree() -> void:
+	if _roads != null:
+		_roads.wait_all()
+
+
 ## Every species' nest (x, z) that has a site.
 func nest_points() -> Array[Vector2]:
 	var out: Array[Vector2] = []

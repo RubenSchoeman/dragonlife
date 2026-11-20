@@ -22,6 +22,11 @@ var shape: TerrainShape
 var _edges := {}
 ## castle id -> Array[RoadEdge] (its roads, once worked out).
 var _of_castle := {}
+## edge id -> WorkerThreadPool task routing it.
+var _tasks := {}
+## [edge id, RoadRoute, points] routed on a worker, waiting for `poll`.
+var _done: Array = []
+var _mutex := Mutex.new()
 
 
 func _init(p_farms: FarmSites) -> void:
@@ -117,6 +122,76 @@ static func distance_to(r: RoadEdge, p: Vector3) -> float:
 	var ab := b - a
 	var t := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
 	return q.distance_to(a + ab * t)
+
+
+## The road's way over the land, routed now on this thread when it is not
+## yet (waits for a worker already routing it).
+func route_of(r: RoadEdge) -> PackedVector3Array:
+	if not r.routed:
+		if _tasks.has(r.id):
+			_finish(r.id)
+			poll()
+		else:
+			var router := RoadRoute.for_road(shape, farms, r.a_point, r.b_point)
+			_take(r, router, router.route(r.a_point, r.b_point))
+	return r.points
+
+
+## Starts routing the road on a worker thread (nothing when it is routed or
+## routing). `poll` takes the result.
+func request_route(r: RoadEdge) -> void:
+	if r.routed or _tasks.has(r.id):
+		return
+	var router := RoadRoute.for_road(shape, farms, r.a_point, r.b_point)  # sites worked out here
+	var id := r.id
+	var a := r.a_point
+	var b := r.b_point
+	_tasks[id] = WorkerThreadPool.add_task(func() -> void:
+		var pts := router.route(a, b)
+		_mutex.lock()
+		_done.append([id, router, pts])
+		_mutex.unlock())
+
+
+## Takes the roads routed on workers since the last call; returns them.
+func poll() -> Array[RoadEdge]:
+	_mutex.lock()
+	var done := _done
+	_done = []
+	_mutex.unlock()
+	var out: Array[RoadEdge] = []
+	for item: Array in done:
+		var id: StringName = item[0]
+		_finish(id)
+		var r: RoadEdge = _edges[id]
+		_take(r, item[1], item[2])
+		out.append(r)
+	return out
+
+
+## Whether a road is being routed or waits for `poll`.
+func is_routing() -> bool:
+	return not _tasks.is_empty() or not _done.is_empty()
+
+
+## Waits for every worker (call before freeing the net).
+func wait_all() -> void:
+	for id: StringName in _tasks.keys():
+		_finish(id)
+	poll()
+
+
+func _finish(id: StringName) -> void:
+	if _tasks.has(id):
+		WorkerThreadPool.wait_for_task_completion(_tasks[id])
+		_tasks.erase(id)
+
+
+func _take(r: RoadEdge, router: RoadRoute, pts: PackedVector3Array) -> void:
+	r.points = pts
+	r.routed = true
+	r.route_ms = router.millis
+	r.route_cells = router.expanded
 
 
 ## Where a road leaves a castle: GATE_CLEAR m past the foot of its gate
