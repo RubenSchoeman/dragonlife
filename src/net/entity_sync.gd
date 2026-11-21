@@ -22,11 +22,12 @@ var _item_interest := {}
 var _item_sent := {}
 ## Server: peer id -> {castle id -> [garrison version, walls version] the client has}.
 var _castle_sent := {}
-## Server: peer id -> {farm id -> herds version the client has}.
+## Server: peer id -> {farm id -> herds + work version the client has}.
 var _farm_sent := {}
 ## Client: farm id -> {"pens": {kind: heads left}, "produce": {kind: [stock,
-## at]}, "version": int} of the farms the server told about (a farm missing
-## here is untouched: full pens, full produce).
+## at]}, "plots": [PlotState record, ...], "farmers": n, "barn": {good: n},
+## "version": int} of the farms the server told about (a farm missing here
+## is untouched: full pens, full produce, fields worked out from the seed).
 var farms := {}
 ## Server: castles within this distance (m) of a player are sent (tests widen it).
 var castle_range := CASTLE_RANGE
@@ -89,10 +90,12 @@ func _sync_castles(player: NetPlayer) -> void:
 		castle_sync.rpc_id(peer, records)
 
 
-## Farm states (pen counts, produce) of the farms within castle range that
-## changed since this player was last told (docs/design/farms.md, "Phase 25").
+## Farm states (pen counts, produce; plots, farmers, barn) of the farms
+## within castle range that changed since this player was last told
+## (docs/design/farms.md, "Phase 25" and "Phase 26").
 func _sync_farms(player: NetPlayer) -> void:
 	var fa := session.fauna.farm_animals
+	var fw := session.fauna.farm_work
 	if fa == null:
 		return
 	var peer := player.peer_id
@@ -100,23 +103,35 @@ func _sync_farms(player: NetPlayer) -> void:
 		_farm_sent[peer] = {}
 	var sent: Dictionary = _farm_sent[peer]
 	var at := player.body.global_position
-	var records := []
+	var ids := {}
 	for id: StringName in fa.herds:
-		var h: FarmHerds = fa.herds[id]
-		if int(sent.get(id, -1)) == h.version:
+		ids[id] = true
+	if fw != null:
+		for id: StringName in fw.works:
+			ids[id] = true
+	var records := []
+	for id: StringName in ids:
+		var h: FarmHerds = fa.herds.get(id)
+		var w: FarmWork = fw.works.get(id) if fw != null else null
+		var version := (h.version if h != null else 0) + (w.version if w != null else 0)
+		if int(sent.get(id, -1)) == version:
 			continue
 		var site := fa.find(id)
 		if site == null or CastleSites.flat(site.centre, at) > castle_range:
 			continue
-		sent[id] = h.version
-		records.append(farm_record(h))
+		sent[id] = version
+		records.append(farm_record(id, h, w))
 	if not records.is_empty():
 		farm_sync.rpc_id(peer, records)
 
 
-## One farm's state for a client: [id, {"pens", "produce"}, version].
-static func farm_record(h: FarmHerds) -> Array:
-	return [String(h.farm_id), h.to_save(), h.version]
+## One farm's state for a client: [id, {"pens", "produce", "plots",
+## "farmers", "barn"}, version] (either part may be missing).
+static func farm_record(id: StringName, h: FarmHerds, w: FarmWork = null) -> Array:
+	var rec := h.to_save() if h != null else {}
+	if w != null:
+		rec.merge(w.to_save(), true)
+	return [String(id), rec, (h.version if h != null else 0) + (w.version if w != null else 0)]
 
 
 ## Client: farms whose state changed (records from farm_record()).

@@ -57,7 +57,7 @@ func advance(now: float, live: bool = false) -> bool:
 		var s := plots[i]
 		var before := key_of(s)
 		for got: Array in FieldRules.advance(s, now, picker(i), slow):
-			add_to_barn(got[0], int(got[1]))
+			add_to_barn(got[0], int(got[1]), false)
 		if key_of(s) != before:
 			changed = true
 	if changed:
@@ -111,11 +111,13 @@ func set_plot(index: int, stage: int, crop: StringName, now: float) -> void:
 	version += 1
 
 
-func add_to_barn(good: StringName, units: int) -> void:
+## Adds a harvest to the barn. `touch` false: the off-screen work-out's,
+## which the seed and the clock give again (the farm stays untouched).
+func add_to_barn(good: StringName, units: int, touch: bool = true) -> void:
 	if good == &"" or units <= 0:
 		return
 	barn[good] = int(barn.get(good, 0)) + units
-	touched = true
+	touched = touched or touch
 	version += 1
 
 

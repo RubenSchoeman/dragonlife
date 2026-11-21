@@ -375,3 +375,13 @@ Umbrella decisions 6 and 7 in detail. Four tasks, as in the ROADMAP. An in-game 
 - Registry: crop problems, a crop's food must exist, a farm's `crop_weights` must name crops. Wiki: the foods table names the field a crop food comes from.
 - Off-screen: one wheat cycle is ~53 working hours (jobs 4.5 h, growth 48 h) plus the nights it waits; the test asks for at least 3 harvests in 10 days.
 - Test: `tests/unit/test_field_rules.gd`.
+
+### Task 2: saves, sync, drawn plants (2026-11-21)
+
+- `FarmWorkService` (`src/world/farm_work_service.gd`, `FaunaService.farm_work`, updated once a second after the pens; perf section `farm_work`): `work_of`, `update(viewers, now)` (farms within `RANGE` 1.5 km), `add_to_save(out)` (merges `plots`, `farmers`, `barn` into the pens' records), `from_save` (records with any of those keys; kept until looked at). `is_live` is false until task 3.
+- Off-screen harvests go to the barn without touching the farm (`add_to_barn(..., touch = false)`): the seed and the clock give them again, so an untouched farm still saves nothing.
+- `farms.json` format 2 (`SaveMigrations._farms_1_to_2`, no change). `Session` loads and saves both services' keys.
+- Sync: `EntitySync.farm_record(id, herds, work)` (either may be null; version = herds + work); `_sync_farms` goes over both services' farms. `PROTOCOL_VERSION` 28.
+- Drawing: `FieldMeshes` (`clump(crop, stage)`, cached; `spots(site, plot, crop, eaten_share, shape)`: 7 × 7 grain, 5 × 5 others, seeded jitter, turn and size, fewer when eaten), `FieldView` (child of a drawn `FarmView`; `show_states` rebuilds only when `FarmWork.key_of` of some plot changed; one `MultiMeshInstance3D` per crop and stage, no shadows). `FarmLayer.fields` (a Callable) feeds drawn farms 4 times a second; `Session.farm_fields(site)`: the server's `FarmWork`, or a client's from the last record, or worked out from the seed and the clock before one comes.
+- Seen with the renderer (`tools/screenshot.sh crops`): ripe wheat golden with ears, sprouts, sown soil marks, stubble.
+- Tests: `test_farm_work.gd` (service, save merge, record, the client's one-go work-out equals the server's hourly one, clumps, spots on the ground and thinning, rebuild only on change, the layer draws what it is given), `test_world_save` (plots round trip, format 1 loads). Scenario `crops` part 1.

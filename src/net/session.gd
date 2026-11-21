@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 27
+const PROTOCOL_VERSION := 28
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -89,6 +89,8 @@ var _saved_tick := -1
 var _saved_players := {}
 ## Food items, corpses and creatures sent to clients by range (all machines).
 var entities: EntitySync
+## Client: farm id -> FarmWork drawn from (farm_fields).
+var _client_fields := {}
 ## Animals: the server runs them, everyone draws the ones near them.
 var fauna: FaunaService
 ## Bites, claws, gripping and carrying.
@@ -1212,6 +1214,8 @@ func _apply_save() -> void:
 		fauna.garrisons.from_save(world_save.castles)
 	if fauna.farm_animals != null:
 		fauna.farm_animals.from_save(world_save.farms)
+	if fauna.farm_work != null:
+		fauna.farm_work.from_save(world_save.farms)
 	castle_walls.from_save(world_save.castles)
 	raids.from_save(world_save.castles)
 	_saved_players = world_save.players.duplicate(true)
@@ -1249,6 +1253,8 @@ func save_world(auto: bool = false) -> String:
 	castle_walls.add_to_save(world_save.castles)
 	raids.add_to_save(world_save.castles)
 	world_save.farms = fauna.farm_animals.to_save() if fauna.farm_animals != null else {}
+	if fauna.farm_work != null:
+		fauna.farm_work.add_to_save(world_save.farms)
 	var err := world_save.write()
 	var msg := "Saved %s" % world_save.describe() if err == OK else "Saving failed (error %d)" % err
 	print("[save] ", msg)
@@ -1301,10 +1307,33 @@ func _create_world(world_seed: int) -> void:
 		plants.farms = world.farm_sites()
 		plants.roads = world.road_net()
 	fauna.start(world)
+	if world.farm_layer != null:
+		world.farm_layer.fields = farm_fields
 	combat.start(world)
 	abilities.start(world)
 	nesting.start(world)
 	world_ready.emit(world)
+
+
+## A farm's plot states for drawing (docs/design/farms.md, "Phase 26"): the
+## server's own FarmWork; on a client the last record the server sent, or,
+## before one comes, the fields worked out from the seed and the clock as
+## the server does for a farm nobody touched.
+func farm_fields(site: FarmSite) -> Array[PlotState]:
+	if fauna.farm_work != null:
+		return fauna.farm_work.work_of(site).plots
+	var w: FarmWork = _client_fields.get(site.id)
+	if w == null:
+		w = FarmWork.of(site, world.farm_sites().plots_of(site).size())
+		_client_fields[site.id] = w
+	var rec: Dictionary = entities.farms.get(site.id, {}) if entities != null else {}
+	if rec.has("plots"):
+		if int(rec.get("version", -1)) != int(w.get_meta("told", -2)):
+			w.from_save(rec)
+			w.set_meta("told", int(rec.get("version", -1)))
+	else:
+		w.advance(ProduceRules.hours_of(world.clock))
+	return w.plots
 
 
 ## Creates a dragon node. `simulated`: moved by its own rules here (the local

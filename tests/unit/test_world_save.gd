@@ -30,7 +30,8 @@ func _sample() -> WorldSave:
 	for i in 50:
 		log.add(DigOp.remove_sphere(Vector3(i, -i, i * 2), 1.8))
 	s.edits = log.pack_range(0, log.size())
-	s.farms = {"4_-2/1": {"pens": {"cow": 1}, "produce": {"cow": [0.5, 30.0]}}}
+	s.farms = {"4_-2/1": {"pens": {"cow": 1}, "produce": {"cow": [0.5, 30.0]},
+			"plots": [["wheat", 5, 40.5, 0, 2.0, 3]], "farmers": 2, "barn": {"wheat": 8}}}
 	return s
 
 
@@ -65,6 +66,19 @@ func test_round_trip() -> void:
 	assert_false(FileAccess.file_exists(DIR.path_join("world.json.tmp")), "no temporary files are left")
 	assert_eq(int(back.farms["4_-2/1"]["pens"]["cow"]), 1, "farms come back")
 	assert_almost_eq(float(back.farms["4_-2/1"]["produce"]["cow"][1]), 30.0, 0.0001)
+	var plot := PlotState.new()
+	plot.from_save(back.farms["4_-2/1"]["plots"][0])
+	assert_eq([plot.crop, plot.stage, plot.cycle], [&"wheat", FieldRules.RIPE, 3], "plots come back")
+	assert_almost_eq(plot.at, 40.5, 0.0001)
+	assert_eq(int(back.farms["4_-2/1"]["farmers"]), 2)
+	assert_eq(int(back.farms["4_-2/1"]["barn"]["wheat"]), 8)
+
+
+func test_a_format_1_farms_file_loads() -> void:
+	assert_eq(SaveMigrations.current("farms"), 2)
+	var up := SaveMigrations.upgrade("farms", {"format": 1, "farms": {"a/0": {"pens": {"cow": 2}}}})
+	assert_false(up.has("error"), str(up.get("error")))
+	assert_eq(int(up["data"]["farms"]["a/0"]["pens"]["cow"]), 2)
 
 
 func test_a_save_without_farms_has_every_farm_untouched() -> void:

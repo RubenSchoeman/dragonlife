@@ -296,7 +296,7 @@ Owner request (2026-11-19): farms near castles (close enough for the castle to c
 ## 🟨 Phase 26 — Crops and farmers (in progress; design note `docs/design/farms.md`, "Phase 26")
 
 - [x] `CropDef` content (wheat, barley, cabbage, carrots, turnips) and `FieldRules`: plough, sow, water, grow, ripe, spoil; off-screen advance (task 1)
-- [ ] Plot state saved and synced; plants drawn as a `MultiMesh` per farm and stage (task 2)
+- [x] Plot state saved and synced; plants drawn as a `MultiMesh` per farm and stage (task 2)
 - [ ] `farmer` content and `FarmerBrain`: job choice, walk, work poses, carry to the barn; milking, shearing, eggs; sleep at night (task 3)
 - [ ] A dragon eats a ripe plot; console `field`; scenario `crops`; perf with a farm in range; wiki (task 4)
 

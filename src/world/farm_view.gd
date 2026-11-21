@@ -11,6 +11,8 @@ var plots: Array[FarmPlot] = []
 var shape: TerrainShape
 var body: StaticBody3D
 var mesh: MeshInstance3D
+## The plants on its plots (made with the mesh).
+var fields: FieldView
 
 
 func _init(p_site: FarmSite, p_plots: Array[FarmPlot] = [], p_shape: TerrainShape = null) -> void:
@@ -49,8 +51,13 @@ func set_drawn(drawn: bool) -> void:
 		mesh.name = "Mesh"
 		mesh.mesh = FarmMeshes.build(site, plots, shape)
 		add_child(mesh)
+		if not plots.is_empty():
+			fields = FieldView.new(site, plots, shape)
+			add_child(fields)
 	if mesh != null:
 		mesh.visible = drawn
+	if fields != null:
+		fields.visible = drawn
 
 
 func is_drawn() -> bool:

@@ -34,6 +34,8 @@ var spawning := true
 var garrisons: GarrisonService
 ## Server: the farms' pen animals (FarmAnimalService).
 var farm_animals: FarmAnimalService
+## Server: the farms' fields and farmers (FarmWorkService).
+var farm_work: FarmWorkService
 ## Server: the last corpse made (CombatService picks it up after a kill).
 var last_corpse: FoodItem
 ## Server: slowest server_tick so far (µs), for the `fauna` command and tests.
@@ -68,6 +70,7 @@ func start(world: World) -> void:
 		farm_animals = FarmAnimalService.new(sim, world.farm_sites())
 		sim.farms = farm_animals.find
 		farm_animals.spawner = spawner
+		farm_work = FarmWorkService.new(world.farm_sites())
 	if world.fauna_layer != null:
 		world.fauna_layer.find_dragon = func(id: int) -> Dragon: return session.dragons.get(id)
 
@@ -103,6 +106,9 @@ func _server_tick(tick: int) -> void:
 		t = Time.get_ticks_usec()
 		farm_animals.update(_viewers())
 		PerfStats.since(&"farm_animals", t)
+		t = Time.get_ticks_usec()
+		farm_work.update(_viewers(), ProduceRules.hours_of(clock))
+		PerfStats.since(&"farm_work", t)
 	if tick % SIM_EVERY == 0:
 		var t := Time.get_ticks_usec()
 		if not paused:

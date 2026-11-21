@@ -26,6 +26,10 @@ var range_scale := 1.0
 var max_draw := 2048.0
 ## Whether this machine draws (false on a headless server).
 var draws := true
+## The plot states a drawn farm's fields show: fields.call(site) ->
+## Array[PlotState] (Session: the server's FarmWork, or a client's record or
+## work-out). Not set: no plants drawn.
+var fields: Callable
 
 var _views := {}  # farm id -> FarmView
 var _pinned := {}  # farm id -> ticks msec until which `ensure` keeps it
@@ -75,7 +79,10 @@ func update(solid: Array[Vector3], eye: Vector3) -> void:
 		if not _views.has(id):
 			_make(sites.by_id(id))
 	for id: StringName in _views:
-		(_views[id] as FarmView).set_drawn(draws and wanted.get(id, kept.get(id, false)))
+		var view := _views[id] as FarmView
+		view.set_drawn(draws and wanted.get(id, kept.get(id, false)))
+		if view.fields != null and view.is_drawn() and fields.is_valid():
+			view.fields.show_states(fields.call(view.site))
 
 
 ## The farms wanted near these points: farm id -> whether drawn. Within

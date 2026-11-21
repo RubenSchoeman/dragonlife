@@ -17,7 +17,7 @@ static var STEPS := {
 	# castles.json (Phase 16): castles that differ from the seed. Format 1 is the first.
 	"castles": [_castles_1_to_2, _castles_2_to_3],
 	# farms.json (Phase 25): farms that differ from the seed. Format 1 is the first.
-	"farms": [],
+	"farms": [_farms_1_to_2],
 }
 
 
@@ -253,4 +253,10 @@ static func _castles_2_to_3(d: Dictionary) -> Dictionary:
 			var c: Variant = castles[id]
 			if c is Dictionary and not (c as Dictionary).has("raids"):
 				c["raids"] = {}
+	return d
+
+
+## farms.json 1 → 2 (Phase 26): a farm's record may also hold "plots",
+## "farmers" and "barn" (FarmWork); all optional, so nothing changes.
+static func _farms_1_to_2(d: Dictionary) -> Dictionary:
 	return d
