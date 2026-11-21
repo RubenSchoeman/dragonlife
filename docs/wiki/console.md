@@ -44,7 +44,7 @@ These are the most useful ones for playing and testing.
 | `tpcastle [id\|nearest] [yard\|wall\|tower\|gate\|above\|stable]` | Go to a castle (see [Castles](castles.md)) |
 | `farms [radius]`, `farm info [id]` | The farms near you; one farm's details (see [Farms](farms.md)) |
 | `tpfarm [id\|nearest] [yard\|barn\|house\|field\|gate\|above]` | Go to a farm |
-| `farm animals [id]`, `farm fence break <pen> [id]` | A farm's pens: heads left, how many are about; break a pen's gate so its animals run off wild (server) |
+| `farm animals [id]`, `farm produce [id]`, `farm take <pen> [n] [id]`, `farm fence break <pen> [id]` | A farm's pens: heads left, how many are about; the milk, eggs and wool in stock; take some; break a pen's gate so its animals run off wild (server) |
 | `roads [radius]`, `road info [id]` | The roads near you; one road's details (see [Farms](farms.md)) |
 | `tproad [id\|nearest] [a\|b\|middle\|<0..1>]` | Go onto a road |
 | `road walk <role> [run] [id]` | (Host) send a human along a road |

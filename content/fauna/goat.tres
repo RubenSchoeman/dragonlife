@@ -30,6 +30,10 @@ group_min = 2
 group_max = 5
 group_radius = 10.0
 home_radius = 70.0
+produce = &"milk"
+produce_hours = 24.0
+produce_by = &"farmer"
+produce_max = 1.0
 cry_sound = &"cry_bleat"
 habitats = {
 &"snow": 30.0

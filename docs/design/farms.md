@@ -293,3 +293,12 @@ Umbrella decision 5 in detail. Four tasks, as in the ROADMAP.
 - Console (`FarmCommands`, now given the session): `farm animals [id]`, `farm fence break <pen> [id]` (server only; the gate is not drawn broken, saved or sent until Phase 27).
 - Scenario `farm_animals` part 2 (`wants_farms`): the fort's farm `-1_0/0` (3 cows, 4 pigs, 10 chickens) fills 60 m off the gate, each in its own pen on the terrace; landing by the cow pen sends the 3 cows to its far side; chickens by the coop head for ≥ 3 spots; the pig pen's gate broken, the 4 pigs run off wild. Screenshots `pens`, `cows_shy`.
 - Test: `tests/unit/test_farm_animals.gd` (herds, ground with a broken gate, a fence stops a running cow, graze in the pen and run to its far side, chickens scatter, fold / kill / stray, a broken pen, nearest first).
+
+### Task 3: produce (2026-11-21)
+
+- `FaunaDef` "Produce" group (`produce`, `produce_hours`, `produce_by` `BY_FARMER`/`BY_SELF`, `produce_max`); content as planned (cow milk 12 h, goat milk 24 h, sheep wool 96 h, all 1 a head by a farmer; hens eggs 24 h, 2 a hen, laid). Registry: `produce` and `produce_hours` together; `produce_max` > 0; `produce_by` known.
+- `ProduceRules` (`src/world/produce_rules.gd`): `hours_of(clock)` (in-game hours since the world began), `gives`, `cap`, `stock_at`, `take` (whole units; returns the new record and how many).
+- `FarmHerds.produce` (kind → [stock, at]), `stock(kind, now)`, `take(kind, n, now)`; `differs` once any is taken; saved as `"produce": {kind: [stock, at]}`.
+- Console: `farm produce [id]`, `farm take <pen> [n] [id]` (server).
+- Scenario `farm_animals` part 3: the fort farm's 3 cows milked dry, 1.5 milkings back 6 in-game hours later.
+- Tests: `test_farm_animals` (`test_produce_grows_from_the_clock_and_is_taken`, `test_herds_keep_produce_in_their_save`).

@@ -226,3 +226,38 @@ func test_cap_holds_nearest_first() -> void:
 	fa.update([Vector3(230, 0, 0)])
 	assert_lte(fa.live_count(), old_cap)
 	assert_eq(fa.live_of(&"t/1").size(), FarmHerds.of(other).total(), "the nearer farm is filled first")
+
+
+func test_produce_grows_from_the_clock_and_is_taken() -> void:
+	var cow := FaunaDef.find(&"cow")
+	var pig := FaunaDef.find(&"pig")
+	assert_true(ProduceRules.gives(cow))
+	assert_false(ProduceRules.gives(pig), "pigs give nothing but meat")
+	assert_eq(ProduceRules.stock_at([], 3, cow, 5.0), 3.0, "no record: full")
+	# Milked dry at hour 10: one a head every 12 h, at most one a head.
+	var out := ProduceRules.take([], 5, 3, cow, 10.0)
+	assert_eq(int(out[1]), 3)
+	assert_almost_eq(ProduceRules.stock_at(out[0], 3, cow, 16.0), 1.5, 0.001)
+	assert_almost_eq(ProduceRules.stock_at(out[0], 3, cow, 100.0), 3.0, 0.001, "capped")
+	assert_almost_eq(ProduceRules.stock_at(out[0], 1, cow, 100.0), 1.0, 0.001, "fewer heads, lower cap")
+	assert_eq(ProduceRules.stock_at(out[0], 3, cow, 4.0), 0.0, "never below nothing")
+	var half := ProduceRules.take(out[0], 5, 3, cow, 16.0)
+	assert_eq(int(half[1]), 1, "only whole units")
+	assert_almost_eq(float(half[0][0]), 0.5, 0.001)
+	# Hens: two eggs a hen kept.
+	assert_eq(ProduceRules.cap(FaunaDef.find(&"chicken"), 10), 20.0)
+	assert_eq(FaunaDef.find(&"chicken").produce_by, FaunaDef.BY_SELF)
+	assert_eq(FaunaDef.find(&"sheep").produce, &"wool")
+
+
+func test_herds_keep_produce_in_their_save() -> void:
+	var h := FarmHerds.of(_farm)
+	assert_false(h.differs())
+	assert_eq(h.take(&"cow", 2, 30.0), 2)
+	assert_eq(h.take(&"pig", 2, 30.0), 0)
+	assert_true(h.differs(), "taking produce is a change")
+	var saved := JSON.parse_string(JSON.stringify(h.to_save())) as Dictionary
+	var again := FarmHerds.of(_farm)
+	again.from_save(saved)
+	assert_almost_eq(again.stock(&"cow", 36.0), 2.5, 0.001)
+	assert_eq(again.stock(&"chicken", 36.0), 20.0, "an untouched coop is full")

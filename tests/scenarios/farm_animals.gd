@@ -5,7 +5,9 @@ extends Scenario
 ## (the fort's `-1_0/0`) fill as the dragon comes near, every animal in
 ## its pen on the terrace; landing in the yard sends the cows to the far
 ## side of their pen and the chickens scattering; a pen's gate broken, its
-## pigs run off wild. See docs/design/farms.md, "Phase 25".
+## pigs run off wild. Task 3: the cows are milked dry (`farm take`) and
+## their milk comes back with the clock (`time`). See docs/design/farms.md,
+## "Phase 25".
 
 const ROW: Array[StringName] = [&"cow", &"pig", &"sheep", &"goat", &"chicken", &"chicken"]
 
@@ -28,6 +30,7 @@ func run() -> void:
 	DebugConsole.execute("killall")
 	await _look(d, fauna, w)
 	await _pens(d, fauna, w)
+	await _produce(fauna, w)
 
 
 ## The look: the row standing still side on (the last chicken running).
@@ -181,3 +184,24 @@ func _pens(d: Dragon, fauna: FaunaService, w: World) -> void:
 		check(before > 0 and fa.herds_of(site).count(&"pig") == 0 and wild == before, "The pigs ran off wild (%d of %d)" % [wild, before])
 		note("after", DebugConsole.execute("farm animals %s" % site.id))
 		DebugConsole.execute("fauna off")
+
+
+## Milk the fort farm's cows dry; six in-game hours later each has half a
+## milking again.
+func _produce(fauna: FaunaService, w: World) -> void:
+	var site := w.farm_sites().nearest(dragon().global_position, FarmCommands.LOOK)
+	var l := site.layout()
+	var cows := l.pens.find(l.pen_of(&"cow"))
+	if cows < 0:
+		return
+	var h := fauna.farm_animals.herds_of(site)
+	var heads := h.count(&"cow")
+	note("produce_before", DebugConsole.execute("farm produce %s" % site.id))
+	var said := DebugConsole.execute("farm take %d 99 %s" % [cows, site.id])
+	note("take", said)
+	check(said.begins_with("Took %d milk" % heads), "The full cows are milked: one milking a head (%s)" % said)
+	var hour := w.clock.hour()
+	DebugConsole.execute("time %f" % fposmod(hour + 6.0, 24.0))
+	var now := ProduceRules.hours_of(w.clock)
+	check(absf(h.stock(&"cow", now) - heads * 0.5) < 0.05, "Six hours on, half a milking a head (%.2f)" % h.stock(&"cow", now))
+	note("produce_after", DebugConsole.execute("farm produce %s" % site.id))

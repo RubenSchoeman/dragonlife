@@ -8,7 +8,7 @@ extends RefCounted
 const LOOK := 6000.0
 ## Where `tpfarm` puts you.
 const PLACES: Array[StringName] = [&"yard", &"barn", &"house", &"field", &"gate", &"above"]
-const FARM_USAGE := "farm info|animals [id] | farm fence break <pen> [id]"
+const FARM_USAGE := "farm info|animals|produce [id] | farm take <pen> [n] [id] | farm fence break <pen> [id]"
 
 
 static func register(world: World, get_subject: Callable, teleport: Callable, session: Session = null) -> void:
@@ -35,13 +35,24 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 		if a.is_empty():
 			return "usage: " + FARM_USAGE
 		match a[0]:
-			"info", "animals":
+			"info", "animals", "produce":
 				var site := _pick(world, get_subject, a[1] if a.size() >= 2 else "nearest")
 				if site == null:
 					return "No such farm within %.0f m" % LOOK
 				if a[0] == "animals":
 					return animals(session, site)
+				if a[0] == "produce":
+					return produce(session, site)
 				return info(world, site, _here(get_subject))
+			"take":
+				if a.size() < 2 or not a[1].is_valid_int():
+					return "usage: farm take <pen> [n] [id]"
+				var n := a[2].to_int() if a.size() >= 3 and a[2].is_valid_int() else 1
+				var which := a[3] if a.size() >= 4 else (a[2] if a.size() == 3 and not a[2].is_valid_int() else "nearest")
+				var site := _pick(world, get_subject, which)
+				if site == null:
+					return "No such farm within %.0f m" % LOOK
+				return take(session, site, a[1].to_int(), n)
 			"fence":
 				if a.size() < 3 or a[1] != "break" or not a[2].is_valid_int():
 					return "usage: farm fence break <pen> [id]"
@@ -140,6 +151,40 @@ static func animals(session: Session, site: FarmSite) -> String:
 		lines.append("  pen %d: %s %d/%d, %d live%s" % [i, pen.kind, h.count(pen.kind), int(h.full.get(pen.kind, 0)), n,
 				" (broken open)" if FarmAnimalService.is_broken(site, pen) else ""])
 	return "\n".join(lines)
+
+
+## What each pen gives and how much is in stock now (server).
+static func produce(session: Session, site: FarmSite) -> String:
+	var fa := _farm_animals(session)
+	if fa == null:
+		return "Only the server keeps the farms' animals"
+	var h := fa.herds_of(site)
+	var now := ProduceRules.hours_of(session.world.clock)
+	var lines := PackedStringArray(["%s (%s) at hour %.1f:" % [site.id, site.def.id, now]])
+	var l := site.layout()
+	for i in l.pens.size():
+		var kind := l.pens[i].kind
+		var def := FaunaDef.find(kind)
+		if not ProduceRules.gives(def):
+			lines.append("  pen %d: %s give nothing but meat" % [i, kind])
+			continue
+		lines.append("  pen %d: %s %s %.2f of %.0f (one a head every %.0f h, %s)" % [i, kind, def.produce, h.stock(kind, now),
+				ProduceRules.cap(def, h.count(kind)), def.produce_hours, "laid" if def.produce_by == FaunaDef.BY_SELF else "by a farmer"])
+	return "\n".join(lines)
+
+
+## Takes up to `n` units from pen `index` (the farmers' job from Phase 26).
+static func take(session: Session, site: FarmSite, index: int, n: int) -> String:
+	var fa := _farm_animals(session)
+	if fa == null:
+		return "Only the server keeps the farms' animals"
+	var l := site.layout()
+	if index < 0 or index >= l.pens.size():
+		return "%s has pens 0..%d" % [site.id, l.pens.size() - 1]
+	var kind := l.pens[index].kind
+	var def := FaunaDef.find(kind)
+	var got := fa.herds_of(site).take(kind, n, ProduceRules.hours_of(session.world.clock))
+	return "Took %d %s from the %s pen of %s" % [got, def.produce if def != null and def.produce != &"" else &"nothing", kind, site.id]
 
 
 ## Breaks pen `index`'s gate (server only: not drawn, saved or sent until

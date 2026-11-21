@@ -23,6 +23,9 @@ const BIPED := &"biped"
 const CATAPULT := &"catapult"
 ## A farm bird (a chicken): two legs and two wings that flap as it runs.
 const BIRD := &"bird"
+## How produce is had (`produce_by`).
+const BY_FARMER := &"farmer"
+const BY_SELF := &"self"
 ## Content kinds that hold creatures (FaunaDef or a subclass).
 const KINDS: Array[String] = ["fauna", "humans", "siege"]
 
@@ -105,6 +108,18 @@ const KINDS: Array[String] = ["fauna", "humans", "siege"]
 @export var attack_interval := 1.0
 ## Attacks dragons shorter (body_length, m) than this; bigger ones it flees.
 @export var attack_dragon_below := 0.0
+
+@export_group("Produce")
+## Farm animals: the good one gives (a good id: milk, eggs, wool; goods
+## become content in Phase 27; empty = none), in-game hours for one unit from
+## one head, how it is had (`farmer`: milked or sheared, it waits on the
+## animal; `self`: laid in the pen, an egg), and how many units a head holds
+## (or a coop keeps per hen) before no more come. ProduceRules works the
+## stock out from the clock. See docs/design/farms.md, "Phase 25".
+@export var produce: StringName = &""
+@export var produce_hours := 0.0
+@export var produce_by: StringName = BY_FARMER
+@export var produce_max := 1.0
 
 @export_group("Sound")
 ## Its cry when hurt and as it dies (a sound id; empty = silent).

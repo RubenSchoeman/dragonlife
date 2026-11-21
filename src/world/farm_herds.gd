@@ -9,6 +9,8 @@ var farm_id := &""
 ## kind (fauna id) -> heads when full, and heads left.
 var full := {}
 var left := {}
+## kind -> [stock, at] of what its pen gives (ProduceRules; none = full).
+var produce := {}
 
 
 ## Full herds for `site` (its style's pens).
@@ -52,20 +54,45 @@ func fill() -> void:
 	left = full.duplicate()
 
 
+## Units of what `kind`'s pen gives in stock at in-game hour `now`.
+func stock(kind: StringName, now: float) -> float:
+	return ProduceRules.stock_at(produce.get(kind, []), count(kind), FaunaDef.find(kind), now)
+
+
+## Takes up to `n` whole units of `kind`'s produce at hour `now`; returns
+## how many.
+func take(kind: StringName, n: int, now: float) -> int:
+	var def := FaunaDef.find(kind)
+	if not ProduceRules.gives(def):
+		return 0
+	var out := ProduceRules.take(produce.get(kind, []), n, count(kind), def, now)
+	produce[kind] = out[0]
+	return int(out[1])
+
+
 ## Whether it differs from the seed (what is saved).
 func differs() -> bool:
+	if not produce.is_empty():
+		return true
 	for kind: StringName in full:
 		if count(kind) != int(full[kind]):
 			return true
 	return false
 
 
-## {"pens": {kind: heads left}} (farms.json, task 4).
+## {"pens": {kind: heads left}, "produce": {kind: [stock, at]}}
+## (farms.json, task 4).
 func to_save() -> Dictionary:
 	var pens := {}
 	for kind: StringName in left:
 		pens[String(kind)] = int(left[kind])
-	return {"pens": pens}
+	var out := {"pens": pens}
+	if not produce.is_empty():
+		var p := {}
+		for kind: StringName in produce:
+			p[String(kind)] = [float(produce[kind][0]), float(produce[kind][1])]
+		out["produce"] = p
+	return out
 
 
 ## Takes a saved record; kinds the style no longer keeps are dropped and
@@ -78,6 +105,13 @@ func from_save(data: Dictionary) -> void:
 		var k := StringName(str(kind))
 		if full.has(k):
 			left[k] = clampi(int(pens[kind]), 0, int(full[k]))
+	var got: Variant = data.get("produce", {})
+	if got is Dictionary:
+		for kind: Variant in got:
+			var k := StringName(str(kind))
+			var rec: Variant = got[kind]
+			if full.has(k) and rec is Array and (rec as Array).size() >= 2:
+				produce[k] = [float(rec[0]), float(rec[1])]
 
 
 func describe() -> String:

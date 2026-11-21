@@ -154,6 +154,10 @@ func _validate() -> void:
 			_need("fauna", prey_id, what)
 		if fauna.cry_sound != &"":
 			_need("sounds", fauna.cry_sound, what)
+		if (fauna.produce != &"") != (fauna.produce_hours > 0.0):
+			_problems.append("%s: produce and produce_hours go together" % what)
+		if fauna.produce != &"" and (fauna.produce_max <= 0.0 or not fauna.produce_by in [FaunaDef.BY_FARMER, FaunaDef.BY_SELF]):
+			_problems.append("%s: produce_max over 0 and produce_by farmer or self" % what)
 	for dragon: DragonDef in all_raw("dragons"):
 		var what := "dragon %s" % dragon.id
 		if not DragonDef.TAIL_TIPS.has(dragon.tail_tip):
