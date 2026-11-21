@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CropDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/crop_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wheat"
+display_name = "Wheat"
+stage_hours = PackedFloat32Array(8.0, 16.0, 24.0)
+water_stages = PackedInt32Array(2, 4)
+spoil_hours = 48.0
+yield_good = &"wheat"
+yield_amount = 4
+food = &"wheat"
+portions = 8.0
+shape = &"grain"
+height = 1.0
+color_green = Color(0.32, 0.56, 0.2, 1)
+color_ripe = Color(0.86, 0.72, 0.32, 1)

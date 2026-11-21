@@ -24,6 +24,7 @@ const KINDS := {
 	"sounds": preload("res://src/audio/sound_def.gd"),
 	"castles": preload("res://src/world/castle_def.gd"),
 	"farms": preload("res://src/world/farm_def.gd"),
+	"crops": preload("res://src/world/crop_def.gd"),
 	"humans": preload("res://src/humans/human_def.gd"),
 	"siege": preload("res://src/humans/siege_def.gd"),
 	"players": preload("res://src/humans/human_player_def.gd"),
@@ -244,9 +245,14 @@ func _validate() -> void:
 		for role: Variant in castle.garrison:
 			if (_defs.get("humans", {}) as Dictionary).get(StringName(str(role))) == null:
 				_problems.append("castle %s: garrison role '%s' is no human" % [castle.id, role])
+	for crop: CropDef in all_raw("crops"):
+		_problems.append_array(crop.problems())
+		_need("foods", crop.food, "crop %s" % crop.id)
 	var penned := {}
 	for farm: FarmDef in all_raw("farms"):
 		_problems.append_array(farm.problems())
+		for crop_id: Variant in farm.crop_weights:
+			_need("crops", StringName(str(crop_id)), "farm %s" % farm.id)
 		for biome_id: Variant in farm.biome_weights:
 			_need("biomes", StringName(str(biome_id)), "farm %s" % farm.id)
 		for kind: Variant in farm.pens:

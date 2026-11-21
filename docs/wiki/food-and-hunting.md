@@ -9,10 +9,13 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 <!-- table:foods -->
 | Food | Food a portion | Water a portion | Comes from | Ability bar a portion |
 |---|---|---|---|---|
+| **Barley** | 6 | 1 | Barley field | — |
 | **Beef** | 45 | 5 | Cow | — |
 | **Berries** | 10 | 8 | Berry bush | — |
 | **Boar meat** | 40 | 5 | Boar | Earth dragon +25 |
+| **Cabbage** | 8 | 6 | Cabbage field | — |
 | **Cactus pulp** | 4 | 15 | Cactus | — |
+| **Carrots** | 9 | 3 | Carrots field | — |
 | **Chicken** | 15 | 5 | Chicken | — |
 | **Crystal** | 0 | 0 | Crystal outcrop | Earth dragon +18 |
 | **Dragon meat** | 40 | 6 | a dead dragon | its own species +60 |
@@ -25,6 +28,8 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 | **Mutton** | 40 | 5 | Sheep | — |
 | **Pork** | 40 | 5 | Pig | — |
 | **Reed shoots** | 3 | 6 | Reed | Water dragon +15 |
+| **Turnips** | 10 | 3 | Turnips field | — |
+| **Wheat** | 6 | 1 | Wheat field | — |
 <!-- /table -->
 
 - A dragon only eats what it has room for. Your own species' refill food can still be eaten while the ability bar has room.

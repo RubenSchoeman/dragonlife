@@ -312,3 +312,66 @@ Umbrella decision 5 in detail. Four tasks, as in the ROADMAP.
 - mp test: a farm near BotA loses an animal and is milked; BotA is told both (the bot is not near enough for the animals themselves).
 - Tests: `test_world_save` (farms round trip; no farms.json), `test_farm_animals` (only changed farms saved; loaded before a look).
 - Wiki: `farms.md` ("Farm animals", console rows), `food-and-hunting.md` (generated), `console.md`.
+
+## Phase 26 — crops and farmers (plan, 2026-11-21)
+
+Umbrella decisions 6 and 7 in detail. Four tasks, as in the ROADMAP. An in-game hour is 50 real seconds (a 20-minute day).
+
+### Task 1: `CropDef` and `FieldRules`
+
+- **`CropDef`** (`src/world/crop_def.gd`, content kind `crops`, `content/crops/*.tres`): `id`, `display_name`, `stage_hours` (three numbers: sown → sprouting, sprouting → growing, growing → ripe), `water_stages` (which of sown, sprouting, growing need watering before they grow), `spoil_hours` (ripe this long unharvested → spoilt), `yield_good` and `yield_amount` (a good id and units a ripe plot gives a farmer; goods become `GoodDef`s in Phase 27, until then only checked to be set), `food` (a `FoodDef` id) and `portions` (a ripe plot's food for a dragon; a growing plot gives half), look (`shape`: `grain`, `leafy`, `root`; colours and heights by stage).
+
+  | crop | hours (sown / sprouting / growing) | water | yield | food (food / water a portion) | portions |
+  |---|---|---|---|---|---|
+  | `wheat` | 8 / 16 / 24 (2 days) | sown, growing | 4 wheat | `wheat` 6 / 1 | 8 |
+  | `barley` | 6 / 14 / 22 | sown, growing | 4 barley | `barley` 6 / 1 | 8 |
+  | `cabbage` | 6 / 18 / 30 | all three | 6 cabbage | `cabbage` 8 / 6 | 8 |
+  | `carrot` | 6 / 14 / 26 | sown, growing | 5 carrots | `carrot` 9 / 3 | 6 |
+  | `turnip` | 6 / 12 / 20 | sown | 5 turnips | `turnip` 10 / 3 | 6 |
+
+  New foods `wheat`, `barley`, `cabbage`, `carrot`, `turnip` (content kinds have their own ids, so crop, food and later good may share one). Dragons get no ability energy from them (only `energy_foods` give it).
+- **Stages** (`FieldRules`): `stubble` (empty: harvested, eaten, spoilt; needs ploughing) → `ploughed` → `sown` → `sprouting` → `growing` → `ripe`. Refines decision 6: harvest, a dragon's meal and spoiling leave stubble, not a ploughed plot, so every cycle has all four of the farmer's jobs (plough, sow, water, harvest).
+- **`PlotState`** (`src/world/plot_state.gd`, plain): `crop` (id; empty while stubble or ploughed), `stage`, `at` (in-game hour the stage began, or the plot was last watered: a stage that needs water times its growth from the watering), `watered`, `eaten` (portions a dragon has taken), `cycle` (sowings so far; seeds the next crop). `to_save` / `from_save` as a short array.
+- **`FieldRules`** (`src/world/field_rules.gd`, plain static):
+  - `seeded(farm, plot)`: the starting state from the farm's layout seed and the plot's index: a stage and how far into it (so a new world's fields are mixed: stubble, green, ripe), the crop from `FarmDef.crop_weights`.
+  - `crop_for(farm, plot, cycle)`: the crop sown, a weighted pick from a hash of the farm, plot and cycle.
+  - `job_of(state, now)`: the job a plot wants (`plough`, `sow`, `water`, `harvest`, or none) — what `FarmerBrain` reads.
+  - `grow(state, now)`: the clock's part: a stage whose time is up (and that was watered if it needed it) moves on; a ripe plot past `spoil_hours` spoils. Several stages at once when much time passed.
+  - `work(state, job, now, farm, plot)`: a farmer's job done (returns the harvest: good and amount).
+  - `advance(state, now, farm, plot, farmers)`: the off-screen work-out: grow, and while the plot waits on a job and the farm has farmers, the job is done `JOB_HOURS[job]` × max(1, plots / (farmers × `PLOTS_A_FARMER` 4)) hours after it fell due, moved to the next 6:00 when that is at night (farmers work 6:00–20:00). Event by event, at most `MAX_STEPS`; past 30 days only the last 30 are worked out. Returns the harvests. With no farmers, plots stop at the next job (ripe ones spoil to stubble and stay).
+- **`FarmWork`** (`src/world/farm_work.gd`, plain, one per farm, made on first look; beside `FarmHerds`): the plots' states (seeded), `farmers_full` / `farmers_left` (`FarmDef.farmers`), `barn` (good → units harvested; the store Phase 27 builds on), `touched` (a farmer, a dragon or the console changed a plot: only then is the farm saved — an untouched farm is worked out again from the seed and the clock on every machine), `version`. `advance(now, live)`: every plot grown; with `live` false the farmers' work is worked out too.
+- Test `tests/unit/test_field_rules.gd`: the cycle stage by stage, no growth without water, spoil, harvest yield, seeded mix, the off-screen work-out (a farm with farmers keeps its fields going over days; one without stops; night pushes work to the morning; a long gap is bounded), the same answer worked out in one go or in many small steps.
+
+### Task 2: saves, sync, drawn plants
+
+- **Saves:** `farms.json` format 2 (`SaveMigrations.STEPS["farms"]`: format 1 → 2 changes nothing; the new keys are optional): a touched farm's record gains `"plots": [[crop, stage, at, watered, eaten, cycle], ...]`, `"farmers": n` and `"barn": {good: n}`. `FarmAnimalService` and the new `FarmWorkService` each write their keys into the same farm record.
+- **`FarmWorkService`** (`src/world/farm_work_service.gd`, server, run by `FaunaService` beside the farm animals once a second): `work_of(site)`, and `update(viewers)`: the farms within the sync range (1.5 km) of a player are advanced to now (live: grow only, while their farmers are spawned; else the work-out); a plot whose stage changed bumps the version. Farms further away are not touched until looked at.
+- **Sync:** the farm state record (`EntitySync`) carries `FarmWork`'s record as well (plots, farmers, barn), sent on change; the version is herds + work. A client with no record for a farm works its plots out from the seed and its clock as the server does (`FieldRules.advance` on the seeded states), so far fields look right before the record comes.
+- **Drawn plants:** `FieldMeshes` (plain): one small flat-shaded clump mesh per crop shape and stage (stubble: short pale stalks; sown: dark soil marks; sprouting: tiny shoots; growing / ripe: the crop's own shape and colours, ripe taller and golden or full-headed). `FieldView` (on each drawn `FarmView`): one `MultiMeshInstance3D` per crop and stage the farm has, instances on a grid over each plot (grain 7 × 7, leafy and roots 5 × 5) draped on the terrain shape, seeded jitter; a partly eaten plot has fewer. Rebuilt only when the farm's plot key (crop, stage, eaten of each plot) changes, checked 4 times a second by `FarmLayer`. The ploughed furrows of the farm mesh stay under every stage.
+- Tests: `test_world_save` (plots round trip; a format 1 file loads), `test_farm_work` (only touched farms saved; the client work-out matches the server), `test_field_meshes` (a mesh per crop and stage, instances on the ground, fewer when eaten, rebuilt only on change).
+
+### Task 3: farmers
+
+- **`content/humans/farmer.tres`:** `role` `farmer`, weapon `pitchfork` (new: a long shaft with three tines; held as a spear, a weak thrust, 3 damage), helmet `straw` (new: a wide straw hat), a smock (no mail), health 30, armour 0, sight 60 m, morale 0.1 (flees from any dragon it cannot fight: from a juvenile up; a hatchling it pokes at), walk 1.3 m/s, run 5 m/s. Not part of any garrison.
+- **`FarmWorkService` spawns farmers** as `FarmAnimalService` does pens: a farm within `ENTER` 600 m of a player has `farmers_left` farmers spawned at the house door by day (6:00–20:00); folded back past `LEAVE` 900 m or when they go indoors at night; `CAP` 24 live farmers. `Creature.farm` set; a farmer killed is struck off (`farmers_left` − 1; no regrowth until Phase 28). While a farm has live farmers its plots only grow by the clock; the jobs are theirs.
+- **`FarmPaths`** (`src/world/farm_paths.gd`, plain): ways in the yard over the layout's open `spots` (neighbours 3 m apart are clear of everything, so a straight walk between them is never blocked) to the gate, the doors, the well and the pen gates, then down the ramp and out to a plot. Worked out per farm once (breadth-first over ~60 spots).
+- **`FarmerBrain`** (`src/humans/farmer_brain.gd`, plain; `CreatureBrain` sends a human with `farm` set here): a dragon seen → flee (towards the house, then away) unless it fights a hatchling as `HumanBrain` does; else its job: `pick` (urgent first: harvest a ripe plot, water a dry one; then milk, shear, gather eggs where a pen's stock is ≥ 1; then plough, then sow; the nearest free one, reserved so two farmers never take the same plot or pen), walk there (water: by the well first), work `WORK_SECONDS` (plough 8, sow 6, water 5, harvest 8, milk / shear / eggs 6) in the new `Creature.State.WORK` (synced as any state: the view bends it over and swings its arms, the tool down), then carry the harvest or produce to the barn door (added to `barn`). Nothing to do: it stands about the yard. At 20:00 it walks into the house (folded; at 6:00 out again).
+- Tests: `test_farmer` (job choice and order, reservations, paths reach every door, gate and plot on 24 seeds, a farmer works a plot through a whole cycle with time sped up, milks the cows into the barn, flees a dragon, goes in at night).
+
+### Task 4: eating crops, console, scenario, perf, wiki
+
+- **A dragon eats a plot:** `Session._feed` (after food items, before wild plants): a plot of a farm whose ground is under the mouth (within its square and 2.5 m over the ground) that is growing or ripe is food: `CropDef.food`, `portions` (half while growing) less `eaten`; eating adds to `eaten` (touched); all eaten → stubble. `last_feed` `crop:<id>`. Humans playing eat it too, as they eat plants.
+- **Console** (`FarmCommands`): `fields [id]` (plot by plot: crop, stage, hours left, water, job, reserved by), `field <plot> <stage> [crop] [id]` (server: set a plot), `field grow <hours> [id]` (server: work the farm out that much further: its plots' times moved back), `farmers [id]` (left/full, live, each one's job), `barn [id]`.
+- **Scenario `crops`** (seed 1, the fort's farm `-1_0/0`): farmers spawn at the house by day; a stubble plot set by the console is ploughed, sown, watered and (with `time` sped) harvested by the farmers, the yield in the barn; at night they go in; a dragon eats a ripe wheat plot (food up, the plot stubble); fly 2 km away, `time` forward a day, back: the fields moved on and the record matches. Screenshots `fields`, `farmer_work`.
+- **Perf:** `perf_server` gets a farm in range of one of its bots (farmers, pens and fields live); the server budget must hold.
+- **mp test:** a bot near a farm sees a plot change stage (the record).
+- **Wiki:** `farms.md` ("Crops and farmers", the crops table from `content/crops` by `tools/wiki.sh`, eating fields, console), `food-and-hunting.md` (the crop foods, generated), `console.md`.
+
+## As built — Phase 26
+
+### Task 1: `CropDef` and `FieldRules` (2026-11-21)
+
+- As planned: `CropDef` (`src/world/crop_def.gd`, kind `crops`; `hours_of`, `needs_water`, `total_hours`, `problems`), five crops and their foods (`content/crops`, `content/foods`), `PlotState`, `FieldRules` (`job_of`, `grow_step`/`grow`, `work`, `portions`/`eat`, `work_hour`, `slowness`, `advance`, `seeded`, `pick_crop`), `FarmWork` (`of`, `picker`, `advance(now, live)`, `work`, `eat`, `set_plot`, `add_to_barn`, `farmer_died`, `look_key`, `to_save`/`from_save`).
+- Registry: crop problems, a crop's food must exist, a farm's `crop_weights` must name crops. Wiki: the foods table names the field a crop food comes from.
+- Off-screen: one wheat cycle is ~53 working hours (jobs 4.5 h, growth 48 h) plus the nights it waits; the test asks for at least 3 harvests in 10 days.
+- Test: `tests/unit/test_field_rules.gd`.

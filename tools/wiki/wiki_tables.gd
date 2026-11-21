@@ -207,6 +207,9 @@ func foods() -> String:
 		for a: Resource in reg.all("fauna"):
 			if a.meat_food == f.id:
 				sources.append(a.display_name)
+		for c: Resource in reg.all("crops"):
+			if c.food == f.id:
+				sources.append("%s field" % c.display_name)
 		if f.id == &"dragon_meat":
 			sources.append("a dead dragon")
 		var recharge := PackedStringArray()

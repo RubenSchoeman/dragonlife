@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CropDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/crop_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"carrot"
+display_name = "Carrots"
+stage_hours = PackedFloat32Array(6.0, 14.0, 26.0)
+water_stages = PackedInt32Array(2, 4)
+spoil_hours = 48.0
+yield_good = &"carrot"
+yield_amount = 5
+food = &"carrot"
+portions = 6.0
+shape = &"root"
+height = 0.35
+color_green = Color(0.3, 0.6, 0.22, 1)
+color_ripe = Color(0.92, 0.5, 0.15, 1)

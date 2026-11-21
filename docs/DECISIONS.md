@@ -837,3 +837,11 @@ Owner request; Phases 23–28; umbrella note `docs/design/farms.md`. Owner choic
 - **`farms.json`** (task 4): a new save kind (format 1), only farms that differ from the seed (`{"pens", "produce"}`); a save without it has every farm untouched. Records not yet looked at are kept as they are and saved again.
 - **Farm state record** (task 4, `PROTOCOL_VERSION` 27): `EntitySync.farm_record` ([id, {"pens", "produce"}, version]) for farms within castle range (1.5 km), checked once a second, sent when `FarmHerds.version` moved; a client's `farm animals` / `farm produce` read it (`FarmCommands.told`). Nothing draws from it yet (eggs, Phase 26/27).
 - **A raid's "struck down" counts only the killing bite** (task 4): two raiders biting the same egg in one sim step both saw it dead and counted it twice, failing the mp test's raid check once. Fixed in `FaunaService` (the dragon was alive before the bite).
+
+## Phase 26 — Crops and farmers (2026-11-21)
+
+- **Harvest, a dragon's meal and spoiling leave stubble** (refines umbrella decision 6, which said "ploughed"): every cycle has all four farmer jobs (plough, sow, water, harvest), and stubble keeps its crop's look until ploughed.
+- **A watered stage times its growth from the watering:** the plot's `at` moves to the watering hour, so "not watered: it waits" needs no second clock.
+- **Off-screen work is event by event** (`FieldRules.advance`): each job is done `JOB_HOURS` × max(1, plots / (farmers × 4)) after it fell due, moved to the next 6:00 if that is at night (farmers work 6:00–20:00). Working it out in one go or in many small steps gives the same plot (tested), so the server can advance a farm whenever it likes. Gaps over 30 days are worked out over their last 30 days only.
+- **Untouched farms are not saved:** a farm's fields are a function of the seed, the clock and its farmer count until a farmer, a dragon or a command changes a plot (`FarmWork.touched`); clients can work out far farms the same way before their record comes.
+- **Crop, food and (Phase 27) good share ids** (`wheat` is a crop, a food and a good): content kinds have their own id spaces.

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CropDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/crop_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"barley"
+display_name = "Barley"
+stage_hours = PackedFloat32Array(6.0, 14.0, 22.0)
+water_stages = PackedInt32Array(2, 4)
+spoil_hours = 48.0
+yield_good = &"barley"
+yield_amount = 4
+food = &"barley"
+portions = 8.0
+shape = &"grain"
+height = 0.85
+color_green = Color(0.38, 0.58, 0.24, 1)
+color_ripe = Color(0.8, 0.74, 0.45, 1)

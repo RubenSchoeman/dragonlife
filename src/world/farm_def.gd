@@ -40,7 +40,7 @@ extends Resource
 @export var plot_size := 8.0
 ## Steepest slope a plot may have (degrees).
 @export var max_field_slope := 15.0
-## Crop id (Phase 26) -> weight: what its fields are sown with.
+## Crop id (CropDef) -> weight: what its fields are sown with.
 @export var crop_weights: Dictionary = {}
 
 @export_group("People")
