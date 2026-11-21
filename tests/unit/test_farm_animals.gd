@@ -261,3 +261,18 @@ func test_herds_keep_produce_in_their_save() -> void:
 	again.from_save(saved)
 	assert_almost_eq(again.stock(&"cow", 36.0), 2.5, 0.001)
 	assert_eq(again.stock(&"chicken", 36.0), 20.0, "an untouched coop is full")
+
+
+func test_service_saves_only_changed_farms_and_loads_before_a_look() -> void:
+	var fa := _service()
+	fa.update([_farm.centre])
+	assert_eq(fa.to_save(), {}, "untouched: nothing saved")
+	fa.herds_of(_farm).died(&"cow")
+	var saved := JSON.parse_string(JSON.stringify(fa.to_save())) as Dictionary
+	assert_eq(int(saved["t/0"]["pens"]["cow"]), 2)
+	var fresh := _service()
+	fresh.from_save(saved)
+	assert_eq(fresh.to_save().keys(), ["t/0"], "kept until looked at")
+	fresh.update([_farm.centre])
+	assert_eq(fresh.herds_of(_farm).count(&"cow"), 2)
+	assert_eq(fresh.live_of(&"t/0").size(), FarmHerds.of(_farm).total() - 1, "the dead cow stays dead")

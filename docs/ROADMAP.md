@@ -284,12 +284,12 @@ Owner request (2026-11-19): farms near castles (close enough for the castle to c
 
 **Play-test:** follow a road from a castle to its farms and on to the next castle; it looks like a road, never climbs a cliff or runs into a lake.
 
-## 🟨 Phase 25 — Farm animals (in progress; design note `docs/design/farms.md`, "Phase 25")
+## 🟨 Phase 25 — Farm animals (tasks done; owner play-test pending; design note `docs/design/farms.md`, "Phase 25")
 
 - [x] `cow`, `pig`, `sheep` bodies and content; `chicken` with a small bird body; tame goat; meat foods (task 1)
 - [x] Pen counts per farm, spawned near players, `PenBrain` in the pen; farm ground; strays and a broken fence → they go wild (task 2)
 - [x] Produce as data (milk, eggs, wool; timers from the clock); console (task 3)
-- [ ] `farms.json` save kind (counts) and farm state sync; scenario `farm_animals`; mp test; wiki (task 4)
+- [x] `farms.json` save kind (counts, produce) and farm state sync; scenario `farm_animals`; mp test; wiki (task 4)
 
 **Play-test:** swoop on a farm and carry off a cow; chickens scatter in the coop; the dead stay dead after leaving and coming back.
 

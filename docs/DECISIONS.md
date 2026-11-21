@@ -825,7 +825,7 @@ Owner request; Phases 23–28; umbrella note `docs/design/farms.md`. Owner choic
 
 ## Phase 25 — Farm animals (2026-11-21)
 
-- **Game-scale livestock masses.** Cow 110 kg, pig 70, sheep 45, chicken 2 at scale 1 (an adult carries 120 kg, earth 180): most adults can carry off a farm cow, as the play-test asks; a horse (350 kg) stays too heavy. Real masses would put every farm animal but chickens and sheep out of reach.
+- **Game-scale livestock masses.** Cow 90 kg, pig 70, sheep 45, chicken 2 at scale 1 (an adult carries 120 kg, earth 180): any adult can carry off any farm cow (scale 0.9–1.1: up to 120 kg; 110 kg left a third of the cows too heavy), as the play-test asks; a horse (350 kg) stays too heavy. Real masses would put every farm animal but chickens and sheep out of reach.
 - **Farm animals have no habitats.** They exist only in farm pens; the registry reports a fauna with no habitats that no farm keeps, and a pen of something that is not a grazer or prey. The tame goat is the wild `goat` in a pen.
 - **Bird body** for chickens: two hips (the quadruped leg swing alternates them) and two wing meshes the view flaps while it runs; no flight.
 - **Meat foods came with the content** (task 1, not task 3): the registry needs `meat_food` to exist. Kill XP is the mass rule as for every animal (no livestock factor).
@@ -834,3 +834,6 @@ Owner request; Phases 23–28; umbrella note `docs/design/farms.md`. Owner choic
 - **Strays leave the farm for good** (task 2): out of its pen by 1 m and not held, a pen animal is struck off and becomes a wild animal of its spawner cell (removed if that cell is not active), as a stable horse whose rider died. No walking back in through the gate: farmers (Phase 26) do not round animals up yet.
 - **`Scenario.wants_farms()`** (off by default) switches pen animals on, as `wants_fauna` does garrisons, so scenarios near farms are not disturbed.
 - **Produce is worked out, not ticked** (task 3): a pen's `[stock, at]` plus heads × hours / `produce_hours`, capped at heads × `produce_max`; a pen with no record is full. Nothing runs for farms nobody is near, and a farm visited after days is as full as it would be. Goods ids (`milk`, `eggs`, `wool`) are plain names until `GoodDef` (Phase 27). Eggs are not drawn or edible yet (Phase 26 farmers gather them; Phase 27 makes them goods).
+- **`farms.json`** (task 4): a new save kind (format 1), only farms that differ from the seed (`{"pens", "produce"}`); a save without it has every farm untouched. Records not yet looked at are kept as they are and saved again.
+- **Farm state record** (task 4, `PROTOCOL_VERSION` 27): `EntitySync.farm_record` ([id, {"pens", "produce"}, version]) for farms within castle range (1.5 km), checked once a second, sent when `FarmHerds.version` moved; a client's `farm animals` / `farm produce` read it (`FarmCommands.told`). Nothing draws from it yet (eggs, Phase 26/27).
+- **A raid's "struck down" counts only the killing bite** (task 4): two raiders biting the same egg in one sim step both saw it dead and counted it twice, failing the mp test's raid check once. Fixed in `FaunaService` (the dragon was alive before the bite).

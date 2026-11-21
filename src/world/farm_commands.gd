@@ -136,10 +136,10 @@ static func info(world: World, site: FarmSite, from: Vector3) -> String:
 ## A farm's pens: kind, heads left of full, how many are live (server).
 static func animals(session: Session, site: FarmSite) -> String:
 	var fa := _farm_animals(session)
-	if fa == null:
-		return "Only the server keeps the farms' animals"
-	var h := fa.herds_of(site)
-	var live := fa.live_of(site.id)
+	var h := fa.herds_of(site) if fa != null else told(session, site)
+	if h == null:
+		return "No word of this farm from the server"
+	var live: Dictionary = fa.live_of(site.id) if fa != null else {}
 	var lines := PackedStringArray(["%s (%s): %d animals left, %d live" % [site.id, site.def.id, h.total(), live.size()]])
 	var l := site.layout()
 	for i in l.pens.size():
@@ -156,9 +156,9 @@ static func animals(session: Session, site: FarmSite) -> String:
 ## What each pen gives and how much is in stock now (server).
 static func produce(session: Session, site: FarmSite) -> String:
 	var fa := _farm_animals(session)
-	if fa == null:
-		return "Only the server keeps the farms' animals"
-	var h := fa.herds_of(site)
+	var h := fa.herds_of(site) if fa != null else told(session, site)
+	if h == null:
+		return "No word of this farm from the server"
 	var now := ProduceRules.hours_of(session.world.clock)
 	var lines := PackedStringArray(["%s (%s) at hour %.1f:" % [site.id, site.def.id, now]])
 	var l := site.layout()
@@ -202,6 +202,18 @@ static func break_pen(session: Session, site: FarmSite, index: int) -> String:
 			site.set_broken(seg)
 	fa.check_pens(site)
 	return "Broke the gate of %s's %s pen: its animals run off wild" % [site.id, pen.kind]
+
+
+## A client's view of a farm's herds from the server's record (none: an
+## untouched farm, full).
+static func told(session: Session, site: FarmSite) -> FarmHerds:
+	if session == null or session.entities == null:
+		return null
+	var h := FarmHerds.of(site)
+	var rec: Variant = session.entities.farms.get(site.id)
+	if rec is Dictionary:
+		h.from_save(rec)
+	return h
 
 
 static func _farm_animals(session: Session) -> FarmAnimalService:

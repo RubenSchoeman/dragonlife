@@ -71,6 +71,30 @@ func herds_of(site: FarmSite) -> FarmHerds:
 	return herds[site.id]
 
 
+## farms.json's content: only farms that differ from the seed.
+func to_save() -> Dictionary:
+	var out := {}
+	for id: StringName in _saved:
+		out[String(id)] = _saved[id]
+	for id: StringName in herds:
+		var h: FarmHerds = herds[id]
+		if h.differs():
+			out[String(id)] = h.to_save()
+	return out
+
+
+## Takes farms.json's content (applied to each farm on first look).
+func from_save(data: Dictionary) -> void:
+	for id: Variant in data:
+		if not data[id] is Dictionary:
+			continue
+		var fid := StringName(str(id))
+		if herds.has(fid):
+			(herds[fid] as FarmHerds).from_save(data[id])
+		else:
+			_saved[fid] = data[id]
+
+
 ## Live animals of a farm (creature id -> pen index).
 func live_of(id: StringName) -> Dictionary:
 	return _live.get(id, {})

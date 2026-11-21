@@ -1,7 +1,8 @@
 class_name EntitySync
 extends Node
 ## Tells each client about the food items (and corpses) near its dragon,
-## and the state of the castles near it (garrison counts, wall damage): per player an
+## and the state of the castles and farms near it (garrison counts, wall
+## damage, pen counts and produce): per player an
 ## Interest decides which items enter and leave, and only items and castles
 ## that changed are sent again. Lives at /root/Main/Session/Entities
 ## on every machine (its RPCs need the same path). See docs/design/fauna.md.
@@ -21,6 +22,12 @@ var _item_interest := {}
 var _item_sent := {}
 ## Server: peer id -> {castle id -> [garrison version, walls version] the client has}.
 var _castle_sent := {}
+## Server: peer id -> {farm id -> herds version the client has}.
+var _farm_sent := {}
+## Client: farm id -> {"pens": {kind: heads left}, "produce": {kind: [stock,
+## at]}, "version": int} of the farms the server told about (a farm missing
+## here is untouched: full pens, full produce).
+var farms := {}
 ## Server: castles within this distance (m) of a player are sent (tests widen it).
 var castle_range := CASTLE_RANGE
 ## Client: castle id -> {"garrison": {role: count}, "version": int,
@@ -50,6 +57,7 @@ func server_tick(tick: int) -> void:
 		for player: NetPlayer in session.players.values():
 			if not player.body.simulated:
 				_sync_castles(player)
+				_sync_farms(player)
 
 
 func _sync_castles(player: NetPlayer) -> void:
@@ -79,6 +87,46 @@ func _sync_castles(player: NetPlayer) -> void:
 		records.append(castle_record(id, garrison, walls))
 	if not records.is_empty():
 		castle_sync.rpc_id(peer, records)
+
+
+## Farm states (pen counts, produce) of the farms within castle range that
+## changed since this player was last told (docs/design/farms.md, "Phase 25").
+func _sync_farms(player: NetPlayer) -> void:
+	var fa := session.fauna.farm_animals
+	if fa == null:
+		return
+	var peer := player.peer_id
+	if not _farm_sent.has(peer):
+		_farm_sent[peer] = {}
+	var sent: Dictionary = _farm_sent[peer]
+	var at := player.body.global_position
+	var records := []
+	for id: StringName in fa.herds:
+		var h: FarmHerds = fa.herds[id]
+		if int(sent.get(id, -1)) == h.version:
+			continue
+		var site := fa.find(id)
+		if site == null or CastleSites.flat(site.centre, at) > castle_range:
+			continue
+		sent[id] = h.version
+		records.append(farm_record(h))
+	if not records.is_empty():
+		farm_sync.rpc_id(peer, records)
+
+
+## One farm's state for a client: [id, {"pens", "produce"}, version].
+static func farm_record(h: FarmHerds) -> Array:
+	return [String(h.farm_id), h.to_save(), h.version]
+
+
+## Client: farms whose state changed (records from farm_record()).
+@rpc("authority", "call_remote", "reliable")
+func farm_sync(records: Array) -> void:
+	for r: Variant in records:
+		if r is Array and (r as Array).size() == 3 and r[1] is Dictionary:
+			var rec: Dictionary = (r[1] as Dictionary).duplicate()
+			rec["version"] = int(r[2])
+			farms[StringName(str(r[0]))] = rec
 
 
 ## One castle's state for a client: [id, {role: count} or null, garrison
@@ -121,6 +169,7 @@ func forget_peer(peer: int) -> void:
 	_item_interest.erase(peer)
 	_item_sent.erase(peer)
 	_castle_sent.erase(peer)
+	_farm_sent.erase(peer)
 
 
 ## Server: how many items a client has been told about (tests, `net`).

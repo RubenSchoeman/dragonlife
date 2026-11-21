@@ -307,9 +307,9 @@ func test_farm_animals_have_bodies_and_meats() -> void:
 	assert_eq((hen["hips"] as Array).size(), 2, "a bird stands on two legs")
 	assert_eq((hen["wings"] as Array).size(), 2, "and has two wings")
 	assert_eq((CreatureMeshBuilder.build(_def(&"cow"))["hips"] as Array).size(), 4)
-	# Game-scale masses: an adult (120 kg) carries a cow of scale 1, not a horse.
+	# Game-scale masses: an adult (120 kg) carries any cow, not a horse.
 	var adult := DragonDef.new()
-	assert_true(CombatRules.can_carry(adult, _def(&"cow").mass_for(1.0)))
+	assert_true(CombatRules.can_carry(adult, _def(&"cow").mass_for(_def(&"cow").scale_max)), "even the biggest cow")
 	assert_false(CombatRules.can_carry(adult, _def(&"horse").mass_for(1.0)))
 	var view := CreatureView.new(_def(&"chicken"), 1.0)
 	add_child_autofree(view)

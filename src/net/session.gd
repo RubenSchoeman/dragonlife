@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 26
+const PROTOCOL_VERSION := 27
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -1210,6 +1210,8 @@ func _apply_save() -> void:
 	nesting.from_save(world_save.nests)
 	if fauna.garrisons != null:
 		fauna.garrisons.from_save(world_save.castles)
+	if fauna.farm_animals != null:
+		fauna.farm_animals.from_save(world_save.farms)
 	castle_walls.from_save(world_save.castles)
 	raids.from_save(world_save.castles)
 	_saved_players = world_save.players.duplicate(true)
@@ -1246,6 +1248,7 @@ func save_world(auto: bool = false) -> String:
 		world_save.castles = {}
 	castle_walls.add_to_save(world_save.castles)
 	raids.add_to_save(world_save.castles)
+	world_save.farms = fauna.farm_animals.to_save() if fauna.farm_animals != null else {}
 	var err := world_save.write()
 	var msg := "Saved %s" % world_save.describe() if err == OK else "Saving failed (error %d)" % err
 	print("[save] ", msg)

@@ -217,9 +217,11 @@ func _apply(events: Array[Dictionary]) -> void:
 				if d == null and other != null:
 					session.combat.hurt_body(other, e["damage"], (e["creature"] as Creature).position)
 				if d != null:
+					var was_dead := d.vitals.dead
 					session.combat.hurt_dragon(d, e["damage"])
 					var by: Creature = e["creature"]
-					if by.raid != 0 and d.vitals.dead:
+					# Only the bite that strikes it down counts (two raiders may bite in one step).
+					if by.raid != 0 and d.vitals.dead and not was_dead:
 						session.raids.struck(by.raid, d.net_id)
 			"eat":
 				var item: FoodItem = session.world.items.items.get(e["item"])

@@ -6,8 +6,10 @@ extends Scenario
 ## its pen on the terrace; landing in the yard sends the cows to the far
 ## side of their pen and the chickens scattering; a pen's gate broken, its
 ## pigs run off wild. Task 3: the cows are milked dry (`farm take`) and
-## their milk comes back with the clock (`time`). See docs/design/farms.md,
-## "Phase 25".
+## their milk comes back with the clock (`time`). Task 4: an adult grabs a
+## cow by its pen and flies off with it (struck off; its corpse is beef);
+## away 2 km and back, the counts hold: the dead and run-off stay gone.
+## See docs/design/farms.md, "Phase 25".
 
 const ROW: Array[StringName] = [&"cow", &"pig", &"sheep", &"goat", &"chicken", &"chicken"]
 
@@ -31,6 +33,7 @@ func run() -> void:
 	await _look(d, fauna, w)
 	await _pens(d, fauna, w)
 	await _produce(fauna, w)
+	await _carry_and_return(d, fauna, w)
 
 
 ## The look: the row standing still side on (the last chicken running).
@@ -205,3 +208,59 @@ func _produce(fauna: FaunaService, w: World) -> void:
 	var now := ProduceRules.hours_of(w.clock)
 	check(absf(h.stock(&"cow", now) - heads * 0.5) < 0.05, "Six hours on, half a milking a head (%.2f)" % h.stock(&"cow", now))
 	note("produce_after", DebugConsole.execute("farm produce %s" % site.id))
+
+
+## An adult grabs a cow and carries it off; then away and back.
+func _carry_and_return(d: Dragon, fauna: FaunaService, w: World) -> void:
+	var site := w.farm_sites().nearest(d.global_position, FarmCommands.LOOK)
+	var fa := fauna.farm_animals
+	var l := site.layout()
+	var cows := l.pen_of(&"cow")
+	if cows == null:
+		return
+	DebugConsole.execute("grow adult")
+	var by_gate := cows.gate + (cows.gate - Vector3(cows.rect.get_center().x, 0.0, cows.rect.get_center().y)).normalized() * 4.0
+	main().session.teleport_local(PenBrain.world_spot(site, by_gate) + Vector3(0.0, 3.0, 0.0))
+	check(await wait_for_landing(20.0), "The adult lands by the cow pen")
+	await wait_seconds(1.0)
+	var cow: Creature = null
+	for cid: int in fa.live_of(site.id):
+		var c := fauna.sim.get_creature(cid)
+		if c != null and c.def.id == &"cow":
+			cow = c
+			break
+	check(cow != null, "A cow is about")
+	if cow == null:
+		return
+	var heads := fa.herds_of(site).count(&"cow")
+	# Over the fence into its jaws (as the hunt scenario puts prey at the mouth).
+	cow.position = d.mouth()
+	d.input.bite = false
+	await wait_physics_frames(1)
+	d.input.bite = true
+	await wait_physics_frames(4)
+	var player: NetPlayer = main().session.players[multiplayer.get_unique_id()]
+	note("bite_cow", player.last_bite)
+	check(player.last_bite.contains("cow") and (cow.state == Creature.State.HELD or not cow.is_alive()), "The cow is in the jaws (%s)" % player.last_bite)
+	d.input.flap = true
+	await wait_seconds(3.0)
+	d.input.flap = false
+	check(d.global_position.y > site.base + 4.0, "The dragon flies off with it (%.1f m over the yard)" % (d.global_position.y - site.base))
+	await wait_seconds(3.0)
+	var carried := w.items.carried_by(d.net_id)
+	check(carried != null and carried.fauna == &"cow" and carried.def.id == &"beef", "It carries the cow's carcass: beef")
+	check(fa.herds_of(site).count(&"cow") == heads - 1, "The cow is struck off its pen (%d of %d left)" % [fa.herds_of(site).count(&"cow"), heads])
+	d.input.bite = false
+	# Away 2 km and back: folded, then the same counts again.
+	var left := fa.herds_of(site).total()
+	var away := site.centre + Vector3(2000.0, 0.0, 0.0)
+	DebugConsole.execute("tp %f %f" % [away.x, away.z])
+	await wait_seconds(3.0)
+	check(fa.live_of(site.id).is_empty(), "Far away, the farm's animals are folded away")
+	var off := site.transform() * Vector3(0.0, 0.0, -site.footprint * 0.5 - 60.0)
+	DebugConsole.execute("tp %f %f" % [off.x, off.z])
+	check(await wait_for_landing(30.0), "Back by the farm")
+	await wait_seconds(2.5)
+	check(fa.herds_of(site).total() == left and fa.live_of(site.id).size() == left, "Back: %d animals, as many as were left (%d)" % [fa.live_of(site.id).size(), left])
+	check(fa.herds_of(site).count(&"pig") == 0, "The pigs that ran off stay gone")
+	note("save", JSON.stringify(fa.to_save()))

@@ -25,17 +25,27 @@ No trees or bushes grow on a farm's yard, ramp or fields. You can land in the ya
 | **Grain farm** | Plains, Coast, Forest | 32 m | 14 chickens, 3 pigs | 18 plots of 8 m | wheat, barley | 4 |
 <!-- /table -->
 
-The animals and crops are what each farm *will* keep: farm animals and crops come in later updates (the pens and fields are empty for now).
+The animals are in the pens; the crops come in a later update (the fields are bare for now).
+
+## Farm animals
+
+Each pen holds one kind: **cows**, **pigs**, **sheep**, **goats** or **chickens** (see the table above, and [Food and hunting](food-and-hunting.md) for each animal's weight, meat and XP). They live only on farms; you never meet them in the wild unless one gets out.
+
+- They **graze** in their pen and wander about it. Come near and they crowd to the **far side of the pen**, facing away; when one takes fright the whole pen does. **Chickens scatter** about the coop instead.
+- They cannot climb the fences. You can reach over a fence and **grab** one: farm animals are slow and easy prey. Any adult dragon can **carry off a cow** (up to 120 kg); a cow is beef, a pig pork, a sheep mutton, a chicken a mouthful.
+- An animal **dropped outside its pen**, washed out by a water jet, or let out through a **broken fence** is lost to the farm for good and runs free as a wild animal.
+- The farm **remembers**: the animals you kill or carry off stay gone when you leave and come back, and after saving and loading. (A farm does not breed new animals yet.)
+- **Produce:** cows and goats give milk (a milking every 12 and 24 in-game hours), sheep wool (every 4 days), hens lay eggs (one a day, up to two each in the coop). It waits for the farmers, who come in a later update; `farm produce` shows what is ready.
 
 ## Roads
 
 A road runs from each castle's gate to each of its farms, and between neighbouring castles (up to 4 km apart, when no other castle stands between them). Castle roads are wide gravel ways, farm roads narrower earth tracks. Roads go round steep slopes, lakes, castles and fields; no road crosses the sea (there are no bridges). No plants grow on a road. Dig a hole in one and the road is gone there. Roads are drawn within about 800 m (more with a longer view distance). A road may ford a shallow stream (under half a metre deep).
 
-People keep to the roads: a soldier or farmer sent along one walks (or runs) its whole length and goes a fifth faster on it than across open country. Nobody travels the roads on their own yet; that comes with the farm animals, farmers and the castle coming to a farm's help.
+People keep to the roads: a soldier or farmer sent along one walks (or runs) its whole length and goes a fifth faster on it than across open country. Nobody travels the roads on their own yet; that comes with the farmers and the castle coming to a farm's help.
 
 ## Coming next
 
-Farms are the start of the **human economy**: people travelling the roads, cows, pigs, sheep, goats and chickens in the pens, farmers who plough, sow, water and harvest, and a store in each barn. A dragon will be able to eat the animals and crops, break into the barn and eat what is stored, and burn, freeze or wash the buildings down. Attack a farm and its castle sends soldiers down the road to fight for it.
+Farms are the start of the **human economy**: people travelling the roads, farmers who plough, sow, water and harvest, and a store in each barn. A dragon will be able to eat the crops, break into the barn and eat what is stored, and burn, freeze or wash the buildings down. Attack a farm and its castle sends soldiers down the road to fight for it.
 
 ## Console
 
@@ -44,6 +54,9 @@ Farms are the start of the **human economy**: people travelling the roads, cows,
 | `farms [radius]` | The farms near you, nearest first (6 km by default) |
 | `tpfarm [id\|nearest] [yard\|barn\|house\|field\|gate\|above]` | Go to a farm: its yard (the default), the barn's or house's roof, a field, the foot of the gate ramp, or 40 m above it |
 | `farm info [id]` | One farm's style, castle, buildings, pens and fields |
+| `farm animals [id]` | Each pen: its kind, heads left of full, how many are about |
+| `farm produce [id]`, `farm take <pen> [n] [id]` | The milk, eggs and wool ready in each pen; (host) take some |
+| `farm fence break <pen> [id]` | (Host) break a pen's gate: its animals run off wild (the gate still looks whole) |
 | `roads [radius]` | The roads near you, nearest first (3 km by default): kind, length, or "no way" for a road that would cross the sea |
 | `tproad [id\|nearest] [a\|b\|middle\|<0..1>]` | Go onto a road: its middle (the default), either end, or a share of its length |
 | `road info [id]` | One road's length, width, ends, steepest slope and lowest point |

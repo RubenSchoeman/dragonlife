@@ -229,13 +229,13 @@ Umbrella decision 5 in detail. Four tasks, as in the ROADMAP.
 
   | id | body | m (l × h) | kg | meat → food | health | walk / run | feature |
   |---|---|---|---|---|---|---|---|
-  | `cow` | quadruped | 2.0 × 1.4 | 110 | 110 → `beef` | 70 | 1.0 / 6 | `udder` (udder, short horns, patches) |
+  | `cow` | quadruped | 2.0 × 1.4 | 90 | 110 → `beef` | 70 | 1.0 / 6 | `udder` (udder, short horns, patches) |
   | `pig` | quadruped | 1.3 × 0.8 | 70 | 80 → `pork` | 50 | 1.0 / 6.5 | `snout` (snout disc, flop ears, curly tail) |
   | `sheep` | quadruped | 1.2 × 0.95 | 45 | 40 → `mutton` | 35 | 1.0 / 7 | `wool` (fleece over the body, dark face) |
   | `chicken` | `bird` | 0.4 × 0.45 | 2 | 6 → `chicken_meat` | 6 | 0.6 / 4.5 | `comb` (comb, wattle, beak, tail) |
 
   The goat pen uses the wild `goat` as it is (a tame goat is a goat in a pen).
-- **Masses are game scale, not real:** an adult dragon carries 120 kg (earth 180), so a small farm cow (scale 0.9–1.1: 80–146 kg) can be carried off by most adults, as the play-test asks. A horse (350 kg) still cannot.
+- **Masses are game scale, not real:** an adult dragon carries 120 kg (earth 180), so a small farm cow (90 kg; scale 0.9–1.1: 66–120 kg; first planned at 110 kg, lowered in task 4 so every adult can lift any cow) can be carried off, as the play-test asks. A horse (350 kg) still cannot.
 - **Bird body** (`FaunaDef.BIRD`): a round body, neck, head, two legs (the view's leg swing works for two hips: they alternate) and two folded wings as their own meshes, which the view flaps while it runs (a chicken flutters; it does not fly). Chickens are `prey` (they zigzag).
 - **Meat foods** (`content/foods/`): `beef`, `pork`, `mutton`, `chicken_meat` (food 40–45 a portion as other meats; the corpse's meat / food is its portions). Moved here from task 3: content needs them to load.
 - XP: the mass rule as every animal (a cow ~ the boar's). No factor for livestock.
@@ -302,3 +302,13 @@ Umbrella decision 5 in detail. Four tasks, as in the ROADMAP.
 - Console: `farm produce [id]`, `farm take <pen> [n] [id]` (server).
 - Scenario `farm_animals` part 3: the fort farm's 3 cows milked dry, 1.5 milkings back 6 in-game hours later.
 - Tests: `test_farm_animals` (`test_produce_grows_from_the_clock_and_is_taken`, `test_herds_keep_produce_in_their_save`).
+
+### Task 4: saves, sync, scenario, wiki (2026-11-21)
+
+- Cow mass 110 → 90 kg: at 110 a third of the cows (scale over 1.03) were too heavy for an adult (120 kg).
+- `farms.json`: `WorldSave.farms`, written and read beside `castles.json`, `SaveMigrations.STEPS["farms"]` (format 1); `FarmAnimalService.to_save` / `from_save` (kept until the farm is looked at); `Session` loads and saves it.
+- Sync: `FarmHerds.version`; `EntitySync._sync_farms` / `farm_record` / `farm_sync` / `farms` (client); `PROTOCOL_VERSION` 27. The animals themselves go through the fauna roster as any creature.
+- Scenario `farm_animals` part 4: an adult by the cow pen grabs a cow ("bit cow, holding it"), flies off with it, carries its beef carcass; the cow is struck off; 2 km away the farm's animals fold away; back, as many as were left (the run-off pigs stay gone). Scenario `save_reload` checks a farm's lost animal through a save and a load in a second process.
+- mp test: a farm near BotA loses an animal and is milked; BotA is told both (the bot is not near enough for the animals themselves).
+- Tests: `test_world_save` (farms round trip; no farms.json), `test_farm_animals` (only changed farms saved; loaded before a look).
+- Wiki: `farms.md` ("Farm animals", console rows), `food-and-hunting.md` (generated), `console.md`.

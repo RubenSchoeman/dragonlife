@@ -39,7 +39,7 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 |---|---|---|---|---|---|---|---|---|---|
 | **Boar** | grazer | Swamp, Forest | 1–4 | 60 | 90 kg | 70 (boar meat) | 8 | 45 (hunted 90) |  |
 | **Chicken** | prey | farm pens (Farm, Grain farm) | 4–12 | 6 | 2 kg | 6 (chicken) | 4.5 | 1 (hunted 2) |  |
-| **Cow** | grazer | farm pens (Dairy, Farm) | 3–6 | 70 | 110 kg | 110 (beef) | 6 | 50 (hunted 100) |  |
+| **Cow** | grazer | farm pens (Dairy, Farm) | 3–6 | 70 | 90 kg | 110 (beef) | 6 | 45 (hunted 90) |  |
 | **Deer** | grazer | Plains, Forest | 3–6 | 50 | 80 kg | 60 (meat) | 11 | 40 (hunted 80) |  |
 | **Fish** | fish | Coast, Swamp, Forest, Plains, Snow peaks | 3–7 | 6 | 3 kg | 12 (fish) | 5 | 1.5 (hunted 3) |  |
 | **Mountain goat** | grazer | Snow peaks, farm pens (Dairy) | 2–5 | 35 | 50 kg | 40 (goat meat) | 9 | 25 (hunted 50) |  |

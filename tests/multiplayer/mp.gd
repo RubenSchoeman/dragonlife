@@ -688,6 +688,27 @@ func _humans(a: int, b: int, pa: NetPlayer, _pb: NetPlayer) -> void:
 		note("walls_told", walls)
 		check((walls.get(String(site.id), []) as Array).has(seg.index),
 				"BotA sees wall %d of castle %s broken" % [seg.index, site.id])
+	# Farm state (Phase 25): a farm loses an animal and is milked; BotA is told.
+	var farm := world().farm_sites().nearest(d.global_position, FarmCommands.LOOK)
+	if farm != null and fauna.farm_animals != null:
+		var h := fauna.farm_animals.herds_of(farm)
+		var kind := farm.layout().pens[0].kind
+		h.died(kind)
+		h.take(kind, 1, ProduceRules.hours_of(world().clock))
+		var heads := h.count(kind)
+		var farms := {}
+		for i in 30:
+			await wait_seconds(0.2)
+			farms = await ask(a, "farms")
+			if int(((farms.get(String(farm.id), {}) as Dictionary).get("pens", {}) as Dictionary).get(String(kind), -1)) == heads:
+				break
+		note("farm_told", farms)
+		var rec: Dictionary = farms.get(String(farm.id), {})
+		check(int((rec.get("pens", {}) as Dictionary).get(String(kind), -1)) == heads,
+				"BotA is told farm %s has %d %s" % [farm.id, heads, kind])
+		check(ProduceRules.gives(FaunaDef.find(kind)) == (rec.get("produce", {}) as Dictionary).has(String(kind)),
+				"BotA is told what was taken from the %s pen" % kind)
+		h.fill()
 	session.entities.castle_range = EntitySync.CASTLE_RANGE
 
 
@@ -1319,6 +1340,9 @@ func _run_bot() -> void:
 			"castles":
 				for id: StringName in main().session.entities.castles:
 					result[String(id)] = main().session.entities.castles[id].get("garrison", {})
+			"farms":
+				for id: StringName in main().session.entities.farms:
+					result[String(id)] = main().session.entities.farms[id]
 			"walls":
 				for id: StringName in main().session.entities.castles:
 					var site := main().session.world.castle_sites().by_id(id)

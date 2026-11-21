@@ -11,6 +11,8 @@ var full := {}
 var left := {}
 ## kind -> [stock, at] of what its pen gives (ProduceRules; none = full).
 var produce := {}
+## Goes up on every change (the farm state record is sent again).
+var version := 0
 
 
 ## Full herds for `site` (its style's pens).
@@ -41,17 +43,20 @@ func total() -> int:
 func died(kind: StringName) -> void:
 	if left.has(kind):
 		left[kind] = maxi(int(left[kind]) - 1, 0)
+		version += 1
 
 
 ## Every head of `kind` is gone (its pen broken open).
 func empty(kind: StringName) -> void:
 	if left.has(kind):
 		left[kind] = 0
+		version += 1
 
 
 ## Back to full.
 func fill() -> void:
 	left = full.duplicate()
+	version += 1
 
 
 ## Units of what `kind`'s pen gives in stock at in-game hour `now`.
@@ -67,6 +72,7 @@ func take(kind: StringName, n: int, now: float) -> int:
 		return 0
 	var out := ProduceRules.take(produce.get(kind, []), n, count(kind), def, now)
 	produce[kind] = out[0]
+	version += 1
 	return int(out[1])
 
 
@@ -98,6 +104,7 @@ func to_save() -> Dictionary:
 ## Takes a saved record; kinds the style no longer keeps are dropped and
 ## counts are capped at full.
 func from_save(data: Dictionary) -> void:
+	version += 1
 	var pens: Variant = data.get("pens", {})
 	if not pens is Dictionary:
 		return

@@ -30,6 +30,7 @@ func _sample() -> WorldSave:
 	for i in 50:
 		log.add(DigOp.remove_sphere(Vector3(i, -i, i * 2), 1.8))
 	s.edits = log.pack_range(0, log.size())
+	s.farms = {"4_-2/1": {"pens": {"cow": 1}, "produce": {"cow": [0.5, 30.0]}}}
 	return s
 
 
@@ -62,6 +63,17 @@ func test_round_trip() -> void:
 	assert_eq(back.edits, s.edits, "edits come back byte for byte")
 	assert_eq(EditLog.unpack_all(back.edits).size(), 50)
 	assert_false(FileAccess.file_exists(DIR.path_join("world.json.tmp")), "no temporary files are left")
+	assert_eq(int(back.farms["4_-2/1"]["pens"]["cow"]), 1, "farms come back")
+	assert_almost_eq(float(back.farms["4_-2/1"]["produce"]["cow"][1]), 30.0, 0.0001)
+
+
+func test_a_save_without_farms_has_every_farm_untouched() -> void:
+	var s := _sample()
+	assert_eq(s.write(), OK)
+	DirAccess.remove_absolute(DIR.path_join("farms.json"))
+	var r := WorldSave.read(DIR)
+	assert_false(r.has("error"), str(r.get("error")))
+	assert_eq((r["save"] as WorldSave).farms, {})
 
 
 func test_missing_settings_get_defaults() -> void:

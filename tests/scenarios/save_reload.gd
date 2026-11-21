@@ -93,6 +93,10 @@ func _phase_one() -> void:
 	var berries := session.spawn_food(FoodDef.load_by_id(&"berries"), saved_pos + Vector3(3.0, 0.2, 0.0), 0.5)
 	var carcass := session.fauna.make_corpse(ContentRegistry.get_def("fauna", &"deer"), 1.2, saved_pos + Vector3(-4.0, 0.0, 0.0))
 	carcass.left = 0.6
+	# A farm lost an animal (Phase 25: farms.json).
+	var farm := w.farm_sites().nearest(saved_pos, FarmCommands.LOOK)
+	var kind := farm.layout().pens[0].kind
+	session.fauna.farm_animals.herds_of(farm).died(kind)
 	var msg := session.save_world()
 	note("save", msg)
 	check(msg.begins_with("Saved"), "Saving should work: %s" % msg)
@@ -108,7 +112,8 @@ func _phase_one() -> void:
 	expect.store_string(var_to_str({"seed": w.world_seed, "pos": saved_pos, "time": saved_time,
 			"edits": log.size(), "probes": probes, "values": before, "plant": plant, "far": far,
 			"item": [berries.position, berries.left],
-			"corpse": [carcass.position, carcass.left, carcass.scale, carcass.portions, carcass.rot_at]}))
+			"corpse": [carcass.position, carcass.left, carcass.scale, carcass.portions, carcass.rot_at],
+			"farm": [String(farm.id), String(kind), session.fauna.farm_animals.herds_of(farm).count(kind)]}))
 	expect.close()
 	var args := PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://"), "--",
 			"--scenario=save_reload", "--phase=2", "--save=" + SAVE, "--out=" + out])
@@ -143,6 +148,10 @@ func _phase_two() -> void:
 	check(grown.stage.id == &"adolescent" and grown.age_days >= 5.5 and grown.age_days < 5.7, "The dragon's age should come from the save (%s, day %.3f)" % [grown.stage.id, grown.age_days])
 	check(v.food.value < 41.0 and v.food.value > 35.0, "The dragon should be as hungry as when saved (%.1f)" % v.food.value)
 	check(v.water.value < 100.0, "Water should not be refilled by loading")
+	var farm_expect: Array = expect["farm"]
+	var farm := w.farm_sites().by_id(StringName(farm_expect[0]))
+	var heads := session.fauna.farm_animals.herds_of(farm).count(StringName(farm_expect[1])) if farm != null else -1
+	check(heads == int(farm_expect[2]), "The farm's lost %s should stay lost (%d, saved %d)" % [farm_expect[1], heads, farm_expect[2]])
 	var items := w.items.items.values()
 	check(items.size() == 2, "The food and the corpse lying about should come back (%d items)" % items.size())
 	for item: FoodItem in items:
