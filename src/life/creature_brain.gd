@@ -33,7 +33,10 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 	if c.state == Creature.State.HELD:
 		return
 	if c.def.behaviour == FaunaDef.HUMAN:
-		HumanBrain.think(c, s, dt)
+		if c.farm != &"" and s.farm_work != null:
+			FarmerBrain.think(c, s, dt)
+		else:
+			HumanBrain.think(c, s, dt)
 		return
 	if c.def.behaviour == FaunaDef.SIEGE:
 		SiegeBrain.think(c, s, dt)

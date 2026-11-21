@@ -54,6 +54,14 @@ const LANCE_CARRY := 0.6
 const LANCE_COUCH := 0.05
 const COUCH_LEAN := -0.35
 
+## Working (a farmer): bent forward this much, arms forward and swinging
+## through ± WORK_SWING, feet apart; one stroke takes WORK_STROKE s.
+const WORK_LEAN := -0.45
+const WORK_ARMS := 0.9
+const WORK_SWING := 0.45
+const WORK_STANCE := 0.2
+const WORK_STROKE := 1.1
+
 ## Legs (x), and spread apart (z, each outward; riding).
 var leg_l := 0.0
 var leg_r := 0.0
@@ -96,10 +104,24 @@ static func at(phase: float, speed: float, walk_speed: float, attack_t: float, a
 		_aim_crossbow(p)
 	elif shooting:
 		_shoot(p, t)
-	elif weapon == &"spear" or weapon == &"lance":
+	elif weapon == &"spear" or weapon == &"lance" or weapon == &"pitchfork":
 		_thrust(p, t)
 	else:
 		_swing(p, t)
+	return p
+
+
+## Field or yard work (a farmer's Creature.State.WORK; `t` 0..1 through
+## one stroke): bent over, feet apart, both arms driving the tool down and
+## drawing it back.
+static func work(t: float) -> BipedPose:
+	var p := BipedPose.new()
+	var stroke := sin(t * TAU)
+	p.leg_l = WORK_STANCE
+	p.leg_r = -WORK_STANCE
+	p.lean = WORK_LEAN + 0.12 * stroke
+	p.arm_r = WORK_ARMS + WORK_SWING * stroke
+	p.arm_l = WORK_ARMS * 0.8 + WORK_SWING * stroke
 	return p
 
 

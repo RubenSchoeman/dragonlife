@@ -5,9 +5,9 @@ extends RefCounted
 ## See docs/design/fauna.md.
 
 ## New states go at the end (the numbers are sent to clients).
-enum State { IDLE, WANDER, GRAZE, FLEE, CHASE, ATTACK, EAT, SWIM, HELD, PATROL, ALERT, SHOOT }
+enum State { IDLE, WANDER, GRAZE, FLEE, CHASE, ATTACK, EAT, SWIM, HELD, PATROL, ALERT, SHOOT, WORK }
 
-const STATE_NAMES: Array[String] = ["idle", "wander", "graze", "flee", "chase", "attack", "eat", "swim", "held", "patrol", "alert", "shoot"]
+const STATE_NAMES: Array[String] = ["idle", "wander", "graze", "flee", "chase", "attack", "eat", "swim", "held", "patrol", "alert", "shoot", "work"]
 
 var id := 0
 var def: FaunaDef
@@ -107,6 +107,15 @@ var road_id := &""
 var road_at := 0
 var road_run := false
 var road_half := 1.5
+## Farmers (FarmerBrain): the job it is on (FieldRules' jobs, `tend`,
+## `carry`, `home`, `indoors`; empty = none), the plot or pen it is for,
+## the way it walks (world points) and how far along, and what it carries
+## ([good, units]; [`water`, 1] from the well). Server only.
+var job := &""
+var job_index := -1
+var way := PackedVector3Array()
+var way_at := 0
+var carry: Array = []
 
 
 func _init(p_id: int = 0, p_def: FaunaDef = null, p_scale: float = 1.0, p_position: Vector3 = Vector3.ZERO) -> void:

@@ -26,8 +26,14 @@ var post_pos := Vector3.INF
 var post_yaw := 0.0
 ## Humans and stable horses: the castle it belongs to (null = none).
 var castle: CastleSite
-## Farm animals: the farm whose pen it is in (null = none).
+## Farm animals and farmers: the farm it belongs to (null = none).
 var farm: FarmSite
+## Farmers: the farm's fields and farmers, its pens' counts and produce,
+## its ways, and the in-game hour (ProduceRules.hours_of).
+var farm_work: FarmWork
+var farm_herds: FarmHerds
+var farm_paths: FarmPaths
+var hours := 0.0
 ## Humans: share of its group that lies dead (0..1).
 var group_lost := 0.0
 ## Nearest animal that hunts this one (INF distance = none in range).

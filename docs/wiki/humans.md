@@ -60,6 +60,7 @@ So: pass a castle fast, never hover near it. Land outside the walls and the cata
 | Human | Stands | Arms | Health | Armour (damage taken off) | Breath taken off (after armour) | Strikes | Sees an adult dragon at | Top speed (m/s) | Runs below (health) | Food in its body | XP for a kill |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | **Archer** | on the walls | bow | 45 | 5 % | 0 % | 4 every 1.1 s (reach 1.6 m) | 130 m | 6 | 60 % | 22 (meat) | 47 |
+| **Farmer** | on a farm | pitchfork | 30 | 0 % | 0 % | 3 every 1.3 s (reach 1.8 m) | 60 m | 5 | 90 % | 20 (meat) | 44 |
 | **Footman** | in the courtyard | sword and shield, mail | 60 | 20 % | 0 % | 6 every 1.2 s (reach 1.9 m) | 90 m | 5.5 | 40 % | 25 (meat) | 53 |
 | **Horse archer** | in the courtyard | bow, on a horse | 45 | 5 % | 0 % | 4 every 1.1 s (reach 1.6 m) | 130 m | 6 | 60 % | 22 (meat) | 47 |
 | **Knight** | in the courtyard | lance and shield, plate, on a horse | 200 | 55 % | 50 % | 12 every 1.4 s (reach 3.2 m) | 120 m | 4.5 | 10 % | 25 (meat) | 100 |

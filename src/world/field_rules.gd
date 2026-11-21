@@ -165,17 +165,18 @@ static func slowness(plots: int, farmers: int) -> float:
 
 ## The off-screen work-out up to hour `now`: growth by the clock and, with
 ## `slow` > 0 (see `slowness`), each job done JOB_HOURS × `slow` hours after
-## it fell due, in working hours. Event by event, so working it out in one
-## go or in steps gives the same plot. Returns the harvests ([good, units]
-## each).
-static func advance(s: PlotState, now: float, pick: Callable, slow: float) -> Array:
+## it fell due, in working hours, and never before hour `not_before` (when
+## the farm's live farmers went in: what they left undone is not done
+## behind their backs). Event by event, so working it out in one go or in
+## steps gives the same plot. Returns the harvests ([good, units] each).
+static func advance(s: PlotState, now: float, pick: Callable, slow: float, not_before: float = -INF) -> Array:
 	var out: Array = []
 	if now - s.at > MAX_GAP:
 		s.at = now - MAX_GAP
 	for i in MAX_STEPS:
 		var job := job_of(s) if slow > 0.0 else NONE
 		if job != NONE:
-			var due := s.at + float(JOB_HOURS[job]) * slow
+			var due := maxf(s.at, not_before) + float(JOB_HOURS[job]) * slow
 			var done := due if work_hour(due) == due else work_hour(due) + float(JOB_HOURS[job]) * slow
 			if job == HARVEST:
 				var crop := CropDef.by_id(s.crop)

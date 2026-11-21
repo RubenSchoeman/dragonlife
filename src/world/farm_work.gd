@@ -18,6 +18,15 @@ var barn := {}
 var touched := false
 ## Goes up on every change that clients see.
 var version := 0
+## The last hour its farmers were out (live): the off-screen work-out does
+## no job before it. Not saved (a restart forgets it: harmless).
+var live_at := -INF
+## Farmers who ran indoors from a dragon stay in until this hour (server
+## only, not saved).
+var hide_until := -INF
+## Live farmers' claims: "plot<i>" or "pen<i>" -> creature id (server
+## only, not saved), so two never take the same job.
+var claims := {}
 ## Seeds and the crop weights of its style.
 var _seed := 0
 var _weights := {}
@@ -52,11 +61,13 @@ func picker(index: int) -> Callable:
 ## too and the harvests go to the barn. True when any plot changed.
 func advance(now: float, live: bool = false) -> bool:
 	var slow := 0.0 if live else FieldRules.slowness(plots.size(), farmers_left)
+	if live:
+		live_at = now
 	var changed := false
 	for i in plots.size():
 		var s := plots[i]
 		var before := key_of(s)
-		for got: Array in FieldRules.advance(s, now, picker(i), slow):
+		for got: Array in FieldRules.advance(s, now, picker(i), slow, live_at):
 			add_to_barn(got[0], int(got[1]), false)
 		if key_of(s) != before:
 			changed = true
@@ -66,19 +77,40 @@ func advance(now: float, live: bool = false) -> bool:
 
 
 ## A farmer does `job` on plot `index` at hour `now`; the harvest goes to
-## the barn. Returns the harvest ([good, units] or empty).
-func work(index: int, job: StringName, now: float) -> Array:
+## the barn (`to_barn`; a live farmer carries it there instead). Returns
+## the harvest ([good, units] or empty).
+func work(index: int, job: StringName, now: float, to_barn: bool = true) -> Array:
 	if index < 0 or index >= plots.size():
 		return []
 	var s := plots[index]
 	if FieldRules.job_of(s) != job:
 		return []
 	var got := FieldRules.work(s, job, now, picker(index))
-	if not got.is_empty():
+	if not got.is_empty() and to_barn:
 		add_to_barn(got[0], int(got[1]))
 	touched = true
 	version += 1
 	return got
+
+
+## Claims job `key` for creature `id`; false when another holds it.
+func claim(key: String, id: int) -> bool:
+	if claims.has(key) and int(claims[key]) != id:
+		return false
+	claims[key] = id
+	return true
+
+
+## Whether job `key` is free for creature `id`.
+func is_free(key: String, id: int) -> bool:
+	return not claims.has(key) or int(claims[key]) == id
+
+
+## Drops every claim of creature `id`.
+func release(id: int) -> void:
+	for key: String in claims.keys():
+		if int(claims[key]) == id:
+			claims.erase(key)
 
 
 ## A dragon eats up to `n` portions of plot `index`; returns how many.

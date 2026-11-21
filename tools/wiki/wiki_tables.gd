@@ -481,7 +481,7 @@ func humans() -> String:
 		if h.mounted:
 			arms += ", on a horse"
 		var kill: float = LevelRules.creature_kill_xp(h, false, lv)
-		rows.append(["**%s**" % h.display_name, "on the walls" if h.post == &"wall" else "in the courtyard", arms,
+		rows.append(["**%s**" % h.display_name, "on a farm" if h.role == &"farmer" else ("on the walls" if h.post == &"wall" else "in the courtyard"), arms,
 				_n(h.max_health), _pct(h.armour), _pct(h.breath_resist), "%s every %s s (reach %s m)" % [_n(h.bite_damage), _n(h.attack_interval), _n(h.attack_range)],
 				"%s m" % _n(h.sight), _n(h.run_speed), _pct(1.0 - h.morale),
 				"%s (%s)" % [_n(h.meat), _name("foods", h.meat_food).to_lower()], _n(kill, 0)])

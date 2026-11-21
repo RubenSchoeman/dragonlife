@@ -9,10 +9,12 @@ extends FaunaDef
 ## Weapons (`weapon`): what is in its right hand.
 ## A `lance` is for riders only (`mounted`).
 ## A `crossbow` is for human players (WeaponDef) only so far.
-const WEAPONS: Array[StringName] = [&"sword", &"spear", &"axe", &"bow", &"lance", &"crossbow"]
+## A `pitchfork` is a farmer's (held and thrust as a spear).
+const WEAPONS: Array[StringName] = [&"sword", &"spear", &"axe", &"bow", &"lance", &"crossbow", &"pitchfork"]
 ## Helmets (`helmet`).
 ## `great`: a flat-topped great helm over the whole head (knights).
-const HELMETS: Array[StringName] = [&"kettle", &"cap", &"hood", &"great", &"none"]
+## `straw`: a farmer's wide straw hat.
+const HELMETS: Array[StringName] = [&"kettle", &"cap", &"hood", &"great", &"straw", &"none"]
 ## Where a garrison puts it (`post`): the courtyard or the wall walk.
 const POST_YARD := &"yard"
 const POST_WALL := &"wall"

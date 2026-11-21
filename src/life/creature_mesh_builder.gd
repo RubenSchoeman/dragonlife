@@ -330,6 +330,12 @@ static func _biped(def: FaunaDef) -> Dictionary:
 			FloraMeshes._blob(st, Vector3(0.0, head_y + hs * 0.15, -hs * 1.1), Vector3(hs * 0.75, hs * 0.07, hs * 0.08), Color(0.04, 0.04, 0.04), 214, 0.0)
 		&"cap":
 			FloraMeshes._blob(st, Vector3(0.0, head_y + hs * 0.35, 0.0), Vector3(hs * 1.02, hs * 0.75, hs * 1.05), metal, 212, 0.03)
+		&"straw":
+			# A wide flat brim and a low crown, straw-yellow.
+			var straw := Color(0.86, 0.76, 0.45)
+			_disc(st, Vector3(0.0, head_y + hs * 0.45, 0.0), Vector3.UP, hs * 2.3, 10, straw)
+			FloraMeshes._prism(st, Vector3(0.0, head_y + hs * 0.4, 0.0), Vector3(0.0, head_y + hs * 1.15, 0.0), hs * 0.95, hs * 0.8, 8, straw.darkened(0.08))
+			_disc(st, Vector3(0.0, head_y + hs * 1.15, 0.0), Vector3.UP, hs * 0.8, 8, straw.lightened(0.05))
 		&"hood":
 			FloraMeshes._blob(st, Vector3(0.0, head_y + hs * 0.2, hs * 0.15), Vector3(hs * 1.0, hs * 0.95, hs * 1.0), tunic.darkened(0.15), 206, 0.06)
 			FloraMeshes._prism(st, Vector3(0.0, head_y + hs * 0.6, hs * 0.6), Vector3(0.0, head_y - hs * 0.3, hs * 1.5), hs * 0.4, hs * 0.1, 4, tunic.darkened(0.15))
@@ -392,6 +398,14 @@ static func _weapon(st: SurfaceTool, weapon: StringName, hand: Vector3, metal: C
 			var shaft := Vector3(0.0, 0.05, -1.0).normalized()
 			FloraMeshes._prism(st, hand - shaft * 0.7, hand + shaft * 1.5, 0.022, 0.02, 4, wood)
 			FloraMeshes._prism(st, hand + shaft * 1.5, hand + shaft * 1.78, 0.045, 0.0, 4, metal)
+		&"pitchfork":
+			# A long wooden shaft held as a spear, a crossbar and three iron tines.
+			var shaft := Vector3(0.0, 0.05, -1.0).normalized()
+			FloraMeshes._prism(st, hand - shaft * 0.6, hand + shaft * 1.2, 0.022, 0.02, 4, wood)
+			var bar := hand + shaft * 1.2
+			FloraMeshes._prism(st, bar + Vector3(-0.12, 0.0, 0.0), bar + Vector3(0.12, 0.0, 0.0), 0.015, 0.015, 4, metal.darkened(0.3))
+			for x in [-0.11, 0.0, 0.11]:
+				FloraMeshes._prism(st, bar + Vector3(x, 0.0, 0.0), bar + Vector3(x, 0.0, 0.0) + shaft * 0.35, 0.012, 0.004, 3, metal.darkened(0.3))
 		&"lance":
 			# Held level from the hand: a thick butt, a cone guard over the
 			# hand, a long tapering shaft and a steel point (3.65 m in all).

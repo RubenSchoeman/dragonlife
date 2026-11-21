@@ -279,7 +279,12 @@ func _biped(delta: float, speed: float, lying: bool) -> void:
 		_arm_foot.visible = not on_horse
 		_arm_mounted.visible = on_horse
 	var pose: BipedPose
-	if riding:
+	var working := _s1.state == Creature.State.WORK and not lying and not riding
+	if working:
+		_attack_t = fmod(_attack_t + delta / BipedPose.WORK_STROKE, 1.0)
+	if working:
+		pose = BipedPose.work(_attack_t)
+	elif riding:
 		# A lance couched for the charge: galloping at a dragon.
 		var couched := weapon == &"lance" and _s1.state == Creature.State.CHASE and speed > BipedPose.COUCH_SPEED
 		pose = BipedPose.riding(_phase, speed / RIDE_GALLOP, _attack_t, attacking,

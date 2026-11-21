@@ -211,3 +211,14 @@ func test_live_farms_only_grow() -> void:
 	w.advance(8.0 + 48.0, true)
 	for s in w.plots:
 		assert_eq(s.stage, FieldRules.STUBBLE, "no off-screen ploughing while the farmers are out")
+
+
+func test_off_screen_work_waits_for_the_farmers_going_in() -> void:
+	var s := PlotState.new()
+	s.stage = FieldRules.STUBBLE
+	s.at = 7.0  # waiting since 7:00 while the farmers were out
+	FieldRules.advance(s, 20.5, _pick(&"wheat"), 1.0, 20.0)
+	assert_eq(s.stage, FieldRules.STUBBLE, "not done behind their backs at dusk")
+	FieldRules.advance(s, 24.0 + 8.0, _pick(&"wheat"), 1.0, 20.0)
+	assert_eq(s.stage, FieldRules.PLOUGHED, "done the next morning")
+	assert_almost_eq(s.at, 24.0 + 6.0 + 1.5, 0.001)

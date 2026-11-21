@@ -1,15 +1,30 @@
 class_name FarmWorkService
 extends RefCounted
-## The farms' fields (and, from task 3, their farmers) on the server: each
-## farm's FarmWork, made on first look from the seed and any saved record;
-## once a second the farms within RANGE of a player are brought to the
-## clock (their plots grow; with no live farmers the farmers' work is worked
-## out too), so the farm state record sent to clients stays current. Farms
-## further off wait until looked at. Plain class (FaunaService runs it). See
-## docs/design/farms.md, "Phase 26".
+## The farms' fields and farmers on the server: each farm's FarmWork, made
+## on first look from the seed and any saved record; once a second the
+## farms within RANGE of a player are brought to the clock (their plots
+## grow; with no live farmers the farmers' work is worked out too), so the
+## farm state record sent to clients stays current. Farms further off wait
+## until looked at. By day a farm within ENTER m of a player has its
+## farmers spawned at the house door (FarmerBrain works them), up to CAP
+## for the server; they are folded back past LEAVE m and when they go in
+## at night. A farmer killed is struck off. Plain class (FaunaService runs
+## it). See docs/design/farms.md, "Phase 26".
 
 ## Farms this near a player (m) are kept current (EntitySync's castle range).
 const RANGE := 1500.0
+const ENTER := 600.0
+const LEAVE := 900.0
+const CAP := 24
+
+## The creatures (null: no farmers, fields only).
+var sim: FaunaSim
+## Off: no new farmers spawn.
+var enabled := true
+## farm id -> {creature id: true} of its live farmers.
+var _live := {}
+## farm id -> FarmPaths.
+var _paths := {}
 
 var sites: FarmSites
 ## Farms checked as well (tests).
@@ -21,8 +36,9 @@ var _saved := {}
 var _found := {}
 
 
-func _init(p_sites: FarmSites = null) -> void:
+func _init(p_sites: FarmSites = null, p_sim: FaunaSim = null) -> void:
 	sites = p_sites
+	sim = p_sim
 
 
 func find(id: StringName) -> FarmSite:
@@ -57,20 +73,154 @@ func work_of(site: FarmSite) -> FarmWork:
 	return works[site.id]
 
 
-## Whether a farm's farmers are out and doing the jobs themselves (task 3).
-func is_live(_id: StringName) -> bool:
-	return false
+## The ways of a farm (worked out once).
+func paths_of(site: FarmSite) -> FarmPaths:
+	if not _paths.has(site.id):
+		_paths[site.id] = FarmPaths.of(site)
+	return _paths[site.id]
 
 
-## Brings the farms within RANGE of `viewers` to hour `now`.
+## Whether a farm's farmers are out and doing the jobs themselves.
+func is_live(id: StringName) -> bool:
+	return not (_live.get(id, {}) as Dictionary).is_empty()
+
+
+## Live farmers of a farm (creature id -> true).
+func live_of(id: StringName) -> Dictionary:
+	return _live.get(id, {})
+
+
+func live_count() -> int:
+	var n := 0
+	for id: StringName in _live:
+		n += (_live[id] as Dictionary).size()
+	return n
+
+
+## Brings the farms within RANGE of `viewers` to hour `now`; spawns and
+## folds farmers (by day, within ENTER; folded past LEAVE or indoors).
 func update(viewers: Array[Vector3], now: float) -> void:
-	var seen := {}
+	var dist := {}  # id -> [site, distance to the nearest player]
 	for v in viewers:
 		for f in _near(v, RANGE):
-			if seen.has(f.id):
-				continue
-			seen[f.id] = true
-			work_of(f).advance(now, is_live(f.id))
+			var d := CastleSites.flat(f.centre, v)
+			if not dist.has(f.id) or d < float(dist[f.id][1]):
+				dist[f.id] = [f, d]
+	if sim != null:
+		_update_farmers(dist, now)
+	for id: StringName in dist:
+		var f: FarmSite = dist[id][0]
+		work_of(f).advance(now, is_live(f.id))
+
+
+func _update_farmers(dist: Dictionary, now: float) -> void:
+	for id: StringName in _live.keys():
+		var live: Dictionary = _live[id]
+		for cid: int in live.keys():
+			var c := sim.get_creature(cid)
+			if c == null:
+				live.erase(cid)  # gone without dying (commands)
+			elif c.job == FarmerBrain.INDOORS:
+				_fold_one(id, c)
+		if not dist.has(id) or float(dist[id][1]) > LEAVE:
+			fold(id)
+		elif live.is_empty():
+			_live.erase(id)
+	if not enabled or FarmerBrain.is_night(now):
+		return
+	var wanted: Array = []
+	for id: StringName in dist:
+		if float(dist[id][1]) <= ENTER:
+			wanted.append(dist[id])
+	wanted.sort_custom(func(a: Array, b: Array) -> bool: return float(a[1]) < float(b[1]))
+	var budget := CAP - live_count()
+	for e: Array in wanted:
+		if budget <= 0:
+			break
+		if work_of(e[0]).hide_until > now:
+			continue  # hiding from a dragon
+		budget -= _spawn_missing(e[0], budget)
+
+
+## A creature died: if it was a live farmer, its farm has one fewer.
+## Returns true when it was.
+func died(c: Creature) -> bool:
+	var live: Dictionary = _live.get(c.farm, {})
+	if not live.has(c.id):
+		return false
+	live.erase(c.id)
+	var f := find(c.farm)
+	if f != null:
+		var w := work_of(f)
+		w.release(c.id)
+		w.farmer_died()
+	if live.is_empty():
+		_live.erase(c.farm)
+	return true
+
+
+## Folds a farm's live farmers back into its count (removed, whole again).
+func fold(id: StringName) -> void:
+	var live: Dictionary = _live.get(id, {})
+	for cid: int in live.keys():
+		var c := sim.get_creature(cid)
+		if c == null:
+			continue
+		if c.state == Creature.State.HELD:
+			# In a dragon's mouth: gone from the farm for good.
+			var f := find(id)
+			if f != null:
+				work_of(f).release(c.id)
+				work_of(f).farmer_died()
+			c.farm = &""
+			continue
+		_fold_one(id, c)
+	_live.erase(id)
+
+
+func _fold_one(id: StringName, c: Creature) -> void:
+	var f := find(id)
+	if f != null and works.has(id):
+		var w: FarmWork = works[id]
+		w.release(c.id)
+		# What it carried reaches the barn (it was on its way).
+		if c.job == FarmerBrain.CARRY and not c.carry.is_empty():
+			w.add_to_barn(c.carry[0], int(c.carry[1]))
+	(_live.get(id, {}) as Dictionary).erase(c.id)
+	sim.remove(c.id)
+
+
+## Spawns the farmers of `site` that should be out and are not, at most
+## `budget`, at the house door. Returns how many.
+func _spawn_missing(site: FarmSite, budget: int) -> int:
+	var def := HumanDef.by_id(&"farmer")
+	if def == null or site.layout() == null:
+		return 0
+	var w := work_of(site)
+	var live: Dictionary = _live.get(site.id, {})
+	var made := 0
+	var paths := paths_of(site)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([site.layout_seed, live.size(), 0xfa53])
+	var group := 0
+	for cid: int in live:
+		var other := sim.get_creature(cid)
+		if other != null:
+			group = other.group
+			break
+	if group == 0:
+		group = sim.new_group()
+	while live.size() < w.farmers_left and made < budget:
+		var local: Vector3 = paths.places["house"] + Vector3(rng.randf_range(-0.6, 0.6), 0.0, rng.randf_range(-0.6, 0.6))
+		var p := site.transform() * local
+		var c := sim.spawn(def, rng.randf_range(def.scale_min, def.scale_max), p, group, rng.randf() * TAU)
+		c.farm = site.id
+		c.home = p
+		live[c.id] = true
+		made += 1
+	if not live.is_empty():
+		_live[site.id] = live
+	return made
 
 
 ## Adds the touched farms' records to farms.json's content (`out`, already

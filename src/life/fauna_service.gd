@@ -70,7 +70,17 @@ func start(world: World) -> void:
 		farm_animals = FarmAnimalService.new(sim, world.farm_sites())
 		sim.farms = farm_animals.find
 		farm_animals.spawner = spawner
-		farm_work = FarmWorkService.new(world.farm_sites())
+		farm_work = FarmWorkService.new(world.farm_sites(), sim)
+		sim.farm_works = func(id: StringName) -> FarmWork:
+			var f := farm_animals.find(id)
+			return farm_work.work_of(f) if f != null else null
+		sim.farm_herds = func(id: StringName) -> FarmHerds:
+			var f := farm_animals.find(id)
+			return farm_animals.herds_of(f) if f != null else null
+		sim.farm_paths = func(id: StringName) -> FarmPaths:
+			var f := farm_animals.find(id)
+			return farm_work.paths_of(f) if f != null else null
+		sim.hours = func() -> float: return ProduceRules.hours_of(world.clock)
 	if world.fauna_layer != null:
 		world.fauna_layer.find_dragon = func(id: int) -> Dragon: return session.dragons.get(id)
 
@@ -192,7 +202,7 @@ func _apply(events: Array[Dictionary]) -> void:
 	for e in events:
 		match e["type"]:
 			"died":
-				if not garrisons.died(e["creature"]) and not farm_animals.died(e["creature"]):
+				if not garrisons.died(e["creature"]) and not farm_animals.died(e["creature"]) and not farm_work.died(e["creature"]):
 					spawner.record_death(e["creature"], session.server_seconds())
 				var dead: Creature = e["creature"]
 				if dead.def.is_siege():

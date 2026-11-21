@@ -27,6 +27,12 @@ var terrain: CreatureTerrain
 var castles := func(_id: StringName) -> CastleSite: return null
 ## Farm animals: finds a farm by its id (StringName -> FarmSite or null).
 var farms := func(_id: StringName) -> FarmSite: return null
+## Farmers: a farm's FarmWork, FarmHerds and FarmPaths by its id, and the
+## in-game hour (FaunaService sets them; tests set their own).
+var farm_works := func(_id: StringName) -> FarmWork: return null
+var farm_herds := func(_id: StringName) -> FarmHerds: return null
+var farm_paths := func(_id: StringName) -> FarmPaths: return null
+var hours := func() -> float: return 12.0
 ## id -> Creature
 var creatures := {}
 var _next_id := 1
@@ -344,6 +350,11 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 		s.castle = castles.call(c.castle)
 	if c.farm != &"":
 		s.farm = farms.call(c.farm)
+		if c.def.behaviour == FaunaDef.HUMAN:
+			s.farm_work = farm_works.call(c.farm)
+			s.farm_herds = farm_herds.call(c.farm)
+			s.farm_paths = farm_paths.call(c.farm)
+			s.hours = hours.call()
 	if c.def.behaviour == FaunaDef.HUMAN:
 		if c.post_of != 0:
 			var post: Creature = creatures.get(c.post_of)
