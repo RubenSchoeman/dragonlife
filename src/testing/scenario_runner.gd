@@ -48,6 +48,8 @@ func _run(scenario_name: String, out_dir: String) -> void:
 		main.session.fauna.spawning = scenario.wants_fauna()
 		if main.session.fauna.garrisons != null:
 			main.session.fauna.garrisons.enabled = scenario.wants_fauna()
+		if main.session.fauna.farm_animals != null:
+			main.session.fauna.farm_animals.enabled = scenario.wants_farms()
 		main.session.mothers.enabled = scenario.wants_mother()
 		main.session.wild.enabled = scenario.wants_wild()
 	print("[scenario] start: ", scenario_name)

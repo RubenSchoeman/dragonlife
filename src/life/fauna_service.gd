@@ -32,6 +32,8 @@ var spawner: FaunaSpawner
 var spawning := true
 ## Server: the castles' humans (GarrisonService).
 var garrisons: GarrisonService
+## Server: the farms' pen animals (FarmAnimalService).
+var farm_animals: FarmAnimalService
 ## Server: the last corpse made (CombatService picks it up after a kill).
 var last_corpse: FoodItem
 ## Server: slowest server_tick so far (µs), for the `fauna` command and tests.
@@ -63,6 +65,9 @@ func start(world: World) -> void:
 		faunas.assign(ContentRegistry.all("fauna"))
 		spawner = FaunaSpawner.new(world.world_seed, faunas, world.biome_at, sim.terrain)
 		garrisons.spawner = spawner
+		farm_animals = FarmAnimalService.new(sim, world.farm_sites())
+		sim.farms = farm_animals.find
+		farm_animals.spawner = spawner
 	if world.fauna_layer != null:
 		world.fauna_layer.find_dragon = func(id: int) -> Dragon: return session.dragons.get(id)
 
@@ -95,6 +100,9 @@ func _server_tick(tick: int) -> void:
 		garrisons.regrow(float(SPAWN_EVERY) / Engine.physics_ticks_per_second * clock.rate() / maxf(clock.day_length, 0.001))
 		garrisons.update(_viewers())
 		PerfStats.since(&"garrisons", t)
+		t = Time.get_ticks_usec()
+		farm_animals.update(_viewers())
+		PerfStats.since(&"farm_animals", t)
 	if tick % SIM_EVERY == 0:
 		var t := Time.get_ticks_usec()
 		if not paused:
@@ -178,7 +186,7 @@ func _apply(events: Array[Dictionary]) -> void:
 	for e in events:
 		match e["type"]:
 			"died":
-				if not garrisons.died(e["creature"]):
+				if not garrisons.died(e["creature"]) and not farm_animals.died(e["creature"]):
 					spawner.record_death(e["creature"], session.server_seconds())
 				var dead: Creature = e["creature"]
 				if dead.def.is_siege():

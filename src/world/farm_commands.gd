@@ -8,10 +8,10 @@ extends RefCounted
 const LOOK := 6000.0
 ## Where `tpfarm` puts you.
 const PLACES: Array[StringName] = [&"yard", &"barn", &"house", &"field", &"gate", &"above"]
-const FARM_USAGE := "farm info [id]"
+const FARM_USAGE := "farm info|animals [id] | farm fence break <pen> [id]"
 
 
-static func register(world: World, get_subject: Callable, teleport: Callable) -> void:
+static func register(world: World, get_subject: Callable, teleport: Callable, session: Session = null) -> void:
 	DebugConsole.register("farms", func(a: PackedStringArray) -> String:
 		var radius := a[0].to_float() if a.size() >= 1 and a[0].is_valid_float() else LOOK
 		return list(world, _here(get_subject), radius),
@@ -32,13 +32,25 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 		"tpfarm [id|nearest] [yard|barn|house|field|gate|above]: go to a farm (default: the nearest one's yard)")
 
 	DebugConsole.register("farm", func(a: PackedStringArray) -> String:
-		if a.is_empty() or a[0] != "info":
+		if a.is_empty():
 			return "usage: " + FARM_USAGE
-		var site := _pick(world, get_subject, a[1] if a.size() >= 2 else "nearest")
-		if site == null:
-			return "No such farm within %.0f m" % LOOK
-		return info(world, site, _here(get_subject)),
-		FARM_USAGE + ": style, castle, buildings, pens, plots and state (default: the nearest farm)")
+		match a[0]:
+			"info", "animals":
+				var site := _pick(world, get_subject, a[1] if a.size() >= 2 else "nearest")
+				if site == null:
+					return "No such farm within %.0f m" % LOOK
+				if a[0] == "animals":
+					return animals(session, site)
+				return info(world, site, _here(get_subject))
+			"fence":
+				if a.size() < 3 or a[1] != "break" or not a[2].is_valid_int():
+					return "usage: farm fence break <pen> [id]"
+				var site := _pick(world, get_subject, a[3] if a.size() >= 4 else "nearest")
+				if site == null:
+					return "No such farm within %.0f m" % LOOK
+				return break_pen(session, site, a[2].to_int())
+		return "usage: " + FARM_USAGE,
+		FARM_USAGE + ": style, castle, buildings, pens, plots and state; its pens' animals; break a pen's gate open (server; default: the nearest farm)")
 
 
 ## The farms within `radius` of `from`, nearest first.
@@ -108,6 +120,49 @@ static func info(world: World, site: FarmSite, from: Vector3) -> String:
 		"  pens: %s" % (", ".join(pens) if not pens.is_empty() else "none"),
 		"  plots: %d of %d (%s), farmers %d, yard spots %d" % [plots.size(), site.def.plots, ", ".join(crops), site.def.farmers, l.spots.size()],
 		"  %s" % state]))
+
+
+## A farm's pens: kind, heads left of full, how many are live (server).
+static func animals(session: Session, site: FarmSite) -> String:
+	var fa := _farm_animals(session)
+	if fa == null:
+		return "Only the server keeps the farms' animals"
+	var h := fa.herds_of(site)
+	var live := fa.live_of(site.id)
+	var lines := PackedStringArray(["%s (%s): %d animals left, %d live" % [site.id, site.def.id, h.total(), live.size()]])
+	var l := site.layout()
+	for i in l.pens.size():
+		var pen := l.pens[i]
+		var n := 0
+		for cid: int in live:
+			if int(live[cid]) == i:
+				n += 1
+		lines.append("  pen %d: %s %d/%d, %d live%s" % [i, pen.kind, h.count(pen.kind), int(h.full.get(pen.kind, 0)), n,
+				" (broken open)" if FarmAnimalService.is_broken(site, pen) else ""])
+	return "\n".join(lines)
+
+
+## Breaks pen `index`'s gate (server only: not drawn, saved or sent until
+## Phase 27): its animals go wild on the next update.
+static func break_pen(session: Session, site: FarmSite, index: int) -> String:
+	var fa := _farm_animals(session)
+	if fa == null:
+		return "Only the server keeps the farms' animals"
+	var l := site.layout()
+	if index < 0 or index >= l.pens.size():
+		return "%s has pens 0..%d" % [site.id, l.pens.size() - 1]
+	var pen := l.pens[index]
+	for seg in pen.segments:
+		if l.segments[seg].kind == &"pen_gate":
+			site.set_broken(seg)
+	fa.check_pens(site)
+	return "Broke the gate of %s's %s pen: its animals run off wild" % [site.id, pen.kind]
+
+
+static func _farm_animals(session: Session) -> FarmAnimalService:
+	if session == null or session.fauna == null:
+		return null
+	return session.fauna.farm_animals
 
 
 static func _pick(world: World, get_subject: Callable, which: String) -> FarmSite:

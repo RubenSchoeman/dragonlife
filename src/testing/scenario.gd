@@ -69,6 +69,12 @@ func wants_fauna() -> bool:
 	return false
 
 
+## Override to return true when farms should have their pen animals
+## (off by default so scenarios near farms are not disturbed).
+func wants_farms() -> bool:
+	return false
+
+
 ## Override to return true when mothers should come to the nests of young
 ## dragons (off by default so other scenarios are not disturbed).
 func wants_mother() -> bool:

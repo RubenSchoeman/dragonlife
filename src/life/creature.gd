@@ -68,7 +68,11 @@ var rng := RandomNumberGenerator.new()
 ## Humans (HumanBrain) and tame animals (TameBrain): the castle it belongs
 ## to (site id, empty = none).
 var castle := &""
-## Humans and tame animals: where it is walking to (INF = nowhere yet).
+## Farm animals (PenBrain): the farm it belongs to (FarmSite.id, empty =
+## none) and its pen there (index in the layout's pens). Server only.
+var farm := &""
+var pen := -1
+## Humans, tame and farm animals: where it is walking to (INF = nowhere yet).
 var goal := Vector3.INF
 ## Humans: a dragon it heard shouted about (net id, 0 = none), where it was
 ## and for how much longer (s) the alarm holds.
@@ -149,6 +153,8 @@ func describe() -> String:
 	var text := "%s #%d %s %.0f/%.0f hp at (%.0f, %.0f, %.0f)" % [def.id, id, state_name(), health, def.health_for(scale), position.x, position.y, position.z]
 	if castle != &"":
 		text += " of %s" % castle
+	if farm != &"":
+		text += " in pen %d of %s" % [pen, farm]
 	if raid != 0:
 		text += " raiding nest %d%s" % [raid_nest, " (going home)" if raid_home else ""]
 	if mount_id != 0:

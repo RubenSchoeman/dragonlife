@@ -171,7 +171,7 @@ func _on_world_ready(p_world: World) -> void:
 	if config.has_local_player():
 		WorldCommands.register(world, subject, teleport_subject)
 		CastleCommands.register(world, subject, teleport_subject, session)
-		FarmCommands.register(world, subject, teleport_subject)
+		FarmCommands.register(world, subject, teleport_subject, session)
 		RoadCommands.register(world, subject, teleport_subject, session)
 
 

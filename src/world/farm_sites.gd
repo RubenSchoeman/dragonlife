@@ -57,6 +57,8 @@ var build_biomes := {}
 var rejected := {}
 ## castle id -> Array[FarmSite].
 var _cache := {}
+## Goes up each time a castle's farms are worked out (FarmGround reindexes).
+var version := 0
 
 
 ## `p_defs` empty: every style in content/farms.
@@ -79,7 +81,17 @@ func farms_of(castle: CastleSite) -> Array[FarmSite]:
 		return []
 	if not _cache.has(castle.id):
 		_cache[castle.id] = _work_out(castle)
+		version += 1
 	return _cache[castle.id]
+
+
+## Every farm worked out so far.
+func known() -> Array[FarmSite]:
+	var out: Array[FarmSite] = []
+	for farms: Array in _cache.values():
+		for f: FarmSite in farms:
+			out.append(f)
+	return out
 
 
 ## Whether a castle's farms have been worked out already.

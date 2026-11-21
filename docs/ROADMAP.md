@@ -287,7 +287,7 @@ Owner request (2026-11-19): farms near castles (close enough for the castle to c
 ## 🟨 Phase 25 — Farm animals (in progress; design note `docs/design/farms.md`, "Phase 25")
 
 - [x] `cow`, `pig`, `sheep` bodies and content; `chicken` with a small bird body; tame goat; meat foods (task 1)
-- [ ] Pen counts per farm, spawned near players, `TameBrain` in the pen; broken fence → they go wild (task 2)
+- [x] Pen counts per farm, spawned near players, `PenBrain` in the pen; farm ground; strays and a broken fence → they go wild (task 2)
 - [ ] Produce as data (milk, eggs, wool; timers from the clock); console (task 3)
 - [ ] `farms.json` save kind (counts) and farm state sync; scenario `farm_animals`; mp test; wiki (task 4)
 

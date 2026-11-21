@@ -31,6 +31,11 @@ var def: FarmDef
 ## Its field plots (FarmSites.plots_of lays them on first ask).
 var plots: Array[FarmPlot] = []
 var plots_laid := false
+## Broken buildings and fences (segment index -> true; Phase 27 breaks
+## them, the console's `farm fence break` for now). Change it through
+## `set_broken` so `broken_version` moves (FarmGround rebuilds its grid).
+var broken := {}
+var broken_version := 0
 var _layout: FarmLayout
 
 
@@ -39,6 +44,17 @@ func layout() -> FarmLayout:
 	if _layout == null and def != null:
 		_layout = FarmLayout.build(def, layout_seed)
 	return _layout
+
+
+## Marks segment `index` broken (or whole again).
+func set_broken(index: int, is_broken: bool = true) -> void:
+	if is_broken == broken.has(index):
+		return
+	if is_broken:
+		broken[index] = true
+	else:
+		broken.erase(index)
+	broken_version += 1
 
 
 ## The ramp from the gate down the terrace's front: its length and fall (m).

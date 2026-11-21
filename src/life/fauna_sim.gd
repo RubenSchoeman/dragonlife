@@ -25,6 +25,8 @@ const SHOT_JITTER := 0.15
 var terrain: CreatureTerrain
 ## Humans: finds a castle by its site id (StringName -> CastleSite or null).
 var castles := func(_id: StringName) -> CastleSite: return null
+## Farm animals: finds a farm by its id (StringName -> FarmSite or null).
+var farms := func(_id: StringName) -> FarmSite: return null
 ## id -> Creature
 var creatures := {}
 var _next_id := 1
@@ -329,8 +331,8 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 		if int(g[1]) > 1:
 			# Centre of the others: remove itself from the sum.
 			s.group_centre = ((g[0] as Vector3) - c.position) / float(int(g[1]) - 1)
-		if c.def.herd:
-			s.herd_alarm = g[2]
+		if c.def.herd or c.farm != &"":
+			s.herd_alarm = g[2]  # a pen is one herd
 	if c.def.behaviour == FaunaDef.SIEGE:
 		var reach := (c.def as SiegeDef).crew_reach
 		for other: Creature in creatures.values():
@@ -340,6 +342,8 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 		return s
 	if c.castle != &"":
 		s.castle = castles.call(c.castle)
+	if c.farm != &"":
+		s.farm = farms.call(c.farm)
 	if c.def.behaviour == FaunaDef.HUMAN:
 		if c.post_of != 0:
 			var post: Creature = creatures.get(c.post_of)

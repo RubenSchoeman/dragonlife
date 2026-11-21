@@ -1,13 +1,21 @@
 extends Scenario
 ## Phase 25: farm animals. Task 1: the look — a cow, pig, sheep, goat and
 ## two chickens (one running, wings flapping) side by side on open ground;
-## screenshots with the renderer. See docs/design/farms.md, "Phase 25".
+## screenshots with the renderer. Task 2: the pens of seed 1's nearest farm
+## (the fort's `-1_0/0`) fill as the dragon comes near, every animal in
+## its pen on the terrace; landing in the yard sends the cows to the far
+## side of their pen and the chickens scattering; a pen's gate broken, its
+## pigs run off wild. See docs/design/farms.md, "Phase 25".
 
 const ROW: Array[StringName] = [&"cow", &"pig", &"sheep", &"goat", &"chicken", &"chicken"]
 
 
 func timeout_seconds() -> float:
-	return 150.0
+	return 200.0
+
+
+func wants_farms() -> bool:
+	return true
 
 
 func run() -> void:
@@ -19,6 +27,7 @@ func run() -> void:
 	DebugConsole.execute("fauna off")
 	DebugConsole.execute("killall")
 	await _look(d, fauna, w)
+	await _pens(d, fauna, w)
 
 
 ## The look: the row standing still side on (the last chicken running).
@@ -74,3 +83,101 @@ func _look(d: Dragon, fauna: FaunaService, w: World) -> void:
 ## `p` lifted to `up` m over the ground there.
 func _over(w: World, p: Vector3, up: float) -> Vector3:
 	return Vector3(p.x, w.shape.height_at(p.x, p.z) + up, p.z)
+
+
+## The pens of the nearest farm.
+func _pens(d: Dragon, fauna: FaunaService, w: World) -> void:
+	var site := w.farm_sites().nearest(d.global_position, FarmCommands.LOOK)
+	check(site != null, "There is a farm near the start")
+	if site == null:
+		return
+	note("farm", site.describe())
+	var fa := fauna.farm_animals
+	var l := site.layout()
+	# Stand 60 m off the gate, on the ground: the pens fill.
+	var off := site.transform() * Vector3(0.0, 0.0, -site.footprint * 0.5 - 60.0)
+	DebugConsole.execute("tp %f %f" % [off.x, off.z])
+	check(await wait_for_landing(30.0), "The dragon lands by the farm")
+	await wait_seconds(2.5)
+	var full := fa.herds_of(site).total()
+	check(full > 0 and fa.live_of(site.id).size() == full, "Every head is spawned (%d of %d)" % [fa.live_of(site.id).size(), full])
+	note("animals", DebugConsole.execute("farm animals %s" % site.id))
+	var fine := true
+	for cid: int in fa.live_of(site.id):
+		var c := fauna.sim.get_creature(cid)
+		var inside := l.pens[c.pen].has(site.to_local(c.position), -0.3)
+		if not inside or absf(c.position.y - site.base) > 0.1 or c.def.id != l.pens[c.pen].kind:
+			fine = false
+			note("misplaced", c.describe())
+	check(fine, "Each animal stands in its own pen on the terrace")
+	if not is_headless():
+		await wait_seconds(0.5)
+		var drawn := 0
+		for cid: int in fa.live_of(site.id):
+			if w.fauna_layer.views.has(cid):
+				drawn += 1
+		check(drawn == full, "All are drawn (%d)" % drawn)
+		var cam := camera()
+		cam.global_position = site.transform() * Vector3(0.0, 14.0, -site.footprint * 0.5 - 12.0)
+		cam.look_at(site.centre)
+		cam.sync_look()
+		await wait_seconds(0.6)
+		await screenshot("pens")
+		main().set_freecam(false)
+	# The dragon lands in the yard beside the cow pen's gate.
+	var cows := l.pen_of(&"cow")
+	if cows != null:
+		var by_gate := cows.gate + (cows.gate - Vector3(cows.rect.get_center().x, 0.0, cows.rect.get_center().y)).normalized() * 2.5
+		var at := PenBrain.world_spot(site, by_gate)
+		main().session.teleport_local(at + Vector3(0.0, 3.0, 0.0))
+		check(await wait_for_landing(20.0), "The dragon lands in the yard by the cow pen")
+		await wait_seconds(4.0)
+		var far := PenBrain.far_spots(site, cows, d.global_position)[0]
+		var ran := 0
+		var n := 0
+		for cid: int in fa.live_of(site.id):
+			var c := fauna.sim.get_creature(cid)
+			if c.def.id != &"cow":
+				continue
+			n += 1
+			if PenBrain._flat(c.position, far) < PenBrain._flat(c.position, d.global_position) and cows.has(site.to_local(c.position), -0.3):
+				ran += 1
+		check(n > 0 and ran == n, "The cows ran to the far side of their pen (%d of %d)" % [ran, n])
+		if not is_headless():
+			var cam := camera()
+			cam.global_position = d.global_position + Vector3(0.0, 9.0, 0.0) + (d.global_position - PenBrain.world_spot(site, Vector3(cows.rect.get_center().x, 0.0, cows.rect.get_center().y))).normalized() * 8.0
+			cam.look_at(PenBrain.world_spot(site, Vector3(cows.rect.get_center().x, 0.0, cows.rect.get_center().y)))
+			cam.sync_look()
+			await wait_seconds(0.4)
+			await screenshot("cows_shy")
+			main().set_freecam(false)
+	# Chickens scatter when the dragon is by their coop.
+	var coop := l.pen_of(&"chicken")
+	if coop != null:
+		var by := coop.gate + (coop.gate - Vector3(coop.rect.get_center().x, 0.0, coop.rect.get_center().y)).normalized() * 2.5
+		main().session.teleport_local(PenBrain.world_spot(site, by) + Vector3(0.0, 3.0, 0.0))
+		check(await wait_for_landing(20.0), "The dragon lands by the coop")
+		var goals := {}
+		for i in 30:
+			await wait_seconds(0.1)
+			for cid: int in fa.live_of(site.id):
+				var c := fauna.sim.get_creature(cid)
+				if c != null and c.def.id == &"chicken" and c.state == Creature.State.FLEE:
+					goals[c.goal] = true
+		check(goals.size() >= 3, "The chickens scatter about the coop (%d spots)" % goals.size())
+	# Break the pig pen's gate: the pigs run off wild.
+	var pigs := l.pen_of(&"pig")
+	if pigs != null:
+		var before := fa.herds_of(site).count(&"pig")
+		# Wild animals live in active spawner cells (as in play, round a player).
+		DebugConsole.execute("fauna on")
+		await wait_seconds(1.5)
+		note("break", DebugConsole.execute("farm fence break %d %s" % [l.pens.find(pigs), site.id]))
+		await wait_seconds(3.0)
+		var wild := 0
+		for c: Creature in fauna.sim.creatures.values():
+			if c.def.id == &"pig" and c.farm == &"":
+				wild += 1
+		check(before > 0 and fa.herds_of(site).count(&"pig") == 0 and wild == before, "The pigs ran off wild (%d of %d)" % [wild, before])
+		note("after", DebugConsole.execute("farm animals %s" % site.id))
+		DebugConsole.execute("fauna off")
