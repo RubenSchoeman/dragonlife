@@ -4,8 +4,9 @@ extends Scenario
 ## PERF_BOTS headless bot clients (one of each species, so each has its
 ## mother). The server spreads the bots 1.5 km apart round the world, lets
 ## animals and wild dragons come round each, then measures its own tick
-## (PerfStats) for MEASURE_SECONDS while the bots fly circles. Notes go to
-## out/perf_server/perf.json.
+## (PerfStats) for MEASURE_SECONDS while the bots fly circles. The first
+## bot circles FARM_OFFSET m from a farm (Phase 26: its pens, farmers and
+## fields live). Notes go to out/perf_server/perf.json.
 
 const START_STAGE := &"juvenile"
 const RING := 1500.0
@@ -14,6 +15,9 @@ const MEASURE_SECONDS := 45.0
 ## The server's tick per second of play (1000 = a whole core). The
 ## budget leaves the server room for 16 players.
 const BUDGET_SERVER_MS_PER_S := 150.0
+## The first bot starts this far (m) from the farm nearest its spot (its
+## circles keep it in the farm's range and out of its farmers' sight).
+const FARM_OFFSET := 300.0
 
 var _done := false
 
@@ -31,6 +35,10 @@ func wants_mother() -> bool:
 
 
 func wants_wild() -> bool:
+	return true
+
+
+func wants_farms() -> bool:
 	return true
 
 
@@ -54,6 +62,12 @@ func _run_server() -> void:
 	for peer: int in session.players:
 		var angle := TAU * i / bots
 		var spot := world().shape.find_land(centre + Vector2(cos(angle), sin(angle)) * RING)
+		if i == 0:
+			var farm := world().farm_sites().nearest(Vector3(spot.x, 0.0, spot.y), 1200.0)
+			if farm != null:
+				var out := Vector2(spot.x - farm.centre.x, spot.y - farm.centre.z).normalized()
+				spot = Vector2(farm.centre.x, farm.centre.z) + out * FARM_OFFSET
+				note("farm", String(farm.id))
 		var h := maxf(world().shape.height_at(spot.x, spot.y), TerrainShape.SEA_LEVEL)
 		session.teleport_player(peer, Vector3(spot.x, h + 30.0, spot.y))
 		i += 1
@@ -69,6 +83,8 @@ func _run_server() -> void:
 	note("wild", session.wild.wild.size())
 	note("mothers", session.mothers.mothers.size())
 	note("ticks_per_s", snappedf((session.tick - ticks0) / span, 0.1))
+	note("farm_animals", session.fauna.farm_animals.live_count())
+	note("farmers", session.fauna.farm_work.live_count())
 	note("parts", parts)
 	var spread := INF
 	var players: Array = session.players.values()
@@ -85,6 +101,7 @@ func _run_server() -> void:
 	check(session.fauna.sim.creatures.size() > bots * 10, "Animals should live round every player (%d)" % session.fauna.sim.creatures.size())
 	check(server < BUDGET_SERVER_MS_PER_S, "The server's tick should take under %.0f ms per second (got %.1f)" % [BUDGET_SERVER_MS_PER_S, server])
 	check((session.tick - ticks0) / span > 55.0, "The server should keep its 60 ticks per second")
+	check(session.fauna.farm_work.live_count() > 0 and session.fauna.farm_animals.live_count() > 0, "A farm's farmers and animals are out near the first bot")
 	finish.rpc()
 	await wait_seconds(0.5)
 

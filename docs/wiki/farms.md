@@ -25,7 +25,7 @@ No trees or bushes grow on a farm's yard, ramp or fields. You can land in the ya
 | **Grain farm** | Plains, Coast, Forest | 32 m | 14 chickens, 3 pigs | 18 plots of 8 m | wheat, barley | 4 |
 <!-- /table -->
 
-The animals are in the pens; the crops come in a later update (the fields are bare for now).
+The animals are in the pens and the crops in the fields (see [Crops and farmers](#crops-and-farmers)).
 
 ## Farm animals
 
@@ -35,7 +35,26 @@ Each pen holds one kind: **cows**, **pigs**, **sheep**, **goats** or **chickens*
 - They cannot climb the fences. You can reach over a fence and **grab** one: farm animals are slow and easy prey. Any adult dragon can **carry off a cow** (up to 120 kg); a cow is beef, a pig pork, a sheep mutton, a chicken a mouthful.
 - An animal **dropped outside its pen**, washed out by a water jet, or let out through a **broken fence** is lost to the farm for good and runs free as a wild animal.
 - The farm **remembers**: the animals you kill or carry off stay gone when you leave and come back, and after saving and loading. (A farm does not breed new animals yet.)
-- **Produce:** cows and goats give milk (a milking every 12 and 24 in-game hours), sheep wool (every 4 days), hens lay eggs (one a day, up to two each in the coop). It waits for the farmers, who come in a later update; `farm produce` shows what is ready.
+- **Produce:** cows and goats give milk (a milking every 12 and 24 in-game hours), sheep wool (every 4 days), hens lay eggs (one a day, up to two each in the coop). The farmers milk, shear and gather the eggs into the barn; `farm produce` shows what is ready.
+
+## Crops and farmers
+
+Each field plot goes round a cycle: **stubble → ploughed → sown → sprouting → growing → ripe**. The farmers do the work between: they **plough** the stubble, **sow** the farm's crops, fetch a bucket from the well to **water** a plot when it needs it (an unwatered plot waits; it does not grow), and **harvest** a ripe one, carrying the crop to the barn. A ripe plot left two days spoils back to stubble. You can see every stage in the field: bare furrows, dark seed rows, green shoots, the growing crop, ripe golden grain or full heads.
+
+<!-- table:crops -->
+| Crop | Sown to ripe | Sown / sprouting / growing | Needs water when | Harvest | A ripe field for a dragon | Spoils after |
+|---|---|---|---|---|---|---|
+| **Barley** | 42 h (1.8 days) | 6 / 14 / 22 h | sown, growing | 4 barley | 8 portions of Barley (food 6, water 1 each) | 48 h |
+| **Cabbage** | 54 h (2.3 days) | 6 / 18 / 30 h | sown, sprouting, growing | 6 cabbage | 8 portions of Cabbage (food 8, water 6 each) | 48 h |
+| **Carrots** | 46 h (1.9 days) | 6 / 14 / 26 h | sown, growing | 5 carrot | 6 portions of Carrots (food 9, water 3 each) | 48 h |
+| **Turnips** | 38 h (1.6 days) | 6 / 12 / 20 h | sown | 5 turnip | 6 portions of Turnips (food 10, water 3 each) | 48 h |
+| **Wheat** | 48 h (2 days) | 8 / 16 / 24 h | sown, growing | 4 wheat | 8 portions of Wheat (food 6, water 1 each) | 48 h |
+<!-- /table -->
+
+- **Farmers** (three or four a farm, in straw hats, with a pitchfork) come out of the house in the morning (6:00) and go back in at nightfall (20:00). They do the most urgent job first: harvest, then water, then milk, shear and gather eggs, then plough and sow.
+- They are **no fighters**: a farmer who sees a dragon bigger than a hatchling runs into the house (out on the fields, it runs away) and the farm's people stay indoors a while. A hatchling they poke at with their pitchforks. A farmer killed is gone for good (for now).
+- **Eat a field:** stand on a growing or ripe plot and eat (**F**): a ripe plot holds the portions in the table, a growing one half. Eaten bare, it is stubble again and the farmers start over. A part-eaten plot gives the farmers less.
+- **Off-screen:** a farm nobody is near keeps working: come back after days and its fields are as far along as if you had watched (fewer farmers, slower work; none, and the fields stop at the next job).
 
 ## Roads
 
@@ -45,7 +64,7 @@ People keep to the roads: a soldier or farmer sent along one walks (or runs) its
 
 ## Coming next
 
-Farms are the start of the **human economy**: people travelling the roads, farmers who plough, sow, water and harvest, and a store in each barn. A dragon will be able to eat the crops, break into the barn and eat what is stored, and burn, freeze or wash the buildings down. Attack a farm and its castle sends soldiers down the road to fight for it.
+Farms are the start of the **human economy**: people travelling the roads and a store in each barn. A dragon will be able to break into the barn and eat what is stored, and burn, freeze or wash the buildings down. Attack a farm and its castle sends soldiers down the road to fight for it.
 
 ## Console
 
@@ -57,6 +76,11 @@ Farms are the start of the **human economy**: people travelling the roads, farme
 | `farm animals [id]` | Each pen: its kind, heads left of full, how many are about |
 | `farm produce [id]`, `farm take <pen> [n] [id]` | The milk, eggs and wool ready in each pen; (host) take some |
 | `farm fence break <pen> [id]` | (Host) break a pen's gate: its animals run off wild (the gate still looks whole) |
+| `fields [id]` | Each plot: crop, stage, hours to the next stage or "waits for water", food on it, the job it wants and the farmer on it |
+| `field <plot> <stage> [crop] [id]` | (Host) set a plot's stage (stubble, ploughed, sown, sprouting, growing, ripe) and crop |
+| `field grow <hours> [id]` | (Host) work a farm's fields that many in-game hours further |
+| `farmers [id]` | A farm's farmers: how many are left, who is out and on what job |
+| `barn [id]` | What the farmers have brought into the barn |
 | `roads [radius]` | The roads near you, nearest first (3 km by default): kind, length, or "no way" for a road that would cross the sea |
 | `tproad [id\|nearest] [a\|b\|middle\|<0..1>]` | Go onto a road: its middle (the default), either end, or a share of its length |
 | `road info [id]` | One road's length, width, ends, steepest slope and lowest point |

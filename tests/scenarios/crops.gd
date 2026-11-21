@@ -1,8 +1,10 @@
 extends Scenario
 ## Phase 26: crops and farmers at the fort's farm (seed 1). Part 1 (task
 ## 2): the farm's plots are drawn as plants by their stage. Part 2 (task
-## 3): its farmers come out of the house by day and work the fields. See
-## docs/design/farms.md, "Phase 26".
+## 3): its farmers come out of the house by day and work the fields.
+## Part 3 (task 4): the console; a dragon eats a ripe wheat plot down to
+## stubble; away 2 km and a day on, the fields moved on as worked out; at
+## night the farmers go in. See docs/design/farms.md, "Phase 26".
 
 
 func timeout_seconds() -> float:
@@ -98,6 +100,78 @@ func run() -> void:
 			await wait_seconds(1.5)
 			await screenshot("farmer_work")
 
+
+	# Part 3: the console.
+	var listed := DebugConsole.execute("fields %s" % site.id)
+	note("fields", listed)
+	check(listed.contains("plot 0:"), "`fields` lists the plots")
+	note("farmers_cmd", DebugConsole.execute("farmers %s" % site.id))
+	note("barn_cmd", DebugConsole.execute("barn %s" % site.id))
+
+	# A dragon eats a ripe wheat plot down to stubble.
+	var session := main().session
+	var k := _nearest_plot(site, off)
+	var set_out := DebugConsole.execute("field %d ripe wheat %s" % [k, site.id])
+	note("field_set", set_out)
+	check(work.plots[k].stage == FieldRules.RIPE and work.plots[k].crop == &"wheat", "`field` sets a plot ripe wheat")
+	var plot := site.plots[k]
+	d = dragon()
+	session.teleport_local(Vector3(plot.centre.x, w.shape.height_at(plot.centre.x, plot.centre.z) + 1.0, plot.centre.z))
+	check(await wait_for_landing(20.0), "Lands on the wheat")
+	DebugConsole.execute("setvital food 10")
+	var food0 := d.vitals.food.value
+	var player: NetPlayer = session.players.values()[0]
+	d.input.eat = true
+	await wait_seconds(0.5)
+	note("last_feed", player.last_feed)
+	check(player.last_feed == "crop:wheat", "It eats the wheat (%s)" % player.last_feed)
+	t = 0.0
+	while t < 30.0 and work.plots[k].stage == FieldRules.RIPE:
+		await wait_seconds(0.5)
+		t += 0.5
+	d.input.eat = false
+	note("food_gained", d.vitals.food.value - food0)
+	var wheat := CropDef.by_id(&"wheat")
+	check(work.plots[k].stage == FieldRules.STUBBLE, "Eaten down to stubble (%.0f s)" % t)
+	check(d.vitals.food.value - food0 > FoodDef.load_by_id(&"wheat").food * wheat.portions * 0.8, "Food up by the plot's portions (%.1f)" % (d.vitals.food.value - food0))
+	check(work.differs(), "The farm is saved now")
+
+	# Away 2 km and a day on: the fields were worked out.
+	var before := work.look_key()
+	var far := site.centre + Vector3(2000.0, 0.0, 0.0)
+	DebugConsole.execute("tp %f %f" % [far.x, far.z])
+	await wait_seconds(3.0)
+	check(not fw.is_live(site.id), "Its farmers fold away far off")
+	DebugConsole.execute("time %f" % fposmod(w.clock.hour() - 0.01, 24.0))  # nearly a whole day on
+	DebugConsole.execute("tp %f %f" % [site.centre.x + 200.0, site.centre.z])
+	await wait_seconds(3.0)
+	note("fields_next_day", work.describe())
+	check(work.look_key() != before, "A day on, the fields moved on")
+	var copy := FarmWork.of(site, site.plots.size())
+	copy.from_save(JSON.parse_string(JSON.stringify(work.to_save())))
+	check(copy.look_key() == work.look_key(), "Its save record holds the fields as they are")
+
+	# At night the farmers go in.
+	DebugConsole.execute("time 19.9")
+	t = 0.0
+	var had := false
+	while t < 60.0:
+		await wait_seconds(1.0)
+		t += 1.0
+		had = had or fw.is_live(site.id)
+		if had and not fw.is_live(site.id):
+			break
+	check(had and not fw.is_live(site.id), "At nightfall the farmers go in (%.0f s)" % t)
+	check(work.farmers_left == work.farmers_full, "None lost")
+
+
+## The plot of `site` nearest `p`.
+func _nearest_plot(site: FarmSite, p: Vector3) -> int:
+	var best := 0
+	for i in site.plots.size():
+		if CastleSites.flat(site.plots[i].centre, p) < CastleSites.flat(site.plots[best].centre, p):
+			best = i
+	return best
 
 func _farmers(fw: FarmWorkService, site: FarmSite) -> Array[Creature]:
 	var out: Array[Creature] = []

@@ -399,3 +399,14 @@ Umbrella decisions 6 and 7 in detail. Four tasks, as in the ROADMAP. An in-game 
 - `FarmWorkService` farmers: `ENTER` 600 / `LEAVE` 900 m, `CAP` 24, spawned at the house door by day (not while hiding), one group a farm; `INDOORS` farmers folded each update; a held farmer is struck off when its farm folds; `died` strikes one off (`FarmWork.farmer_died`). `FaunaSim.farm_works` / `farm_herds` / `farm_paths` / `hours` give the brain its farm (`CreatureSenses.farm_work`, `farm_herds`, `farm_paths`, `hours`). `Scenario.wants_farms()` switches farmers too.
 - Tests: `tests/unit/test_farmer.gd` (paths, jobs claimed by urgency, a plot through a whole cycle by live farmers in one day — plough, sow, water, harvest, all four jobs worked —, milking into the barn, hiding and coming out again, running off over the fields, poking a hatchling, in at night and out in the morning, a death struck off, folding), `test_field_rules` (not before). Scenario `crops` part 2 (farmers out by day, one harvests on the plot itself; screenshot `farmer_work`).
 - Wiki tables: the humans table lists the farmer "on a farm".
+
+### Task 4: eating crops, console, scenario, perf, wiki (2026-11-21)
+
+- **Eating a field:** `Session._feed_on_field` (after food items, before wild plants): `FarmWorkService.plot_at(mouth, ground)` (the plot whose square holds the mouth, at most 2.5 m over the ground) with portions left (`FieldRules.portions`: ripe all, growing half) is eaten through `FeedRules` like any food (`last_feed` `crop:<id>`); `FarmWork.eat` touches the farm; eaten bare it is stubble.
+- **Fields worked out before the farmers come back:** `FarmWorkService.update` advances the fields before it spawns farmers, so a farm whose farmers come out after a long absence gets the gap worked out first (found by the scenario: a day away changed nothing).
+- Console (`FarmCommands`): `fields [id]`, `field <plot> <stage> [crop] [id]`, `field grow <hours> [id]` (every plot's times and `live_at` moved back, then worked out), `farmers [id]`, `barn [id]`; clients read the record (`Session.farm_fields`).
+- Scenario `crops` part 3 (seed 1, `-1_0/0`): `fields` lists the plots; `field` sets a ripe wheat plot, the dragon lands on it and eats it to stubble (food +47.9 of 48); 2 km away the farmers fold; a day on, back: the fields moved on and the save record holds them; at nightfall the farmers go in, none lost.
+- **Perf:** `perf_server`'s first bot circles 300 m from the farm nearest its spot (`0_-1/0`): 7 farmers and 34 pen animals live; server 127 ms/s (119 without the farm in range; budget 150); `farm_work` 0.3 ms/s.
+- mp test: plot 0 of BotA's farm set ripe wheat reaches BotA in the record.
+- Wiki: `farms.md` ("Crops and farmers" with the `crops` table, eating fields, console rows), `console.md`, `food-and-hunting.md` (crop foods, task 1), `humans.md` (the farmer row, task 3).
+- Test: `test_farmer` (`test_the_time_away_is_worked_out_before_the_farmers_come_back`).

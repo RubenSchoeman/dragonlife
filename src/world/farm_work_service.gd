@@ -106,11 +106,13 @@ func update(viewers: Array[Vector3], now: float) -> void:
 			var d := CastleSites.flat(f.centre, v)
 			if not dist.has(f.id) or d < float(dist[f.id][1]):
 				dist[f.id] = [f, d]
-	if sim != null:
-		_update_farmers(dist, now)
+	# The fields first: a farm whose farmers come out now gets the time
+	# they were away worked out before they take over.
 	for id: StringName in dist:
 		var f: FarmSite = dist[id][0]
 		work_of(f).advance(now, is_live(f.id))
+	if sim != null:
+		_update_farmers(dist, now)
 
 
 func _update_farmers(dist: Dictionary, now: float) -> void:
@@ -221,6 +223,23 @@ func _spawn_missing(site: FarmSite, budget: int) -> int:
 	if not live.is_empty():
 		_live[site.id] = live
 	return made
+
+
+## The field plot whose square holds `pos` (x, z) with `pos` at most
+## `above` m over its ground (`ground`: the terrain height there): [site,
+## plot index], or [] (a dragon's mouth over a field, Session._feed).
+func plot_at(pos: Vector3, ground: float, above: float = 2.5) -> Array:
+	if pos.y - ground > above:
+		return []
+	var near: Array[FarmSite] = _near(pos, sites.reach() if sites != null else FarmSites.YARD * 2.0)
+	for f in near:
+		if sites != null and not f.plots_laid:
+			sites.plots_of(f)
+		var local := f.to_local(pos)
+		for p in f.plots:
+			if absf(local.x - p.local.x) <= p.size * 0.5 and absf(local.z - p.local.z) <= p.size * 0.5:
+				return [f, p.index]
+	return []
 
 
 ## Adds the touched farms' records to farms.json's content (`out`, already

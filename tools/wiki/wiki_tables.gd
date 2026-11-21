@@ -36,6 +36,7 @@ func tables() -> Dictionary:
 		"upgrades": upgrades(),
 		"castles": castles(),
 		"farms": farms(),
+		"crops": crops(),
 		"humans": humans(),
 		"raids": raids(),
 		"weapons": weapons(),
@@ -432,6 +433,27 @@ func farms() -> String:
 				"%d plots of %s m" % [f.plots, _n(f.plot_size)] if f.plots > 0 else "—",
 				", ".join(crops) if not crops.is_empty() else "—", str(f.farmers)])
 	return _table(["Style", "Built in (most first)", "Yard", "Animals", "Fields", "Crops (most first)", "Farmers"], rows)
+
+
+## Field crops: growing times, watering, harvest and what a dragon gets.
+func crops() -> String:
+	var list: Array = reg.all("crops")
+	list.sort_custom(func(x: Resource, y: Resource) -> bool: return String(x.id) < String(y.id))
+	var rows: Array = []
+	var names := ["sown", "sprouting", "growing"]
+	for c: Resource in list:
+		var water := PackedStringArray()
+		for st: int in c.water_stages:
+			water.append(names[st - 2])
+		var food: Resource = reg.get_def("foods", c.food)
+		var hours: PackedFloat32Array = c.stage_hours
+		rows.append(["**%s**" % c.display_name, "%s h (%s days)" % [_n(c.total_hours()), _n(snappedf(c.total_hours() / 24.0, 0.1))],
+				"%s / %s / %s h" % [_n(hours[0]), _n(hours[1]), _n(hours[2])], ", ".join(water),
+				"%d %s" % [c.yield_amount, String(c.yield_good).replace("_", " ")],
+				"%s portions of %s (food %s, water %s each)" % [_n(c.portions), food.display_name if food != null else c.food,
+						_n(food.food) if food != null else "?", _n(food.water) if food != null else "?"],
+				"%s h" % _n(c.spoil_hours)])
+	return _table(["Crop", "Sown to ripe", "Sown / sprouting / growing", "Needs water when", "Harvest", "A ripe field for a dragon", "Spoils after"], rows)
 
 
 ## Raid sizes by level for each castle style and difficulty, and whether a

@@ -295,3 +295,18 @@ func test_a_farmer_killed_is_struck_off_and_far_ones_fold() -> void:
 	assert_eq(_sim.creatures.size(), 0)
 	_fw.update([_f.centre], _hours)
 	assert_eq(_farmers().size(), 2, "the two left come back")
+
+
+func test_the_time_away_is_worked_out_before_the_farmers_come_back() -> void:
+	_world()
+	_run(1.0, 0.0)
+	var w := _fw.work_of(_f)
+	for i in w.plots.size():
+		w.set_plot(i, FieldRules.STUBBLE, &"wheat", _hours)
+	_fw.update([_f.centre + Vector3(1200, 0, 0)], _hours)
+	assert_false(_fw.is_live(_f.id))
+	_hours += 24.0
+	_run(1.0, 0.0)
+	assert_true(_fw.is_live(_f.id), "back out")
+	for p in w.plots:
+		assert_gt(p.stage, FieldRules.STUBBLE, "a day away was worked out (%s)" % p.describe())

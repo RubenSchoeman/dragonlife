@@ -799,6 +799,8 @@ func _feed(player: NetPlayer, dt: float) -> void:
 		if item.left <= 0.0001:
 			remove_food(item.id)
 		return
+	if _feed_on_field(player, mouth, eat_rate, dt):
+		return
 	var plant := plants.nearest(mouth, FeedRules.FOOD_REACH + slack) if plants != null else {}
 	if not plant.is_empty():
 		var pdef: FloraDef = plant["def"]
@@ -818,6 +820,36 @@ func _feed(player: NetPlayer, dt: float) -> void:
 		v.water.add(v.def.drink_rate * dt)
 	else:
 		player.last_feed = "nothing"
+
+
+## Eating a farm's field plot under the mouth (docs/design/farms.md,
+## "Phase 26"): a growing or ripe crop is food; eaten bare, it is stubble.
+## True when the mouth is over a plot with food on it.
+func _feed_on_field(player: NetPlayer, mouth: Vector3, eat_rate: float, dt: float) -> bool:
+	var fw := fauna.farm_work
+	if fw == null:
+		return false
+	var at := fw.plot_at(mouth, world.shape.height_at(mouth.x, mouth.z))
+	if at.is_empty():
+		return false
+	var w := fw.work_of(at[0])
+	var s := w.plots[int(at[1])]
+	var left := FieldRules.portions(s)
+	if left <= 0.0:
+		return false
+	var crop := CropDef.by_id(s.crop)
+	var food := FoodDef.load_by_id(crop.food) if crop != null else null
+	if food == null:
+		return false
+	player.last_feed = "crop:%s" % crop.id
+	var d := player.dragon
+	var v := player.body.vitals
+	var energy := d.def.energy_per_portion(food.id) if d != null else 0.0
+	if not FeedRules.wants(v, food, energy):
+		return true  # full: leave it
+	var took := w.eat(int(at[1]), FeedRules.portions_per_tick_for(v, food, energy, eat_rate, dt), ProduceRules.hours_of(world.clock))
+	_fed_xp(player, FeedRules.take_in(v, food, energy, took))
+	return true
 
 
 func _fed_xp(player: NetPlayer, food: float) -> void:

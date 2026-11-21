@@ -8,6 +8,7 @@ extends RefCounted
 const LOOK := 6000.0
 ## Where `tpfarm` puts you.
 const PLACES: Array[StringName] = [&"yard", &"barn", &"house", &"field", &"gate", &"above"]
+const FIELD_USAGE := "field <plot> <stage> [crop] [id] | field grow <hours> [id]"
 const FARM_USAGE := "farm info|animals|produce [id] | farm take <pen> [n] [id] | farm fence break <pen> [id]"
 
 
@@ -63,6 +64,48 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 		return "usage: " + FARM_USAGE,
 		FARM_USAGE + ": style, castle, buildings, pens, plots and state; its pens' animals; break a pen's gate open (server; default: the nearest farm)")
 
+
+	DebugConsole.register("fields", func(a: PackedStringArray) -> String:
+		var site := _pick(world, get_subject, a[0] if a.size() >= 1 else "nearest")
+		if site == null:
+			return "No such farm within %.0f m" % LOOK
+		return fields(session, site),
+		"fields [id]: a farm's plots: crop, stage, hours left, water, job, who has it (default: the nearest farm)")
+
+	DebugConsole.register("field", func(a: PackedStringArray) -> String:
+		if a.size() >= 2 and a[0] == "grow" and a[1].is_valid_float():
+			var site := _pick(world, get_subject, a[2] if a.size() >= 3 else "nearest")
+			if site == null:
+				return "No such farm within %.0f m" % LOOK
+			return grow(session, site, a[1].to_float())
+		if a.size() < 2 or not a[0].is_valid_int() or FieldRules.stage_of(a[1]) < 0:
+			return "usage: " + FIELD_USAGE
+		var crop := &""
+		var which := "nearest"
+		for extra in a.slice(2):
+			if CropDef.by_id(StringName(extra)) != null:
+				crop = StringName(extra)
+			else:
+				which = extra
+		var site := _pick(world, get_subject, which)
+		if site == null:
+			return "No such farm within %.0f m" % LOOK
+		return set_field(session, site, a[0].to_int(), FieldRules.stage_of(a[1]), crop),
+		FIELD_USAGE + ": set a plot (server), or work a farm's fields that many in-game hours further")
+
+	DebugConsole.register("farmers", func(a: PackedStringArray) -> String:
+		var site := _pick(world, get_subject, a[0] if a.size() >= 1 else "nearest")
+		if site == null:
+			return "No such farm within %.0f m" % LOOK
+		return farmers(session, site),
+		"farmers [id]: a farm's farmers: how many, who is out and on what job")
+
+	DebugConsole.register("barn", func(a: PackedStringArray) -> String:
+		var site := _pick(world, get_subject, a[0] if a.size() >= 1 else "nearest")
+		if site == null:
+			return "No such farm within %.0f m" % LOOK
+		return barn(session, site),
+		"barn [id]: what a farm's farmers have brought in")
 
 ## The farms within `radius` of `from`, nearest first.
 static func list(world: World, from: Vector3, radius: float) -> String:
@@ -230,3 +273,115 @@ static func _pick(world: World, get_subject: Callable, which: String) -> FarmSit
 
 static func _here(get_subject: Callable) -> Vector3:
 	return (get_subject.call() as Node3D).global_position
+
+
+
+## The plots of a farm (Phase 26): crop, stage, hours to the next stage,
+## water, the job it waits for and the farmer on it.
+static func fields(session: Session, site: FarmSite) -> String:
+	var w := _work(session, site)
+	if w == null:
+		return "No fields here"
+	var now := ProduceRules.hours_of(session.world.clock)
+	var lines := PackedStringArray(["%s (%s) at hour %.1f: %s" % [site.id, site.def.id, now, w.describe()]])
+	for i in w.plots.size():
+		var p := w.plots[i]
+		var crop := CropDef.by_id(p.crop)
+		var left := ""
+		if crop != null and p.stage >= FieldRules.SOWN and p.stage <= FieldRules.GROWING:
+			if crop.needs_water(p.stage) and not p.watered:
+				left = ", waits for water"
+			else:
+				left = ", %.1f h to the next stage" % maxf(p.at + crop.hours_of(p.stage) - now, 0.0)
+		elif crop != null and p.stage == FieldRules.RIPE:
+			left = ", spoils in %.1f h" % maxf(p.at + crop.spoil_hours - now, 0.0)
+		var job := FieldRules.job_of(p)
+		var who := ""
+		if w.claims.has("plot%d" % i):
+			who = " (farmer %d)" % int(w.claims["plot%d" % i])
+		var food := FieldRules.portions(p)
+		lines.append("  plot %d: %s %s%s%s%s%s" % [i, FieldRules.STAGE_NAMES[p.stage], p.crop if p.crop != &"" else "-", left,
+				", food %.1f" % food if food > 0.0 else "", ", wants %s" % job if job != FieldRules.NONE else "", who])
+	return "\n".join(lines)
+
+
+## Sets plot `index` of a farm (server).
+static func set_field(session: Session, site: FarmSite, index: int, stage: int, crop: StringName) -> String:
+	var fw := _farm_work(session)
+	if fw == null:
+		return "Only the server keeps the fields"
+	var w := fw.work_of(site)
+	if index < 0 or index >= w.plots.size():
+		return "%s has plots 0..%d" % [site.id, w.plots.size() - 1]
+	w.set_plot(index, stage, crop, ProduceRules.hours_of(session.world.clock))
+	return "Plot %d of %s: %s" % [index, site.id, w.plots[index].describe()]
+
+
+## Works a farm's fields `hours` further (server): every plot's times moved
+## back, then worked out to now (its live farmers stop doing the jobs).
+static func grow(session: Session, site: FarmSite, hours: float) -> String:
+	var fw := _farm_work(session)
+	if fw == null:
+		return "Only the server keeps the fields"
+	var w := fw.work_of(site)
+	var before := w.describe()
+	for p in w.plots:
+		p.at -= hours
+	w.live_at -= hours
+	w.touched = true
+	w.advance(ProduceRules.hours_of(session.world.clock), fw.is_live(site.id))
+	return "%s, %.1f h on: %s (was %s)" % [site.id, hours, w.describe(), before]
+
+
+## A farm's farmers: how many, and those out with their jobs.
+static func farmers(session: Session, site: FarmSite) -> String:
+	var w := _work(session, site)
+	if w == null:
+		return "No word of this farm"
+	var lines := PackedStringArray(["%s: farmers %d/%d" % [site.id, w.farmers_left, w.farmers_full]])
+	var fw := _farm_work(session)
+	if fw == null:
+		return lines[0]
+	var live := fw.live_of(site.id)
+	if live.is_empty():
+		lines.append("  none out (%s)" % ("hiding" if w.hide_until > ProduceRules.hours_of(session.world.clock) else ("night" if FarmerBrain.is_night(ProduceRules.hours_of(session.world.clock)) else "nobody near")))
+	for cid: int in live:
+		var c := session.fauna.sim.get_creature(cid)
+		if c == null:
+			continue
+		lines.append("  %d: %s, %s%s%s" % [cid, c.state_name(), c.job if c.job != &"" else "nothing to do",
+				" %d" % c.job_index if c.job_index >= 0 else "", " carrying %s" % str(c.carry) if not c.carry.is_empty() else ""])
+	return "\n".join(lines)
+
+
+## What a farm's barn holds.
+static func barn(session: Session, site: FarmSite) -> String:
+	var w := _work(session, site)
+	if w == null:
+		return "No word of this farm"
+	if w.barn.is_empty():
+		return "%s's barn is empty" % site.id
+	var parts := PackedStringArray()
+	var goods := w.barn.keys()
+	goods.sort()
+	for g: StringName in goods:
+		parts.append("%s %d" % [g, int(w.barn[g])])
+	return "%s's barn: %s" % [site.id, ", ".join(parts)]
+
+
+## A farm's fields and farmers: the server's own, or a client's from the
+## record (or worked out from the seed before one came).
+static func _work(session: Session, site: FarmSite) -> FarmWork:
+	if session == null:
+		return null
+	var fw := _farm_work(session)
+	if fw != null:
+		return fw.work_of(site)
+	session.farm_fields(site)
+	return session._client_fields.get(site.id)
+
+
+static func _farm_work(session: Session) -> FarmWorkService:
+	if session == null or session.fauna == null:
+		return null
+	return session.fauna.farm_work

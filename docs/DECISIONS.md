@@ -850,3 +850,5 @@ Owner request; Phases 23–28; umbrella note `docs/design/farms.md`. Owner choic
 - **Farmers hide in the house** (task 3): near the yard a farmer runs indoors from a dragon and the farm keeps its farmers in for 0.6 in-game hours (`FarmWork.hide_until`), rather than running loose round a fenced yard where it gets pinned in corners; farther out it runs away. Phase 28's alarm builds on this.
 - **Off-screen work starts when the farmers go in** (task 3): `FieldRules.advance` takes `not_before` (`FarmWork.live_at`), so jobs left undone by live farmers are not back-dated; without it a day's left-over jobs happened in one update at nightfall.
 - **`Creature.State.WORK`** (task 3) is a new synced state (one byte, appended), drawn by `BipedPose.work`.
+- **Fields before farmers** (task 4): `FarmWorkService.update` works a farm's fields out before it spawns farmers, so the time they were away is never skipped.
+- **A field is food under the mouth** (task 4): eating checks for a plot under the mouth (≤ 2.5 m over its ground) after loose food and before wild plants; ripe gives the crop's portions, growing half.

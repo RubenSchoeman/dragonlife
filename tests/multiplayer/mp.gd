@@ -709,6 +709,21 @@ func _humans(a: int, b: int, pa: NetPlayer, _pb: NetPlayer) -> void:
 		check(ProduceRules.gives(FaunaDef.find(kind)) == (rec.get("produce", {}) as Dictionary).has(String(kind)),
 				"BotA is told what was taken from the %s pen" % kind)
 		h.fill()
+		# Fields (Phase 26): a plot set ripe wheat reaches BotA in the record.
+		var work := fauna.farm_work.work_of(farm)
+		if not work.plots.is_empty():
+			work.set_plot(0, FieldRules.RIPE, &"wheat", ProduceRules.hours_of(world().clock))
+			var plot0: Array = []
+			for i in 30:
+				await wait_seconds(0.2)
+				farms = await ask(a, "farms")
+				var plots: Variant = (farms.get(String(farm.id), {}) as Dictionary).get("plots", [])
+				plot0 = plots[0] if plots is Array and not (plots as Array).is_empty() else []
+				if plot0.size() >= 2 and int(plot0[1]) == FieldRules.RIPE and str(plot0[0]) == "wheat":
+					break
+			note("plot_told", plot0)
+			check(plot0.size() >= 2 and int(plot0[1]) == FieldRules.RIPE and str(plot0[0]) == "wheat",
+					"BotA is told plot 0 of farm %s is ripe wheat" % farm.id)
 	session.entities.castle_range = EntitySync.CASTLE_RANGE
 
 
