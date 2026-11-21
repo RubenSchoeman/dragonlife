@@ -227,6 +227,12 @@ func fauna() -> String:
 		var places := PackedStringArray()
 		for b: StringName in _by_value(a.habitats):
 			places.append(_name("biomes", b))
+		var farms := PackedStringArray()
+		for f: Resource in reg.all("farms"):
+			if f.pens.has(a.id):
+				farms.append(f.display_name)
+		if not farms.is_empty():
+			places.append("farm pens (%s)" % ", ".join(farms))
 		var group := _n(a.group_min) if a.group_min == a.group_max else "%s–%s" % [_n(a.group_min), _n(a.group_max)]
 		var notes := PackedStringArray()
 		if not a.prey.is_empty():

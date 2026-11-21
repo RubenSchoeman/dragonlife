@@ -31,7 +31,11 @@ func test_shipped_fauna_covers_every_behaviour() -> void:
 			continue  # never moves or flees (test_siege)
 		assert_gt(def.run_speed, def.walk_speed, "%s runs faster than it walks" % def.id)
 		assert_gt(def.calm_distance, def.flee_distance, "%s calms further out than it gets scared" % def.id)
-		assert_true(def.habitats.is_empty() == (def is HumanDef), "%s lives somewhere (humans: in castles)" % def.id)
+		var penned := false
+		for farm: FarmDef in ContentRegistry.all("farms"):
+			penned = penned or farm.pens.has(def.id)
+		assert_true(def is HumanDef or penned or not def.habitats.is_empty(), "%s lives somewhere (humans: in castles; farm animals: in pens)" % def.id)
+		assert_true(not (def is HumanDef) or def.habitats.is_empty(), "%s: humans have no habitats" % def.id)
 	for b in FaunaDef.BEHAVIOURS:
 		assert_true(seen.has(b), "some creature is a %s" % b)
 
@@ -290,6 +294,26 @@ func test_sim_a_whole_herd_runs_from_a_dragon_one_saw() -> void:
 	for i in 20:
 		sim.step(0.05, viewers, gone, none)
 	assert_ne(far.state, Creature.State.FLEE, "the dragon gone, the herd calms")
+
+
+func test_farm_animals_have_bodies_and_meats() -> void:
+	for id: StringName in [&"cow", &"pig", &"sheep", &"chicken"]:
+		var def := _def(id)
+		assert_not_null(def, "%s is content" % id)
+		assert_true(def.habitats.is_empty(), "%s is never wild-spawned" % id)
+		assert_ne(def.meat_food, &"meat", "%s has its own meat" % id)
+		assert_not_null(FoodDef.load_by_id(def.meat_food))
+	var hen := CreatureMeshBuilder.build(_def(&"chicken"))
+	assert_eq((hen["hips"] as Array).size(), 2, "a bird stands on two legs")
+	assert_eq((hen["wings"] as Array).size(), 2, "and has two wings")
+	assert_eq((CreatureMeshBuilder.build(_def(&"cow"))["hips"] as Array).size(), 4)
+	# Game-scale masses: an adult (120 kg) carries a cow of scale 1, not a horse.
+	var adult := DragonDef.new()
+	assert_true(CombatRules.can_carry(adult, _def(&"cow").mass_for(1.0)))
+	assert_false(CombatRules.can_carry(adult, _def(&"horse").mass_for(1.0)))
+	var view := CreatureView.new(_def(&"chicken"), 1.0)
+	add_child_autofree(view)
+	assert_eq(view._wings.size(), 2, "the view hinges both wings")
 
 
 func test_horse_body_has_a_raised_head_and_outruns_the_others() -> void:

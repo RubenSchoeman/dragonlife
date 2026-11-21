@@ -9,9 +9,11 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 <!-- table:foods -->
 | Food | Food a portion | Water a portion | Comes from | Ability bar a portion |
 |---|---|---|---|---|
+| **Beef** | 45 | 5 | Cow | — |
 | **Berries** | 10 | 8 | Berry bush | — |
 | **Boar meat** | 40 | 5 | Boar | Earth dragon +25 |
 | **Cactus pulp** | 4 | 15 | Cactus | — |
+| **Chicken** | 15 | 5 | Chicken | — |
 | **Crystal** | 0 | 0 | Crystal outcrop | Earth dragon +18 |
 | **Dragon meat** | 40 | 6 | a dead dragon | its own species +60 |
 | **Fire peppers** | 6 | 3 | Fire pepper bush | Fire dragon +12 |
@@ -20,6 +22,8 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 | **Goat meat** | 40 | 5 | Mountain goat | Ice dragon +45 |
 | **Lizard meat** | 40 | 5 | Sand lizard | Fire dragon +120 |
 | **Meat** | 40 | 5 | Deer, Horse, Rabbit, Wolf | — |
+| **Mutton** | 40 | 5 | Sheep | — |
+| **Pork** | 40 | 5 | Pig | — |
 | **Reed shoots** | 3 | 6 | Reed | Water dragon +15 |
 <!-- /table -->
 
@@ -34,12 +38,16 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 | Animal | Kind | Lives in (most first) | Group | Health | Weight | Food in its body | Top speed (m/s) | XP for a kill | Notes |
 |---|---|---|---|---|---|---|---|---|---|
 | **Boar** | grazer | Swamp, Forest | 1–4 | 60 | 90 kg | 70 (boar meat) | 8 | 45 (hunted 90) |  |
+| **Chicken** | prey | farm pens (Farm, Grain farm) | 4–12 | 6 | 2 kg | 6 (chicken) | 4.5 | 1 (hunted 2) |  |
+| **Cow** | grazer | farm pens (Dairy, Farm) | 3–6 | 70 | 110 kg | 110 (beef) | 6 | 50 (hunted 100) |  |
 | **Deer** | grazer | Plains, Forest | 3–6 | 50 | 80 kg | 60 (meat) | 11 | 40 (hunted 80) |  |
 | **Fish** | fish | Coast, Swamp, Forest, Plains, Snow peaks | 3–7 | 6 | 3 kg | 12 (fish) | 5 | 1.5 (hunted 3) |  |
-| **Mountain goat** | grazer | Snow peaks | 2–5 | 35 | 50 kg | 40 (goat meat) | 9 | 25 (hunted 50) |  |
+| **Mountain goat** | grazer | Snow peaks, farm pens (Dairy) | 2–5 | 35 | 50 kg | 40 (goat meat) | 9 | 25 (hunted 50) |  |
 | **Horse** | grazer | Plains | 4–9 | 120 | 350 kg | 140 (meat) | 15 | 50 (hunted 100) |  |
 | **Sand lizard** | prey | Desert, Volcanic highlands | 1–2 | 10 | 6 kg | 10 (lizard meat) | 9 | 3 (hunted 6) |  |
+| **Pig** | grazer | farm pens (Farm, Grain farm) | 2–5 | 50 | 70 kg | 80 (pork) | 6.5 | 35 (hunted 70) |  |
 | **Rabbit** | prey | Plains, Forest, Snow peaks | 1–3 | 8 | 2.5 kg | 8 (meat) | 12 | 1.25 (hunted 2.5) |  |
+| **Sheep** | grazer | farm pens (Dairy) | 3–8 | 35 | 45 kg | 40 (mutton) | 7 | 22.5 (hunted 45) |  |
 | **Wolf** | predator | Snow peaks, Forest, Plains | 2–3 | 45 | 40 kg | 30 (meat) | 13 | 20 (hunted 40) | hunts deer, mountain goat, rabbit; attacks eggs and dragons under 1.2 m long |
 <!-- /table -->
 

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cry_moo"
+layers = [{
+"wave": "saw",
+"freq": 150.0,
+"freq_end": 115.0,
+"wobble_rate": 5.0,
+"wobble_depth": 0.04,
+"cutoff": 700.0,
+"cutoff_end": 450.0,
+"attack": 0.12,
+"decay": 1.1
+}, {
+"wave": "noise",
+"cutoff": 900.0,
+"attack": 0.08,
+"decay": 0.5,
+"volume": 0.15
+}]
+length = 1.3
+volume_db = -2.0
+max_distance = 120.0

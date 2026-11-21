@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cry_cluck"
+layers = [{
+"wave": "square",
+"freq": 1100.0,
+"freq_end": 700.0,
+"wobble_rate": 24.0,
+"wobble_depth": 0.15,
+"cutoff": 3200.0,
+"cutoff_end": 1800.0,
+"attack": 0.01,
+"decay": 0.25
+}, {
+"wave": "noise",
+"cutoff": 3500.0,
+"attack": 0.01,
+"decay": 0.15,
+"volume": 0.3
+}]
+length = 0.35
+volume_db = -6.0
+max_distance = 60.0

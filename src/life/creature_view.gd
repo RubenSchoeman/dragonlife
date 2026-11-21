@@ -31,6 +31,8 @@ var _t0 := 0.0
 var _t1 := 0.0
 var _body: Node3D
 var _legs: Array[Node3D] = []
+## Birds: [left, right] wing pivots (they flap while it runs).
+var _wings: Array[Node3D] = []
 ## Bipeds: [left, right] arm pivots, where the shoulders are, and the swing.
 var _arms: Array[Node3D] = []
 ## Humans with a bow: it hangs from the right hand, kept upright.
@@ -89,6 +91,16 @@ func _ready() -> void:
 			pivot.add_child(leg)
 			_body.add_child(pivot)
 			_legs.append(pivot)
+		if meshes.has("wings"):
+			for i in 2:
+				var pivot := Node3D.new()
+				pivot.position = (meshes["wing_at"][i] as Vector3) - Vector3(0.0, _centre_y, 0.0)
+				var wing := MeshInstance3D.new()
+				wing.mesh = meshes["wings"][i]
+				wing.material_override = material
+				pivot.add_child(wing)
+				_body.add_child(pivot)
+				_wings.append(pivot)
 		if meshes.has("shoulders"):
 			for i in 2:
 				var pivot := Node3D.new()
@@ -209,6 +221,13 @@ func _do_process(delta: float) -> void:
 	for i in _legs.size():
 		var sign := 1.0 if i == 0 or i == 3 else -1.0
 		_legs[i].rotation.x = sin(_phase) * amount * sign
+	if not _wings.is_empty():
+		# Running (or held) it flaps; walking the wings lie folded.
+		var flap := 0.0
+		if speed > def.walk_speed * 1.5 or _s1.state == Creature.State.FLEE or _s1.state == Creature.State.HELD:
+			flap = 0.55 + sin(Time.get_ticks_msec() / 1000.0 * 28.0) * 0.55
+		for i in _wings.size():
+			_wings[i].rotation.z = flap * (-1.0 if i == 0 else 1.0)
 	if _tail != null:
 		_tail.rotation.y = sin(Time.get_ticks_msec() / 1000.0 * (4.0 + speed * 2.0)) * 0.5
 	var want_pitch := 0.0

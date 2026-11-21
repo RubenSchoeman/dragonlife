@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="FoodDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vitals/food_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pork"
+display_name = "Pork"
+food = 40.0
+water = 5.0
+color = Color(0.78, 0.4, 0.38, 1)
+size = 0.9

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="FaunaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/life/fauna_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cow"
+display_name = "Cow"
+behaviour = &"grazer"
+length = 2.0
+height = 1.4
+leg_length = 0.75
+head_size = 0.36
+color_body = Color(0.9, 0.88, 0.82, 1)
+color_belly = Color(0.95, 0.85, 0.8, 1)
+color_detail = Color(0.16, 0.13, 0.11, 1)
+feature = &"udder"
+neck_rise = 0.05
+walk_speed = 1.0
+run_speed = 6.0
+turn_rate = 2.0
+flee_distance = 25.0
+calm_distance = 45.0
+flee_seconds = 8.0
+rest_seconds = 10.0
+max_health = 70.0
+mass = 110.0
+meat = 110.0
+meat_food = &"beef"
+group_min = 3
+group_max = 6
+group_radius = 10.0
+home_radius = 40.0
+cry_sound = &"cry_moo"

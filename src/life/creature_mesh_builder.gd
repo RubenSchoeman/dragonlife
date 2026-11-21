@@ -15,7 +15,8 @@ static var _cache := {}
 ## {"body": Mesh, "leg": Mesh (quadruped, biped), "tail": Mesh (fish),
 ## "hips": Array[Vector3] (quadruped, biped), "tail_at": Vector3 (fish),
 ## "arm_l", "arm_r": Mesh, "shoulders": [left, right], "hand": Vector3 (arm frame) and
-## "bow": Mesh about the hand, an archer's (biped)}
+## "bow": Mesh about the hand, an archer's (biped), "wings": [left, right]
+## Mesh and "wing_at": [left, right] shoulder (bird; each wing hinges there)}
 static func build(def: FaunaDef) -> Dictionary:
 	if _cache.has(def.id):
 		return _cache[def.id]
@@ -24,6 +25,7 @@ static func build(def: FaunaDef) -> Dictionary:
 		FaunaDef.FISH_BODY: out = _fish(def)
 		FaunaDef.BIPED: out = _biped(def)
 		FaunaDef.CATAPULT: out = _catapult(def)
+		FaunaDef.BIRD: out = _bird(def)
 		_: out = _quadruped(def)
 	_cache[def.id] = out
 	return out
@@ -84,6 +86,8 @@ static func half_width(def: FaunaDef) -> float:
 		return def.height * 0.25
 	if def.body == FaunaDef.BIPED:
 		return 0.12
+	if def.body == FaunaDef.BIRD:
+		return (def.height - def.leg_length) * 0.35
 	return maxf(def.height - def.leg_length, 0.2) * 0.4
 
 
@@ -134,8 +138,15 @@ static func _quadruped(def: FaunaDef) -> Dictionary:
 				FloraMeshes._prism(st, base, base + Vector3(side * hs * 0.2, hs * 1.6, hs * 0.3), hs * 0.16, hs * 0.08, 4, body)
 		&"mane":
 			_mane(st, chest, head, Vector3(0.0, yc + thick * 0.3, half * 0.55), bw, hs, body, detail)
+		&"udder":
+			_cow(st, yc, thick, half, bw, head, hs, body, belly, detail)
+		&"snout":
+			_pig(st, yc, thick, half, bw, head, hs, body, detail)
+		&"wool":
+			_sheep(st, yc, thick, half, bw, head, hs, body, detail)
 	var legs := _begin()
-	FloraMeshes._prism(legs, Vector3.ZERO, Vector3(0.0, -leg * 0.85, 0.0), bw * 0.32, bw * 0.2, 5, body)
+	var leg_color := detail if def.feature == &"wool" else body
+	FloraMeshes._prism(legs, Vector3.ZERO, Vector3(0.0, -leg * 0.85, 0.0), bw * 0.32, bw * 0.2, 5, leg_color)
 	FloraMeshes._prism(legs, Vector3(0.0, -leg * 0.85, 0.0), Vector3(0.0, -leg, 0.0), bw * 0.2, bw * 0.22, 5, detail)
 	var hips: Array[Vector3] = []
 	for z in [-half * 0.45, half * 0.4]:
@@ -165,6 +176,94 @@ static func _mane(st: SurfaceTool, chest: Vector3, head: Vector3, rump: Vector3,
 	var mid := root + Vector3(0.0, -bw * 0.45, bw * 0.55)
 	FloraMeshes._prism(st, root, mid, bw * 0.14, bw * 0.2, 5, hair)
 	FloraMeshes._prism(st, mid, mid + Vector3(0.0, -bw * 1.7, bw * 0.2), bw * 0.2, bw * 0.07, 5, hair)
+
+
+## A cow: dark patches on the hide, an udder under the rump, ears out to
+## the sides and two short pale horns.
+static func _cow(st: SurfaceTool, yc: float, thick: float, half: float, bw: float, head: Vector3, hs: float, body: Color, belly: Color, patch: Color) -> void:
+	for p: Array in [[Vector3(1.0, 0.15, -0.15), Vector3(0.12, 0.3, 0.32)], [Vector3(-1.0, 0.05, 0.25), Vector3(0.12, 0.34, 0.26)], [Vector3(1.0, 0.0, 0.4), Vector3(0.1, 0.24, 0.18)]]:
+		var at: Vector3 = p[0]
+		var r: Vector3 = p[1]
+		FloraMeshes._blob(st, Vector3(at.x * bw * 0.93, yc + at.y * thick, at.z * half), Vector3(r.x * bw, r.y * thick, r.z * half), patch, 121, 0.05)
+	FloraMeshes._blob(st, Vector3(0.0, yc - thick * 0.5, half * 0.32), Vector3(bw * 0.38, thick * 0.2, half * 0.14), belly.darkened(0.05), 122, 0.04)
+	for side in [-1.0, 1.0]:
+		var ear := head + Vector3(side * hs * 0.5, hs * 0.25, hs * 0.15)
+		FloraMeshes._prism(st, ear, ear + Vector3(side * hs * 0.55, -hs * 0.05, hs * 0.05), hs * 0.16, hs * 0.08, 4, body)
+		var base := head + Vector3(side * hs * 0.3, hs * 0.5, hs * 0.1)
+		FloraMeshes._prism(st, base, base + Vector3(side * hs * 0.35, hs * 0.25, -hs * 0.05), hs * 0.08, hs * 0.03, 4, Color(0.88, 0.84, 0.72))
+	# A dark nose on the muzzle.
+	FloraMeshes._blob(st, head + Vector3(0.0, -hs * 0.25, -hs * 1.2), Vector3(hs * 0.3, hs * 0.2, hs * 0.1), Color(0.35, 0.25, 0.24), 123, 0.0)
+
+
+## A pig: a flat round snout with nostrils, ears flopped forward, a curl of
+## a tail.
+static func _pig(st: SurfaceTool, yc: float, thick: float, half: float, bw: float, head: Vector3, hs: float, body: Color, detail: Color) -> void:
+	var tip := head + Vector3(0.0, -hs * 0.2, -hs * 1.25)
+	_disc(st, tip, Vector3.FORWARD, hs * 0.32, 8, detail)
+	for side in [-1.0, 1.0]:
+		FloraMeshes._blob(st, tip + Vector3(side * hs * 0.12, 0.0, -0.005), Vector3.ONE * hs * 0.06, Color(0.3, 0.15, 0.15), 124, 0.0)
+		var ear := head + Vector3(side * hs * 0.35, hs * 0.45, hs * 0.0)
+		FloraMeshes._prism(st, ear, ear + Vector3(side * hs * 0.25, hs * 0.15, -hs * 0.55), hs * 0.22, hs * 0.06, 4, body)
+	var root := Vector3(0.0, yc + thick * 0.25, half * 0.8)
+	FloraMeshes._prism(st, root, root + Vector3(bw * 0.15, bw * 0.2, bw * 0.15), bw * 0.06, bw * 0.05, 4, detail)
+	FloraMeshes._prism(st, root + Vector3(bw * 0.15, bw * 0.2, bw * 0.15), root + Vector3(-bw * 0.05, bw * 0.3, bw * 0.2), bw * 0.05, bw * 0.03, 4, detail)
+
+
+## A sheep: a thick fleece over the body and neck, a dark face and ears.
+static func _sheep(st: SurfaceTool, yc: float, thick: float, half: float, bw: float, head: Vector3, hs: float, wool: Color, face: Color) -> void:
+	FloraMeshes._blob(st, Vector3(0.0, yc + thick * 0.05, 0.0), Vector3(bw * 1.25, thick * 0.62, half * 0.72), wool, 125, 0.16)
+	FloraMeshes._blob(st, Vector3(0.0, yc + thick * 0.3, -half * 0.62), Vector3(bw * 0.8, thick * 0.45, half * 0.25), wool, 126, 0.14)
+	FloraMeshes._blob(st, head + Vector3(0.0, -hs * 0.05, -hs * 0.2), Vector3(hs * 0.6, hs * 0.6, hs * 0.75), face, 127, 0.05)
+	FloraMeshes._prism(st, head + Vector3(0.0, -hs * 0.15, -hs * 0.5), head + Vector3(0.0, -hs * 0.3, -hs * 1.25), hs * 0.38, hs * 0.24, 5, face)
+	FloraMeshes._blob(st, head + Vector3(0.0, hs * 0.55, hs * 0.05), Vector3(hs * 0.5, hs * 0.3, hs * 0.5), wool, 128, 0.12)
+	for side in [-1.0, 1.0]:
+		var ear := head + Vector3(side * hs * 0.5, hs * 0.2, hs * 0.1)
+		FloraMeshes._prism(st, ear, ear + Vector3(side * hs * 0.6, -hs * 0.15, hs * 0.1), hs * 0.16, hs * 0.07, 4, face)
+		FloraMeshes._blob(st, head + Vector3(side * hs * 0.4, hs * 0.15, -hs * 0.65), Vector3.ONE * hs * 0.1, Color(0.85, 0.75, 0.4), 129, 0.0)
+
+
+## A farm bird (a chicken): a round body with a pale breast, a neck and
+## small head with a beak, comb and wattle (`color_detail`), a tail of
+## feathers, two thin yellow legs (hips like a quadruped's: the view swings
+## them in turn) and two wings, their own meshes hinged at the shoulders
+## so the view can flap them.
+static func _bird(def: FaunaDef) -> Dictionary:
+	var st := _begin()
+	var leg := def.leg_length
+	var thick := maxf(def.height - leg, 0.1)
+	var half := def.length * 0.5
+	var hs := def.head_size
+	var body := def.color_body
+	var belly := def.color_belly
+	var red := def.color_detail
+	var horn := Color(0.92, 0.72, 0.22)
+	var yc := leg + thick * 0.38
+	FloraMeshes._blob(st, Vector3(0.0, yc, half * 0.1), Vector3(thick * 0.42, thick * 0.4, half * 0.8), body, 131, 0.08)
+	FloraMeshes._blob(st, Vector3(0.0, yc - thick * 0.05, -half * 0.35), Vector3(thick * 0.36, thick * 0.36, half * 0.45), belly, 132, 0.06)
+	var head := Vector3(0.0, def.height - hs * 0.6, -half * 0.65)
+	FloraMeshes._prism(st, Vector3(0.0, yc + thick * 0.15, -half * 0.45), head, thick * 0.22, hs * 0.45, 5, body)
+	FloraMeshes._blob(st, head, Vector3(hs * 0.5, hs * 0.6, hs * 0.6), body, 133, 0.05)
+	FloraMeshes._prism(st, head + Vector3(0.0, -hs * 0.05, -hs * 0.45), head + Vector3(0.0, -hs * 0.15, -hs * 1.05), hs * 0.18, 0.0, 4, horn)
+	FloraMeshes._prism(st, head + Vector3(0.0, hs * 0.45, hs * 0.2), head + Vector3(0.0, hs * 0.85, -hs * 0.25), hs * 0.12, hs * 0.06, 4, red)
+	FloraMeshes._blob(st, head + Vector3(0.0, -hs * 0.45, -hs * 0.45), Vector3(hs * 0.12, hs * 0.22, hs * 0.12), red, 134, 0.0)
+	for side in [-1.0, 1.0]:
+		FloraMeshes._blob(st, head + Vector3(side * hs * 0.42, hs * 0.1, -hs * 0.2), Vector3.ONE * hs * 0.1, Color(0.05, 0.05, 0.05), 135, 0.0)
+	# Tail feathers, up and back.
+	var tail := Vector3(0.0, yc + thick * 0.1, half * 0.7)
+	FloraMeshes._prism(st, tail, tail + Vector3(0.0, thick * 0.7, half * 0.35), thick * 0.2, thick * 0.08, 4, body.darkened(0.35))
+	var legs := _begin()
+	FloraMeshes._prism(legs, Vector3.ZERO, Vector3(0.0, -leg, 0.0), 0.014, 0.011, 4, horn)
+	FloraMeshes._blob(legs, Vector3(0.0, -leg + 0.008, -0.025), Vector3(0.03, 0.008, 0.045), horn, 136, 0.0)
+	var hips: Array[Vector3] = [Vector3(-thick * 0.16, leg, half * 0.05), Vector3(thick * 0.16, leg, half * 0.05)]
+	# Wings: a flat-ish blob hanging back from each shoulder.
+	var wings: Array = []
+	var wing_at: Array = []
+	for side in [-1.0, 1.0]:
+		var w := _begin()
+		FloraMeshes._blob(w, Vector3(side * thick * 0.1, -thick * 0.12, half * 0.42), Vector3(thick * 0.08, thick * 0.26, half * 0.55), body.darkened(0.15), 137, 0.05)
+		wings.append(_end(w))
+		wing_at.append(Vector3(side * thick * 0.4, yc + thick * 0.15, -half * 0.3))
+	return {"body": _end(st), "leg": _end(legs), "hips": hips, "wings": wings, "wing_at": wing_at}
 
 
 static func _fish(def: FaunaDef) -> Dictionary:

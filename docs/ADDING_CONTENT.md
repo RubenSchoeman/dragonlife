@@ -77,14 +77,14 @@ Try one in game with the console: `food <id>` puts one in front of the dragon (h
 | Group | Fields | Meaning |
 |---|---|---|
 | — | `id`, `display_name`, `behaviour` | `grazer` (wanders, grazes, flees in groups), `prey` (flees early, zigzags), `predator` (hunts its `prey`, flees big dragons), `fish` (swims in water deeper than 2 m) |
-| Body | `body`, `length`, `height`, `leg_length`, `head_size`, `scale_min/max`, `color_body/belly/detail`, `feature` | `body` is `quadruped` or `fish`; sizes in m at scale 1; `feature` adds `antlers`, `horns`, `tusks`, `ears` or `mane` (mane, forelock, ears, long tail); `neck_rise` lifts the head above the back (m) |
+| Body | `body`, `length`, `height`, `leg_length`, `head_size`, `scale_min/max`, `color_body/belly/detail`, `feature` | `body` is `quadruped`, `fish` or `bird` (two legs, two wings that flap as it runs: a chicken); sizes in m at scale 1; `feature` adds `antlers`, `horns`, `tusks`, `ears`, `mane` (mane, forelock, ears, long tail), `udder` (cow: patches, udder, ears, short horns), `snout` (pig: snout, flop ears, curly tail), `wool` (sheep: fleece, dark face and legs) or `comb` (a bird's comb and wattle); `neck_rise` lifts the head above the back (m) |
 | Movement | `walk_speed`, `run_speed`, `turn_rate`, `swim_depth_min` | m/s, rad/s; fish keep at least `swim_depth_min` under the surface |
 | Senses | `flee_distance`, `calm_distance`, `flee_seconds`, `rest_seconds` | Flees a dragon closer than `flee_distance` until it is `calm_distance` away; can run `flee_seconds`, then walks for `rest_seconds` |
 | Life | `max_health`, `mass`, `meat`, `meat_food`, `rot_seconds` | At scale 1 (mass and meat grow with scale³); `meat_food` is the FoodDef of its corpse; corpses rot after `rot_seconds` |
 | Group | `group_min/max`, `group_radius`, `home_radius`, `herd` | Spawned in groups; wanders within `home_radius` of its spawn point; `herd`: when one member flees a danger it sees, the whole group flees from it |
 | Riding | `rideable` | A human player may ride a tame one (a castle's stable animal, or one a player got off) at its `run_speed` (a gallop; the move keys trot at 0.45 of it), turning at its `turn_rate`; at most 3 rideable kinds (`RideRules.MAX_KINDS`). Check with `tools/run_scenario.sh human_ride` |
 | Hunting | `prey`, `bite_damage`, `attack_range`, `attack_interval`, `attack_dragon_below` | Predators: fauna ids it hunts; attacks dragons shorter than `attack_dragon_below` m, eggs included (an egg and a hatchling are 0.3 × the species' `body_length`: 0.72 m) |
-| Where | `habitats` | Biome id → animals per km² |
+| Where | `habitats` | Biome id → animals per km². Farm animals have none: they live only in farm pens (`FarmDef.pens` names them; a pen holds a grazer or prey). The registry reports an animal with no habitats that no farm keeps |
 
 See `docs/design/fauna.md` for the behaviours.
 

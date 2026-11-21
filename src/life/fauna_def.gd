@@ -21,6 +21,8 @@ const FISH_BODY := &"fish"
 const BIPED := &"biped"
 ## A catapult: frame, wheels and a throwing arm.
 const CATAPULT := &"catapult"
+## A farm bird (a chicken): two legs and two wings that flap as it runs.
+const BIRD := &"bird"
 ## Content kinds that hold creatures (FaunaDef or a subclass).
 const KINDS: Array[String] = ["fauna", "humans", "siege"]
 
@@ -30,7 +32,7 @@ const KINDS: Array[String] = ["fauna", "humans", "siege"]
 @export var behaviour: StringName = GRAZER
 
 @export_group("Body")
-## quadruped, fish or biped (mesh builder in CreatureMeshBuilder).
+## quadruped, fish, biped or bird (mesh builder in CreatureMeshBuilder).
 @export var body: StringName = QUADRUPED
 ## Adult size in metres at scale 1: nose to rump, back height (top of body).
 @export var length := 1.6
@@ -45,7 +47,10 @@ const KINDS: Array[String] = ["fauna", "humans", "siege"]
 ## Horns, antlers, fins, tail tip.
 @export var color_detail := Color(0.3, 0.22, 0.15)
 ## Small decoration: antlers (deer), horns (goat), tusks (boar), ears
-## (rabbit), mane (horse: mane, forelock, ears and a long hanging tail), none.
+## (rabbit), mane (horse: mane, forelock, ears and a long hanging tail),
+## udder (cow: patches, udder, ears, short horns), snout (pig: snout, flop
+## ears, curly tail), wool (sheep: fleece, dark face and legs), comb (a
+## bird's comb and wattle, drawn by the bird body), none.
 @export var feature: StringName = &""
 ## How much higher (m at scale 1) the head is carried than the top of the
 ## back (a horse's long neck); 0 = level with it.
@@ -106,7 +111,9 @@ const KINDS: Array[String] = ["fauna", "humans", "siege"]
 @export var cry_sound: StringName = &""
 
 @export_group("Where")
-## Biome id -> animals per square kilometre.
+## Biome id -> animals per square kilometre. Farm animals have none: they
+## live only in farm pens (FarmDef.pens; the registry checks some farm
+## keeps them).
 @export var habitats: Dictionary = {}
 
 

@@ -240,10 +240,21 @@ func _validate() -> void:
 		for role: Variant in castle.garrison:
 			if (_defs.get("humans", {}) as Dictionary).get(StringName(str(role))) == null:
 				_problems.append("castle %s: garrison role '%s' is no human" % [castle.id, role])
+	var penned := {}
 	for farm: FarmDef in all_raw("farms"):
 		_problems.append_array(farm.problems())
 		for biome_id: Variant in farm.biome_weights:
 			_need("biomes", StringName(str(biome_id)), "farm %s" % farm.id)
+		for kind: Variant in farm.pens:
+			var animal: FaunaDef = (_defs.get("fauna", {}) as Dictionary).get(StringName(str(kind)))
+			if animal == null:
+				_problems.append("farm %s: pen '%s' is no fauna id" % [farm.id, kind])
+			elif animal.behaviour != FaunaDef.GRAZER and animal.behaviour != FaunaDef.PREY:
+				_problems.append("farm %s: pen '%s' holds no grazer or prey" % [farm.id, kind])
+			penned[StringName(str(kind))] = true
+	for animal: FaunaDef in all_raw("fauna"):
+		if animal.habitats.is_empty() and not penned.has(animal.id):
+			_problems.append("fauna %s: no habitats and no farm keeps it (never exists)" % animal.id)
 	for up: UpgradeDef in all_raw("upgrades"):
 		var what := "upgrade %s" % up.id
 		if up.max_rank < 1 or up.cost < 1 or up.min_level < 1:

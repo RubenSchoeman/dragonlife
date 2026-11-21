@@ -218,3 +218,68 @@ The order the owner's end goal suggests, each a phase or more once planned:
 - Test: `tests/unit/test_road_follow.gd` (line from either end, nearest and along, joining from off the road, walks × road_speed and stops at the end with its home there, runs, sees round where it walks, fights then walks on, a footman walks seed 1's farm road over the terrain).
 - Wiki: `farms.md` ("Roads": fords, people keep to roads; console table), `console.md`.
 
+
+## Phase 25 — farm animals (plan, 2026-11-21)
+
+Umbrella decision 5 in detail. Four tasks, as in the ROADMAP.
+
+### Task 1: bodies and content
+
+- **New fauna** (`content/fauna/`, no `habitats`: never wild-spawned; they live only in pens):
+
+  | id | body | m (l × h) | kg | meat → food | health | walk / run | feature |
+  |---|---|---|---|---|---|---|---|
+  | `cow` | quadruped | 2.0 × 1.4 | 110 | 110 → `beef` | 70 | 1.0 / 6 | `udder` (udder, short horns, patches) |
+  | `pig` | quadruped | 1.3 × 0.8 | 70 | 80 → `pork` | 50 | 1.0 / 6.5 | `snout` (snout disc, flop ears, curly tail) |
+  | `sheep` | quadruped | 1.2 × 0.95 | 45 | 40 → `mutton` | 35 | 1.0 / 7 | `wool` (fleece over the body, dark face) |
+  | `chicken` | `bird` | 0.4 × 0.45 | 2 | 6 → `chicken_meat` | 6 | 0.6 / 4.5 | `comb` (comb, wattle, beak, tail) |
+
+  The goat pen uses the wild `goat` as it is (a tame goat is a goat in a pen).
+- **Masses are game scale, not real:** an adult dragon carries 120 kg (earth 180), so a small farm cow (scale 0.9–1.1: 80–146 kg) can be carried off by most adults, as the play-test asks. A horse (350 kg) still cannot.
+- **Bird body** (`FaunaDef.BIRD`): a round body, neck, head, two legs (the view's leg swing works for two hips: they alternate) and two folded wings as their own meshes, which the view flaps while it runs (a chicken flutters; it does not fly). Chickens are `prey` (they zigzag).
+- **Meat foods** (`content/foods/`): `beef`, `pork`, `mutton`, `chicken_meat` (food 40–45 a portion as other meats; the corpse's meat / food is its portions). Moved here from task 3: content needs them to load.
+- XP: the mass rule as every animal (a cow ~ the boar's). No factor for livestock.
+
+### Task 2: pens
+
+- **`FarmHerds`** (`src/world/farm_herds.gd`, plain, as `CastleGarrison`): one per farm, made on first look: kind → full head count (`FarmDef.pens`) and heads left; `died(kind)`, `count`, `differs`, `to_save` / `from_save` (saved in task 4). No regrowth (Phase 28).
+- **`FarmGround`** (`src/world/farm_ground.gd`, plain, as `CastleGround`): creatures stand on the terrace top in the yard, on the top of a fence, building or well box where one stands (so a fence is a 1.3 m step an animal cannot climb), and on the gate ramp. `WorldCreatureTerrain` asks it after the castles. Humans now stand on farms too (Phase 23 left them walking through the terrace). `FarmSite.broken` (segment index → true; empty until Phase 27 breaks things) is skipped, as a castle's rubble.
+- **`FarmAnimalService`** (`src/world/farm_animal_service.gd`, plain over the `FaunaSim`, run by `FaunaService` beside the garrisons): a farm within `ENTER` 600 m of a player gets its pens' animals spawned on the pen spots (seeded yaw and scale), one group per pen; folded back into the counts past `LEAVE` 900 m; `CAP` 80 live farm animals on the server, nearest farms first. New `Creature` fields `farm` (farm id) and `pen` (index in the layout's pens); server only, not sent or saved (the saved thing is the count).
+- **`PenBrain`** (`src/life/pen_brain.gd`, plain; `CreatureBrain` sends a creature with `farm` set there): idle, it grazes or walks to another spot of its pen; frightened (a dragon or predator it sees within its flee distance, a hit, or a pen-mate's alarm: pen animals share their pen's alarm as a herd does) it runs to the pen spot farthest from the danger and stands facing away; chickens zigzag about the pen while the danger is near. A pen has no inner walls, so the run is straight.
+- **Strays go wild:** a pen animal that is not held and stands outside its pen (rect + 1 m) — dropped there by a dragon, washed out by a water jet, or out through a broken fence — leaves the farm for good: one fewer in its pen; it becomes a wild animal of the fauna cell it stands in (removed when that cell is not active), as a stable's horse whose rider died.
+- **Broken fence → wild:** when any fence or gate segment of a pen is in `FarmSite.broken`, its live animals go wild at once and bolt away from the pen's middle (scared), and those not live are struck off. Phase 27 breaks fences; for now the console's `farm fence break <pen>` marks a pen's gate broken on the server only (no mesh change, not saved or sent: Phase 27 does those).
+- A pen animal killed is struck off its pen at once (the corpse is meat as a wild animal's).
+- **Console** (`FarmCommands`): `farm animals [id]` (pen by pen: kind, left/full, live), `farm fence break <pen> [id]`.
+
+### Task 3: produce
+
+- **`FaunaDef` "Produce" group:** `produce` (a good id: `milk`, `eggs`, `wool`; empty = none), `produce_hours` (in-game hours for one unit from one head), `produce_by` (`farmer`: milked or sheared, waits on the animal; `self`: an egg laid in the coop), `produce_max` (units a head holds or a coop keeps per hen before none are added). Goods become `GoodDef`s in Phase 27; until then the id is only checked to be set when `produce_hours` is.
+
+  | kind | produce | every | by | max a head |
+  |---|---|---|---|---|
+  | cow | milk | 12 h | farmer | 1 |
+  | goat | milk | 24 h | farmer | 1 |
+  | sheep | wool | 96 h | farmer | 1 |
+  | chicken | eggs | 24 h | self | 2 |
+  | pig | — | | | |
+
+- **`ProduceRules`** (`src/world/produce_rules.gd`, plain static): a pen's stock is worked out from the clock, never ticked: a record `{stock, at}` (units, in-game time it held) gives `stock_at(record, heads, def, now)` = min(stock + heads × elapsed hours / `produce_hours`, heads × `produce_max`). A farm never touched has stock 0 at time 0, i.e. full. `take(record, n, now)` (farmers in Phase 26, the console now) brings it forward and takes up to n. Heads lost only lower the cap.
+- Console `farm produce [id]` (stock by pen), `farm take <pen> [n]`.
+
+### Task 4: saves, sync, scenario, wiki
+
+- **`farms.json`** (`WorldSave` kind, format 1, in `SaveMigrations.STEPS`): only farms that differ from the seed: `{"<farm id>": {"pens": {kind: left}, "produce": {kind: [stock, at]}}}`; a missing file = every farm untouched. Applied to each farm on first look (as castles).
+- **Farm state record** (`EntitySync`, as the castle record; `PROTOCOL_VERSION` + 1): pen counts and produce stock of farms within 1.5 km of a client, sent on change; clients' `farm animals` / `farm produce` read it. The animals themselves go through the fauna roster.
+- **Scenario `farm_animals`** (seed 1, the fort's farm `-1_0/0`): pens spawned with the style's heads, all inside their pens on the terrace; a dragon landing in the yard makes the chickens and pigs run to the far side of their pens; an adult grabs a cow and flies off with it, drops it outside: it is struck off and goes wild; kill a pig: meat, XP, struck off; fly 2 km away and back: the counts hold, the dead stay dead; the produce stock grows with `time` and `farm take` takes it.
+- **mp test:** a bot near a farm sees its animals; the record reaches it.
+- **Wiki:** `farms.md` ("Farm animals": what each farm keeps, carrying them off, console), `food-and-hunting.md` (the new meats), `console.md`.
+
+## As built — Phase 25
+
+### Task 1: bodies and content (2026-11-21)
+
+- `content/fauna/cow.tres`, `pig.tres`, `sheep.tres`, `chicken.tres` as planned (sheep are a `herd`); foods `beef` (45 a portion), `pork`, `mutton` (40), `chicken_meat` (15); cries `cry_moo` (new), `cry_grunt` (pig), `cry_bleat` (sheep), `cry_cluck` (new).
+- `CreatureMeshBuilder`: features `udder` (`_cow`: three dark patches, udder, side ears, short pale horns, dark nose), `snout` (`_pig`: snout disc with nostrils, forward-flopped ears, curled tail), `wool` (`_sheep`: fleece over body and neck, dark face, muzzle, ears and legs, a woolly poll); body `bird` (`_bird`: body, pale breast, neck, head, beak, comb, wattle, tail feathers, two thin legs, two wing meshes at `wing_at`). `CreatureView` hinges the wings (`_wings`) and flaps them while it runs, flees or is held.
+- Registry: a farm's pen kinds must be fauna that graze or are prey; a fauna without habitats must be in some farm's pens. Wiki fauna table: "Lives in" lists "farm pens (styles)".
+- Scenario `farm_animals` (part 1, the look): the row standing side on; screenshots `row`, `chickens`, `cow`.
+- Test: `test_fauna` (`test_farm_animals_have_bodies_and_meats`; the habitats rule).
