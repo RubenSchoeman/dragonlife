@@ -42,6 +42,8 @@ func start(world: World) -> void:
 	givers.castles = world.castle_sites()
 	trees.farms = world.farm_sites()
 	givers.farms = world.farm_sites()
+	trees.roads = world.road_net()
+	givers.roads = world.road_net()
 	_ground = WorldCreatureTerrain.new(world)
 
 

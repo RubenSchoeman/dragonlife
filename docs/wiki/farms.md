@@ -27,9 +27,13 @@ No trees or bushes grow on a farm's yard, ramp or fields. You can land in the ya
 
 The animals and crops are what each farm *will* keep: farm animals and crops come in later updates (the pens and fields are empty for now).
 
+## Roads
+
+A road runs from each castle's gate to each of its farms, and between neighbouring castles (up to 4 km apart, when no other castle stands between them). Castle roads are wide gravel ways, farm roads narrower earth tracks. Roads go round steep slopes, lakes, castles and fields; no road crosses the sea (there are no bridges). No plants grow on a road. Dig a hole in one and the road is gone there. Roads are drawn within about 800 m (more with a longer view distance).
+
 ## Coming next
 
-Farms are the start of the **human economy**: roads between castles and farms, cows, pigs, sheep, goats and chickens in the pens, farmers who plough, sow, water and harvest, and a store in each barn. A dragon will be able to eat the animals and crops, break into the barn and eat what is stored, and burn, freeze or wash the buildings down. Attack a farm and its castle sends soldiers down the road to fight for it.
+Farms are the start of the **human economy**: people travelling the roads, cows, pigs, sheep, goats and chickens in the pens, farmers who plough, sow, water and harvest, and a store in each barn. A dragon will be able to eat the animals and crops, break into the barn and eat what is stored, and burn, freeze or wash the buildings down. Attack a farm and its castle sends soldiers down the road to fight for it.
 
 ## Console
 

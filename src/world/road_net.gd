@@ -14,6 +14,12 @@ extends RefCounted
 const MAX_CASTLE_ROAD := 4000.0
 ## A road ends this far past the foot of a gate ramp (m).
 const GATE_CLEAR := 3.0
+## `candidates` is worked out and cached per square tile of this side (m).
+const TILE := 256.0
+## Every point of a farm road's search box lies within this of its castle's
+## middle (m): the farthest farm (350 m) and its gate, the box's diagonal
+## and its pad.
+const FARM_ROAD_REACH := 1000.0
 
 var castles: CastleSites
 var farms: FarmSites
@@ -22,6 +28,10 @@ var shape: TerrainShape
 var _edges := {}
 ## castle id -> Array[RoadEdge] (its roads, once worked out).
 var _of_castle := {}
+## castle id -> Array[RoadEdge] (its castle roads only).
+var _castle_roads := {}
+## Vector2i tile -> Array[RoadEdge] that may pass through it (`candidates`).
+var _tiles := {}
 ## edge id -> WorkerThreadPool task routing it.
 var _tasks := {}
 ## [edge id, RoadRoute, points] routed on a worker, waiting for `poll`.
@@ -44,10 +54,20 @@ func roads_of(castle: CastleSite) -> Array[RoadEdge]:
 		var out: Array[RoadEdge] = []
 		for f in farms.farms_of(castle):
 			out.append(_edge(RoadEdge.FARM, castle.id, f.id))
-		for other in neighbours(castle):
-			out.append(_edge(RoadEdge.CASTLE, castle.id, other.id))
+		out.append_array(castle_roads_of(castle))
 		_of_castle[castle.id] = out
 	return _of_castle[castle.id]
+
+
+## Only the roads from `castle` to its neighbour castles, nearest first (its
+## farms are not worked out).
+func castle_roads_of(castle: CastleSite) -> Array[RoadEdge]:
+	if not _castle_roads.has(castle.id):
+		var out: Array[RoadEdge] = []
+		for other in neighbours(castle):
+			out.append(_edge(RoadEdge.CASTLE, castle.id, other.id))
+		_castle_roads[castle.id] = out
+	return _castle_roads[castle.id]
 
 
 ## The road from a farm to its castle, or null.
@@ -100,28 +120,77 @@ func by_id(id: StringName) -> RoadEdge:
 	return null
 
 
-## Every road with an end within `radius` of `from` (x, z), or passing within
-## it, nearest first.
+## Every road whose way (once routed; its straight line until then) passes
+## within `radius` of `from` (x, z), nearest first.
 func near(from: Vector3, radius: float) -> Array[RoadEdge]:
-	var found := {}
 	var out: Array[RoadEdge] = []
-	for c in castles.near(from, radius + MAX_CASTLE_ROAD):
-		for r in roads_of(c):
-			if not found.has(r.id) and distance_to(r, from) <= radius:
-				found[r.id] = true
-				out.append(r)
+	var rect := Rect2(from.x - radius, from.z - radius, radius * 2.0, radius * 2.0)
+	for r in candidates(rect):
+		if distance_to(r, from) <= radius:
+			out.append(r)
 	out.sort_custom(func(x: RoadEdge, y: RoadEdge) -> bool: return distance_to(x, from) < distance_to(y, from))
 	return out
 
 
-## Flat distance from `p` to the straight line between a road's ends (m).
+## Every road that may pass through `rect` (x, z): its route can only lie
+## in its search box (RoadRoute.search_box), routed or not. A road with no
+## way is still given (callers check `has_way`). Works out castles and the
+## farms near `rect`: call on the main thread.
+func candidates(rect: Rect2) -> Array[RoadEdge]:
+	var out: Array[RoadEdge] = []
+	var seen := {}
+	var lo := Vector2i(floori(rect.position.x / TILE), floori(rect.position.y / TILE))
+	var hi := Vector2i(floori(rect.end.x / TILE), floori(rect.end.y / TILE))
+	for tx in range(lo.x, hi.x + 1):
+		for tz in range(lo.y, hi.y + 1):
+			for r: RoadEdge in _tile(Vector2i(tx, tz)):
+				if not seen.has(r.id) and RoadRoute.search_box(r.a_point, r.b_point).intersects(rect, true):
+					seen[r.id] = true
+					out.append(r)
+	return out
+
+
+func _tile(t: Vector2i) -> Array:
+	if _tiles.has(t):
+		return _tiles[t]
+	var rect := Rect2(Vector2(t) * TILE, Vector2(TILE, TILE))
+	var mid := Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+	var half := TILE * 0.71
+	var out: Array = []
+	# A road's search box lies within √2 × span + 2 × pad of either end; a
+	# farm road's stays near its castle.
+	var castle_reach := MAX_CASTLE_ROAD * (1.415 + 2.0 * RoadRoute.PAD_RATIO) + 200.0
+	for c in castles.near(mid, half + castle_reach):
+		var roads: Array[RoadEdge] = castle_roads_of(c)
+		if CastleSites.flat(c.centre, mid) <= half + FARM_ROAD_REACH:
+			roads = roads_of(c)
+		for r in roads:
+			if not out.has(r) and RoadRoute.search_box(r.a_point, r.b_point).intersects(rect, true):
+				out.append(r)
+	_tiles[t] = out
+	return out
+
+
+## Flat distance from `p` to a road's way when routed with a way, else to
+## the straight line between its ends (m).
 static func distance_to(r: RoadEdge, p: Vector3) -> float:
-	var a := Vector2(r.a_point.x, r.a_point.z)
-	var b := Vector2(r.b_point.x, r.b_point.z)
+	if r.has_way():
+		return distance_to_line(r.points, p)
+	return distance_to_line(PackedVector3Array([r.a_point, r.b_point]), p)
+
+
+## Flat distance from `p` to a polyline (m; INF when it has no points).
+static func distance_to_line(line: PackedVector3Array, p: Vector3) -> float:
 	var q := Vector2(p.x, p.z)
-	var ab := b - a
-	var t := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
-	return q.distance_to(a + ab * t)
+	if line.size() == 1:
+		return q.distance_to(Vector2(line[0].x, line[0].z))
+	var best := INF
+	for i in line.size() - 1:
+		var a := Vector2(line[i].x, line[i].z)
+		var ab := Vector2(line[i + 1].x, line[i + 1].z) - a
+		var t := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		best = minf(best, q.distance_to(a + ab * t))
+	return best
 
 
 ## The road's way over the land, routed now on this thread when it is not
@@ -194,18 +263,18 @@ func _take(r: RoadEdge, router: RoadRoute, pts: PackedVector3Array) -> void:
 	r.route_cells = router.expanded
 
 
-## Where a road leaves a castle: GATE_CLEAR m past the foot of its gate
-## ramp, on the ground (world).
-func castle_gate(c: CastleSite) -> Vector3:
+## Where a road leaves a castle: `clear` m (GATE_CLEAR by default) past
+## the foot of its gate ramp, on the ground (world).
+func castle_gate(c: CastleSite, clear: float = GATE_CLEAR) -> Vector3:
 	var f := CastleGround.ramp_frame(c)
-	var local: Vector3 = f["out"] * (float(f["start"]) + float(f["length"]) + GATE_CLEAR)
+	var local: Vector3 = f["out"] * (float(f["start"]) + float(f["length"]) + clear)
 	return _on_ground(c.transform() * local)
 
 
-## Where a road leaves a farm: GATE_CLEAR m past the foot of its gate ramp,
-## on the ground (world).
-func farm_gate(f: FarmSite) -> Vector3:
-	var local := Vector3(0.0, 0.0, -f.footprint * 0.5 - f.ramp_size().x - GATE_CLEAR)
+## Where a road leaves a farm: `clear` m (GATE_CLEAR by default) past the
+## foot of its gate ramp, on the ground (world).
+func farm_gate(f: FarmSite, clear: float = GATE_CLEAR) -> Vector3:
+	var local := Vector3(0.0, 0.0, -f.footprint * 0.5 - f.ramp_size().x - clear)
 	return _on_ground(f.transform() * local)
 
 
@@ -222,13 +291,15 @@ func _edge(kind: StringName, p: StringName, q: StringName) -> RoadEdge:
 	r.kind = kind
 	r.a = p if String(p) < String(q) else q
 	r.b = q if r.a == p else p
-	r.a_point = _gate_of(r.a)
-	r.b_point = _gate_of(r.b)
+	r.a_point = _gate_of(r.a, GATE_CLEAR)
+	r.b_point = _gate_of(r.b, GATE_CLEAR)
+	r.a_foot = _gate_of(r.a, 0.0)
+	r.b_foot = _gate_of(r.b, 0.0)
 	_edges[id] = r
 	return r
 
 
-func _gate_of(site_id: StringName) -> Vector3:
+func _gate_of(site_id: StringName, clear: float) -> Vector3:
 	if String(site_id).contains("/"):
-		return farm_gate(farms.by_id(site_id))
-	return castle_gate(castles.by_id(site_id))
+		return farm_gate(farms.by_id(site_id), clear)
+	return castle_gate(castles.by_id(site_id), clear)

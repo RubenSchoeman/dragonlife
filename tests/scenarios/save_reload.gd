@@ -187,7 +187,7 @@ func _plant_near(p: Vector3) -> Vector3:
 		var list: PackedFloat32Array = plants[id]
 		for i in range(0, list.size(), FloraScatter.STRIDE):
 			var at := Vector3(list[i], list[i + 1], list[i + 2])
-			if at.distance_to(p) > 8.0 and at.distance_to(p) < best.distance_to(p):
+			if list[i + 4] > 0.0 and at.distance_to(p) > 8.0 and at.distance_to(p) < best.distance_to(p):
 				best = at
 	return best
 

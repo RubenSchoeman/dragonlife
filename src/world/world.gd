@@ -39,6 +39,8 @@ var fauna_layer: FaunaLayer
 ## The castles near players and the camera (every machine).
 var castle_layer: CastleLayer
 var farm_layer: FarmLayer
+## The roads near the camera (machines that draw only).
+var road_layer: RoadLayer
 ## Where each species' nest is (from the seed; every machine works it out).
 var nests: NestSites
 ## Where the wild dragons' lairs and the castles are (from the seed; made on
@@ -110,7 +112,14 @@ func _ready() -> void:
 		flora_layer.edit_log = edits.edit_log
 		flora_layer.castles = castle_sites()
 		flora_layer.farms = farm_sites()
+		flora_layer.roads = road_net()
 		edits.applied.connect(func(_i: int, op: DigOp, _live: bool) -> void: flora_layer.on_edit(op))
+		road_layer = RoadLayer.new(road_net(), shape, edits.edit_log)
+		road_layer.name = "Roads"
+		road_layer.max_draw = view_distance
+		road_layer.range_scale = flora_scale
+		edits.applied.connect(func(_i: int, op: DigOp, _live: bool) -> void: road_layer.on_edit(op))
+		add_child(road_layer)
 		flora_layer.name = "Flora"
 		add_child(flora_layer)
 		fauna_layer = FaunaLayer.new()
@@ -154,6 +163,9 @@ func use_options(o: GameOptions) -> void:
 	if farm_layer != null:
 		farm_layer.max_draw = view_distance
 		farm_layer.range_scale = flora_scale
+	if road_layer != null:
+		road_layer.max_draw = view_distance
+		road_layer.range_scale = flora_scale
 
 
 func _process(delta: float) -> void:
@@ -164,6 +176,8 @@ func _process(delta: float) -> void:
 
 func _do_process(delta: float) -> void:
 	clock.advance(delta)
+	if _roads != null and _roads.is_routing():
+		_roads.poll()
 	if map == null:
 		return
 	var cam := get_viewport().get_camera_3d()
@@ -219,7 +233,7 @@ func biome_at(x: float, z: float) -> BiomeDef:
 func flora_in_cell_at(x: float, z: float) -> Dictionary:
 	var cell := FloraScatter.cell_of(x, z)
 	return FloraScatter.scatter(shape, biomes, flora, flora.all(), cell, FloraScatter.castles_for(castle_sites(), cell),
-			FloraScatter.farms_for(farm_sites(), cell))
+			FloraScatter.farms_for(farm_sites(), cell), FloraScatter.roads_for(road_net(), cell, true))
 
 
 ## Makes terrain load around `node`. The server needs one (with collisions) at

@@ -14,6 +14,8 @@ const CASTLE_MARGIN := 2.0
 ## plot (m).
 const FARM_MARGIN := 2.0
 const PLOT_MARGIN := 0.5
+## No plant within this of a road's drawn edge (verge included) (m).
+const ROAD_MARGIN := 0.5
 
 
 static func cell_of(x: float, z: float) -> Vector2i:
@@ -28,9 +30,13 @@ static func cell_of(x: float, z: float) -> Vector2i:
 ## no plant stands on them. `farms` (`farms_for`): nor on farm yards and
 ## their field plots. Every machine must pass the same ones, as plants
 ## are known by their index in the cell (PlantHarvest).
+## `roads` (`roads_for`): routed roads near the cell. A plant on one is kept
+## in its place with scale 0 (gone), so plant indexes do not hang on which
+## roads a machine has routed yet; readers skip scale-0 plants.
 static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs: Array[FloraDef], cell: Vector2i,
-		castles: Array[CastleSite] = [], farms: Array[FarmSite] = []) -> Dictionary:
+		castles: Array[CastleSite] = [], farms: Array[FarmSite] = [], roads: Array[RoadEdge] = []) -> Dictionary:
 	var out := {}
+	var road_bits := _road_segments(roads, Rect2(Vector2(cell) * CELL, Vector2(CELL, CELL)))
 	var rng := RandomNumberGenerator.new()
 	var origin := Vector2(cell) * CELL
 	for def in defs:
@@ -65,6 +71,8 @@ static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs
 				continue  # cave mouth
 			if _on_castle(castles, x, z) or _on_farm(farms, x, z):
 				continue
+			if not road_bits.is_empty() and _on_road(road_bits, x, z):
+				size = 0.0
 			plants.append(x)
 			plants.append(h - def.sink * size)
 			plants.append(z)
@@ -100,6 +108,68 @@ static func farms_for(sites: FarmSites, cell: Vector2i) -> Array[FarmSite]:
 	for f in out:
 		sites.plots_of(f)  # laid here, not on a worker thread
 	return out
+
+
+## The routed roads (with a way) that may pass through `cell`. Unrouted
+## ones are routed now when `route_now` (tests, the console), else asked
+## of a worker and left out (see `routes_ready`). Call on the main thread.
+static func roads_for(net: RoadNet, cell: Vector2i, route_now: bool = false) -> Array[RoadEdge]:
+	var out: Array[RoadEdge] = []
+	if net == null:
+		return out
+	for r in net.candidates(_road_rect(cell)):
+		if not r.routed:
+			if not route_now:
+				net.request_route(r)
+				continue
+			net.route_of(r)
+		if r.has_way():
+			out.append(r)
+	return out
+
+
+## Whether every road that may pass through `cell` is routed; asks a worker
+## for the rest. Call on the main thread.
+static func routes_ready(net: RoadNet, cell: Vector2i) -> bool:
+	if net == null:
+		return true
+	var all_routed := true
+	for r in net.candidates(_road_rect(cell)):
+		if not r.routed:
+			net.request_route(r)
+			all_routed = false
+	return all_routed
+
+
+static func _road_rect(cell: Vector2i) -> Rect2:
+	return Rect2(Vector2(cell) * CELL, Vector2(CELL, CELL)).grow(RoadEdge.CASTLE_WIDTH * 0.5 + RoadMeshes.VERGE + ROAD_MARGIN)
+
+
+## Flat segments of the roads' drawn lines near `rect`: [ax, az, bx, bz,
+## reach] each.
+static func _road_segments(roads: Array[RoadEdge], rect: Rect2) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for r in roads:
+		var reach := r.width() * 0.5 + RoadMeshes.VERGE + ROAD_MARGIN
+		var line := r.drawn_line()
+		var box := rect.grow(reach)
+		for i in line.size() - 1:
+			var a := Vector2(line[i].x, line[i].z)
+			var b := Vector2(line[i + 1].x, line[i + 1].z)
+			if Rect2(a, Vector2.ZERO).expand(b).intersects(box, true):
+				out.append_array([a.x, a.y, b.x, b.y, reach])
+	return out
+
+
+static func _on_road(bits: PackedFloat32Array, x: float, z: float) -> bool:
+	var q := Vector2(x, z)
+	for i in range(0, bits.size(), 5):
+		var a := Vector2(bits[i], bits[i + 1])
+		var ab := Vector2(bits[i + 2], bits[i + 3]) - a
+		var t := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		if q.distance_squared_to(a + ab * t) <= bits[i + 4] * bits[i + 4]:
+			return true
+	return false
 
 
 ## On a farm's yard (or by its terrace wall), its gate ramp or one of its

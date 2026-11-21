@@ -20,6 +20,9 @@ var edit_log: EditLog
 ## No plants on castles, farm yards and fields (set by World; null = none).
 var castles: CastleSites
 var farms: FarmSites
+## Nor on roads (set by World; null = none). A cell waits until the roads
+## that may cross it are routed.
+var roads: RoadNet
 
 var _meshes := {}  # flora id -> ArrayMesh
 var _materials: Array[StandardMaterial3D] = []  # [one-sided, two-sided]
@@ -28,6 +31,7 @@ var _radius_cells: Array[int] = []
 var _cells := {}  # Vector3i(cell x, cell z, tier) -> Array of MultiMeshInstance3D
 var _tasks := {}  # same key -> WorkerThreadPool task id
 var _queue: Array[Vector3i] = []
+var _held: Array[Vector3i] = []  # waiting for roads to be routed
 var _done: Array = []  # [key, {flora id -> multimesh buffer}] waiting to be shown
 var _focus_cell := Vector2i(1 << 30, 0)
 var _plant_count := 0
@@ -58,12 +62,23 @@ func update_focus(pos: Vector3) -> void:
 	if cell != _focus_cell:
 		_focus_cell = cell
 		_refresh_wanted()
+	if not _held.is_empty() and Engine.get_process_frames() % 8 == 0:
+		var held := _held
+		_held = []
+		for key in held:
+			if _wanted(key):
+				_queue.append(key)  # popped next
 	while not _queue.is_empty() and _tasks.size() < MAX_TASKS:
 		var key: Vector3i = _queue.pop_back()
 		if _wanted(key) and not _cells.has(key) and not _tasks.has(key):
-			var on := FloraScatter.castles_for(castles, Vector2i(key.x, key.y))
-			var on_farms := FloraScatter.farms_for(farms, Vector2i(key.x, key.y))
-			_tasks[key] = WorkerThreadPool.add_task(_scatter_in_thread.bind(key, on, on_farms))
+			var at := Vector2i(key.x, key.y)
+			if not FloraScatter.routes_ready(roads, at):
+				_held.append(key)
+				continue
+			var on := FloraScatter.castles_for(castles, at)
+			var on_farms := FloraScatter.farms_for(farms, at)
+			var on_roads := FloraScatter.roads_for(roads, at)
+			_tasks[key] = WorkerThreadPool.add_task(_scatter_in_thread.bind(key, on, on_farms, on_roads))
 	for i in mini(_done.size(), MAX_CELLS_SHOWN_PER_FRAME):
 		var item: Array = _done.pop_front()
 		_show(item[0], item[1])
@@ -96,7 +111,7 @@ func plant_count() -> int:
 
 ## True when every cell in range is shown.
 func is_settled() -> bool:
-	return _queue.is_empty() and _tasks.is_empty() and _done.is_empty()
+	return _queue.is_empty() and _held.is_empty() and _tasks.is_empty() and _done.is_empty()
 
 
 func _exit_tree() -> void:
@@ -104,6 +119,7 @@ func _exit_tree() -> void:
 		WorkerThreadPool.wait_for_task_completion(_tasks[key])
 	_tasks.clear()
 	_queue.clear()
+	_held.clear()
 
 
 func _wanted(key: Vector3i) -> bool:
@@ -133,10 +149,10 @@ func _refresh_wanted() -> void:
 		return (Vector2i(a.x, a.y) - focus).length_squared() > (Vector2i(b.x, b.y) - focus).length_squared())
 
 
-func _scatter_in_thread(key: Vector3i, on: Array[CastleSite], on_farms: Array[FarmSite]) -> void:
+func _scatter_in_thread(key: Vector3i, on: Array[CastleSite], on_farms: Array[FarmSite], on_roads: Array[RoadEdge]) -> void:
 	var cell := Vector2i(key.x, key.y)
 	var defs: Array[FloraDef] = _tiers[key.z]
-	var plants := FloraScatter.scatter(shape, biomes, flora, defs, cell, on, on_farms)
+	var plants := FloraScatter.scatter(shape, biomes, flora, defs, cell, on, on_farms, on_roads)
 	var origin := Vector2(cell) * FloraScatter.CELL
 	var buffers := {}
 	for id: StringName in plants:
@@ -145,16 +161,20 @@ func _scatter_in_thread(key: Vector3i, on: Array[CastleSite], on_farms: Array[Fa
 
 
 ## MultiMesh transform buffer (12 floats per plant), relative to the cell corner.
+## Plants of scale 0 (on a road) are left out.
 static func _to_multimesh_buffer(plants: PackedFloat32Array, origin: Vector2) -> PackedFloat32Array:
 	var count := plants.size() / FloraScatter.STRIDE
 	var buffer := PackedFloat32Array()
 	buffer.resize(count * 12)
+	var b := -12
 	for i in count:
 		var p := i * FloraScatter.STRIDE
 		var size := plants[p + 4]
+		if size <= 0.0:
+			continue
 		var c := cos(plants[p + 3]) * size
 		var s := sin(plants[p + 3]) * size
-		var b := i * 12
+		b += 12
 		buffer[b] = c
 		buffer[b + 1] = 0.0
 		buffer[b + 2] = s
@@ -167,6 +187,7 @@ static func _to_multimesh_buffer(plants: PackedFloat32Array, origin: Vector2) ->
 		buffer[b + 9] = 0.0
 		buffer[b + 10] = c
 		buffer[b + 11] = plants[p + 2] - origin.y
+	buffer.resize(b + 12)
 	return buffer
 
 
@@ -211,6 +232,8 @@ func _show(key: Vector3i, buffers: Dictionary) -> void:
 	for id: StringName in buffers:
 		var def := flora.get_by_id(id)
 		var buffer: PackedFloat32Array = _without_dug(buffers[id], origin)
+		if buffer.is_empty():
+			continue
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.mesh = _meshes[id]

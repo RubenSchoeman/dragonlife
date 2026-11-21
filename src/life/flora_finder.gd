@@ -16,6 +16,9 @@ var edit_log: EditLog
 ## sets the world's).
 var castles: CastleSites
 var farms: FarmSites
+## Nor on roads (null = none). A cell is not cached until the roads that
+## may cross it are routed (workers are asked; FloraScatter.routes_ready).
+var roads: RoadNet
 var _defs: Array[FloraDef] = []
 ## cell -> scatter result (flora id -> PackedFloat32Array)
 var _cache := {}
@@ -72,7 +75,7 @@ func within(point: Vector3, radius: float) -> Array[Dictionary]:
 				var arr: PackedFloat32Array = plants[id]
 				for i in range(0, arr.size(), FloraScatter.STRIDE):
 					var base := Vector3(arr[i], arr[i + 1], arr[i + 2])
-					if base.distance_squared_to(point) > radius * radius:
+					if arr[i + 4] <= 0.0 or base.distance_squared_to(point) > radius * radius:
 						continue
 					if edit_log != null and edit_log.is_dug(base, -FloraLayer.DUG_MARGIN):
 						continue
@@ -94,6 +97,8 @@ func _nearest(point: Vector3, reach: float, trunk: bool) -> Dictionary:
 			for id: StringName in plants:
 				var arr: PackedFloat32Array = plants[id]
 				for i in range(0, arr.size(), FloraScatter.STRIDE):
+					if arr[i + 4] <= 0.0:
+						continue  # on a road
 					var base := Vector3(arr[i], arr[i + 1], arr[i + 2])
 					var d := 0.0
 					if trunk:
@@ -116,9 +121,13 @@ func _nearest(point: Vector3, reach: float, trunk: bool) -> Dictionary:
 
 
 func _cell(cell: Vector2i) -> Dictionary:
-	if not _cache.has(cell):
+	if _cache.has(cell):
+		return _cache[cell]
+	var routed := FloraScatter.routes_ready(roads, cell)
+	var plants := FloraScatter.scatter(shape, biomes, flora, _defs, cell, FloraScatter.castles_for(castles, cell),
+			FloraScatter.farms_for(farms, cell), FloraScatter.roads_for(roads, cell))
+	if routed:
 		if _cache.size() >= CACHE_CELLS:
 			_cache.clear()
-		_cache[cell] = FloraScatter.scatter(shape, biomes, flora, _defs, cell, FloraScatter.castles_for(castles, cell),
-				FloraScatter.farms_for(farms, cell))
-	return _cache[cell]
+		_cache[cell] = plants
+	return plants

@@ -1296,6 +1296,7 @@ func _create_world(world_seed: int) -> void:
 		plants = FloraFinder.edible(world.shape, world.biomes, world.flora, world.edits.edit_log)
 		plants.castles = world.castle_sites()
 		plants.farms = world.farm_sites()
+		plants.roads = world.road_net()
 	fauna.start(world)
 	combat.start(world)
 	abilities.start(world)

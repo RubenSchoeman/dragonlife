@@ -10,6 +10,9 @@ extends RefCounted
 ## &"castle" (castle to castle) or &"farm" (a castle to one of its farms).
 const CASTLE := &"castle"
 const FARM := &"farm"
+## Width of the drawn road (m): castle roads are wider than farm tracks.
+const CASTLE_WIDTH := 3.4
+const FARM_WIDTH := 2.6
 
 ## "<a>|<b>" with the two site ids in string order: the same from either end.
 var id := &""
@@ -20,6 +23,10 @@ var a := &""
 var b := &""
 var a_point := Vector3.ZERO
 var b_point := Vector3.ZERO
+## The foot of each end's gate ramp (world; y on the ground): the drawn road
+## runs on from its ends to them.
+var a_foot := Vector3.ZERO
+var b_foot := Vector3.ZERO
 ## Its way from `a_point` to `b_point` on the ground (world), once `routed`;
 ## empty when routed and there is no way (`has_way` false).
 var points := PackedVector3Array()
@@ -41,6 +48,22 @@ func span() -> float:
 ## The end at site `site_id` (its point), or the other end with `other`.
 func end_at(site_id: StringName, other: bool = false) -> Vector3:
 	return a_point if (site_id == a) != other else b_point
+
+
+## Width of the drawn road (m).
+func width() -> float:
+	return CASTLE_WIDTH if kind == CASTLE else FARM_WIDTH
+
+
+## Its drawn line: from the foot of `a`'s gate ramp over its way to the foot
+## of `b`'s (empty when it has no way).
+func drawn_line() -> PackedVector3Array:
+	if not has_way():
+		return PackedVector3Array()
+	var out := PackedVector3Array([a_foot])
+	out.append_array(points)
+	out.append(b_foot)
+	return out
 
 
 ## Whether it is routed and has a way over the land.
