@@ -64,6 +64,9 @@ const POST_WALL := &"wall"
 ## Regrowth order (Phase 20): a castle regrows its lower ranks first, the
 ## highest (knights) last. CastleGarrison.roles() spawns in this order too.
 @export var regrow_rank := 0
+## Walking or running on a road (RoadFollow) it goes this many times its
+## speed off the road.
+@export_range(1.0, 2.0) var road_speed := 1.2
 
 @export_group("Charge")
 ## A mounted human with a `lance` charges (KnightCharge): one strike per

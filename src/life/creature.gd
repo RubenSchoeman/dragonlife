@@ -94,6 +94,15 @@ var raid := 0
 var raid_nest := 0
 var raid_to := Vector3.INF
 var raid_home := false
+## Humans walking a road (RoadFollow): the road's drawn line from where it
+## set off to where it goes (empty = not on a road), the road's id, the
+## segment it is on, whether it runs, and half the road's width (m).
+## Server only: not sent or saved.
+var road := PackedVector3Array()
+var road_id := &""
+var road_at := 0
+var road_run := false
+var road_half := 1.5
 
 
 func _init(p_id: int = 0, p_def: FaunaDef = null, p_scale: float = 1.0, p_position: Vector3 = Vector3.ZERO) -> void:

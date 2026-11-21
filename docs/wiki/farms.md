@@ -29,7 +29,9 @@ The animals and crops are what each farm *will* keep: farm animals and crops com
 
 ## Roads
 
-A road runs from each castle's gate to each of its farms, and between neighbouring castles (up to 4 km apart, when no other castle stands between them). Castle roads are wide gravel ways, farm roads narrower earth tracks. Roads go round steep slopes, lakes, castles and fields; no road crosses the sea (there are no bridges). No plants grow on a road. Dig a hole in one and the road is gone there. Roads are drawn within about 800 m (more with a longer view distance).
+A road runs from each castle's gate to each of its farms, and between neighbouring castles (up to 4 km apart, when no other castle stands between them). Castle roads are wide gravel ways, farm roads narrower earth tracks. Roads go round steep slopes, lakes, castles and fields; no road crosses the sea (there are no bridges). No plants grow on a road. Dig a hole in one and the road is gone there. Roads are drawn within about 800 m (more with a longer view distance). A road may ford a shallow stream (under half a metre deep).
+
+People keep to the roads: a soldier or farmer sent along one walks (or runs) its whole length and goes a fifth faster on it than across open country. Nobody travels the roads on their own yet; that comes with the farm animals, farmers and the castle coming to a farm's help.
 
 ## Coming next
 
@@ -42,3 +44,7 @@ Farms are the start of the **human economy**: people travelling the roads, cows,
 | `farms [radius]` | The farms near you, nearest first (6 km by default) |
 | `tpfarm [id\|nearest] [yard\|barn\|house\|field\|gate\|above]` | Go to a farm: its yard (the default), the barn's or house's roof, a field, the foot of the gate ramp, or 40 m above it |
 | `farm info [id]` | One farm's style, castle, buildings, pens and fields |
+| `roads [radius]` | The roads near you, nearest first (3 km by default): kind, length, or "no way" for a road that would cross the sea |
+| `tproad [id\|nearest] [a\|b\|middle\|<0..1>]` | Go onto a road: its middle (the default), either end, or a share of its length |
+| `road info [id]` | One road's length, width, ends, steepest slope and lowest point |
+| `road walk <role> [run] [id]` | (Host) put a human at the road's end nearer you, walking (or running) it to the other end |

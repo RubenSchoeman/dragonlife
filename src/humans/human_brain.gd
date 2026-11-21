@@ -70,6 +70,9 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 	if c.alarm_id != 0 and c.alarm_pos != Vector3.INF:
 		_answer_alarm(c, s)
 		return
+	if RoadFollow.is_on_trip(c):
+		RoadFollow.think(c, s.castle)
+		return
 	if c.state in [Creature.State.CHASE, Creature.State.ATTACK, Creature.State.ALERT, Creature.State.SHOOT]:
 		_start_patrol(c)
 	_patrol(c, s)
@@ -82,7 +85,9 @@ static func sees(c: Creature, s: CreatureSenses) -> bool:
 		return false
 	if s.raid_target or s.dragon_dist < CLOSE:
 		return true
-	if Vector2(s.dragon_pos.x - c.home.x, s.dragon_pos.z - c.home.z).length() > leash(c):
+	# On a road its business is round where it is, not round its home.
+	var centre := c.position if RoadFollow.is_on_trip(c) else c.home
+	if Vector2(s.dragon_pos.x - centre.x, s.dragon_pos.z - centre.z).length() > leash(c):
 		return false
 	return s.dragon_dist <= sight_range(c.def as HumanDef, s.dragon_length)
 

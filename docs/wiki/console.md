@@ -44,6 +44,9 @@ These are the most useful ones for playing and testing.
 | `tpcastle [id\|nearest] [yard\|wall\|tower\|gate\|above\|stable]` | Go to a castle (see [Castles](castles.md)) |
 | `farms [radius]`, `farm info [id]` | The farms near you; one farm's details (see [Farms](farms.md)) |
 | `tpfarm [id\|nearest] [yard\|barn\|house\|field\|gate\|above]` | Go to a farm |
+| `roads [radius]`, `road info [id]` | The roads near you; one road's details (see [Farms](farms.md)) |
+| `tproad [id\|nearest] [a\|b\|middle\|<0..1>]` | Go onto a road |
+| `road walk <role> [run] [id]` | (Host) send a human along a road |
 | `difficulty <easy\|normal\|hard>` | Difficulty preset |
 | `creative [on\|off]` | Creative mode |
 | `settings`, `setting <name> <value>` | List or change one ratio: `hunger`, `thirst`, `stamina_cost`, `damage_taken`, `damage_dealt`, `dig_power`, `ability_cost`, `growth_speed`, `pvp`, `xp_gain`, `raids` |
