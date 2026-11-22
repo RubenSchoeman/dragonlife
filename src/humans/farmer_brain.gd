@@ -7,8 +7,10 @@ extends RefCounted
 ## or gather eggs, plough, sow; nearest first, claimed so no two farmers
 ## take one), walks there by the farm's ways (FarmPaths; to the well first
 ## for water), works a few seconds (Creature.State.WORK) and carries what it
-## got to the barn. Nothing to do: it walks about the yard. Plain rules.
-## See docs/design/farms.md, "Phase 26".
+## got to the barn. At a load hour one farmer carries a load from the barn
+## along the road to the castle's store and walks back (CART, Phase 28).
+## Nothing to do: it walks about the yard. Plain rules.
+## See docs/design/farms.md, "Phase 26" and "Phase 28".
 
 const TEND := &"tend"
 const CARRY := &"carry"
@@ -18,6 +20,12 @@ const INDOORS := &"indoors"
 const HIDE := &"hide"
 ## Running to the castle along the farm's road (Phase 28).
 const ROAD := &"road"
+## Carrying a load to the castle's store and back (Phase 28; job_index:
+## CART_BARN, CART_OUT, CART_BACK).
+const CART := &"cart"
+const CART_BARN := 0
+const CART_OUT := 1
+const CART_BACK := 2
 ## A farmer this near the yard (m past its edge) runs into the house from
 ## a dragon; farther out it runs away over the fields.
 const HIDE_REACH := 12.0
@@ -57,6 +65,9 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 		return
 	if c.job == ROAD:
 		_run_road(c, s)
+		return
+	if c.job == CART:
+		_cart(c, s, seen and (s.dragon_length >= FIGHT_BELOW or HumanBrain.broken(c, s)), h)
 		return
 	if seen and (s.dragon_length >= FIGHT_BELOW or HumanBrain.broken(c, s)):
 		_flee(c, s, h)
@@ -106,6 +117,8 @@ static func is_night(hours: float) -> bool:
 ## Picks and claims the most urgent free job; true when it took one.
 static func pick(c: Creature, s: CreatureSenses) -> bool:
 	var w := s.farm_work
+	if _pick_cart(c, s):
+		return true
 	var site := s.farm
 	var plots := site.plots
 	var best := [INF, -1, &""]
@@ -345,6 +358,111 @@ static func _run_road(c: Creature, s: CreatureSenses) -> void:
 		c.want_speed = 0.0
 		if s.farm_work != null:
 			s.farm_work.hide_until = maxf(s.farm_work.hide_until, s.hours + HIDE_HOURS)
+
+
+## At a load hour (CarryRules.due) with enough in the store and a road to
+## the castle, one free farmer takes the cart: to the barn first.
+static func _pick_cart(c: Creature, s: CreatureSenses) -> bool:
+	var w := s.farm_work
+	if not w.ship.is_valid() or s.farm_road.size() < 2 or not w.is_free("cart", c.id):
+		return false
+	if (CarryRules.due(w.carried, s.hours) == -INF and not w.cart_wanted) or not CarryRules.enough(w.store):
+		return false
+	c.job = CART
+	c.job_index = CART_BARN
+	w.claim("cart", c.id)
+	c.carry = []
+	c.state = Creature.State.PATROL
+	_go(c, s, s.farm_paths.places["barn"])
+	return true
+
+
+## The cart: to the barn for the load, out of the gate and along the road to
+## the castle at a walk (a run once a dragon is seen), the load into the
+## castle's store, and back along the road. A dragon seen before it leaves
+## the farm: the load goes back and it runs as any farmer; on the way back:
+## it runs to the castle by road.
+static func _cart(c: Creature, s: CreatureSenses, danger: bool, h: HumanDef) -> void:
+	var w := s.farm_work
+	var half := RoadEdge.FARM_WIDTH * 0.5
+	match c.job_index:
+		CART_BARN:
+			if danger:
+				_drop_cart(c, w)
+				_flee(c, s, h)
+				return
+			var walked := _walk(c)
+			if walked == WALKING:
+				return
+			var got := w.take_load() if walked == THERE else []
+			if got.is_empty():
+				_drop_cart(c, w)
+				return
+			w.carried = maxf(w.carried, s.hours)
+			w.cart_wanted = false
+			c.carry = got
+			c.job_index = CART_OUT
+			_go(c, s, s.farm_paths.places["foot"])
+			RoadFollow.start_line(c, s.farm_road, half, false)
+		CART_OUT:
+			if danger:
+				if c.way_at < c.way.size():
+					_drop_cart(c, w)  # still in the farm
+					_flee(c, s, h)
+					return
+				c.road_run = true
+				c.state = Creature.State.FLEE
+			var pace := RoadFollow.speed(c, false)
+			if c.way_at < c.way.size() and _walk(c, pace) == WALKING:
+				return
+			c.way = PackedVector3Array()
+			if RoadFollow.march(c, null, pace):
+				return
+			deliver(c, w)
+			c.job_index = CART_BACK
+			c.state = Creature.State.PATROL
+			var back := s.farm_road.duplicate()
+			back.reverse()
+			RoadFollow.start_line(c, back, half, false)
+		_:
+			if danger:
+				# Back to the castle at a run, from where it is on the road.
+				var line := s.farm_road
+				w.release(c.id)
+				if RoadFollow.start_line(c, line, half, true):
+					c.road_at = int(RoadFollow.nearest(line, c.position).x)
+					c.job = ROAD
+					c.job_index = -1
+					c.way = PackedVector3Array()
+					_run_road(c, s)
+					return
+			if c.state != Creature.State.FLEE:
+				c.state = Creature.State.PATROL
+			if RoadFollow.march(c, null, RoadFollow.speed(c, false)):
+				return
+			w.release(c.id)
+			c.job = &""
+			c.job_index = -1
+			c.state = Creature.State.IDLE
+
+
+## Its load reaches the castle's store (at the road's end, or folded on the
+## way there).
+static func deliver(c: Creature, w: FarmWork) -> void:
+	if not c.carry.is_empty() and w.ship.is_valid():
+		w.ship.call(c.carry)
+	c.carry = []
+
+
+## Gives up the cart: a load not yet away goes back into the store.
+static func _drop_cart(c: Creature, w: FarmWork) -> void:
+	for e: Array in c.carry:
+		w.store_add(e[0], float(e[1]))
+	c.carry = []
+	RoadFollow.stop(c)
+	c.job = &""
+	c.job_index = -1
+	_drop_job(c, w)
 
 
 ## Gives up its job and claim (what it carries is kept for the barn).

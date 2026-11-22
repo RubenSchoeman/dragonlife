@@ -98,6 +98,8 @@ extends Resource
 ## Most humans sent out when one of its farms raises the alarm (Phase 28,
 ## SallyRules; a home guard stays, as for a raid).
 @export_range(0, 16) var sally_max := 4
+## Units its store holds (Phase 28: its farms' farmers carry goods there).
+@export var store_capacity := 300
 
 @export_group("Look")
 @export var stone_color := Color(0.56, 0.54, 0.5)
@@ -143,6 +145,8 @@ static func pick(defs: Array, biome: StringName, roll: float) -> CastleDef:
 func problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	var what := "castle %s" % id
+	if store_capacity < 1:
+		out.append("%s: store_capacity must be 1 or more" % what)
 	if footprint > CastleSites.FOOTPRINT:
 		out.append("%s: footprint %.0f is over CastleSites.FOOTPRINT (%.0f)" % [what, footprint, CastleSites.FOOTPRINT])
 	for v: float in [footprint, wall_height, wall_thickness, wall_piece, tower_size, tower_height, gate_width, gate_height, keep_size, keep_height]:

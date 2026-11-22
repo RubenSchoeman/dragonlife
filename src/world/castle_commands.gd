@@ -39,10 +39,10 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 
 	DebugConsole.register("castle", func(a: PackedStringArray) -> String:
 		return castle_command(world, get_subject, session, a),
-		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle; clear: you kill every human of the nearest castle;\n  regrow [days]: let [1] in-game day of regrowth pass at the nearest castle (server)")
+		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle; clear: you kill every human of the nearest castle;\n  regrow [days]: let [1] in-game day of regrowth pass at the nearest castle (server);\n  store [id]: what the castle's store holds (its farms' carts fill it; server)")
 
 
-const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all> | clear | regrow [days]"
+const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all> | clear | regrow [days] | store [id]"
 
 
 ## The `castle` console command.
@@ -56,6 +56,15 @@ static func castle_command(world: World, get_subject: Callable, session: Session
 		if a[0] == "walls":
 			return walls_info(session, site)
 		return info(world, site, _here(get_subject))
+	if a[0] == "store":
+		var g := session.fauna.garrisons if session != null and session.fauna != null else null
+		if g == null:
+			return "server only"
+		var site := _pick(world, get_subject, a[1] if a.size() >= 2 else "nearest")
+		if site == null:
+			return "No such castle within %.0f m" % LOOK
+		var st := g.store_of(site.id)
+		return "%s's store: %s" % [site.id, st.describe()]
 	if a[0] == "hit" or a[0] == "break" or a[0] == "clear" or a[0] == "regrow":
 		if session == null or not session.is_server():
 			return "server only"

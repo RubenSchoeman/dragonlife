@@ -875,3 +875,7 @@ Design: `docs/design/farms.md`, "Phase 28".
 - **The farm alarm comes from fleeing** (task 1): a farmer or pen animal of a farm in `FLEE` with a dragon within 80 m raises it (a `farm_alarm` event, at most once per 5 s a farm). A hatchling the farmers poke at raises none.
 - **A sally's calm clock starts at the farm** (task 1): a dragon gone before the sally gets there still brings it all the way (then 20 s calm), so the player sees the castle answer; a sally that never gets there turns after 5 minutes.
 - **Farmers who run to the castle are folded there** as hiding ones are (`INDOORS`, the farm's `hide_until`), and come out at the house door later; no refugees are kept at the castle.
+- **Loads are whole units, the most-held goods first, by weight** (task 2): up to 60 kg at 10:00 and 15:00 when the store holds 10 units; the castle store is a `FarmStore` (the same class) so the economy can trade from both later.
+- **The first look at a farm sets its last load to now** (task 2): an untouched farm is worked out from the seed on every look, so loads before the first look are never worked out (no double shipping after a restart, and the castle store does not jump on a first visit). Off-screen loads go at most 10 days back.
+- **A load on the road is delivered when folded, lost when killed** (task 2): a dragon that wants the goods kills the carter on the road; the load is not dropped as food (the castle store is not edible yet).
+- **No save-format bumps for task 2:** `"carried"` (farms.json) and `"store"` (castles.json) are optional keys read when present.

@@ -40,6 +40,7 @@ These are the most useful ones for playing and testing.
 | `castle walls [id]`, `castle hit <piece> <amount>`, `castle break <piece\|all>` | Each piece's health; damage or break a piece of the nearest castle (see [Castles](castles.md)) |
 | `castle clear` | You kill every human of the nearest castle (come within 600 m first): it is cleared, with the XP |
 | `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle (a held castle short of people) |
+| `castle store [id]` | (Server) what a castle's store holds: its farms' carts fill it (see [Farms](farms.md#carts-to-the-castle)) |
 | `raid [info\|warn\|now\|off\|on [ratio]]` | Your nest's raider, its next raid, the party's size and a party that is out; `warn`: the war horn now (the raid an in-game hour later); `now`: the raid now (more than 600 m from the nest: settled at once, as while you are away); `off`: raids off for the world (`setting raids 0`; a party out turns for home); `on`: back at the size they had, or `ratio` (see [Raids on your nest](raids.md)) |
 | `tpcastle [id\|nearest] [yard\|wall\|tower\|gate\|above\|stable]` | Go to a castle (see [Castles](castles.md)) |
 | `farms [radius]`, `farm info [id]` | The farms near you; one farm's details (see [Farms](farms.md)) |
@@ -47,6 +48,7 @@ These are the most useful ones for playing and testing.
 | `farm animals [id]`, `farm produce [id]`, `farm take <pen> [n] [id]`, `farm fence break <pen> [id]` | A farm's pens: heads left, how many are about; the milk, eggs and wool in stock; take some; break a pen's gate so its animals run off wild (server) |
 | `farm walls [id]`, `farm hit <segment\|kind> <damage> [id]`, `farm break <segment\|kind> [id]` | A farm's damaged and broken buildings; (server) hurt or break one (see [Farms](farms.md#breaking-a-farm)) |
 | `farm alarm [id]`, `farm sally [id]` | (Server) raise a farm's alarm: its castle sends soldiers down the road; the sally out to a farm (see [Farms](farms.md#defending-farms)) |
+| `farm cart [id]` | (Server) send a load to the castle's store now (see [Farms](farms.md#carts-to-the-castle)) |
 | `fields [id]`, `field <plot> <stage> [crop] [id]`, `field grow <hours> [id]`, `farmers [id]` | A farm's plots (crop, stage, job); (host) set a plot or work the fields further; its farmers and their jobs (see [Farms](farms.md#crops-and-farmers)) |
 | `store [id]` (or `barn`), `store add\|take <good> <units> [id]` | What a farm's store holds; (host) put goods in or take them out (see [Farms](farms.md#the-farm-store)) |
 | `roads [radius]`, `road info [id]` | The roads near you; one road's details (see [Farms](farms.md)) |

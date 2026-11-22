@@ -30,6 +30,9 @@ var _live := {}
 var _orders := {}
 ## site id -> save record not yet applied (the castle not looked at yet).
 var _saved := {}
+## site id -> FarmStore: the castle's store, filled by its farms' carts
+## (Phase 28; made on first look, empty; saved as the record's "store").
+var stores := {}
 ## Castles cleared since the last `take_cleared` (site ids; FaunaService
 ## gives the XP and the message).
 var _cleared: Array[StringName] = []
@@ -61,12 +64,40 @@ func to_save() -> Dictionary:
 		var g: CastleGarrison = garrisons[id]
 		if g.differs():
 			out[String(id)] = g.to_save()
+	for id: StringName in stores:
+		var st: FarmStore = stores[id]
+		if not st.is_empty():
+			var record: Dictionary = out.get(String(id), {})
+			record["store"] = st.to_save()
+			out[String(id)] = record
 	return out
+
+
+## The store of castle `id` (empty until its farms carry goods there).
+func store_of(id: StringName) -> FarmStore:
+	if not stores.has(id):
+		var site := find(id)
+		var cap := site.def.store_capacity if site != null and site.def != null else 300
+		stores[id] = FarmStore.new(cap)
+	return stores[id]
+
+
+## A farm's load ([[good, units], ...]) into castle `id`'s store; returns
+## the units that went in (a full store turns the rest away).
+func store_add(id: StringName, load: Array) -> float:
+	var st := store_of(id)
+	var n := 0.0
+	for e: Array in load:
+		n += st.add(StringName(e[0]), float(e[1]))
+	return n
 
 
 ## Takes castles.json's content (applied to each castle on first look).
 func from_save(data: Dictionary) -> void:
 	for id: Variant in data:
+		if data[id] is Dictionary and data[id].get("store", null) is Dictionary:
+			var st := store_of(StringName(str(id)))
+			st.from_save(data[id]["store"])
 		if data[id] is Dictionary and data[id].get("garrison", null) is Dictionary:
 			var sid := StringName(str(id))
 			var counts := {}

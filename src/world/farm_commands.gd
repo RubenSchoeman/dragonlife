@@ -10,7 +10,7 @@ const LOOK := 6000.0
 const PLACES: Array[StringName] = [&"yard", &"barn", &"house", &"field", &"gate", &"above"]
 const FIELD_USAGE := "field <plot> <stage> [crop] [id] | field grow <hours> [id]"
 const STORE_USAGE := "store [id] | store add|take <good> <units> [id]"
-const FARM_USAGE := "farm info|animals|produce|walls [id] | farm take <pen> [n] [id] | farm fence break <pen> [id] | farm hit <segment|kind> <damage> [id] | farm break <segment|kind> [id] | farm alarm|sally [id]"
+const FARM_USAGE := "farm info|animals|produce|walls [id] | farm take <pen> [n] [id] | farm fence break <pen> [id] | farm hit <segment|kind> <damage> [id] | farm break <segment|kind> [id] | farm alarm|sally [id] | farm cart [id]"
 
 
 static func register(world: World, get_subject: Callable, teleport: Callable, session: Session = null) -> void:
@@ -76,6 +76,11 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 					if id == 0:
 						return "%s raised the alarm; no sally went (%s)" % [site.id, sallies.describe(site.id)]
 				return sallies.describe(site.id)
+			"cart":
+				var site := _pick(world, get_subject, a[1] if a.size() >= 2 else "nearest")
+				if site == null:
+					return "No such farm within %.0f m" % LOOK
+				return cart(session, site)
 			"hit", "break":
 				var need := 3 if a[0] == "hit" else 2
 				if a.size() < need or (a[0] == "hit" and not a[2].is_valid_float()):
@@ -85,7 +90,7 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 					return "No such farm within %.0f m" % LOOK
 				return hit(session, site, a[1], a[2].to_float() if a[0] == "hit" else INF)
 		return "usage: " + FARM_USAGE,
-		FARM_USAGE + ": style, castle, buildings, pens, plots and state; its pens' animals; its buildings' damage; break a pen's gate open, hurt or break a building; raise the alarm (its castle sallies down the road), the sally out to it (server; default: the nearest farm)")
+		FARM_USAGE + ": style, castle, buildings, pens, plots and state; its pens' animals; its buildings' damage; break a pen's gate open, hurt or break a building; raise the alarm (its castle sallies down the road), the sally out to it; send a load to the castle's store now (a live farmer carries it, else it is shipped at once) (server; default: the nearest farm)")
 
 
 	DebugConsole.register("fields", func(a: PackedStringArray) -> String:
@@ -469,6 +474,24 @@ static func store_change(session: Session, site: FarmSite, good: StringName, uni
 	var w := fw.work_of(site)
 	var moved := w.store_add(good, units) if units >= 0.0 else -w.store_take(good, -units)
 	return "%s %s %s: %s" % ["Put in" if units >= 0.0 else "Took out", FarmStore._n(absf(moved)), good, w.store.describe()]
+
+
+## `farm cart`: a load to the castle's store now: a live farmer takes it
+## (its next free one), or with no farmer out it is shipped at once.
+static func cart(session: Session, site: FarmSite) -> String:
+	var fw := _farm_work(session)
+	if fw == null:
+		return "Only the server sends loads"
+	var w := fw.work_of(site)
+	if not w.ship.is_valid():
+		return "%s has no castle store to send to" % site.id
+	if not CarryRules.enough(w.store):
+		return "%s's store holds too little for a load (%s; %.0f units at least)" % [site.id, w.store.describe(), CarryRules.MIN_UNITS]
+	if fw.is_live(site.id):
+		w.cart_wanted = true
+		return "A farmer of %s will carry a load to %s (`castle store %s`)" % [site.id, site.castle_id, site.castle_id]
+	var got := w.send_load(w.carried)
+	return "Shipped %s from %s to %s (`castle store %s`)" % [str(got), site.id, site.castle_id, site.castle_id]
 
 
 ## A farm's fields and farmers: the server's own, or a client's from the

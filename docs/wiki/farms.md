@@ -108,6 +108,16 @@ A farm belongs to a castle, and the castle comes to its help.
 - **The sally:** the castle sends soldiers out of its gate and **down the road** to the farm: up to 4 from a fort, 6 from a castle, never its last home guard. Riders come on horseback. They fight any dragon they see on the way or round the farm, then stand by the farm's gate ramp.
 - **Back home:** once no dragon has been within 150 m of the farm for 20 seconds (or half of them are dead, or after 5 minutes) they march back up the road into the courtyard. One sally per farm at a time; a castle with nobody left sends nobody.
 
+## Carts to the castle
+
+Twice a day, at **10:00 and 15:00**, a farm whose store holds at least 10 units sends a load to its castle. One farmer fetches it from the barn and walks it out of the gate and **down the road** to the castle's gate, then walks back and goes on with the farm work.
+
+- A load is at most **60 kg**: the goods the store holds most of go first (12 wool, 5 pails of milk, 15 baskets of eggs, 2 sides of beef...).
+- The castle keeps what comes in in its own store (a fort holds 300 units, a castle 500); a full castle store turns the rest away.
+- A farmer who sees a dragon before leaving the farm puts the load back and runs; one already on the road runs on to the castle with it. On the way back it runs to the castle for safety.
+- Kill a farmer on the road and the load is lost (to both of you, for now: the castle's store is not yet something you can eat from).
+- Farms nobody is near send their loads all the same.
+
 ## Roads
 
 A road runs from each castle's gate to each of its farms, and between neighbouring castles (up to 4 km apart, when no other castle stands between them). Castle roads are wide gravel ways, farm roads narrower earth tracks. Roads go round steep slopes, lakes, castles and fields; no road crosses the sea (there are no bridges). No plants grow on a road. Dig a hole in one and the road is gone there. Roads are drawn within about 800 m (more with a longer view distance). A road may ford a shallow stream (under half a metre deep).
@@ -116,7 +126,7 @@ People keep to the roads: a soldier or farmer sent along one walks (or runs) its
 
 ## Coming next
 
-Farms are the start of the **human economy**: people travelling the roads and a store in each barn. Next, farmers carry their goods to the castle, and a castle whose soldiers are all dead gets new ones from its farms.
+Farms are the start of the **human economy**: people travelling the roads and a store in each barn. Farmers already carry their goods to the castle. Next, a castle whose soldiers are all dead gets new ones from its farms.
 
 ## Console
 
@@ -131,6 +141,7 @@ Farms are the start of the **human economy**: people travelling the roads and a 
 | `farm walls [id]` | A farm's damaged and broken buildings and fences |
 | `farm hit <segment\|kind> <damage> [id]`, `farm break <segment\|kind> [id]` | (Host) hurt or break a segment, by number or the first standing one of a kind (house, barn, well, fence, pen_fence, pen_gate) |
 | `farm alarm [id]`, `farm sally [id]` | (Host) raise a farm's alarm (its castle sallies down the road); the sally out to a farm: how many, where, why it went home |
+| `farm cart [id]` | (Host) send a load to the castle now: a farmer out carries it, else it is shipped at once (see [Carts to the castle](#carts-to-the-castle)) |
 | `fields [id]` | Each plot: crop, stage, hours to the next stage or "waits for water", food on it, the job it wants and the farmer on it |
 | `field <plot> <stage> [crop] [id]` | (Host) set a plot's stage (stubble, ploughed, sown, sprouting, growing, ripe) and crop |
 | `field grow <hours> [id]` | (Host) work a farm's fields that many in-game hours further |

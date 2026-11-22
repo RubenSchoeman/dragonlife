@@ -34,6 +34,9 @@ var works := {}
 ## farm id -> save record not yet applied.
 var _saved := {}
 var _found := {}
+## Puts a load ([[good, units], ...]) in a castle's store: call(castle id,
+## load) (GarrisonService.store_add; unset: loads stay in the farms).
+var castle_store := Callable()
 
 
 func _init(p_sites: FarmSites = null, p_sim: FaunaSim = null) -> void:
@@ -69,6 +72,10 @@ func work_of(site: FarmSite) -> FarmWork:
 		if _saved.has(site.id):
 			w.from_save(_saved[site.id])
 			_saved.erase(site.id)
+		if castle_store.is_valid():
+			var castle := site.castle_id
+			var to := castle_store
+			w.ship = func(load: Array) -> void: to.call(castle, load)
 		works[site.id] = w
 	return works[site.id]
 
@@ -185,9 +192,12 @@ func _fold_one(id: StringName, c: Creature) -> void:
 	if f != null and works.has(id):
 		var w: FarmWork = works[id]
 		w.release(c.id)
-		# What it carried reaches the barn (it was on its way).
+		# What it carried reaches the barn (it was on its way); a load on
+		# its way to the castle gets there.
 		if c.job == FarmerBrain.CARRY and not c.carry.is_empty():
 			w.store_add(c.carry[0], int(c.carry[1]))
+		elif c.job == FarmerBrain.CART and not c.carry.is_empty():
+			FarmerBrain.deliver(c, w)
 	(_live.get(id, {}) as Dictionary).erase(c.id)
 	sim.remove(c.id)
 
@@ -259,7 +269,7 @@ func from_save(data: Dictionary) -> void:
 		if not data[id] is Dictionary:
 			continue
 		var rec: Dictionary = data[id]
-		if not (rec.has("plots") or rec.has("farmers") or rec.has("store")):
+		if not (rec.has("plots") or rec.has("farmers") or rec.has("store") or rec.has("carried")):
 			continue
 		var fid := StringName(str(id))
 		if works.has(fid):
@@ -271,7 +281,7 @@ func from_save(data: Dictionary) -> void:
 static func _merge(out: Dictionary, id: String, rec: Dictionary) -> void:
 	var into: Dictionary = out.get(id, {})
 	for k: Variant in rec:
-		if k in ["plots", "farmers", "store"]:
+		if k in ["plots", "farmers", "store", "carried"]:
 			into[k] = rec[k]
 	out[id] = into
 

@@ -35,4 +35,5 @@ stable = 8
 farms_min = 2
 farms_max = 3
 sally_max = 6
+store_capacity = 500
 clear_xp = 400.0

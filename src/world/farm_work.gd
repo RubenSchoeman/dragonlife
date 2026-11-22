@@ -24,8 +24,16 @@ var live_at := -INF
 ## Farmers who ran indoors from a dragon stay in until this hour (server
 ## only, not saved).
 var hide_until := -INF
-## Live farmers' claims: "plot<i>" or "pen<i>" -> creature id (server
-## only, not saved), so two never take the same job.
+## The load hour of the last load to the castle (CarryRules; saved once a
+## load went). -INF until the farm is first brought to the clock.
+var carried := -INF
+## A load is wanted now, whatever the hour (console; a live farmer takes it).
+var cart_wanted := false
+## Sends a load ([[good, units], ...]) to the castle's store (set by
+## FarmWorkService on the server; unset: no loads leave).
+var ship := Callable()
+## Live farmers' claims: "plot<i>", "pen<i>" or "cart" -> creature id
+## (server only, not saved), so two never take the same job.
 var claims := {}
 ## Seeds and the crop weights of its style.
 var _seed := 0
@@ -64,17 +72,50 @@ func advance(now: float, live: bool = false) -> bool:
 	var slow := 0.0 if live else FieldRules.slowness(plots.size(), farmers_left)
 	if live:
 		live_at = now
-	var changed := false
-	for i in plots.size():
-		var s := plots[i]
-		var before := key_of(s)
-		for got: Array in FieldRules.advance(s, now, picker(i), slow, live_at):
-			store_add(got[0], int(got[1]), false)
-		if key_of(s) != before:
-			changed = true
+	var before := look_key()
+	if carried == -INF:
+		carried = now  # first look: no loads from before it
+	elif not live and ship.is_valid() and farmers_left > 0:
+		# The loads since the last one (none while its farmers were out):
+		# the fields up to each load hour first, so a load takes what was
+		# in the store then.
+		for h in CarryRules.hours_between(maxf(carried, live_at), now):
+			_grow(h, slow)
+			send_load(h)
+	_grow(now, slow)
+	var changed := look_key() != before
 	if changed:
 		version += 1
 	return changed
+
+
+func _grow(now: float, slow: float) -> void:
+	for i in plots.size():
+		for got: Array in FieldRules.advance(plots[i], now, picker(i), slow, live_at):
+			store_add(got[0], int(got[1]), false)
+
+
+## The load of load hour `hour` (off-screen: shipped at once). Takes it out
+## of the store and ships it; returns it (empty: too little, or no castle
+## to ship to). `carried` becomes `hour` either way.
+func send_load(hour: float) -> Array:
+	carried = maxf(carried, hour)
+	var got := take_load()
+	if not got.is_empty():
+		ship.call(got)
+	return got
+
+
+## Takes a load out of the store (CarryRules.load) for a farmer to carry;
+## empty when the store holds too little or no castle takes loads.
+func take_load() -> Array:
+	if not ship.is_valid():
+		return []
+	var got := CarryRules.load(store)
+	if not got.is_empty():
+		touched = true
+		version += 1
+	return got
 
 
 ## A farmer does `job` on plot `index` at hour `now`; the harvest goes to
@@ -202,12 +243,16 @@ func differs() -> bool:
 
 
 ## {"plots": [[crop, stage, at, watered, eaten, cycle], ...], "farmers": n,
-## "store": {good: units}} (farms.json, beside FarmHerds' keys).
+## "store": {good: units}, "carried": hour} (farms.json, beside FarmHerds'
+## keys).
 func to_save() -> Dictionary:
 	var p: Array = []
 	for s in plots:
 		p.append(s.to_save())
-	return {"plots": p, "farmers": farmers_left, "store": store.to_save()}
+	var out := {"plots": p, "farmers": farmers_left, "store": store.to_save()}
+	if carried > -INF:
+		out["carried"] = snappedf(carried, 0.001)
+	return out
 
 
 ## Takes a saved record (missing keys keep the seed's). Plots beyond the
@@ -226,6 +271,8 @@ func from_save(data: Dictionary) -> void:
 	if b is Dictionary:
 		touched = true
 		store.from_save(b)
+	if data.has("carried"):
+		carried = float(data["carried"])
 	version += 1
 
 
@@ -238,4 +285,5 @@ func describe() -> String:
 	for k: String in FieldRules.STAGE_NAMES:
 		if counts.has(k):
 			parts.append("%s %d" % [k, counts[k]])
-	return "%d plots (%s), farmers %d/%d, store %s" % [plots.size(), ", ".join(parts), farmers_left, farmers_full, store.describe()]
+	var last := ", last load at day %d %02d:00" % [floori(carried / 24.0), floori(fposmod(carried, 24.0))] if carried > -INF else ""
+	return "%d plots (%s), farmers %d/%d, store %s%s" % [plots.size(), ", ".join(parts), farmers_left, farmers_full, store.describe(), last]
