@@ -885,3 +885,15 @@ Design: `docs/design/farms.md`, "Phase 28".
 - **Balance kept as planned** (task 4): sally 4 (fort) / 6 (castle), the size of a raid on a level-4 / level-12 dragon's nest; one recruit a day per farm with ≥ 2 farmers. An empty fort with two farms is full again in ~3.5 days (one farm ~5; `test_an_empty_fort_refills_in_days`), close to the ~3 planned; no new numbers.
 - **A recruit of a castle that lost its men is broken** (task 4, found by `castle_refill`): it runs from a dragon in sight (its castle's losses count as its group's), then walks on; a dragon sitting by the farm road keeps recruits from getting through. Kept: guarding the road is a way to starve a castle.
 - **A farmer running for the road takes it within 3 m of the ramp's foot** (task 4, `FarmerBrain.ROAD_FOOT`; found by `farm_defence`): a sally standing guard on the foot blocked the last waypoint for good.
+
+## Phase 29 — Coin, prices and castle food (2026-11-22)
+
+Design: `docs/design/economy.md` (umbrella for Phases 29–32), "Phase 29".
+
+| Topic | Decision | Why |
+|---|---|---|
+| Coin | A purse (`FarmStore.coin`, whole coins) on every farm and castle store, not a good | A coin good would fill barns, weigh down loads and be eaten by dragons |
+| Coin flow | Conserved: castles pay farms for loads, farms pay their castle rent; coin enters only from start purses (and from Phase 30 the player) | Prices stay meaningful over many days; no inflation to tune |
+| Prices | Worked out, never stored: base × `sqrt((want + 1) / (held + 1))` clamped 0.5..2, a 20 % spread between buying and selling | Every machine gets the same price from the store record; cheap |
+| Castle food | One need in food value; soldiers eat once an in-game hour from the castle store; `fed` eases over a day; a hungry castle regrows and levies at down to 0.25 × speed (a ratio) | Makes the farms matter for war (outline item 3); rule 5 |
+| Phase order | 29 coin, prices and castle food; 30 trade; 31 building; 32 barracks | A trade screen needs prices; castle food needs no new screen |

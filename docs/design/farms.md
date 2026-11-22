@@ -109,7 +109,7 @@ Order matters:
 - Console with each phase: `farms`, `tpfarm`, `farm info`, `roads`, `tproad`, `farm animals`, `field <plot> <stage>`, `field grow <hours>`, `store`, `store add`, `farm alarm`, `farm regrow`.
 - Quick checks per task (`tools/check.sh <scenarios>`, plus `mp` when networking changes); the full check at each phase's end.
 
-## Economy outline (backlog, not yet planned)
+## Economy outline (planned from Phase 29 in `docs/design/economy.md`)
 
 The order the owner's end goal suggests, each a phase or more once planned:
 

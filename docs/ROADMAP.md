@@ -320,6 +320,19 @@ Owner request (2026-11-19): farms near castles (close enough for the castle to c
 
 **Play-test:** attack a farm: the castle's soldiers run down the road to fight; kill every soldier at a castle and watch new ones walk in from its farms over the days.
 
+## The human economy (Phases 29–32)
+
+Owner end goal (2026-11-19): an economy for the human side, where a human player builds castles, farms, barracks and more to raise soldiers against the dragons. Umbrella design note: `docs/design/economy.md` (Phase 29 planned; Phases 30–32 are its outline: trade, building, barracks).
+
+## ⬜ Phase 29 — Coin, prices and castle food (design note `docs/design/economy.md`, "Phase 29")
+
+- [ ] Coin purses on every store; `GoodDef.base_price`; `PriceRules` and `StoreWants` (prices from what a store holds and wants); console `prices`, `coin` (task 1)
+- [ ] Castle food: soldiers eat from the castle store (`CastleFood`, `HumanDef.eats`); start stock; a hungry castle regrows and levies slower; farms brought to the clock before it eats; console `castle food` (task 2)
+- [ ] Castles pay their farms for loads; farms pay rent (`Rent`); coin conserved; console `farm rent` (task 3)
+- [ ] Castle record syncs store, coin and fed; scenario `castle_food`; mp test; balance; wiki (task 4)
+
+**Play-test:** burn a castle's farms and watch its store run down (`castle food`) and its food prices climb (`prices`); kill a few soldiers and see it refill slower while hungry.
+
 ---
 
 ## After the base game
@@ -328,6 +341,6 @@ New features follow the same loop: design note → new numbered phase here → c
 
 ### Backlog (unscheduled ideas)
 
-- Human economy (after Phase 28; outline in `docs/design/farms.md`): coin and prices, trade at farm stores and castle markets, castle food needs, a human player building farms, walls, barracks and castles, recruiting soldiers
+- Human economy, after Phase 29 (outline in `docs/design/economy.md`): trade at farm stores and castle markets (Phase 30), a human player building farms, walls and castles (31), barracks and recruiting soldiers (32)
 - Steam / relay networking instead of join-by-IP
 - More dragon types, biomes, weather
