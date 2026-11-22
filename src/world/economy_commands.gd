@@ -50,10 +50,18 @@ static func store_of(session: Session, site: Object) -> FarmStore:
 
 
 ## The price list of a farm or castle store.
-static func price_list(store: FarmStore, site: Object) -> Dictionary:
+static func price_list(store: FarmStore, site: Object, session: Session = null) -> Dictionary:
 	if site is FarmSite:
 		return StoreWants.price_list(store, StoreWants.of_farm((site as FarmSite).def))
-	return StoreWants.price_list(store, StoreWants.of_castle(), StoreWants.FOOD_WANT)
+	return StoreWants.price_list(store, StoreWants.of_castle(), food_want(session, site))
+
+
+## The food value a castle wants (its full garrison's need for
+## CastleFood.WANT_DAYS; StoreWants.FOOD_WANT without the server's word).
+static func food_want(session: Session, site: Object) -> float:
+	if site is CastleSite and session != null and session.fauna != null and session.fauna.garrisons != null:
+		return session.fauna.garrisons.food_want((site as CastleSite).id)
+	return StoreWants.FOOD_WANT
 
 
 static func prices(world: World, session: Session, from: Vector3, which: String) -> String:
@@ -68,8 +76,8 @@ static func prices(world: World, session: Session, from: Vector3, which: String)
 	var lines := PackedStringArray(["%s %s: %d coin, %s units of %d, food %.0f" % [kind, id, store.coin,
 			FarmStore._n(store.total()), store.capacity, store.food_value()]])
 	if site is CastleSite:
-		lines.append("  (food is one need: every edible good shares a price from food %.0f against %.0f wanted)" % [store.food_value(), StoreWants.FOOD_WANT])
-	lines.append_array(StoreWants.describe(price_list(store, site)))
+		lines.append("  (food is one need: every edible good shares a price from food %.0f against %.0f wanted)" % [store.food_value(), food_want(session, site)])
+	lines.append_array(StoreWants.describe(price_list(store, site, session)))
 	return "\n".join(lines)
 
 

@@ -897,3 +897,5 @@ Design: `docs/design/economy.md` (umbrella for Phases 29–32), "Phase 29".
 | Prices | Worked out, never stored: base × `sqrt((want + 1) / (held + 1))` clamped 0.5..2, a 20 % spread between buying and selling | Every machine gets the same price from the store record; cheap |
 | Castle food | One need in food value; soldiers eat once an in-game hour from the castle store; `fed` eases over a day; a hungry castle regrows and levies at down to 0.25 × speed (a ratio) | Makes the farms matter for war (outline item 3); rule 5 |
 | Phase order | 29 coin, prices and castle food; 30 trade; 31 building; 32 barracks | A trade screen needs prices; castle food needs no new screen |
+| Castle food want | A castle's food want (prices) is its **full** garrison's need × 3 days, not the survivors' | An emptied castle still stocks up for the recruits to come; prices do not crash when soldiers die |
+| Castle start stock | 3 days of the full garrison's need in its farms' crops; the store is saved only once its goods changed (`FarmStore.touched`) | A castle is not hungry on first look; an eaten-empty store stays empty after a restart |

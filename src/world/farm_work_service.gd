@@ -275,6 +275,35 @@ func empty_farms_of(castle: CastleSite) -> int:
 	return n
 
 
+## The farms of castle `castle` (its seeded ones and the test extras).
+func farms_of_castle(castle: CastleSite) -> Array[FarmSite]:
+	var out: Array[FarmSite] = []
+	if castle == null:
+		return out
+	if sites != null:
+		out.append_array(sites.farms_of(castle))
+	for f in extra:
+		if f.castle_id == castle.id:
+			out.append(f)
+	return out
+
+
+## The farm styles of castle `castle`'s farms (its start stock, Phase 29).
+func styles_of(castle: CastleSite) -> Array:
+	var out := []
+	for f in farms_of_castle(castle):
+		if f.def != null:
+			out.append(f.def)
+	return out
+
+
+## Brings every farm of castle `castle` to hour `now` (before the castle
+## eats, Phase 29: far farms' carts deliver first).
+func advance_farms_of(castle: CastleSite, now: float) -> void:
+	for f in farms_of_castle(castle):
+		work_of(f).advance(now, is_live(f.id))
+
+
 ## Farm id -> farmers left of every farm of castle `castle` (worked out
 ## from the seed and saves for farms not looked at yet).
 func farmers_of(castle: CastleSite) -> Dictionary:

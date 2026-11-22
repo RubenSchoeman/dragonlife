@@ -138,7 +138,7 @@ Every farm and every castle keeps a **purse** of coin beside its store (a farm s
 Each store puts its own **price** on every good. A good's price starts from its base price (the goods table above) and moves with what the store holds against what it wants, from half to twice the base:
 
 - A **farm** sells what it makes (its animals' milk, eggs and wool, its crops): the fuller its barn, the cheaper. It does not buy those, but it buys a little of other food for its farmers.
-- A **castle** wants food for its soldiers. All food counts together: with plenty of turnips its wheat is cheap too, and with its store bare every food is dear. It also buys wool.
+- A **castle** wants about 3 days of food for its full garrison (see [Castles](castles.md#food)). All food counts together: with plenty of turnips its wheat is cheap too, and with its store bare every food is dear. It also buys wool.
 - A store asks a little more than its price when it sells and pays a little less when it buys (a tenth each way).
 
 `prices [id]` shows a farm's or castle's prices and purse. Trading with them yourself comes later (Phase 30).

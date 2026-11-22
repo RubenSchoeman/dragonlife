@@ -31,8 +31,18 @@ var _orders := {}
 ## site id -> save record not yet applied (the castle not looked at yet).
 var _saved := {}
 ## site id -> FarmStore: the castle's store, filled by its farms' carts
-## (Phase 28; made on first look, empty; saved as the record's "store").
+## (Phase 28; made on first look with its start stock, Phase 29; saved as
+## the record's "store" once its goods changed).
 var stores := {}
+## site id -> CastleFood: how well its people are fed (Phase 29; saved as
+## "fed" and "ate_at").
+var foods := {}
+## A castle's farm styles: call(castle site) -> Array of FarmDef (its
+## farms'; unset or none: CastleFood.PLAIN_STOCK) for its start stock.
+var farm_styles := Callable()
+## Brings a castle's farms to the clock before it eats: call(castle site,
+## clock hour) (FarmWorkService.advance_farms_of; unset: nothing).
+var farms_advance := Callable()
 ## Castles cleared since the last `take_cleared` (site ids; FaunaService
 ## gives the XP and the message).
 var _cleared: Array[StringName] = []
@@ -63,6 +73,11 @@ var _viewers: Array[Vector3] = []
 
 ## A recruit's party id (Creature.raid): it marches home by HumanBrain._raid.
 const RECRUIT := -1000000
+## A castle eats once this many in-game hours (Phase 29)...
+const FOOD_EVERY := 1.0
+## ...and at most this many in-game days back (a castle not looked at for
+## longer only eats the last ones).
+const MAX_BACK := 10.0
 
 
 func _init(p_sim: FaunaSim, p_sites: CastleSites = null) -> void:
@@ -93,24 +108,98 @@ func to_save() -> Dictionary:
 			out[String(id)] = g.to_save()
 	for id: StringName in stores:
 		var st: FarmStore = stores[id]
-		if not st.is_empty() or st.coin_differs():
+		if st.touched or st.coin_differs():
 			var record: Dictionary = out.get(String(id), {})
-			if not st.is_empty():
+			if st.touched:
 				record["store"] = st.to_save()
 			if st.coin_differs():
 				record["coin"] = st.coin
 			out[String(id)] = record
+	for id: StringName in foods:
+		var record: Dictionary = out.get(String(id), {})
+		(foods[id] as CastleFood).to_save(record)
+		if not record.is_empty():
+			out[String(id)] = record
 	return out
 
 
-## The store of castle `id` (empty until its farms carry goods there).
+## The store of castle `id`: made with its start stock (CastleDef.
+## start_food_days of its full garrison's food in its farms' crops; a
+## saved record replaces it).
 func store_of(id: StringName) -> FarmStore:
 	if not stores.has(id):
 		var site := find(id)
 		var cap := site.def.store_capacity if site != null and site.def != null else 300
 		var coin := site.def.start_coin if site != null and site.def != null else 0
-		stores[id] = FarmStore.new(cap, coin)
+		var st := FarmStore.new(cap, coin)
+		if site != null and site.def != null:
+			var styles: Array = farm_styles.call(site) if farm_styles.is_valid() else []
+			var stock := CastleFood.start_stock(CastleFood.need_of(site.def.garrison),
+					site.def.start_food_days, CastleFood.stock_weights(styles))
+			var keys := stock.keys()
+			keys.sort()
+			for g: StringName in keys:
+				st.add(g, float(stock[g]))
+		st.touched = false
+		stores[id] = st
 	return stores[id]
+
+
+## How well castle `id`'s people are fed.
+func food_of(id: StringName) -> CastleFood:
+	if not foods.has(id):
+		foods[id] = CastleFood.new()
+	return foods[id]
+
+
+## Food value castle `id` wants in store (prices): CastleFood.WANT_DAYS of
+## its full garrison's need (a castle short of people still stocks up for
+## the recruits to come).
+func food_want(id: StringName) -> float:
+	var site := find(id)
+	if site == null:
+		return StoreWants.FOOD_WANT
+	return CastleFood.full_need(garrison_of(site)) * CastleFood.WANT_DAYS
+
+
+## Every castle looked at eats for the whole FOOD_EVERY hours since its
+## last meal up to clock hour `now` (Phase 29).
+func eat_all(now: float) -> void:
+	for id: StringName in _saved.keys():
+		var s := find(id)
+		if s != null:
+			garrison_of(s)
+	for id: StringName in garrisons:
+		eat(id, now)
+
+
+## Castle `id` eats up to hour `now`: once an hour since `ate_at` (at most
+## MAX_BACK days back), its farms brought to the clock first (their carts
+## deliver before the soldiers eat). The first look only sets `ate_at`; a
+## cleared or empty castle eats nothing and its `fed` stays. Returns the
+## hours eaten.
+func eat(id: StringName, now: float) -> int:
+	var food := food_of(id)
+	if food.ate_at == -INF or now < food.ate_at:
+		food.ate_at = now
+		return 0
+	var hours := floori((now - food.ate_at) / FOOD_EVERY)
+	if hours < 1:
+		return 0
+	food.ate_at += float(hours) * FOOD_EVERY
+	var g: CastleGarrison = garrisons.get(id)
+	var need := CastleFood.need_per_day(g) if g != null else 0.0
+	if need <= 0.0:
+		return 0
+	var site := find(id)
+	if site != null and farms_advance.is_valid():
+		farms_advance.call(site, now)
+	var st := store_of(id)
+	var step := FOOD_EVERY / 24.0
+	var n := mini(hours, ceili(MAX_BACK * 24.0 / FOOD_EVERY))
+	for i in n:
+		food.ease(CastleFood.eat(st, step, need), step)
+	return n
 
 
 ## A farm's load ([[good, units], ...]) into castle `id`'s store; returns
@@ -131,6 +220,8 @@ func from_save(data: Dictionary) -> void:
 			st.from_save(data[id]["store"])
 		if data[id] is Dictionary and data[id].has("coin"):
 			store_of(StringName(str(id))).coin_from_save(data[id]["coin"])
+		if data[id] is Dictionary and (data[id].has("fed") or data[id].has("ate_at")):
+			food_of(StringName(str(id))).from_save(data[id])
 		if data[id] is Dictionary and data[id].get("garrison", null) is Dictionary:
 			var sid := StringName(str(id))
 			var counts := {}
@@ -268,7 +359,10 @@ func regrow_castle(site: CastleSite, days: float) -> Array[StringName]:
 	return added
 
 
+## Regrowth and levy go at the castle's food ratio (CastleFood.
+## regrow_ratio: a starving castle at a quarter pace).
 func _regrow_one(id: StringName, g: CastleGarrison, days: float) -> Array[StringName]:
+	days *= food_of(id).regrow_ratio()
 	var added := g.grow(days)
 	added.append_array(_levy(id, g, days))
 	return added

@@ -327,7 +327,7 @@ Owner end goal (2026-11-19): an economy for the human side, where a human player
 ## 🟨 Phase 29 — Coin, prices and castle food (in progress; design note `docs/design/economy.md`, "Phase 29")
 
 - [x] Coin purses on every store; `GoodDef.base_price`; `PriceRules` and `StoreWants` (prices from what a store holds and wants); console `prices`, `coin` (task 1)
-- [ ] Castle food: soldiers eat from the castle store (`CastleFood`, `HumanDef.eats`); start stock; a hungry castle regrows and levies slower; farms brought to the clock before it eats; console `castle food` (task 2)
+- [x] Castle food: soldiers eat from the castle store (`CastleFood`, `HumanDef.eats`); start stock; a hungry castle regrows and levies slower; farms brought to the clock before it eats; console `castle food` (task 2)
 - [ ] Castles pay their farms for loads; farms pay rent (`Rent`); coin conserved; console `farm rent` (task 3)
 - [ ] Castle record syncs store, coin and fed; scenario `castle_food`; mp test; balance; wiki (task 4)
 

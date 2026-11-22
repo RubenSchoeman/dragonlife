@@ -51,6 +51,14 @@ func run() -> void:
 	var castle_prices := DebugConsole.execute("prices %s" % site.castle_id)
 	note("castle_prices_cmd", castle_prices)
 	check(castle_prices.contains("castle %s" % site.castle_id), "`prices` works for the castle too")
+	# Castle food (Phase 29 task 2): its soldiers' need and its start stock.
+	var food := DebugConsole.execute("castle food %s" % site.castle_id)
+	note("castle_food_cmd", food)
+	check(food.contains("food a day") and food.contains("lasts"), "`castle food` shows the need and how long the store lasts")
+	var hunger := DebugConsole.execute("castle hunger 0.5 %s" % site.castle_id)
+	note("castle_hunger_cmd", hunger)
+	check(hunger.contains("fed 0.50"), "`castle hunger` sets how well fed it is")
+	DebugConsole.execute("castle hunger 1 %s" % site.castle_id)
 
 	# A dragon at the door of a standing barn is too big to get in.
 	var player := player()

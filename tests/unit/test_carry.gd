@@ -211,6 +211,8 @@ func test_no_loads_while_live_nor_without_a_castle() -> void:
 
 func test_castle_store_saved() -> void:
 	assert_eq(_gs.store_of(_castle.id).capacity, 300, "a fort holds 300")
+	# Phase 29: it starts with its start stock (not saved until changed).
+	_gs.store_of(_castle.id).goods.clear()
 	_gs.store_add(_castle.id, [[&"eggs", 15], [&"milk", 2]])
 	var rec := _gs.to_save()
 	assert_eq(rec[String(_castle.id)]["store"], {"eggs": 15.0, "milk": 2.0})

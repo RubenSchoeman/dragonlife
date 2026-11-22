@@ -19,6 +19,9 @@ var coin := 0
 ## The purse at the start (the style's `start_coin`): saved only when
 ## `coin` differs from it.
 var start_coin := 0
+## Its goods changed since it was made (add, take, a saved record): a
+## castle's store is saved only then (Phase 29: else it is its start stock).
+var touched := false
 
 
 func _init(p_capacity: int = 0, p_start_coin: int = 0) -> void:
@@ -79,6 +82,7 @@ func add(good: StringName, n: float) -> float:
 	if good == &"" or took <= 0.0:
 		return 0.0
 	goods[good] = units(good) + took
+	touched = true
 	return took
 
 
@@ -88,6 +92,7 @@ func take(good: StringName, n: float) -> float:
 	if took <= 0.0:
 		return 0.0
 	var left := units(good) - took
+	touched = true
 	if left < DUST:
 		goods.erase(good)
 	else:
@@ -146,6 +151,7 @@ func from_save(data: Variant) -> void:
 	goods.clear()
 	if not data is Dictionary:
 		return
+	touched = true
 	var keys: Array = (data as Dictionary).keys()
 	keys.sort()
 	for key: Variant in keys:

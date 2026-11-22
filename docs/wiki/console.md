@@ -41,6 +41,8 @@ These are the most useful ones for playing and testing.
 | `castle clear` | You kill every human of the nearest castle (come within 600 m first): it is cleared, with the XP |
 | `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle (a held castle short of people) |
 | `castle levy [id]` | (Server) held, empty or cleared; its farms' farmers, recruits on their way, the next one (see [Castles](castles.md)) |
+| `castle food [id]` | (Server) a castle's food: eaten a day, held, days it lasts, how well fed, refill pace (see [Castles](castles.md#food)) |
+| `castle hunger <0..1> [id]` | (Server) set how well fed a castle is |
 | `castle store [id]` | (Server) what a castle's store holds: its farms' carts fill it (see [Farms](farms.md#carts-to-the-castle)) |
 | `raid [info\|warn\|now\|off\|on [ratio]]` | Your nest's raider, its next raid, the party's size and a party that is out; `warn`: the war horn now (the raid an in-game hour later); `now`: the raid now (more than 600 m from the nest: settled at once, as while you are away); `off`: raids off for the world (`setting raids 0`; a party out turns for home); `on`: back at the size they had, or `ratio` (see [Raids on your nest](raids.md)) |
 | `tpcastle [id\|nearest] [yard\|wall\|tower\|gate\|above\|stable]` | Go to a castle (see [Castles](castles.md)) |

@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+eats = 12.0
 id = &"knight"
 display_name = "Knight"
 behaviour = &"human"

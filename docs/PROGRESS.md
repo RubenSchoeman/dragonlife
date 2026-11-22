@@ -9,9 +9,18 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test 
 ```
 ## Current phase
 
-**Phase 29 — Coin, prices and castle food: in progress (task 1 of 4 done).** Plan: `docs/design/economy.md` (new umbrella note for the human economy, Phases 29–32: 29 coin, prices and castle food; 30 trade; 31 building; 32 barracks), "Phase 29". Task 1 (2026-11-22): purses on every farm and castle store (`FarmStore.coin`, `FarmDef.start_coin` / `CastleDef.start_coin`, saved as `"coin"` only when changed), `GoodDef.base_price`, `PriceRules` (base × sqrt((want+1)/(held+1)) within 0.5..2, 20 % spread) and `StoreWants` (a farm sells what it makes; a castle wants food as one need); console `prices [id]`, `coin <n> [id]`; test `test_prices`; `farm_store` scenario runs them; wiki. **Next: task 2, castle food** (`CastleFood`, `HumanDef.eats`, start stock, hungry castles regrow slower, eat once an in-game hour with the farms brought to the clock first; console `castle food`).
+**Phase 29 — Coin, prices and castle food: in progress (task 2 of 4 done).** Plan: `docs/design/economy.md` (umbrella note for the human economy, Phases 29–32), "Phase 29". Task 1 (2026-11-22): purses, `GoodDef.base_price`, `PriceRules`, `StoreWants`; console `prices`, `coin`. Task 2 (2026-11-22): castle food: `HumanDef.eats`, `CastleFood` (need, eat most-held first, `fed` eased over a day, regrowth and levy × 0.25..1), start stock of 3 days in the farms' crops (`CastleDef.start_food_days`; the store saved once `FarmStore.touched`), `GarrisonService.eat_all` once an in-game hour with the castle's farms brought to the clock first (10 days back at most); a castle's food want for prices is its full garrison's 3 days; console `castle food`, `castle hunger`; test `test_castle_food`; wiki. **Next: task 3, castles pay their farms** (loads bought at the castle's sell price while its purse lasts, `Rent` at 18:00, `rent_at`; console `farm rent`; test `test_rent`).
 
 Phase 28 (defending farms, travel and regrowth) is done; its end-of-phase full check passed (2026-11-22, 1030 unit tests, 101 scenarios, mp, export). Owner play-tests of Phases 13–28 are pending (checklists below).
+
+## Phase 29 task 2 play-test checklist (owner): castle food
+
+`tools/run.sh -- --seed=1 --save=food`, console `grow adult`, `tpcastle -1_0 gate`.
+
+- [ ] `castle food`: the fort eats ~122 a day and its store lasts ~3 days; `castle store` shows wheat and vegetables.
+- [ ] Burn its farm (or `castle hunger 0`) and kill a few soldiers: `castle food` shows the refill pace at × 0.25; refilling takes ~4 times longer.
+- [ ] Leave the farms be and pass a few days (`time`): carts keep the fort fed (fed stays near 1).
+- [ ] With the store eaten bare, `prices` at the fort: every food at twice its base.
 
 ## Phase 28 play-test checklist (owner): defending farms and refilling castles
 

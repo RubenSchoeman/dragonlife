@@ -91,6 +91,9 @@ func start(world: World) -> void:
 		# Phase 28: an empty castle's farms send recruits; with no farmer
 		# left either it is a ruin.
 		garrisons.farms = farm_work.farmers_of
+		# Phase 29: castles eat from their store, stocked from their farms.
+		garrisons.farm_styles = farm_work.styles_of
+		garrisons.farms_advance = farm_work.advance_farms_of
 		garrisons.farm_road = func(id: StringName) -> PackedVector3Array: return farm_road(id)
 	if world.fauna_layer != null:
 		world.fauna_layer.find_dragon = func(id: int) -> Dragon: return session.dragons.get(id)
@@ -122,6 +125,7 @@ func _server_tick(tick: int) -> void:
 		var t := Time.get_ticks_usec()
 		var clock := session.world.clock
 		var days := float(SPAWN_EVERY) / Engine.physics_ticks_per_second * clock.rate() / maxf(clock.day_length, 0.001)
+		garrisons.eat_all(ProduceRules.hours_of(clock))
 		garrisons.regrow(days)
 		farm_work.regrow(days)
 		farm_animals.regrow(days)

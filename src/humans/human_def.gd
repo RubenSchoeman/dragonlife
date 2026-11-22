@@ -69,6 +69,9 @@ const POST_WALL := &"wall"
 ## Walking or running on a road (RoadFollow) it goes this many times its
 ## speed off the road.
 @export_range(1.0, 2.0) var road_speed := 1.2
+## Food value it eats a day from its castle's store (Phase 29, CastleFood;
+## farmers eat at home: 0).
+@export var eats := 10.0
 
 @export_group("Charge")
 ## A mounted human with a `lance` charges (KnightCharge): one strike per
@@ -203,6 +206,8 @@ func problems() -> PackedStringArray:
 		out.append("%s: post must be yard or wall" % what)
 	if missile != &"" and missile_range <= 0.0:
 		out.append("%s: a missile needs a missile_range over 0" % what)
+	if eats < 0.0:
+		out.append("%s: eats must not be negative" % what)
 	if xp_factor < 0.0 or regrow_rank < 0:
 		out.append("%s: xp_factor and regrow_rank must not be negative" % what)
 	if walk_speed <= 0.0 or run_speed < walk_speed:

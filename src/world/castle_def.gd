@@ -103,6 +103,9 @@ extends Resource
 ## Coin in the castle's purse at the start (Phase 29; it pays its farms
 ## for their loads).
 @export var start_coin := 400
+## Days of its full garrison's food its store holds at the start (Phase 29,
+## CastleFood.start_stock: in its farms' crops).
+@export var start_food_days := 3.0
 
 @export_group("Look")
 @export var stone_color := Color(0.56, 0.54, 0.5)
@@ -148,6 +151,8 @@ static func pick(defs: Array, biome: StringName, roll: float) -> CastleDef:
 func problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	var what := "castle %s" % id
+	if start_food_days < 0.0:
+		out.append("%s: start_food_days must not be negative" % what)
 	if store_capacity < 1:
 		out.append("%s: store_capacity must be 1 or more" % what)
 	if footprint > CastleSites.FOOTPRINT:

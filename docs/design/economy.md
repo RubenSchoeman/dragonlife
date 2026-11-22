@@ -87,6 +87,19 @@ Outline items 1 (coin and prices) and 3 (castle needs). Four tasks, as in the RO
 - Tests: `tests/unit/test_prices.gd`; scenario `farm_store` runs `prices` (farm and castle) and `coin`.
 - Wiki: `farms.md` "Coin and prices" and a base-price column in the goods table; `console.md`.
 
+### Task 2: castle food (2026-11-22)
+
+- As planned: `HumanDef.eats` (default 10; knight and horse archer 12, farmer 0; checked ≥ 0), `CastleDef.start_food_days` 3.
+- `CastleFood` (`src/world/castle_food.gd`): static `need_of(counts)`, `need_per_day(garrison)` (0 when cleared), `full_need(garrison)`, `eat(store, days, need)` (the good with most units first, ties by id; `most_held`), `start_stock(need, days, weights)`, `stock_weights(farm defs)` (crops' `yield_good` by crop weight; `PLAIN_STOCK` wheat and barley without farms); per castle `fed`, `ate_at`, `ease(share, days)`, `regrow_ratio()`, `to_save` / `from_save` ("fed" under 1, "ate_at" once set). `EASE_DAYS` 1, `HUNGRY_RATIO` 0.25, `WANT_DAYS` 3.
+- `GarrisonService`: `foods` (id → CastleFood), `food_of`, `eat_all(now)` / `eat(id, now)` (whole `FOOD_EVERY` hours since `ate_at`, the fraction carried; at most `MAX_BACK` 10 days of meals; the first look only sets `ate_at`; nobody left: no meal, `fed` kept, the clock moves on; else `farms_advance` first), `food_want(id)`. Regrowth and levy days × `regrow_ratio()` in `_regrow_one` (so `castle regrow` is slowed too); `CastleGarrison` is unchanged.
+- **Change from the plan:** the castle's food want for prices is its **full** garrison's need × `WANT_DAYS`, not the survivors' (an emptied castle still stocks up; decisions).
+- Start stock: `store_of` fills it from `farm_styles` (FarmWorkService.`styles_of`), then clears `FarmStore.touched` (new: set by `add`, `take` and `from_save`). The castle record's `"store"` is saved once touched (an empty one as `{}`), so an eaten-empty store stays empty after a reload.
+- `FarmWorkService.farms_of_castle`, `styles_of`, `advance_farms_of` (FaunaService wires them; `eat_all` runs every `SPAWN_EVERY` before `regrow`).
+- Console: `castle food [id]` (need, food held, days it lasts, want, store, fed, ratio, last meal), `castle hunger <0..1> [id]`; `prices` for a castle uses `food_want`.
+- Numbers: a fort eats 122 food a day and starts with 366 (in a farm style's crops: wheat 2 : cabbage, carrot, turnip 1 each); a stone castle 228 a day, 684 at the start (~57 units of its 500).
+- Tests: `tests/unit/test_castle_food.gd`; `test_carry` clears the start stock before checking a saved store; scenario `farm_store` runs `castle food` and `castle hunger`.
+- Wiki: `castles.md` "Food" and console rows; `farms.md` (a castle's food want); `console.md`.
+
 ## Performance budget
 
 - Prices are worked out on demand (console, Phase 30's screen); nothing ticks for them.

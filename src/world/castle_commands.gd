@@ -39,10 +39,10 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 
 	DebugConsole.register("castle", func(a: PackedStringArray) -> String:
 		return castle_command(world, get_subject, session, a),
-		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle; clear: you kill every human of the nearest castle and its farmers (a ruin for good);\n  regrow [days]: let [1] in-game day of regrowth pass at the nearest castle (server);\n  store [id]: what the castle's store holds (its farms' carts fill it; server);\n  levy [id]: held / empty / cleared, its farms' farmers, the recruits on their way and when the next one comes (server)")
+		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle; clear: you kill every human of the nearest castle and its farmers (a ruin for good);\n  regrow [days]: let [1] in-game day of regrowth pass at the nearest castle (server);\n  store [id]: what the castle's store holds (its farms' carts fill it; server);\n  levy [id]: held / empty / cleared, its farms' farmers, the recruits on their way and when the next one comes (server);\n  food [id]: its soldiers' food a day, the food in store and how long it lasts, how well fed it is and its regrowth pace (server);\n  hunger <0..1> [id]: set how well fed it is (server)")
 
 
-const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all> | clear | regrow [days] | store [id] | levy [id]"
+const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all> | clear | regrow [days] | store [id] | levy [id] | food [id] | hunger <0..1> [id]"
 
 
 ## The `castle` console command.
@@ -61,6 +61,8 @@ static func castle_command(world: World, get_subject: Callable, session: Session
 		if site == null:
 			return "No such castle within %.0f m" % LOOK
 		return levy_info(session, site)
+	if a[0] == "food" or a[0] == "hunger":
+		return food_command(world, get_subject, session, a)
 	if a[0] == "store":
 		var g := session.fauna.garrisons if session != null and session.fauna != null else null
 		if g == null:
@@ -149,6 +151,42 @@ static func walls_info(session: Session, site: CastleSite) -> String:
 
 ## `castle levy [id]` (server): whether it is held, empty or cleared, which
 ## farms send recruits, who is on the way, the next role and when.
+## `castle food [id]` and `castle hunger <0..1> [id]` (server).
+static func food_command(world: World, get_subject: Callable, session: Session, a: PackedStringArray) -> String:
+	var g := session.fauna.garrisons if session != null and session.fauna != null else null
+	if g == null:
+		return "server only"
+	var args := Array(a.slice(1))
+	var level := -1.0
+	if a[0] == "hunger":
+		if args.is_empty() or not str(args[0]).is_valid_float():
+			return "usage: castle hunger <0..1> [id]"
+		level = clampf(float(args.pop_front()), 0.0, 1.0)
+	var site := _pick(world, get_subject, args[0] if not args.is_empty() else "nearest")
+	if site == null:
+		return "No such castle within %.0f m" % LOOK
+	var food := g.food_of(site.id)
+	if level >= 0.0:
+		food.fed = level
+		return "%s: %s" % [site.id, food.describe()]
+	return food_info(g, site, ProduceRules.hours_of(world.clock))
+
+
+## What `castle food` shows.
+static func food_info(g: GarrisonService, site: CastleSite, now: float) -> String:
+	var gar := g.garrison_of(site)
+	var food := g.food_of(site.id)
+	var st := g.store_of(site.id)
+	var need := CastleFood.need_per_day(gar)
+	var held := st.food_value()
+	var lasts := "nobody eats" if need <= 0.0 else "%.1f days" % (held / need)
+	var meal := "not yet" if food.ate_at == -INF else "%.1f h ago" % (now - food.ate_at)
+	return "\n".join(PackedStringArray([
+		"%s %s: %s, %d humans eat %.0f food a day" % [site.def.id, site.id, gar.state_name(), gar.humans_left(), need],
+		"  food in store %.0f (lasts %s), wants %.0f; %s" % [held, lasts, g.food_want(site.id), st.describe()],
+		"  %s; last meal %s" % [food.describe(), meal]]))
+
+
 static func levy_info(session: Session, site: CastleSite) -> String:
 	var g := session.fauna.garrisons if session != null and session.fauna != null else null
 	if g == null:

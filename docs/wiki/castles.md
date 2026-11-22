@@ -65,6 +65,14 @@ A castle you leave with **anyone alive** fills up again, slowly: every in-game d
 
 A castle short of soldiers, or empty, also gets **recruits from its farms**: each farm with **at least 2 farmers** sends one a day. Recruits fill footmen first, then archers; riders and knights only once the castle has 4 people again. Near a player a recruit **walks up the road** from the farm into the courtyard (kill it on the way and nothing is gained); away from everyone it is counted at once. An empty fort with two farms is full again in about **3½ days** (the farms' recruits, then its own regrowth once people are back); with one farm about 5 days.
 
+## Food
+
+A castle's soldiers **eat from its store** every in-game hour: footmen, archers and riders 10 food a day each, knights and horse archers 12 (horses graze; farmers eat at home). A fort's 12 eat about 120 food a day, a stone castle's 22 about 230. They eat the good the store holds most of first.
+
+A castle starts with **3 days of food** in its farms' crops, and its farms' carts bring more twice a day (see [Farms](farms.md#carts-to-the-castle)). While nobody is near, the farms are worked out before the castle eats, so their carts still count.
+
+When the store runs dry the castle goes **hungry**: how well fed it is falls over about a day (one bad day does not starve it, two days of nothing do). A starving castle **refills four times slower**: survivors regrow and farms send recruits at a quarter of the pace. **Burn its farms and you starve it.** A hungry castle also pays more for food (`prices`).
+
 ## Raids on your nest
 
 A held castle within **1.5 km** of your built nest sends a raid every **2–4 in-game days**: a war horn an hour before, then soldiers who march on the nest and go for your eggs, young and mate. While you are away the fight is worked out against your mate. Clear the castle and its raids stop for good. The whole story, with raid sizes by level, is on [Raids on your nest](raids.md).
@@ -77,6 +85,8 @@ A held castle within **1.5 km** of your built nest sends a raid every **2–4 in
 | `tpcastle [id\|nearest] [yard\|wall\|tower\|gate\|above\|stable]` | Go to a castle: its courtyard (the default), a wall top, a tower top, outside the gate, 60 m above it, or across the courtyard from the stable |
 | `castle walls [id]` | Each piece of a castle (number, kind, side) and its health; rubble marked |
 | `castle hit <piece> <amount>`, `castle break <piece\|all>` | Damage or break a piece of the nearest castle (server) |
+| `castle food [id]` | (Server) what a castle's soldiers eat a day, the food in its store and how long it lasts, how well fed it is and its refill pace |
+| `castle hunger <0..1> [id]` | (Server) set how well fed a castle is (0 starving, 1 well fed) |
 | `castle clear` | You kill every human of the nearest castle (within 600 m) and its farms' farmers: cleared, with the XP (server) |
 | `raid [info\|warn\|now\|off\|on]` | Your nest's raider and next raid; the horn now; the raid now; raids off or on for the world (see [Raids](raids.md)) |
 | `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle (server) |
