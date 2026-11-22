@@ -37,6 +37,7 @@ func tables() -> Dictionary:
 		"castles": castles(),
 		"farms": farms(),
 		"crops": crops(),
+		"goods": goods(),
 		"humans": humans(),
 		"raids": raids(),
 		"weapons": weapons(),
@@ -211,6 +212,10 @@ func foods() -> String:
 		for c: Resource in reg.all("crops"):
 			if c.food == f.id:
 				sources.append("%s field" % c.display_name)
+		for g: Resource in reg.all("goods"):
+			if g.food == f.id:
+				sources.append("a farm's store")
+				break
 		if f.id == &"dragon_meat":
 			sources.append("a dead dragon")
 		var recharge := PackedStringArray()
@@ -454,6 +459,25 @@ func crops() -> String:
 						_n(food.food) if food != null else "?", _n(food.water) if food != null else "?"],
 				"%s h" % _n(c.spoil_hours)])
 	return _table(["Crop", "Sown to ripe", "Sown / sprouting / growing", "Needs water when", "Harvest", "A ripe field for a dragon", "Spoils after"], rows)
+
+
+## Farm goods: weight, what a dragon gets from a unit, where they come from.
+func goods() -> String:
+	var rows: Array = []
+	for g: Resource in reg.all("goods"):
+		var sources := PackedStringArray()
+		for c: Resource in reg.all("crops"):
+			if c.yield_good == g.id:
+				sources.append("%s field (%d a harvest)" % [c.display_name, c.yield_amount])
+		for a: Resource in reg.all("fauna"):
+			if a.produce == g.id:
+				sources.append("%s (%s)" % [a.display_name, "laid" if a.produce_by == &"self" else "a farmer"])
+		var food: Resource = reg.get_def("foods", g.food) if g.food != &"" else null
+		var eat := "— (not food)"
+		if food != null:
+			eat = "%s portions of %s (food %s)" % [_n(g.portions), food.display_name.to_lower(), _n(food.food * g.portions, 1)]
+		rows.append(["**%s**" % g.display_name, "%s kg" % _n(g.weight), eat, ", ".join(sources) if not sources.is_empty() else "—"])
+	return _table(["Good", "A unit weighs", "A unit for a dragon", "Comes from"], rows)
 
 
 ## Raid sizes by level for each castle style and difficulty, and whether a

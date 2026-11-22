@@ -56,6 +56,27 @@ Each field plot goes round a cycle: **stubble → ploughed → sown → sproutin
 - **Eat a field:** stand on a growing or ripe plot and eat (**F**): a ripe plot holds the portions in the table, a growing one half. Eaten bare, it is stubble again and the farmers start over. A part-eaten plot gives the farmers less.
 - **Off-screen:** a farm nobody is near keeps working: come back after days and its fields are as far along as if you had watched (fewer farmers, slower work; none, and the fields stop at the next job).
 
+## The farm store
+
+What the farmers bring in (harvests, milk, wool and eggs) goes into the farm's **store** in the barn. Each kind of thing in it is a **good**:
+
+<!-- table:goods -->
+| Good | A unit weighs | A unit for a dragon | Comes from |
+|---|---|---|---|
+| **Barley** | 20 kg | 2 portions of barley (food 12) | Barley field (4 a harvest) |
+| **Beef** | 25 kg | 1 portions of beef (food 45) | — |
+| **Cabbage** | 15 kg | 1.33 portions of cabbage (food 10.6) | Cabbage field (6 a harvest) |
+| **Carrots** | 15 kg | 1.2 portions of carrots (food 10.8) | Carrots field (5 a harvest) |
+| **Chicken** | 2 kg | 1 portions of chicken (food 15) | — |
+| **Eggs** | 4 kg | 2 portions of eggs (food 16) | Chicken (laid) |
+| **Milk** | 12 kg | 3 portions of milk (food 12) | Cow (a farmer), Mountain goat (a farmer) |
+| **Mutton** | 20 kg | 1 portions of mutton (food 40) | — |
+| **Pork** | 20 kg | 1 portions of pork (food 40) | — |
+| **Turnips** | 15 kg | 1.2 portions of turnips (food 12) | Turnips field (5 a harvest) |
+| **Wheat** | 20 kg | 2 portions of wheat (food 12) | Wheat field (4 a harvest) |
+| **Wool** | 5 kg | — (not food) | Sheep (a farmer) |
+<!-- /table -->
+
 ## Roads
 
 A road runs from each castle's gate to each of its farms, and between neighbouring castles (up to 4 km apart, when no other castle stands between them). Castle roads are wide gravel ways, farm roads narrower earth tracks. Roads go round steep slopes, lakes, castles and fields; no road crosses the sea (there are no bridges). No plants grow on a road. Dig a hole in one and the road is gone there. Roads are drawn within about 800 m (more with a longer view distance). A road may ford a shallow stream (under half a metre deep).

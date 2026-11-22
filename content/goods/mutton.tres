@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GoodDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/good_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mutton"
+display_name = "Mutton"
+color = Color(0.62, 0.2, 0.18, 1)
+weight = 20.0
+food = &"mutton"
+portions = 1.0

@@ -25,6 +25,7 @@ const KINDS := {
 	"castles": preload("res://src/world/castle_def.gd"),
 	"farms": preload("res://src/world/farm_def.gd"),
 	"crops": preload("res://src/world/crop_def.gd"),
+	"goods": preload("res://src/world/good_def.gd"),
 	"humans": preload("res://src/humans/human_def.gd"),
 	"siege": preload("res://src/humans/siege_def.gd"),
 	"players": preload("res://src/humans/human_player_def.gd"),
@@ -157,6 +158,8 @@ func _validate() -> void:
 			_need("sounds", fauna.cry_sound, what)
 		if (fauna.produce != &"") != (fauna.produce_hours > 0.0):
 			_problems.append("%s: produce and produce_hours go together" % what)
+		if fauna.produce != &"":
+			_need("goods", fauna.produce, what)
 		if fauna.produce != &"" and (fauna.produce_max <= 0.0 or not fauna.produce_by in [FaunaDef.BY_FARMER, FaunaDef.BY_SELF]):
 			_problems.append("%s: produce_max over 0 and produce_by farmer or self" % what)
 	for dragon: DragonDef in all_raw("dragons"):
@@ -245,9 +248,15 @@ func _validate() -> void:
 		for role: Variant in castle.garrison:
 			if (_defs.get("humans", {}) as Dictionary).get(StringName(str(role))) == null:
 				_problems.append("castle %s: garrison role '%s' is no human" % [castle.id, role])
+	for good: GoodDef in all_raw("goods"):
+		_problems.append_array(good.problems())
+		if good.is_food():
+			_need("foods", good.food, "good %s" % good.id)
 	for crop: CropDef in all_raw("crops"):
 		_problems.append_array(crop.problems())
 		_need("foods", crop.food, "crop %s" % crop.id)
+		if crop.yield_good != &"":
+			_need("goods", crop.yield_good, "crop %s" % crop.id)
 	var penned := {}
 	for farm: FarmDef in all_raw("farms"):
 		_problems.append_array(farm.problems())

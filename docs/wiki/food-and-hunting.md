@@ -9,27 +9,29 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 <!-- table:foods -->
 | Food | Food a portion | Water a portion | Comes from | Ability bar a portion |
 |---|---|---|---|---|
-| **Barley** | 6 | 1 | Barley field | — |
-| **Beef** | 45 | 5 | Cow | — |
+| **Barley** | 6 | 1 | Barley field, a farm's store | — |
+| **Beef** | 45 | 5 | Cow, a farm's store | — |
 | **Berries** | 10 | 8 | Berry bush | — |
 | **Boar meat** | 40 | 5 | Boar | Earth dragon +25 |
-| **Cabbage** | 8 | 6 | Cabbage field | — |
+| **Cabbage** | 8 | 6 | Cabbage field, a farm's store | — |
 | **Cactus pulp** | 4 | 15 | Cactus | — |
-| **Carrots** | 9 | 3 | Carrots field | — |
-| **Chicken** | 15 | 5 | Chicken | — |
+| **Carrots** | 9 | 3 | Carrots field, a farm's store | — |
+| **Chicken** | 15 | 5 | Chicken, a farm's store | — |
 | **Crystal** | 0 | 0 | Crystal outcrop | Earth dragon +18 |
 | **Dragon meat** | 40 | 6 | a dead dragon | its own species +60 |
+| **Eggs** | 8 | 1 | a farm's store | — |
 | **Fire peppers** | 6 | 3 | Fire pepper bush | Fire dragon +12 |
 | **Fish** | 40 | 10 | Fish | Water dragon +100 |
 | **Frost berries** | 8 | 8 | Frost berry bush | Ice dragon +12 |
 | **Goat meat** | 40 | 5 | Mountain goat | Ice dragon +45 |
 | **Lizard meat** | 40 | 5 | Sand lizard | Fire dragon +120 |
 | **Meat** | 40 | 5 | Deer, Horse, Rabbit, Wolf | — |
-| **Mutton** | 40 | 5 | Sheep | — |
-| **Pork** | 40 | 5 | Pig | — |
+| **Milk** | 4 | 10 | a farm's store | — |
+| **Mutton** | 40 | 5 | Sheep, a farm's store | — |
+| **Pork** | 40 | 5 | Pig, a farm's store | — |
 | **Reed shoots** | 3 | 6 | Reed | Water dragon +15 |
-| **Turnips** | 10 | 3 | Turnips field | — |
-| **Wheat** | 6 | 1 | Wheat field | — |
+| **Turnips** | 10 | 3 | Turnips field, a farm's store | — |
+| **Wheat** | 6 | 1 | Wheat field, a farm's store | — |
 <!-- /table -->
 
 - A dragon only eats what it has room for. Your own species' refill food can still be eaten while the ability bar has room.

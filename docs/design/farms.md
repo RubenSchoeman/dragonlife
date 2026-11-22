@@ -410,3 +410,52 @@ Umbrella decisions 6 and 7 in detail. Four tasks, as in the ROADMAP. An in-game 
 - mp test: plot 0 of BotA's farm set ripe wheat reaches BotA in the record.
 - Wiki: `farms.md` ("Crops and farmers" with the `crops` table, eating fields, console rows), `console.md`, `food-and-hunting.md` (crop foods, task 1), `humans.md` (the farmer row, task 3).
 - Test: `test_farmer` (`test_the_time_away_is_worked_out_before_the_farmers_come_back`).
+
+## Phase 27 — farm store and broken farms (plan, 2026-11-22)
+
+Umbrella decisions 8 (the store) and 3 (building health) in detail. Four tasks, as in the ROADMAP. `FarmWork.barn` (Phase 26's tally) becomes the `FarmStore`.
+
+### Task 1: `GoodDef`
+
+- **`GoodDef`** (`src/world/good_def.gd`, content kind `goods`, `content/goods/*.tres`): `id`, `display_name`, `color`, `weight` (kg a unit; what a farmer carries in Phase 28), `food` (a `FoodDef` id, empty when a dragon cannot eat it) and `portions` (food portions one unit gives). `value()`: food × portions (how filling a unit is; the store is eaten most filling first). `problems()`.
+- **Goods:** `milk` (a pail), `eggs` (a basket), `wool` (no food), `wheat`, `barley`, `cabbage`, `carrot`, `turnip` (a sack: the crop's food, portions = the crop's plot portions / its yield, so a harvest feeds a dragon as much as the field did), `beef`, `pork`, `mutton`, `chicken_meat` (a side of meat: the meat food, 1 portion; no farm makes them yet, the store and the console can hold them).
+- **New foods** `milk` (food 4, water 10 a portion) and `eggs` (food 8, water 1).
+- **Registry:** good problems; a good's food must exist; a crop's `yield_good` and a fauna's `produce` must be goods.
+- **Wiki:** a goods table in `farms.md` from `content/goods` (`tools/wiki.sh`); the foods table names the goods a food comes in.
+- Test: `test_goods` (every good checked, crop and produce goods exist, `value`, the registry catches a bad one).
+
+### Task 2: `FarmStore`
+
+- **`FarmStore`** (`src/world/farm_store.gd`, plain): good id → units (a float: a dragon eats a unit a bite at a time), `capacity` (whole units, `FarmDef.store_capacity`: farm 120, dairy 100, grain 160). `add(good, n)` → units taken in (a full store turns the rest away: lost), `take(good, n)`, `units(good)`, `total()`, `space()`, `edible()` (goods with food, most filling first), `bite(portions)` → [good, portions eaten] off the most filling edible good, `to_save` / `from_save` (`{good: units}`, unknown goods dropped, capped).
+- **`FarmWork.store`** replaces `barn`: harvests, milk, wool and eggs go in through `FarmWork.store_add` (live farmers at the barn door, the off-screen work-out — untouched, as before — and the console). A full store wastes the harvest (the plot still goes to stubble).
+- **Saves:** `farms.json` format 3 (`SaveMigrations._farms_2_to_3`: a record's `barn` becomes `store`). **Sync:** the record's key is `store`; `PROTOCOL_VERSION` 29.
+- **Console** (`FarmCommands`): `store [id]` (each good: units, food in it; total / capacity), `store add <good> <n> [id]`, `store take <good> <n> [id]` (server); `barn` stays as another name for `store`.
+- Tests: `test_farm_store` (add to capacity, take, bite order and fractions, wool never bitten, save round trip and bad entries), `test_world_save` (format 2 → 3), the farm and farmer tests on `store`.
+
+### Task 3: buildings with health
+
+- **`AbilityDef.wood_ratio`** beside `stone_ratio`: fire 2.0, frost 0.8, water 1.0, rock spit 1.5, catapult stone 1.5, arrow and bolt 0. Frost and water raised from the umbrella's 0.6 / 0.4 so a barn (400) washes away in ~65 s of water jet and freezes in ~40 s; fire burns it in 10 s.
+- **Every elemental attack hurts every building (checked):** the registry refuses a dragon's or a siege engine's ability that does damage with a `stone_ratio` or `wood_ratio` of 0 (human shots, arrows and bolts, may be 0).
+- **Health:** `CastleWalls` is reused per farm (segment index → damage; `broken_in(segments)` added for a farm's layout). `FarmStrike` (`src/world/farm_strike.gd`, plain static, the farm's frame): `claw_segments`, `cone_segments`, `splash_segments`, `solid_at` as `CastleStrike`'s for a `FarmSite` (its `closest` reused).
+- **`FarmBuildingService`** (`src/world/farm_building_service.gd`, server, `Session.farm_buildings`): `hit`, `claw` (`FarmDef.claw_ratio`), `breath` (× `wood_ratio`), `shot` (splash × `wood_ratio`), `stops_shot` (a shot flying into a standing building), `set_damage` (a save, or the server's word on a client), `break_now`, `add_to_save` / `from_save` (`"walls": {index: damage}` in the farm's record). Called beside `CastleWallService` from `AbilityService` (breath, shot) and `CombatService` (claw). A break sets `FarmSite.broken`, cues `rock_crash`, rebuilds the farm's view.
+- **Broken looks and solids:** `FarmMeshes.build` / `collision_boxes` / `collision_hulls` leave broken segments out (no roof either); a broken building or fence is a low heap of charred timber (`CastleMeshes.rubble_boxes` in dark wood) drawn but not solid, so a dragon can walk into a broken barn. `FarmView.set_broken` rebuilds body and mesh; `FarmGround` already stands creatures by `broken`.
+- **What breaking does:** a broken pen fence or gate lets its animals out (Phase 25's `check_pens`); a broken house hides nobody (its farmers run off over the fields instead); a broken barn is open to a dragon (task 4).
+- **Saves and sync:** the farm record (`farms.json` and `EntitySync.farm_record`) carries `walls`; the record's version adds the walls' version; a client sets the damage and rebuilds the view. `PROTOCOL_VERSION` 30.
+- **Console:** `farm walls [id]` (damaged and broken segments), `farm hit <segment|kind> <damage> [id]`, `farm break <segment|kind> [id]` (server; `farm fence break` now goes through it and is saved and sent).
+- Tests: `test_farm_buildings` (strike tests, ratios, a fire breath burns the barn in about 10 s and a water jet washes a fence, broken segments not solid, a broken pen lets the animals out, save and record round trip, the registry rule).
+
+### Task 4: raiding the store, scenario, wiki
+
+- **A dragon eats the store:** `Session._feed_on_store` (after food items, before fields): the mouth over a broken barn's ground (within its bounds + 1 m, at most 3 m over the yard) or, for a dragon small enough for the door (`CombatRules.dragon_radius` × 2 under the door's height), within 1.5 m of its door. Each tick takes `FeedRules.portions_per_tick_for` off the most filling edible good (`FarmStore.bite`) through `FeedRules` like any food; `last_feed` `store:<good>`; the farm is touched. Wool and an empty store give nothing (`store:empty`). Only dragons raid (a human player's buying comes with the economy).
+- **Scenario `farm_store`** (seed 1, the fort's farm `-1_0/0`): the console fills the store (eggs, milk, wool); an adult fire dragon burns the barn down (broken, no longer solid, in the save record), lands in it and eats until eggs and milk are gone and wool is left; a pen fence washed out by a water dragon (console species) lets its animals out. Screenshots `barn_burnt`, `store_raid`.
+- **mp test:** a broken barn and a store change reach BotA in the record.
+- **Wiki:** `farms.md` ("The farm store", "Breaking a farm", goods table, console rows), `abilities.md` (wood ratio), `console.md`.
+
+## As built — Phase 27
+
+### Task 1: `GoodDef` (2026-11-22)
+
+- As planned: `GoodDef` (`src/world/good_def.gd`, kind `goods`: `is_food`, `value`, `problems`), twelve goods (`content/goods`), foods `milk` and `eggs`. Unit portions: wheat and barley 2, cabbage 1.33, carrots and turnips 1.2, milk 3, eggs 2, meats 1.
+- Registry: good problems, a good's food, crops' `yield_good` and fauna `produce` must be goods. Fixture `content_fixture/goods/sour_milk.tres`.
+- Wiki: goods table (`<!-- table:goods -->`, "The farm store" in `farms.md`); the foods table lists "a farm's store" as a source. `ADDING_CONTENT.md`: "Farm good".
+- Test: `tests/unit/test_goods.gd`.
