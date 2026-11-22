@@ -172,6 +172,7 @@ func _on_world_ready(p_world: World) -> void:
 		WorldCommands.register(world, subject, teleport_subject)
 		CastleCommands.register(world, subject, teleport_subject, session)
 		FarmCommands.register(world, subject, teleport_subject, session)
+		EconomyCommands.register(world, subject, session)
 		RoadCommands.register(world, subject, teleport_subject, session)
 
 

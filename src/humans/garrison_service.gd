@@ -93,9 +93,12 @@ func to_save() -> Dictionary:
 			out[String(id)] = g.to_save()
 	for id: StringName in stores:
 		var st: FarmStore = stores[id]
-		if not st.is_empty():
+		if not st.is_empty() or st.coin_differs():
 			var record: Dictionary = out.get(String(id), {})
-			record["store"] = st.to_save()
+			if not st.is_empty():
+				record["store"] = st.to_save()
+			if st.coin_differs():
+				record["coin"] = st.coin
 			out[String(id)] = record
 	return out
 
@@ -105,7 +108,8 @@ func store_of(id: StringName) -> FarmStore:
 	if not stores.has(id):
 		var site := find(id)
 		var cap := site.def.store_capacity if site != null and site.def != null else 300
-		stores[id] = FarmStore.new(cap)
+		var coin := site.def.start_coin if site != null and site.def != null else 0
+		stores[id] = FarmStore.new(cap, coin)
 	return stores[id]
 
 
@@ -125,6 +129,8 @@ func from_save(data: Dictionary) -> void:
 		if data[id] is Dictionary and data[id].get("store", null) is Dictionary:
 			var st := store_of(StringName(str(id)))
 			st.from_save(data[id]["store"])
+		if data[id] is Dictionary and data[id].has("coin"):
+			store_of(StringName(str(id))).coin_from_save(data[id]["coin"])
 		if data[id] is Dictionary and data[id].get("garrison", null) is Dictionary:
 			var sid := StringName(str(id))
 			var counts := {}

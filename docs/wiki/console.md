@@ -53,6 +53,7 @@ These are the most useful ones for playing and testing.
 | `farm regrow <days> [id]` | (Server) days of regrowth for a farm's castle and all its farms: soldiers, recruits, farmers, pen animals (see [Farms](farms.md#farms-regrow-the-castle)) |
 | `fields [id]`, `field <plot> <stage> [crop] [id]`, `field grow <hours> [id]`, `farmers [id]` | A farm's plots (crop, stage, job); (host) set a plot or work the fields further; its farmers and their jobs (see [Farms](farms.md#crops-and-farmers)) |
 | `store [id]` (or `barn`), `store add\|take <good> <units> [id]` | What a farm's store holds; (host) put goods in or take them out (see [Farms](farms.md#the-farm-store)) |
+| `prices [id]`, `coin <n> [id]` | A farm's or castle's prices for each good and its purse; (host) set a purse (see [Farms](farms.md#coin-and-prices)) |
 | `roads [radius]`, `road info [id]` | The roads near you; one road's details (see [Farms](farms.md)) |
 | `tproad [id\|nearest] [a\|b\|middle\|<0..1>]` | Go onto a road |
 | `road walk <role> [run] [id]` | (Host) send a human along a road |

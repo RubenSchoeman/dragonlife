@@ -42,6 +42,15 @@ func run() -> void:
 	note("store_cmd", DebugConsole.execute("store %s" % site.id))
 	check(work.store.units(&"eggs") == 2.0 and work.store.units(&"milk") == 2.0 and work.store.units(&"wool") == 5.0,
 			"`store add` fills the store (%s)" % work.store.describe())
+	# Coin and prices (Phase 29): the purse and the price list by console.
+	var prices := DebugConsole.execute("prices %s" % site.id)
+	note("prices_cmd", prices)
+	check(prices.contains("coin") and prices.contains("wheat") and prices.contains("buy"), "`prices` lists the farm's goods and purse")
+	note("coin_cmd", DebugConsole.execute("coin 123 %s" % site.id))
+	check(work.store.coin == 123, "`coin` sets the purse (%d)" % work.store.coin)
+	var castle_prices := DebugConsole.execute("prices %s" % site.castle_id)
+	note("castle_prices_cmd", castle_prices)
+	check(castle_prices.contains("castle %s" % site.castle_id), "`prices` works for the castle too")
 
 	# A dragon at the door of a standing barn is too big to get in.
 	var player := player()

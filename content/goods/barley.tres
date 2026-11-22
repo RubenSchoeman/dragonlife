@@ -10,3 +10,4 @@ color = Color(0.8, 0.74, 0.45, 1)
 weight = 20.0
 food = &"barley"
 portions = 2.0
+base_price = 3.0

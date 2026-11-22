@@ -13,10 +13,43 @@ const DUST := 0.001
 var goods := {}
 ## Most units it holds, all goods together.
 var capacity := 0
+## Whole coins in its purse (Phase 29: coin is a purse, not a good; it
+## takes no room and a dragon cannot eat it).
+var coin := 0
+## The purse at the start (the style's `start_coin`): saved only when
+## `coin` differs from it.
+var start_coin := 0
 
 
-func _init(p_capacity: int = 0) -> void:
+func _init(p_capacity: int = 0, p_start_coin: int = 0) -> void:
 	capacity = p_capacity
+	start_coin = maxi(p_start_coin, 0)
+	coin = start_coin
+
+
+## Pays `n` coins out of the purse: false (and nothing paid) when it holds
+## less.
+func pay(n: int) -> bool:
+	if n < 0 or n > coin:
+		return false
+	coin -= n
+	return true
+
+
+## Takes `n` coins into the purse.
+func receive(n: int) -> void:
+	coin += maxi(n, 0)
+
+
+## Whether the purse differs from its start (then it is saved).
+func coin_differs() -> bool:
+	return coin != start_coin
+
+
+## A saved purse (the record's "coin"; missing: the start).
+func coin_from_save(v: Variant) -> void:
+	if v is float or v is int:
+		coin = maxi(int(v), 0)
 
 
 func units(good: StringName) -> float:
@@ -129,7 +162,7 @@ func describe() -> String:
 	var parts := PackedStringArray()
 	for g: StringName in keys:
 		parts.append("%s %s" % [g, _n(float(goods[g]))])
-	return "%s (%s/%d)" % [", ".join(parts) if not parts.is_empty() else "empty", _n(total()), capacity]
+	return "%s (%s/%d), %d coin" % [", ".join(parts) if not parts.is_empty() else "empty", _n(total()), capacity, coin]
 
 
 static func _n(x: float) -> String:

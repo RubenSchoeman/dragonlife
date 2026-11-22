@@ -74,6 +74,19 @@ Outline items 1 (coin and prices) and 3 (castle needs). Four tasks, as in the RO
 - **Balance test** (`test_economy_balance`): with its farms working off-screen, a fort stays fed (fed ≥ 0.9 over 10 days with one farm); a castle with one farm of three goes hungry (fed < 0.7); with no farms a fort is starving in ~3 days; coin conserved; no purse goes negative or runs away (each within 0..5 × its start over 20 days).
 - **Wiki:** `castles.md` (food, the castle's purse), `farms.md` (coin, prices, rent), `console.md`.
 
+## As built — Phase 29
+
+### Task 1: coin, purses and prices (2026-11-22)
+
+- As planned: `GoodDef.base_price` (checked > 0; content as planned), `FarmDef.start_coin` (farm 60, dairy 60, grain 80), `CastleDef.start_coin` (fort 400, castle 800).
+- Purses: `FarmStore.coin`, `start_coin` (`FarmStore.new(capacity, start_coin)`), `pay`, `receive`, `coin_differs`, `coin_from_save`; `describe()` ends with the purse. `FarmWork.coin_add(n)` (touches the farm; never below 0). Saved as `"coin"` in the farm record and the castle record only when it differs from the start; a castle record may hold only a purse.
+- `PriceRules` (`src/world/price_rules.gd`): `factor`, `price`, `buy_price`, `sell_price(middle, wants)`; `MIN_FACTOR` 0.5, `MAX_FACTOR` 2, `SPREAD` 0.2.
+- `StoreWants` (`src/world/store_wants.gd`): `made_by(def)`, `of_farm(def)` (made goods 0: no `MADE_WANT` constant was needed), `of_castle()` (wool `CASTLE_WANT` 10), `price_list(store, wants, food_want)` (food under one factor when `food_want` ≥ 0), `describe(list)`; `FOOD_WANT` 300 until task 2.
+- Console (`EconomyCommands`, `src/world/economy_commands.gd`): `prices [id]` (farm or castle, the nearer by default; a farm's works on clients from its record, a castle's on the server only until task 4), `coin <n> [id]`. `store`, `farm info` and `castle store` show the purse.
+- Seed 1, fort `-1_0` with an empty store: every food at 2 × base (wheat buy 7 / sell 5); its farm with eggs and milk in the barn sells them at 2 a unit and buys barley at 5.
+- Tests: `tests/unit/test_prices.gd`; scenario `farm_store` runs `prices` (farm and castle) and `coin`.
+- Wiki: `farms.md` "Coin and prices" and a base-price column in the goods table; `console.md`.
+
 ## Performance budget
 
 - Prices are worked out on demand (console, Phase 30's screen); nothing ticks for them.

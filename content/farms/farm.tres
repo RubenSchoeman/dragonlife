@@ -29,3 +29,4 @@ crop_weights = {
 &"wheat": 2.0
 }
 farmers = 3
+start_coin = 60

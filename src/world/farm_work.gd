@@ -56,6 +56,8 @@ static func of(site: FarmSite, plot_count: int) -> FarmWork:
 		w._weights = site.def.crop_weights
 		w.farmers_full = site.def.farmers
 		w.store.capacity = site.def.store_capacity
+		w.store.start_coin = maxi(site.def.start_coin, 0)
+		w.store.coin = w.store.start_coin
 	w.farmers_left = w.farmers_full
 	for i in plot_count:
 		w.plots.append(FieldRules.seeded(hash([w._seed, i, 0x51e1d]), w.picker(i)))
@@ -204,6 +206,18 @@ func store_add(good: StringName, units: float, touch: bool = true) -> float:
 	return took
 
 
+## Puts `n` coins in the purse (taken out when negative, no further than it
+## holds); returns the change. Touches the farm (saved).
+func coin_add(n: int) -> int:
+	var change := n if n >= 0 else -mini(-n, store.coin)
+	if change == 0:
+		return 0
+	store.coin += change
+	touched = true
+	version += 1
+	return change
+
+
 ## Takes goods out of the store (console; Phase 28's carts); returns units.
 func store_take(good: StringName, units: float) -> float:
 	var took := store.take(good, units)
@@ -282,6 +296,8 @@ func to_save() -> Dictionary:
 		out["carried"] = snappedf(carried, 0.001)
 	if regrow > 0.0:
 		out["farmer_regrow"] = snappedf(regrow, 0.0001)
+	if store.coin_differs():
+		out["coin"] = store.coin
 	return out
 
 
@@ -301,6 +317,9 @@ func from_save(data: Dictionary) -> void:
 	if b is Dictionary:
 		touched = true
 		store.from_save(b)
+	if data.has("coin"):
+		touched = true
+		store.coin_from_save(data["coin"])
 	if data.has("carried"):
 		carried = float(data["carried"])
 	regrow = clampf(float(data.get("farmer_regrow", 0.0)), 0.0, 0.9999)

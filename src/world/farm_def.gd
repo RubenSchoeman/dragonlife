@@ -26,6 +26,8 @@ extends Resource
 @export var barn_size := Vector3(12.0, 4.5, 8.0)
 ## Most units of goods the barn's store holds (FarmStore).
 @export var store_capacity := 120
+## Coin in the store's purse at the start (Phase 29).
+@export var start_coin := 60
 
 @export_group("Pens")
 ## Animal kind (a fauna id, Phase 25) -> head count; one fenced pen each.

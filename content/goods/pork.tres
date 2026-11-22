@@ -10,3 +10,4 @@ color = Color(0.78, 0.4, 0.38, 1)
 weight = 20.0
 food = &"pork"
 portions = 1.0
+base_price = 8.0

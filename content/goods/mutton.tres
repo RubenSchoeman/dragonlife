@@ -10,3 +10,4 @@ color = Color(0.62, 0.2, 0.18, 1)
 weight = 20.0
 food = &"mutton"
 portions = 1.0
+base_price = 8.0

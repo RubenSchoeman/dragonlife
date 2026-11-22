@@ -10,3 +10,4 @@ color = Color(0.93, 0.91, 0.84, 1)
 weight = 5.0
 food = &""
 portions = 0.0
+base_price = 4.0

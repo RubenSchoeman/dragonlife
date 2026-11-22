@@ -15,6 +15,9 @@ extends Resource
 @export var food: StringName = &""
 ## Food portions one unit gives.
 @export var portions := 1.0
+## Coin a unit fetches where a store holds what it wants (PriceRules moves
+## it from 0.5 to 2 times this; Phase 29).
+@export var base_price := 2.0
 
 
 ## The good with this id, or null.
@@ -46,6 +49,8 @@ func problems() -> PackedStringArray:
 	var what := "good %s" % id
 	if weight <= 0.0:
 		out.append("%s: weight must be over 0" % what)
+	if base_price <= 0.0:
+		out.append("%s: base_price must be over 0" % what)
 	if is_food() and portions <= 0.0:
 		out.append("%s: a food good needs portions over 0" % what)
 	return out

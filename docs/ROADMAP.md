@@ -324,9 +324,9 @@ Owner request (2026-11-19): farms near castles (close enough for the castle to c
 
 Owner end goal (2026-11-19): an economy for the human side, where a human player builds castles, farms, barracks and more to raise soldiers against the dragons. Umbrella design note: `docs/design/economy.md` (Phase 29 planned; Phases 30–32 are its outline: trade, building, barracks).
 
-## ⬜ Phase 29 — Coin, prices and castle food (design note `docs/design/economy.md`, "Phase 29")
+## 🟨 Phase 29 — Coin, prices and castle food (in progress; design note `docs/design/economy.md`, "Phase 29")
 
-- [ ] Coin purses on every store; `GoodDef.base_price`; `PriceRules` and `StoreWants` (prices from what a store holds and wants); console `prices`, `coin` (task 1)
+- [x] Coin purses on every store; `GoodDef.base_price`; `PriceRules` and `StoreWants` (prices from what a store holds and wants); console `prices`, `coin` (task 1)
 - [ ] Castle food: soldiers eat from the castle store (`CastleFood`, `HumanDef.eats`); start stock; a hungry castle regrows and levies slower; farms brought to the clock before it eats; console `castle food` (task 2)
 - [ ] Castles pay their farms for loads; farms pay rent (`Rent`); coin conserved; console `farm rent` (task 3)
 - [ ] Castle record syncs store, coin and fed; scenario `castle_food`; mp test; balance; wiki (task 4)

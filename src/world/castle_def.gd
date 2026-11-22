@@ -100,6 +100,9 @@ extends Resource
 @export_range(0, 16) var sally_max := 4
 ## Units its store holds (Phase 28: its farms' farmers carry goods there).
 @export var store_capacity := 300
+## Coin in the castle's purse at the start (Phase 29; it pays its farms
+## for their loads).
+@export var start_coin := 400
 
 @export_group("Look")
 @export var stone_color := Color(0.56, 0.54, 0.5)

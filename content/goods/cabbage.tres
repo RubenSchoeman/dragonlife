@@ -10,3 +10,4 @@ color = Color(0.55, 0.75, 0.45, 1)
 weight = 15.0
 food = &"cabbage"
 portions = 1.33
+base_price = 2.0

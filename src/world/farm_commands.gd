@@ -460,7 +460,7 @@ static func store(session: Session, site: FarmSite) -> String:
 	if w == null:
 		return "No word of this farm"
 	var st := w.store
-	var lines := PackedStringArray(["%s's store: %s units of %d, food %.0f" % [site.id, FarmStore._n(st.total()), st.capacity, st.food_value()]])
+	var lines := PackedStringArray(["%s's store: %s units of %d, food %.0f, %d coin" % [site.id, FarmStore._n(st.total()), st.capacity, st.food_value(), st.coin]])
 	var keys := st.goods.keys()
 	keys.sort()
 	for g: StringName in keys:

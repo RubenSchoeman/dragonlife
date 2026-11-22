@@ -61,20 +61,20 @@ Each field plot goes round a cycle: **stubble → ploughed → sown → sproutin
 What the farmers bring in (harvests, milk, wool and eggs) goes into the farm's **store** in the barn. A store holds 100 to 160 units (a farm 120, a dairy 100, a grain farm 160); once it is full the farmers' work goes to waste. Each kind of thing in it is a **good**:
 
 <!-- table:goods -->
-| Good | A unit weighs | A unit for a dragon | Comes from |
-|---|---|---|---|
-| **Barley** | 20 kg | 2 portions of barley (food 12) | Barley field (4 a harvest) |
-| **Beef** | 25 kg | 1 portions of beef (food 45) | — |
-| **Cabbage** | 15 kg | 1.33 portions of cabbage (food 10.6) | Cabbage field (6 a harvest) |
-| **Carrots** | 15 kg | 1.2 portions of carrots (food 10.8) | Carrots field (5 a harvest) |
-| **Chicken** | 2 kg | 1 portions of chicken (food 15) | — |
-| **Eggs** | 4 kg | 2 portions of eggs (food 16) | Chicken (laid) |
-| **Milk** | 12 kg | 3 portions of milk (food 12) | Cow (a farmer), Mountain goat (a farmer) |
-| **Mutton** | 20 kg | 1 portions of mutton (food 40) | — |
-| **Pork** | 20 kg | 1 portions of pork (food 40) | — |
-| **Turnips** | 15 kg | 1.2 portions of turnips (food 12) | Turnips field (5 a harvest) |
-| **Wheat** | 20 kg | 2 portions of wheat (food 12) | Wheat field (4 a harvest) |
-| **Wool** | 5 kg | — (not food) | Sheep (a farmer) |
+| Good | A unit weighs | A unit for a dragon | Comes from | Base price |
+|---|---|---|---|---|
+| **Barley** | 20 kg | 2 portions of barley (food 12) | Barley field (4 a harvest) | 3 coin |
+| **Beef** | 25 kg | 1 portions of beef (food 45) | — | 10 coin |
+| **Cabbage** | 15 kg | 1.33 portions of cabbage (food 10.6) | Cabbage field (6 a harvest) | 2 coin |
+| **Carrots** | 15 kg | 1.2 portions of carrots (food 10.8) | Carrots field (5 a harvest) | 2 coin |
+| **Chicken** | 2 kg | 1 portions of chicken (food 15) | — | 3 coin |
+| **Eggs** | 4 kg | 2 portions of eggs (food 16) | Chicken (laid) | 3 coin |
+| **Milk** | 12 kg | 3 portions of milk (food 12) | Cow (a farmer), Mountain goat (a farmer) | 2 coin |
+| **Mutton** | 20 kg | 1 portions of mutton (food 40) | — | 8 coin |
+| **Pork** | 20 kg | 1 portions of pork (food 40) | — | 8 coin |
+| **Turnips** | 15 kg | 1.2 portions of turnips (food 12) | Turnips field (5 a harvest) | 2 coin |
+| **Wheat** | 20 kg | 2 portions of wheat (food 12) | Wheat field (4 a harvest) | 3 coin |
+| **Wool** | 5 kg | — (not food) | Sheep (a farmer) | 4 coin |
 <!-- /table -->
 
 **Raid the store:** break the barn (burn, freeze, wash or claw it down), stand in its ruins and eat (**F**): you eat the most filling food first (meat, then eggs, then milk, grain and vegetables), a bite at a time. Wool is not food: it stays. A hatchling or juvenile is small enough to creep in by the barn door and eat without breaking anything; an adolescent or adult must break the barn first. What you eat is gone from the store for good (it is saved, and every player sees the same store).
@@ -131,9 +131,21 @@ A road runs from each castle's gate to each of its farms, and between neighbouri
 
 People keep to the roads: a soldier or farmer sent along one walks (or runs) its whole length and goes a fifth faster on it than across open country. Soldiers march them to a farm under attack, and frightened farmers run them to the castle.
 
+## Coin and prices
+
+Every farm and every castle keeps a **purse** of coin beside its store (a farm starts with 60, a grain farm 80; a fort 400, a castle 800). Coin takes no room in the store, and a dragon cannot eat it.
+
+Each store puts its own **price** on every good. A good's price starts from its base price (the goods table above) and moves with what the store holds against what it wants, from half to twice the base:
+
+- A **farm** sells what it makes (its animals' milk, eggs and wool, its crops): the fuller its barn, the cheaper. It does not buy those, but it buys a little of other food for its farmers.
+- A **castle** wants food for its soldiers. All food counts together: with plenty of turnips its wheat is cheap too, and with its store bare every food is dear. It also buys wool.
+- A store asks a little more than its price when it sells and pays a little less when it buys (a tenth each way).
+
+`prices [id]` shows a farm's or castle's prices and purse. Trading with them yourself comes later (Phase 30).
+
 ## Coming next
 
-Farms are the start of the **human economy**: people travelling the roads and a store in each barn. Farmers already carry their goods to the castle, and its farms send it new soldiers.
+Farms are the start of the **human economy**: people travelling the roads and a store in each barn. Farmers already carry their goods to the castle, and its farms send it new soldiers. Next, castles' soldiers eat from the castle store and castles pay their farms for what they bring.
 
 ## Console
 
@@ -156,6 +168,8 @@ Farms are the start of the **human economy**: people travelling the roads and a 
 | `farmers [id]` | A farm's farmers: how many are left, who is out and on what job |
 | `store [id]` (or `barn`) | What a farm's store holds: each good's units and food in it, of how many it can hold |
 | `store add\|take <good> <units> [id]` | (Host) put goods into a farm's store or take them out |
+| `prices [id]` | A farm's or castle's prices: what it asks and pays for each good, what it holds and wants, and its purse (the nearest farm or castle by default; a castle's only on the host for now) |
+| `coin <n> [id]` | (Host) set a farm's or castle's purse |
 | `roads [radius]` | The roads near you, nearest first (3 km by default): kind, length, or "no way" for a road that would cross the sea |
 | `tproad [id\|nearest] [a\|b\|middle\|<0..1>]` | Go onto a road: its middle (the default), either end, or a share of its length |
 | `road info [id]` | One road's length, width, ends, steepest slope and lowest point |

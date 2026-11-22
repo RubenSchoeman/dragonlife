@@ -476,8 +476,9 @@ func goods() -> String:
 		var eat := "— (not food)"
 		if food != null:
 			eat = "%s portions of %s (food %s)" % [_n(g.portions), food.display_name.to_lower(), _n(food.food * g.portions, 1)]
-		rows.append(["**%s**" % g.display_name, "%s kg" % _n(g.weight), eat, ", ".join(sources) if not sources.is_empty() else "—"])
-	return _table(["Good", "A unit weighs", "A unit for a dragon", "Comes from"], rows)
+		rows.append(["**%s**" % g.display_name, "%s kg" % _n(g.weight), eat, ", ".join(sources) if not sources.is_empty() else "—",
+				"%s coin" % _n(g.base_price)])
+	return _table(["Good", "A unit weighs", "A unit for a dragon", "Comes from", "Base price"], rows)
 
 
 ## Raid sizes by level for each castle style and difficulty, and whether a
