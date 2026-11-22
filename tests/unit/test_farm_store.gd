@@ -68,3 +68,38 @@ func test_farm_work_fills_its_store() -> void:
 	var off := FarmWork.new()
 	off.store_add(&"milk", 1, false)
 	assert_false(off.touched, "the off-screen work-out leaves a farm untouched")
+
+
+func _make_farm() -> FarmSite:
+	var f := FarmSite.new()
+	f.def = FarmDef.by_id(&"farm")
+	f.id = &"t/0"
+	f.centre = Vector3(5, 2.0, 8)
+	f.base = 2.0
+	f.footprint = FarmSites.YARD
+	f.yaw = -0.3
+	f.layout_seed = 31
+	return f
+
+
+func test_where_a_dragon_gets_at_the_store() -> void:
+	var f := _make_farm()
+	var l := f.layout()
+	var xf := f.transform()
+	var big := DragonDef.new()
+	big.body_length = 5.0
+	var small := DragonDef.new()
+	small.body_length = 1.2
+	small.leg_length = 0.6
+	small.body_radius = 0.3
+	assert_false(StoreRaid.fits_door(DragonDef.new()), "an adult's back is too high")
+	var door := xf * (l.barn_door + Vector3(0, 0.8, 0))
+	var inside := xf * Vector3(l.barn.bounds.get_center().x, 1.0, l.barn.bounds.get_center().z)
+	assert_false(StoreRaid.at_store(f, door, big), "a big dragon does not fit the door")
+	assert_true(StoreRaid.at_store(f, door, small), "a small one goes in by the door")
+	assert_false(StoreRaid.at_store(f, inside, big), "a standing barn is shut")
+	assert_false(StoreRaid.at_store(f, door + Vector3(0, 6, 0), small), "not from above the yard")
+	f.set_broken(l.barn.index)
+	assert_true(StoreRaid.at_store(f, inside, big), "a broken barn is open to any dragon")
+	var yard := xf * Vector3(0, 1.0, 0)
+	assert_false(StoreRaid.at_store(f, yard, big), "not from the middle of the yard")

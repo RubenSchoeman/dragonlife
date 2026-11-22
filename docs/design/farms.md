@@ -446,7 +446,7 @@ Umbrella decisions 8 (the store) and 3 (building health) in detail. Four tasks, 
 
 ### Task 4: raiding the store, scenario, wiki
 
-- **A dragon eats the store:** `Session._feed_on_store` (after food items, before fields): the mouth over a broken barn's ground (within its bounds + 1 m, at most 3 m over the yard) or, for a dragon small enough for the door (`CombatRules.dragon_radius` × 2 under the door's height), within 1.5 m of its door. Each tick takes `FeedRules.portions_per_tick_for` off the most filling edible good (`FarmStore.bite`) through `FeedRules` like any food; `last_feed` `store:<good>`; the farm is touched. Wool and an empty store give nothing (`store:empty`). Only dragons raid (a human player's buying comes with the economy).
+- **A dragon eats the store:** `Session._feed_on_store` (after food items, before fields): the mouth over a broken barn's ground (within its bounds + 1 m, at most 3 m over the yard) or, for a dragon small enough for the door (legs + body under 2 m: a hatchling or juvenile, not an adult at 2.7 m), within 1.5 m of its door. Each tick takes `FeedRules.portions_per_tick_for` off the most filling edible good (`FarmStore.bite`) through `FeedRules` like any food; `last_feed` `store:<good>`; the farm is touched. Wool and an empty store give nothing (`store:empty`). Only dragons raid (a human player's buying comes with the economy).
 - **Scenario `farm_store`** (seed 1, the fort's farm `-1_0/0`): the console fills the store (eggs, milk, wool); an adult fire dragon burns the barn down (broken, no longer solid, in the save record), lands in it and eats until eggs and milk are gone and wool is left; a pen fence washed out by a water dragon (console species) lets its animals out. Screenshots `barn_burnt`, `store_raid`.
 - **mp test:** a broken barn and a store change reach BotA in the record.
 - **Wiki:** `farms.md` ("The farm store", "Breaking a farm", goods table, console rows), `abilities.md` (wood ratio), `console.md`.
@@ -482,3 +482,12 @@ Umbrella decisions 8 (the store) and 3 (building health) in detail. Four tasks, 
 - mp test: BotA's farm's barn broken reaches BotA.
 - Tests: `tests/unit/test_farm_buildings.gd` (fire ~10 s on the barn, frost ~42 s, water washes a fence, shots, arrows do nothing, broken not solid and no roof, a gate opens its pen, save and record round trip, client mend, the registry rule), `test_farmer` (broken house: run off).
 - Wiki: `farms.md` "Breaking a farm", console rows; `castles.md` links to it.
+
+### Task 4: raiding the store, scenario, wiki (2026-11-22)
+
+- `StoreRaid` (`src/world/store_raid.gd`, plain): `at_store(site, mouth, def)` (a broken barn's ground + 1 m, the mouth at most 3 m over the yard; a standing barn only within 1.5 m of its door and only for a dragon that `fits_door`: legs + body under 2 m, so hatchlings and juveniles, not adolescents or adults — the plan's `dragon_radius` test let an adult in), `REACH` for the farm lookup.
+- `Session._feed_on_store` (after food items, before fields; dragons only): `FarmWork.store_bite` off the most filling edible good through `FeedRules`; `last_feed` `store:<good>` or `store:empty`.
+- Heaps drawn in wood darkened 0.4 (0.55 read as black holes with the renderer).
+- Scenario `farm_store` (seed 1, fort farm `-1_0/0`, adult fire dragon): `store add` fills eggs 2, milk 2, wool 5; an adult at the standing barn's door gets nothing; fire burns the barn in 10 s (not solid, the view rebuilt, in the save record); in the ruins it eats eggs then milk (food +~56), the wool stays, `store:empty`; a water jet washes a pen's gate away in 10 s and its animals are gone. Screenshots `barn_burnt`, `store_raid`.
+- Tests: `test_farm_store` (`test_where_a_dragon_gets_at_the_store`).
+- Wiki: `farms.md` (raiding the store, "Coming next").

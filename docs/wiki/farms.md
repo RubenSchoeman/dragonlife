@@ -77,6 +77,8 @@ What the farmers bring in (harvests, milk, wool and eggs) goes into the farm's *
 | **Wool** | 5 kg | — (not food) | Sheep (a farmer) |
 <!-- /table -->
 
+**Raid the store:** break the barn (burn, freeze, wash or claw it down), stand in its ruins and eat (**F**): you eat the most filling food first (meat, then eggs, then milk, grain and vegetables), a bite at a time. Wool is not food: it stays. A hatchling or juvenile is small enough to creep in by the barn door and eat without breaking anything; an adolescent or adult must break the barn first. What you eat is gone from the store for good (it is saved, and every player sees the same store).
+
 ## Breaking a farm
 
 Every building, fence piece and the well has health, and **every elemental attack hurts every building**: timber burns best, but frost and water get there too. A broken one falls into a low heap of charred timber (the well into stones) that you can walk through.
@@ -105,7 +107,7 @@ People keep to the roads: a soldier or farmer sent along one walks (or runs) its
 
 ## Coming next
 
-Farms are the start of the **human economy**: people travelling the roads and a store in each barn. A dragon will be able to break into the barn and eat what is stored. Attack a farm and its castle sends soldiers down the road to fight for it.
+Farms are the start of the **human economy**: people travelling the roads and a store in each barn. Next, attack a farm and its castle sends soldiers down the road to fight for it, and farmers carry their goods to the castle.
 
 ## Console
 

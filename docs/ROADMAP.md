@@ -307,7 +307,7 @@ Owner request (2026-11-19): farms near castles (close enough for the castle to c
 - [x] `GoodDef` content kind (milk, eggs, wool, grains, vegetables, meats; edible ones name a food) (task 1)
 - [x] `FarmStore` per farm: farmers fill it, capacity; saved and synced; console `store` (task 2)
 - [x] Farm buildings and fences with health: `AbilityDef.wood_ratio`; every elemental ability hurts every building (checked); claws (task 3)
-- [ ] A broken barn: the dragon eats the store, bite by bite; scenario `farm_store`; wiki (task 4)
+- [x] A broken barn: the dragon eats the store, bite by bite; scenario `farm_store`; wiki (task 4)
 
 **Play-test:** burn a barn down with fire, freeze or wash another; eat the eggs and milk inside; the wool stays.
 

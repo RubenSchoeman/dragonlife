@@ -146,7 +146,7 @@ static func build(site: FarmSite, plots: Array[FarmPlot] = [], shape: TerrainSha
 static func _heap(st: SurfaceTool, site: FarmSite, seg: CastleSegment, def: FarmDef) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([site.layout_seed, seg.index, 0xc4a5])
-	var base := def.stone_color if seg.kind == &"well" else def.wood_color.darkened(0.55)
+	var base := def.stone_color if seg.kind == &"well" else def.wood_color.darkened(0.4)
 	for b in CastleMeshes.rubble_boxes(seg, site.layout_seed):
 		CastleMeshes.box(st, b, base.lightened(rng.randf_range(-0.08, 0.12)))
 

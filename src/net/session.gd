@@ -802,6 +802,8 @@ func _feed(player: NetPlayer, dt: float) -> void:
 		if item.left <= 0.0001:
 			remove_food(item.id)
 		return
+	if _feed_on_store(player, mouth, eat_rate, dt):
+		return
 	if _feed_on_field(player, mouth, eat_rate, dt):
 		return
 	var plant := plants.nearest(mouth, FeedRules.FOOD_REACH + slack) if plants != null else {}
@@ -852,6 +854,35 @@ func _feed_on_field(player: NetPlayer, mouth: Vector3, eat_rate: float, dt: floa
 		return true  # full: leave it
 	var took := w.eat(int(at[1]), FeedRules.portions_per_tick_for(v, food, energy, eat_rate, dt), ProduceRules.hours_of(world.clock))
 	_fed_xp(player, FeedRules.take_in(v, food, energy, took))
+	return true
+
+
+## A dragon raiding a farm's store (docs/design/farms.md, "Phase 27"):
+## the mouth in a broken barn, or at the door of a standing one for a
+## dragon small enough to go in. Each tick eats off the most filling edible
+## good. True when the mouth is at a store (even an empty one).
+func _feed_on_store(player: NetPlayer, mouth: Vector3, eat_rate: float, dt: float) -> bool:
+	var d := player.dragon
+	var fw := fauna.farm_work
+	if d == null or fw == null:
+		return false  # only dragons raid stores
+	var site := farm_buildings.site_near(mouth, StoreRaid.REACH)
+	if site == null or not StoreRaid.at_store(site, mouth, d.def):
+		return false
+	var w := fw.work_of(site)
+	var list := w.store.edible()
+	if list.is_empty():
+		player.last_feed = "store:empty"
+		return true
+	var good := GoodDef.by_id(list[0])
+	var food := FoodDef.load_by_id(good.food)
+	player.last_feed = "store:%s" % good.id
+	var v := player.body.vitals
+	var energy := d.def.energy_per_portion(food.id)
+	if not FeedRules.wants(v, food, energy):
+		return true  # full: leave it
+	var got := w.store_bite(FeedRules.portions_per_tick_for(v, food, energy, eat_rate, dt))
+	_fed_xp(player, FeedRules.take_in(v, food, energy, float(got[1])))
 	return true
 
 
