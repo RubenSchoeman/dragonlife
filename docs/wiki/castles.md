@@ -53,11 +53,17 @@ Health: a stone castle's wall piece 400, tower 700, gatehouse 300, keep 1200; a 
 
 ## Clearing a castle
 
-Kill **every human** of a castle (footmen, archers, riders, knights; catapults and horses do not count) and it is **cleared**: a ruin for good. Every dragon within about 600 m gets a message and XP on top of the kills: **200** for a fort, **400** for a stone castle. The stable's horses run off wild; catapults stand without crew. Nobody ever comes back to a cleared castle, also after saving and loading.
+Kill **every human** of a castle (footmen, archers, riders, knights; catapults and horses do not count) and it is **empty**, not yet a ruin: dragons near get the message "Every soldier of the fort is dead. Its farms will send new ones." An empty castle sends no raids and no sallies, and its stable keeps its horses.
+
+Kill (or scare off for good) **every farmer of its farms** too, and it is **cleared**: a ruin for good. Every dragon within about 600 m gets a message and XP on top of the kills: **200** for a fort, **400** for a stone castle. The stable's horses run off wild; catapults stand without crew. Nobody ever comes back to a cleared castle, also after saving and loading. Worlds saved before this rule keep their ruins: their farms stand empty.
 
 ## Survivors fill it up again
 
 A castle you leave with **anyone alive** fills up again, slowly: every in-game day it gains **one human for every 4 still there** (a part group counts: 1–4 left, one a day; 5–8, two a day). Footmen and archers come back first, then the riders (each bringing a horse while the stable is short), **knights last**; then the stable's spare horses. Broken catapults and broken walls do not come back. It goes on while you are away, and the clock is saved. `garrison` shows "regrowing N a day".
+
+## Farms send recruits
+
+A castle short of soldiers, or empty, also gets **recruits from its farms**: each farm with **at least 2 farmers** sends one a day. Recruits fill footmen first, then archers; riders and knights only once the castle has 4 people again. Near a player a recruit **walks up the road** from the farm into the courtyard (kill it on the way and nothing is gained); away from everyone it is counted at once. A fort with two farms is full again in a few days.
 
 ## Raids on your nest
 
@@ -71,7 +77,7 @@ A held castle within **1.5 km** of your built nest sends a raid every **2–4 in
 | `tpcastle [id\|nearest] [yard\|wall\|tower\|gate\|above\|stable]` | Go to a castle: its courtyard (the default), a wall top, a tower top, outside the gate, 60 m above it, or across the courtyard from the stable |
 | `castle walls [id]` | Each piece of a castle (number, kind, side) and its health; rubble marked |
 | `castle hit <piece> <amount>`, `castle break <piece\|all>` | Damage or break a piece of the nearest castle (server) |
-| `castle clear` | You kill every human of the nearest castle (within 600 m): cleared, with the XP (server) |
+| `castle clear` | You kill every human of the nearest castle (within 600 m) and its farms' farmers: cleared, with the XP (server) |
 | `raid [info\|warn\|now\|off\|on]` | Your nest's raider and next raid; the horn now; the raid now; raids off or on for the world (see [Raids](raids.md)) |
 | `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle (server) |
 | `castle info [id]` | A castle's style, pieces, spots and whether it is loaded |

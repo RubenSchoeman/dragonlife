@@ -22,13 +22,19 @@ var full := {}
 var left := {}
 ## Goes up with every change (castle state sync).
 var version := 0
-## Every human of it died: a ruin for good (no regrowth; its stable's
-## horses ran off wild). Set by GarrisonService when the last one dies (or
-## by `empty`), saved; only `fill` (console) takes it back.
+## A ruin for good: every human of it died and no farm of it has a farmer
+## left (no regrowth, no recruits; its stable's horses ran off wild). Set
+## by GarrisonService (`check_cleared`) or `empty`, saved; only `fill`
+## (console) takes it back. With farmers left it is only empty
+## (`is_empty`): its farms send recruits (Phase 28).
 var cleared := false
 ## Regrowth progress toward the next human (0..1; saved as "regrow"). A
 ## castle short of people gains `groups()` humans per in-game day.
 var regrow := 0.0
+## Recruits from its farms: progress toward the next one (0..1; saved as
+## "levy"). Each farm with FarmWork.KEEP farmers sends one an in-game day
+## while it is short (Phase 28).
+var levy := 0.0
 
 ## A surviving group: this many humans (any roles) left.
 const GROUP := 4
@@ -84,18 +90,35 @@ func has_humans() -> bool:
 	return full_total() - int(full.get(HORSE, 0)) - int(full.get(CATAPULT, 0)) > 0
 
 
-## Cleared, or no human left to hold it (a catapult without crew holds
-## nothing).
+## A ruin for good (see `cleared`).
 func is_cleared() -> bool:
-	return cleared or (has_humans() and humans_left() <= 0)
+	return cleared
 
 
-## Marks it cleared when its last human is gone. True only at the moment it
-## happens (once for good).
-func check_cleared() -> bool:
-	if cleared or not has_humans() or humans_left() > 0:
+## No human left to hold it (a catapult without crew holds nothing), but
+## not a ruin: its farms may send new ones.
+func is_empty() -> bool:
+	return not cleared and has_humans() and humans_left() <= 0
+
+
+## Held: not cleared and not empty (it raids, sallies and regrows).
+func is_held() -> bool:
+	return not cleared and not is_empty()
+
+
+## "cleared", "empty" or "held".
+func state_name() -> String:
+	return "cleared" if cleared else ("empty" if is_empty() else "held")
+
+
+## Marks it cleared when its last human is gone and no farm of it has a
+## farmer (`farms_held`). True only at the moment it happens (once for
+## good).
+func check_cleared(farms_held: bool = false) -> bool:
+	if cleared or not has_humans() or humans_left() > 0 or farms_held:
 		return false
 	cleared = true
+	levy = 0.0
 	version += 1
 	return true
 
@@ -112,6 +135,7 @@ func fill() -> void:
 	left = full.duplicate()
 	cleared = false
 	regrow = 0.0
+	levy = 0.0
 	version += 1
 
 
@@ -121,6 +145,7 @@ func empty() -> void:
 		left[role] = 0
 	cleared = has_humans()
 	regrow = 0.0
+	levy = 0.0
 	version += 1
 
 
@@ -181,6 +206,60 @@ func grow(days: float) -> Array[StringName]:
 	return out
 
 
+## The role the next recruit from its farms takes (`pending`: role ->
+## recruits already on their way, counted as there), or &"" when nothing
+## is short or it is cleared: the first short human role in `roles()`
+## order (never catapults or horses), mounted roles only once it has a
+## GROUP of humans again (counting those on their way).
+func next_levy(pending: Dictionary = {}) -> StringName:
+	if cleared or not has_humans():
+		return &""
+	var have := humans_left()
+	for role: StringName in pending:
+		have += int(pending[role])
+	for role in roles():
+		if role == CATAPULT or role == HORSE:
+			continue
+		var h := HumanDef.by_id(role)
+		if h == null:
+			continue
+		if h.mounted and have < GROUP:
+			continue
+		if count(role) + int(pending.get(role, 0)) < int(full.get(role, 0)):
+			return role
+	return &""
+
+
+## `days` pass with `farms` farms sending recruits: how many recruits are
+## due now (levy progress kept below 1; none while nothing is short, then
+## the progress goes back to 0). The caller sends each (`join` when it
+## arrives or at once).
+func levy_due(days: float, farms: int, pending: Dictionary = {}) -> int:
+	if next_levy(pending) == &"":
+		levy = 0.0
+		return 0
+	if farms <= 0 or days <= 0.0:
+		return 0
+	levy += days * float(farms)
+	var n := floori(levy)
+	levy -= float(n)
+	return n
+
+
+## A recruit of `role` arrives (or is counted at once): one more of it, and
+## a horse for a mounted man while the stable is short. False when the
+## role is full already.
+func join(role: StringName) -> bool:
+	if count(role) >= int(full.get(role, 0)):
+		return false
+	left[role] = count(role) + 1
+	var h := HumanDef.by_id(role)
+	if h != null and h.mounted and count(HORSE) < int(full.get(HORSE, 0)):
+		left[HORSE] = count(HORSE) + 1
+	version += 1
+	return true
+
+
 ## Whether it differs from a full garrison (only those are saved, task 4).
 func differs() -> bool:
 	if cleared:
@@ -200,8 +279,11 @@ func to_save() -> Dictionary:
 	var out := {"garrison": g}
 	if cleared:
 		out["cleared"] = true
-	elif regrow > 0.0:
-		out["regrow"] = snappedf(regrow, 0.0001)
+	else:
+		if regrow > 0.0:
+			out["regrow"] = snappedf(regrow, 0.0001)
+		if levy > 0.0:
+			out["levy"] = snappedf(levy, 0.0001)
 	return out
 
 
@@ -217,9 +299,11 @@ func from_save(record: Dictionary) -> void:
 			if full.has(r):
 				left[r] = clampi(int(g[role]), 0, int(full[r]))
 	regrow = clampf(float(record.get("regrow", 0.0)), 0.0, 0.9999)
+	levy = clampf(float(record.get("levy", 0.0)), 0.0, 0.9999)
 	if record.get("cleared", false) == true and has_humans():
 		cleared = true
 		regrow = 0.0
+		levy = 0.0
 		for role: StringName in full:
 			if role != CATAPULT:
 				left[role] = 0

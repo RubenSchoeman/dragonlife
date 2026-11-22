@@ -235,6 +235,61 @@ func _spawn_missing(site: FarmSite, budget: int) -> int:
 	return made
 
 
+## `days` of in-game time pass for every farm looked at or saved: farmers
+## regrow (FarmWork.regrow_farmers; live ones spawn on the next update).
+## Returns farm id -> farmers back.
+func regrow(days: float) -> Dictionary:
+	var out := {}
+	if days <= 0.0:
+		return out
+	for id: StringName in _saved.keys():
+		var f := find(id)
+		if f != null:
+			work_of(f)
+	for id: StringName in works:
+		var n := (works[id] as FarmWork).regrow_farmers(days)
+		if n > 0:
+			out[id] = n
+	return out
+
+
+## Strikes every farmer of the farms of castle `castle_id` off (an old
+## world's cleared castle: its farms are empty by rule, Phase 28). Returns
+## how many farms.
+func empty_farms_of(castle: CastleSite) -> int:
+	var n := 0
+	var farms: Array[FarmSite] = []
+	if sites != null:
+		farms = sites.farms_of(castle)
+	for f in extra:
+		if f.castle_id == castle.id:
+			farms.append(f)
+	for f in farms:
+		var w := work_of(f)
+		if w.farmers_left > 0:
+			w.farmers_left = 0
+			w.regrow = 0.0
+			w.touched = true
+			w.version += 1
+		n += 1
+	return n
+
+
+## Farm id -> farmers left of every farm of castle `castle` (worked out
+## from the seed and saves for farms not looked at yet).
+func farmers_of(castle: CastleSite) -> Dictionary:
+	var out := {}
+	if castle == null:
+		return out
+	if sites != null:
+		for f in sites.farms_of(castle):
+			out[f.id] = work_of(f).farmers_left
+	for f in extra:
+		if f.castle_id == castle.id:
+			out[f.id] = work_of(f).farmers_left
+	return out
+
+
 ## The field plot whose square holds `pos` (x, z) with `pos` at most
 ## `above` m over its ground (`ground`: the terrain height there): [site,
 ## plot index], or [] (a dragon's mouth over a field, Session._feed).
@@ -269,7 +324,7 @@ func from_save(data: Dictionary) -> void:
 		if not data[id] is Dictionary:
 			continue
 		var rec: Dictionary = data[id]
-		if not (rec.has("plots") or rec.has("farmers") or rec.has("store") or rec.has("carried")):
+		if not (rec.has("plots") or rec.has("farmers") or rec.has("store") or rec.has("carried") or rec.has("farmer_regrow")):
 			continue
 		var fid := StringName(str(id))
 		if works.has(fid):
@@ -281,7 +336,7 @@ func from_save(data: Dictionary) -> void:
 static func _merge(out: Dictionary, id: String, rec: Dictionary) -> void:
 	var into: Dictionary = out.get(id, {})
 	for k: Variant in rec:
-		if k in ["plots", "farmers", "store", "carried"]:
+		if k in ["plots", "farmers", "store", "carried", "farmer_regrow"]:
 			into[k] = rec[k]
 	out[id] = into
 

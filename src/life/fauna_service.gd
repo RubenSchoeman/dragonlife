@@ -88,6 +88,10 @@ func start(world: World) -> void:
 		sim.hours = func() -> float: return ProduceRules.hours_of(world.clock)
 		sallies = SallyService.new(garrisons, farm_work, world.road_net())
 		sim.farm_road = func(id: StringName) -> PackedVector3Array: return farm_road(id)
+		# Phase 28: an empty castle's farms send recruits; with no farmer
+		# left either it is a ruin.
+		garrisons.farms = farm_work.farmers_of
+		garrisons.farm_road = func(id: StringName) -> PackedVector3Array: return farm_road(id)
 	if world.fauna_layer != null:
 		world.fauna_layer.find_dragon = func(id: int) -> Dragon: return session.dragons.get(id)
 
@@ -117,8 +121,12 @@ func _server_tick(tick: int) -> void:
 	if tick % SPAWN_EVERY == 0:
 		var t := Time.get_ticks_usec()
 		var clock := session.world.clock
-		garrisons.regrow(float(SPAWN_EVERY) / Engine.physics_ticks_per_second * clock.rate() / maxf(clock.day_length, 0.001))
+		var days := float(SPAWN_EVERY) / Engine.physics_ticks_per_second * clock.rate() / maxf(clock.day_length, 0.001)
+		garrisons.regrow(days)
+		farm_work.regrow(days)
+		farm_animals.regrow(days)
 		garrisons.update(_viewers())
+		tell_castles()
 		PerfStats.since(&"garrisons", t)
 		t = Time.get_ticks_usec()
 		farm_animals.update(_viewers())
@@ -256,8 +264,7 @@ func _apply(events: Array[Dictionary]) -> void:
 					var peer := session.hunting.peer_of_dragon(-killer)
 					var hunted := peer != 0 and session.hunting.take_mark(peer, c.id)
 					session.give_xp_to_body(-killer, LevelRules.creature_kill_xp(c.def, hunted), "%s a %s" % ["hunted" if hunted else "killed", c.def.id])
-				for id in garrisons.take_cleared():
-					castle_cleared(garrisons.find(id))
+				tell_castles()
 			"farm_alarm":
 				sallies.alarm(e["farm"], session.server_seconds())
 			"shout":
@@ -288,8 +295,41 @@ func _apply(events: Array[Dictionary]) -> void:
 						session.remove_food(item.id)
 
 
-## A castle's last human died (server): XP and a message to every player
-## within GarrisonService.ENTER of it.
+## Castles cleared or emptied since the last call: XP and messages.
+func tell_castles() -> void:
+	for id in garrisons.take_cleared():
+		castle_cleared(garrisons.find(id))
+	for id in garrisons.take_emptied():
+		castle_emptied(garrisons.find(id))
+
+
+## Strikes off the farmers of the farms of castles an old save left cleared
+## (castles.json format 4's "farms_emptied"; once, after loading).
+func empty_old_farms() -> void:
+	if garrisons == null or farm_work == null:
+		return
+	for id in garrisons.farms_to_empty:
+		var site := garrisons.find(id)
+		if site != null:
+			farm_work.empty_farms_of(site)
+	garrisons.farms_to_empty.clear()
+
+
+## A castle's last soldier died while its farms still have farmers
+## (server): a message to every player within GarrisonService.ENTER of it.
+func castle_emptied(site: CastleSite) -> void:
+	if site == null:
+		return
+	var name := site.def.display_name if site.def.display_name != "" else String(site.def.id)
+	for player: NetPlayer in session.players.values():
+		var d := player.dragon
+		if d == null or d.vitals.dead or CastleSites.flat(site.centre, d.global_position) > GarrisonService.ENTER:
+			continue
+		session.nesting.tell(player.peer_id, PackedStringArray(["Every soldier of the %s is dead. Its farms will send new ones." % name.to_lower()]), true)
+
+
+## A castle's last human died and its farms have no farmer left (server):
+## XP and a message to every player within GarrisonService.ENTER of it.
 func castle_cleared(site: CastleSite) -> void:
 	if site == null:
 		return
@@ -299,7 +339,7 @@ func castle_cleared(site: CastleSite) -> void:
 		if d == null or d.vitals.dead or CastleSites.flat(site.centre, d.global_position) > GarrisonService.ENTER:
 			continue
 		var gain := session.give_xp(player, site.def.clear_xp, "cleared %s %s" % [site.def.id, site.id])
-		session.nesting.tell(player.peer_id, PackedStringArray(["%s cleared: every soldier is dead. It is a ruin for good. +%.0f XP" % [name, gain]]), true)
+		session.nesting.tell(player.peer_id, PackedStringArray(["%s cleared: no soldier or farmer is left. It is a ruin for good. +%.0f XP" % [name, gain]]), true)
 
 
 ## Puts the corpse of `c` where it died (server). Returns the item.

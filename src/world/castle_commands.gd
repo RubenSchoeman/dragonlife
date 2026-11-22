@@ -39,7 +39,7 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 
 	DebugConsole.register("castle", func(a: PackedStringArray) -> String:
 		return castle_command(world, get_subject, session, a),
-		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle; clear: you kill every human of the nearest castle;\n  regrow [days]: let [1] in-game day of regrowth pass at the nearest castle (server);\n  store [id]: what the castle's store holds (its farms' carts fill it; server)")
+		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle; clear: you kill every human of the nearest castle and its farmers (a ruin for good);\n  regrow [days]: let [1] in-game day of regrowth pass at the nearest castle (server);\n  store [id]: what the castle's store holds (its farms' carts fill it; server)")
 
 
 const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all> | clear | regrow [days] | store [id]"
@@ -143,8 +143,8 @@ static func walls_info(session: Session, site: CastleSite) -> String:
 
 
 ## `castle clear` (server): the local player's dragon kills every live
-## human of `site` (XP for each and for clearing it); those not spawned are
-## struck off the counts first. Its garrison must be live (within
+## human of `site` and its farms' farmers (XP for each and for clearing it);
+## those not spawned are struck off the counts first. Its garrison must be live (within
 ## GarrisonService.ENTER).
 static func clear_command(session: Session, site: CastleSite) -> String:
 	var g := session.fauna.garrisons if session.fauna != null else null
@@ -158,11 +158,19 @@ static func clear_command(session: Session, site: CastleSite) -> String:
 			men.append(cid)
 	if men.is_empty():
 		return "No live humans at %s (come within %.0f m; `garrison`)" % [site.id, GarrisonService.ENTER]
+	# Its farms' farmers go first (live ones killed, the rest struck off):
+	# with farmers left it would only be empty (Phase 28).
+	var fw := session.fauna.farm_work
+	if fw != null:
+		for fid: StringName in fw.farmers_of(site):
+			for cid: int in fw.live_of(fid).keys():
+				session.fauna.damage(cid, 1.0e6, -session.local_dragon.net_id)
+		fw.empty_farms_of(site)
 	var dropped := g.drop_unspawned(site)
 	for cid in men:
 		session.fauna.damage(cid, 1.0e6, -session.local_dragon.net_id)
 	return "Killed %d humans of %s (%d more not spawned struck off): %s" % [men.size(), site.id, dropped,
-			"cleared" if g.garrison_of(site).is_cleared() else "still held"]
+			g.garrison_of(site).state_name()]
 
 
 ## `castle regrow [days]` (server): `days` of regrowth pass at `site` only

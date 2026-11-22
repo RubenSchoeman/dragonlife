@@ -196,6 +196,8 @@ static func _raid(c: Creature, s: CreatureSenses, seen: bool, dt: float) -> void
 	var pace := c.def.run_speed * (0.5 if c.mount_id != 0 else 1.0)
 	if c.tired > 0.0:
 		pace = c.def.walk_speed * 1.5
+	if c.raid == GarrisonService.RECRUIT:
+		pace = c.def.walk_speed  # a recruit walks up from its farm
 	c.state = Creature.State.PATROL
 	# A sally marches along the road between its castle and the farm.
 	if RoadFollow.march(c, s.castle, pace):

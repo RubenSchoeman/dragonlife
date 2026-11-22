@@ -118,6 +118,13 @@ Twice a day, at **10:00 and 15:00**, a farm whose store holds at least 10 units 
 - Kill a farmer on the road and the load is lost (to both of you, for now: the castle's store is not yet something you can eat from).
 - Farms nobody is near send their loads all the same.
 
+## Farms regrow the castle
+
+- **Recruits:** a farm with at least 2 farmers sends its castle one recruit a day while the castle is short of soldiers (see [Castles](castles.md)); a castle whose soldiers are all dead is only **empty** while a farm of it has a farmer.
+- **Farmers:** a farm with at least 2 farmers left gets one back a day, up to full. With one left it stays that way.
+- **Herds:** a pen with at least 2 animals left gets one back a day. A pen broken open (every animal gone) stays empty.
+- Kill every soldier **and** every farmer of a castle's farms and the castle is a ruin for good.
+
 ## Roads
 
 A road runs from each castle's gate to each of its farms, and between neighbouring castles (up to 4 km apart, when no other castle stands between them). Castle roads are wide gravel ways, farm roads narrower earth tracks. Roads go round steep slopes, lakes, castles and fields; no road crosses the sea (there are no bridges). No plants grow on a road. Dig a hole in one and the road is gone there. Roads are drawn within about 800 m (more with a longer view distance). A road may ford a shallow stream (under half a metre deep).
@@ -126,7 +133,7 @@ People keep to the roads: a soldier or farmer sent along one walks (or runs) its
 
 ## Coming next
 
-Farms are the start of the **human economy**: people travelling the roads and a store in each barn. Farmers already carry their goods to the castle. Next, a castle whose soldiers are all dead gets new ones from its farms.
+Farms are the start of the **human economy**: people travelling the roads and a store in each barn. Farmers already carry their goods to the castle, and its farms send it new soldiers.
 
 ## Console
 

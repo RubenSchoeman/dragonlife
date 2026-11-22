@@ -36,6 +36,33 @@ var stores := {}
 ## Castles cleared since the last `take_cleared` (site ids; FaunaService
 ## gives the XP and the message).
 var _cleared: Array[StringName] = []
+## Castles emptied (last soldier dead, farmers left) since the last
+## `take_emptied`.
+var _emptied: Array[StringName] = []
+## A castle's farms: call(castle site) -> {farm id: farmers left}
+## (FarmWorkService.farmers_of; unset in tests without farms: none, so the
+## last soldier's death clears a castle as before Phase 28).
+var farms := Callable()
+## A farm's road to its castle: call(farm id) -> PackedVector3Array, the
+## farm's end first (FaunaService.farm_road; unset or empty: recruits are
+## counted at once).
+var farm_road := Callable()
+## Recruits walking from a farm: creature id -> {"castle", "role", "farm"}.
+var recruits := {}
+## Recruits sent and arrived (or counted at once) so far (tests, console).
+var recruits_sent := 0
+var recruits_joined := 0
+## Castles whose farms an old save's rule left with farmers though the
+## castle was cleared (castles.json format 4: "farms_emptied"; taken by
+## FaunaService once after loading).
+var farms_to_empty: Array[StringName] = []
+## Castles told empty (told again only after being held once more).
+var was_empty := {}
+## The players' positions at the last `update` (recruits walk near them).
+var _viewers: Array[Vector3] = []
+
+## A recruit's party id (Creature.raid): it marches home by HumanBrain._raid.
+const RECRUIT := -1000000
 
 
 func _init(p_sim: FaunaSim, p_sites: CastleSites = null) -> void:
@@ -106,8 +133,12 @@ func from_save(data: Dictionary) -> void:
 			_saved[sid] = {"garrison": counts}
 			if data[id].get("cleared", false) == true:
 				_saved[sid]["cleared"] = true
-			elif data[id].has("regrow"):
-				_saved[sid]["regrow"] = float(data[id]["regrow"])
+			else:
+				for k in ["regrow", "levy"]:
+					if data[id].has(k):
+						_saved[sid][k] = float(data[id][k])
+			if data[id].get("farms_emptied", false) == true and not farms_to_empty.has(sid):
+				farms_to_empty.append(sid)
 			if garrisons.has(sid):
 				(garrisons[sid] as CastleGarrison).from_save(_saved[sid])
 				_saved.erase(sid)
@@ -143,7 +174,10 @@ func live_castles() -> Array[StringName]:
 
 ## Spawns and folds garrisons for players at `viewers`.
 func update(viewers: Array[Vector3]) -> void:
+	_viewers = viewers
 	release_strays()
+	_update_recruits(viewers)
+	check_ruins()
 	var dist := {}  # id -> [site, distance to the nearest player]
 	for v in viewers:
 		for s in _near(v, LEAVE):
@@ -176,6 +210,9 @@ func update(viewers: Array[Vector3]) -> void:
 ## A creature died: if it was a live garrison human, its castle has one
 ## fewer. Returns true when it was.
 func died(c: Creature) -> bool:
+	if recruits.has(c.id):
+		recruits.erase(c.id)  # killed on the way: nothing gained
+		return true
 	var live: Dictionary = _live.get(c.castle, {})
 	if not live.has(c.id):
 		# A garrison horse that lost its rider has no castle any more.
@@ -190,8 +227,7 @@ func died(c: Creature) -> bool:
 	var g: CastleGarrison = garrisons.get(id)
 	if g != null:
 		g.died(role)
-		if g.check_cleared():
-			_on_cleared(id)
+		_check_ruin(id)
 	_update_losses()
 	return true
 
@@ -209,12 +245,183 @@ func regrow(days: float) -> Dictionary:
 		if s != null:
 			garrison_of(s)
 	for id: StringName in garrisons:
-		var added := (garrisons[id] as CastleGarrison).grow(days)
+		var g: CastleGarrison = garrisons[id]
+		var added := g.grow(days)
+		added.append_array(_levy(id, g, days))
 		if not added.is_empty():
 			out[id] = added
 	if not out.is_empty():
 		_update_losses()
 	return out
+
+
+# --- Empty, cleared and recruits (Phase 28) ------------------------------------
+
+## Farm id -> farmers left of castle `id`'s farms ({} without farms).
+func farmers_of(id: StringName) -> Dictionary:
+	if not farms.is_valid():
+		return {}
+	var site := find(id)
+	return farms.call(site) if site != null else {}
+
+
+## Whether a farm of castle `id` still has a farmer.
+func farms_held(id: StringName) -> bool:
+	var f := farmers_of(id)
+	for fid: StringName in f:
+		if int(f[fid]) > 0:
+			return true
+	return false
+
+
+## The farms of castle `id` that send recruits (at least FarmWork.KEEP
+## farmers), in id order.
+func levy_farms(id: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var f := farmers_of(id)
+	for fid: StringName in f:
+		if int(f[fid]) >= FarmWork.KEEP:
+			out.append(fid)
+	out.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return out
+
+
+## Every empty castle checked again: one whose farms have no farmer left
+## is a ruin for good (a farmer's death; called on every update).
+func check_ruins() -> void:
+	for id: StringName in garrisons:
+		if (garrisons[id] as CastleGarrison).is_empty():
+			_check_ruin(id)
+
+
+## After a death at castle `id`: cleared when nobody is left there nor on
+## its farms; emptied (told once) when only farmers are left.
+func _check_ruin(id: StringName) -> void:
+	var g: CastleGarrison = garrisons.get(id)
+	if g == null or g.cleared or not g.has_humans() or g.humans_left() > 0:
+		return
+	if g.check_cleared(farms_held(id)):
+		_on_cleared(id)
+	elif not _emptied.has(id) and not was_empty.has(id):
+		was_empty[id] = true
+		_emptied.append(id)
+		print("[castle] %s is empty: its farms will send new soldiers" % id)
+
+
+## Castles emptied since the last call (each once until held again).
+func take_emptied() -> Array[StringName]:
+	var out := _emptied
+	_emptied = []
+	return out
+
+
+## Role -> recruits of castle `id` on their way.
+func pending_of(id: StringName) -> Dictionary:
+	var out := {}
+	for cid: int in recruits:
+		var r: Dictionary = recruits[cid]
+		if r["castle"] == id:
+			out[r["role"]] = int(out.get(r["role"], 0)) + 1
+	return out
+
+
+## `days` of levy at castle `id`: the recruits due (CastleGarrison.levy_due
+## with its farms of at least FarmWork.KEEP farmers) go: counted at once
+## when no player is near the castle or the farm, else walking from the
+## farm. Returns the roles counted at once.
+func _levy(id: StringName, g: CastleGarrison, days: float) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if g.humans_left() > 0:
+		was_empty.erase(id)
+	var pending := pending_of(id)
+	if g.cleared or g.next_levy(pending) == &"":
+		g.levy = 0.0
+		return out
+	var from := levy_farms(id)
+	var n := g.levy_due(days, from.size(), pending)
+	for i in n:
+		var role := g.next_levy(pending)
+		if role == &"":
+			break
+		var farm := from[(recruits_sent + i) % from.size()]
+		if send_recruit(id, farm, role) == null:
+			if g.join(role):
+				out.append(role)
+				recruits_joined += 1
+		else:
+			pending[role] = int(pending.get(role, 0)) + 1
+	recruits_sent += n
+	return out
+
+
+## A recruit of `role` for castle `id` from farm `farm_id`: walking up the
+## farm's road when a player is near the castle or the farm (returned),
+## else null (the caller counts it at once).
+func send_recruit(id: StringName, farm_id: StringName, role: StringName) -> Creature:
+	var site := find(id)
+	var def := FaunaDef.find(role)
+	if site == null or not def is HumanDef or not farm_road.is_valid():
+		return null
+	var line: PackedVector3Array = farm_road.call(farm_id)
+	if line.size() < 2:
+		return null
+	var near := false
+	for v in _viewers:
+		if CastleSites.flat(site.centre, v) <= ENTER or CastleSites.flat(line[0], v) <= ENTER:
+			near = true
+			break
+	if not near or live_count() + recruits.size() >= CAP:
+		return null
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([site.layout_seed, recruits_sent, 0x7ec2])
+	var at := line[0] + Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0))
+	var ahead := line[1] - line[0]
+	var c := sim.spawn(def, rng.randf_range(def.scale_min, def.scale_max), at, sim.new_group(), atan2(-ahead.x, -ahead.z))
+	c.castle = id
+	c.raid = RECRUIT
+	c.raid_home = true
+	c.raid_to = site.centre
+	c.home = site.centre
+	c.state = Creature.State.PATROL
+	RoadFollow.start_line(c, line, 1.5, false)
+	recruits[c.id] = {"castle": id, "role": role, "farm": farm_id}
+	print("[castle] a %s walks from %s to %s" % [role, farm_id, id])
+	return c
+
+
+## Recruits in their castle join it (a courtyard spot as home); with no
+## player within LEAVE of one or its castle it is counted at once.
+func _update_recruits(viewers: Array[Vector3]) -> void:
+	for cid: int in recruits.keys():
+		var r: Dictionary = recruits[cid]
+		var c := sim.get_creature(cid)
+		var site := find(r["castle"])
+		if c == null or site == null:
+			recruits.erase(cid)  # gone without dying (commands)
+			continue
+		var near := false
+		for v in viewers:
+			if CastleSites.flat(site.centre, v) <= LEAVE or CastleSites.flat(c.position, v) <= LEAVE:
+				near = true
+				break
+		var arrived := site.covers(c.position.x, c.position.z)
+		if near and not arrived:
+			continue
+		recruits.erase(cid)
+		var g := garrison_of(site)
+		if g.cleared or not g.join(r["role"]):
+			sim.remove(cid)
+			continue
+		recruits_joined += 1
+		if arrived and near:
+			if not _live.has(site.id):
+				_live[site.id] = {}
+			(_live[site.id] as Dictionary)[cid] = r["role"]
+			home_from_raid(site, c)
+			print("[castle] a %s joined %s" % [r["role"], site.id])
+		else:
+			sim.remove(cid)
+	_update_losses()
 
 
 ## Castles cleared since the last call (each once).
@@ -492,8 +699,7 @@ func strike_off(site: CastleSite, roles: Array[StringName]) -> void:
 	var g := garrison_of(site)
 	for role in roles:
 		g.died(role)
-	if g.check_cleared():
-		_on_cleared(site.id)
+	_check_ruin(site.id)
 	_update_losses()
 
 

@@ -15,7 +15,7 @@ static var STEPS := {
 	# nests.json (Phase 10): the nests players built. Format 1 is the first.
 	"nests": [_nests_1_to_2, _nests_2_to_3, _nests_3_to_4],
 	# castles.json (Phase 16): castles that differ from the seed. Format 1 is the first.
-	"castles": [_castles_1_to_2, _castles_2_to_3],
+	"castles": [_castles_1_to_2, _castles_2_to_3, _castles_3_to_4],
 	# farms.json (Phase 25): farms that differ from the seed. Format 1 is the first.
 	"farms": [_farms_1_to_2, _farms_2_to_3],
 }
@@ -253,6 +253,35 @@ static func _castles_2_to_3(d: Dictionary) -> Dictionary:
 			var c: Variant = castles[id]
 			if c is Dictionary and not (c as Dictionary).has("raids"):
 				c["raids"] = {}
+	return d
+
+
+## castles.json 3 → 4 (Phase 28): a castle with no human left is only empty
+## now while its farms have farmers (they send recruits). One cleared under
+## the old rule (flag "cleared", or every human role at 0) stays a ruin: it
+## is marked cleared and "farms_emptied", and the server strikes its farms'
+## farmers off once on load (FaunaService.empty_old_farms).
+static func _castles_3_to_4(d: Dictionary) -> Dictionary:
+	var castles: Variant = d.get("castles", {})
+	if castles is Dictionary:
+		for id: Variant in castles:
+			var c: Variant = castles[id]
+			if not c is Dictionary:
+				continue
+			var g: Variant = c.get("garrison", null)
+			var none_left := false
+			if g is Dictionary:
+				var humans := 0
+				var left := 0
+				for role: Variant in g:
+					if str(role) in ["catapult", "horse"]:
+						continue
+					humans += 1
+					left += int(g[role])
+				none_left = humans > 0 and left <= 0
+			if c.get("cleared", false) == true or none_left:
+				c["cleared"] = true
+				c["farms_emptied"] = true
 	return d
 
 

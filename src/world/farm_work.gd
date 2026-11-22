@@ -8,6 +8,10 @@ extends RefCounted
 ## clock on every machine, so it is not saved. Plain class. See
 ## docs/design/farms.md, "Phase 26".
 
+## A farm with at least this many farmers regrows the rest (one an in-game
+## day) and sends its castle recruits (Phase 28; FarmHerds: heads a pen).
+const KEEP := 2
+
 var farm_id := &""
 var plots: Array[PlotState] = []
 var farmers_full := 0
@@ -27,6 +31,8 @@ var hide_until := -INF
 ## The load hour of the last load to the castle (CarryRules; saved once a
 ## load went). -INF until the farm is first brought to the clock.
 var carried := -INF
+## Progress toward the next farmer regrown (0..1; saved "farmer_regrow").
+var regrow := 0.0
 ## A load is wanted now, whatever the hour (console; a live farmer takes it).
 var cart_wanted := false
 ## Sends a load ([[good, units], ...]) to the castle's store (set by
@@ -217,6 +223,28 @@ func store_bite(portions: float) -> Array:
 	return got
 
 
+## `days` of in-game time pass: with at least KEEP farmers left and some
+## missing, one comes back a day. Returns how many came back.
+func regrow_farmers(days: float) -> int:
+	if farmers_left < KEEP or farmers_left >= farmers_full:
+		regrow = 0.0
+		return 0
+	if days <= 0.0:
+		return 0
+	regrow += days
+	var n := 0
+	while regrow >= 1.0 and farmers_left < farmers_full:
+		regrow -= 1.0
+		farmers_left += 1
+		n += 1
+	if farmers_left >= farmers_full:
+		regrow = 0.0
+	touched = true
+	if n > 0:
+		version += 1
+	return n
+
+
 ## One farmer gone (killed).
 func farmer_died() -> void:
 	farmers_left = maxi(farmers_left - 1, 0)
@@ -252,6 +280,8 @@ func to_save() -> Dictionary:
 	var out := {"plots": p, "farmers": farmers_left, "store": store.to_save()}
 	if carried > -INF:
 		out["carried"] = snappedf(carried, 0.001)
+	if regrow > 0.0:
+		out["farmer_regrow"] = snappedf(regrow, 0.0001)
 	return out
 
 
@@ -273,6 +303,7 @@ func from_save(data: Dictionary) -> void:
 		store.from_save(b)
 	if data.has("carried"):
 		carried = float(data["carried"])
+	regrow = clampf(float(data.get("farmer_regrow", 0.0)), 0.0, 0.9999)
 	version += 1
 
 

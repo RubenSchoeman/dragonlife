@@ -687,7 +687,7 @@ func _respawn_human(player: NetPlayer) -> void:
 
 
 ## Where a human player starts (server): {position, yaw, castle}: outside
-## the gate of the held (not cleared) castle nearest `near` (default: the
+## the gate of the held (not cleared, not empty) castle nearest `near` (default: the
 ## world spawn) within HUMAN_CASTLE_RANGE, facing away from it; else the
 ## world spawn (castle &"").
 func human_spawn_point(near: Vector3 = Vector3.INF) -> Dictionary:
@@ -696,7 +696,7 @@ func human_spawn_point(near: Vector3 = Vector3.INF) -> Dictionary:
 	var sites := world.castle_sites()
 	for site: CastleSite in sites.near(near, HUMAN_CASTLE_RANGE) if sites != null else []:
 		var g := fauna.garrisons.garrison_of(site) if fauna.garrisons != null else null
-		if g != null and g.is_cleared():
+		if g != null and not g.is_held():
 			continue
 		var at := HumanBrain.gate_point(site, HUMAN_GATE_OUT)
 		var ground := combat.ground_below(Vector3(at.x, world.shape.height_at(at.x, at.z) + 2.0, at.z))
@@ -1282,6 +1282,7 @@ func _apply_save() -> void:
 		fauna.farm_animals.from_save(world_save.farms)
 	if fauna.farm_work != null:
 		fauna.farm_work.from_save(world_save.farms)
+	fauna.empty_old_farms()
 	castle_walls.from_save(world_save.castles)
 	farm_buildings.from_save(world_save.farms)
 	raids.from_save(world_save.castles)

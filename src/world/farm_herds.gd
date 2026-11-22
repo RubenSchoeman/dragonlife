@@ -11,6 +11,8 @@ var full := {}
 var left := {}
 ## kind -> [stock, at] of what its pen gives (ProduceRules; none = full).
 var produce := {}
+## kind -> progress toward its next head regrown (0..1; saved "pen_regrow").
+var regrow := {}
 ## Goes up on every change (the farm state record is sent again).
 var version := 0
 
@@ -59,6 +61,33 @@ func fill() -> void:
 	version += 1
 
 
+## `days` of in-game time pass: each kind with at least FarmWork.KEEP
+## heads left and some missing gets one back a day. Returns kind -> heads
+## back.
+func regrow_heads(days: float) -> Dictionary:
+	var out := {}
+	for kind: StringName in full:
+		if count(kind) < FarmWork.KEEP or count(kind) >= int(full[kind]):
+			regrow.erase(kind)
+			continue
+		if days <= 0.0:
+			continue
+		var p := float(regrow.get(kind, 0.0)) + days
+		var n := 0
+		while p >= 1.0 and count(kind) < int(full[kind]):
+			p -= 1.0
+			left[kind] = count(kind) + 1
+			n += 1
+		if count(kind) >= int(full[kind]):
+			regrow.erase(kind)
+		else:
+			regrow[kind] = p
+		if n > 0:
+			out[kind] = n
+			version += 1
+	return out
+
+
 ## Units of what `kind`'s pen gives in stock at in-game hour `now`.
 func stock(kind: StringName, now: float) -> float:
 	return ProduceRules.stock_at(produce.get(kind, []), count(kind), FaunaDef.find(kind), now)
@@ -98,6 +127,11 @@ func to_save() -> Dictionary:
 		for kind: StringName in produce:
 			p[String(kind)] = [float(produce[kind][0]), float(produce[kind][1])]
 		out["produce"] = p
+	if not regrow.is_empty():
+		var r := {}
+		for kind: StringName in regrow:
+			r[String(kind)] = snappedf(float(regrow[kind]), 0.0001)
+		out["pen_regrow"] = r
 	return out
 
 
@@ -119,6 +153,12 @@ func from_save(data: Dictionary) -> void:
 			var rec: Variant = got[kind]
 			if full.has(k) and rec is Array and (rec as Array).size() >= 2:
 				produce[k] = [float(rec[0]), float(rec[1])]
+	var r: Variant = data.get("pen_regrow", {})
+	if r is Dictionary:
+		for kind: Variant in r:
+			var k := StringName(str(kind))
+			if full.has(k):
+				regrow[k] = clampf(float(r[kind]), 0.0, 0.9999)
 
 
 func describe() -> String:

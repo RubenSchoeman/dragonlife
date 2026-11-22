@@ -95,6 +95,24 @@ func from_save(data: Dictionary) -> void:
 			_saved[fid] = data[id]
 
 
+## `days` of in-game time pass for every farm looked at or saved: pens
+## with at least FarmWork.KEEP heads regrow (FarmHerds.regrow_heads; live
+## ones spawn on the next update). Returns farm id -> {kind: heads back}.
+func regrow(days: float) -> Dictionary:
+	var out := {}
+	if days <= 0.0:
+		return out
+	for id: StringName in _saved.keys():
+		var f := find(id)
+		if f != null:
+			herds_of(f)
+	for id: StringName in herds:
+		var got := (herds[id] as FarmHerds).regrow_heads(days)
+		if not got.is_empty():
+			out[id] = got
+	return out
+
+
 ## Live animals of a farm (creature id -> pen index).
 func live_of(id: StringName) -> Dictionary:
 	return _live.get(id, {})

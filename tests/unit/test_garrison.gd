@@ -73,7 +73,8 @@ func test_counts() -> void:
 	for i in 20:
 		for role: StringName in [&"footman", &"archer", &"knight", &"catapult", &"rider", &"horse_archer"]:
 			g.died(role)
-	assert_true(g.is_cleared(), "all its people dead, the horses left: cleared")
+	assert_true(g.is_empty(), "all its people dead, the horses left: empty")
+	assert_true(g.check_cleared() and g.is_cleared(), "no farms: cleared")
 	assert_almost_eq(g.lost(), 1.0, 0.0001)
 	g.empty()
 	assert_true(g.is_cleared())
