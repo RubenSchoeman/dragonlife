@@ -29,6 +29,21 @@ func _ready() -> void:
 	body.collision_layer = Dragon.LAYER_TERRAIN
 	body.collision_mask = 0
 	add_child(body)
+	_fill_body()
+
+
+## Rebuilds the solid shape and the mesh from the site's broken segments
+## (FarmBuildingService).
+func set_broken() -> void:
+	if body != null:
+		for child in body.get_children():
+			child.free()
+		_fill_body()
+	if mesh != null:
+		mesh.mesh = FarmMeshes.build(site, plots, shape)
+
+
+func _fill_body() -> void:
 	for box in FarmMeshes.collision_boxes(site):
 		var box_shape := BoxShape3D.new()
 		box_shape.size = box.size

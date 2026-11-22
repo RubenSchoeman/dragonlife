@@ -109,29 +109,37 @@ func _sync_farms(player: NetPlayer) -> void:
 	if fw != null:
 		for id: StringName in fw.works:
 			ids[id] = true
+	var fb := session.farm_buildings
+	for id: StringName in fb.walls:
+		ids[id] = true
 	var records := []
 	for id: StringName in ids:
 		var h: FarmHerds = fa.herds.get(id)
 		var w: FarmWork = fw.works.get(id) if fw != null else null
-		var version := (h.version if h != null else 0) + (w.version if w != null else 0)
+		var walls: CastleWalls = fb.walls.get(id)
+		var version := (h.version if h != null else 0) + (w.version if w != null else 0) + (walls.version if walls != null else 0)
 		if int(sent.get(id, -1)) == version:
 			continue
 		var site := fa.find(id)
+		if site == null:
+			site = fb.by_id(id)
 		if site == null or CastleSites.flat(site.centre, at) > castle_range:
 			continue
 		sent[id] = version
-		records.append(farm_record(id, h, w))
+		records.append(farm_record(id, h, w, walls))
 	if not records.is_empty():
 		farm_sync.rpc_id(peer, records)
 
 
 ## One farm's state for a client: [id, {"pens", "produce", "plots",
-## "farmers", "store"}, version] (either part may be missing).
-static func farm_record(id: StringName, h: FarmHerds, w: FarmWork = null) -> Array:
+## "farmers", "store", "walls"}, version] (any part may be missing).
+static func farm_record(id: StringName, h: FarmHerds, w: FarmWork = null, walls: CastleWalls = null) -> Array:
 	var rec := h.to_save() if h != null else {}
 	if w != null:
 		rec.merge(w.to_save(), true)
-	return [String(id), rec, (h.version if h != null else 0) + (w.version if w != null else 0)]
+	if walls != null:
+		rec["walls"] = walls.to_save()
+	return [String(id), rec, (h.version if h != null else 0) + (w.version if w != null else 0) + (walls.version if walls != null else 0)]
 
 
 ## Client: farms whose state changed (records from farm_record()).
@@ -141,7 +149,13 @@ func farm_sync(records: Array) -> void:
 		if r is Array and (r as Array).size() == 3 and r[1] is Dictionary:
 			var rec: Dictionary = (r[1] as Dictionary).duplicate()
 			rec["version"] = int(r[2])
-			farms[StringName(str(r[0]))] = rec
+			var id := StringName(str(r[0]))
+			farms[id] = rec
+			# Broken buildings turn to heaps here too.
+			var fb := session.farm_buildings if session != null else null
+			var site := fb.by_id(id) if fb != null else null
+			if site != null and (rec.has("walls") or fb.walls.has(id)):
+				fb.set_damage(site, CastleWalls.damage_from(rec.get("walls", {})))
 
 
 ## One castle's state for a client: [id, {role: count} or null, garrison

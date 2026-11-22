@@ -203,6 +203,10 @@ func _validate() -> void:
 				[AbilityDef.SHOOTERS, ability.shooter, "shooter"], [AbilityDef.SHAPES, ability.shape, "shape"]]:
 			if not (pair[0] as Array).has(pair[1]):
 				_problems.append("%s: unknown %s '%s'" % [what, pair[2], pair[1]])
+		# Every elemental attack hurts every building (docs/design/farms.md,
+		# decision 3): a dragon's or a siege engine's.
+		if ability.shooter != &"human" and ability.does_damage() and (ability.stone_ratio <= 0.0 or ability.wood_ratio <= 0.0):
+			_problems.append("%s: hurts nothing built (stone_ratio and wood_ratio must be over 0)" % what)
 		for sound_id: StringName in [ability.sound, ability.hit_sound]:
 			if sound_id != &"":
 				_need("sounds", sound_id, what)

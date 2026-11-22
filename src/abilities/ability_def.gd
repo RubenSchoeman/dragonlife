@@ -49,6 +49,11 @@ const SHAPES: Array[StringName] = [&"rock", &"arrow"]
 ## damage per second; projectile: of its damage, to every segment in the
 ## splash. See docs/design/castles.md, "Phase 20 addendum".
 @export var stone_ratio := 0.0
+## Share of its damage that farm timber (buildings, fences, the well) takes,
+## as `stone_ratio`. A dragon's or siege engine's ability that does damage
+## must hurt both stone and wood (the registry checks it). See
+## docs/design/farms.md, "Phase 27".
+@export var wood_ratio := 0.0
 ## What it does besides damage: one of EFFECTS. Strength: burn = damage per
 ## second, push = speed (m/s) away from the mouth, slow = speed factor.
 @export var effect := &"none"
@@ -80,6 +85,11 @@ const SHAPES: Array[StringName] = [&"rock", &"arrow"]
 @export var sound: StringName = &""
 ## Projectile: where it comes down.
 @export var hit_sound: StringName = &""
+
+
+## Whether it does damage (a breath per second, a shot on a hit).
+func does_damage() -> bool:
+	return (damage_per_second if is_breath() else damage) > 0.0
 
 
 func is_breath() -> bool:

@@ -736,6 +736,17 @@ func _humans(a: int, b: int, pa: NetPlayer, _pb: NetPlayer) -> void:
 				break
 		note("store_told", eggs)
 		check(eggs >= 3.0, "BotA is told farm %s's store has %.1f eggs" % [farm.id, eggs])
+		# Broken buildings (Phase 27): the barn broken reaches BotA.
+		session.farm_buildings.break_now(farm, farm.layout().barn)
+		var walls := {}
+		for i in 30:
+			await wait_seconds(0.2)
+			farms = await ask(a, "farms")
+			walls = (farms.get(String(farm.id), {}) as Dictionary).get("walls", {})
+			if walls.has(str(farm.layout().barn.index)):
+				break
+		note("walls_told", walls)
+		check(walls.has(str(farm.layout().barn.index)), "BotA is told farm %s's barn is broken" % farm.id)
 	session.entities.castle_range = EntitySync.CASTLE_RANGE
 
 

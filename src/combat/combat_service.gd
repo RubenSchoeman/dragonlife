@@ -387,10 +387,13 @@ func claw(peer: int) -> String:
 		player.dragon_hits += hit.z
 		player.human_hits += hit.w
 		var stone := session.castle_walls.claw(d, ratios.damage_dealt, slack)
+		var wood := session.farm_buildings.claw(d, ratios.damage_dealt, slack)
 		result = "hit %d, killed %d" % [hit.x, hit.y]
 		if stone > 0:
 			result += ", stone %d" % stone
-		elif hit.x == 0:
+		if wood > 0:
+			result += ", wood %d" % wood
+		if stone == 0 and wood == 0 and hit.x == 0:
 			var knocked := knock_off(d)
 			if knocked != "":
 				result = knocked

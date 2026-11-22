@@ -101,6 +101,8 @@ var weapons: WeaponService
 var rides: RideService
 ## Server: damage to castle walls (docs/design/castles.md, Phase 20).
 var castle_walls: CastleWallService
+## Farm buildings' damage (server; clients by the farm record).
+var farm_buildings: FarmBuildingService
 ## Abilities (breath, projectiles).
 var abilities: AbilityService
 ## Server: edible plants near a mouth, and how much is left on eaten ones.
@@ -158,6 +160,7 @@ func _init(p_config: NetConfig = null) -> void:
 	add_child(fauna)
 	combat = CombatService.new(self)
 	castle_walls = CastleWallService.new(self)
+	farm_buildings = FarmBuildingService.new(self)
 	combat.name = "Combat"
 	add_child(combat)
 	abilities = AbilityService.new(self)
@@ -1249,6 +1252,7 @@ func _apply_save() -> void:
 	if fauna.farm_work != null:
 		fauna.farm_work.from_save(world_save.farms)
 	castle_walls.from_save(world_save.castles)
+	farm_buildings.from_save(world_save.farms)
 	raids.from_save(world_save.castles)
 	_saved_players = world_save.players.duplicate(true)
 
@@ -1287,6 +1291,7 @@ func save_world(auto: bool = false) -> String:
 	world_save.farms = fauna.farm_animals.to_save() if fauna.farm_animals != null else {}
 	if fauna.farm_work != null:
 		fauna.farm_work.add_to_save(world_save.farms)
+	farm_buildings.add_to_save(world_save.farms)
 	var err := world_save.write()
 	var msg := "Saved %s" % world_save.describe() if err == OK else "Saving failed (error %d)" % err
 	print("[save] ", msg)

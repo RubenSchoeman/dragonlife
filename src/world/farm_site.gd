@@ -31,8 +31,8 @@ var def: FarmDef
 ## Its field plots (FarmSites.plots_of lays them on first ask).
 var plots: Array[FarmPlot] = []
 var plots_laid := false
-## Broken buildings and fences (segment index -> true; Phase 27 breaks
-## them, the console's `farm fence break` for now). Change it through
+## Broken buildings and fences (segment index -> true; FarmBuildingService
+## breaks them, Phase 27). Change it through
 ## `set_broken` so `broken_version` moves (FarmGround rebuilds its grid).
 var broken := {}
 var broken_version := 0

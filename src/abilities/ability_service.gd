@@ -27,7 +27,7 @@ var last_landing := Vector3.INF
 var landings := 0
 ## Server: what abilities did to the world, for tests and the `ability`
 ## command: "plants_burnt", "plants_watered", "corpses_cooked",
-## "corpses_frozen", "shot_hits", "craters", "stone_hits" (castle walls); shots no dragon fired:
+## "corpses_frozen", "shot_hits", "craters", "stone_hits" (castle walls), "wood_hits" (farm buildings); shots no dragon fired:
 ## "human_shots", "human_hits".
 var stats := {}
 ## Null on a machine without a screen.
@@ -145,6 +145,9 @@ func _breath_hits(d: Dragon, dealt: float, dt: float) -> PackedStringArray:
 	if session.castle_walls.breath(d, ab, origin, dir, dmg) > 0:
 		hit.append("castle")
 		_count("stone_hits")
+	if session.farm_buildings.breath(ab, origin, dir, dmg) > 0:
+		hit.append("farm")
+		_count("wood_hits")
 	# Eggs of the players' nests that this breath warms (also its own: its
 	# family is not in `dragon_targets`).
 	for y: NestYoung in session.brood.young.values():
@@ -360,7 +363,8 @@ func _fly(dt: float) -> void:
 				last_landing = p.position
 				landings += 1
 				_impact(p, true)
-		elif server and (_shot_touches(p, step[0]) or session.castle_walls.stops_shot(step[0], p.castle) != null):
+		elif server and (_shot_touches(p, step[0]) or session.castle_walls.stops_shot(step[0], p.castle) != null \
+				or session.farm_buildings.stops_shot(step[0]) != null):
 			p.position = step[0]
 			p.landed = true
 			p.done = true
@@ -463,6 +467,10 @@ func _impact(p: Projectile, ground: bool) -> void:
 	if session.castle_walls.shot(ab, p.position, dmg if p.hits_animals() else base, p.owner_id, p.castle) > 0:
 		hit.append("castle")
 		_count("stone_hits")
+	# Farm timber in the splash.
+	if session.farm_buildings.shot(ab, p.position, dmg if p.hits_animals() else base) > 0:
+		hit.append("farm")
+		_count("wood_hits")
 	if not hit.is_empty():
 		_count("player_shot_hits" if p.human_shooter else "shot_hits" if p.by_dragon() else "human_hits")
 		var shooter := _player_of(p.owner_id)

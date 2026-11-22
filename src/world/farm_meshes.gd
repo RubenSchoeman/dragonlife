@@ -46,10 +46,13 @@ static func terrace_box(site: FarmSite) -> AABB:
 	return AABB(Vector3(-half, -depth, -half), Vector3(site.footprint, depth, site.footprint))
 
 
-## Every solid box: the terrace and each segment's boxes.
+## Every solid box: the terrace and each standing segment's boxes (a
+## broken one's heap is not solid: a dragon walks into a burnt barn).
 static func collision_boxes(site: FarmSite) -> Array[AABB]:
 	var out: Array[AABB] = [terrace_box(site)]
-	out.append_array(site.layout().all_boxes())
+	for seg in site.layout().segments:
+		if not site.broken.has(seg.index):
+			out.append_array(seg.boxes)
 	return out
 
 
@@ -59,7 +62,7 @@ static func collision_hulls(site: FarmSite) -> Array[PackedVector3Array]:
 	var out: Array[PackedVector3Array] = [ramp_points(site)]
 	var l := site.layout()
 	for seg in [l.house, l.barn]:
-		if seg != null:
+		if seg != null and not site.broken.has(seg.index):
 			out.append(roof_points(seg))
 	return out
 
@@ -93,7 +96,8 @@ static func roof_points(seg: CastleSegment) -> PackedVector3Array:
 	return PackedVector3Array(eaves + ridge)
 
 
-## The whole farm as one mesh: yard, buildings, fences and `plots` (laid by
+## The whole farm as one mesh: yard, buildings, fences (broken ones as
+## heaps, FarmSite.broken) and `plots` (laid by
 ## FarmSites.plots_of), the plots draped on `shape` (null: no plots drawn).
 static func build(site: FarmSite, plots: Array[FarmPlot] = [], shape: TerrainShape = null) -> ArrayMesh:
 	var def := site.def
@@ -111,6 +115,9 @@ static func build(site: FarmSite, plots: Array[FarmPlot] = [], shape: TerrainSha
 	CastleMeshes.quad(st, Vector3(-h, 0.02, -h), Vector3(h, 0.02, -h), Vector3(h, 0.02, h), Vector3(-h, 0.02, h), Vector3.UP, yard)
 	_ramp(st, ramp_points(site), yard.darkened(0.08))
 	for seg in l.segments:
+		if site.broken.has(seg.index):
+			_heap(st, site, seg, def)
+			continue
 		match seg.kind:
 			&"house":
 				_house(st, seg, l.house_door, def)
@@ -132,6 +139,16 @@ static func build(site: FarmSite, plots: Array[FarmPlot] = [], shape: TerrainSha
 	material.roughness = 1.0
 	mesh.surface_set_material(0, material)
 	return mesh
+
+
+## A broken segment: a low heap of charred timber (stones for the well),
+## the same on every machine.
+static func _heap(st: SurfaceTool, site: FarmSite, seg: CastleSegment, def: FarmDef) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([site.layout_seed, seg.index, 0xc4a5])
+	var base := def.stone_color if seg.kind == &"well" else def.wood_color.darkened(0.55)
+	for b in CastleMeshes.rubble_boxes(seg, site.layout_seed):
+		CastleMeshes.box(st, b, base.lightened(rng.randf_range(-0.08, 0.12)))
 
 
 static func _ramp(st: SurfaceTool, p: PackedVector3Array, color: Color) -> void:

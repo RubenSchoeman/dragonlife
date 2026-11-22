@@ -10,7 +10,7 @@ const LOOK := 6000.0
 const PLACES: Array[StringName] = [&"yard", &"barn", &"house", &"field", &"gate", &"above"]
 const FIELD_USAGE := "field <plot> <stage> [crop] [id] | field grow <hours> [id]"
 const STORE_USAGE := "store [id] | store add|take <good> <units> [id]"
-const FARM_USAGE := "farm info|animals|produce [id] | farm take <pen> [n] [id] | farm fence break <pen> [id]"
+const FARM_USAGE := "farm info|animals|produce|walls [id] | farm take <pen> [n] [id] | farm fence break <pen> [id] | farm hit <segment|kind> <damage> [id] | farm break <segment|kind> [id]"
 
 
 static func register(world: World, get_subject: Callable, teleport: Callable, session: Session = null) -> void:
@@ -37,10 +37,12 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 		if a.is_empty():
 			return "usage: " + FARM_USAGE
 		match a[0]:
-			"info", "animals", "produce":
+			"info", "animals", "produce", "walls":
 				var site := _pick(world, get_subject, a[1] if a.size() >= 2 else "nearest")
 				if site == null:
 					return "No such farm within %.0f m" % LOOK
+				if a[0] == "walls":
+					return walls(session, site)
 				if a[0] == "animals":
 					return animals(session, site)
 				if a[0] == "produce":
@@ -62,8 +64,16 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 				if site == null:
 					return "No such farm within %.0f m" % LOOK
 				return break_pen(session, site, a[2].to_int())
+			"hit", "break":
+				var need := 3 if a[0] == "hit" else 2
+				if a.size() < need or (a[0] == "hit" and not a[2].is_valid_float()):
+					return "usage: farm hit <segment|kind> <damage> [id] | farm break <segment|kind> [id]"
+				var site := _pick(world, get_subject, a[need] if a.size() > need else "nearest")
+				if site == null:
+					return "No such farm within %.0f m" % LOOK
+				return hit(session, site, a[1], a[2].to_float() if a[0] == "hit" else INF)
 		return "usage: " + FARM_USAGE,
-		FARM_USAGE + ": style, castle, buildings, pens, plots and state; its pens' animals; break a pen's gate open (server; default: the nearest farm)")
+		FARM_USAGE + ": style, castle, buildings, pens, plots and state; its pens' animals; its buildings' damage; break a pen's gate open, hurt or break a building (server; default: the nearest farm)")
 
 
 	DebugConsole.register("fields", func(a: PackedStringArray) -> String:
@@ -244,18 +254,72 @@ static func take(session: Session, site: FarmSite, index: int, n: int) -> String
 ## Breaks pen `index`'s gate (server only: not drawn, saved or sent until
 ## Phase 27): its animals go wild on the next update.
 static func break_pen(session: Session, site: FarmSite, index: int) -> String:
-	var fa := _farm_animals(session)
-	if fa == null:
-		return "Only the server keeps the farms' animals"
+	var fb := _buildings(session)
+	if fb == null or not session.is_server():
+		return "Only the server keeps the farms"
 	var l := site.layout()
 	if index < 0 or index >= l.pens.size():
 		return "%s has pens 0..%d" % [site.id, l.pens.size() - 1]
 	var pen := l.pens[index]
 	for seg in pen.segments:
 		if l.segments[seg].kind == &"pen_gate":
-			site.set_broken(seg)
-	fa.check_pens(site)
+			fb.break_now(site, l.segments[seg])
 	return "Broke the gate of %s's %s pen: its animals run off wild" % [site.id, pen.kind]
+
+
+## Hurts a farm's segment (by index, or the first standing one of a kind:
+## house, barn, well, fence, pen_fence, pen_gate) by `damage` (INF: breaks
+## it). Server.
+static func hit(session: Session, site: FarmSite, which: String, damage: float) -> String:
+	var fb := _buildings(session)
+	if fb == null or not session.is_server():
+		return "Only the server keeps the farms"
+	var l := site.layout()
+	var seg: CastleSegment = null
+	if which.is_valid_int():
+		var i := which.to_int()
+		if i < 0 or i >= l.segments.size():
+			return "%s has segments 0..%d" % [site.id, l.segments.size() - 1]
+		seg = l.segments[i]
+	else:
+		for s in l.segments:
+			if String(s.kind) == which and not site.broken.has(s.index):
+				seg = s
+				break
+		if seg == null:
+			return "%s has no standing %s (house, barn, well, fence, pen_fence, pen_gate)" % [site.id, which]
+	if damage == INF:
+		fb.break_now(site, seg)
+	else:
+		fb.hit(site, seg, damage)
+	return "%s %d of %s: %s" % [seg.kind, seg.index, site.id, _seg_state(fb.walls_of(site), seg)]
+
+
+## A farm's damaged and broken segments.
+static func walls(session: Session, site: FarmSite) -> String:
+	var fb := _buildings(session)
+	if fb == null:
+		return "No word of this farm"
+	var w: CastleWalls = fb.walls.get(site.id)
+	if w == null or w.damage.is_empty():
+		return "%s: every building whole (%d segments)" % [site.id, site.layout().segments.size()]
+	var lines := PackedStringArray(["%s: %d broken" % [site.id, site.broken.size()]])
+	var keys := w.damage.keys()
+	keys.sort()
+	for i: int in keys:
+		var seg := site.layout().segments[i]
+		lines.append("  %d %s: %s" % [i, seg.kind, _seg_state(w, seg)])
+	return "\n".join(lines)
+
+
+static func _seg_state(w: CastleWalls, seg: CastleSegment) -> String:
+	if w.is_broken(seg):
+		return "broken"
+	return "%.0f of %.0f health" % [w.health_of(seg), seg.health]
+
+
+static func _buildings(session: Session) -> FarmBuildingService:
+	return session.farm_buildings if session != null else null
 
 
 ## A client's view of a farm's herds from the server's record (none: an

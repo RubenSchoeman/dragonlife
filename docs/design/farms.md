@@ -468,3 +468,17 @@ Umbrella decisions 8 (the store) and 3 (building health) in detail. Four tasks, 
 - Console: `store [id]` (and `barn`), `store add|take <good> <units> [id]`.
 - mp test: 3 eggs put in BotA's farm's store reach BotA in the record.
 - Tests: `tests/unit/test_farm_store.gd`; `test_world_save` (store round trip, format 2 → 3); `test_farmer`, `test_farm_work`, `test_field_rules` on the store.
+
+### Task 3: buildings with health (2026-11-22)
+
+- As planned: `AbilityDef.wood_ratio` (fire 2, frost 0.8, water 1, rock spit and catapult stone 1.5) and `does_damage()`; the registry refuses a dragon's or siege engine's damaging ability with a 0 stone or wood ratio (fixture `damp_breath`).
+- `CastleWalls.broken_in(segments)`; `FarmStrike` (`src/world/farm_strike.gd`; `solid_at` counts the terrace too, so a shot stops on it); `FarmBuildingService` (`src/world/farm_building_service.gd`, `Session.farm_buildings`, made on every machine): `hit`, `claw`, `breath`, `shot`, `stops_shot`, `set_damage` (clients and loads; mends too), `break_now`, `version_of`, `add_to_save`/`from_save`, `extra` (test farms). A break cues `rock_crash`, rebuilds the view (`FarmView.set_broken`) and, on the server, runs `FarmAnimalService.check_pens`.
+- Hooks: `AbilityService` (breath pass, shot splash, `stops_shot` in flight; stat `wood_hits`), `CombatService` claw (result ", wood n").
+- Looks: `FarmMeshes.build` draws a broken segment as `CastleMeshes.rubble_boxes` in charred wood (stones for the well); `collision_boxes` / `collision_hulls` leave broken segments and their roofs out.
+- A fire breath from 4 m before the barn also breaks the yard fence pieces beside it (the cone reaches them).
+- `FarmerBrain._flee`: with the house broken a farmer runs off instead of hiding.
+- Record and saves: `EntitySync.farm_record(id, herds, work, walls)` (`walls` key; version adds the walls'); `_sync_farms` also sends farms that were only hit; a client's `farm_sync` sets the damage. `farms.json` records gain `walls` (format 3 already allows it). No protocol bump past 29 (task 2's bump in the same phase covers the record's new key).
+- Console: `farm walls [id]`, `farm hit <segment|kind> <damage> [id]`, `farm break <segment|kind> [id]`; `farm fence break` goes through the service (saved, sent, drawn).
+- mp test: BotA's farm's barn broken reaches BotA.
+- Tests: `tests/unit/test_farm_buildings.gd` (fire ~10 s on the barn, frost ~42 s, water washes a fence, shots, arrows do nothing, broken not solid and no roof, a gate opens its pen, save and record round trip, client mend, the registry rule), `test_farmer` (broken house: run off).
+- Wiki: `farms.md` "Breaking a farm", console rows; `castles.md` links to it.

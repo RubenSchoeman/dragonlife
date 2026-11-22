@@ -21,3 +21,4 @@ particle_size = 0.45
 sound = &"rock_spit"
 hit_sound = &"rock_crash"
 stone_ratio = 2.0
+wood_ratio = 1.5

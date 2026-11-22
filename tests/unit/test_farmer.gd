@@ -265,6 +265,17 @@ func test_farmers_hide_from_a_dragon_and_poke_a_hatchling() -> void:
 	assert_true(c.state in [Creature.State.ALERT, Creature.State.CHASE, Creature.State.ATTACK], "a hatchling it goes for (%s)" % c.state_name())
 
 
+func test_with_the_house_broken_they_run_off_instead() -> void:
+	_world()
+	_f.set_broken(_f.layout().house.index)
+	_run(2.0, 0.0)
+	var c := _farmers()[0]
+	var big: Array[Dictionary] = [{"id": 5, "position": c.position + Vector3(8, 0, 0), "length": 2.4}]
+	_run(1.0, 0.0, big)
+	assert_eq(c.state, Creature.State.FLEE)
+	assert_ne(c.job, FarmerBrain.HIDE, "no house to hide in")
+
+
 func test_farmers_go_in_at_night_and_out_in_the_morning() -> void:
 	_world()
 	_run(2.0, 0.0)

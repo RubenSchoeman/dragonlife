@@ -77,6 +77,26 @@ What the farmers bring in (harvests, milk, wool and eggs) goes into the farm's *
 | **Wool** | 5 kg | — (not food) | Sheep (a farmer) |
 <!-- /table -->
 
+## Breaking a farm
+
+Every building, fence piece and the well has health, and **every elemental attack hurts every building**: timber burns best, but frost and water get there too. A broken one falls into a low heap of charred timber (the well into stones) that you can walk through.
+
+| What | Against a farm's timber |
+|---|---|
+| Claws | 60 % of their damage |
+| Fire breath | double (40 a second: a barn burns down in about 10 s) |
+| Frost breath | 80 % (a barn in about 40 s) |
+| Water jet | all of it (6 a second: a fence piece washes away in 10 s) |
+| Rock spit | 1.5 ×, to everything in the splash |
+| Bites, arrows | nothing |
+
+Health: house 300, barn 400, well 150, each fence piece or gate 60.
+
+- A **pen** with a broken fence or gate loses its animals: they bolt and run wild.
+- With the **house** broken the farmers have nowhere to hide: they run off over the fields instead.
+- A broken **barn** opens the store to a dragon (see [The farm store](#the-farm-store)).
+- Broken buildings stay broken: they are saved with the world, and every player sees the same heaps.
+
 ## Roads
 
 A road runs from each castle's gate to each of its farms, and between neighbouring castles (up to 4 km apart, when no other castle stands between them). Castle roads are wide gravel ways, farm roads narrower earth tracks. Roads go round steep slopes, lakes, castles and fields; no road crosses the sea (there are no bridges). No plants grow on a road. Dig a hole in one and the road is gone there. Roads are drawn within about 800 m (more with a longer view distance). A road may ford a shallow stream (under half a metre deep).
@@ -85,7 +105,7 @@ People keep to the roads: a soldier or farmer sent along one walks (or runs) its
 
 ## Coming next
 
-Farms are the start of the **human economy**: people travelling the roads and a store in each barn. A dragon will be able to break into the barn and eat what is stored, and burn, freeze or wash the buildings down. Attack a farm and its castle sends soldiers down the road to fight for it.
+Farms are the start of the **human economy**: people travelling the roads and a store in each barn. A dragon will be able to break into the barn and eat what is stored. Attack a farm and its castle sends soldiers down the road to fight for it.
 
 ## Console
 
@@ -96,7 +116,9 @@ Farms are the start of the **human economy**: people travelling the roads and a 
 | `farm info [id]` | One farm's style, castle, buildings, pens and fields |
 | `farm animals [id]` | Each pen: its kind, heads left of full, how many are about |
 | `farm produce [id]`, `farm take <pen> [n] [id]` | The milk, eggs and wool ready in each pen; (host) take some |
-| `farm fence break <pen> [id]` | (Host) break a pen's gate: its animals run off wild (the gate still looks whole) |
+| `farm fence break <pen> [id]` | (Host) break a pen's gate: its animals run off wild |
+| `farm walls [id]` | A farm's damaged and broken buildings and fences |
+| `farm hit <segment\|kind> <damage> [id]`, `farm break <segment\|kind> [id]` | (Host) hurt or break a segment, by number or the first standing one of a kind (house, barn, well, fence, pen_fence, pen_gate) |
 | `fields [id]` | Each plot: crop, stage, hours to the next stage or "waits for water", food on it, the job it wants and the farmer on it |
 | `field <plot> <stage> [crop] [id]` | (Host) set a plot's stage (stubble, ploughed, sown, sprouting, growing, ripe) and crop |
 | `field grow <hours> [id]` | (Host) work a farm's fields that many in-game hours further |

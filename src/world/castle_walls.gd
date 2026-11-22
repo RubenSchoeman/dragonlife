@@ -1,6 +1,7 @@
 class_name CastleWalls
 extends RefCounted
-## How much damage each segment of one castle has taken (server). A segment
+## How much damage each segment of one castle (or one farm: its buildings,
+## fences and well, Phase 27) has taken (server). A segment
 ## breaks when its damage reaches its full health and stays broken. Plain
 ## class. See docs/design/castles.md, "Phase 20 addendum".
 
@@ -36,8 +37,14 @@ func hit(seg: CastleSegment, amount: float) -> bool:
 
 ## Segment index -> true for every broken segment of `layout`.
 func broken(layout: CastleLayout) -> Dictionary:
+	return broken_in(layout.segments)
+
+
+## Segment index -> true for every broken one of `segments` (a castle's or,
+## for a farm's buildings, FarmLayout.segments).
+func broken_in(segments: Array[CastleSegment]) -> Dictionary:
 	var out := {}
-	for seg in layout.segments:
+	for seg in segments:
 		if is_broken(seg):
 			out[seg.index] = true
 	return out

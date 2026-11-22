@@ -43,6 +43,8 @@ Every wall piece, tower, the gatehouse and the keep can be broken on its own. A 
 | Rock spit | double, to every piece in the splash (a fort's wall piece in 4 shots) |
 | Bites, arrows | nothing |
 
+Farms break too, and timber burns faster than stone: see [Breaking a farm](farms.md#breaking-a-farm).
+
 Broken walls stay broken: they are saved with the world, and in multiplayer every player sees the same rubble.
 
 Health: a stone castle's wall piece 400, tower 700, gatehouse 300, keep 1200; a fort's 300, 500, 220, 800. Shots no longer fly through walls (but a castle's own archers and catapults still shoot out over theirs).

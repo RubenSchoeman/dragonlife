@@ -280,7 +280,8 @@ static func _idle(c: Creature, s: CreatureSenses) -> void:
 
 
 ## Runs from the dragon (dropping its job and what it carries): into the
-## house when in or near the yard, else away over the fields.
+## house when in or near the yard (and the house stands), else away over the
+## fields.
 static func _flee(c: Creature, s: CreatureSenses, h: HumanDef) -> void:
 	if c.job == CARRY and not c.carry.is_empty():
 		s.farm_work.store_add(c.carry[0], int(c.carry[1]))  # dropped at the door
@@ -288,7 +289,9 @@ static func _flee(c: Creature, s: CreatureSenses, h: HumanDef) -> void:
 	c.carry = []
 	var local := s.farm.to_local(c.position)
 	var reach := s.farm.footprint * 0.5 + HIDE_REACH
-	if absf(local.x) <= reach and absf(local.z) <= reach:
+	var house := s.farm.layout().house
+	var can_hide := house != null and not s.farm.broken.has(house.index)
+	if can_hide and absf(local.x) <= reach and absf(local.z) <= reach:
 		c.job = HIDE
 		c.state = Creature.State.FLEE
 		_go(c, s, s.farm_paths.places["house"])
