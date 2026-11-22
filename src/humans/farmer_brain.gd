@@ -16,6 +16,8 @@ const HOME := &"home"
 const INDOORS := &"indoors"
 ## Running into the house from a dragon.
 const HIDE := &"hide"
+## Running to the castle along the farm's road (Phase 28).
+const ROAD := &"road"
 ## A farmer this near the yard (m past its edge) runs into the house from
 ## a dragon; farther out it runs away over the fields.
 const HIDE_REACH := 12.0
@@ -52,6 +54,9 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 	var seen := HumanBrain.sees(c, s)
 	if c.job == HIDE:
 		_hide(c, s)
+		return
+	if c.job == ROAD:
+		_run_road(c, s)
 		return
 	if seen and (s.dragon_length >= FIGHT_BELOW or HumanBrain.broken(c, s)):
 		_flee(c, s, h)
@@ -297,6 +302,14 @@ static func _flee(c: Creature, s: CreatureSenses, h: HumanDef) -> void:
 		_go(c, s, s.farm_paths.places["house"])
 		_hide(c, s)
 		return
+	# Out on the fields, or with nowhere to hide: to the castle by road
+	# (round the terrace to the ramp's foot first).
+	if RoadFollow.start_line(c, s.farm_road, RoadEdge.FARM_WIDTH * 0.5, true):
+		c.job = ROAD
+		c.state = Creature.State.FLEE
+		_go(c, s, s.farm_paths.places["foot"])
+		_run_road(c, s)
+		return
 	c.state = Creature.State.FLEE
 	var away := Vector3(c.position.x - s.dragon_pos.x, 0.0, c.position.z - s.dragon_pos.z)
 	if s.dragon_dist == INF or away.length() < 0.01:
@@ -319,11 +332,26 @@ static func _hide(c: Creature, s: CreatureSenses) -> void:
 		s.farm_work.hide_until = maxf(s.farm_work.hide_until, s.hours + HIDE_HOURS)
 
 
+## Runs along the road to its castle; at the castle's end it goes in
+## (folded, as hiding ones are) and the farm keeps its farmers in a while.
+static func _run_road(c: Creature, s: CreatureSenses) -> void:
+	c.state = Creature.State.FLEE
+	var pace := c.def.walk_speed * 1.5 if c.tired > 0.0 else c.def.run_speed
+	if c.way_at < c.way.size() and _walk(c, pace) == WALKING:
+		return
+	c.way = PackedVector3Array()
+	if not RoadFollow.march(c, null, pace):
+		c.job = INDOORS
+		c.want_speed = 0.0
+		if s.farm_work != null:
+			s.farm_work.hide_until = maxf(s.farm_work.hide_until, s.hours + HIDE_HOURS)
+
+
 ## Gives up its job and claim (what it carries is kept for the barn).
 static func _drop_job(c: Creature, w: FarmWork) -> void:
 	if w != null:
 		w.release(c.id)
-	if c.job != CARRY and c.job != HOME and c.job != HIDE:
+	if c.job != CARRY and c.job != HOME and c.job != HIDE and c.job != ROAD:
 		c.job = &""
 		c.job_index = -1
 		if not c.carry.is_empty() and c.carry[0] == &"water":

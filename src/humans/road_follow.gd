@@ -44,6 +44,19 @@ static func start(c: Creature, edge: RoadEdge, from_site: StringName, run: bool 
 	return true
 
 
+## Sets `c` off along a drawn `line` (already in its direction of travel;
+## `half`: the road's half width). False when the line is too short.
+static func start_line(c: Creature, line: PackedVector3Array, half: float, run: bool = false, id: StringName = &"") -> bool:
+	if line.size() < 2:
+		return false
+	c.road = line
+	c.road_id = id
+	c.road_at = 0
+	c.road_run = run
+	c.road_half = half
+	return true
+
+
 ## Takes `c` off its road (arrived, or sent elsewhere).
 static func stop(c: Creature) -> void:
 	c.road = PackedVector3Array()
@@ -121,6 +134,24 @@ static func speed(c: Creature, on_road: bool) -> float:
 	if c.mount_id != 0:
 		return c.def.run_speed * 0.5
 	return c.def.run_speed * ratio
+
+
+## A marching human (a raid or sally party, a farmer running for the
+## castle) on its road: heads on along it at `pace` (m/s, × road_speed
+## while on it). At the end it is taken off the road and false is returned
+## (it goes on by itself); true while it marches.
+static func march(c: Creature, castle: CastleSite, pace: float) -> bool:
+	if not is_on_trip(c):
+		return false
+	var s := steer(c)
+	c.road_at = s.at
+	if s.done:
+		stop(c)
+		return false
+	var h := c.def as HumanDef
+	c.want_dir = HumanBrain.route(c, castle, s.target)
+	c.want_speed = pace * (h.road_speed if h != null and s.on else 1.0)
+	return true
 
 
 ## One think for a human on a road: walk on along it (out of its castle's

@@ -10,7 +10,7 @@ const LOOK := 6000.0
 const PLACES: Array[StringName] = [&"yard", &"barn", &"house", &"field", &"gate", &"above"]
 const FIELD_USAGE := "field <plot> <stage> [crop] [id] | field grow <hours> [id]"
 const STORE_USAGE := "store [id] | store add|take <good> <units> [id]"
-const FARM_USAGE := "farm info|animals|produce|walls [id] | farm take <pen> [n] [id] | farm fence break <pen> [id] | farm hit <segment|kind> <damage> [id] | farm break <segment|kind> [id]"
+const FARM_USAGE := "farm info|animals|produce|walls [id] | farm take <pen> [n] [id] | farm fence break <pen> [id] | farm hit <segment|kind> <damage> [id] | farm break <segment|kind> [id] | farm alarm|sally [id]"
 
 
 static func register(world: World, get_subject: Callable, teleport: Callable, session: Session = null) -> void:
@@ -64,6 +64,18 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 				if site == null:
 					return "No such farm within %.0f m" % LOOK
 				return break_pen(session, site, a[2].to_int())
+			"alarm", "sally":
+				var site := _pick(world, get_subject, a[1] if a.size() >= 2 else "nearest")
+				if site == null:
+					return "No such farm within %.0f m" % LOOK
+				if session == null or not session.is_server() or session.fauna.sallies == null:
+					return "Only the server has sallies"
+				var sallies := session.fauna.sallies
+				if a[0] == "alarm":
+					var id := sallies.alarm(site.id, session.server_seconds())
+					if id == 0:
+						return "%s raised the alarm; no sally went (%s)" % [site.id, sallies.describe(site.id)]
+				return sallies.describe(site.id)
 			"hit", "break":
 				var need := 3 if a[0] == "hit" else 2
 				if a.size() < need or (a[0] == "hit" and not a[2].is_valid_float()):
@@ -73,7 +85,7 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 					return "No such farm within %.0f m" % LOOK
 				return hit(session, site, a[1], a[2].to_float() if a[0] == "hit" else INF)
 		return "usage: " + FARM_USAGE,
-		FARM_USAGE + ": style, castle, buildings, pens, plots and state; its pens' animals; its buildings' damage; break a pen's gate open, hurt or break a building (server; default: the nearest farm)")
+		FARM_USAGE + ": style, castle, buildings, pens, plots and state; its pens' animals; its buildings' damage; break a pen's gate open, hurt or break a building; raise the alarm (its castle sallies down the road), the sally out to it (server; default: the nearest farm)")
 
 
 	DebugConsole.register("fields", func(a: PackedStringArray) -> String:

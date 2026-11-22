@@ -33,6 +33,9 @@ var farm: FarmSite
 var farm_work: FarmWork
 var farm_herds: FarmHerds
 var farm_paths: FarmPaths
+## Farmers: the drawn line of the road from the farm to its castle (the
+## farm's end first; empty: no road with a way).
+var farm_road := PackedVector3Array()
 var hours := 0.0
 ## Humans: share of its group that lies dead (0..1).
 var group_lost := 0.0

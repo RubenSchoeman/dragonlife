@@ -94,6 +94,11 @@ extends Resource
 ## there turns after twice this from the start).
 @export var raid_time := 6.0
 
+@export_group("Farms' defence")
+## Most humans sent out when one of its farms raises the alarm (Phase 28,
+## SallyRules; a home guard stays, as for a raid).
+@export_range(0, 16) var sally_max := 4
+
 @export_group("Look")
 @export var stone_color := Color(0.56, 0.54, 0.5)
 @export var roof_color := Color(0.42, 0.22, 0.16)

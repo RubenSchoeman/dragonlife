@@ -390,6 +390,7 @@ func home_from_raid(site: CastleSite, c: Creature) -> void:
 		x.raid_to = Vector3.INF
 		x.raid_home = false
 		x.goal = Vector3.INF
+		RoadFollow.stop(x)
 	# A courtyard spot (an archer too: the walls are no way up from the yard).
 	var spots := site.layout().spots
 	var p := site.centre

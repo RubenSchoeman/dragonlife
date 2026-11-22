@@ -36,6 +36,10 @@ var garrisons: GarrisonService
 var farm_animals: FarmAnimalService
 ## Server: the farms' fields and farmers (FarmWorkService).
 var farm_work: FarmWorkService
+## Server: castles' sallies to their farms (SallyService).
+var sallies: SallyService
+## Server: farm id -> its road's drawn line, the farm's end first.
+var _farm_roads := {}
 ## Server: the last corpse made (CombatService picks it up after a kill).
 var last_corpse: FoodItem
 ## Server: slowest server_tick so far (µs), for the `fauna` command and tests.
@@ -81,6 +85,8 @@ func start(world: World) -> void:
 			var f := farm_animals.find(id)
 			return farm_work.paths_of(f) if f != null else null
 		sim.hours = func() -> float: return ProduceRules.hours_of(world.clock)
+		sallies = SallyService.new(garrisons, farm_work, world.road_net())
+		sim.farm_road = func(id: StringName) -> PackedVector3Array: return farm_road(id)
 	if world.fauna_layer != null:
 		world.fauna_layer.find_dragon = func(id: int) -> Dragon: return session.dragons.get(id)
 
@@ -119,6 +125,10 @@ func _server_tick(tick: int) -> void:
 		t = Time.get_ticks_usec()
 		farm_work.update(_viewers(), ProduceRules.hours_of(clock))
 		PerfStats.since(&"farm_work", t)
+		t = Time.get_ticks_usec()
+		if not sallies.sallies.is_empty():
+			sallies.update(session.server_seconds(), _dragon_positions(), _viewers())
+		PerfStats.since(&"sallies", t)
 	if tick % SIM_EVERY == 0:
 		var t := Time.get_ticks_usec()
 		if not paused:
@@ -160,6 +170,33 @@ func damage(id: int, amount: float, killer: int = 0, breath: bool = false, from:
 			session.cue_gated("cry c%d" % id, CRY_EVERY, c.def.cry_sound, at, 0.8, c.scale)
 	_apply(sim.take_events())
 	return killed
+
+
+## A farm's road to its castle as a drawn line, the farm's end first
+## (routed once on first ask; empty: no road or no way over the land).
+func farm_road(id: StringName) -> PackedVector3Array:
+	if not _farm_roads.has(id):
+		var line := PackedVector3Array()
+		var farm := farm_work.find(id) if farm_work != null else null
+		var roads := session.world.road_net() if session.world != null else null
+		var edge := roads.road_of_farm(farm) if roads != null and farm != null else null
+		if edge != null:
+			roads.route_of(edge)
+			line = RoadFollow.line_from(edge, id)
+		_farm_roads[id] = line
+	return _farm_roads[id]
+
+
+## Where the living dragons are (players' and NPCs', not eggs).
+func _dragon_positions() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for player: NetPlayer in session.players.values():
+		if player.dragon != null and not player.body.vitals.dead:
+			out.append(player.body.global_position)
+	for npc: NpcDragon in session.npcs.values():
+		if not npc.dragon.vitals.dead and not npc.dragon.is_egg():
+			out.append(npc.dragon.global_position)
+	return out
 
 
 ## Where the players' bodies are.
@@ -220,6 +257,8 @@ func _apply(events: Array[Dictionary]) -> void:
 					session.give_xp_to_body(-killer, LevelRules.creature_kill_xp(c.def, hunted), "%s a %s" % ["hunted" if hunted else "killed", c.def.id])
 				for id in garrisons.take_cleared():
 					castle_cleared(garrisons.find(id))
+			"farm_alarm":
+				sallies.alarm(e["farm"], session.server_seconds())
 			"shout":
 				var who: Creature = e["creature"]
 				if who.def.cry_sound != &"":

@@ -866,3 +866,12 @@ Design: `docs/design/farms.md`, "Phase 27".
 - **The farm record carries `walls`** (version = herds + work + walls); no second protocol bump in the same phase.
 - **Who gets at a store:** anywhere in a broken barn; through the door of a standing one only for a dragon whose back is under 2 m (hatchlings and juveniles). An adult must break the barn. Only dragons raid; a human player's trade comes with the economy.
 - **A broken house hides nobody:** farmers run off over the fields instead.
+
+## Phase 28 — Defending farms, travel and regrowth (2026-11-22)
+
+Design: `docs/design/farms.md`, "Phase 28".
+
+- **A sally is a raid party with a negative id** (task 1): `GarrisonService.send_raid` sends both; positive ids are raids on nests (they take on only their targets), negative ids are sallies (they fight any dragon they see round the farm). No second party system.
+- **The farm alarm comes from fleeing** (task 1): a farmer or pen animal of a farm in `FLEE` with a dragon within 80 m raises it (a `farm_alarm` event, at most once per 5 s a farm). A hatchling the farmers poke at raises none.
+- **A sally's calm clock starts at the farm** (task 1): a dragon gone before the sally gets there still brings it all the way (then 20 s calm), so the player sees the castle answer; a sally that never gets there turns after 5 minutes.
+- **Farmers who run to the castle are folded there** as hiding ones are (`INDOORS`, the farm's `hide_until`), and come out at the house door later; no refugees are kept at the castle.

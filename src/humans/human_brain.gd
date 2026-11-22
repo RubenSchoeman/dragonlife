@@ -191,18 +191,23 @@ static func _raid(c: Creature, s: CreatureSenses, seen: bool, dt: float) -> void
 	var to := c.raid_to
 	if c.raid_home:
 		to = s.castle.centre if s.castle != null else c.home
+	# On foot at a run; a rider at a canter (MountRules: half a gallop), so
+	# the party keeps somewhat together.
+	var pace := c.def.run_speed * (0.5 if c.mount_id != 0 else 1.0)
+	if c.tired > 0.0:
+		pace = c.def.walk_speed * 1.5
+	c.state = Creature.State.PATROL
+	# A sally marches along the road between its castle and the farm.
+	if RoadFollow.march(c, s.castle, pace):
+		return
 	var flat := Vector2(to.x - c.position.x, to.z - c.position.z).length()
-	if not c.raid_home and flat < RaidRules.AT_NEST:
+	var there := SallyRules.AT_FARM if SallyRules.is_sally(c.raid) else RaidRules.AT_NEST
+	if not c.raid_home and flat < there:
 		c.state = Creature.State.ALERT
 		c.want_speed = 0.0
 		return
-	c.state = Creature.State.PATROL
 	c.want_dir = route(c, s.castle, to)
-	# On foot at a run; a rider at a canter (MountRules: half a gallop), so
-	# the party keeps somewhat together.
-	c.want_speed = c.def.run_speed * (0.5 if c.mount_id != 0 else 1.0)
-	if c.tired > 0.0:
-		c.want_speed = c.def.walk_speed * 1.5
+	c.want_speed = pace
 
 
 ## A crewman stays at his siege engine's side, facing the dragon, unless it

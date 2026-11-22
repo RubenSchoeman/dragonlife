@@ -32,6 +32,8 @@ var farms := func(_id: StringName) -> FarmSite: return null
 var farm_works := func(_id: StringName) -> FarmWork: return null
 var farm_herds := func(_id: StringName) -> FarmHerds: return null
 var farm_paths := func(_id: StringName) -> FarmPaths: return null
+## A farm's road to its castle, the farm's end first (empty: none).
+var farm_road := func(_id: StringName) -> PackedVector3Array: return PackedVector3Array()
 var hours := func() -> float: return 12.0
 ## id -> Creature
 var creatures := {}
@@ -42,6 +44,9 @@ var _events: Array[Dictionary] = []
 var _group_dead := {}
 ## Humans: castle site id -> share of its garrison dead (GarrisonService).
 var castle_losses := {}
+## Seconds stepped so far, and farm id -> when it last raised its alarm.
+var time := 0.0
+var _farm_alarms := {}
 
 
 func _init(p_terrain: CreatureTerrain = null) -> void:
@@ -126,6 +131,7 @@ func damage(id: int, amount: float, killer: int = 0, breath: bool = false, from:
 ## "dragon", "damage", "creature"}, {"type": "eat", "item", "food"},
 ## {"type": "shoot", "creature", "ability", "origin", "velocity"}.
 func step(dt: float, viewers: Array[Vector3], dragons: Array[Dictionary], corpses: Array[Dictionary]) -> Array[Dictionary]:
+	time += dt
 	var grid := _build_grid()
 	var groups := _group_centres()
 	for c: Creature in creatures.values():
@@ -154,6 +160,8 @@ func step(dt: float, viewers: Array[Vector3], dragons: Array[Dictionary], corpse
 					MountRules.command(c, partner, _strike_gap(c, s), s.castle != null and s.castle.covers(c.position.x, c.position.z))
 				if c.shouted:
 					_shout(c)
+				if c.farm != &"" and c.state == Creature.State.FLEE and s.dragon_dist <= SallyRules.ALARM_REACH:
+					_farm_alarm(c, s)
 		if partner != null and MountRules.is_rider(c):
 			# The horse carries it.
 			MountRules.seat(c, partner)
@@ -214,6 +222,16 @@ func _shout(c: Creature) -> void:
 		other.alarm_pos = c.alarm_pos
 		other.alarm_time = HumanBrain.ALARM_SECONDS
 	_events.append({"type": "shout", "creature": c})
+
+
+## A farmer or pen animal runs from a dragon: its farm's alarm (a
+## "farm_alarm" event {farm, dragon, position}), at most once every
+## SallyRules.ALARM_EVERY s a farm.
+func _farm_alarm(c: Creature, s: CreatureSenses) -> void:
+	if time - float(_farm_alarms.get(c.farm, -INF)) < SallyRules.ALARM_EVERY:
+		return
+	_farm_alarms[c.farm] = time
+	_events.append({"type": "farm_alarm", "farm": c.farm, "dragon": s.dragon_id, "position": s.dragon_pos, "creature": c})
 
 
 ## A charging knight's lance meets its dragon at a gallop (KnightCharge.hits):
@@ -317,7 +335,9 @@ static func missile_of(def: FaunaDef) -> AbilityDef:
 func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary], grid: Dictionary, groups: Dictionary) -> CreatureSenses:
 	var s := CreatureSenses.new()
 	var hunts := c.def.behaviour == FaunaDef.PREDATOR and not c.is_fish()
-	if c.raid != 0 and c.def.behaviour == FaunaDef.HUMAN:
+	# Raids on a nest (positive party ids) take on only their targets; a
+	# sally (negative) fights what it sees round the farm.
+	if c.raid > 0 and c.def.behaviour == FaunaDef.HUMAN:
 		_sense_raid(c, s, dragons)
 	for d in dragons:
 		if s.raid_target:
@@ -328,7 +348,7 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 			continue  # a human player is one of them; tame animals know it (docs/design/human_player.md)
 		var p: Vector3 = d["position"]
 		var dist := p.distance_to(c.position)
-		if c.raid != 0 and dist >= HumanBrain.CLOSE:
+		if c.raid > 0 and dist >= HumanBrain.CLOSE:
 			continue  # a raider takes on only its targets, or a dragon right by it
 		if dist < s.dragon_dist:
 			_sense_dragon(s, d, dist)
@@ -354,6 +374,7 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 			s.farm_work = farm_works.call(c.farm)
 			s.farm_herds = farm_herds.call(c.farm)
 			s.farm_paths = farm_paths.call(c.farm)
+			s.farm_road = farm_road.call(c.farm)
 			s.hours = hours.call()
 	if c.def.behaviour == FaunaDef.HUMAN:
 		if c.post_of != 0:

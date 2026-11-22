@@ -491,3 +491,56 @@ Umbrella decisions 8 (the store) and 3 (building health) in detail. Four tasks, 
 - Scenario `farm_store` (seed 1, fort farm `-1_0/0`, adult fire dragon): `store add` fills eggs 2, milk 2, wool 5; an adult at the standing barn's door gets nothing; fire burns the barn in 10 s (not solid, the view rebuilt, in the save record); in the ruins it eats eggs then milk (food +~56), the wool stays, `store:empty`; a water jet washes a pen's gate away in 10 s and its animals are gone. Screenshots `barn_burnt`, `store_raid`.
 - Tests: `test_farm_store` (`test_where_a_dragon_gets_at_the_store`).
 - Wiki: `farms.md` (raiding the store, "Coming next").
+
+## Phase 28 — defending farms, travel and regrowth (plan, 2026-11-22)
+
+Umbrella decision 9 in detail, on top of Phase 27's store and broken buildings. Four tasks, as in the ROADMAP. Raid parties (`GarrisonService.send_raid`, `HumanBrain._raid`) and roads (`RoadFollow`) are reused; farmers' hiding (`FarmWork.hide_until`, folded indoors) is reused for farmers who reach the castle.
+
+### Task 1: the farm alarm and the sally
+
+- **The alarm:** a farmer or pen animal of a farm that runs from a dragon (`Creature.State.FLEE` with a dragon sensed) raises the farm's alarm: a `farm_alarm` event from `FaunaSim` ({farm, dragon, position}), at most one per farm every `SallyRules.ALARM_EVERY` (5 s).
+- **Farmers flee by road:** a farmer in or near the yard still runs into the standing house; one out on the fields, or with the house broken, runs to its castle along the farm's road (job `ROAD`, `RoadFollow` on the farm → castle line, at a run). At the castle's end it is folded as indoors (`INDOORS`) and the farm's `hide_until` keeps its farmers in; they come out at the house door later as hiding ones do. A farm without a road (no way over the land) runs away over the fields as before. The road line reaches the brain through `CreatureSenses.farm_road` (`FaunaSim.farm_road`, the farm end first; routed once on the server).
+- **The sally:** `SallyRules` (`src/humans/sally_rules.gd`, plain static): `size(garrison, def)` = min(`CastleDef.sally_max`, `RaidRules.spare`) (fort 4, castle 6; a home guard stays), `turn_home(size, dead, calm, out)`: half dead, no dragon within `AREA` (150 m) of the farm for `CALM` (20 s), or out longer than `MAX_SECONDS` (300 s). `SallyService` (`src/humans/sally_service.gd`, server, run by `FaunaService` once a second): a farm alarm makes the farm's castle (held, not empty) send one sally per farm at a time through `GarrisonService.send_raid` (live humans free to go first, the rest spawned at the gate; riders on stable horses). **Sally party ids are negative** (raid parties are positive), `raid_nest` 0, `raid_to` the foot of the farm's ramp.
+- **By road:** each member starts on the castle → farm road (`RoadFollow.start`, run); `HumanBrain._raid` marches along a road while it has one (`RoadFollow.march`), straight on from its end. A sally member sees dragons as a garrison human does (not only raid targets), leashed round the farm (its `home` is the farm), and fights them on the way too. At the farm it stands within `SallyRules.AT_FARM` (10 m) of the ramp's foot. Turning home it gets the farm → castle road and marches into the courtyard (`home_from_raid`); with no player within `GarrisonService.LEAVE` of the farm or any member, the whole sally is home at once (`fold_raider`). No off-screen fight: only players are at farms.
+- **Console:** `farm alarm [id]` (raise the alarm at the nearest farm, as if a farmer saw you), `farm sally [id]` (the farm's sally: members, where, why home).
+- Tests: `test_sally` (rules; a farmer runs along the road and is folded at the castle; a sally member marches along the road, fights a dragon in sight, turns home; the service sends one sally per farm, ends it when calm, folds it when nobody is near).
+
+### Task 2: farmers carry goods to the castle
+
+- **The castle store:** `CastleDef.store_capacity` (fort 300, castle 500); a `FarmStore` per castle in `GarrisonService.stores` (made on first look, empty), saved in `castles.json` as `"store"`. Console `castle store [id]`. Not synced (only the server's console reads it until the economy).
+- **`CarryRules`** (`src/world/carry_rules.gd`, plain static): loads leave at `LOAD_HOURS` (10:00 and 15:00) when the farm's store holds at least `MIN_UNITS` (10); a load is up to `LOAD_KG` (60 kg, by `GoodDef.weight`), the goods with most units first (`load(store) -> [[good, units], ...]`, taken out of the store).
+- **Live:** at a load hour a free farmer takes job `CART` (claim `"cart"`): to the barn, takes the load, out of the gate and along the road to the castle at a walk; at the castle's end the load goes into the castle store (`FarmWork.ship`, a Callable `FarmWorkService` sets); it walks back along the road and takes up farm work again. Killed on the road, the load is lost; folded on the way there, it is delivered; at night on the road it walks on.
+- **Off-screen:** `FarmWork.advance` (not live) takes a load at each load hour since `carried` (the hour of the last one, saved; never before `live_at`) and ships it. A load makes the farm touched (saved), so the castle store never gets a load twice after a restart.
+- Tests: `test_carry` (load choice by weight, off-screen loads shipped once, saved hour, a live farmer carries a load down the road and back).
+
+### Task 3: farms regrow the castle
+
+- **Empty, not cleared:** `CastleGarrison.is_cleared()` means a ruin for good (`cleared`) only; `is_empty()`: it has humans in its style but none left, and is not cleared. `check_cleared(farms_held)`: cleared only when no human is left *and* no farm of it has a farmer. `GarrisonService.farms_held` (a Callable, set by `FaunaService` from `FarmWorkService`; tests without farms: none) gives it; a farmer's death checks its castle again (`GarrisonService.check_ruin`), so the last farmer of an empty castle's last farm makes it a ruin (clear XP to players near, as before). An empty castle does not raid or sally; its stable keeps its horses.
+- **Recruits:** `CastleGarrison.levy` (progress, saved `"levy"`): while a held castle is short (`next_levy()`), each of its farms with ≥ 2 farmers adds one recruit an in-game day. A recruit's role is the next short one, but riders and knights only once the castle has a group (`GROUP`, 4) again. Off-screen (no player within `ENTER` of the castle or the farm) the recruit is counted at once. Near a player it walks: spawned at the farm's ramp foot, on the farm → castle road; reaching the castle's end it joins the garrison (counted, a courtyard spot as home); killed on the way, nothing is gained; folded on the way, it is counted.
+- **Farmers and herds regrow:** `FarmWork.regrow` (progress, saved `"regrow"`): one farmer a day per farm with ≥ 2 left, up to full; `FarmHerds.regrow` (per kind, saved `"regrow"`): one head a day per pen kind with ≥ 2 left. `FarmWorkService.regrow(days)` / `FarmAnimalService.regrow(days)` beside `GarrisonService.regrow` (farms looked at or saved).
+- **Old worlds:** a castle cleared under Phase 20's rule had its soldiers all dead; its farms are now empty by rule (`FarmWork` of a cleared castle's farm has no farmers), so old worlds stay as they were. `castles.json` format 4 (`_castles_3_to_4`): a cleared castle's record gets `"farms_emptied": true`; the server strikes those farms' farmers off once on load (saved in `farms.json`, so a later rule change cannot bring them back) and drops the flag.
+- Messages: "Every soldier of the fort is dead. Its farms will send new ones." (empty); "… is a ruin for good" (cleared, XP).
+- Tests: `test_castle_garrison` (empty vs cleared, levy order and the group rule), `test_garrison` (recruit walks in, dies, folds), `test_farm_work` / `test_farm_herds` (regrowth), `test_world_save` (castles 3 → 4).
+
+### Task 4: console, scenarios, mp, balance, wiki
+
+- Console: `farm regrow <days> [id]` (pass days of regrowth for the castle and its farms), `castle levy [id]`.
+- Scenario `farm_defence` (seed 1, fort farm `-1_0/0`): a dragon lands on the fields; a farmer runs; the alarm brings a sally down the road (screenshot `sally_road`); the dragon flies off; the sally turns home and is back in the courtyard; a farmer flees by road when the house is broken.
+- Scenario `castle_refill`: kill the fort's garrison (console), the castle is empty (not cleared, message); days pass with a player near: recruits walk in from the farm (screenshot `recruit_road`); empty every farm and kill the rest: a ruin for good with XP.
+- mp test: the sally and a recruit are seen by BotA (fauna roster), the castle record holds the refilled count.
+- Balance: sally size against an adult; recruits a day against castle size (a fort back in ~3 days with 2 farms).
+- Wiki: `farms.md` ("Defending farms", "Carts to the castle", "Farms regrow the castle"), `castles.md` (cleared vs empty), `console.md`.
+
+## As built — Phase 28
+
+### Task 1: the farm alarm and the sally (2026-11-22)
+
+- As planned: `SallyRules` (`src/humans/sally_rules.gd`: `size`, `turn_home`, `near_farm`, `is_sally`; `ALARM_EVERY` 5 s, `ALARM_REACH` 80 m, `AT_FARM` 10 m, `AREA` 150 m, `CALM` 20 s, `MAX_SECONDS` 300 s), `CastleDef.sally_max` (fort 4, castle 6), `SallyService` (`src/humans/sally_service.gd`, `FaunaService.sallies`; `alarm`, `update`, `turn_home`, `sally_of`, `describe`; `road_of` for tests).
+- The alarm: `FaunaSim._farm_alarm` (a `farm_alarm` event; `FaunaSim.time` counts stepped seconds); `FaunaService` sends it to `SallyService.alarm`.
+- **The calm clock starts once the first member is at the farm** (`at_farm`); found by the test: a dragon that flew off at once turned the sally home halfway down the road.
+- Roads: `RoadFollow.march(c, castle, pace)` (on along the road, × `road_speed` on it; false at its end) and `start_line` (a line without a `RoadEdge`); `HumanBrain._raid` marches a party's road first. `FaunaSim.farm_road` / `CreatureSenses.farm_road` (`FaunaService.farm_road`: routed once per farm, cached). `home_from_raid` takes a member off its road.
+- Farmers: job `ROAD` (`FarmerBrain._run_road`): round the terrace to the ramp's foot by `FarmPaths` first (found by the test: straight from behind the yard it ran into the terrace), then the road at a run; at its end `INDOORS` and `hide_until`.
+- Sensing: only raids on nests (`raid > 0`) take on only their targets.
+- Console: `farm alarm [id]`, `farm sally [id]`.
+- Tests: `tests/unit/test_sally.gd` (rules; a farmer on the fields runs to the castle by road; the alarm sends a sally of 4 down the road, one per farm, all at the farm, home once calm and back in the courtyard; a sally fights a dragon at the farm; nobody near folds it; an empty castle sends nobody).
+- Wiki: `farms.md` "Defending farms", console rows.

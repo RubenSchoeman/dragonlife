@@ -313,7 +313,7 @@ Owner request (2026-11-19): farms near castles (close enough for the castle to c
 
 ## ⬜ Phase 28 — Defending farms, travel and regrowth
 
-- [ ] Farm alarm: farmers flee by road; the castle sends a sally party along the road and marches it home (task 1)
+- [x] Farm alarm: farmers flee by road; the castle sends a sally party along the road and marches it home (task 1)
 - [ ] Farmers carry goods to the castle store by road (task 2)
 - [ ] Farms regrow the castle: an empty castle with farmers left gets soldiers back; farmers and herds regrow; a castle and all its farms empty is a ruin; `castles.json` migration (task 3)
 - [ ] Console `farm alarm`, `farm regrow`; scenarios `farm_defence`, `castle_refill`; mp test; balance; wiki (task 4)

@@ -95,19 +95,28 @@ Every building, fence piece and the well has health, and **every elemental attac
 Health: house 300, barn 400, well 150, each fence piece or gate 60.
 
 - A **pen** with a broken fence or gate loses its animals: they bolt and run wild.
-- With the **house** broken the farmers have nowhere to hide: they run off over the fields instead.
+- With the **house** broken the farmers have nowhere to hide: they run for the castle down the road instead (see [Defending farms](#defending-farms)).
 - A broken **barn** opens the store to a dragon (see [The farm store](#the-farm-store)).
 - Broken buildings stay broken: they are saved with the world, and every player sees the same heaps.
+
+## Defending farms
+
+A farm belongs to a castle, and the castle comes to its help.
+
+- **The alarm:** when a farmer or a pen animal runs from a dragon, the farm raises its alarm and the castle hears it.
+- **The farmers run:** one in or near the yard runs into the house; one out on the fields (or with the house broken) runs round the yard and **down the road to the castle**, and stays there a while before going home.
+- **The sally:** the castle sends soldiers out of its gate and **down the road** to the farm: up to 4 from a fort, 6 from a castle, never its last home guard. Riders come on horseback. They fight any dragon they see on the way or round the farm, then stand by the farm's gate ramp.
+- **Back home:** once no dragon has been within 150 m of the farm for 20 seconds (or half of them are dead, or after 5 minutes) they march back up the road into the courtyard. One sally per farm at a time; a castle with nobody left sends nobody.
 
 ## Roads
 
 A road runs from each castle's gate to each of its farms, and between neighbouring castles (up to 4 km apart, when no other castle stands between them). Castle roads are wide gravel ways, farm roads narrower earth tracks. Roads go round steep slopes, lakes, castles and fields; no road crosses the sea (there are no bridges). No plants grow on a road. Dig a hole in one and the road is gone there. Roads are drawn within about 800 m (more with a longer view distance). A road may ford a shallow stream (under half a metre deep).
 
-People keep to the roads: a soldier or farmer sent along one walks (or runs) its whole length and goes a fifth faster on it than across open country. Nobody travels the roads on their own yet; that comes with the farmers and the castle coming to a farm's help.
+People keep to the roads: a soldier or farmer sent along one walks (or runs) its whole length and goes a fifth faster on it than across open country. Soldiers march them to a farm under attack, and frightened farmers run them to the castle.
 
 ## Coming next
 
-Farms are the start of the **human economy**: people travelling the roads and a store in each barn. Next, attack a farm and its castle sends soldiers down the road to fight for it, and farmers carry their goods to the castle.
+Farms are the start of the **human economy**: people travelling the roads and a store in each barn. Next, farmers carry their goods to the castle, and a castle whose soldiers are all dead gets new ones from its farms.
 
 ## Console
 
@@ -121,6 +130,7 @@ Farms are the start of the **human economy**: people travelling the roads and a 
 | `farm fence break <pen> [id]` | (Host) break a pen's gate: its animals run off wild |
 | `farm walls [id]` | A farm's damaged and broken buildings and fences |
 | `farm hit <segment\|kind> <damage> [id]`, `farm break <segment\|kind> [id]` | (Host) hurt or break a segment, by number or the first standing one of a kind (house, barn, well, fence, pen_fence, pen_gate) |
+| `farm alarm [id]`, `farm sally [id]` | (Host) raise a farm's alarm (its castle sallies down the road); the sally out to a farm: how many, where, why it went home |
 | `fields [id]` | Each plot: crop, stage, hours to the next stage or "waits for water", food on it, the job it wants and the farmer on it |
 | `field <plot> <stage> [crop] [id]` | (Host) set a plot's stage (stubble, ploughed, sown, sprouting, growing, ripe) and crop |
 | `field grow <hours> [id]` | (Host) work a farm's fields that many in-game hours further |
