@@ -5,9 +5,11 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise continue Phase 28 (defending farms, travel and regrowth) with task 3 (farms regrow the castle): its plan is in docs/design/farms.md, "Phase 28 — defending farms, travel and regrowth (plan)", and tasks 1–2 as built are under "As built — Phase 28". Quick-test each task (tools/check.sh <scenarios>, add mp when networking changes), commit each task and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise continue Phase 28 (defending farms, travel and regrowth) with task 4 (console, scenarios farm_defence and castle_refill, mp, balance, wiki), then the full check: its plan is in docs/design/farms.md, "Phase 28 — defending farms, travel and regrowth (plan)", and tasks 1–3 as built are under "As built — Phase 28". Quick-test each task (tools/check.sh <scenarios>, add mp when networking changes), commit each task and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
+
+**Phase 28 — Defending farms, travel and regrowth: tasks 1–3 of 4 done (2026-11-22).** Task 3: farms regrow the castle. A castle with no soldier left is only **empty** while a farm of it has a farmer (`CastleGarrison.is_empty`, `check_cleared(farms_held)`; no raids or sallies, keeps its horses, message "Every soldier of the fort is dead. Its farms will send new ones."); the last farmer gone makes it a ruin (XP as before; `GarrisonService.check_ruins` each update). Levy: each farm with ≥ 2 farmers sends one recruit a day while the castle is short (footmen, archers, then mounted roles once 4 are there; `levy` saved); near a player the recruit walks up the farm road (`GarrisonService.recruits`, party `RECRUIT`), else it is counted at once; killed on the way: nothing. Farmers and pen heads regrow one a day with ≥ 2 left (`"farmer_regrow"`, `"pen_regrow"` in farms.json). castles.json format 4: old cleared castles get `"farms_emptied"` (their farmers struck off once on load). `castle clear` kills the farms' farmers too. Test `test_levy`; wiki castles.md, farms.md. Quick check (1029 unit tests; castle_clear, garrison, raid, raid_offline, road) passed. Next: task 4.
 
 **Phase 28 — Defending farms, travel and regrowth: tasks 1–2 of 4 done (2026-11-22).** Task 2: farmers carry loads to the castle store by road (`CarryRules`: 10:00 and 15:00 when the store holds ≥ 10 units, up to 60 kg, most-held goods first; `FarmerBrain` job `CART`: barn → road → castle gate → back; a dragon before it leaves puts the load back, on the road it runs on; killed: lost, folded: delivered); off-screen loads shipped at each hour since `FarmWork.carried` (saved; the first look sets it to now); castle store `CastleDef.store_capacity` (fort 300, castle 500) in `GarrisonService.stores`, saved as `"store"` in castles.json (optional keys, no format bumps); console `castle store`, `farm cart`; test `test_carry`; wiki "Carts to the castle". Quick check (1017 unit tests; crops, farm_store, road, garrison) passed. Next: task 3 (farms regrow the castle).
 
@@ -365,7 +367,7 @@ Owner request: farms near castles (close enough for the castle to fight for them
 ## Next task
 
 1. Apply any new owner play-test feedback first, one task per item (`docs/PLAYTEST.md`).
-2. Otherwise Phase 28 task 3: farms regrow the castle (empty vs cleared, levy, farmer and herd regrowth, `castles.json` format 4; plan in `docs/design/farms.md`, "Phase 28"), then task 4 (console, scenarios `farm_defence` and `castle_refill`, mp, balance, wiki), then the full check.
+2. Otherwise Phase 28 task 4 (console, scenarios `farm_defence` and `castle_refill`, mp, balance, wiki), then the full check.
 3. Road follow-ups (backlog): road speed for the human player (client-predicted movement), bridges.
 3. Phase 22 follow-ups still open (unscheduled): wild dragons that hunt human players, slow/push breath on a human, horse stamina, human upgrades, human-vs-human fights.
 
