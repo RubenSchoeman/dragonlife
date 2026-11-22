@@ -852,3 +852,17 @@ Owner request; Phases 23–28; umbrella note `docs/design/farms.md`. Owner choic
 - **`Creature.State.WORK`** (task 3) is a new synced state (one byte, appended), drawn by `BipedPose.work`.
 - **Fields before farmers** (task 4): `FarmWorkService.update` works a farm's fields out before it spawns farmers, so the time they were away is never skipped.
 - **A field is food under the mouth** (task 4): eating checks for a plot under the mouth (≤ 2.5 m over its ground) after loose food and before wild plants; ripe gives the crop's portions, growing half.
+
+## Phase 27 — Farm store and broken farms (2026-11-22)
+
+Design: `docs/design/farms.md`, "Phase 27".
+
+- **Goods are a content kind** (`content/goods`, `GoodDef`): a good names the food a dragon gets and the portions a unit gives (a crop's good: plot portions / yield, so the harvest feeds as much as the field did). Crops' `yield_good` and animals' `produce` must be goods (registry).
+- **The store counts float units, capped, waste over the cap:** a dragon eats a unit a bite at a time, so units are floats; a full store turns goods away (the harvest is lost, the plot still goes to stubble), so off-screen farms cannot grow a store without end before Phase 28 moves goods out.
+- **The barn tally became the store** (`farms.json` format 3: `barn` → `store`; `PROTOCOL_VERSION` 29).
+- **Wood ratios** (`AbilityDef.wood_ratio`): fire 2, frost 0.8, water 1, rock spit and catapult stone 1.5, arrows and bolts 0. Frost and water raised from the umbrella's 0.6 / 0.4 so the play-test's "freeze or wash a barn" takes under a minute or two, not three.
+- **Every elemental attack hurts every building, checked:** the registry refuses a dragon's or siege engine's damaging ability with a 0 `stone_ratio` or `wood_ratio`.
+- **Farm damage reuses `CastleWalls`** per farm (`FarmBuildingService`, `Session.farm_buildings`); a broken segment is a charred heap that is drawn but not solid (a dragon walks into a burnt barn; a castle's rubble is solid to stand on).
+- **The farm record carries `walls`** (version = herds + work + walls); no second protocol bump in the same phase.
+- **Who gets at a store:** anywhere in a broken barn; through the door of a standing one only for a dragon whose back is under 2 m (hatchlings and juveniles). An adult must break the barn. Only dragons raid; a human player's trade comes with the economy.
+- **A broken house hides nobody:** farmers run off over the fields instead.

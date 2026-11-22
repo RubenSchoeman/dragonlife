@@ -302,7 +302,7 @@ Owner request (2026-11-19): farms near castles (close enough for the castle to c
 
 **Play-test:** watch a farmer plough, sow, water and harvest a plot over a few days; eat a ripe wheat field.
 
-## 🟨 Phase 27 — Farm store and broken farms (in progress; design note `docs/design/farms.md`, "Phase 27")
+## 🟨 Phase 27 — Farm store and broken farms (tasks done; owner play-test pending; design note `docs/design/farms.md`, "Phase 27")
 
 - [x] `GoodDef` content kind (milk, eggs, wool, grains, vegetables, meats; edible ones name a food) (task 1)
 - [x] `FarmStore` per farm: farmers fill it, capacity; saved and synced; console `store` (task 2)

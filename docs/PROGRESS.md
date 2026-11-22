@@ -5,9 +5,11 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise start Phase 27 (farm store and broken farms): read docs/ROADMAP.md (Phases 23–28) and the umbrella note docs/design/farms.md (decisions 3 and 8, and "As built — Phase 26" for the barn tally), and write the Phase 27 part of the note first. Quick-test each task (tools/check.sh <scenarios>, add mp when networking changes), commit each task and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise start Phase 28 (defending farms, travel and regrowth): read docs/ROADMAP.md (Phases 23–28) and the umbrella note docs/design/farms.md (decision 9, and "As built — Phase 27" for the store and broken buildings), and write the Phase 28 part of the note first. Quick-test each task (tools/check.sh <scenarios>, add mp when networking changes), commit each task and update the docs. Tell me when to clear the context again.
 ```
 ## Current phase
+
+**Phase 27 — Farm store and broken farms: done (tasks 1–4); owner play-test pending.** End-of-phase full check (2026-11-22): 1003 unit tests, 99 scenarios, mp test (server + 3 bots) and export smoke all passed (68 min 20 s). Plan: `docs/design/farms.md`, "Phase 27" (written 2026-11-22). Task 1: `GoodDef` (content kind `goods`, 12 goods with units in portions; foods `milk`, `eggs`); registry checks crop yields and animal produce are goods; wiki goods table. Task 2: `FarmStore` (capacity by style: farm 120, dairy 100, grain 160; most filling eaten first) replaces the barn tally; `farms.json` format 3 (barn → store migration); `PROTOCOL_VERSION` 29; console `store`, `store add|take`; mp test checks the store in the record. Task 3: farm buildings, fences and the well have health (house 300, barn 400, well 150, fence 60) through `FarmBuildingService` (CastleWalls per farm); `AbilityDef.wood_ratio` (fire 2, frost 0.8, water 1, rock spit and catapult 1.5; claws 0.6); registry: every damaging elemental attack hurts stone and wood; broken pieces are low charred heaps (walk-through); a broken pen lets its animals out, a broken house sends farmers running; saved and synced; console `farm walls|hit|break`. Task 4: `StoreRaid`: a dragon eats the store standing in a broken barn, or by the door when small (hatchling/juvenile); scenario `farm_store`. Quick checks after each task passed.
 
 **Phase 26 — Crops and farmers: done (tasks 1–4); owner play-test pending.** End-of-phase full check (2026-11-21): 987 unit tests, 98 scenarios, mp test (server + 3 bots) and export smoke all passed (67 min 37 s). Plan: `docs/design/farms.md`, "Phase 26" (written 2026-11-21). Task 1 (2026-11-21): `CropDef` (content kind `crops`: wheat, barley, cabbage, carrot, turnip) and crop foods; `PlotState`, `FieldRules` (stubble → ploughed → sown → sprouting → growing → ripe; plough, sow, water, harvest; spoil; a dragon's meal; off-screen work-out event by event), `FarmWork` (a farm's plots, farmers, barn; untouched farms not saved). Test `test_field_rules`. Task 2 (2026-11-21): `FarmWorkService` (farms within 1.5 km kept current), `farms.json` format 2 (plots, farmers, barn), farm state record carries the fields (`PROTOCOL_VERSION` 28), plants drawn (`FieldMeshes`, `FieldView`, `FarmLayer.fields`, `Session.farm_fields`). Tests `test_farm_work`, `test_world_save`; scenario `crops` part 1. Quick check (unit + farm, farm_animals, save_reload, crops, mp) passed. Task 3 (2026-11-21): `farmer` content (pitchfork, straw hat), `Creature.State.WORK` and its pose, `FarmPaths`, `FarmerBrain` (jobs by urgency with claims, walk, work, carry to the barn, hide in the house from a dragon, in at night), farmers spawned by `FarmWorkService`; off-screen work not back-dated (`not_before`). Test `test_farmer`; scenario `crops` part 2. Quick check (986 unit + crops, farm, farm_animals, garrison, human_fight, mp) passed. Task 4 (2026-11-21): a dragon eats a field plot (`Session._feed_on_field`, `FarmWorkService.plot_at`); console `fields`, `field`, `field grow`, `farmers`, `barn`; scenario `crops` part 3 (eat a ripe wheat plot to stubble; a day away worked out; in at nightfall); fields worked out before farmers come back; `perf_server` with a farm in range (127 ms/s, 119 without; budget 150); mp test: a plot change reaches BotA; wiki "Crops and farmers" (crops table). Quick check (unit + crops, farm, farm_animals, berries, save_reload, mp) passed.
 
@@ -296,6 +298,18 @@ Owner play-tests are logged in `docs/PLAYTEST.md` (open items first). 2026-11-15
 
 Owner request: castles with foot soldiers, archers, catapults and knights; wild and tame horses; raids on a nest near a castle every few days (more humans at a higher level) until the castle is cleared; survivors repopulate; later, play as a human. Planned as Phases 15–22 in `docs/ROADMAP.md`; umbrella design note `docs/design/castles.md`; decisions in `docs/DECISIONS.md` ("Castles, humans and horses — plan"). Nothing built yet.
 
+## Phase 27 play-test checklist (owner): farm store and broken farms
+
+`tools/run.sh -- --seed=1`, `tpfarm nearest gate` (the fort's farm `-1_0/0`); `grow adult`; `store`, `farm walls`.
+
+- [ ] `store` shows what the farmers brought in (harvests, milk, eggs, wool); it fills over a day or two (`field grow 24`).
+- [ ] As a fire dragon, burn the barn down (about 10 s of breath): it falls into a low charred heap you can walk through; nearby fences may burn too.
+- [ ] As a frost or water dragon, break another building or fence piece (slower); claws work too, bites do not.
+- [ ] Stand in the burnt barn and eat (F): meat and eggs first, then milk, grain and vegetables; the wool stays; `store` goes down.
+- [ ] As a hatchling or juvenile, eat at the barn door without breaking it; as an adult you cannot.
+- [ ] Break a pen's fence: its animals bolt; break the house: the farmers run off over the fields instead of hiding.
+- [ ] Save, quit, load (and in multiplayer, on the other player's screen): the heaps and the emptied store are the same.
+
 ## Phase 26 play-test checklist (owner): crops and farmers
 
 Start with `tools/run.sh -- --seed=1` and `tpfarm nearest gate` (the fort's farm `-1_0/0`), or any farm (`farms`).
@@ -347,7 +361,7 @@ Owner request: farms near castles (close enough for the castle to fight for them
 ## Next task
 
 1. Apply any new owner play-test feedback first, one task per item (`docs/PLAYTEST.md`).
-2. Otherwise Phase 27 (farm store and broken farms): write its part of `docs/design/farms.md` (decision 8 and the building health of decision 3) first, then task 1 (`GoodDef`). The barn tally `FarmWork.barn` (Phase 26) is what `FarmStore` replaces.
+2. Otherwise Phase 28 (defending farms, travel and regrowth, the last farm phase): write its part of `docs/design/farms.md` (decision 9; the store and broken buildings as built in Phase 27) first, then its task 1.
 3. Road follow-ups (backlog): road speed for the human player (client-predicted movement), bridges.
 3. Phase 22 follow-ups still open (unscheduled): wild dragons that hunt human players, slow/push breath on a human, horse stamina, human upgrades, human-vs-human fights.
 
