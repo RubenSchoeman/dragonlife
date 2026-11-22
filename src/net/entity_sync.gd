@@ -25,7 +25,7 @@ var _castle_sent := {}
 ## Server: peer id -> {farm id -> herds + work version the client has}.
 var _farm_sent := {}
 ## Client: farm id -> {"pens": {kind: heads left}, "produce": {kind: [stock,
-## at]}, "plots": [PlotState record, ...], "farmers": n, "barn": {good: n},
+## at]}, "plots": [PlotState record, ...], "farmers": n, "store": {good: units},
 ## "version": int} of the farms the server told about (a farm missing here
 ## is untouched: full pens, full produce, fields worked out from the seed).
 var farms := {}
@@ -126,7 +126,7 @@ func _sync_farms(player: NetPlayer) -> void:
 
 
 ## One farm's state for a client: [id, {"pens", "produce", "plots",
-## "farmers", "barn"}, version] (either part may be missing).
+## "farmers", "store"}, version] (either part may be missing).
 static func farm_record(id: StringName, h: FarmHerds, w: FarmWork = null) -> Array:
 	var rec := h.to_save() if h != null else {}
 	if w != null:

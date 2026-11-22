@@ -45,7 +45,8 @@ These are the most useful ones for playing and testing.
 | `farms [radius]`, `farm info [id]` | The farms near you; one farm's details (see [Farms](farms.md)) |
 | `tpfarm [id\|nearest] [yard\|barn\|house\|field\|gate\|above]` | Go to a farm |
 | `farm animals [id]`, `farm produce [id]`, `farm take <pen> [n] [id]`, `farm fence break <pen> [id]` | A farm's pens: heads left, how many are about; the milk, eggs and wool in stock; take some; break a pen's gate so its animals run off wild (server) |
-| `fields [id]`, `field <plot> <stage> [crop] [id]`, `field grow <hours> [id]`, `farmers [id]`, `barn [id]` | A farm's plots (crop, stage, job); (host) set a plot or work the fields further; its farmers and their jobs; what is in its barn (see [Farms](farms.md#crops-and-farmers)) |
+| `fields [id]`, `field <plot> <stage> [crop] [id]`, `field grow <hours> [id]`, `farmers [id]` | A farm's plots (crop, stage, job); (host) set a plot or work the fields further; its farmers and their jobs (see [Farms](farms.md#crops-and-farmers)) |
+| `store [id]` (or `barn`), `store add\|take <good> <units> [id]` | What a farm's store holds; (host) put goods in or take them out (see [Farms](farms.md#the-farm-store)) |
 | `roads [radius]`, `road info [id]` | The roads near you; one road's details (see [Farms](farms.md)) |
 | `tproad [id\|nearest] [a\|b\|middle\|<0..1>]` | Go onto a road |
 | `road walk <role> [run] [id]` | (Host) send a human along a road |

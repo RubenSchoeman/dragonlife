@@ -187,7 +187,7 @@ func _fold_one(id: StringName, c: Creature) -> void:
 		w.release(c.id)
 		# What it carried reaches the barn (it was on its way).
 		if c.job == FarmerBrain.CARRY and not c.carry.is_empty():
-			w.add_to_barn(c.carry[0], int(c.carry[1]))
+			w.store_add(c.carry[0], int(c.carry[1]))
 	(_live.get(id, {}) as Dictionary).erase(c.id)
 	sim.remove(c.id)
 
@@ -259,7 +259,7 @@ func from_save(data: Dictionary) -> void:
 		if not data[id] is Dictionary:
 			continue
 		var rec: Dictionary = data[id]
-		if not (rec.has("plots") or rec.has("farmers") or rec.has("barn")):
+		if not (rec.has("plots") or rec.has("farmers") or rec.has("store")):
 			continue
 		var fid := StringName(str(id))
 		if works.has(fid):
@@ -271,7 +271,7 @@ func from_save(data: Dictionary) -> void:
 static func _merge(out: Dictionary, id: String, rec: Dictionary) -> void:
 	var into: Dictionary = out.get(id, {})
 	for k: Variant in rec:
-		if k in ["plots", "farmers", "barn"]:
+		if k in ["plots", "farmers", "store"]:
 			into[k] = rec[k]
 	out[id] = into
 

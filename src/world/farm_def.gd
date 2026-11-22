@@ -24,6 +24,8 @@ extends Resource
 ## is the farm's store (Phase 27).
 @export var house_size := Vector3(8.0, 3.0, 6.0)
 @export var barn_size := Vector3(12.0, 4.5, 8.0)
+## Most units of goods the barn's store holds (FarmStore).
+@export var store_capacity := 120
 
 @export_group("Pens")
 ## Animal kind (a fauna id, Phase 25) -> head count; one fenced pen each.
@@ -143,6 +145,8 @@ func problems() -> PackedStringArray:
 		if h <= 0.0:
 			out.append("%s: every health must be over 0" % what)
 			break
+	if store_capacity < 1:
+		out.append("%s: store_capacity must be 1 or more" % what)
 	if claw_ratio < 0.0:
 		out.append("%s: claw_ratio must not be negative" % what)
 	return out

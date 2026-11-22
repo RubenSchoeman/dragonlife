@@ -82,7 +82,7 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 		CARRY:
 			if _walk(c) != WALKING:
 				if not c.carry.is_empty():
-					w.add_to_barn(c.carry[0], int(c.carry[1]))
+					w.store_add(c.carry[0], int(c.carry[1]))
 				c.carry = []
 				c.job = &""
 		&"":
@@ -283,7 +283,7 @@ static func _idle(c: Creature, s: CreatureSenses) -> void:
 ## house when in or near the yard, else away over the fields.
 static func _flee(c: Creature, s: CreatureSenses, h: HumanDef) -> void:
 	if c.job == CARRY and not c.carry.is_empty():
-		s.farm_work.add_to_barn(c.carry[0], int(c.carry[1]))  # dropped at the door
+		s.farm_work.store_add(c.carry[0], int(c.carry[1]))  # dropped at the door
 	_drop_job(c, s.farm_work)
 	c.carry = []
 	var local := s.farm.to_local(c.position)

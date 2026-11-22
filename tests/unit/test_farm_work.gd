@@ -34,7 +34,7 @@ func test_service_keeps_near_farms_current_and_saves_touched_ones() -> void:
 	fw.add_to_save(out)
 	var rec: Dictionary = out[String(_farm.id)]
 	assert_eq(int(rec["pens"]["cow"]), 1, "the pens' keys kept")
-	assert_true(rec.has("plots") and rec.has("barn") and rec.has("farmers"), str(rec.keys()))
+	assert_true(rec.has("plots") and rec.has("store") and rec.has("farmers"), str(rec.keys()))
 	# Loaded before a look, applied on the first.
 	var saved := JSON.parse_string(JSON.stringify(out)) as Dictionary
 	var fresh := FarmWorkService.new(_sites)
@@ -45,7 +45,7 @@ func test_service_keeps_near_farms_current_and_saves_touched_ones() -> void:
 	assert_eq(JSON.stringify(again[String(_farm.id)]["plots"]), JSON.stringify(saved[String(_farm.id)]["plots"]), "kept as saved until looked at")
 	var back := fresh.work_of(_farm)
 	assert_eq(back.look_key(), w.look_key())
-	assert_eq(int(back.barn.get(&"wheat", 0)), int(w.barn.get(&"wheat", 0)))
+	assert_eq(int(back.store.units(&"wheat")), int(w.store.units(&"wheat")))
 	# A pens-only record does not touch the fields.
 	var other := FarmWorkService.new(_sites)
 	other.from_save({String(_farm.id): {"pens": {"cow": 1}}})

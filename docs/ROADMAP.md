@@ -305,7 +305,7 @@ Owner request (2026-11-19): farms near castles (close enough for the castle to c
 ## 🟨 Phase 27 — Farm store and broken farms (in progress; design note `docs/design/farms.md`, "Phase 27")
 
 - [x] `GoodDef` content kind (milk, eggs, wool, grains, vegetables, meats; edible ones name a food) (task 1)
-- [ ] `FarmStore` per farm: farmers fill it, capacity; saved and synced; console `store` (task 2)
+- [x] `FarmStore` per farm: farmers fill it, capacity; saved and synced; console `store` (task 2)
 - [ ] Farm buildings and fences with health: `AbilityDef.wood_ratio`; every elemental ability hurts every building (checked); claws (task 3)
 - [ ] A broken barn: the dragon eats the store, bite by bite; scenario `farm_store`; wiki (task 4)
 

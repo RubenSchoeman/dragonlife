@@ -12,6 +12,7 @@ biome_weights = {
 &"plains": 3.0
 }
 barn_size = Vector3(14, 5.5, 9)
+store_capacity = 160
 pens = {
 &"chicken": 14,
 &"pig": 3

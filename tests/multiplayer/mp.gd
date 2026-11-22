@@ -724,6 +724,18 @@ func _humans(a: int, b: int, pa: NetPlayer, _pb: NetPlayer) -> void:
 			note("plot_told", plot0)
 			check(plot0.size() >= 2 and int(plot0[1]) == FieldRules.RIPE and str(plot0[0]) == "wheat",
 					"BotA is told plot 0 of farm %s is ripe wheat" % farm.id)
+		# The store (Phase 27): eggs put in reach BotA.
+		work.store_add(&"eggs", 3.0)
+		var eggs := 0.0
+		for i in 30:
+			await wait_seconds(0.2)
+			farms = await ask(a, "farms")
+			var store: Variant = (farms.get(String(farm.id), {}) as Dictionary).get("store", {})
+			eggs = float((store as Dictionary).get("eggs", 0.0)) if store is Dictionary else 0.0
+			if eggs >= 3.0:
+				break
+		note("store_told", eggs)
+		check(eggs >= 3.0, "BotA is told farm %s's store has %.1f eggs" % [farm.id, eggs])
 	session.entities.castle_range = EntitySync.CASTLE_RANGE
 
 

@@ -35,7 +35,7 @@ Each pen holds one kind: **cows**, **pigs**, **sheep**, **goats** or **chickens*
 - They cannot climb the fences. You can reach over a fence and **grab** one: farm animals are slow and easy prey. Any adult dragon can **carry off a cow** (up to 120 kg); a cow is beef, a pig pork, a sheep mutton, a chicken a mouthful.
 - An animal **dropped outside its pen**, washed out by a water jet, or let out through a **broken fence** is lost to the farm for good and runs free as a wild animal.
 - The farm **remembers**: the animals you kill or carry off stay gone when you leave and come back, and after saving and loading. (A farm does not breed new animals yet.)
-- **Produce:** cows and goats give milk (a milking every 12 and 24 in-game hours), sheep wool (every 4 days), hens lay eggs (one a day, up to two each in the coop). The farmers milk, shear and gather the eggs into the barn; `farm produce` shows what is ready.
+- **Produce:** cows and goats give milk (a milking every 12 and 24 in-game hours), sheep wool (every 4 days), hens lay eggs (one a day, up to two each in the coop). The farmers milk, shear and gather the eggs into the barn's [store](#the-farm-store); `farm produce` shows what is ready.
 
 ## Crops and farmers
 
@@ -58,7 +58,7 @@ Each field plot goes round a cycle: **stubble → ploughed → sown → sproutin
 
 ## The farm store
 
-What the farmers bring in (harvests, milk, wool and eggs) goes into the farm's **store** in the barn. Each kind of thing in it is a **good**:
+What the farmers bring in (harvests, milk, wool and eggs) goes into the farm's **store** in the barn. A store holds 100 to 160 units (a farm 120, a dairy 100, a grain farm 160); once it is full the farmers' work goes to waste. Each kind of thing in it is a **good**:
 
 <!-- table:goods -->
 | Good | A unit weighs | A unit for a dragon | Comes from |
@@ -101,7 +101,8 @@ Farms are the start of the **human economy**: people travelling the roads and a 
 | `field <plot> <stage> [crop] [id]` | (Host) set a plot's stage (stubble, ploughed, sown, sprouting, growing, ripe) and crop |
 | `field grow <hours> [id]` | (Host) work a farm's fields that many in-game hours further |
 | `farmers [id]` | A farm's farmers: how many are left, who is out and on what job |
-| `barn [id]` | What the farmers have brought into the barn |
+| `store [id]` (or `barn`) | What a farm's store holds: each good's units and food in it, of how many it can hold |
+| `store add\|take <good> <units> [id]` | (Host) put goods into a farm's store or take them out |
 | `roads [radius]` | The roads near you, nearest first (3 km by default): kind, length, or "no way" for a road that would cross the sea |
 | `tproad [id\|nearest] [a\|b\|middle\|<0..1>]` | Go onto a road: its middle (the default), either end, or a share of its length |
 | `road info [id]` | One road's length, width, ends, steepest slope and lowest point |

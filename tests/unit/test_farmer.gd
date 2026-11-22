@@ -196,16 +196,16 @@ func test_a_farmer_works_plots_through_a_whole_cycle() -> void:
 				var l := _f.to_local(c.position)
 				parts.append("%s/%d %s (%.0f,%.0f) way %d/%d" % [c.job, c.job_index, c.state_name(), l.x, l.z, c.way_at, c.way.size()])
 			print("t %3.0f h %.2f p0 %s | %s" % [t, _hours, str(w.plots[0].to_save()), " | ".join(parts)])
-		if int(w.barn.get(&"turnip", 0)) >= 15 and seen.has(FieldRules.RIPE):
+		if int(w.store.units(&"turnip")) >= 15 and seen.has(FieldRules.RIPE):
 			break
 	turnip.stage_hours = hours
-	gut.p("plot 0 went through %s in %.0f s (to %.1f h); jobs %s; barn %s; plot 0 %s" % [str(seen.keys()), t, _hours, str(worked.keys()), str(w.barn), str(w.plots[0].to_save())])
+	gut.p("plot 0 went through %s in %.0f s (to %.1f h); jobs %s; barn %s; plot 0 %s" % [str(seen.keys()), t, _hours, str(worked.keys()), w.store.describe(), str(w.plots[0].to_save())])
 	assert_false(FarmerBrain.is_night(_hours), "all by day")
 	for stage in [FieldRules.STUBBLE, FieldRules.PLOUGHED, FieldRules.SOWN, FieldRules.SPROUTING, FieldRules.GROWING, FieldRules.RIPE]:
 		assert_true(seen.has(stage), "plot 0 was %s" % FieldRules.STAGE_NAMES[stage])
 	for job in [FieldRules.PLOUGH, FieldRules.SOW, FieldRules.WATER, FieldRules.HARVEST]:
 		assert_true(worked.has(job), "a farmer worked at %s" % job)
-	assert_gte(int(w.barn.get(&"turnip", 0)), 15, "three plots' harvests reached the barn")
+	assert_gte(int(w.store.units(&"turnip")), 15, "three plots' harvests reached the barn")
 	assert_true(w.differs(), "worked: saved")
 
 
@@ -218,10 +218,10 @@ func test_milking_fills_the_barn() -> void:
 	var herds := _fa.herds_of(_f)
 	herds.produce.erase(&"cow")  # the cows full again
 	var t := 0.0
-	while t < 120.0 and int(w.barn.get(&"milk", 0)) == 0:
+	while t < 120.0 and int(w.store.units(&"milk")) == 0:
 		_run(1.0, 0.0)
 		t += 1.0
-	assert_gt(int(w.barn.get(&"milk", 0)), 0, "milk carried to the barn (%.0f s)" % t)
+	assert_gt(int(w.store.units(&"milk")), 0, "milk carried to the barn (%.0f s)" % t)
 	assert_lt(herds.stock(&"cow", _hours), 6.0, "the cows were milked")
 
 

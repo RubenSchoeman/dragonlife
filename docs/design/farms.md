@@ -459,3 +459,12 @@ Umbrella decisions 8 (the store) and 3 (building health) in detail. Four tasks, 
 - Registry: good problems, a good's food, crops' `yield_good` and fauna `produce` must be goods. Fixture `content_fixture/goods/sour_milk.tres`.
 - Wiki: goods table (`<!-- table:goods -->`, "The farm store" in `farms.md`); the foods table lists "a farm's store" as a source. `ADDING_CONTENT.md`: "Farm good".
 - Test: `tests/unit/test_goods.gd`.
+
+### Task 2: `FarmStore` (2026-11-22)
+
+- As planned: `FarmStore` (`src/world/farm_store.gd`: `add`, `take`, `units`, `total`, `space`, `edible`, `bite`, `food_value`, `to_save`/`from_save`, `describe`), `FarmDef.store_capacity` (farm 120, dairy 100, grain 160; a `FarmWork` made without a style holds 120).
+- `FarmWork.store` replaces `barn`: `store_add` (returns the units taken in; `touch` false for the off-screen work-out), `store_take`, `store_bite`. Live farmers, the off-screen harvests and the console go through it.
+- `farms.json` format 3 (`SaveMigrations._farms_2_to_3`: `barn` → `store`); the record's key is `store`; `PROTOCOL_VERSION` 29.
+- Console: `store [id]` (and `barn`), `store add|take <good> <units> [id]`.
+- mp test: 3 eggs put in BotA's farm's store reach BotA in the record.
+- Tests: `tests/unit/test_farm_store.gd`; `test_world_save` (store round trip, format 2 → 3); `test_farmer`, `test_farm_work`, `test_field_rules` on the store.

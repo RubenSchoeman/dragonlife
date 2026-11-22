@@ -31,7 +31,7 @@ func _sample() -> WorldSave:
 		log.add(DigOp.remove_sphere(Vector3(i, -i, i * 2), 1.8))
 	s.edits = log.pack_range(0, log.size())
 	s.farms = {"4_-2/1": {"pens": {"cow": 1}, "produce": {"cow": [0.5, 30.0]},
-			"plots": [["wheat", 5, 40.5, 0, 2.0, 3]], "farmers": 2, "barn": {"wheat": 8}}}
+			"plots": [["wheat", 5, 40.5, 0, 2.0, 3]], "farmers": 2, "store": {"wheat": 8.0, "milk": 2.5}}}
 	return s
 
 
@@ -71,14 +71,24 @@ func test_round_trip() -> void:
 	assert_eq([plot.crop, plot.stage, plot.cycle], [&"wheat", FieldRules.RIPE, 3], "plots come back")
 	assert_almost_eq(plot.at, 40.5, 0.0001)
 	assert_eq(int(back.farms["4_-2/1"]["farmers"]), 2)
-	assert_eq(int(back.farms["4_-2/1"]["barn"]["wheat"]), 8)
+	assert_almost_eq(float(back.farms["4_-2/1"]["store"]["milk"]), 2.5, 0.0001, "the store comes back")
 
 
 func test_a_format_1_farms_file_loads() -> void:
-	assert_eq(SaveMigrations.current("farms"), 2)
+	assert_eq(SaveMigrations.current("farms"), 3)
 	var up := SaveMigrations.upgrade("farms", {"format": 1, "farms": {"a/0": {"pens": {"cow": 2}}}})
 	assert_false(up.has("error"), str(up.get("error")))
 	assert_eq(int(up["data"]["farms"]["a/0"]["pens"]["cow"]), 2)
+
+
+func test_a_format_2_barn_becomes_the_store() -> void:
+	var up := SaveMigrations.upgrade("farms", {"format": 2, "farms": {"a/0": {"farmers": 2, "barn": {"wheat": 8}}, "b/1": {"pens": {"cow": 1}}}})
+	assert_false(up.has("error"), str(up.get("error")))
+	var a: Dictionary = up["data"]["farms"]["a/0"]
+	assert_false(a.has("barn"), "no barn key left")
+	assert_eq(int(a["store"]["wheat"]), 8, "the barn's tally is the store")
+	assert_eq(int(up["data"]["format"]), 3)
+	assert_false((up["data"]["farms"]["b/1"] as Dictionary).has("store"))
 
 
 func test_a_save_without_farms_has_every_farm_untouched() -> void:

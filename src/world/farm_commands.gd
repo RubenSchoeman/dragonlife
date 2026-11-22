@@ -9,6 +9,7 @@ const LOOK := 6000.0
 ## Where `tpfarm` puts you.
 const PLACES: Array[StringName] = [&"yard", &"barn", &"house", &"field", &"gate", &"above"]
 const FIELD_USAGE := "field <plot> <stage> [crop] [id] | field grow <hours> [id]"
+const STORE_USAGE := "store [id] | store add|take <good> <units> [id]"
 const FARM_USAGE := "farm info|animals|produce [id] | farm take <pen> [n] [id] | farm fence break <pen> [id]"
 
 
@@ -100,12 +101,22 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 		return farmers(session, site),
 		"farmers [id]: a farm's farmers: how many, who is out and on what job")
 
-	DebugConsole.register("barn", func(a: PackedStringArray) -> String:
+	var store_cmd := func(a: PackedStringArray) -> String:
+		if a.size() >= 1 and a[0] in ["add", "take"]:
+			if a.size() < 3 or not a[2].is_valid_float():
+				return "usage: " + STORE_USAGE
+			var site := _pick(world, get_subject, a[3] if a.size() >= 4 else "nearest")
+			if site == null:
+				return "No such farm within %.0f m" % LOOK
+			return store_change(session, site, StringName(a[1]), a[2].to_float() * (1.0 if a[0] == "add" else -1.0))
 		var site := _pick(world, get_subject, a[0] if a.size() >= 1 else "nearest")
 		if site == null:
 			return "No such farm within %.0f m" % LOOK
-		return barn(session, site),
-		"barn [id]: what a farm's farmers have brought in")
+		return store(session, site)
+	DebugConsole.register("store", store_cmd,
+		STORE_USAGE + ": what a farm's store holds; put goods in or take them out (server; default: the nearest farm)")
+	DebugConsole.register("barn", store_cmd, "barn: another name for store (" + STORE_USAGE + ")")
+
 
 ## The farms within `radius` of `from`, nearest first.
 static func list(world: World, from: Vector3, radius: float) -> String:
@@ -354,19 +365,34 @@ static func farmers(session: Session, site: FarmSite) -> String:
 	return "\n".join(lines)
 
 
-## What a farm's barn holds.
-static func barn(session: Session, site: FarmSite) -> String:
+## What a farm's store holds: each good's units and food, total of
+## capacity.
+static func store(session: Session, site: FarmSite) -> String:
 	var w := _work(session, site)
 	if w == null:
 		return "No word of this farm"
-	if w.barn.is_empty():
-		return "%s's barn is empty" % site.id
-	var parts := PackedStringArray()
-	var goods := w.barn.keys()
-	goods.sort()
-	for g: StringName in goods:
-		parts.append("%s %d" % [g, int(w.barn[g])])
-	return "%s's barn: %s" % [site.id, ", ".join(parts)]
+	var st := w.store
+	var lines := PackedStringArray(["%s's store: %s units of %d, food %.0f" % [site.id, FarmStore._n(st.total()), st.capacity, st.food_value()]])
+	var keys := st.goods.keys()
+	keys.sort()
+	for g: StringName in keys:
+		var def := GoodDef.by_id(g)
+		var food := def.value() * st.units(g) if def != null else 0.0
+		lines.append("  %s %s%s" % [g, FarmStore._n(st.units(g)), " (food %.0f)" % food if food > 0.0 else " (not food)"])
+	return "\n".join(lines)
+
+
+## Puts `units` of `good` in a farm's store (taken out when negative;
+## server).
+static func store_change(session: Session, site: FarmSite, good: StringName, units: float) -> String:
+	var fw := _farm_work(session)
+	if fw == null:
+		return "Only the server keeps the store"
+	if not GoodDef.exists(good):
+		return "No good '%s' (%s)" % [good, ", ".join(ContentRegistry.ids("goods"))]
+	var w := fw.work_of(site)
+	var moved := w.store_add(good, units) if units >= 0.0 else -w.store_take(good, -units)
+	return "%s %s %s: %s" % ["Put in" if units >= 0.0 else "Took out", FarmStore._n(absf(moved)), good, w.store.describe()]
 
 
 ## A farm's fields and farmers: the server's own, or a client's from the
