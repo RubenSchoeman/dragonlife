@@ -674,6 +674,29 @@ func _humans(a: int, b: int, pa: NetPlayer, _pb: NetPlayer) -> void:
 	check(int((told.get(String(site.id), {}) as Dictionary).get("footman", -1)) == want,
 			"BotA is told castle %s has %d footmen" % [site.id, want])
 	g.fill()
+	# Castle economy (Phase 29 task 4): the store, purse and fed reach BotA,
+	# and it works out the same prices as the server.
+	var cst := fauna.garrisons.store_of(site.id)
+	var cfood := fauna.garrisons.food_of(site.id)
+	cst.receive(17)
+	cfood.set_fed(0.5)
+	var econ := {}
+	for i in 30:
+		await wait_seconds(0.2)
+		econ = await ask(a, "castle_econ", {"id": String(site.id)})
+		if int(econ.get("coin", -1)) == cst.coin and absf(float(econ.get("fed", -1.0)) - cfood.fed) < 0.001:
+			break
+	note("econ_told", econ)
+	check(int(econ.get("coin", -1)) == cst.coin and absf(float(econ.get("fed", -1.0)) - cfood.fed) < 0.001,
+			"BotA is told castle %s's purse (%d) and fed (%.2f)" % [site.id, cst.coin, cfood.fed])
+	var mine := EconomyCommands.price_list(cst, site, session)
+	var theirs: Dictionary = econ.get("prices", {})
+	var same := not theirs.is_empty()
+	for good: StringName in mine:
+		same = same and theirs.get(String(good), []) == [int(mine[good]["buy"]), int(mine[good]["sell"])]
+	check(same, "BotA works out the server's prices at castle %s" % site.id)
+	cst.pay(17)
+	cfood.set_fed(1.0)
 	# Castle walls: a wall piece the server breaks is rubble for BotA too.
 	var wall_segs := site.layout().of_kind(&"wall")
 	var seg: CastleSegment = wall_segs[0] if not wall_segs.is_empty() else null
@@ -736,6 +759,18 @@ func _humans(a: int, b: int, pa: NetPlayer, _pb: NetPlayer) -> void:
 				break
 		note("store_told", eggs)
 		check(eggs >= 3.0, "BotA is told farm %s's store has %.1f eggs" % [farm.id, eggs])
+		# The farm's purse (Phase 29): a change reaches BotA in the record.
+		work.coin_add(11)
+		var fcoin := -1
+		for i in 30:
+			await wait_seconds(0.2)
+			farms = await ask(a, "farms")
+			fcoin = int((farms.get(String(farm.id), {}) as Dictionary).get("coin", -1))
+			if fcoin == work.store.coin:
+				break
+		note("farm_coin_told", fcoin)
+		check(fcoin == work.store.coin, "BotA is told farm %s's purse (%d)" % [farm.id, work.store.coin])
+		work.coin_add(-11)
 		# Broken buildings (Phase 27): the barn broken reaches BotA.
 		session.farm_buildings.break_now(farm, farm.layout().barn)
 		var walls := {}
@@ -1459,6 +1494,18 @@ func _run_bot() -> void:
 			"castles":
 				for id: StringName in main().session.entities.castles:
 					result[String(id)] = main().session.entities.castles[id].get("garrison", {})
+			"castle_econ":
+				var cs := main().session.world.castle_sites().by_id(StringName(str(c["args"]["id"])))
+				var told := EconomyCommands.told(main().session, cs) if cs != null else {}
+				if not told.is_empty():
+					result["coin"] = told.get("coin", -1)
+					result["fed"] = told.get("fed", -1.0)
+					var cstore := EconomyCommands.store_of(main().session, cs)
+					var list := EconomyCommands.price_list(cstore, cs, main().session)
+					var prices := {}
+					for good: StringName in list:
+						prices[String(good)] = [int(list[good]["buy"]), int(list[good]["sell"])]
+					result["prices"] = prices
 			"farms":
 				for id: StringName in main().session.entities.farms:
 					result[String(id)] = main().session.entities.farms[id]

@@ -23,6 +23,8 @@ var fed := 1.0
 ## Clock hour (ProduceRules.hours_of) of its last meal; -INF until first
 ## looked at. Saved as "ate_at".
 var ate_at := -INF
+## Bumped when `fed` changes (the castle record is sent again; Phase 29).
+var version := 0
 
 
 ## Food value a day for `counts` (role -> humans; horses and catapults eat
@@ -81,9 +83,17 @@ static func most_held(store: FarmStore) -> StringName:
 
 ## `days` passed in which the share `share` of the need was eaten.
 func ease(share: float, days: float) -> void:
-	fed = lerpf(fed, clampf(share, 0.0, 1.0), clampf(days / EASE_DAYS, 0.0, 1.0))
-	if fed > 0.9999:
-		fed = 1.0
+	set_fed(lerpf(fed, clampf(share, 0.0, 1.0), clampf(days / EASE_DAYS, 0.0, 1.0)))
+
+
+## Sets `fed` (0..1; above 0.9999 is 1).
+func set_fed(f: float) -> void:
+	f = clampf(f, 0.0, 1.0)
+	if f > 0.9999:
+		f = 1.0
+	if f != fed:
+		fed = f
+		version += 1
 
 
 ## Regrowth and levy days × this: a quarter pace starving, full when fed.
@@ -135,7 +145,7 @@ func to_save(record: Dictionary) -> void:
 
 func from_save(record: Dictionary) -> void:
 	var f: Variant = record.get("fed", 1.0)
-	fed = clampf(float(f), 0.0, 1.0) if (f is float or f is int) else 1.0
+	set_fed(float(f) if (f is float or f is int) else 1.0)
 	var a: Variant = record.get("ate_at", null)
 	ate_at = float(a) if (a is float or a is int) else -INF
 

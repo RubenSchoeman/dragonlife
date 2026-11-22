@@ -282,7 +282,7 @@ func coin_add(n: int) -> int:
 	var change := n if n >= 0 else -mini(-n, store.coin)
 	if change == 0:
 		return 0
-	store.coin += change
+	store.set_coin(store.coin + change)
 	touched = true
 	version += 1
 	return change

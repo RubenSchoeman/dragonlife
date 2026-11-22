@@ -38,15 +38,36 @@ static func pick(world: World, from: Vector3, which: String) -> Object:
 	return farm if from.distance_to(farm.centre) <= from.distance_to(castle.centre) else castle
 
 
-## The store of a farm (any machine: the server's or the record's) or a
-## castle (server only until its record carries it), or null.
+## The store of a farm or a castle (any machine: the server's, or on a
+## client the one its record tells of), or null.
 static func store_of(session: Session, site: Object) -> FarmStore:
 	if site is FarmSite:
 		var w := FarmCommands._work(session, site)
 		return w.store if w != null else null
 	if site is CastleSite and session != null and session.fauna != null and session.fauna.garrisons != null:
 		return session.fauna.garrisons.store_of((site as CastleSite).id)
+	if site is CastleSite:
+		var econ := told(session, site as CastleSite)
+		return store_from(econ, site as CastleSite) if not econ.is_empty() else null
 	return null
+
+
+## Client: the economy record the server last sent for castle `site`
+## (GarrisonService.econ_record; {} before one came).
+static func told(session: Session, site: CastleSite) -> Dictionary:
+	if session == null or session.entities == null:
+		return {}
+	var rec: Dictionary = session.entities.castles.get(site.id, {})
+	return rec.get("econ", {}) if rec.get("econ", null) is Dictionary else {}
+
+
+## A castle store made from its economy record (goods and purse).
+static func store_from(econ: Dictionary, site: CastleSite) -> FarmStore:
+	var st := FarmStore.new(site.def.store_capacity if site.def != null else 300,
+			site.def.start_coin if site.def != null else 0)
+	st.from_save(econ.get("store", {}))
+	st.coin_from_save(econ.get("coin", st.start_coin))
+	return st
 
 
 ## The price list of a farm or castle store.
@@ -57,10 +78,16 @@ static func price_list(store: FarmStore, site: Object, session: Session = null) 
 
 
 ## The food value a castle wants (its full garrison's need for
-## CastleFood.WANT_DAYS; StoreWants.FOOD_WANT without the server's word).
+## CastleFood.WANT_DAYS; on a client from its record; StoreWants.FOOD_WANT
+## without the server's word).
 static func food_want(session: Session, site: Object) -> float:
 	if site is CastleSite and session != null and session.fauna != null and session.fauna.garrisons != null:
 		return session.fauna.garrisons.food_want((site as CastleSite).id)
+	if site is CastleSite:
+		var econ := told(session, site as CastleSite)
+		var w: Variant = econ.get("want", null)
+		if w is float or w is int:
+			return float(w)
 	return StoreWants.FOOD_WANT
 
 
@@ -71,14 +98,26 @@ static func prices(world: World, session: Session, from: Vector3, which: String)
 	var store := store_of(session, site)
 	var id: StringName = site.get("id")
 	if store == null:
-		return "No word of %s's store here (server only for castles)" % id
+		return "No word of %s's store here yet (the server sends it when you are near)" % id
 	var kind := "farm" if site is FarmSite else "castle"
 	var lines := PackedStringArray(["%s %s: %d coin, %s units of %d, food %.0f" % [kind, id, store.coin,
 			FarmStore._n(store.total()), store.capacity, store.food_value()]])
 	if site is CastleSite:
+		var fed := fed_of(session, site as CastleSite)
+		if fed >= 0.0:
+			lines.append("  fed %.2f" % fed)
 		lines.append("  (food is one need: every edible good shares a price from food %.0f against %.0f wanted)" % [store.food_value(), food_want(session, site)])
 	lines.append_array(StoreWants.describe(price_list(store, site, session)))
 	return "\n".join(lines)
+
+
+## How well castle `site` is fed (the server's, or its record's on a
+## client; -1 without word).
+static func fed_of(session: Session, site: CastleSite) -> float:
+	if session != null and session.fauna != null and session.fauna.garrisons != null:
+		return session.fauna.garrisons.food_of(site.id).fed
+	var f: Variant = told(session, site).get("fed", null)
+	return float(f) if (f is float or f is int) else -1.0
 
 
 static func set_coin(world: World, session: Session, from: Vector3, which: String, n: int) -> String:
@@ -98,7 +137,7 @@ static func set_coin(world: World, session: Session, from: Vector3, which: Strin
 	var st := store_of(session, site)
 	if st == null:
 		return "server only"
-	st.coin = n
+	st.set_coin(n)
 	return "%s's purse: %d coin" % [(site as CastleSite).id, st.coin]
 
 

@@ -167,7 +167,7 @@ func test_castle_record_keeps_what_it_does_not_carry() -> void:
 	var w := CastleWalls.new(&"0_0")
 	w.hit(_wall(), 30.0)
 	var r := EntitySync.castle_record(&"0_0", null, w)
-	assert_eq(r.size(), 5)
+	assert_eq(r.size(), 7)
 	assert_null(r[1], "no garrison object: full")
 	assert_eq(int(r[2]), -1)
 	var sync := EntitySync.new(null)

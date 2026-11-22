@@ -39,11 +39,11 @@ These are the most useful ones for playing and testing.
 | `castles [radius]`, `castle info [id]` | The castles near you; one castle's details |
 | `castle walls [id]`, `castle hit <piece> <amount>`, `castle break <piece\|all>` | Each piece's health; damage or break a piece of the nearest castle (see [Castles](castles.md)) |
 | `castle clear` | You kill every human of the nearest castle (come within 600 m first): it is cleared, with the XP |
-| `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle (a held castle short of people) |
+| `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle (a held castle short of people; slower while hungry) |
 | `castle levy [id]` | (Server) held, empty or cleared; its farms' farmers, recruits on their way, the next one (see [Castles](castles.md)) |
 | `castle food [id]` | (Server) a castle's food: eaten a day, held, days it lasts, how well fed, refill pace (see [Castles](castles.md#food)) |
 | `castle hunger <0..1> [id]` | (Server) set how well fed a castle is |
-| `castle store [id]` | (Server) what a castle's store holds: its farms' carts fill it (see [Farms](farms.md#carts-to-the-castle)) |
+| `castle store [empty] [id]` | (Server) what a castle's store holds and its purse: its farms' carts fill it (see [Farms](farms.md#carts-to-the-castle)); `empty` takes every good out |
 | `raid [info\|warn\|now\|off\|on [ratio]]` | Your nest's raider, its next raid, the party's size and a party that is out; `warn`: the war horn now (the raid an in-game hour later); `now`: the raid now (more than 600 m from the nest: settled at once, as while you are away); `off`: raids off for the world (`setting raids 0`; a party out turns for home); `on`: back at the size they had, or `ratio` (see [Raids on your nest](raids.md)) |
 | `tpcastle [id\|nearest] [yard\|wall\|tower\|gate\|above\|stable]` | Go to a castle (see [Castles](castles.md)) |
 | `farms [radius]`, `farm info [id]` | The farms near you; one farm's details (see [Farms](farms.md)) |
@@ -56,7 +56,7 @@ These are the most useful ones for playing and testing.
 | `farm regrow <days> [id]` | (Server) days of regrowth for a farm's castle and all its farms: soldiers, recruits, farmers, pen animals (see [Farms](farms.md#farms-regrow-the-castle)) |
 | `fields [id]`, `field <plot> <stage> [crop] [id]`, `field grow <hours> [id]`, `farmers [id]` | A farm's plots (crop, stage, job); (host) set a plot or work the fields further; its farmers and their jobs (see [Farms](farms.md#crops-and-farmers)) |
 | `store [id]` (or `barn`), `store add\|take <good> <units> [id]` | What a farm's store holds; (host) put goods in or take them out (see [Farms](farms.md#the-farm-store)) |
-| `prices [id]`, `coin <n> [id]` | A farm's or castle's prices for each good and its purse; (host) set a purse (see [Farms](farms.md#coin-and-prices)) |
+| `prices [id]`, `coin <n> [id]` | A farm's or castle's prices for each good and its purse (on a client from what the server sent); (host) set a purse (see [Farms](farms.md#coin-and-prices)) |
 | `roads [radius]`, `road info [id]` | The roads near you; one road's details (see [Farms](farms.md)) |
 | `tproad [id\|nearest] [a\|b\|middle\|<0..1>]` | Go onto a road |
 | `road walk <role> [run] [id]` | (Host) send a human along a road |

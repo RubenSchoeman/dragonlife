@@ -9,9 +9,20 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test 
 ```
 ## Current phase
 
-**Phase 29 — Coin, prices and castle food: in progress (task 3 of 4 done).** Plan: `docs/design/economy.md` (umbrella note for the human economy, Phases 29–32), "Phase 29". Task 1 (2026-11-22): purses, `GoodDef.base_price`, `PriceRules`, `StoreWants`; console `prices`, `coin`. Task 2 (2026-11-22): castle food (`HumanDef.eats`, `CastleFood`, start stock, `GarrisonService.eat_all` once an in-game hour with the farms brought to the clock first); console `castle food`, `castle hunger`. Task 3 (2026-11-22): castles pay their farms: `GarrisonService.buy_load` (each load at the castle's sell price while its purse lasts, the rest unpaid), `Rent` at 18:00 (`FarmDef.rent` farm 10, dairy 9, grain 12: **lowered from the plan's 25–30**, measured in `test_rent`), `FarmWork.rent_at` saved; fixed farms.json dropping a farm's `coin`; console `farm rent`, `farm info` shows the purse; test `test_rent`; wiki. **Next: task 4, sync, scenario, mp, balance, wiki** (castle record syncs store, coin and fed; farm record its coin; scenario `castle_food`; mp test; `test_economy_balance`), then the end-of-phase full check.
+**Phase 29 — Coin, prices and castle food: all 4 tasks done; the end-of-phase full check is next.** Plan: `docs/design/economy.md` (umbrella note for the human economy, Phases 29–32), "Phase 29". Task 1: purses, `GoodDef.base_price`, `PriceRules`, `StoreWants`; console `prices`, `coin`. Task 2: castle food (`HumanDef.eats`, `CastleFood`, start stock, eating once an in-game hour with the farms brought to the clock first); console `castle food`, `castle hunger`. Task 3: castles pay their farms (`GarrisonService.buy_load`, `Rent` at 18:00, `FarmDef.rent` 10 / 9 / 12); console `farm rent`. Task 4 (2026-11-22): the castle record syncs the store, purse, fed and food want (own version), the farm record always its purse; clients work out the server's prices; **rations lowered to 6 (knights, horse archers 7), from 10 / 12**, measured in `test_economy_balance` (one farm feeds a fort, a stone castle needs two); `castle store empty`; fix: `castle regrow` runs at the hunger ratio; scenario `castle_food`; mp checks. **Next: run the full `tools/check.sh` for the end of Phase 29**, then plan Phase 30 (trade) in a fresh context.
 
-Phase 28 (defending farms, travel and regrowth) is done; its end-of-phase full check passed (2026-11-22, 1030 unit tests, 101 scenarios, mp, export). Owner play-tests of Phases 13–28 are pending (checklists below).
+Known issue (kept, decisions): a castle with more farms than it needs is glutted and its farms slowly spend their purses on rent (near 0 after 20 days). Phase 30 may let carts stay home when the castle is full, or tie rent to sales.
+
+Phase 28 (defending farms, travel and regrowth) is done; its end-of-phase full check passed (2026-11-22, 1030 unit tests, 101 scenarios, mp, export). Owner play-tests of Phases 13–29 are pending (checklists below).
+
+## Phase 29 task 4 play-test checklist (owner): castle food, prices and coin together
+
+`tools/run.sh -- --seed=1 --save=food`, console `grow adult`, `tpcastle -1_0 gate`. A second window for multiplayer: `tools/run.sh -- --host --seed=1` and `tools/run.sh -- --connect=127.0.0.1`.
+
+- [ ] `castle food`: the fort eats 73 a day; its start store lasts ~3 days.
+- [ ] `castle store empty`, then `prices`: every food at twice its base. Pass half a day (`time`): `castle food` shows it hungry and refilling slower.
+- [ ] Leave the fort's farm working and pass a few days: the fort is fed again; burn the farm (or `farm break house`, kill the farmers) and in ~4 days it starves.
+- [ ] Multiplayer: on the joined window near the fort, `prices -1_0` shows the same numbers and `fed` as on the host.
 
 ## Phase 29 task 3 play-test checklist (owner): castles pay their farms
 
@@ -26,7 +37,7 @@ Phase 28 (defending farms, travel and regrowth) is done; its end-of-phase full c
 
 `tools/run.sh -- --seed=1 --save=food`, console `grow adult`, `tpcastle -1_0 gate`.
 
-- [ ] `castle food`: the fort eats ~122 a day and its store lasts ~3 days; `castle store` shows wheat and vegetables.
+- [ ] `castle food`: the fort eats 73 a day (rations lowered in task 4) and its store lasts ~3 days; `castle store` shows wheat and vegetables.
 - [ ] Burn its farm (or `castle hunger 0`) and kill a few soldiers: `castle food` shows the refill pace at × 0.25; refilling takes ~4 times longer.
 - [ ] Leave the farms be and pass a few days (`time`): carts keep the fort fed (fed stays near 1).
 - [ ] With the store eaten bare, `prices` at the fort: every food at twice its base.

@@ -111,6 +111,17 @@ Outline items 1 (coin and prices) and 3 (castle needs). Four tasks, as in the RO
 - Tests: `tests/unit/test_rent.gd` (rent hours and due, paid loads, a poor castle, off-screen rent, no farmers, a cleared castle takes rent, loads before rent, coin conserved over 10 days with two farms, saved keys, balance at a fed and a hungry fort); scenario `farm_store` runs `farm rent` and `farm info`.
 - Wiki: `farms.md` "Coin and prices" (selling loads, rent); `console.md`.
 
+### Task 4: sync, scenario, mp, balance, wiki (2026-11-22)
+
+- Sync: `castle_record` gets two more fields, the economy record (`GarrisonService.econ_record`: `"store"`, `"coin"`, `"fed"`, `"want"`) and its version (`econ_version`: `FarmStore.version` + `CastleFood.version`, both only grow; bumped by `add`, `take`, `pay`, `receive`, `set_coin`, `from_save` and `CastleFood.set_fed`). A record without it keeps the client's last. The farm record always carries `"coin"` (a purse back at its start reaches the client too).
+- Clients: `EconomyCommands.told`, `store_from` (a castle store from the record), `food_want` and `fed_of` from the record; `prices` works on clients for castles too and shows `fed`.
+- **Change from the plan:** `HumanDef.eats` 6 (knights, horse archers 7), was 10 / 12 (decisions). Measured in `test_economy_balance`: a fort with any one farm stays at fed 1.00 over 10 days; a stone castle with one farm falls to 0.6, with three it stays fed; a fort without farms is under 0.25 on day 4.4; coin conserved; purses within 0..5 × start (a glutted castle's farms end near 0).
+- Console: `castle store empty [id]`; **fix:** `castle regrow` now runs at the hunger ratio (task 2's note said so, the command called `CastleGarrison.grow` directly).
+- Scenario `castle_food` (seed 1, fort `-1_0`): start stock ~3 days, `castle food`, `castle store empty` → every food at 2 × base, two footmen dead and 13 hours without a cart → fed 0.60, regrowth × 0.70, `castle regrow` at the hungry pace, a load paid at the dear price (farm +15, fort −15), fed rising after.
+- mp test: BotA is told the fort's purse and fed and works out the server's buy and sell prices for every good; BotA is told a farm's purse.
+- Tests: `test_economy_balance`; `test_castle_food` (the record and versions); `test_castle_walls` (record size 7).
+- Wiki: `castles.md` (food numbers, the castle's purse, console), `farms.md` (glut), `console.md`.
+
 ## Performance budget
 
 - Prices are worked out on demand (console, Phase 30's screen); nothing ticks for them.

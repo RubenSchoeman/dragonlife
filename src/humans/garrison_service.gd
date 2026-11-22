@@ -162,6 +162,21 @@ func food_want(id: StringName) -> float:
 	return CastleFood.full_need(garrison_of(site)) * CastleFood.WANT_DAYS
 
 
+## Castle `id`'s economy for its client record (Phase 29 task 4):
+## {"store": {good: units}, "coin": n, "fed": 0..1, "want": food value
+## wanted}, from which a client works out the same prices as the server.
+func econ_record(id: StringName) -> Dictionary:
+	var st := store_of(id)
+	return {"store": st.to_save(), "coin": st.coin, "fed": snappedf(food_of(id).fed, 0.0001),
+			"want": snappedf(food_want(id), 0.01)}
+
+
+## Changes whenever econ_record(id) may have (store, purse or fed): both
+## counters only grow, so their sum does too.
+func econ_version(id: StringName) -> int:
+	return store_of(id).version + food_of(id).version
+
+
 ## Every castle looked at eats for the whole FOOD_EVERY hours since its
 ## last meal up to clock hour `now` (Phase 29).
 func eat_all(now: float) -> void:

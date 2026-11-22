@@ -224,9 +224,13 @@ func test_a_working_farm_earns_about_its_rent() -> void:
 			for d in range(1, 21):
 				w.advance(d * 24.0)
 				gs.eat(&"a", d * 24.0)
+				var st := gs.store_of(&"a")
 				if fed:
-					var st := gs.store_of(&"a")
 					st.add(&"turnip", maxf(gs.food_want(&"a") - st.food_value(), 0.0) / 12.0)
+				else:
+					# Hungry: its other farms burnt, the soldiers eat all one farm brings.
+					for g: StringName in st.goods.keys():
+						st.take(g, st.units(g))
 				if d > 10:
 					earned += w.earned_today
 			var per_day := earned / 10.0

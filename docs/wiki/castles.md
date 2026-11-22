@@ -67,11 +67,15 @@ A castle short of soldiers, or empty, also gets **recruits from its farms**: eac
 
 ## Food
 
-A castle's soldiers **eat from its store** every in-game hour: footmen, archers and riders 10 food a day each, knights and horse archers 12 (horses graze; farmers eat at home). A fort's 12 eat about 120 food a day, a stone castle's 22 about 230. They eat the good the store holds most of first.
+A castle's soldiers **eat from its store** every in-game hour: footmen, archers and riders 6 food a day each, knights and horse archers 7 (horses graze; farmers eat at home). A fort's 12 eat 73 food a day, a stone castle's 22 about 136. They eat the good the store holds most of first. One working farm feeds a fort; a stone castle needs two of its farms.
 
 A castle starts with **3 days of food** in its farms' crops, and its farms' carts bring more twice a day (see [Farms](farms.md#carts-to-the-castle)). While nobody is near, the farms are worked out before the castle eats, so their carts still count.
 
-When the store runs dry the castle goes **hungry**: how well fed it is falls over about a day (one bad day does not starve it, two days of nothing do). A starving castle **refills four times slower**: survivors regrow and farms send recruits at a quarter of the pace. **Burn its farms and you starve it.** A hungry castle also pays more for food (`prices`).
+When the store runs dry the castle goes **hungry**: how well fed it is falls over about a day (one bad day does not starve it, two days of nothing do). A starving castle **refills four times slower**: survivors regrow and farms send recruits at a quarter of the pace. **Burn its farms and you starve it.** A hungry castle also pays more for food (`prices`). A fort with no farms left eats its stock bare in about 3 days and starves on the fourth.
+
+## The castle's purse
+
+Every castle keeps a **purse** (a fort starts with 400 coin, a stone castle 800). It pays its farms for each load they bring, at its own prices, and takes their rent each evening (see [Farms](farms.md#coin-and-prices)). In multiplayer every player near a castle sees its store, purse and how well fed it is, and `prices` works the same for them.
 
 ## Raids on your nest
 
@@ -87,8 +91,9 @@ A held castle within **1.5 km** of your built nest sends a raid every **2–4 in
 | `castle hit <piece> <amount>`, `castle break <piece\|all>` | Damage or break a piece of the nearest castle (server) |
 | `castle food [id]` | (Server) what a castle's soldiers eat a day, the food in its store and how long it lasts, how well fed it is and its refill pace |
 | `castle hunger <0..1> [id]` | (Server) set how well fed a castle is (0 starving, 1 well fed) |
+| `castle store [empty] [id]` | (Server) what a castle's store holds and its purse; `empty` takes every good out |
 | `castle clear` | You kill every human of the nearest castle (within 600 m) and its farms' farmers: cleared, with the XP (server) |
 | `raid [info\|warn\|now\|off\|on]` | Your nest's raider and next raid; the horn now; the raid now; raids off or on for the world (see [Raids](raids.md)) |
-| `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle (server) |
+| `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle, slower while it is hungry (server) |
 | `castle levy [id]` | Held, empty or cleared; its farms' farmers, the recruits on their way and when the next one comes (server) |
 | `castle info [id]` | A castle's style, pieces, spots and whether it is loaded |

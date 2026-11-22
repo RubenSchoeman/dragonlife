@@ -71,7 +71,7 @@ const POST_WALL := &"wall"
 @export_range(1.0, 2.0) var road_speed := 1.2
 ## Food value it eats a day from its castle's store (Phase 29, CastleFood;
 ## farmers eat at home: 0).
-@export var eats := 10.0
+@export var eats := 6.0
 
 @export_group("Charge")
 ## A mounted human with a `lance` charges (KnightCharge): one strike per

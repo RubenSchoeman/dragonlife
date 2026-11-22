@@ -42,7 +42,7 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle; clear: you kill every human of the nearest castle and its farmers (a ruin for good);\n  regrow [days]: let [1] in-game day of regrowth pass at the nearest castle (server);\n  store [id]: what the castle's store holds (its farms' carts fill it; server);\n  levy [id]: held / empty / cleared, its farms' farmers, the recruits on their way and when the next one comes (server);\n  food [id]: its soldiers' food a day, the food in store and how long it lasts, how well fed it is and its regrowth pace (server);\n  hunger <0..1> [id]: set how well fed it is (server)")
 
 
-const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all> | clear | regrow [days] | store [id] | levy [id] | food [id] | hunger <0..1> [id]"
+const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all> | clear | regrow [days] | store [empty] [id] | levy [id] | food [id] | hunger <0..1> [id]"
 
 
 ## The `castle` console command.
@@ -67,10 +67,14 @@ static func castle_command(world: World, get_subject: Callable, session: Session
 		var g := session.fauna.garrisons if session != null and session.fauna != null else null
 		if g == null:
 			return "server only"
-		var site := _pick(world, get_subject, a[1] if a.size() >= 2 else "nearest")
+		var which := a[a.size() - 1] if a.size() >= 2 and a[a.size() - 1] != "empty" else "nearest"
+		var site := _pick(world, get_subject, which)
 		if site == null:
 			return "No such castle within %.0f m" % LOOK
 		var st := g.store_of(site.id)
+		if a.size() >= 2 and a[1] == "empty":
+			for good: StringName in st.goods.keys():
+				st.take(good, st.units(good))
 		return "%s's store: %s" % [site.id, st.describe()]
 	if a[0] == "hit" or a[0] == "break" or a[0] == "clear" or a[0] == "regrow":
 		if session == null or not session.is_server():
@@ -167,7 +171,7 @@ static func food_command(world: World, get_subject: Callable, session: Session, 
 		return "No such castle within %.0f m" % LOOK
 	var food := g.food_of(site.id)
 	if level >= 0.0:
-		food.fed = level
+		food.set_fed(level)
 		return "%s: %s" % [site.id, food.describe()]
 	return food_info(g, site, ProduceRules.hours_of(world.clock))
 
@@ -256,12 +260,14 @@ static func regrow_command(session: Session, site: CastleSite, days: float) -> S
 	var gar := g.garrison_of(site)
 	if gar.is_cleared():
 		return "%s is cleared: a ruin for good, nobody comes back" % site.id
-	var added := gar.grow(maxf(days, 0.0))
+	var ratio := g.food_of(site.id).regrow_ratio()
+	var added := gar.grow(maxf(days, 0.0) * ratio)
 	g.update_losses()
 	var names := PackedStringArray()
 	for r in added:
 		names.append(String(r))
-	return "%.2f days at %s: %s back%s\n  %s" % [days, site.id, ", ".join(names) if not names.is_empty() else "nobody",
+	var hungry := " (hungry: × %.2f)" % ratio if ratio < 1.0 else ""
+	return "%.2f days%s at %s: %s back%s\n  %s" % [days, hungry, site.id, ", ".join(names) if not names.is_empty() else "nobody",
 			"; regrowing %d a day (%.0f %% to the next)" % [gar.groups(), gar.regrow * 100.0] if gar.regrowing() else "; full",
 			gar.describe()]
 

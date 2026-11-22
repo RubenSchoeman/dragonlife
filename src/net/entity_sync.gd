@@ -20,7 +20,8 @@ var session: Session
 var _item_interest := {}
 ## Server: peer id -> {item id -> version the client has}.
 var _item_sent := {}
-## Server: peer id -> {castle id -> [garrison version, walls version] the client has}.
+## Server: peer id -> {castle id -> [garrison version, walls version,
+## economy version] the client has}.
 var _castle_sent := {}
 ## Server: peer id -> {farm id -> herds + work version the client has}.
 var _farm_sent := {}
@@ -32,9 +33,11 @@ var farms := {}
 ## Server: castles within this distance (m) of a player are sent (tests widen it).
 var castle_range := CASTLE_RANGE
 ## Client: castle id -> {"garrison": {role: count}, "version": int,
-## "walls": {segment index: damage}, "walls_version": int} of the castles
-## the server told about (a castle missing here is full and whole; one
-## with no "garrison" has its full garrison).
+## "walls": {segment index: damage}, "walls_version": int, "econ": {"store",
+## "coin", "fed", "want"} (GarrisonService.econ_record), "econ_version": int}
+## of the castles the server told about (a castle missing here is full and
+## whole; one with no "garrison" has its full garrison; one with no "econ"
+## has not been told about yet).
 var castles := {}
 
 
@@ -78,14 +81,16 @@ func _sync_castles(player: NetPlayer) -> void:
 	for id: StringName in ids:
 		var garrison: CastleGarrison = g.garrisons.get(id) if g != null else null
 		var walls: CastleWalls = w.walls.get(id) if w != null else null
-		var versions := [garrison.version if garrison != null else -1, walls.version if walls != null else -1]
+		var econ := g != null and garrison != null
+		var versions := [garrison.version if garrison != null else -1, walls.version if walls != null else -1,
+				g.econ_version(id) if econ else -1]
 		if sent.get(id, []) == versions:
 			continue
 		var site := g.find(id) if g != null else session.world.castle_sites().by_id(id)
 		if site == null or CastleSites.flat(site.centre, at) > castle_range:
 			continue
 		sent[id] = versions
-		records.append(castle_record(id, garrison, walls))
+		records.append(castle_record(id, garrison, walls, g.econ_record(id) if econ else {}, versions[2]))
 	if not records.is_empty():
 		castle_sync.rpc_id(peer, records)
 
@@ -132,11 +137,12 @@ func _sync_farms(player: NetPlayer) -> void:
 
 
 ## One farm's state for a client: [id, {"pens", "produce", "plots",
-## "farmers", "store", "walls"}, version] (any part may be missing).
+## "farmers", "store", "coin", "walls"}, version] (any part may be missing).
 static func farm_record(id: StringName, h: FarmHerds, w: FarmWork = null, walls: CastleWalls = null) -> Array:
 	var rec := h.to_save() if h != null else {}
 	if w != null:
 		rec.merge(w.to_save(), true)
+		rec["coin"] = w.store.coin  # always: a purse back at its start must reach the client too
 	if walls != null:
 		rec["walls"] = walls.to_save()
 	return [String(id), rec, (h.version if h != null else 0) + (w.version if w != null else 0) + (walls.version if walls != null else 0)]
@@ -159,13 +165,16 @@ func farm_sync(records: Array) -> void:
 
 
 ## One castle's state for a client: [id, {role: count} or null, garrison
-## version (-1: none), {segment index: damage}, walls version (-1: none)].
-static func castle_record(id: StringName, garrison: CastleGarrison, walls: CastleWalls) -> Array:
+## version (-1: none), {segment index: damage}, walls version (-1: none),
+## economy record (GarrisonService.econ_record), economy version (-1: none)].
+static func castle_record(id: StringName, garrison: CastleGarrison, walls: CastleWalls,
+		econ: Dictionary = {}, econ_version: int = -1) -> Array:
 	return [String(id),
 			garrison.to_save()["garrison"] if garrison != null else null,
 			garrison.version if garrison != null else -1,
 			walls.to_save() if walls != null else {},
-			walls.version if walls != null else -1]
+			walls.version if walls != null else -1,
+			econ, econ_version]
 
 
 func _sync_items(player: NetPlayer, items: Dictionary, positions: Dictionary) -> void:
@@ -226,7 +235,7 @@ func item_sync(records: Array, gone: PackedInt32Array) -> void:
 @rpc("authority", "call_remote", "reliable")
 func castle_sync(records: Array) -> void:
 	for r: Variant in records:
-		if r is Array and (r as Array).size() == 5:
+		if r is Array and (r as Array).size() == 7:
 			apply_castle_record(r)
 
 
@@ -244,4 +253,7 @@ func apply_castle_record(r: Array) -> void:
 		var site := session.world.castle_sites().by_id(id) if session != null and session.world != null else null
 		if site != null and session.castle_walls != null:
 			session.castle_walls.set_damage(site, CastleWalls.damage_from(rec["walls"]), walls_version)
+	if int(r[6]) >= 0 and r[5] is Dictionary:
+		rec["econ"] = r[5]
+		rec["econ_version"] = int(r[6])
 	castles[id] = rec

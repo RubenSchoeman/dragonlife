@@ -22,6 +22,9 @@ var start_coin := 0
 ## Its goods changed since it was made (add, take, a saved record): a
 ## castle's store is saved only then (Phase 29: else it is its start stock).
 var touched := false
+## Bumped on every change to its goods or purse (the castle record is sent
+## to clients again only then; Phase 29).
+var version := 0
 
 
 func _init(p_capacity: int = 0, p_start_coin: int = 0) -> void:
@@ -36,12 +39,23 @@ func pay(n: int) -> bool:
 	if n < 0 or n > coin:
 		return false
 	coin -= n
+	if n > 0:
+		version += 1
 	return true
 
 
 ## Takes `n` coins into the purse.
 func receive(n: int) -> void:
 	coin += maxi(n, 0)
+	if n > 0:
+		version += 1
+
+
+## Sets the purse (console, tests).
+func set_coin(n: int) -> void:
+	if maxi(n, 0) != coin:
+		coin = maxi(n, 0)
+		version += 1
 
 
 ## Whether the purse differs from its start (then it is saved).
@@ -52,7 +66,7 @@ func coin_differs() -> bool:
 ## A saved purse (the record's "coin"; missing: the start).
 func coin_from_save(v: Variant) -> void:
 	if v is float or v is int:
-		coin = maxi(int(v), 0)
+		set_coin(int(v))
 
 
 func units(good: StringName) -> float:
@@ -83,6 +97,7 @@ func add(good: StringName, n: float) -> float:
 		return 0.0
 	goods[good] = units(good) + took
 	touched = true
+	version += 1
 	return took
 
 
@@ -93,6 +108,7 @@ func take(good: StringName, n: float) -> float:
 		return 0.0
 	var left := units(good) - took
 	touched = true
+	version += 1
 	if left < DUST:
 		goods.erase(good)
 	else:
@@ -149,6 +165,7 @@ func to_save() -> Dictionary:
 ## than its capacity (in id order).
 func from_save(data: Variant) -> void:
 	goods.clear()
+	version += 1
 	if not data is Dictionary:
 		return
 	touched = true
