@@ -51,7 +51,8 @@ These are the most useful ones for playing and testing.
 | `farm animals [id]`, `farm produce [id]`, `farm take <pen> [n] [id]`, `farm fence break <pen> [id]` | A farm's pens: heads left, how many are about; the milk, eggs and wool in stock; take some; break a pen's gate so its animals run off wild (server) |
 | `farm walls [id]`, `farm hit <segment\|kind> <damage> [id]`, `farm break <segment\|kind> [id]` | A farm's damaged and broken buildings; (server) hurt or break one (see [Farms](farms.md#breaking-a-farm)) |
 | `farm alarm [id]`, `farm sally [id]` | (Server) raise a farm's alarm: its castle sends soldiers down the road; the sally out to a farm (see [Farms](farms.md#defending-farms)) |
-| `farm cart [id]` | (Server) send a load to the castle's store now (see [Farms](farms.md#carts-to-the-castle)) |
+| `farm cart [id]` | (Server) send a load to the castle's store now; the castle pays for it (see [Farms](farms.md#carts-to-the-castle)) |
+| `farm rent [id]` | (Server) the farm pays a day's rent to its castle now (see [Farms](farms.md#coin-and-prices)) |
 | `farm regrow <days> [id]` | (Server) days of regrowth for a farm's castle and all its farms: soldiers, recruits, farmers, pen animals (see [Farms](farms.md#farms-regrow-the-castle)) |
 | `fields [id]`, `field <plot> <stage> [crop] [id]`, `field grow <hours> [id]`, `farmers [id]` | A farm's plots (crop, stage, job); (host) set a plot or work the fields further; its farmers and their jobs (see [Farms](farms.md#crops-and-farmers)) |
 | `store [id]` (or `barn`), `store add\|take <good> <units> [id]` | What a farm's store holds; (host) put goods in or take them out (see [Farms](farms.md#the-farm-store)) |

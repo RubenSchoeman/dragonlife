@@ -75,7 +75,8 @@ func start(world: World) -> void:
 		sim.farms = farm_animals.find
 		farm_animals.spawner = spawner
 		farm_work = FarmWorkService.new(world.farm_sites(), sim)
-		farm_work.castle_store = garrisons.store_add
+		farm_work.castle_store = garrisons.buy_load
+		farm_work.castle_coin = garrisons.rent_in
 		sim.farm_works = func(id: StringName) -> FarmWork:
 			var f := farm_animals.find(id)
 			return farm_work.work_of(f) if f != null else null

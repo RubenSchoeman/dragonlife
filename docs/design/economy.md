@@ -100,6 +100,17 @@ Outline items 1 (coin and prices) and 3 (castle needs). Four tasks, as in the RO
 - Tests: `tests/unit/test_castle_food.gd`; `test_carry` clears the start stock before checking a saved store; scenario `farm_store` runs `castle food` and `castle hunger`.
 - Wiki: `castles.md` "Food" and console rows; `farms.md` (a castle's food want); `console.md`.
 
+### Task 3: castles pay their farms (2026-11-22)
+
+- `Rent` (`src/world/rent.gd`): `RENT_HOUR` 18, `hours_between(after, upto)` (at most `MAX_BACK` = CarryRules' 240 h), `due(rent, coin, farmers)`, `pay_for(units, price, coin) -> [coin, units]`.
+- **Change from the plan:** `FarmDef.rent` farm 10, dairy 9, grain 12 (planned 25 / 25 / 30; decisions). Measured off-screen (crops only; pen goods reach the barn only through live farmers): ~10 / 12 / 9 a day for loads at a fed fort, ~27–30 at a hungry one.
+- `GarrisonService.buy_load(id, load) -> [paid, unpaid]` (the castle's `StoreWants.price_list` before the load goes in; units a full store turns away are not paid), `rent_in(id, n)`. FaunaService wires them as `FarmWorkService.castle_store` and `castle_coin`; `FarmWork.ship` returns the castle's answer and `FarmWork.pay_rent` pays it.
+- `FarmWork`: `deliver_load(load, hour)` (shipped off-screen or by a live cart, `FarmerBrain.deliver`), `pay_day_rent(hour)`, `rent`, `rent_at` (saved `"rent_at"`; the first look sets it), `earned_today`, `rent_today`, `unpaid` (console, not saved), `describe_coin()`. `advance` works out load hours (off-screen) and rent hours in one ordered list, so rent is paid from the day's loads; rent is paid whether the farmers are live or not.
+- **Fix:** `FarmWorkService` dropped a farm's `"coin"` from farms.json (its record keys were a fixed list without it); now `SAVE_KEYS` holds `coin` and `rent_at`.
+- Console: `farm rent [id]`; `farm info` ends with the purse, earned and rent today, units taken unpaid.
+- Tests: `tests/unit/test_rent.gd` (rent hours and due, paid loads, a poor castle, off-screen rent, no farmers, a cleared castle takes rent, loads before rent, coin conserved over 10 days with two farms, saved keys, balance at a fed and a hungry fort); scenario `farm_store` runs `farm rent` and `farm info`.
+- Wiki: `farms.md` "Coin and prices" (selling loads, rent); `console.md`.
+
 ## Performance budget
 
 - Prices are worked out on demand (console, Phase 30's screen); nothing ticks for them.

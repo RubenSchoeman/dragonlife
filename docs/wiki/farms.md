@@ -141,11 +141,13 @@ Each store puts its own **price** on every good. A good's price starts from its 
 - A **castle** wants about 3 days of food for its full garrison (see [Castles](castles.md#food)). All food counts together: with plenty of turnips its wheat is cheap too, and with its store bare every food is dear. It also buys wool.
 - A store asks a little more than its price when it sells and pays a little less when it buys (a tenth each way).
 
-`prices [id]` shows a farm's or castle's prices and purse. Trading with them yourself comes later (Phase 30).
+**Selling to the castle and rent.** When a load reaches the castle, the castle buys it at its own selling price for each good, so a hungry castle pays its farms more. A castle with an empty purse takes the rest without paying. Each evening at 18:00 a farm pays its castle rent (a farm 10 coin, a dairy 9, a grain farm 12), or all it has when less; a farm with no farmers left pays nothing. Coin is never made or lost: it only moves between farms and their castle. A farm by a well-fed castle about breaks even; by a hungry one it grows rich while the castle's purse runs dry.
+
+`prices [id]` shows a farm's or castle's prices and purse; `farm info` shows what a farm earned and paid today. Trading with them yourself comes later (Phase 30).
 
 ## Coming next
 
-Farms are the start of the **human economy**: people travelling the roads and a store in each barn. Farmers already carry their goods to the castle, and its farms send it new soldiers. Next, castles' soldiers eat from the castle store and castles pay their farms for what they bring.
+Farms are the start of the **human economy**: people travelling the roads and a store in each barn. Farmers already carry their goods to the castle, and its farms send it new soldiers. Castles' soldiers eat from the castle store, and castles pay their farms for what they bring. Next, you can trade with farms and castles yourself.
 
 ## Console
 

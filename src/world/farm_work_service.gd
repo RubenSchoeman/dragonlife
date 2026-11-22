@@ -16,6 +16,8 @@ const RANGE := 1500.0
 const ENTER := 600.0
 const LEAVE := 900.0
 const CAP := 24
+## FarmWork's keys in a farm's record (farms.json, beside FarmHerds').
+const SAVE_KEYS: Array[String] = ["plots", "farmers", "store", "carried", "farmer_regrow", "coin", "rent_at"]
 
 ## The creatures (null: no farmers, fields only).
 var sim: FaunaSim
@@ -35,8 +37,12 @@ var works := {}
 var _saved := {}
 var _found := {}
 ## Puts a load ([[good, units], ...]) in a castle's store: call(castle id,
-## load) (GarrisonService.store_add; unset: loads stay in the farms).
+## load) (GarrisonService.buy_load: returns [coin paid, units unpaid];
+## unset: loads stay in the farms).
 var castle_store := Callable()
+## Puts rent coin in a castle's purse: call(castle id, n) (GarrisonService.
+## rent_in; unset: no rent is paid).
+var castle_coin := Callable()
 
 
 func _init(p_sites: FarmSites = null, p_sim: FaunaSim = null) -> void:
@@ -75,7 +81,11 @@ func work_of(site: FarmSite) -> FarmWork:
 		if castle_store.is_valid():
 			var castle := site.castle_id
 			var to := castle_store
-			w.ship = func(load: Array) -> void: to.call(castle, load)
+			w.ship = func(load: Array) -> Variant: return to.call(castle, load)
+		if castle_coin.is_valid():
+			var castle := site.castle_id
+			var purse := castle_coin
+			w.pay_rent = func(n: int) -> void: purse.call(castle, n)
 		works[site.id] = w
 	return works[site.id]
 
@@ -353,7 +363,7 @@ func from_save(data: Dictionary) -> void:
 		if not data[id] is Dictionary:
 			continue
 		var rec: Dictionary = data[id]
-		if not (rec.has("plots") or rec.has("farmers") or rec.has("store") or rec.has("carried") or rec.has("farmer_regrow")):
+		if not SAVE_KEYS.any(func(k: String) -> bool: return rec.has(k)):
 			continue
 		var fid := StringName(str(id))
 		if works.has(fid):
@@ -365,7 +375,7 @@ func from_save(data: Dictionary) -> void:
 static func _merge(out: Dictionary, id: String, rec: Dictionary) -> void:
 	var into: Dictionary = out.get(id, {})
 	for k: Variant in rec:
-		if k in ["plots", "farmers", "store", "carried", "farmer_regrow"]:
+		if k in SAVE_KEYS:
 			into[k] = rec[k]
 	out[id] = into
 

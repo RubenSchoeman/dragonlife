@@ -28,3 +28,4 @@ crop_weights = {
 }
 farmers = 4
 start_coin = 80
+rent = 12

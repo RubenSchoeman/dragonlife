@@ -31,3 +31,4 @@ crop_weights = {
 farmers = 3
 roof_color = Color(0.55, 0.3, 0.2, 1)
 start_coin = 60
+rent = 9

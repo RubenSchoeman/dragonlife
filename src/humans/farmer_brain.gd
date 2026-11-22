@@ -458,10 +458,10 @@ static func _cart(c: Creature, s: CreatureSenses, danger: bool, h: HumanDef) -> 
 
 
 ## Its load reaches the castle's store (at the road's end, or folded on the
-## way there).
+## way there); the castle pays for it (Phase 29, at the load's hour).
 static func deliver(c: Creature, w: FarmWork) -> void:
 	if not c.carry.is_empty() and w.ship.is_valid():
-		w.ship.call(c.carry)
+		w.deliver_load(c.carry, w.carried)
 	c.carry = []
 
 

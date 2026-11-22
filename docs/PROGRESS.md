@@ -9,9 +9,18 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test 
 ```
 ## Current phase
 
-**Phase 29 — Coin, prices and castle food: in progress (task 2 of 4 done).** Plan: `docs/design/economy.md` (umbrella note for the human economy, Phases 29–32), "Phase 29". Task 1 (2026-11-22): purses, `GoodDef.base_price`, `PriceRules`, `StoreWants`; console `prices`, `coin`. Task 2 (2026-11-22): castle food: `HumanDef.eats`, `CastleFood` (need, eat most-held first, `fed` eased over a day, regrowth and levy × 0.25..1), start stock of 3 days in the farms' crops (`CastleDef.start_food_days`; the store saved once `FarmStore.touched`), `GarrisonService.eat_all` once an in-game hour with the castle's farms brought to the clock first (10 days back at most); a castle's food want for prices is its full garrison's 3 days; console `castle food`, `castle hunger`; test `test_castle_food`; wiki. **Next: task 3, castles pay their farms** (loads bought at the castle's sell price while its purse lasts, `Rent` at 18:00, `rent_at`; console `farm rent`; test `test_rent`).
+**Phase 29 — Coin, prices and castle food: in progress (task 3 of 4 done).** Plan: `docs/design/economy.md` (umbrella note for the human economy, Phases 29–32), "Phase 29". Task 1 (2026-11-22): purses, `GoodDef.base_price`, `PriceRules`, `StoreWants`; console `prices`, `coin`. Task 2 (2026-11-22): castle food (`HumanDef.eats`, `CastleFood`, start stock, `GarrisonService.eat_all` once an in-game hour with the farms brought to the clock first); console `castle food`, `castle hunger`. Task 3 (2026-11-22): castles pay their farms: `GarrisonService.buy_load` (each load at the castle's sell price while its purse lasts, the rest unpaid), `Rent` at 18:00 (`FarmDef.rent` farm 10, dairy 9, grain 12: **lowered from the plan's 25–30**, measured in `test_rent`), `FarmWork.rent_at` saved; fixed farms.json dropping a farm's `coin`; console `farm rent`, `farm info` shows the purse; test `test_rent`; wiki. **Next: task 4, sync, scenario, mp, balance, wiki** (castle record syncs store, coin and fed; farm record its coin; scenario `castle_food`; mp test; `test_economy_balance`), then the end-of-phase full check.
 
 Phase 28 (defending farms, travel and regrowth) is done; its end-of-phase full check passed (2026-11-22, 1030 unit tests, 101 scenarios, mp, export). Owner play-tests of Phases 13–28 are pending (checklists below).
+
+## Phase 29 task 3 play-test checklist (owner): castles pay their farms
+
+`tools/run.sh -- --seed=1 --save=food`, console `grow adult`, `tpcastle -1_0 gate`, `farm` for the fort's farm.
+
+- [ ] `farm info`: the purse, earned and rent today. `farm cart`: the farm's purse grows by the load's price (`prices -1_0`: the fort's sell column), the fort's falls (`castle store`).
+- [ ] `farm rent`: 10 coin from the farm to the fort.
+- [ ] `coin 0 -1_0`, then `farm cart`: the load goes in unpaid (`farm info` counts the units).
+- [ ] Pass a few days (`time`): farm and fort purses add up to the same total; a hungry fort's farm gets richer.
 
 ## Phase 29 task 2 play-test checklist (owner): castle food
 

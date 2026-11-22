@@ -212,6 +212,32 @@ func store_add(id: StringName, load: Array) -> float:
 	return n
 
 
+## Castle `id` buys a farm's load (Phase 29): each good at the castle's
+## sell price, priced before the load goes in, while its purse lasts; units
+## it cannot pay for go in all the same (a levy in kind). Units a full store
+## turns away are neither taken nor paid. Returns [coin paid, units unpaid].
+func buy_load(id: StringName, load: Array) -> Array:
+	var st := store_of(id)
+	var list := StoreWants.price_list(st, StoreWants.of_castle(), food_want(id))
+	var paid := 0
+	var unpaid := 0
+	for e: Array in load:
+		var g := StringName(e[0])
+		var took := floori(st.add(g, float(e[1])) + FarmStore.DUST)
+		var price := int((list.get(g, {}) as Dictionary).get("sell", 0))
+		var r := Rent.pay_for(took, price, st.coin)
+		st.pay(int(r[0]))
+		paid += int(r[0])
+		unpaid += took - int(r[1])
+	return [paid, unpaid]
+
+
+## A farm's rent of `n` coins into castle `id`'s purse (taken even when it
+## is empty or cleared: its lord's coffers outlive its soldiers).
+func rent_in(id: StringName, n: int) -> void:
+	store_of(id).receive(n)
+
+
 ## Takes castles.json's content (applied to each castle on first look).
 func from_save(data: Dictionary) -> void:
 	for id: Variant in data:

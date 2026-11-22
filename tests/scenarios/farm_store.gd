@@ -59,6 +59,14 @@ func run() -> void:
 	note("castle_hunger_cmd", hunger)
 	check(hunger.contains("fed 0.50"), "`castle hunger` sets how well fed it is")
 	DebugConsole.execute("castle hunger 1 %s" % site.castle_id)
+	# Rent (Phase 29 task 3): a day's rent from the farm's purse to its castle.
+	var castle_coin := s.fauna.garrisons.store_of(site.castle_id).coin
+	var rent := DebugConsole.execute("farm rent %s" % site.id)
+	note("farm_rent_cmd", rent)
+	check(work.store.coin == 123 - work.rent and s.fauna.garrisons.store_of(site.castle_id).coin == castle_coin + work.rent,
+			"`farm rent` moves a day's rent to the castle (%s)" % rent)
+	var info := DebugConsole.execute("farm info %s" % site.id)
+	check(info.contains("paid rent %d" % work.rent), "`farm info` shows the rent paid today")
 
 	# A dragon at the door of a standing barn is too big to get in.
 	var player := player()

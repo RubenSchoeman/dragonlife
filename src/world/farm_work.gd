@@ -36,8 +36,23 @@ var regrow := 0.0
 ## A load is wanted now, whatever the hour (console; a live farmer takes it).
 var cart_wanted := false
 ## Sends a load ([[good, units], ...]) to the castle's store (set by
-## FarmWorkService on the server; unset: no loads leave).
+## FarmWorkService on the server; unset: no loads leave). Returns what the
+## castle paid, [coin, units unpaid] (Phase 29; anything else: nothing).
 var ship := Callable()
+## Pays `n` rent coins into the castle's purse: call(n) (FarmWorkService;
+## unset: no rent is paid).
+var pay_rent := Callable()
+## Coin a day of rent (the style's FarmDef.rent).
+var rent := 0
+## The last rent hour worked out (Rent; saved "rent_at" once set). -INF
+## until the farm is first brought to the clock.
+var rent_at := -INF
+## Coin earned for loads and rent paid on in-game day `day` (console; not
+## saved), and units its castle took without paying (all time, not saved).
+var day := -1
+var earned_today := 0
+var rent_today := 0
+var unpaid := 0
 ## Live farmers' claims: "plot<i>", "pen<i>" or "cart" -> creature id
 ## (server only, not saved), so two never take the same job.
 var claims := {}
@@ -58,6 +73,7 @@ static func of(site: FarmSite, plot_count: int) -> FarmWork:
 		w.store.capacity = site.def.store_capacity
 		w.store.start_coin = maxi(site.def.start_coin, 0)
 		w.store.coin = w.store.start_coin
+		w.rent = maxi(site.def.rent, 0)
 	w.farmers_left = w.farmers_full
 	for i in plot_count:
 		w.plots.append(FieldRules.seeded(hash([w._seed, i, 0x51e1d]), w.picker(i)))
@@ -81,15 +97,29 @@ func advance(now: float, live: bool = false) -> bool:
 	if live:
 		live_at = now
 	var before := look_key()
+	# Loads (off-screen) and rent hours since the last, in order: the
+	# fields up to each hour first, so a load takes what was in the store
+	# then and rent is paid from what the loads earned.
+	var events := []  # [hour, is_rent]
 	if carried == -INF:
 		carried = now  # first look: no loads from before it
 	elif not live and ship.is_valid() and farmers_left > 0:
-		# The loads since the last one (none while its farmers were out):
-		# the fields up to each load hour first, so a load takes what was
-		# in the store then.
+		# (none while its farmers were out)
 		for h in CarryRules.hours_between(maxf(carried, live_at), now):
-			_grow(h, slow)
-			send_load(h)
+			events.append([h, false])
+	if rent_at == -INF:
+		rent_at = now
+	elif pay_rent.is_valid():
+		for h in Rent.hours_between(rent_at, now):
+			events.append([h, true])
+	rent_at = maxf(rent_at, now)
+	events.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]) or (float(a[0]) == float(b[0]) and not a[1] and b[1]))
+	for e: Array in events:
+		_grow(e[0], slow)
+		if e[1]:
+			pay_day_rent(e[0])
+		else:
+			send_load(e[0])
 	_grow(now, slow)
 	var changed := look_key() != before
 	if changed:
@@ -110,8 +140,48 @@ func send_load(hour: float) -> Array:
 	carried = maxf(carried, hour)
 	var got := take_load()
 	if not got.is_empty():
-		ship.call(got)
+		deliver_load(got, hour)
 	return got
+
+
+## A load reaches the castle's store (shipped, or a live farmer's cart at
+## the road's end): the castle buys it (Phase 29) and the coin goes into the
+## purse. Returns the coin paid.
+func deliver_load(load: Array, hour: float) -> int:
+	if load.is_empty() or not ship.is_valid():
+		return 0
+	var r: Variant = ship.call(load)
+	if not r is Array or (r as Array).size() < 2:
+		return 0
+	var paid := int(r[0])
+	_today(hour)
+	unpaid += int(r[1])
+	if paid > 0:
+		coin_add(paid)
+		earned_today += paid
+	return paid
+
+
+## A day's rent at hour `hour`: Rent.due of the purse goes to the castle
+## (none with no farmer left). Returns the coin paid.
+func pay_day_rent(hour: float) -> int:
+	_today(hour)
+	var n := Rent.due(rent, store.coin, farmers_left)
+	if n <= 0 or not pay_rent.is_valid():
+		return 0
+	coin_add(-n)
+	pay_rent.call(n)
+	rent_today += n
+	return n
+
+
+## Starts a new console day when `hour` is on a later day.
+func _today(hour: float) -> void:
+	var d := floori(hour / 24.0)
+	if d > day:
+		day = d
+		earned_today = 0
+		rent_today = 0
 
 
 ## Takes a load out of the store (CarryRules.load) for a farmer to carry;
@@ -294,6 +364,8 @@ func to_save() -> Dictionary:
 	var out := {"plots": p, "farmers": farmers_left, "store": store.to_save()}
 	if carried > -INF:
 		out["carried"] = snappedf(carried, 0.001)
+	if rent_at > -INF:
+		out["rent_at"] = snappedf(rent_at, 0.001)
 	if regrow > 0.0:
 		out["farmer_regrow"] = snappedf(regrow, 0.0001)
 	if store.coin_differs():
@@ -322,6 +394,8 @@ func from_save(data: Dictionary) -> void:
 		store.coin_from_save(data["coin"])
 	if data.has("carried"):
 		carried = float(data["carried"])
+	if data.has("rent_at"):
+		rent_at = float(data["rent_at"])
 	regrow = clampf(float(data.get("farmer_regrow", 0.0)), 0.0, 0.9999)
 	version += 1
 
@@ -337,3 +411,9 @@ func describe() -> String:
 			parts.append("%s %d" % [k, counts[k]])
 	var last := ", last load at day %d %02d:00" % [floori(carried / 24.0), floori(fposmod(carried, 24.0))] if carried > -INF else ""
 	return "%d plots (%s), farmers %d/%d, store %s%s" % [plots.size(), ", ".join(parts), farmers_left, farmers_full, store.describe(), last]
+
+
+## Coin for loads and rent today (console).
+func describe_coin() -> String:
+	var unpaid_s := ", %d units taken unpaid" % unpaid if unpaid > 0 else ""
+	return "purse %d coin; today earned %d for loads, paid rent %d (%d a day at %02d:00)%s" % [store.coin, earned_today, rent_today, rent, int(Rent.RENT_HOUR), unpaid_s]
