@@ -10,7 +10,7 @@ const LOOK := 6000.0
 const PLACES: Array[StringName] = [&"yard", &"barn", &"house", &"field", &"gate", &"above"]
 const FIELD_USAGE := "field <plot> <stage> [crop] [id] | field grow <hours> [id]"
 const STORE_USAGE := "store [id] | store add|take <good> <units> [id]"
-const FARM_USAGE := "farm info|animals|produce|walls [id] | farm take <pen> [n] [id] | farm fence break <pen> [id] | farm hit <segment|kind> <damage> [id] | farm break <segment|kind> [id] | farm alarm|sally [id] | farm cart [id]"
+const FARM_USAGE := "farm info|animals|produce|walls [id] | farm take <pen> [n] [id] | farm fence break <pen> [id] | farm hit <segment|kind> <damage> [id] | farm break <segment|kind> [id] | farm alarm|sally [id] | farm cart [id] | farm regrow <days> [id]"
 
 
 static func register(world: World, get_subject: Callable, teleport: Callable, session: Session = null) -> void:
@@ -76,6 +76,13 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 					if id == 0:
 						return "%s raised the alarm; no sally went (%s)" % [site.id, sallies.describe(site.id)]
 				return sallies.describe(site.id)
+			"regrow":
+				if a.size() < 2 or not a[1].is_valid_float():
+					return "usage: farm regrow <days> [id]"
+				var site := _pick(world, get_subject, a[2] if a.size() >= 3 else "nearest")
+				if site == null:
+					return "No such farm within %.0f m" % LOOK
+				return regrow(session, world, site, a[1].to_float())
 			"cart":
 				var site := _pick(world, get_subject, a[1] if a.size() >= 2 else "nearest")
 				if site == null:
@@ -90,7 +97,7 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 					return "No such farm within %.0f m" % LOOK
 				return hit(session, site, a[1], a[2].to_float() if a[0] == "hit" else INF)
 		return "usage: " + FARM_USAGE,
-		FARM_USAGE + ": style, castle, buildings, pens, plots and state; its pens' animals; its buildings' damage; break a pen's gate open, hurt or break a building; raise the alarm (its castle sallies down the road), the sally out to it; send a load to the castle's store now (a live farmer carries it, else it is shipped at once) (server; default: the nearest farm)")
+		FARM_USAGE + ": style, castle, buildings, pens, plots and state; its pens' animals; its buildings' damage; break a pen's gate open, hurt or break a building; raise the alarm (its castle sallies down the road), the sally out to it; send a load to the castle's store now (a live farmer carries it, else it is shipped at once); let <days> of regrowth pass for the farm's castle and all its farms (soldiers, recruits from the farms, farmers, pen heads) (server; default: the nearest farm)")
 
 
 	DebugConsole.register("fields", func(a: PackedStringArray) -> String:
@@ -492,6 +499,44 @@ static func cart(session: Session, site: FarmSite) -> String:
 		return "A farmer of %s will carry a load to %s (`castle store %s`)" % [site.id, site.castle_id, site.castle_id]
 	var got := w.send_load(w.carried)
 	return "Shipped %s from %s to %s (`castle store %s`)" % [str(got), site.id, site.castle_id, site.castle_id]
+
+
+## `farm regrow <days>` (server): `days` of regrowth pass for the castle of
+## `site` and every farm of it (the clock does not move): the castle's
+## groups and levy (recruits walk up the roads when a player is near),
+## each farm's farmers and pen heads.
+static func regrow(session: Session, world: World, site: FarmSite, days: float) -> String:
+	var fw := _farm_work(session)
+	if fw == null:
+		return "Only the server regrows farms"
+	days = maxf(days, 0.0)
+	var lines := PackedStringArray()
+	var castle := world.castle_sites().by_id(site.castle_id)
+	var g := session.fauna.garrisons
+	if castle != null and g != null:
+		var gar := g.garrison_of(castle)
+		var walking := g.pending_of(castle.id)
+		var added := g.regrow_castle(castle, days)
+		var now_walking := g.pending_of(castle.id)
+		var sent := 0
+		for role: StringName in now_walking:
+			sent += int(now_walking[role]) - int(walking.get(role, 0))
+		var names := PackedStringArray()
+		for r in added:
+			names.append(String(r))
+		lines.append("%.2f days at %s (%s): %s back, %d recruits walking\n  %s" % [days, castle.id, gar.state_name(),
+				", ".join(names) if not names.is_empty() else "nobody", sent, gar.describe()])
+	var farms: Array[FarmSite] = world.farm_sites().farms_of(castle) if castle != null else [site]
+	var fa := session.fauna.farm_animals
+	for f in farms:
+		var w := fw.work_of(f)
+		var men := w.regrow_farmers(days)
+		var heads := {}
+		if fa != null:
+			var h := fa.herds_of(f)
+			heads = h.regrow_heads(days)
+		lines.append("  %s: %d farmers back (%d of %d), heads back %s" % [f.id, men, w.farmers_left, w.farmers_full, str(heads)])
+	return "\n".join(lines)
 
 
 ## A farm's fields and farmers: the server's own, or a client's from the

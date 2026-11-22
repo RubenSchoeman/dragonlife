@@ -747,7 +747,88 @@ func _humans(a: int, b: int, pa: NetPlayer, _pb: NetPlayer) -> void:
 				break
 		note("walls_told", walls)
 		check(walls.has(str(farm.layout().barn.index)), "BotA is told farm %s's barn is broken" % farm.id)
+		await _farm_defence(a, pa, farm)
 	session.entities.castle_range = EntitySync.CASTLE_RANGE
+
+
+## Phase 28: a farm's alarm sends a sally BotA sees; a recruit from the
+## farm walks to the castle, BotA sees it, and once in the courtyard the
+## castle record BotA gets holds the refilled count.
+func _farm_defence(a: int, pa: NetPlayer, farm: FarmSite) -> void:
+	var fauna := main().session.fauna
+	var gs := fauna.garrisons
+	var site := world().castle_sites().by_id(farm.castle_id)
+	if site == null or fauna.sallies == null:
+		return
+	# BotA by the farm (the far side from the castle), back afterwards.
+	var back := pa.body.global_position
+	var side := (farm.centre - site.centre).normalized()
+	var by := farm.centre + side * 60.0
+	main().session.teleport_player(a, Vector3(by.x, maxf(world().shape.height_at(by.x, by.z), TerrainShape.SEA_LEVEL) + 1.0, by.z))
+	await wait_seconds(2.0)
+	await _farm_defence_at(a, farm, site)
+	main().session.teleport_player(a, back + Vector3.UP)
+	await wait_seconds(2.0)
+
+
+func _farm_defence_at(a: int, farm: FarmSite, site: CastleSite) -> void:
+	var fauna := main().session.fauna
+	var gs := fauna.garrisons
+	var party := fauna.sallies.alarm(farm.id, main().session.server_seconds())
+	var p := fauna.sallies.sally_of(farm.id)
+	check(party < 0 and not p.is_empty(), "Farm %s's alarm sends a sally from %s" % [farm.id, site.id])
+	if not p.is_empty():
+		var members: Array = (p["members"] as Array).duplicate()
+		var seen := {}
+		for i in 20:
+			await wait_seconds(0.25)
+			seen = await ask(a, "creatures")
+			if members.all(func(cid: int) -> bool: return (seen.get("ids", []) as Array).has(cid)):
+				break
+		var missed := members.filter(func(cid: int) -> bool: return not (seen.get("ids", []) as Array).has(cid))
+		check(missed.is_empty(), "BotA sees the sally (%d of %d)" % [members.size() - missed.size(), members.size()])
+		# Home at once (they would fight BotA).
+		for cid: int in members:
+			var c := fauna.sim.get_creature(cid)
+			if c != null:
+				gs.fold_raider(c)
+		fauna.sallies.sallies.erase(party)
+	# A recruit: the castle one footman short.
+	var g := gs.garrison_of(site)
+	g.died(&"footman")
+	var want := g.count(&"footman") + 1
+	var r := gs.send_recruit(site.id, farm.id, &"footman")
+	check(r != null, "A recruit walks from %s to %s" % [farm.id, site.id])
+	if r == null:
+		g.join(&"footman")
+		return
+	var seen_r := {}
+	for i in 20:
+		await wait_seconds(0.25)
+		seen_r = await ask(a, "creatures")
+		if (seen_r.get("ids", []) as Array).has(r.id):
+			break
+	check((seen_r.get("ids", []) as Array).has(r.id), "BotA sees the recruit #%d" % r.id)
+	# Put it in the courtyard: it joins on the next update.
+	RoadFollow.stop(r)
+	var yard := CastleCommands.place_of(world(), site, &"yard")
+	for i in 30:
+		if not gs.recruits.has(r.id):
+			break
+		r.position = yard
+		await wait_seconds(0.2)
+	note("recruit_at", [r.position, site.covers(r.position.x, r.position.z), gs.recruits.has(r.id)])
+	check(not gs.recruits.has(r.id) and gs.live_of(site.id).has(r.id), "The recruit joined %s's garrison" % site.id)
+	var have := g.count(&"footman")
+	var told := {}
+	for i in 30:
+		await wait_seconds(0.2)
+		told = await ask(a, "castles")
+		have = g.count(&"footman")
+		if int((told.get(String(site.id), {}) as Dictionary).get("footman", -1)) == have:
+			break
+	check(have >= want and int((told.get(String(site.id), {}) as Dictionary).get("footman", -1)) == have,
+			"BotA is told castle %s has %d footmen (%d before the recruit)" % [site.id, have, want - 1])
 
 
 func _human_vs_dragon(a: int, pa: NetPlayer) -> void:

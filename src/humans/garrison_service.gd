@@ -245,14 +245,27 @@ func regrow(days: float) -> Dictionary:
 		if s != null:
 			garrison_of(s)
 	for id: StringName in garrisons:
-		var g: CastleGarrison = garrisons[id]
-		var added := g.grow(days)
-		added.append_array(_levy(id, g, days))
+		var added := _regrow_one(id, garrisons[id], days)
 		if not added.is_empty():
 			out[id] = added
 	if not out.is_empty():
 		_update_losses()
 	return out
+
+
+## `days` of regrowth and levy at castle `site` only (console `farm
+## regrow`). Returns the roles counted at once (walking recruits are in
+## `recruits`).
+func regrow_castle(site: CastleSite, days: float) -> Array[StringName]:
+	var added := _regrow_one(site.id, garrison_of(site), maxf(days, 0.0))
+	_update_losses()
+	return added
+
+
+func _regrow_one(id: StringName, g: CastleGarrison, days: float) -> Array[StringName]:
+	var added := g.grow(days)
+	added.append_array(_levy(id, g, days))
+	return added
 
 
 # --- Empty, cleared and recruits (Phase 28) ------------------------------------

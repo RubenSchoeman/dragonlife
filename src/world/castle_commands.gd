@@ -39,10 +39,10 @@ static func register(world: World, get_subject: Callable, teleport: Callable, se
 
 	DebugConsole.register("castle", func(a: PackedStringArray) -> String:
 		return castle_command(world, get_subject, session, a),
-		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle; clear: you kill every human of the nearest castle and its farmers (a ruin for good);\n  regrow [days]: let [1] in-game day of regrowth pass at the nearest castle (server);\n  store [id]: what the castle's store holds (its farms' carts fill it; server)")
+		CASTLE_USAGE + "\n  info: style, pieces, spots and state (default: the nearest castle); walls: each segment's health;\n  hit/break: damage or break a segment of the nearest castle; clear: you kill every human of the nearest castle and its farmers (a ruin for good);\n  regrow [days]: let [1] in-game day of regrowth pass at the nearest castle (server);\n  store [id]: what the castle's store holds (its farms' carts fill it; server);\n  levy [id]: held / empty / cleared, its farms' farmers, the recruits on their way and when the next one comes (server)")
 
 
-const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all> | clear | regrow [days] | store [id]"
+const CASTLE_USAGE := "castle info [id] | walls [id] | hit <segment> <amount> | break <segment|all> | clear | regrow [days] | store [id] | levy [id]"
 
 
 ## The `castle` console command.
@@ -56,6 +56,11 @@ static func castle_command(world: World, get_subject: Callable, session: Session
 		if a[0] == "walls":
 			return walls_info(session, site)
 		return info(world, site, _here(get_subject))
+	if a[0] == "levy":
+		var site := _pick(world, get_subject, a[1] if a.size() >= 2 else "nearest")
+		if site == null:
+			return "No such castle within %.0f m" % LOOK
+		return levy_info(session, site)
 	if a[0] == "store":
 		var g := session.fauna.garrisons if session != null and session.fauna != null else null
 		if g == null:
@@ -140,6 +145,37 @@ static func walls_info(session: Session, site: CastleSite) -> String:
 			left = 0.0
 		lines.append("  %2d %-5s side %2d  %4.0f / %4.0f%s" % [seg.index, seg.kind, seg.side, left, seg.health, "  rubble" if site.is_broken(seg.index) else ""])
 	return "\n".join(lines)
+
+
+## `castle levy [id]` (server): whether it is held, empty or cleared, which
+## farms send recruits, who is on the way, the next role and when.
+static func levy_info(session: Session, site: CastleSite) -> String:
+	var g := session.fauna.garrisons if session != null and session.fauna != null else null
+	if g == null:
+		return "server only"
+	var gar := g.garrison_of(site)
+	var farms := g.farmers_of(site.id)
+	var from := g.levy_farms(site.id)
+	var parts := PackedStringArray()
+	var ids := farms.keys()
+	ids.sort()
+	for fid: StringName in ids:
+		parts.append("%s %d%s" % [fid, int(farms[fid]), "" if fid in from else " (too few)"])
+	var pending := g.pending_of(site.id)
+	var next := gar.next_levy(pending)
+	var when := "nothing is short"
+	if gar.cleared:
+		when = "a ruin for good"
+	elif next != &"" and from.is_empty():
+		when = "no farm has %d farmers to spare" % FarmWork.KEEP
+	elif next != &"":
+		when = "next a %s in %.2f days (%.0f %% of the way)" % [next, (1.0 - gar.levy) / float(from.size()), gar.levy * 100.0]
+	return "\n".join(PackedStringArray([
+		"%s %s: %s, %d humans" % [site.def.id, site.id, gar.state_name(), gar.humans_left()],
+		"  farms (farmers): %s" % (", ".join(parts) if not parts.is_empty() else "none"),
+		"  recruits walking: %s" % (str(pending) if not pending.is_empty() else "none"),
+		"  %s" % when,
+		"  %s" % gar.describe()]))
 
 
 ## `castle clear` (server): the local player's dragon kills every live

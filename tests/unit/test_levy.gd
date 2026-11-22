@@ -143,6 +143,27 @@ func test_levy_order_and_the_group_rule() -> void:
 	assert_eq(got[12], &"", "full")
 
 
+## Balance (task 4): an empty fort with two farms is full again in about
+## 3.5 days (their recruits, then its own groups' regrowth); one farm: ~5.
+func test_an_empty_fort_refills_in_days() -> void:
+	for farms: int in [2, 1]:
+		var g := CastleGarrison.of(_castle)
+		var want := g.humans_left()
+		g.empty()
+		g.cleared = false
+		var days := 0.0
+		while g.humans_left() < want and days < 20.0:
+			g.grow(0.01)
+			for i in g.levy_due(0.01, farms):
+				g.join(g.next_levy())
+			days += 0.01
+		assert_eq(g.humans_left(), want, "full again (%d farms)" % farms)
+		if farms == 2:
+			assert_between(days, 3.0, 4.0, "two farms: %.2f days" % days)
+		else:
+			assert_between(days, 4.5, 6.0, "one farm: %.2f days" % days)
+
+
 func test_mounted_roles_wait_for_a_group() -> void:
 	var g := CastleGarrison.of(_castle)
 	# Only riders and the knight short, 3 humans left: they wait.

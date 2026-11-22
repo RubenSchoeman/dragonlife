@@ -63,7 +63,7 @@ A castle you leave with **anyone alive** fills up again, slowly: every in-game d
 
 ## Farms send recruits
 
-A castle short of soldiers, or empty, also gets **recruits from its farms**: each farm with **at least 2 farmers** sends one a day. Recruits fill footmen first, then archers; riders and knights only once the castle has 4 people again. Near a player a recruit **walks up the road** from the farm into the courtyard (kill it on the way and nothing is gained); away from everyone it is counted at once. A fort with two farms is full again in a few days.
+A castle short of soldiers, or empty, also gets **recruits from its farms**: each farm with **at least 2 farmers** sends one a day. Recruits fill footmen first, then archers; riders and knights only once the castle has 4 people again. Near a player a recruit **walks up the road** from the farm into the courtyard (kill it on the way and nothing is gained); away from everyone it is counted at once. An empty fort with two farms is full again in about **3½ days** (the farms' recruits, then its own regrowth once people are back); with one farm about 5 days.
 
 ## Raids on your nest
 
@@ -80,4 +80,5 @@ A held castle within **1.5 km** of your built nest sends a raid every **2–4 in
 | `castle clear` | You kill every human of the nearest castle (within 600 m) and its farms' farmers: cleared, with the XP (server) |
 | `raid [info\|warn\|now\|off\|on]` | Your nest's raider and next raid; the horn now; the raid now; raids off or on for the world (see [Raids](raids.md)) |
 | `castle regrow [days]` | Lets that many in-game days (1 by default) of regrowth pass at the nearest castle (server) |
+| `castle levy [id]` | Held, empty or cleared; its farms' farmers, the recruits on their way and when the next one comes (server) |
 | `castle info [id]` | A castle's style, pieces, spots and whether it is loaded |

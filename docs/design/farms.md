@@ -565,3 +565,15 @@ Umbrella decision 9 in detail, on top of Phase 27's store and broken buildings. 
 - `Session.human_spawn_point` skips empty castles too. Console: `castle clear` kills the farms' farmers first (a ruin, as before); `garrison` / `castle kill` show held / empty / cleared.
 - Tests: `tests/unit/test_levy.gd` (empty vs cleared, levy order and the group rule, levy progress and save, farmers and pen heads regrow and save, the last farmer makes a ruin, no farms clears at once, recruits counted away, a recruit walks the road in and joins, killed / folded recruits, castles 3 -> 4).
 
+### Task 4: console, scenarios, mp, balance, wiki (2026-11-22)
+
+- Console: `farm regrow <days> [id]` (`FarmCommands.regrow`: the farm's castle's groups and levy through `GarrisonService.regrow_castle`, every farm of it: farmers and pen heads), `castle levy [id]` (`CastleCommands.levy_info`: held / empty / cleared, farms and their farmers, recruits walking, the next role and when).
+- `GarrisonService.regrow_castle(site, days)` (one castle's `grow` + `_levy`; `regrow` uses the same `_regrow_one`).
+- `FarmerBrain.ROAD_FOOT` (3 m): a farmer running for the road takes it near the ramp's foot (a sally standing there blocked the last waypoint).
+- Scenario `farm_defence` (seed 1, `-1_0/0`): farmers out, the dragon lands on the fields, the alarm sends 4 down the road (screenshot `sally_road`), there in ~20 s, the dragon gone: home after 20 s calm, all back in the courtyard; the house broken: a farmer runs the road into the fort (~20 s).
+- Scenario `castle_refill` (seed 1, fort `-1_0`, one farm): every soldier killed: empty, message, `castle levy`, no sally; a day of the clock: a recruit walks up the road (screenshot `recruit_road`, ~80 s) and joins with a courtyard home; `farm regrow 2` brings more; killed again and the farmers too: cleared, XP, message; a ruin gets nobody back.
+- Scenarios place the dragon on the ground (`teleport_local`), not by `tp`: an adult dropped 30 m up glides ~140 m before landing.
+- mp test (`_farm_defence`): BotA sees a sally and a recruit; the recruit put in the courtyard joins and BotA's castle record holds the refilled footmen.
+- Balance: as planned (see `DECISIONS.md`); test `test_an_empty_fort_refills_in_days` (two farms 3–4 days, one 4.5–6).
+- Wiki: `farms.md`, `castles.md` (refill time), `console.md`.
+

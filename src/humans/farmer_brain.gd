@@ -23,6 +23,8 @@ const ROAD := &"road"
 ## Carrying a load to the castle's store and back (Phase 28; job_index:
 ## CART_BARN, CART_OUT, CART_BACK).
 const CART := &"cart"
+## A farmer running for the road takes to it this near the ramp's foot (m).
+const ROAD_FOOT := 3.0
 const CART_BARN := 0
 const CART_OUT := 1
 const CART_BACK := 2
@@ -345,12 +347,21 @@ static func _hide(c: Creature, s: CreatureSenses) -> void:
 		s.farm_work.hide_until = maxf(s.farm_work.hide_until, s.hours + HIDE_HOURS)
 
 
+## Whether `c` is within `reach` m (flat) of the end of its way.
+static func _near_end(c: Creature, reach: float) -> bool:
+	if c.way.is_empty():
+		return true
+	var e := c.way[c.way.size() - 1]
+	return Vector2(e.x - c.position.x, e.z - c.position.z).length() <= reach
+
+
 ## Runs along the road to its castle; at the castle's end it goes in
 ## (folded, as hiding ones are) and the farm keeps its farmers in a while.
 static func _run_road(c: Creature, s: CreatureSenses) -> void:
 	c.state = Creature.State.FLEE
 	var pace := c.def.walk_speed * 1.5 if c.tired > 0.0 else c.def.run_speed
-	if c.way_at < c.way.size() and _walk(c, pace) == WALKING:
+	# Near the ramp's foot is near enough (a sally may stand on it).
+	if c.way_at < c.way.size() and not _near_end(c, ROAD_FOOT) and _walk(c, pace) == WALKING:
 		return
 	c.way = PackedVector3Array()
 	if not RoadFollow.march(c, null, pace):

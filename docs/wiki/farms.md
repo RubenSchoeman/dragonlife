@@ -120,7 +120,7 @@ Twice a day, at **10:00 and 15:00**, a farm whose store holds at least 10 units 
 
 ## Farms regrow the castle
 
-- **Recruits:** a farm with at least 2 farmers sends its castle one recruit a day while the castle is short of soldiers (see [Castles](castles.md)); a castle whose soldiers are all dead is only **empty** while a farm of it has a farmer.
+- **Recruits:** a farm with at least 2 farmers sends its castle one recruit a day while the castle is short of soldiers (see [Castles](castles.md)); a castle whose soldiers are all dead is only **empty** while a farm of it has a farmer. Near you a recruit walks up the farm road; an empty fort with two farms is full again in about 3½ days.
 - **Farmers:** a farm with at least 2 farmers left gets one back a day, up to full. With one left it stays that way.
 - **Herds:** a pen with at least 2 animals left gets one back a day. A pen broken open (every animal gone) stays empty.
 - Kill every soldier **and** every farmer of a castle's farms and the castle is a ruin for good.
@@ -149,6 +149,7 @@ Farms are the start of the **human economy**: people travelling the roads and a 
 | `farm hit <segment\|kind> <damage> [id]`, `farm break <segment\|kind> [id]` | (Host) hurt or break a segment, by number or the first standing one of a kind (house, barn, well, fence, pen_fence, pen_gate) |
 | `farm alarm [id]`, `farm sally [id]` | (Host) raise a farm's alarm (its castle sallies down the road); the sally out to a farm: how many, where, why it went home |
 | `farm cart [id]` | (Host) send a load to the castle now: a farmer out carries it, else it is shipped at once (see [Carts to the castle](#carts-to-the-castle)) |
+| `farm regrow <days> [id]` | (Host) let that many days of regrowth pass for the farm's castle and all its farms: soldiers, recruits (walking up the road when you are near), farmers, pen animals |
 | `fields [id]` | Each plot: crop, stage, hours to the next stage or "waits for water", food on it, the job it wants and the farmer on it |
 | `field <plot> <stage> [crop] [id]` | (Host) set a plot's stage (stubble, ploughed, sown, sprouting, growing, ripe) and crop |
 | `field grow <hours> [id]` | (Host) work a farm's fields that many in-game hours further |
