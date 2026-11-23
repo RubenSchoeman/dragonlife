@@ -12,12 +12,14 @@ static func build(def: FloraDef) -> ArrayMesh:
 	var wood := def.color_secondary
 	match def.kind:
 		&"conifer":
-			_prism(st, Vector3.ZERO, Vector3(0.0, 1.6, 0.0), 0.28, 0.22, 5, wood)
+			# The trunk runs up into the lowest branch layer.
+			_prism(st, Vector3.ZERO, Vector3(0.0, 2.4, 0.0), 0.28, 0.2, 5, wood)
 			_cone(st, 1.2, 2.0, 3.0, 6, leaf)
 			_cone(st, 2.9, 1.55, 2.7, 6, leaf.lightened(0.06))
 			_cone(st, 4.5, 1.05, 2.4, 6, leaf.lightened(0.12))
 		&"broadleaf":
-			_prism(st, Vector3.ZERO, Vector3(0.0, 3.0, 0.0), 0.38, 0.26, 5, wood)
+			# The trunk runs well up into the crown (its lumps reach down to ~2.7 m).
+			_prism(st, Vector3.ZERO, Vector3(0.0, 4.0, 0.0), 0.38, 0.24, 5, wood)
 			_blob(st, Vector3(0.0, 4.6, 0.0), Vector3(2.4, 1.9, 2.4), leaf, 11)
 			_blob(st, Vector3(1.3, 3.8, 0.4), Vector3(1.5, 1.2, 1.5), leaf.darkened(0.08), 12)
 			_blob(st, Vector3(-1.1, 4.0, -0.7), Vector3(1.6, 1.3, 1.6), leaf.lightened(0.06), 13)
@@ -89,13 +91,19 @@ static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Col
 	st.add_vertex(c)
 
 
-## Cone with its base ring at `base_y`, pointing up. No bottom face.
+## Cone with its base ring at `base_y`, pointing up, closed underneath (seen
+## from below, a branch layer is solid and the trunk meets it).
 static func _cone(st: SurfaceTool, base_y: float, radius: float, height: float, sides: int, color: Color) -> void:
 	var tip := Vector3(0.0, base_y + height, 0.0)
+	var middle := Vector3(0.0, base_y, 0.0)
 	for i in sides:
 		var a := TAU * i / sides
 		var b := TAU * (i + 1) / sides
-		_tri(st, Vector3(cos(a) * radius, base_y, sin(a) * radius), tip, Vector3(cos(b) * radius, base_y, sin(b) * radius), color.darkened(0.05 * (i % 2)))
+		var pa := Vector3(cos(a) * radius, base_y, sin(a) * radius)
+		var pb := Vector3(cos(b) * radius, base_y, sin(b) * radius)
+		# Godot front faces are clockwise seen from outside.
+		_tri(st, pa, pb, tip, color.darkened(0.05 * (i % 2)))
+		_tri(st, middle, pb, pa, color.darkened(0.25))
 
 
 ## Tapered tube from `from` to `to`. No end caps.
