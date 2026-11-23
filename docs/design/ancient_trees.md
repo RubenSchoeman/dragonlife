@@ -14,22 +14,31 @@ Owner request (2026-11-23): one kind of huge tree per biome, the **ancient tree*
    | Shooter | Arrow speed | Highest point straight up (v²/2g + release height) |
    |---|---|---|
    | NPC archer (`arrow.tres`) | 45 m/s | ≈ 105 m |
-   | Human player, full draw (`bow.tres`) | 50 m/s | ≈ 129 m |
-   | **Crown floor** | | **≥ 135 m** above the tree's foot (top of the crown ≈ 165–190 m) |
+   | Human player, full draw (`bow.tres`) | 50 m/s | ≈ 125 m |
+   | Catapult (`catapult_stone`) | 38 m/s | ≈ 77 m |
+   | Human player's crossbow (`bolt`) | 70 m/s, 4 s flight | ≈ 205 m: **the one exception** |
+   | **Crown floor** | | **136–140 m** above the tree's foot (top of the crown ≈ 175–200 m) |
+
+   The crossbow (a slow, foot-only, reloading weapon of the human player) can reach a crown. That is kept on purpose: with climbing, it is a human player's answer to a tree nest. Putting the crown above it would need a 210 m crown. `test_ancient_tree_reach` names it in `EXEMPT`. The apex counts the missile's flight time (`max_flight`).
 
    The canopy is solid terrain, so arrows shot from the side at the crown hit wood.
-4. **Uncommon.** Sites come from a ~1 km grid. Each cell has a chance of a tree, taken from its biome (`BiomeDef.ancient_tree_chance`, about 0.25). The tree is jittered inside the cell and placed only on gentle, dry land. It keeps clear of castles, farms, roads, saved nests and wild lairs. Rough result: one tree every ~4 km² of a biome, often one within 1–2 km, rarely two in one view.
+4. **Uncommon.** `AncientTreeSites` cuts the world into 1024 m cells.
+   - Each cell rolls once against its biome's chance (`BiomeDef.ancient_tree_chance`, 0.2–0.3).
+   - It then tries 3 × 3 jittered spots round its middle and takes the first that passes: its biome's chance is above the roll, no cave mouth, the ground on a ring at the roots' reach at least 4 m over the sea and rising at most 10 m.
+   - Clearances: 650 m from a castle's middle (its farms and farm roads lie inside that), 250 m from a species' nest site, 150 m from a wild lair.
+   - The foot sits 1.5 m under the lowest ground on the ring; roots sink 5 m more.
+   - Measured on seed 1: 21 trees in 169 cells, about one per 8 km² (more in snow and plains, whose ground is gentler). Rarity is balanced in task 6.
 5. **One tree per biome**, as content (`content/ancient_trees/*.tres`, `AncientTreeDef`), named by `BiomeDef.ancient_tree`:
 
-   | Biome | Tree | Look |
+   | Biome | Tree (id) | Look |
    |---|---|---|
-   | forest | Elder oak | broad crown, 6 long branches |
-   | plains | Great oak | lower, wider spread, 7 branches |
-   | snow | Giant fir | tall narrow trunk, tiers of short branches, white-green tips |
-   | coast | Banyan | many root columns, flat wide crown |
-   | swamp | Cypress | flared buttress roots, grey-green moss |
-   | volcanic | Ashen giant | black bark, sparse ember-red leaf masses |
-   | desert | Baobab | fat trunk, short stubby branches, olive crown |
+   | forest | Elder oak (`elder_oak`) | broad crown, 6 long branches |
+   | plains | Great oak (`great_oak`) | widest spread, 7 branches |
+   | snow | Giant fir (`giant_fir`) | narrow trunk, 4 tiers of branches growing longer downwards, a spire on top |
+   | coast | Banyan (`banyan`) | 5 pillar roots hanging from its branches, flat wide crown |
+   | swamp | Bald cypress (`bald_cypress`) | 8 tall buttress roots, grey-green leaves |
+   | volcanic | Ashen giant (`ashen_giant`) | black bark, steep branches, small ember-red leaf masses |
+   | desert | Baobab (`baobab`) | fat trunk, short thick branches, olive crown |
 
    Every def gives:
    - heights (crown floor, top);
@@ -51,7 +60,7 @@ Owner request (2026-11-23): one kind of huge tree per biome, the **ancient tree*
 10. **Humans climb slowly.**
     - **Player:** a `CLIMB` mode in `HumanMotion`. At the trunk, facing it, hold forward: up at the def's `climb_speed` (~0.7 m/s, about 3 minutes to the crown); back to go down; jump lets go. At the top you step onto the platform. The server's move check gets a climb-rate cap, as dragons have.
     - **NPC raiders:** they walk to the trunk foot, then climb one after another at the same speed. On the platform they fight as usual. Off-screen raids on a tree nest (`RaidRules.settle`) get a defence bonus, since only a few raiders reach the top together.
-11. **Nothing new is saved.** Trees come from the seed; nests already save their position; digs into a tree are ordinary edit ops. Old worlds get trees too, which is why the sites keep clear of saved nests.
+11. **Nothing new is saved.** Trees come from the seed; nests already save their position; digs into a tree are ordinary edit ops. Old worlds get trees too. Sites keep clear of the species' nest sites from the seed, but not of a player's saved nest: sites must not depend on save state, or machines would disagree. A tree landing on an old player nest is rare (one tree per ~8 km²) and kept as a known limit.
 
 ## Tasks
 
@@ -63,8 +72,17 @@ See `docs/ROADMAP.md`, Phase 30:
 5. Climbing for the player and raiders, scenarios `human_climb` and `tree_raid`.
 6. mp, balance, wiki, `ADDING_CONTENT.md`.
 
+## Code (task 2)
+
+- `AncientTreeDef` (`src/world/ancient_tree_def.gd`), content kind `ancient_trees`; `BiomeDef.ancient_tree`, `ancient_tree_chance`.
+- `AncientTreeShape`: the parts list, `sdf`, `in_crown`, `crown_floor`, `trunk_radius_at`, `reach`, `bounds`; `VERSION` keys the bake cache. Outside its bounds + 4 m, `sdf` is the distance to the bounds.
+- `AncientTreeSite` (foot, yaw, def, frames) and `AncientTreeSites` (`site_of`, `by_id`, `near`, `nearest`, `covering`, `sdf`); main thread only.
+- `World.ancient_trees()`; `World.terrain_sdf` takes the union with the trees.
+- Console: `tree [id|nearest]`, `tptree [id|nearest] [crown|foot|above]`.
+
 ## Known limits
 
 - Leaf masses are solid terrain: you land on them, you cannot fly through them.
 - The tree burns no more than the land does.
 - Plants (`FloraScatter`) are not drawn inside a tree's footprint. Grass and bushes do not grow on branches.
+- Roads between castles are routed without knowing about the trees; task 3 makes the router go round them.

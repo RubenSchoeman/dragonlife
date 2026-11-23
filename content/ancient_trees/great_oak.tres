@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AncientTreeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/ancient_tree_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"great_oak"
+display_name = "Great oak"
+crown_height = 136.0
+trunk_radius = 12.0
+crown_trunk_radius = 8.0
+root_count = 5
+root_reach = 20.0
+platform_radius = 24.0
+branch_count = 7
+branch_length = 58.0
+branch_rise = 12.0
+branch_radius = 5.5
+branch_drop = 18.0
+leaf_size = Vector3(18, 8, 18)
+top_leaf_size = Vector3(26, 9, 26)
+top_leaf_lift = 40.0
+bark_color = Color(0.36, 0.28, 0.2, 1)
+leaf_color = Color(0.33, 0.45, 0.18, 1)

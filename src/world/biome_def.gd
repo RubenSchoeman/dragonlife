@@ -33,6 +33,13 @@ extends Resource
 ## Flora id -> plants per hectare (100 m x 100 m).
 @export var flora: Dictionary = {}
 
+@export_group("Ancient tree")
+## The kind of ancient tree that grows here (`content/ancient_trees`), or
+## empty for none.
+@export var ancient_tree: StringName
+## Share of the ~1 km cells (AncientTreeSites.CELL) in this biome that get one.
+@export_range(0.0, 1.0) var ancient_tree_chance := 0.0
+
 @export_group("Sounds")
 ## Wildlife heard by day: sound id -> weight (how often it is picked).
 @export var day_calls: Dictionary = {}

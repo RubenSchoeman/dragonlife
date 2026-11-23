@@ -17,6 +17,8 @@ flora = {
 &"snow_pine": 10.0,
 &"boulder": 10.0
 }
+ancient_tree = &"giant_fir"
+ancient_tree_chance = 0.25
 day_calls = {
 &"crow": 1.0
 }

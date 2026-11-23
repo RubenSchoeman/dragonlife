@@ -35,6 +35,7 @@ Edit the files in the Godot editor (`tools/run.sh --editor`) or as text.
 | `volcanic_min` | Volcanic value 0..1 must be at least this |
 | `ground_color`, `cliff_color`, `cliff_start` | Look of flat ground and steep faces |
 | `flora` | Flora id → plants per hectare |
+| `ancient_tree`, `ancient_tree_chance` | Its kind of ancient tree (`content/ancient_trees`, or empty) and the share of ~1 km cells that get one (0.2–0.3 is uncommon) |
 | `day_calls`, `day_call_rate` | Wildlife heard by day: sound id → weight, and calls a minute in full daylight (birds) |
 | `night_calls`, `night_call_rate` | The same at night (crickets, frogs, owls); dawn and dusk mix the two |
 
@@ -61,6 +62,26 @@ A biome can only reuse the land shapes the generator makes. A new land shape nee
 Then give it a density in one or more biomes' `flora` table. A new *shape* of plant needs a new `kind` in `src/world/flora_meshes.gd`.
 
 Changing densities or adding flora changes where plants stand in existing worlds (plants are not saved; they are recomputed from the seed).
+
+## Ancient tree — `content/ancient_trees/<id>.tres` (`AncientTreeDef`)
+
+A huge, rare tree built into the terrain (see `docs/design/ancient_trees.md`). Its body is made from the numbers alone (`AncientTreeShape`): no new code for a new kind.
+
+| Field | Meaning |
+|---|---|
+| `id`, `display_name` | Unique id and shown name |
+| `crown_height` | Height of the crown floor over the foot (m). Must stay over every missile's reach: `test_ancient_tree_reach` |
+| `trunk_radius`, `crown_trunk_radius` | Trunk radius at the foot and under the crown |
+| `root_count`, `root_reach`, `root_radius`, `root_height` | Roots flaring from the foot |
+| `platform_radius`, `platform_thickness` | The crown floor (where dragons land and nest) |
+| `branch_count`, `branch_length`, `branch_rise`, `branch_radius`, `branch_drop` | Side branches of the top tier, which leaves the trunk `branch_drop` under the crown floor |
+| `tiers`, `tier_gap`, `tier_growth` | More tiers down the trunk (firs), each `tier_gap` lower and `tier_growth` × as long |
+| `leaf_size`, `top_leaf_size`, `top_leaf_lift` | Leaf masses at the branch tips and over the crown (half-sizes; zero for none); keep the top one high enough to land under |
+| `pillars`, `pillar_radius` | Pillar roots hanging from that many branches (banyan) |
+| `bark_color`, `leaf_color` | Painted on the terrain |
+| `climb_speed` | How fast humans climb it (m/s) |
+
+Then name it in a biome's `ancient_tree` with a chance. Check it with `tools/test.sh -gselect=test_ancient_tree` and in game with `tree` / `tptree`. Changing a kind's numbers reshapes its trees in existing worlds (they are not saved).
 
 ## Food — `content/foods/<id>.tres` (`FoodDef`)
 

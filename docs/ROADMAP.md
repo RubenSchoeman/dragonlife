@@ -338,7 +338,7 @@ Owner end goal (2026-11-19): an economy for the human side, where a human player
 One huge, rare tree per biome, built into the terrain voxels and painted like a tree: side branches, a crown above arrow reach where any dragon can nest, a trunk humans climb slowly.
 
 - [x] Spike: the tree as a voxel modifier (`VoxelModifierMesh` from a baked `VoxelMeshSDF`); decision gate; design note (task 1)
-- [ ] `AncientTreeDef` (one per biome), `AncientTreeShape` (skeleton, analytic SDF), `AncientTreeSites` (rare, from the seed); union into `terrain_sdf`; reach test; console `tree`, `tptree` (task 2)
+- [x] `AncientTreeDef` (one per biome), `AncientTreeShape` (skeleton, analytic SDF), `AncientTreeSites` (rare, from the seed); union into `terrain_sdf`; reach test; console `tree`, `tptree` (task 2)
 - [ ] In the world: modifiers round viewers (client and server), baked once and cached; bark and leaf painting in the terrain shader; flora, castles and farms keep clear; scenario `ancient_tree` (task 3)
 - [ ] Nests in the crown for every dragon type; mate, eggs and young stand on the platform; scenario `tree_nest` (task 4)
 - [ ] Humans climb slowly: player climb mode and NPC raiders climbing; scenarios `human_climb`, `tree_raid` (task 5)

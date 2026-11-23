@@ -18,6 +18,8 @@ flora = {
 &"reed": 160.0,
 &"bush": 20.0
 }
+ancient_tree = &"bald_cypress"
+ancient_tree_chance = 0.25
 day_calls = {
 &"bird_chirp": 1.0,
 &"cicada": 1.0,

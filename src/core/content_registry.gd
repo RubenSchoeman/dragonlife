@@ -11,6 +11,7 @@ const ROOT := "res://content"
 const KINDS := {
 	"biomes": preload("res://src/world/biome_def.gd"),
 	"flora": preload("res://src/world/flora_def.gd"),
+	"ancient_trees": preload("res://src/world/ancient_tree_def.gd"),
 	"foods": preload("res://src/vitals/food_def.gd"),
 	"fauna": preload("res://src/life/fauna_def.gd"),
 	"abilities": preload("res://src/abilities/ability_def.gd"),
@@ -133,6 +134,8 @@ func _validate() -> void:
 	for biome: BiomeDef in all_raw("biomes"):
 		for flora_id: Variant in biome.flora:
 			_need("flora", StringName(flora_id), "biome %s" % biome.id)
+		if biome.ancient_tree != &"":
+			_need("ancient_trees", biome.ancient_tree, "biome %s" % biome.id)
 		for calls: Dictionary in [biome.day_calls, biome.night_calls]:
 			for sound_id: Variant in calls:
 				_need("sounds", StringName(str(sound_id)), "biome %s" % biome.id)

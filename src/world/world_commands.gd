@@ -21,6 +21,32 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 		return "Moved to %.0f %.0f" % [x, z],
 		"tp <x> <z>: move 30 m above the ground at x, z")
 
+	DebugConsole.register("tree", func(a: PackedStringArray) -> String:
+		var here: Vector3 = (get_subject.call() as Node3D).global_position
+		var site := _tree(world, here, a[0] if a.size() >= 1 else "nearest")
+		if site == null:
+			return "No ancient tree within %.0f m" % TREE_LOOK
+		var top := site.crown_point()
+		return "%s: %s (%s) foot %.0f %.0f %.0f, crown floor %.0f m up (y %.0f), reach %.0f m; %.0f m away%s" % [
+				site.id, site.def.display_name, site.biome, site.foot.x, site.foot.y, site.foot.z,
+				site.shape.crown_floor(), top.y, site.shape.reach, site.flat_distance(here),
+				", you are in its crown" if site.in_crown(here) else ""],
+		"tree [id|nearest]: the nearest ancient tree (or that one): kind, where, crown height, distance")
+
+	DebugConsole.register("tptree", func(a: PackedStringArray) -> String:
+		var args := Array(a)
+		var place := "crown"
+		if not args.is_empty() and args[-1] in ["crown", "foot", "above"]:
+			place = args.pop_back()
+		var here: Vector3 = (get_subject.call() as Node3D).global_position
+		var site := _tree(world, here, args[0] if not args.is_empty() else "nearest")
+		if site == null:
+			return "usage: tptree [id|nearest] [crown|foot|above] (no ancient tree within %.0f m)" % TREE_LOOK
+		var pos := tree_place(world, site, place)
+		teleport.call(pos)
+		return "Moved to the %s of %s (%.0f %.0f %.0f)" % [place, site.id, pos.x, pos.y, pos.z],
+		"tptree [id|nearest] [crown|foot|above]: go to an ancient tree (default: the nearest one's crown)")
+
 	DebugConsole.register("findbiome", func(a: PackedStringArray) -> String:
 		if a.size() < 1 or world.biomes.get_by_id(StringName(a[0])) == null:
 			var ids := PackedStringArray()
@@ -45,3 +71,26 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 			world.clock.time_scale = maxf(a[0].to_float(), 0.0)
 		return "Time scale %.2f" % world.clock.time_scale,
 		"timescale [x]: show or set how fast time passes (1 = normal, 0 = frozen)")
+
+
+## How far `tree` and `tptree` look for the nearest ancient tree (m).
+const TREE_LOOK := 8000.0
+
+
+static func _tree(world: World, here: Vector3, which: String) -> AncientTreeSite:
+	if which == "nearest":
+		return world.ancient_trees().nearest(here, TREE_LOOK)
+	return world.ancient_trees().by_id(StringName(which))
+
+
+## Where `tptree` puts you: on the crown floor beside the trunk's axis, on
+## the ground just outside the roots, or 60 m over the top.
+static func tree_place(world: World, site: AncientTreeSite, place: String) -> Vector3:
+	match place:
+		"foot":
+			var out := site.to_world(Vector3(site.def.root_reach + site.def.root_radius + 8.0, 0.0, 0.0))
+			out.y = world.shape.height_at(out.x, out.z) + 2.0
+			return out
+		"above":
+			return site.to_world(Vector3(0.0, site.shape.bounds.end.y + 60.0, 0.0))
+	return site.to_world(Vector3(site.def.crown_trunk_radius * 0.5, site.shape.crown_floor() + 2.0, 0.0))

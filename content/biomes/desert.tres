@@ -17,6 +17,8 @@ flora = {
 &"dry_bush": 10.0,
 &"boulder": 7.0
 }
+ancient_tree = &"baobab"
+ancient_tree_chance = 0.2
 day_calls = {
 &"cicada": 1.0
 }

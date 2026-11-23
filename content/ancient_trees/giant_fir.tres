@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AncientTreeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/ancient_tree_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"giant_fir"
+display_name = "Giant fir"
+crown_height = 140.0
+trunk_radius = 9.0
+crown_trunk_radius = 5.0
+root_count = 4
+root_reach = 13.0
+platform_radius = 16.0
+branch_count = 6
+branch_length = 26.0
+branch_rise = 2.0
+branch_radius = 3.0
+branch_drop = 10.0
+tiers = 4
+tier_gap = 24.0
+tier_growth = 1.25
+leaf_size = Vector3(9, 5, 9)
+top_leaf_size = Vector3(12, 22, 12)
+top_leaf_lift = 40.0
+bark_color = Color(0.3, 0.22, 0.17, 1)
+leaf_color = Color(0.16, 0.3, 0.24, 1)

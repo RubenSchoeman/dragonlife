@@ -49,6 +49,7 @@ var _territories: Territories
 var _castles: CastleSites
 var _farms: FarmSites
 var _roads: RoadNet
+var _trees: AncientTreeSites
 
 var _voxel_tool: VoxelTool
 
@@ -291,7 +292,7 @@ func is_area_loaded(center: Vector3, half_size: float) -> bool:
 ## full detail round one viewer only, so a server cannot keep voxels loaded
 ## round every player (see docs/design/vitals.md, "Server terrain").
 func terrain_sdf(pos: Vector3) -> float:
-	return edits.edit_log.carve(pos, shape.sdf_at(pos.x, pos.y, pos.z))
+	return edits.edit_log.carve(pos, minf(shape.sdf_at(pos.x, pos.y, pos.z), ancient_trees().sdf(pos)))
 
 
 ## Raw voxel value at a loaded position: negative = solid, positive = air.
@@ -324,6 +325,15 @@ func castle_sites() -> CastleSites:
 	if _castles == null:
 		_castles = CastleSites.new(shape, biomes, nest_points(), territories())
 	return _castles
+
+
+## Where the ancient trees stand (made on first use; every machine works
+## them out, clear of the castles, nests and lairs). Part of the terrain:
+## `terrain_sdf` includes them.
+func ancient_trees() -> AncientTreeSites:
+	if _trees == null:
+		_trees = AncientTreeSites.new(shape, biomes, castle_sites(), nest_points())
+	return _trees
 
 
 ## The farms round the castles (worked out per castle on first ask).
