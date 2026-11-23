@@ -94,10 +94,10 @@ static func flap_ok(def: DragonDef, exhausted_seconds: float, from: DragonState,
 	return climb <= limit
 
 
-## Next smoothed climb rate after a move rising at `climb` m/s; flight
-## only (anything else resets it).
+## Next smoothed climb rate after a move rising at `climb` m/s; flight or
+## climbing (CLING), the same mode before and after (anything else resets it).
 static func smooth_climb(previous: float, from: DragonState, to: DragonState, climb: float) -> float:
-	if from.mode != DragonMode.AIR or to.mode != DragonMode.AIR:
+	if from.mode != to.mode or (to.mode != DragonMode.AIR and to.mode != DragonMode.CLING):
 		return 0.0
 	return lerpf(previous, climb, CLIMB_SMOOTHING)
 

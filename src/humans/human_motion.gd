@@ -1,9 +1,10 @@
 class_name HumanMotion
 extends RefCounted
-## How a human player moves: walk, run, jump, fall and swim. Plain rules, no
-## scene tree: HumanBody feeds in its input, whether it stands on the floor
-## and how deep its feet are in water, and moves by the velocity this
-## gives. Modes are DragonMode's: GROUND, AIR (a jump or a fall), SWIM.
+## How a human player moves: walk, run, jump, fall, swim and climb. Plain
+## rules, no scene tree: HumanBody feeds in its input, whether it stands on
+## the floor, how deep its feet are in water and the ancient tree's wood
+## near it (ClimbRules), and moves by the velocity this gives. Modes are
+## DragonMode's: GROUND, AIR (a jump or a fall), SWIM, CLING (climbing).
 ## See docs/design/human_player.md ("Part B").
 
 ## Submersion (m) a swimmer must come up to before it may walk out.
@@ -24,6 +25,9 @@ var speed_factor := 1.0
 var jumped := false
 ## The horse it rides (Part D; null: on foot): its speeds and turning.
 var horse: FaunaDef
+## Climbing, it hauls itself up through the branches to the crown floor
+## (ClimbRules.hauls): HumanBody moves it without collision meanwhile.
+var hauling := false
 
 var _jump_was := false
 
@@ -37,11 +41,14 @@ func horizontal_speed() -> float:
 
 
 ## One physics step. `submersion`: how far the feet are below the water
-## surface (m; negative out of water).
-func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -> void:
+## surface (m; negative out of water). `wood`: an ancient tree's surface
+## near the body's middle (AncientTreeSite.surface_at; empty: none).
+func step(input: DragonInput, on_floor: bool, submersion: float, delta: float, wood: Dictionary = {}) -> void:
 	jumped = false
 	var jump_pressed := input.flap and not _jump_was
 	_jump_was = input.flap
+	if _climb(input, on_floor, submersion, jump_pressed, wood):
+		return
 	if submersion > def.float_depth or (mode == DragonMode.SWIM and submersion > WADE_OUT and not on_floor):
 		mode = DragonMode.SWIM
 	elif mode == DragonMode.SWIM:
@@ -64,6 +71,50 @@ func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -
 			_walk(input, delta, def.air_control)
 			velocity.y = maxf(velocity.y - def.gravity * delta, -def.max_fall_speed)
 	_face(input, delta)
+
+
+## Climbing (CLING): holds on and crawls over the wood. Grabs it when it
+## moves into steep wood; stands where the wood is a floor; lets go with a
+## jump, at the bottom going down, or when the wood is gone. Returns
+## whether it climbed this step.
+func _climb(input: DragonInput, on_floor: bool, submersion: float, jump_pressed: bool, wood: Dictionary) -> bool:
+	if hauling:
+		if mode == DragonMode.CLING and ClimbRules.hauls(wood, input.move.y, true) and wood.has("haul_to"):
+			var to: Vector3 = wood["haul_to"]
+			if to.length() > ClimbRules.HAUL_DONE:
+				velocity = to.normalized() * float(wood["speed"]) * speed_factor
+				return true
+			mode = DragonMode.GROUND
+		hauling = false
+		if mode == DragonMode.GROUND:
+			velocity = Vector3.ZERO
+			return true
+	if mode != DragonMode.CLING:
+		if horse != null or mode == DragonMode.SWIM or ClimbRules.is_floor(wood) \
+				or not ClimbRules.grabs(wood, input.wanted_direction()):
+			return false
+		mode = DragonMode.CLING
+		velocity = Vector3.ZERO
+	if horse != null or submersion > def.float_depth or ClimbRules.lost(wood):
+		mode = DragonMode.AIR
+		return false
+	if jump_pressed:
+		velocity = (wood["normal"] as Vector3) * ClimbRules.PUSH_OFF + Vector3.UP * ClimbRules.PUSH_UP
+		mode = DragonMode.AIR
+		jumped = true
+		return true
+	if on_floor and (ClimbRules.is_floor(wood) or input.move.y < 0.0):
+		mode = DragonMode.GROUND
+		return false
+	if ClimbRules.hauls(wood, input.move.y, false) and wood.has("haul_to"):
+		hauling = true
+		velocity = (wood["haul_to"] as Vector3).normalized() * float(wood["speed"]) * speed_factor
+		return true
+	velocity = ClimbRules.velocity(wood, input.move.y, input.move.x, float(wood["speed"]) * speed_factor)
+	var n: Vector3 = wood["normal"]
+	if Vector2(n.x, n.z).length() > 0.3:
+		yaw = atan2(n.x, n.z)
+	return true
 
 
 ## Flat speed it wants: run with sprint held (and allowed), else walk.

@@ -1802,7 +1802,7 @@ func report_move(client_tick: int, seq: int, bytes: PackedByteArray) -> void:
 	var climb := MoveCheck.smooth_climb(player.air_climb, player.last_state, s, _climb_rate(player.last_state, s, seconds))
 	if not player.move_check.move_ok(player.last_state.position, s.position, seconds):
 		reason = "%.1f m in %.2f s" % [player.last_state.position.distance_to(s.position), seconds]
-	elif MoveCheck.is_buried(world.terrain_sdf(b.buried_point(s.position))):
+	elif MoveCheck.is_buried(world.terrain_sdf(b.buried_point(s.position))) and not b.may_be_inside(s):
 		reason = "inside the ground"
 	else:
 		reason = b.move_refusal(_exhausted_seconds(player), player.last_state, s, climb)

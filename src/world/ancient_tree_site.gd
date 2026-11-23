@@ -31,6 +31,11 @@ func sdf(p: Vector3) -> float:
 	return shape.sdf(to_local(p))
 
 
+## Whether `p` (world) is in the haul zone (ClimbRules.in_haul_zone).
+func in_haul_zone(p: Vector3) -> bool:
+	return ClimbRules.in_haul_zone(shape, to_local(p))
+
+
 ## Whether `p` (world) is in the tree's crown (see AncientTreeShape.in_crown).
 func in_crown(p: Vector3) -> bool:
 	return shape.in_crown(to_local(p))
@@ -67,6 +72,36 @@ const MIN_STEP := 0.3
 const TRACE_STEPS := 96
 ## From inside the wood, air is looked for this far up (m).
 const RISE := 4.0
+
+
+## The wood near `p` (world) for a climber of `radius` (m): {gap: distance
+## from its surface past the radius, normal: the wood's outward normal, out:
+## flat direction from the trunk's axis to `p`, speed: the kind's climb
+## speed}. Empty when `p` is far from the wood.
+func surface_at(p: Vector3, radius: float) -> Dictionary:
+	var d := sdf(p)
+	if d > radius + ClimbRules.LOSE + 1.0:
+		return {}
+	var e := 0.2
+	var n := Vector3(
+			sdf(p + Vector3(e, 0, 0)) - sdf(p - Vector3(e, 0, 0)),
+			sdf(p + Vector3(0, e, 0)) - sdf(p - Vector3(0, e, 0)),
+			sdf(p + Vector3(0, 0, e)) - sdf(p - Vector3(0, 0, e)))
+	if n.length() < 1e-5:
+		return {}
+	var out := Vector3(p.x - foot.x, 0.0, p.z - foot.z)
+	var o := out.normalized() if out.length() > 0.01 else Vector3.FORWARD
+	var local := to_local(p)
+	var haul := ClimbRules.in_haul_zone(shape, local)
+	var probe := {"gap": d - radius, "normal": n.normalized(), "out": o, "speed": def.climb_speed, "haul": haul}
+	if haul:
+		# Where a haul comes out: on the crown floor just past the trunk's
+		# top, on this side; `haul_to` is from `p` to there.
+		var flat := Vector2(local.x, local.z)
+		var side := flat.normalized() if flat.length() > 0.01 else Vector2(1.0, 0.0)
+		var spot := Vector3(side.x, 0.0, side.y) * (def.crown_trunk_radius + 2.0) + Vector3.UP * (shape.crown_floor() + radius + 0.1)
+		probe["haul_to"] = to_world(spot) - p
+	return probe
 
 
 ## The middle of the crown floor (world).

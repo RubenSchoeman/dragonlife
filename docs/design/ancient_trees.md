@@ -98,8 +98,20 @@ See `docs/ROADMAP.md`, Phase 30:
 - `CombatService.ground_below` (things let go, wild dragons spawned, teleports) uses `sample_near` too: an item dropped in the crown lands on it.
 - Scenario `tree_nest`: an earth dragon builds in an elder oak's crown (open, on the surface), gets a mate there and lays an egg; after 6 s the egg and the mate are still on the crown floor.
 
+## Code (task 5, part a: the player climbs)
+
+- `ClimbRules` (plain): grab steep wood you move into (within 0.9 m, facing it); held 0.15 m off it; W climbs "up" the surface (world up laid on it; under an overhang, outward), S down, A/D round; a floor (normal.y > 0.64) is stood on; a jump pushes off; the wood gone (over 1.6 m), it falls.
+- **Hauling up** (changed from the plan's "step onto the platform"): crawling over the branch tangle under the crown got stuck in the corners where branches meet leaf masses. In the haul zone (round the trunk, from 12 m under where the top branches leave it up to the crown floor), pressing up under an overhang hauls the climber straight through the branches to the crown floor beside the trunk's top, at the climb speed. `HumanBody` turns its collision off for the haul; the server lets a climber in that zone be inside the wood (`PlayerBody.may_be_inside`).
+- `AncientTreeSite.surface_at(p, radius)`: the probe (gap, normal from the SDF's gradient, out, speed, haul, haul_to).
+- `HumanMotion` climbs in `DragonMode.CLING`; `HumanBody.wood()` feeds the probe each physics step.
+- Server: `MoveCheck.smooth_climb` also smooths CLING; `HumanBody.move_refusal` refuses a climber rising over the fastest kind's climb speed + 0.6 m/s.
+- Measured (`human_climb`): 0.6 m/s up a great oak's trunk (0.7 set; the pull to the bark takes a little): about 4 minutes from the foot to the crown.
+- Scenario `human_climb`: holds on walking into the trunk, climbs at the tree's pace, hangs on with no key, lets go with a jump; from under the crown it hauls up and stands on the crown floor.
+
 ## Known limits
 
+- A hauling climber is hidden in the branches for the last ~25 m.
+- The human's picture has no climbing pose yet (it is drawn standing).
 - Leaf masses are solid terrain: you land on them, you cannot fly through them.
 - The tree burns no more than the land does.
 - Flying NPC dragons only look ahead at the ground, not at trees: one cruising low can pass through a trunk or a leaf mass (no physics for NPCs).

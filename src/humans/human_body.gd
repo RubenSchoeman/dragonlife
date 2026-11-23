@@ -186,12 +186,17 @@ func _physics_process(delta: float) -> void:
 	motion.sprint_allowed = not vitals.exhausted and not dead and not hand.slowed()
 	if not is_terrain_ready():
 		return
-	motion.step(_no_input if dead else input, is_on_floor(), submersion(), delta)
+	motion.step(_no_input if dead else input, is_on_floor(), submersion(), delta, wood())
 	rotation.y = motion.yaw
 	velocity = motion.velocity
 	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND else 0.0
 	if horse != null:
 		_refuse_deep_water()
+	_shape.disabled = motion.hauling
+	if motion.hauling:
+		# Through the branches: no collision (ClimbRules.hauls).
+		global_position += velocity * delta
+		return
 	move_and_slide()
 	motion.velocity = velocity
 
@@ -403,6 +408,35 @@ func fastest_speed() -> float:
 
 
 ## Half its height up from the feet.
+## The ancient tree's wood near the body's middle, for climbing
+## (AncientTreeSite.surface_at; empty: none near, or no world).
+func wood() -> Dictionary:
+	if world == null:
+		return {}
+	var mid := global_position + Vector3.UP * def.height * 0.5
+	var tree := world.ancient_trees().covering(mid.x, mid.z)
+	if tree == null:
+		return {}
+	return tree.surface_at(mid, def.radius)
+
+
+## A climber rising faster than any tree allows is refused
+## (ClimbRules.rate_ok; `climb`: smoothed metres risen a second).
+## May be inside the ground: climbing in an ancient tree's haul zone
+## (hauling up through its branches).
+func may_be_inside(s: DragonState) -> bool:
+	if s.mode != DragonMode.CLING or world == null:
+		return false
+	var tree := world.ancient_trees().covering(s.position.x, s.position.z)
+	return tree != null and tree.in_haul_zone(buried_point(s.position))
+
+
+func move_refusal(_exhausted_seconds: float, from: DragonState, to: DragonState, climb: float) -> String:
+	if from.mode == DragonMode.CLING and to.mode == DragonMode.CLING and not ClimbRules.rate_ok(climb):
+		return "climbing too fast"
+	return ""
+
+
 func buried_point(at: Vector3) -> Vector3:
 	return at + Vector3.UP * def.height * 0.5
 

@@ -112,6 +112,11 @@ func buried_point(at: Vector3) -> Vector3:
 	return at
 
 
+## Whether this state may be inside the ground without being refused.
+func may_be_inside(_s: DragonState) -> bool:
+	return false
+
+
 ## Why a reported move from `from` to `to` is refused for this kind of
 ## body ("" = fine). `exhausted_seconds`: how long the server has known it
 ## is out of stamina (< 0 = not); `climb`: smoothed metres risen a second.

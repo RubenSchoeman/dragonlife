@@ -23,6 +23,10 @@ The castle's people are on your side: they do not raise the alarm or shoot at yo
 
 The same keys as a dragon's: move, look with the mouse, sprint to run, the flap key jumps (in water it swims up), the dive key swims down. Out of stamina you are exhausted: no running, no jumps, until it comes back to a quarter. The camera sits closer than a dragon's; zoom it with the mouse wheel.
 
+### Climbing an ancient tree
+
+Walk into the trunk of an [ancient tree](world.md#ancient-trees) and you hold on. Forward climbs, back climbs down, left and right go round the trunk; with no key held you hang on. Climbing is slow: about 0.6 m a second, some four minutes to the crown. Under the crown the branches are too tangled to crawl over: keep pressing forward and you haul yourself up through them and come out standing on the crown floor. The jump key lets go (and you fall). No climbing on a horse.
+
 ## Riding a horse
 
 The horses in a castle's stable are tame. Walk up to one (within 3 m) and press the use key (`E`, the dragon's dig key) to get on; press it again to get off. Wild horses out on the plains will not let you ride them.
