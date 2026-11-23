@@ -45,6 +45,11 @@ func run() -> void:
 	check(absf(angle_difference(heading, d.motion.yaw)) < 0.05, "Looking round should not turn the body")
 	await wait_frames(20)
 	await screenshot("look_left")
+	cam.yaw = heading
+	cam.pitch = DragonCamera.PITCH_MIN
+	await wait_frames(20)
+	await screenshot("look_down")
+	cam.pitch = DragonCamera.REST_PITCH
 
 	# Backing up (S): the dragon turns round and walks; the view stays with
 	# the head and the look does not chase the body round.

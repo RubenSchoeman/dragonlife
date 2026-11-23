@@ -23,7 +23,7 @@ Extra (owner request 2026-11-24, between phases): **first-person view** — zoom
 
 `tools/run.sh -- --seed=1 --nosave`, console `grow adult`.
 
-- [ ] Wheel in all the way, then once more: you look from the head, snout below. Wheel out: back behind the dragon.
+- [ ] Wheel in all the way, then once more: you look from the nose; no part of the head clips into the view (look round, down, while flying). Wheel out: back behind the dragon.
 - [ ] Standing still, the mouse looks round only as far as the neck turns (a bit past sideways).
 - [ ] Gliding without W, look round freely within that; the course does not change. W flies where you look; A/D bank turns carry the view.
 - [ ] S on the ground: the dragon turns round and walks; no spinning.

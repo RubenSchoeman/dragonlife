@@ -62,11 +62,11 @@ func _ready() -> void:
 ## (part of the way), and how far under the jaw line (m at adult size).
 const HOLD_ALONG := 0.55
 const HOLD_DROP := 0.04
-## The first-person eye: this share of the way from the head bone to the snout
-## tip (the drawn eyes sit at 0.36), this many body radii up (the skull's top
-## is about 0.5).
-const EYE_ALONG := 0.36
-const EYE_UP := 0.62
+## The first-person eye: on the nose, this share of the way from the head
+## bone to the snout tip, this many body radii up (just over the snout's top),
+## so little of the head is in front of it to clip into.
+const EYE_ALONG := 0.9
+const EYE_UP := 0.4
 
 
 ## The frame of the mouth, as drawn this frame: at the bite between the jaws,
@@ -81,8 +81,8 @@ func mouth_transform() -> Transform3D:
 	return skeleton.get_global_transform_interpolated() * pose * Transform3D(Basis.IDENTITY, offset)
 
 
-## Where the first-person camera sits, as drawn this frame: between the eyes
-## and just above the skull, carried by the head bone (so with the neck's
+## Where the first-person camera sits, as drawn this frame: on the nose,
+## carried by the head bone (so with the neck's
 ## turn, the body's bob and pitch).
 func eye_position() -> Vector3:
 	var head := rig.index(&"head")
