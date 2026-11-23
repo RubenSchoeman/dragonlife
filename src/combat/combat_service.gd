@@ -40,6 +40,8 @@ func start(world: World) -> void:
 	givers = FloraFinder.new(world.shape, world.biomes, world.flora, func(f: FloraDef) -> bool: return f.gives != &"", world.edits.edit_log)
 	trees.castles = world.castle_sites()
 	givers.castles = world.castle_sites()
+	trees.trees = world.ancient_trees()
+	givers.trees = world.ancient_trees()
 	trees.farms = world.farm_sites()
 	givers.farms = world.farm_sites()
 	trees.roads = world.road_net()

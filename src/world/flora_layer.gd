@@ -19,6 +19,8 @@ var flora: FloraSet
 var edit_log: EditLog
 ## No plants on castles, farm yards and fields (set by World; null = none).
 var castles: CastleSites
+## No plants round the ancient trees' feet (null = none).
+var trees: AncientTreeSites
 var farms: FarmSites
 ## Nor on roads (set by World; null = none). A cell waits until the roads
 ## that may cross it are routed.
@@ -78,7 +80,8 @@ func update_focus(pos: Vector3) -> void:
 			var on := FloraScatter.castles_for(castles, at)
 			var on_farms := FloraScatter.farms_for(farms, at)
 			var on_roads := FloraScatter.roads_for(roads, at)
-			_tasks[key] = WorkerThreadPool.add_task(_scatter_in_thread.bind(key, on, on_farms, on_roads))
+			var on_trees := FloraScatter.trees_for(trees, at)
+			_tasks[key] = WorkerThreadPool.add_task(_scatter_in_thread.bind(key, on, on_farms, on_roads, on_trees))
 	for i in mini(_done.size(), MAX_CELLS_SHOWN_PER_FRAME):
 		var item: Array = _done.pop_front()
 		_show(item[0], item[1])
@@ -149,10 +152,11 @@ func _refresh_wanted() -> void:
 		return (Vector2i(a.x, a.y) - focus).length_squared() > (Vector2i(b.x, b.y) - focus).length_squared())
 
 
-func _scatter_in_thread(key: Vector3i, on: Array[CastleSite], on_farms: Array[FarmSite], on_roads: Array[RoadEdge]) -> void:
+func _scatter_in_thread(key: Vector3i, on: Array[CastleSite], on_farms: Array[FarmSite], on_roads: Array[RoadEdge],
+		on_trees: Array[AncientTreeSite]) -> void:
 	var cell := Vector2i(key.x, key.y)
 	var defs: Array[FloraDef] = _tiers[key.z]
-	var plants := FloraScatter.scatter(shape, biomes, flora, defs, cell, on, on_farms, on_roads)
+	var plants := FloraScatter.scatter(shape, biomes, flora, defs, cell, on, on_farms, on_roads, on_trees)
 	var origin := Vector2(cell) * FloraScatter.CELL
 	var buffers := {}
 	for id: StringName in plants:

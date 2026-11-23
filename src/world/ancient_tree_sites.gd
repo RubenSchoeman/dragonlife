@@ -42,6 +42,8 @@ var _defs := {}
 var _shapes := {}
 ## Reach of the biggest kind (m): how far round a point trees are looked for.
 var max_reach := 0.0
+## Ground reach of the biggest kind (m; AncientTreeShape.ground_reach).
+var max_ground_reach := 0.0
 ## cell -> AncientTreeSite or null.
 var _cache := {}
 
@@ -61,6 +63,7 @@ func _init(p_shape: TerrainShape, p_biomes: BiomeSet, p_castles: CastleSites = n
 		_defs[biome.id] = def
 		var body := shape_of(def)
 		max_reach = maxf(max_reach, body.reach)
+		max_ground_reach = maxf(max_ground_reach, body.ground_reach)
 
 
 ## The body of a kind (made once).

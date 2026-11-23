@@ -15,6 +15,8 @@ var edit_log: EditLog
 ## No plants stand on castles, farm yards and fields (null = none; the server
 ## sets the world's).
 var castles: CastleSites
+## No plants round the ancient trees' feet (null = none).
+var trees: AncientTreeSites
 var farms: FarmSites
 ## Nor on roads (null = none). A cell is not cached until the roads that
 ## may cross it are routed (workers are asked; FloraScatter.routes_ready).
@@ -125,7 +127,7 @@ func _cell(cell: Vector2i) -> Dictionary:
 		return _cache[cell]
 	var routed := FloraScatter.routes_ready(roads, cell)
 	var plants := FloraScatter.scatter(shape, biomes, flora, _defs, cell, FloraScatter.castles_for(castles, cell),
-			FloraScatter.farms_for(farms, cell), FloraScatter.roads_for(roads, cell))
+			FloraScatter.farms_for(farms, cell), FloraScatter.roads_for(roads, cell), FloraScatter.trees_for(trees, cell))
 	if routed:
 		if _cache.size() >= CACHE_CELLS:
 			_cache.clear()

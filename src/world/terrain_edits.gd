@@ -21,6 +21,9 @@ const SEARCH_CELLS := 3
 
 var edit_log := EditLog.new()
 var applied_count := 0
+## Optional: (op centre) -> bool; an op waits while it is false (ancient
+## trees not yet in the voxels near it: AncientTreeLayer.is_ready_at).
+var gate := Callable()
 
 var _terrain: VoxelLodTerrain
 var _tool: VoxelTool
@@ -68,6 +71,8 @@ func _physics_process(_delta: float) -> void:
 func _try_apply(index: int, live: bool) -> bool:
 	var op := edit_log.ops[index]
 	if not _tool.is_area_editable(op.bounds()):
+		return false
+	if gate.is_valid() and not gate.call(op.center):
 		return false
 	match op.kind:
 		DigOp.Kind.REMOVE_SPHERE:

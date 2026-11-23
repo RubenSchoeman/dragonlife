@@ -39,6 +39,8 @@ var fauna_layer: FaunaLayer
 ## The castles near players and the camera (every machine).
 var castle_layer: CastleLayer
 var farm_layer: FarmLayer
+## Puts the ancient trees into the voxels round the viewers (every machine).
+var tree_layer: AncientTreeLayer
 ## The roads near the camera (machines that draw only).
 var road_layer: RoadLayer
 ## Where each species' nest is (from the seed; every machine works it out).
@@ -90,6 +92,10 @@ func _ready() -> void:
 	edits = TerrainEdits.new(terrain)
 	edits.name = "Edits"
 	add_child(edits)
+	tree_layer = AncientTreeLayer.new(ancient_trees(), terrain)
+	tree_layer.name = "AncientTrees"
+	add_child(tree_layer)
+	edits.gate = tree_layer.is_ready_at
 	castle_layer = CastleLayer.new(castle_sites(), has_visuals())
 	castle_layer.name = "Castles"
 	castle_layer.max_draw = view_distance
@@ -105,6 +111,7 @@ func _ready() -> void:
 	add_child(items)
 	if has_visuals():
 		map = WorldMap.new(shape, biomes)
+		map.trees = ancient_trees()
 		map.name = "Map"
 		add_child(map)
 		_add_water()
@@ -112,6 +119,7 @@ func _ready() -> void:
 		flora_layer.set_range_scale(flora_scale)
 		flora_layer.edit_log = edits.edit_log
 		flora_layer.castles = castle_sites()
+		flora_layer.trees = ancient_trees()
 		flora_layer.farms = farm_sites()
 		flora_layer.roads = road_net()
 		edits.applied.connect(func(_i: int, op: DigOp, _live: bool) -> void: flora_layer.on_edit(op))
@@ -234,7 +242,8 @@ func biome_at(x: float, z: float) -> BiomeDef:
 func flora_in_cell_at(x: float, z: float) -> Dictionary:
 	var cell := FloraScatter.cell_of(x, z)
 	return FloraScatter.scatter(shape, biomes, flora, flora.all(), cell, FloraScatter.castles_for(castle_sites(), cell),
-			FloraScatter.farms_for(farm_sites(), cell), FloraScatter.roads_for(road_net(), cell, true))
+			FloraScatter.farms_for(farm_sites(), cell), FloraScatter.roads_for(road_net(), cell, true),
+			FloraScatter.trees_for(ancient_trees(), cell))
 
 
 ## Makes terrain load around `node`. The server needs one (with collisions) at
@@ -347,6 +356,7 @@ func farm_sites() -> FarmSites:
 func road_net() -> RoadNet:
 	if _roads == null:
 		_roads = RoadNet.new(farm_sites())
+		_roads.trees = ancient_trees()
 	return _roads
 
 

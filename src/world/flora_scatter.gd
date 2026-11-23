@@ -30,11 +30,14 @@ static func cell_of(x: float, z: float) -> Vector2i:
 ## no plant stands on them. `farms` (`farms_for`): nor on farm yards and
 ## their field plots. Every machine must pass the same ones, as plants
 ## are known by their index in the cell (PlantHarvest).
+## `trees` (`trees_for`): ancient trees whose foot may reach into the cell;
+## no plant stands round their trunk and roots (AncientTreeShape.ground_reach).
 ## `roads` (`roads_for`): routed roads near the cell. A plant on one is kept
 ## in its place with scale 0 (gone), so plant indexes do not hang on which
 ## roads a machine has routed yet; readers skip scale-0 plants.
 static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs: Array[FloraDef], cell: Vector2i,
-		castles: Array[CastleSite] = [], farms: Array[FarmSite] = [], roads: Array[RoadEdge] = []) -> Dictionary:
+		castles: Array[CastleSite] = [], farms: Array[FarmSite] = [], roads: Array[RoadEdge] = [],
+		trees: Array[AncientTreeSite] = []) -> Dictionary:
 	var out := {}
 	var road_bits := _road_segments(roads, Rect2(Vector2(cell) * CELL, Vector2(CELL, CELL)))
 	var rng := RandomNumberGenerator.new()
@@ -69,7 +72,7 @@ static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs
 				continue
 			if shape.sdf_with_height(x, h - 1.5, z, h, s[4]) > 0.0:
 				continue  # cave mouth
-			if _on_castle(castles, x, z) or _on_farm(farms, x, z):
+			if _on_castle(castles, x, z) or _on_farm(farms, x, z) or _on_tree(trees, x, z):
 				continue
 			if not road_bits.is_empty() and _on_road(road_bits, x, z):
 				size = 0.0
@@ -85,6 +88,22 @@ static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs
 
 static func _seed_for(world_seed: int, cell: Vector2i, id: StringName) -> int:
 	return (world_seed * 73856093) ^ (cell.x * 19349663) ^ (cell.y * 83492791) ^ (String(id).hash() * 2654435761)
+
+
+## The ancient trees whose foot may reach into `cell` (none when `sites` is
+## null). Works out tree cells: call on the main thread.
+static func trees_for(sites: AncientTreeSites, cell: Vector2i) -> Array[AncientTreeSite]:
+	if sites == null:
+		return []
+	var middle := (Vector2(cell) + Vector2(0.5, 0.5)) * CELL
+	return sites.near(Vector3(middle.x, 0.0, middle.y), CELL * 0.75 + sites.max_ground_reach)
+
+
+static func _on_tree(trees: Array[AncientTreeSite], x: float, z: float) -> bool:
+	for t in trees:
+		if Vector2(x - t.foot.x, z - t.foot.z).length() <= t.shape.ground_reach:
+			return true
+	return false
 
 
 ## The castles that may reach into `cell` (none when `sites` is null).

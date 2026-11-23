@@ -48,6 +48,14 @@ Climate decides the biome: hot and dry land is desert, wet lowland is swamp, hig
 - **Cling** to a tree trunk with **Left mouse**.
 - Plants are full again after restarting the game.
 
+## Ancient trees
+
+Here and there stands an **ancient tree**, far bigger than any other: a trunk 20 m thick and branches reaching 50–70 m out, with a flat crown floor about 140 m up, higher than any arrow or catapult stone can reach (only a human's crossbow can). Each biome has its own kind: elder oak (forest), great oak (plains), giant fir (snow peaks), banyan (coast), bald cypress (swamp), ashen giant (volcanic highlands) and baobab (desert). They are rare: about one every 8 km².
+
+An ancient tree is part of the ground: you can land on its crown, its branches and its leaf masses, and dig into its trunk. Plants do not grow round its foot and roads go round it. The first time a kind of tree comes into view it may take a few seconds to appear.
+
+Console: `tree` names the nearest one and how far it is; `tptree [crown|foot|above]` takes you there.
+
 ## Water
 
 The sea and every lake lie at the same level. All water is drinkable. Water does not flow into holes you dig, even below sea level.

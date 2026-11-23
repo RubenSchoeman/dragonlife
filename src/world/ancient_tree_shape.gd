@@ -29,6 +29,9 @@ var parts: Array = []
 var bounds := AABB()
 ## Farthest any part reaches from the trunk's axis (m).
 var reach := 0.0
+## Farthest a part standing on the ground (trunk, roots, pillar roots)
+## reaches from the axis (m): no plants or roads inside it.
+var ground_reach := 0.0
 
 var _bounds_far := AABB()
 
@@ -113,6 +116,8 @@ func _build() -> void:
 	_bounds_far = bounds.grow(FAR)
 	for part: Array in parts:
 		reach = maxf(reach, _part_reach(part))
+		if part[0] == Kind.CAPSULE and minf((part[1] as Vector3).y, (part[2] as Vector3).y) <= 0.0:
+			ground_reach = maxf(ground_reach, _part_reach(part))
 
 
 func _capsule(a: Vector3, b: Vector3, r1: float, r2: float) -> void:

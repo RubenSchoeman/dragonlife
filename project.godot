@@ -41,6 +41,18 @@ world_map_cliff={
 "type": "sampler2D",
 "value": ""
 }
+world_map_tree_leaf={
+"type": "sampler2D",
+"value": ""
+}
+world_map_tree_bark={
+"type": "sampler2D",
+"value": ""
+}
+world_map_tree_info={
+"type": "sampler2D",
+"value": ""
+}
 world_map_rect={
 "type": "vec4",
 "value": Vector4(0, 0, 1, 0)

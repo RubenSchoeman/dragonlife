@@ -24,6 +24,9 @@ const FARM_ROAD_REACH := 1000.0
 var castles: CastleSites
 var farms: FarmSites
 var shape: TerrainShape
+## Roads go round the ancient trees' feet (null: none). Set before the first
+## road is routed.
+var trees: AncientTreeSites
 ## edge id -> RoadEdge (every road worked out so far).
 var _edges := {}
 ## castle id -> Array[RoadEdge] (its roads, once worked out).
@@ -201,7 +204,7 @@ func route_of(r: RoadEdge) -> PackedVector3Array:
 			_finish(r.id)
 			poll()
 		else:
-			var router := RoadRoute.for_road(shape, farms, r.a_point, r.b_point)
+			var router := RoadRoute.for_road(shape, farms, r.a_point, r.b_point, trees)
 			_take(r, router, router.route(r.a_point, r.b_point))
 	return r.points
 
@@ -211,7 +214,7 @@ func route_of(r: RoadEdge) -> PackedVector3Array:
 func request_route(r: RoadEdge) -> void:
 	if r.routed or _tasks.has(r.id):
 		return
-	var router := RoadRoute.for_road(shape, farms, r.a_point, r.b_point)  # sites worked out here
+	var router := RoadRoute.for_road(shape, farms, r.a_point, r.b_point, trees)  # sites worked out here
 	var id := r.id
 	var a := r.a_point
 	var b := r.b_point

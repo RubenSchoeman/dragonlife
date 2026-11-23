@@ -9,6 +9,13 @@ uniform int u_transition_mask;
 global uniform sampler2D world_map_ground : filter_linear, repeat_disable;
 // rgb = cliff colour (linear), a = normal.y below which faces count as cliff.
 global uniform sampler2D world_map_cliff : filter_linear, repeat_disable;
+// Ancient trees (AncientTreeSites), painted on the terrain they are built
+// into. leaf: rgb = leaf colour, a = 1 where a tree stands. bark: rgb = bark
+// colour, a = how leafy by distance from the trunk. info: r = height (world y)
+// over which the tree is all leaves, g = height under which it is ground.
+global uniform sampler2D world_map_tree_leaf : filter_linear, repeat_disable, hint_default_black;
+global uniform sampler2D world_map_tree_bark : filter_linear, repeat_disable, hint_default_black;
+global uniform sampler2D world_map_tree_info : filter_linear, repeat_disable, hint_default_black;
 // xy = world x,z of the map corner, z = 1 / map size in metres.
 global uniform vec4 world_map_rect;
 
@@ -45,7 +52,21 @@ void fragment() {
 	// Cliff colour on steep faces and below the surface (cave walls, dug tunnels).
 	float steep = 1.0 - smoothstep(cliff.a - 0.1, cliff.a + 0.1, world_n.y);
 	float buried = smoothstep(5.0, 10.0, ground.a - v_world_pos.y);
-	ALBEDO = mix(ground.rgb, cliff.rgb, max(steep, buried));
+	vec3 land = mix(ground.rgb, cliff.rgb, max(steep, buried));
+	vec4 leaf = texture(world_map_tree_leaf, uv);
+	if (leaf.a > 0.001) {
+		vec4 bark = texture(world_map_tree_bark, uv);
+		vec4 info = texture(world_map_tree_info, uv);
+		// Normalise by the mask: the edge texels blend with empty ones.
+		vec3 leaf_rgb = leaf.rgb / leaf.a;
+		vec3 bark_rgb = bark.rgb / leaf.a;
+		float above = v_world_pos.y - max(ground.a, info.g / leaf.a);
+		float tree = leaf.a * smoothstep(1.5, 4.0, above);
+		float up = smoothstep(0.55, 0.8, world_n.y);
+		float leafy = max(max(up, bark.a / leaf.a), step(info.r / leaf.a, v_world_pos.y));
+		land = mix(land, mix(bark_rgb, leaf_rgb, leafy), tree);
+	}
+	ALBEDO = land;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 }

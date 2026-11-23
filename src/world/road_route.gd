@@ -56,6 +56,8 @@ const _FIELD := 3
 var shape: TerrainShape
 var castles: Array[CastleSite] = []
 var farms: Array[FarmSite] = []
+## Ancient trees near the road: [x, z, radius] each; closed round their feet.
+var trees: Array[Vector3] = []
 
 ## After `route`: cells expanded, the route's cost, and its time (ms).
 var expanded := 0
@@ -100,13 +102,20 @@ func _init(p_shape: TerrainShape, p_castles: Array[CastleSite] = [], p_farms: Ar
 
 ## A router with the sites around the road from `a` to `b` (x, z) gathered.
 ## Works out castles, farms and plots: call on the main thread.
-static func for_road(p_shape: TerrainShape, sites: FarmSites, a: Vector3, b: Vector3) -> RoadRoute:
+static func for_road(p_shape: TerrainShape, sites: FarmSites, a: Vector3, b: Vector3,
+		tree_sites: AncientTreeSites = null) -> RoadRoute:
 	var box := search_box(a, b)
 	var near_castles := sites.castles.touching(box, SITE_MARGIN)
 	var near_farms := sites.touching(box, sites.reach() + SITE_MARGIN)
 	for f in near_farms:
 		sites.plots_of(f)
-	return RoadRoute.new(p_shape, near_castles, near_farms)
+	var router := RoadRoute.new(p_shape, near_castles, near_farms)
+	if tree_sites != null:
+		var mid := box.get_center()
+		var radius := box.size.length() * 0.5 + tree_sites.max_ground_reach
+		for t in tree_sites.near(Vector3(mid.x, 0.0, mid.y), radius):
+			router.trees.append(Vector3(t.foot.x, t.foot.z, t.shape.ground_reach + SITE_MARGIN))
+	return router
 
 
 ## The flat box searched for the road from `a` to `b`.
@@ -194,6 +203,9 @@ func _state_at(x: float, z: float, h: float) -> int:
 		var reach := _reach[k]
 		k += 1
 		if absf(x - c.centre.x) <= reach and absf(z - c.centre.z) <= reach and c.covers(x, z, margin):
+			return _CLOSED
+	for t in trees:
+		if (x - t.x) * (x - t.x) + (z - t.y) * (z - t.y) <= t.z * t.z:
 			return _CLOSED
 	var field := false
 	for f in farms:

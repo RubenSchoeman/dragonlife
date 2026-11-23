@@ -80,9 +80,20 @@ See `docs/ROADMAP.md`, Phase 30:
 - `World.ancient_trees()`; `World.terrain_sdf` takes the union with the trees.
 - Console: `tree [id|nearest]`, `tptree [id|nearest] [crown|foot|above]`.
 
+## Code (task 3)
+
+- `AncientTreeMesh.build(shape)`: a closed mesh of the parts (cylinders, balls, stretched balls) for the bake.
+- `AncientTreeBakes` (node): `get_sdf(shape)` returns the baked `VoxelMeshSDF` or null while it bakes (`bake_async`); done bakes are saved to `user://cache/ancient_trees/<id>_<key>.res` (`key_of`: the def's numbers, `VERSION`, `CELLS`). Measured: great oak 2.1 s, the spike's test tree 9 s; from the cache at once.
+- `AncientTreeLayer` (node under `World`, every machine): every 0.5 s, for each terrain viewer, brings in the trees within its view distance + the biggest reach (a `VoxelModifierMesh`, add, at the foot, turned by the yaw: checked, the voxels match the formula to ~1 m on a turned tree) and takes out those 600 m past that. Headless servers have 300 m viewers round players, so they hold only the trees near players.
+- `TerrainEdits.gate = AncientTreeLayer.is_ready_at`: a dig within a tree's reach + 40 m waits until that tree is in the voxels, so it cuts the tree instead of being buried under it (an edited voxel block does not take a modifier added later).
+- Paint: `WorldMap.paint_trees` fills three 256² maps (`world_map_tree_leaf` rgb leaf + mask, `world_map_tree_bark` rgb bark + leafiness by distance from the trunk, `world_map_tree_info` all-leaf height and ground height). The terrain shader paints faces more than ~2 m over the ground inside the mask: leaf colour on up-facing faces, out past the crown floor and over the top-leaf height; bark elsewhere. Colours are stored unweighted and divided by the bilinear mask, so edges blend cleanly.
+- `FloraScatter.trees_for` / `_on_tree`: no plants within `AncientTreeShape.ground_reach` of the foot (trunk, roots, pillar roots). `RoadRoute` closes a circle of the ground reach + 4 m round each tree near the road (`RoadNet.trees`).
+- Scenario `ancient_tree`: lands on the crown floor and at the foot, voxels against the formula, wood between the ground and the crown, no plants round the foot, a dig opens the trunk; with a renderer, pictures near, over the crown and from 1.6 km.
+
 ## Known limits
 
 - Leaf masses are solid terrain: you land on them, you cannot fly through them.
 - The tree burns no more than the land does.
 - Plants (`FloraScatter`) are not drawn inside a tree's footprint. Grass and bushes do not grow on branches.
-- Roads between castles are routed without knowing about the trees; task 3 makes the router go round them.
+- Old bake files for changed kinds stay in the cache folder (a few hundred kB each).
+- From far off a tree is grey-blue in the haze like the mountains: fine for now (performance first).

@@ -74,6 +74,10 @@ Chosen over per-voxel material channels because it costs no extra voxel memory o
 
 The server will use `FloraScatter` directly when flora gets gameplay (Phase 6: holding onto trees, edible plants). Flora on dug-away ground is not handled yet (Phase 4).
 
+## Ancient trees
+
+Huge rare trees built into the terrain itself (voxel modifiers baked from a mesh, painted by the terrain shader), not flora. See `docs/design/ancient_trees.md`. `World.terrain_sdf` includes them; plants and roads keep clear of their feet.
+
 ## Day and night
 
 `WorldClock` (plain class): total seconds, day length 20 min (from the decision log), time scale. `SkyRig` (node) turns the sun, and blends sky, fog, ambient and sun colours by sun height. The clock will be owned by the server and synced in Phase 3.
