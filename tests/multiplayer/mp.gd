@@ -986,6 +986,31 @@ func _human_vs_dragon(a: int, pa: NetPlayer) -> void:
 	var xh := await ask(hp, "xp")
 	check(absf(float(xh.get("xp", -1.0)) - h.experience.xp) < 0.01, "BotH's client has its XP (%s vs %.1f)" % [xh.get("xp"), h.experience.xp])
 
+	# An ancient tree (Phase 30): BotH climbs its trunk on its own client;
+	# the server takes the climb as honest and BotA sees BotH up the trunk.
+	if h.is_mounted():
+		await ask(hp, "use")
+		await wait_seconds(0.5)
+	var tree := world().ancient_trees().nearest(h.global_position, WorldCommands.TREE_LOOK)
+	check(tree != null, "An ancient tree near BotH")
+	if tree != null:
+		# On the ground a few steps from the bark, between two roots.
+		var side := Vector3(cos(AncientTreeShape.TURN), 0.0, sin(AncientTreeShape.TURN))
+		var near_bark := tree.to_world(side * (tree.shape.trunk_radius_at(0.0) + 2.5))
+		near_bark.y = world().shape.height_at(near_bark.x, near_bark.z) + 1.0
+		session.teleport_player(hp, near_bark)
+		await ask(hp, "settle")
+		var climb_rejected := ph.rejected_moves
+		var y0 := h.global_position.y
+		var cl := await ask(hp, "climb", {"tree": tree.id, "seconds": 20.0})
+		note("climb", [cl, h.global_position.y - y0])
+		check(cl.get("mode", "") == "cling", "BotH holds on to the trunk on its client (%s)" % [cl])
+		check(h.global_position.y > y0 + 4.0, "The server has BotH up the trunk (%.1f m)" % (h.global_position.y - y0))
+		check(ph.rejected_moves == climb_rejected, "The climb is an honest move (%d rejected, %s)" % [ph.rejected_moves - climb_rejected, ph.last_rejection])
+		view_a = await ask(a, "view")
+		check(_near(view_a, id_h, h.global_position, 3.0), "BotA sees BotH up the trunk: %s" % _miss(view_a, id_h, h.global_position))
+		await ask(hp, "letgo")
+
 	# BotA kills BotH: BotA gains the kill XP; BotH comes back on foot with its XP.
 	var a_xp := d.experience.xp
 	var h_xp := h.experience.xp
@@ -1645,6 +1670,28 @@ func _run_human_bot() -> void:
 				await wait_physics_frames(3)
 				h.input.dig = false
 				await wait_seconds(0.3)
+			"climb":
+				# Faces the tree's trunk and walks into it, then climbs.
+				var tree := world().ancient_trees().by_id(StringName(c["args"]["tree"]))
+				if tree == null:
+					var mine := world().ancient_trees().nearest(h.global_position, 3000.0)
+					result["error"] = "no tree %s here; nearest %s" % [c["args"]["tree"], mine.id if mine != null else &"none"]
+					bot_reply.rpc_id(1, c["id"], result)
+					continue
+				await _wait_until(func() -> bool: return world().tree_layer.is_in(tree.id), 90.0)
+				var to := Vector3(tree.foot.x - h.global_position.x, 0.0, tree.foot.z - h.global_position.z)
+				h.input.look_yaw = atan2(-to.x, -to.z)
+				h.input.move = Vector2(0.0, 1.0)
+				await wait_seconds(float(c["args"]["seconds"]))
+				result["mode"] = DragonMode.NAMES[h.motion.mode]
+				result["y"] = h.global_position.y
+				h.input.move = Vector2.ZERO
+				await wait_seconds(1.0)
+			"letgo":
+				h.input.flap = true
+				await wait_physics_frames(3)
+				h.input.clear()
+				await _wait_grounded(h, 30.0)
 			"gallop":
 				h.input.look_yaw = h.motion.yaw
 				h.input.look_pitch = 0.0

@@ -16,7 +16,7 @@ flora = {
 &"dead_tree": 1.5
 }
 ancient_tree = &"ashen_giant"
-ancient_tree_chance = 0.25
+ancient_tree_chance = 0.7
 day_calls = {}
 day_call_rate = 0.0
 night_calls = {}

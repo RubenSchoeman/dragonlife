@@ -333,7 +333,7 @@ Owner end goal (2026-11-19): an economy for the human side, where a human player
 
 **Play-test:** burn a castle's farms and watch its store run down (`castle food`) and its food prices climb (`prices`); kill a few soldiers and see it refill slower while hungry.
 
-## 🟨 Phase 30 — Ancient trees (design note `docs/design/ancient_trees.md`)
+## ✅ Phase 30 — Ancient trees (design note `docs/design/ancient_trees.md`)
 
 One huge, rare tree per biome, built into the terrain voxels and painted like a tree: side branches, a crown above arrow reach where any dragon can nest, a trunk humans climb slowly.
 
@@ -342,7 +342,9 @@ One huge, rare tree per biome, built into the terrain voxels and painted like a 
 - [x] In the world: modifiers round viewers (client and server), baked once and cached; bark and leaf painting in the terrain shader; flora, castles and farms keep clear; scenario `ancient_tree` (task 3)
 - [x] Nests in the crown for every dragon type; mate, eggs and young stand on the platform; scenario `tree_nest` (task 4)
 - [x] Humans climb slowly: player climb mode and NPC raiders climbing; scenarios `human_climb`, `tree_raid` (task 5)
-- [ ] mp check, balance (rarity, climb speed), wiki, `ADDING_CONTENT.md` (task 6)
+- [x] mp check, balance (rarity, climb speed), wiki, `ADDING_CONTENT.md` (task 6)
+
+Done 2026-11-24: end-of-phase full check (1097 unit tests, 106 scenarios, mp, export; 76 min) passed but for three, since fixed and rerun green: the wiki table (out of date), `ancient_tree` and `tree_nest` (the baked crown floor sank under the new sites; trunk top fix).
 
 **Play-test:** `tptree crown`, build a nest up there; `garrison on`: archers below cannot hit you, raiders climb up slowly; as a human, climb a trunk.
 

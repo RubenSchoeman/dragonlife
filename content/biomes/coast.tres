@@ -16,7 +16,7 @@ flora = {
 &"reed": 12.0
 }
 ancient_tree = &"banyan"
-ancient_tree_chance = 0.25
+ancient_tree_chance = 0.7
 day_calls = {
 &"gull": 3.0,
 &"bird_chirp": 1.0

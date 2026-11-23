@@ -23,11 +23,11 @@ Owner request (2026-11-23): one kind of huge tree per biome, the **ancient tree*
 
    The canopy is solid terrain, so arrows shot from the side at the crown hit wood.
 4. **Uncommon.** `AncientTreeSites` cuts the world into 1024 m cells.
-   - Each cell rolls once against its biome's chance (`BiomeDef.ancient_tree_chance`, 0.2–0.3).
-   - It then tries 3 × 3 jittered spots round its middle and takes the first that passes: its biome's chance is above the roll, no cave mouth, the ground on a ring at the roots' reach at least 4 m over the sea and rising at most 10 m.
+   - Each cell rolls once against its biome's chance (`BiomeDef.ancient_tree_chance`; after task 6's balance: snow 0.1, swamp and desert 0.12, forest and plains 0.2, volcanic and coast 0.7).
+   - It then tries 3 × 3 jittered spots round its middle and takes the first that passes: its biome's chance is above the roll, no cave mouth, the ground on a ring at the roots' reach at least 1 m over the sea and rising at most 14 m (task 6: was 4 m and 10 m, which left the coast and the volcanic highlands almost bare).
    - Clearances: 650 m from a castle's middle (its farms and farm roads lie inside that), 250 m from a species' nest site, 150 m from a wild lair.
    - The foot sits 1.5 m under the lowest ground on the ring; roots sink 5 m more.
-   - Measured on seed 1: 21 trees in 169 cells, about one per 8 km² (more in snow and plains, whose ground is gentler). Rarity is balanced in task 6.
+   - Measured on seed 1 over 1024 cells (task 6): one tree per 4–7 km² in every biome (forest 5.2, swamp 6.1, desert 6.6, snow 6.9, volcanic 4.0, plains ~4.5); the coast gets fewer (its cells are mostly sea).
 5. **One tree per biome**, as content (`content/ancient_trees/*.tres`, `AncientTreeDef`), named by `BiomeDef.ancient_tree`:
 
    | Biome | Tree (id) | Look |
@@ -126,5 +126,6 @@ See `docs/ROADMAP.md`, Phase 30:
 - The tree burns no more than the land does.
 - Flying NPC dragons only look ahead at the ground, not at trees: one cruising low can pass through a trunk or a leaf mass (no physics for NPCs).
 - Plants (`FloraScatter`) are not drawn inside a tree's footprint. Grass and bushes do not grow on branches.
+- The voxel crown floor sits about 1.3 m under the analytic one (the bake rounds thin parts down); `in_crown` allows 2 m. Hidden surfaces near the outside of a tree (a part's end just under a floor) sink the baked surface further, so parts end at least half a floor's thickness inside (task 6 fix: the trunk's top ends in the middle of the crown floor, shape VERSION 2).
 - Old bake files for changed kinds stay in the cache folder (a few hundred kB each).
 - From far off a tree is grey-blue in the haze like the mountains: fine for now (performance first).

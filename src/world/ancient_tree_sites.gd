@@ -15,9 +15,9 @@ const SPREAD := 300.0
 const TRIES := 3
 ## The ground round the trunk (at the roots' reach) at least this high over
 ## the sea (m)...
-const MIN_HEIGHT := 4.0
+const MIN_HEIGHT := 1.0
 ## ...and highest minus lowest at most this (m).
-const MAX_BUMP := 10.0
+const MAX_BUMP := 14.0
 ## Ground samples on the ring round the trunk.
 const RING := 8
 ## The foot sits this far under the lowest ground on the ring (m).

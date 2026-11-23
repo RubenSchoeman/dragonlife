@@ -29,6 +29,7 @@ func tables() -> Dictionary:
 		"fauna": fauna(),
 		"biomes": biomes(),
 		"flora": flora(),
+		"ancient_trees": ancient_trees(),
 		"materials": materials(),
 		"nests": nests(),
 		"xp": xp(),
@@ -300,6 +301,20 @@ func flora() -> String:
 			gives = "%s × %s" % [_n(p.gives_count), _name("things", p.gives).to_lower()]
 		rows.append(["**%s**" % p.display_name, ", ".join(grows), food, gives, "yes" if p.climbable else ""])
 	return _table(["Plant", "Grows in (most first)", "Eat (hold F)", "Claw it for (right mouse)", "Cling to it"], rows)
+
+
+func ancient_trees() -> String:
+	var rows: Array = []
+	for t: Resource in reg.all("ancient_trees"):
+		var where := PackedStringArray()
+		for b: Resource in reg.all("biomes"):
+			if b.ancient_tree == t.id and b.ancient_tree_chance > 0.0:
+				where.append("%s (%s %% of 1 km squares)" % [b.display_name, _n(b.ancient_tree_chance * 100.0, 0)])
+		var shape := AncientTreeShape.new(t)
+		rows.append(["**%s**" % t.display_name, ", ".join(where) if not where.is_empty() else "—",
+				"%s m" % _n(shape.crown_floor(), 0), "%s m" % _n(shape.bounds.end.y, 0), "%s m" % _n(shape.reach, 0),
+				"%s m/s (%s min to the crown)" % [_n(t.climb_speed, 1), _n(shape.crown_floor() / t.climb_speed / 60.0, 0)]])
+	return _table(["Tree", "Grows in", "Crown floor", "Top", "Reach from the trunk", "Climb (a human)"], rows)
 
 
 func materials() -> String:

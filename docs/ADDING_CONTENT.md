@@ -35,7 +35,7 @@ Edit the files in the Godot editor (`tools/run.sh --editor`) or as text.
 | `volcanic_min` | Volcanic value 0..1 must be at least this |
 | `ground_color`, `cliff_color`, `cliff_start` | Look of flat ground and steep faces |
 | `flora` | Flora id → plants per hectare |
-| `ancient_tree`, `ancient_tree_chance` | Its kind of ancient tree (`content/ancient_trees`, or empty) and the share of ~1 km cells that get one (0.2–0.3 is uncommon) |
+| `ancient_tree`, `ancient_tree_chance` | Its kind of ancient tree (`content/ancient_trees`, or empty) and the share of ~1 km cells that try for one (0.1–0.2 gives one per ~5 km² on gentle land; rough or wet land needs more, up to 0.7) |
 | `day_calls`, `day_call_rate` | Wildlife heard by day: sound id → weight, and calls a minute in full daylight (birds) |
 | `night_calls`, `night_call_rate` | The same at night (crickets, frogs, owls); dawn and dusk mix the two |
 

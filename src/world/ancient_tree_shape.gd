@@ -8,7 +8,7 @@ extends RefCounted
 ## both together and bump VERSION. Plain class. See docs/design/ancient_trees.md.
 
 ## Bump when the skeleton changes: baked voxel shapes are cached by it.
-const VERSION := 1
+const VERSION := 2
 ## The branches of the top tier start turned this far (radians), so a
 ## tree does not point its first branch along +x.
 const TURN := 0.37
@@ -86,8 +86,11 @@ static func part_sdf(part: Array, p: Vector3) -> float:
 func _build() -> void:
 	var top := def.crown_height
 	var floor_mid := top - def.platform_thickness
-	# The trunk's rounded top stays a metre under the crown floor: no knob.
-	_capsule(Vector3(0, -SINK, 0), Vector3(0, top - def.crown_trunk_radius - 1.0, 0), def.trunk_radius, def.crown_trunk_radius)
+	# The trunk's rounded top ends in the middle of the crown floor: no knob,
+	# and no hidden surface just under the floor, which would turn the baked
+	# floor's cells "outside" and sink it by metres (the bake signs each cell
+	# by its nearest triangle).
+	_capsule(Vector3(0, -SINK, 0), Vector3(0, floor_mid - def.crown_trunk_radius, 0), def.trunk_radius, def.crown_trunk_radius)
 	_ellipsoid(Vector3(0, floor_mid, 0), Vector3(def.platform_radius, def.platform_thickness, def.platform_radius))
 	for i in def.root_count:
 		var a := (i + 0.5) * TAU / maxf(def.root_count, 1) + TURN

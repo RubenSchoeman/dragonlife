@@ -50,9 +50,21 @@ Climate decides the biome: hot and dry land is desert, wet lowland is swamp, hig
 
 ## Ancient trees
 
-Here and there stands an **ancient tree**, far bigger than any other: a trunk 20 m thick and branches reaching 50–70 m out, with a flat crown floor about 140 m up, higher than any arrow or catapult stone can reach (only a human's crossbow can). Each biome has its own kind: elder oak (forest), great oak (plains), giant fir (snow peaks), banyan (coast), bald cypress (swamp), ashen giant (volcanic highlands) and baobab (desert). They are rare: about one every 8 km².
+Here and there stands an **ancient tree**, far bigger than any other: a trunk 20 m thick and branches reaching 50–70 m out, with a flat crown floor about 140 m up, higher than any arrow or catapult stone can reach (only a human's crossbow can). Each biome has its own kind: elder oak (forest), great oak (plains), giant fir (snow peaks), banyan (coast), bald cypress (swamp), ashen giant (volcanic highlands) and baobab (desert). They are rare: about one every 5 km² of land.
 
 An ancient tree is part of the ground: you can land on its crown, its branches and its leaf masses, and dig into its trunk. Plants do not grow round its foot and roads go round it. The first time a kind of tree comes into view it may take a few seconds to appear.
+
+<!-- table:ancient_trees -->
+| Tree | Grows in | Crown floor | Top | Reach from the trunk | Climb (a human) |
+|---|---|---|---|---|---|
+| **Ashen giant** | Volcanic highlands (70 % of 1 km squares) | 140 m | 192 m | 55 m | 0.7 m/s (3 min to the crown) |
+| **Bald cypress** | Swamp (12 % of 1 km squares) | 138 m | 187 m | 54 m | 0.7 m/s (3 min to the crown) |
+| **Banyan** | Coast (70 % of 1 km squares) | 136 m | 183 m | 73 m | 0.7 m/s (3 min to the crown) |
+| **Baobab** | Desert (12 % of 1 km squares) | 136 m | 180 m | 50 m | 0.7 m/s (3 min to the crown) |
+| **Elder oak** | Forest (20 % of 1 km squares) | 140 m | 196 m | 67 m | 0.7 m/s (3 min to the crown) |
+| **Giant fir** | Snow peaks (10 % of 1 km squares) | 140 m | 202 m | 60 m | 0.7 m/s (3 min to the crown) |
+| **Great oak** | Plains (20 % of 1 km squares) | 136 m | 185 m | 76 m | 0.7 m/s (3 min to the crown) |
+<!-- /table -->
 
 Console: `tree` names the nearest one and how far it is; `tptree [crown|foot|above]` takes you there.
 
