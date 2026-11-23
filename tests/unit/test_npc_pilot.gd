@@ -139,3 +139,33 @@ func test_a_push_moves_it_where_it_stands() -> void:
 	for i in 60:
 		flying.step(Vector3(0.0, 50.0, -500.0), true, false, DT)
 	assert_almost_eq(flying.position.x, 5.0, 0.3, "and in the air")
+
+
+## Flat ground at y = 0 and a raised floor (a branch) at y = 40 where x < 20.
+class BranchTerrain:
+	extends CreatureTerrain
+	func sample(_x: float, _z: float) -> Vector2:
+		return Vector2.ZERO
+	func sample_near(x: float, z: float, y: float) -> Vector2:
+		if x < 20.0 and y >= 39.0:
+			return Vector2(40.0, 0.0)
+		return sample(x, z)
+
+
+## Phase 30: placed up in a tree it stands on the branch; walked off the
+## end it is in the air and comes down to the ground.
+func test_stands_on_a_raised_floor_and_falls_off_its_end() -> void:
+	var p := NpcPilot.new(DragonDef.load_by_id(&"fire"), BranchTerrain.new())
+	p.place(Vector3(0.0, 40.5, 0.0), 0.0, false)
+	assert_almost_eq(p.position.y, 40.0, 0.001, "on the branch")
+	for i in 60:
+		p.step(Vector3(5.0, 0.0, 0.0), false, false, DT)
+	assert_almost_eq(p.position.y, 40.0, 0.001, "still on it, walking along")
+	assert_true(p.on_ground())
+	var fell := false
+	for i in 60 * 20:
+		p.step(Vector3(40.0, 0.0, 0.0), false, false, DT)
+		if p.mode == DragonMode.AIR:
+			fell = true
+	assert_true(fell, "off the end it is in the air")
+	assert_lt(p.position.y, 1.0, "and comes down to the ground")

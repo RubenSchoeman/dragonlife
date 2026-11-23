@@ -131,3 +131,38 @@ func test_every_species_has_nest_wishes_that_tell_them_apart() -> void:
 	# An earth dragon on open forest ground, and an ice dragon on open snow, must make shelter.
 	assert_false(NestRules.is_buildable(NestRules.report(NestDef.of(&"earth"), DragonDef.load_by_id(&"earth"), _survey(&"forest", 0.1, 0.1, 0.0, 100.0))))
 	assert_false(NestRules.is_buildable(NestRules.report(NestDef.of(&"ice"), DragonDef.load_by_id(&"ice"), _survey(&"snow", -0.6, 0.05, 0.0, 100.0))))
+
+
+## Phase 30: an ancient tree's crown shelters every kind: open and on the
+## surface, the shelter and depth needs count as met; the rest still count.
+func test_an_ancient_tree_crown_meets_every_shelter_need() -> void:
+	for id: StringName in [&"earth", &"ice", &"fire", &"water"]:
+		var def: NestDef = ContentRegistry.get_def("nests", id)
+		var dragon := DragonDef.load_by_id(id)
+		var s := _survey(dragon.home_biomes[0] if not dragon.home_biomes.is_empty() else &"forest", 0.0, 0.05, 0.0, 10.0)
+		if def.temperature_min > -50.0 and def.temperature_max < 50.0:
+			s.temperature = (def.temperature_min + def.temperature_max) * 0.5
+		elif def.temperature_min > -50.0:
+			s.temperature = def.temperature_min + 0.1
+		elif def.temperature_max < 50.0:
+			s.temperature = def.temperature_max - 0.1
+		var open := NestRules.report(def, dragon, s)
+		s.in_ancient_tree = true
+		var up := NestRules.report(def, dragon, s)
+		assert_eq(_score(up, "Depth"), -1.0, "%s: no depth line in a crown" % id)
+		if def.enclosure_min > 0.0 or def.depth_min > 0.0 or def.depth_max < 10000.0:
+			assert_eq(_score(up, "Shelter"), 1.0, "%s: sheltered in a crown" % id)
+			var said := false
+			for line in up:
+				said = said or String(line["text"]) == NestRules.IN_TREE
+			assert_true(said, "%s: says why" % id)
+		assert_gte(NestRules.quality(up), NestRules.quality(open), "%s: never worse up there" % id)
+		assert_true(NestRules.is_buildable(up), "%s: buildable in a crown near water" % id)
+
+
+func test_the_crown_does_not_bring_water() -> void:
+	var def: NestDef = ContentRegistry.get_def("nests", &"earth")
+	var dragon := DragonDef.load_by_id(&"earth")
+	var s := _survey(dragon.home_biomes[0], 0.0, 0.0, 0.0, INF)
+	s.in_ancient_tree = true
+	assert_false(NestRules.is_buildable(NestRules.report(def, dragon, s)), "no water, no nest")

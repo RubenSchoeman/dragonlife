@@ -37,12 +37,16 @@ var enclosure := 0.0
 var depth := 0.0
 ## Distance to drinkable water (m), INF when none within the search.
 var water := INF
+## In an ancient tree's crown: its shelter needs count as met (NestRules).
+var in_ancient_tree := false
 
 
 ## Measures the spot at `pos` (a point on or just above the nest floor).
 ## `sdf`: func(Vector3) -> float, negative inside the ground. Water is
-## looked for out to `water_reach`.
-static func measure(shape: TerrainShape, biomes: BiomeSet, sdf: Callable, pos: Vector3, water_reach: float = WATER_LIMIT) -> NestSurvey:
+## looked for out to `water_reach`. `in_crown`: func(Vector3) -> bool, true
+## in an ancient tree's crown (none: never).
+static func measure(shape: TerrainShape, biomes: BiomeSet, sdf: Callable, pos: Vector3, water_reach: float = WATER_LIMIT,
+		in_crown: Callable = Callable()) -> NestSurvey:
 	var s := NestSurvey.new()
 	var floor_y := floor_height(sdf, pos)
 	s.position = Vector3(pos.x, floor_y, pos.z)
@@ -53,6 +57,7 @@ static func measure(shape: TerrainShape, biomes: BiomeSet, sdf: Callable, pos: V
 	s.depth = maxf(v[0] - floor_y, 0.0)
 	s.enclosure = enclosure_at(sdf, s.position + Vector3.UP * EYE)
 	s.water = water_distance(shape, Vector2(pos.x, pos.z), minf(water_reach, WATER_LIMIT))
+	s.in_ancient_tree = in_crown.is_valid() and in_crown.call(s.position + Vector3.UP * 0.5)
 	return s
 
 

@@ -571,9 +571,9 @@ func drop(player: NetPlayer) -> void:
 
 
 ## Where something let go at `p` comes to rest: the ground (or the sea
-## floor) below it.
+## floor) below it, or an ancient tree's branch or crown floor under it.
 func ground_below(p: Vector3) -> Vector3:
-	var s := _ground.sample(p.x, p.z)
+	var s := _ground.sample_near(p.x, p.z, p.y)
 	return Vector3(p.x, minf(s.x, p.y), p.z)
 
 

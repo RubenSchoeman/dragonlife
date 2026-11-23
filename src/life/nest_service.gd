@@ -147,7 +147,11 @@ func status(n: BuiltNest) -> PackedStringArray:
 ## Measures `pos` for a species' wishes (any machine).
 func survey(def: NestDef, pos: Vector3) -> NestSurvey:
 	var world := session.world
-	return NestSurvey.measure(world.shape, world.biomes, world.terrain_sdf, pos, NestRules.search_reach(def))
+	var trees := world.ancient_trees()
+	return NestSurvey.measure(world.shape, world.biomes, world.terrain_sdf, pos, NestRules.search_reach(def),
+			func(p: Vector3) -> bool:
+				var t := trees.covering(p.x, p.z)
+				return t != null and t.in_crown(p))
 
 
 ## The nest of a player (by name; its own, or the one it shares as one of

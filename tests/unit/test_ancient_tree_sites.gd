@@ -116,3 +116,15 @@ func test_local_and_world_frames_round_trip() -> void:
 	s.yaw = 1.1
 	var p := Vector3(3, 40, -7)
 	assert_true(s.to_world(s.to_local(p)).is_equal_approx(p))
+
+
+func test_the_floor_under_a_point_in_the_crown_is_the_crown_floor() -> void:
+	if _all.is_empty():
+		return
+	var s := _all[0]
+	var crown := s.crown_point()
+	var ground := _shape.height_at(s.foot.x, s.foot.z)
+	assert_almost_eq(s.floor_below(crown + Vector3(2, 6, 1), ground), crown.y, 0.3, "from over it")
+	assert_almost_eq(s.floor_below(crown + Vector3(2, -0.6, 1), ground), crown.y, 0.3, "from just inside it")
+	var off := s.to_world(Vector3(s.shape.reach + 20.0, s.shape.crown_floor(), 0.0))
+	assert_true(is_nan(s.floor_below(off, ground)), "nothing out past its reach")

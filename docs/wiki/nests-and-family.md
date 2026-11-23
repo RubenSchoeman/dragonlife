@@ -19,6 +19,8 @@ Each species wants a different kind of place:
 
 So a water dragon nests on an open shore, a fire dragon on hot open ground, an ice dragon needs shelter (an ice cave, a cleft, a dug hollow), and an earth dragon must dig a burrow.
 
+**Ancient trees:** the crown of an [ancient tree](world.md#ancient-trees) shelters every species: up there the shelter and depth needs count as met ("Shelter: in an ancient tree's crown"). The land, warmth and water still count, so pick a tree in your species' land with water near. Your mate, eggs and young stay up on the crown floor with you, out of reach of arrows.
+
 - **Tap N** where you stand: the HUD shows how well the spot suits your species. Each requirement gets a line saying what was measured and what is wrong ("Too open: 20 % enclosed, wants 60 %"). The **place quality** is the score of the weakest requirement.
 - **Hold N** for 1.5 seconds to build. You must be an adult, standing on the ground, not carrying anything, at least 25 m from any other nest, at a spot of at least 50 % quality.
 - You have **one** nest. Building a new one gives up the old one, which is refused while it holds eggs or young.

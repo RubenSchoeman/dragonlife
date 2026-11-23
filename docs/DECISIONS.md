@@ -930,4 +930,6 @@ Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--t
 | Digs wait for trees (task 3) | `TerrainEdits.gate`: an op within a tree's reach + 40 m waits until the tree is in the voxels | An edited voxel block keeps its data in full-load mode; a modifier added after the dig would not show in that block |
 | Tree paint (task 3) | Three extra 256² world-map textures (leaf + mask, bark + leafiness, all-leaf and ground heights); leaf on up-facing faces, out past the crown floor and over the top-leaf height, bark elsewhere | No voxel material channel (same reason as the terrain colour, Phase 1); flat colours from far as the owner asked |
 | Bake mode (task 3) | `bake_async` on the voxel add-on's threads; the cache in `user://cache/ancient_trees/` | A kind bakes in 2–9 s once per machine and numbers; the game goes on meanwhile (digs near it wait) |
+| Tree nests (task 4) | In a crown, every kind's shelter and depth needs count as met (one "Shelter" line, 100 %); land, warmth and water still count | Owner: every dragon type may nest there; the tree is the shelter |
+| Raised floors for NPCs (task 4) | `CreatureTerrain.sample_near(x, z, y)`, traced on the tree's SDF; NPC dragons stand and land with it; walking off a floor over 3 m drop is flight, not a snap | NPC dragons have no physics; the mate, eggs and young must stay in a tree nest |
 

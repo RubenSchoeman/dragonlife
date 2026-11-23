@@ -90,10 +90,19 @@ See `docs/ROADMAP.md`, Phase 30:
 - `FloraScatter.trees_for` / `_on_tree`: no plants within `AncientTreeShape.ground_reach` of the foot (trunk, roots, pillar roots). `RoadRoute` closes a circle of the ground reach + 4 m round each tree near the road (`RoadNet.trees`).
 - Scenario `ancient_tree`: lands on the crown floor and at the foot, voxels against the formula, wood between the ground and the crown, no plants round the foot, a dig opens the trunk; with a renderer, pictures near, over the crown and from 1.6 km.
 
+## Code (task 4)
+
+- `NestSurvey.in_ancient_tree` (measured with an `in_crown` callable; `NestService.survey` passes the trees): `NestRules.report` then gives one "Shelter" line, score 1, "in an ancient tree's crown" (`NestRules.IN_TREE`), and no depth line, for every kind that has a shelter or depth need. Land, warmth and water still count (an earth dragon's tree must be in its land with water within 200 m).
+- `CreatureTerrain.sample_near(x, z, y)`: the floor under a creature at height y. `WorldCreatureTerrain` traces the nearest tree's SDF down from y (`AncientTreeSite.floor_below`: sphere tracing, a few dozen SDF looks) when y is over 2 m above the ground; else the ground.
+- `NpcPilot` stands, lands and flies with `sample_near`. On foot, a floor more than 3 m under it (over the water line) puts it in the air and it glides down (`DROP_TO_AIR`): a mate or young that walks off a branch comes down instead of snapping to the ground. `place` still snaps.
+- `CombatService.ground_below` (things let go, wild dragons spawned, teleports) uses `sample_near` too: an item dropped in the crown lands on it.
+- Scenario `tree_nest`: an earth dragon builds in an elder oak's crown (open, on the surface), gets a mate there and lays an egg; after 6 s the egg and the mate are still on the crown floor.
+
 ## Known limits
 
 - Leaf masses are solid terrain: you land on them, you cannot fly through them.
 - The tree burns no more than the land does.
+- Flying NPC dragons only look ahead at the ground, not at trees: one cruising low can pass through a trunk or a leaf mass (no physics for NPCs).
 - Plants (`FloraScatter`) are not drawn inside a tree's footprint. Grass and bushes do not grow on branches.
 - Old bake files for changed kinds stay in the cache folder (a few hundred kB each).
 - From far off a tree is grey-blue in the haze like the mountains: fine for now (performance first).

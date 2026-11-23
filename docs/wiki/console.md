@@ -36,6 +36,8 @@ These are the most useful ones for playing and testing.
 | `speed [pause\|play\|faster\|slower\|1\|2\|4\|8]` | The time menu (single player) |
 | `timescale <x>` | The world's own time speed (shared, saved) |
 | `findbiome <id>` | Go to the nearest biome of a kind |
+| `tree [id]` | The nearest ancient tree: its kind, where, its crown height, how far |
+| `tptree [id] [crown\|foot\|above]` | Go to an ancient tree (default: the nearest one's crown) |
 | `castles [radius]`, `castle info [id]` | The castles near you; one castle's details |
 | `castle walls [id]`, `castle hit <piece> <amount>`, `castle break <piece\|all>` | Each piece's health; damage or break a piece of the nearest castle (see [Castles](castles.md)) |
 | `castle clear` | You kill every human of the nearest castle (come within 600 m first): it is cleared, with the XP |

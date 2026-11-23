@@ -9,6 +9,9 @@ extends RefCounted
 
 ## On foot it stops this close to its target (m).
 const ARRIVE := 0.6
+## On foot, a floor more than this far under it (m: off a tree's branch)
+## puts it in the air.
+const DROP_TO_AIR := 3.0
 ## Cruising, it stays at least this high over the ground below and ahead (m).
 const CLEARANCE := 12.0
 ## It looks this far ahead (m, twice) for rising ground while cruising.
@@ -55,13 +58,15 @@ func place(pos: Vector3, p_yaw: float, airborne: bool) -> void:
 		position.y = maxf(pos.y, floor_at(pos.x, pos.z))
 		mode = DragonMode.AIR
 	else:
-		_stand()
+		_stand(true)
 
 
 ## Where its feet rest at (x, z): the ground, or its floating depth in
-## deeper water.
-func floor_at(x: float, z: float) -> float:
-	return maxf(terrain.sample(x, z).x, TerrainShape.SEA_LEVEL - def.float_depth)
+## deeper water. Given its height `y`, a floor up in an ancient tree under
+## it counts (CreatureTerrain.sample_near).
+func floor_at(x: float, z: float, y: float = NAN) -> float:
+	var ground := terrain.sample(x, z).x if is_nan(y) else terrain.sample_near(x, z, y).x
+	return maxf(ground, TerrainShape.SEA_LEVEL - def.float_depth)
 
 
 func on_ground() -> bool:
@@ -112,9 +117,15 @@ func _walk(target: Vector3, run: bool, delta: float, face_yaw: float) -> void:
 
 
 ## Feet on the floor here; swimming where the water is deep enough to float.
-func _stand() -> void:
-	var ground := terrain.sample(position.x, position.z).x
+## Walked off a raised floor (a tree's branch), it is in the air and falls
+## (not when `snap`: put on the floor under it).
+func _stand(snap: bool = false) -> void:
+	var ground := terrain.sample_near(position.x, position.z, position.y).x
 	var afloat := TerrainShape.SEA_LEVEL - def.float_depth
+	if not snap and position.y - maxf(ground, afloat) > DROP_TO_AIR:
+		mode = DragonMode.AIR
+		velocity.y = 0.0
+		return
 	position.y = maxf(ground, afloat)
 	velocity.y = 0.0
 	mode = DragonMode.SWIM if ground < afloat else DragonMode.GROUND
@@ -129,7 +140,7 @@ func _fly(target: Vector3, cruise: bool, delta: float) -> void:
 		if dist > 0.5:
 			var rate := lerpf(def.air_turn_rate * 2.0, def.air_turn_rate, clampf(speed / def.glide_speed, 0.0, 1.0))
 			_turn_toward(atan2(-(target.x - position.x), -(target.z - position.z)), rate, delta)
-	var here := floor_at(position.x, position.z)
+	var here := floor_at(position.x, position.z, position.y)
 	var want_speed := 0.0
 	var want_y := here
 	if cruise and target != Vector3.INF:
@@ -152,7 +163,7 @@ func _fly(target: Vector3, cruise: bool, delta: float) -> void:
 	var climb := clampf((want_y - position.y) * 2.0 - (0.0 if cruise else TOUCH_DOWN_SINK), -LAND_SINK, def.flap_climb)
 	velocity = forward() * speed + Vector3.UP * move_toward(velocity.y, climb, def.air_vertical_accel * delta)
 	position += (velocity + knock) * delta
-	var floor := floor_at(position.x, position.z)
+	var floor := floor_at(position.x, position.z, position.y)
 	if position.y <= floor:
 		position.y = floor
 		velocity.y = maxf(velocity.y, 0.0)

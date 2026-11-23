@@ -340,7 +340,7 @@ One huge, rare tree per biome, built into the terrain voxels and painted like a 
 - [x] Spike: the tree as a voxel modifier (`VoxelModifierMesh` from a baked `VoxelMeshSDF`); decision gate; design note (task 1)
 - [x] `AncientTreeDef` (one per biome), `AncientTreeShape` (skeleton, analytic SDF), `AncientTreeSites` (rare, from the seed); union into `terrain_sdf`; reach test; console `tree`, `tptree` (task 2)
 - [x] In the world: modifiers round viewers (client and server), baked once and cached; bark and leaf painting in the terrain shader; flora, castles and farms keep clear; scenario `ancient_tree` (task 3)
-- [ ] Nests in the crown for every dragon type; mate, eggs and young stand on the platform; scenario `tree_nest` (task 4)
+- [x] Nests in the crown for every dragon type; mate, eggs and young stand on the platform; scenario `tree_nest` (task 4)
 - [ ] Humans climb slowly: player climb mode and NPC raiders climbing; scenarios `human_climb`, `tree_raid` (task 5)
 - [ ] mp check, balance (rarity, climb speed), wiki, `ADDING_CONTENT.md` (task 6)
 

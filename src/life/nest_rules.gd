@@ -8,6 +8,8 @@ extends RefCounted
 
 ## A nest may be built where the quality is at least this.
 const MIN_QUALITY := 0.5
+## The shelter line's text in an ancient tree's crown.
+const IN_TREE := "in an ancient tree's crown"
 ## How far outside the wanted range a value still scores above 0.
 const TEMPERATURE_MARGIN := 0.3
 const ENCLOSURE_MARGIN := 0.3
@@ -54,14 +56,17 @@ static func report(def: NestDef, species: DragonDef, s: NestSurvey) -> Array[Dic
 			text = "too cold (%.2f, wants %.2f or more)" % [s.temperature, def.temperature_min] if s.temperature < def.temperature_min \
 					else "too warm (%.2f, wants %.2f or less)" % [s.temperature, def.temperature_max]
 		out.append(_line("Warmth", score, text))
-	if def.enclosure_min > 0.0 or def.enclosure_max < 1.0:
+	if s.in_ancient_tree and (def.enclosure_min > 0.0 or def.enclosure_max < 1.0 or def.depth_min > 0.0 or def.depth_max < 10000.0):
+		# An ancient tree's crown shelters every kind (docs/design/ancient_trees.md, decision 8).
+		out.append(_line("Shelter", 1.0, IN_TREE))
+	elif def.enclosure_min > 0.0 or def.enclosure_max < 1.0:
 		var score := range_score(s.enclosure, def.enclosure_min, def.enclosure_max, ENCLOSURE_MARGIN)
 		var text := "%d %% enclosed" % roundi(s.enclosure * 100.0)
 		if score < 1.0:
 			text = "too open (%d %% enclosed, wants %d %%)" % [roundi(s.enclosure * 100.0), roundi(def.enclosure_min * 100.0)] if s.enclosure < def.enclosure_min \
 					else "too closed in (%d %% enclosed, wants at most %d %%)" % [roundi(s.enclosure * 100.0), roundi(def.enclosure_max * 100.0)]
 		out.append(_line("Shelter", score, text))
-	if def.depth_min > 0.0 or def.depth_max < 10000.0:
+	if not s.in_ancient_tree and (def.depth_min > 0.0 or def.depth_max < 10000.0):
 		var score := range_score(s.depth, def.depth_min, def.depth_max, DEPTH_MARGIN)
 		var text := "%.1f m down" % s.depth
 		if score < 1.0:

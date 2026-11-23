@@ -36,6 +36,39 @@ func in_crown(p: Vector3) -> bool:
 	return shape.in_crown(to_local(p))
 
 
+## Height of the first wood under `p` (world), traced down the tree's SDF
+## no lower than `lowest`; NAN when none. From inside the wood it is the
+## first air above, within RISE.
+func floor_below(p: Vector3, lowest: float) -> float:
+	var at := p + Vector3.UP * 0.5
+	var d := sdf(at)
+	if d < 0.0:
+		var up := 0.0
+		while up < RISE:
+			up += 0.25
+			if sdf(at + Vector3.UP * up) >= 0.0:
+				return at.y + up
+		return NAN
+	for i in TRACE_STEPS:
+		if d < HIT:
+			return at.y - maxf(d, 0.0)
+		at.y -= maxf(d, MIN_STEP)
+		if at.y <= lowest:
+			return NAN
+		d = sdf(at)
+	return NAN
+
+
+## `floor_below`: the trace stops this close to the wood (m)...
+const HIT := 0.05
+## ...steps at least this far (m)...
+const MIN_STEP := 0.3
+## ...and at most this many times.
+const TRACE_STEPS := 96
+## From inside the wood, air is looked for this far up (m).
+const RISE := 4.0
+
+
 ## The middle of the crown floor (world).
 func crown_point() -> Vector3:
 	return foot + Vector3(0.0, shape.crown_floor(), 0.0)

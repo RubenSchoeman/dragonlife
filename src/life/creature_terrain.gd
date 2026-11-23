@@ -9,3 +9,10 @@ extends RefCounted
 ## Vector2(ground height, water depth above the ground) at (x, z).
 func sample(x: float, z: float) -> Vector2:
 	return Vector2(0.0 * x * z, 0.0)
+
+
+## As `sample`, for a creature at height `y`: where the land has a raised
+## floor (an ancient tree's branches and crown), the first floor under `y`.
+## Here: the same as `sample`.
+func sample_near(x: float, z: float, _y: float) -> Vector2:
+	return sample(x, z)
