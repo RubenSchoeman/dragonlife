@@ -904,3 +904,22 @@ Design: `docs/design/economy.md` (umbrella for Phases 29–32), "Phase 29".
 | Rations (task 4) | **Changed from the plan:** footmen, archers and riders eat 6 food a day, knights and horse archers 7 (planned 10 / 12); a fort eats 73 a day, a stone castle 136 | Measured (`test_economy_balance`): a farm's fields off-screen bring ~75–85 food a day, so at 10 / 12 a fort with one farm sat at fed ~0.5 (the plan wanted ≥ 0.9). Now one farm feeds a fort, a stone castle needs two of its 2–3, and a fort without farms starves on day 4 |
 | Glutted castles (task 4) | Kept: a castle with more farms than it needs fills its store, pays the glut price (0.5 ×), and its farms spend their purses on rent (a fort with two farms, a castle with three: farms near 0 coin after 20 days) | Coin stays conserved and every purse in 0..5 × its start; carts that stay home when the castle is full, or rent from sales, are Phase 30 choices once players trade with farms |
 | Castle record (task 4) | The castle record (`EntitySync`) carries an economy part: store goods, purse, fed and food want, with its own version (`FarmStore.version` + `CastleFood.version`); the farm record always carries its purse | Clients work out the server's prices (decision 3 of the economy note) for Phase 30's trade screen; sent at most once a second, and the store changes once an in-game hour from eating |
+
+## Phase 30 — Ancient trees (2026-11-23)
+
+Design: `docs/design/ancient_trees.md`. Owner put this phase in before trade; the economy phases moved to 31–33 (older entries above still say 30–32).
+
+Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--trees=10] [--cells=128] [--mode=1]`): a test tree (trunk 11→6.5 m, crotch at 138 m, 5 branches 48 m long, leaf masses), 10 copies 450 m apart.
+
+- **`VoxelModifierMesh` works with our `VoxelLodTerrain`** (full-load mode, Transvoxel, 7 LODs): the tree is in the voxels at every LOD, collides (a ray lands on the crotch at 138–140 m), and a `DigOp` inside the trunk opens air.
+- **Voxels against the analytic skeleton SDF:** mean error 0.75 m (worst 3 m) at 128 cells, accurate partitioned bake; 1.1 m at 96 cells, 1.7 m at 64.
+- **Bake time:** 9.1 s at 128 cells (accurate partitioned), 8.7 s (approx interp), 3.8 s at 96, 1.2 s at 64. Flood-fill bake (0.6 s) gives wrong signs where parts overlap (mean error 2–3 m, trunk hollow): not usable.
+- **Frame cost:** none measurable: headless median 6.9 ms with or without 10 trees; rendered median 16.7 ms (vsync) with 4 trees in view.
+- Looks: the shader already paints it (cliff colour on the trunk, ground colour on branch tops); bark and leaf colours come in task 3.
+
+| Topic | Decision | Why |
+|---|---|---|
+| Tree as terrain | `VoxelModifierMesh` (add) per tree, from a `VoxelMeshSDF` baked from the skeleton mesh; analytic skeleton SDF mirrored in `terrain_sdf` | Owner's idea; LOD, collision, arrows, nest survey and digging come free; the spike passed |
+| Bake | Accurate partitioned, 128 cells, once per def on a worker thread, cached in `user://cache/ancient_trees/` | ~1 m match needs it; 9 s × 7 defs is too long to do at every start |
+| Crown height | Crown floor ≥ 135 m, checked against the arrows' highest reach + 5 m by a unit test | Owner: truly out of range (NPC arrow ≈ 105 m, player bow ≈ 129 m straight up) |
+| Rarity | ~1 km grid, biome chance ~0.25 | Uncommon: usually one within 1–2 km of a biome, rarely two in a view |

@@ -1,4 +1,4 @@
-# The human economy (Phases 29–32, umbrella note)
+# The human economy (Phases 29 and 31–33, umbrella note)
 
 Goal (owner end goal, 2026-11-19, outlined in `docs/design/farms.md`, "Economy outline"): an economy for the human side, where a human player builds castles, farms, barracks and more to raise soldiers against the dragons. Phases 23–28 built the seed: goods (`GoodDef`), a store per farm and per castle (`FarmStore`), farmers who fill them and carts that carry loads to the castle by road.
 
@@ -9,23 +9,23 @@ This note holds the shape of the economy and the decisions that span its phases.
 | Phase | What |
 |---|---|
 | 29 | Coin, prices and castle food: purses, prices from supply and need, soldiers eat from the castle store, a hungry castle regrows slower, castles pay their farms for loads |
-| 30 | Trade: a human player's goods and purse; a trade screen at a farm's store or a castle's market; NPC carters between castles by road (outline item 2) |
-| 31 | Building: a human player places a farm, wall or castle from a blueprint, paid in goods and coin; builders put it up over time; player-built sites are saved (outline item 4) |
-| 32 | Barracks and recruiting: a barracks trains soldiers from coin, food and time; a human player leads or sends them against dragons and their nests (outline item 5) |
+| 31 | Trade: a human player's goods and purse; a trade screen at a farm's store or a castle's market; NPC carters between castles by road (outline item 2) |
+| 32 | Building: a human player places a farm, wall or castle from a blueprint, paid in goods and coin; builders put it up over time; player-built sites are saved (outline item 4) |
+| 33 | Barracks and recruiting: a barracks trains soldiers from coin, food and time; a human player leads or sends them against dragons and their nests (outline item 5) |
 
-Order: prices (29) before trade (30), since a trade screen needs a price; castle food (29) first because it makes the farms matter for war at once, with no new screen. Phases 30–32 are planned when they start; this table is their outline.
+Order: prices (29) before trade (31), since a trade screen needs a price; castle food (29) first because it makes the farms matter for war at once, with no new screen. Phases 31–33 are planned when they start; this table is their outline. (Phase 30 is ancient trees, `docs/design/ancient_trees.md`, put in by the owner on 2026-11-23; the economy phases moved up by one.)
 
 ## Decisions (all phases)
 
 1. **Coin is a purse, not a good.** Every `FarmStore` (farm and castle) has `coin` (whole coins) beside its goods. Coin takes no room in the store and a dragon cannot eat it. (The outline said "a coin good"; a good would fill barns and be counted by weight in loads.) A purse starts at its style's `start_coin` and is saved only once it differs.
-2. **Coin is conserved.** No store makes coin out of nothing: castles pay farms for loads, farms pay their castle rent. Coin enters only from start purses and, from Phase 30, a human player's purse (bounties for dragons are a Phase 30 choice). This keeps prices meaningful over many in-game days.
+2. **Coin is conserved.** No store makes coin out of nothing: castles pay farms for loads, farms pay their castle rent. Coin enters only from start purses and, from Phase 31, a human player's purse (bounties for dragons are a Phase 31 choice). This keeps prices meaningful over many in-game days.
 3. **Prices are worked out, never stored.** `PriceRules` gives a good's price at a store from its base price, what the store holds and what it wants. Every machine can work a price out from the store record; nothing about prices is saved.
 4. **Food is one need.** A castle wants food (in food value, `GoodDef.value()`), not particular goods: when it runs short, every edible good gets dearer there together.
 5. **Rules are plain classes** (`PriceRules`, `CastleFood`, `Rent`), tested headless; services only call them (architecture rule 4). Numbers are content fields or ratios (rule 5).
 
 ## Phase 29 — coin, prices and castle food (plan, 2026-11-22)
 
-Outline items 1 (coin and prices) and 3 (castle needs). Four tasks, as in the ROADMAP. Trade with a player (a screen, a player purse) is Phase 30: in this phase prices are seen through the console and move coin only between castles and their farms.
+Outline items 1 (coin and prices) and 3 (castle needs). Four tasks, as in the ROADMAP. Trade with a player (a screen, a player purse) is Phase 31: in this phase prices are seen through the console and move coin only between castles and their farms.
 
 ### Task 1: coin, purses and prices
 
@@ -68,7 +68,7 @@ Outline items 1 (coin and prices) and 3 (castle needs). Four tasks, as in the RO
 
 ### Task 4: sync, scenario, mp, balance, wiki
 
-- **Sync:** the castle record (`EntitySync`) gets the castle's store (goods and coin) and `fed`, versioned, sent on change (at most once an in-game hour from eating); the farm record gets its coin. Clients can then work out prices (decision 3) for Phase 30's trade screen; the console's `prices` works on clients from the records.
+- **Sync:** the castle record (`EntitySync`) gets the castle's store (goods and coin) and `fed`, versioned, sent on change (at most once an in-game hour from eating); the farm record gets its coin. Clients can then work out prices (decision 3) for Phase 31's trade screen; the console's `prices` works on clients from the records.
 - **Scenario `castle_food`** (seed 1, fort `-1_0`): the fort's store at its start stock; `castle food` shows days left; empty the store (console) and pass a day: fed falls, food prices rise (`prices`); kill two soldiers and pass days: regrowth at the hungry rate; a farm cart arrives (`farm cart`): the farm's purse grows by the load's price, the castle's falls; fed rises again over the next day.
 - **mp test:** BotA sees the fort's store and fed in the castle record and works out the same prices as the server.
 - **Balance test** (`test_economy_balance`): with its farms working off-screen, a fort stays fed (fed ≥ 0.9 over 10 days with one farm); a castle with one farm of three goes hungry (fed < 0.7); with no farms a fort is starving in ~3 days; coin conserved; no purse goes negative or runs away (each within 0..5 × its start over 20 days).
@@ -124,7 +124,7 @@ Outline items 1 (coin and prices) and 3 (castle needs). Four tasks, as in the RO
 
 ## Performance budget
 
-- Prices are worked out on demand (console, Phase 30's screen); nothing ticks for them.
+- Prices are worked out on demand (console, Phase 31's screen); nothing ticks for them.
 - Eating is once an in-game hour per castle looked at (~50 real seconds): a few dictionary walks. Bringing a castle's farms to the clock before eating is the same `FarmWork.advance` a look does (~0.1 ms a farm).
 - No new live creatures.
 

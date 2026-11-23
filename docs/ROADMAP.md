@@ -320,9 +320,9 @@ Owner request (2026-11-19): farms near castles (close enough for the castle to c
 
 **Play-test:** attack a farm: the castle's soldiers run down the road to fight; kill every soldier at a castle and watch new ones walk in from its farms over the days.
 
-## The human economy (Phases 29–32)
+## The human economy (Phases 29 and 31–33)
 
-Owner end goal (2026-11-19): an economy for the human side, where a human player builds castles, farms, barracks and more to raise soldiers against the dragons. Umbrella design note: `docs/design/economy.md` (Phase 29 planned; Phases 30–32 are its outline: trade, building, barracks).
+Owner end goal (2026-11-19): an economy for the human side, where a human player builds castles, farms, barracks and more to raise soldiers against the dragons. Umbrella design note: `docs/design/economy.md` (Phase 29 planned; Phases 31–33 are its outline: trade, building, barracks). Phase 30 (ancient trees) was put in between by the owner on 2026-11-23.
 
 ## ✅ Phase 29 — Coin, prices and castle food (done 2026-11-22; design note `docs/design/economy.md`, "Phase 29")
 
@@ -333,6 +333,19 @@ Owner end goal (2026-11-19): an economy for the human side, where a human player
 
 **Play-test:** burn a castle's farms and watch its store run down (`castle food`) and its food prices climb (`prices`); kill a few soldiers and see it refill slower while hungry.
 
+## 🟨 Phase 30 — Ancient trees (design note `docs/design/ancient_trees.md`)
+
+One huge, rare tree per biome, built into the terrain voxels and painted like a tree: side branches, a crown above arrow reach where any dragon can nest, a trunk humans climb slowly.
+
+- [x] Spike: the tree as a voxel modifier (`VoxelModifierMesh` from a baked `VoxelMeshSDF`); decision gate; design note (task 1)
+- [ ] `AncientTreeDef` (one per biome), `AncientTreeShape` (skeleton, analytic SDF), `AncientTreeSites` (rare, from the seed); union into `terrain_sdf`; reach test; console `tree`, `tptree` (task 2)
+- [ ] In the world: modifiers round viewers (client and server), baked once and cached; bark and leaf painting in the terrain shader; flora, castles and farms keep clear; scenario `ancient_tree` (task 3)
+- [ ] Nests in the crown for every dragon type; mate, eggs and young stand on the platform; scenario `tree_nest` (task 4)
+- [ ] Humans climb slowly: player climb mode and NPC raiders climbing; scenarios `human_climb`, `tree_raid` (task 5)
+- [ ] mp check, balance (rarity, climb speed), wiki, `ADDING_CONTENT.md` (task 6)
+
+**Play-test:** `tptree crown`, build a nest up there; `garrison on`: archers below cannot hit you, raiders climb up slowly; as a human, climb a trunk.
+
 ---
 
 ## After the base game
@@ -341,6 +354,6 @@ New features follow the same loop: design note → new numbered phase here → c
 
 ### Backlog (unscheduled ideas)
 
-- Human economy, after Phase 29 (outline in `docs/design/economy.md`): trade at farm stores and castle markets (Phase 30), a human player building farms, walls and castles (31), barracks and recruiting soldiers (32)
+- Human economy, after Phase 29 (outline in `docs/design/economy.md`): trade at farm stores and castle markets (Phase 31), a human player building farms, walls and castles (32), barracks and recruiting soldiers (33)
 - Steam / relay networking instead of join-by-IP
 - More dragon types, biomes, weather
