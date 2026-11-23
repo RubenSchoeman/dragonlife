@@ -105,6 +105,10 @@ Feet are not pinned to the ground (no IK), so they slide a little on slopes. Acc
 
 Orbits a point above the dragon's back. Mouse = yaw and pitch, wheel = distance. A ray from the dragon to the camera pulls the camera in front of terrain. The free-fly camera stays as a debug tool (`freecam` command, F3) and is what the Phase 1 scenarios use.
 
+### First-person view (owner request 2026-11-24)
+
+Zoomed in all the way, one more wheel step in puts the camera on the dragon's head (`DragonModel.eye_position`: between the eyes, just over the skull, carried by the head bone, so it bobs and turns with the neck); wheel out goes back to the closest orbit. Not for an egg or a human. The look yaw and pitch keep their meaning (pitch level = `REST_PITCH`), so the controls, flight steering by look pitch, aim dot, bite and dig are the same as in third person. The view only turns as far as the head turns on the neck (`FirstPersonRules`, `DragonAnimator.LOOK_YAW_MAX` = 1.9 rad each side): the mouse stops there, and when the body turns the view is carried along. Backing up (S) the dragon turns round toward the back of the look; the look then stays put (or it would chase the body round), and the view shows straight ahead like the drawn head. Pitch keeps the camera's own limits (the look pitch steers a dive). No roll with a bank. Scenario `first_person`.
+
 ## Debug commands
 
 `freecam [on|off]`, `dragon` (mode, speed, height), `tp` and `findbiome` now move the dragon (or the free camera when it is active), `flapallowed <on|off>`.

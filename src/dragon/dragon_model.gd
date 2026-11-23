@@ -62,6 +62,11 @@ func _ready() -> void:
 ## (part of the way), and how far under the jaw line (m at adult size).
 const HOLD_ALONG := 0.55
 const HOLD_DROP := 0.04
+## The first-person eye: this share of the way from the head bone to the snout
+## tip (the drawn eyes sit at 0.36), this many body radii up (the skull's top
+## is about 0.5).
+const EYE_ALONG := 0.36
+const EYE_UP := 0.62
 
 
 ## The frame of the mouth, as drawn this frame: at the bite between the jaws,
@@ -74,6 +79,17 @@ func mouth_transform() -> Transform3D:
 	offset.y -= HOLD_DROP * def.model_scale
 	var pose := skeleton.get_bone_global_pose(jaw)
 	return skeleton.get_global_transform_interpolated() * pose * Transform3D(Basis.IDENTITY, offset)
+
+
+## Where the first-person camera sits, as drawn this frame: between the eyes
+## and just above the skull, carried by the head bone (so with the neck's
+## turn, the body's bob and pitch).
+func eye_position() -> Vector3:
+	var head := rig.index(&"head")
+	var tip: Vector3 = rig.points[&"head_tip"]
+	var offset := (tip - rig.position_of(&"head")) * EYE_ALONG + Vector3.UP * def.body_radius * EYE_UP
+	var pose := skeleton.get_bone_global_pose(head)
+	return skeleton.get_global_transform_interpolated() * pose * offset
 
 
 ## Draws the body without the parts torn off it (a dead dragon): shape ->

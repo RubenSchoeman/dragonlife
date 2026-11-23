@@ -940,3 +940,12 @@ Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--t
 | Climb speed (task 6) | Kept at 0.7 m/s (about 4 minutes to a crown, measured) | Slow enough that a tree nest is a real refuge, short enough to be playable; the owner's play-test decides |
 
 | Bake and hidden surfaces (task 6) | Tree parts end at least half the crown floor's thickness inside the outer surface (the trunk's top in the floor's middle; shape VERSION 2) | The accurate bake signs a cell by its nearest triangle, so a hidden part's surface just under the floor turned floor cells "outside" and sank the voxel floor by up to 3.4 m at some placements (full check, after the new sites); now ~1.3 m everywhere, within `in_crown`'s 2 m |
+
+## First-person view (owner request 2026-11-24)
+
+| Decision | Choice | Why |
+|---|---|---|
+| Entering | One wheel step in past the closest orbit; wheel out leaves | Owner: "zooming in all the way" |
+| Same controls | The look yaw/pitch sent to the dragon mean the same as in third person; only the view and its yaw limit change | Owner: everything else works the same (flight steering, aim, bite, dig, server aim ray untouched) |
+| Yaw limit | The head's reach (`LOOK_YAW_MAX` 1.9 rad); looking further than `LOOK_GIVE_UP` (backing up) shows straight ahead; the look is held still while S is held | Owner: look round as far as the head turns; holding the look while backing stops the body chasing it round |
+| Pitch | The third-person limits, not the head's 0.8 rad | The look pitch steers a forward flight up to a straight-down dive (`NOSE_FULL_DOWN` 1.0) |

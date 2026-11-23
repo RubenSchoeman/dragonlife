@@ -77,3 +77,5 @@ Press **Left mouse** near a tree trunk (on the ground or in the air) with nothin
 ## The camera
 
 The mouse moves the camera around the dragon, and the wheel zooms. The camera stays in front of terrain. Standing still, your dragon's head follows the camera. **F3** switches to a free-flying debug camera.
+
+**First person:** zoom in all the way, then one more step of the wheel: you look out from your dragon's head, its snout below you. Zoom out to leave. Everything works as before: W flies or walks where you look, the aim dot is in the middle. You can only look round as far as your dragon's neck turns (a little over a right angle each way); gliding without W you can look about without changing course. With S your dragon turns round, and you look ahead of it.

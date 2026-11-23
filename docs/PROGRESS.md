@@ -17,6 +17,18 @@ Known issue (kept, decisions): a castle with more farms than it needs is glutted
 
 Phase 28 (defending farms, travel and regrowth) is done; its end-of-phase full check passed (2026-11-22, 1030 unit tests, 101 scenarios, mp, export). Owner play-tests of Phases 13–29 are pending (checklists below).
 
+Extra (owner request 2026-11-24, between phases): **first-person view** — zoom in all the way, one more wheel step puts the camera on the dragon's head; it looks only as far as the head turns (`FirstPersonRules`); controls unchanged; wheel out leaves. Design: `docs/design/dragon.md`, "First-person view"; scenario `first_person`.
+
+## First-person view play-test checklist (owner)
+
+`tools/run.sh -- --seed=1 --nosave`, console `grow adult`.
+
+- [ ] Wheel in all the way, then once more: you look from the head, snout below. Wheel out: back behind the dragon.
+- [ ] Standing still, the mouse looks round only as far as the neck turns (a bit past sideways).
+- [ ] Gliding without W, look round freely within that; the course does not change. W flies where you look; A/D bank turns carry the view.
+- [ ] S on the ground: the dragon turns round and walks; no spinning.
+- [ ] Does the head bob feel OK, or should the view be steadier?
+
 ## Phase 30 task 6 play-test checklist (owner): multiplayer and rarity
 
 `tools/run.sh -- --host --seed=1` and `tools/run.sh -- --connect=127.0.0.1 --body=human` (or the start menu).

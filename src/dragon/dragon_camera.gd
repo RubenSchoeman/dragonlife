@@ -2,6 +2,10 @@ class_name DragonCamera
 extends Camera3D
 ## Third-person camera: orbits a point above the target's back. Mouse turns
 ## it, the zoom actions change the distance, terrain pushes it closer.
+## Zoomed in all the way, one more step in goes first person: the camera sits
+## on a dragon's head and looks only as far as the head turns
+## (FirstPersonRules); zooming out leaves it. The look yaw and pitch mean the
+## same in both, so steering, aiming and biting do not change.
 
 const PITCH_MIN := -1.35
 const PITCH_MAX := 1.2
@@ -21,6 +25,9 @@ var max_distance := 40.0
 ## Height of the orbit point above the target's origin.
 var height := DRAGON_HEIGHT
 var mouse_sensitivity := 0.003
+## Asked for by zooming in all the way; shown while the target is a hatched
+## dragon (see `is_first_person`).
+var first_person := false
 
 var _current_distance := 14.0
 
@@ -39,16 +46,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion := event as InputEventMouseMotion
-		yaw = wrapf(yaw - motion.relative.x * mouse_sensitivity, -PI, PI)
+		if is_first_person():
+			# Turn from what the view shows, no further than the head goes.
+			yaw = FirstPersonRules.turned((target as Dragon).motion.yaw, yaw, -motion.relative.x * mouse_sensitivity)
+		else:
+			yaw = wrapf(yaw - motion.relative.x * mouse_sensitivity, -PI, PI)
 		pitch = clampf(pitch - motion.relative.y * mouse_sensitivity, PITCH_MIN, PITCH_MAX)
 	elif event.is_action_pressed("zoom_in"):
+		if distance <= min_distance and _can_first_person():
+			first_person = true
 		distance = maxf(distance / 1.15, min_distance)
 	elif event.is_action_pressed("zoom_out"):
-		distance = minf(distance * 1.15, max_distance)
+		if first_person:
+			first_person = false
+		else:
+			distance = minf(distance * 1.15, max_distance)
+
+
+## True while the camera looks from the dragon's head.
+func is_first_person() -> bool:
+	return first_person and _can_first_person()
+
+
+func _can_first_person() -> bool:
+	return target is Dragon and not (target as Dragon).is_egg()
 
 
 func _process(delta: float) -> void:
 	if target == null or not current:
+		return
+	if is_first_person():
+		_first_person()
 		return
 	# A young dragon is small: the camera comes in closer and lower.
 	var view_scale := clampf((target as Dragon).size(), 0.2, 1.0) if target is Dragon else 1.0
@@ -70,6 +98,20 @@ func _process(delta: float) -> void:
 		free = clampf(pivot.distance_to(hit["position"]) - 1.0, minf(1.5, dist), dist)
 	_current_distance = free if free < _current_distance else move_toward(_current_distance, free, delta * 20.0)
 	global_transform = Transform3D(basis_now, pivot + back * _current_distance)
+
+
+## On the head, looking where the dragon looks (level at rest pitch).
+func _first_person() -> void:
+	var d := target as Dragon
+	var backing := d.input.move.y < -0.3
+	yaw = FirstPersonRules.look_yaw(d.motion.yaw, yaw, backing)
+	var view := FirstPersonRules.view_yaw(d.motion.yaw, yaw)
+	# No model drawn (headless): the orbit point stands in for the eye.
+	var eye := d.model.eye_position() if d.model != null \
+			else d.get_global_transform_interpolated().origin + Vector3.UP * height * clampf(d.size(), 0.2, 1.0)
+	global_transform = Transform3D(Basis.from_euler(Vector3(pitch - REST_PITCH, view, 0.0)), eye)
+	# Back out to the closest orbit when leaving.
+	_current_distance = min_distance * clampf(d.size(), 0.2, 1.0)
 
 
 ## Closer and lower, for a human player.
