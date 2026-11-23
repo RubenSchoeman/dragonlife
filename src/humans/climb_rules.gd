@@ -99,6 +99,46 @@ static func in_haul_zone(shape: AncientTreeShape, p: Vector3) -> bool:
 	return Vector2(p.x, p.z).length() <= shape.trunk_radius_at(minf(p.y, top)) + HAUL_REACH
 
 
+# --- NPC humans (raiders) ----------------------------------------------------
+
+## A raider starts climbing within this (m, flat) of its foot spot.
+const NPC_AT_FOOT := 1.5
+## A raider climbs this far off the bark (m).
+const NPC_GAP := 0.6
+## A target counts as up a tree this far over the ground (m).
+const UP_A_TREE := 10.0
+
+
+## Where a raider coming from `from` starts climbing `site`: on the ground
+## by the trunk, on its side.
+static func npc_foot(site: AncientTreeSite, from: Vector3, ground: float) -> Vector3:
+	var local := site.to_local(from)
+	var side := Vector2(local.x, local.z)
+	side = side.normalized() if side.length() > 0.01 else Vector2(1.0, 0.0)
+	var at := site.to_world(Vector3(side.x, 0.0, side.y) * (site.shape.trunk_radius_at(0.0) + NPC_GAP))
+	at.y = ground
+	return at
+
+
+## A raider's climb: straight up its side of the trunk at the tree's climb
+## speed (through the branches near the top, as a hauling player), then
+## out onto the crown floor beside the trunk's top (`npc_at_top`).
+static func npc_climb(site: AncientTreeSite, pos: Vector3, dt: float) -> Vector3:
+	var local := site.to_local(pos)
+	var side := Vector2(local.x, local.z)
+	side = side.normalized() if side.length() > 0.01 else Vector2(1.0, 0.0)
+	var top := site.shape.crown_floor()
+	var y := minf(local.y + site.def.climb_speed * dt, top)
+	var r := site.shape.trunk_radius_at(y) + NPC_GAP
+	if y >= top:
+		r = site.def.crown_trunk_radius + 2.0
+	return site.to_world(Vector3(side.x * r, y, side.y * r))
+
+
+static func npc_at_top(site: AncientTreeSite, pos: Vector3) -> bool:
+	return site.to_local(pos).y >= site.shape.crown_floor() - 0.01
+
+
 ## Fastest climb of any kind of ancient tree (m/s), for the server's check.
 static func fastest_climb() -> float:
 	var top := 0.0

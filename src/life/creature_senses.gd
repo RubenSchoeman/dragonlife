@@ -19,6 +19,9 @@ var dragon_velocity := Vector3.ZERO
 var raid_target := false
 ## Humans: how high (m) the dragon is over the ground under it.
 var dragon_above := 0.0
+## For a human whose goal (its target, or its raid's nest) is up an ancient
+## tree: where to start climbing it (INF: not up a tree).
+var climb_from := Vector3.INF
 ## Siege engines: crewmen at their posts beside it.
 var crew_near := 0
 ## Crewmen: where the engine they crew stands (INF = gone) and its heading.

@@ -316,7 +316,7 @@ func settle_away(n: BuiltNest, site: CastleSite, count: int) -> Dictionary:
 			# Healed since it was last hurt (a mate at home is fed).
 			health = MateService.health_now(n, mate_def, full, session.world.clock.seconds)
 	var r := RaidRules.settle(roles.size(), RaidRules.party_power(roles), RaidRules.mate_power(mate_def, health), full,
-			hash([session.world.world_seed, String(site.id), n.id, count]))
+			hash([session.world.world_seed, String(site.id), n.id, count]), _in_tree(n.position))
 	var lost: Array[StringName] = []
 	for i: int in r["lost"]:
 		lost.append(roles[i])
@@ -587,3 +587,10 @@ func describe_party(n: BuiltNest) -> String:
 	var where := "going home (%s)" % p["why"] if p["home"] else ("at the nest" if p["at_nest"] != INF else "marching")
 	return "\nA party of %d from %s is out: %d %s, %d dead, %d home; %d eggs or young struck down" % [int(p["size"]), p["castle"],
 			out, where, dead, int(p["back"]), int(p["struck"])]
+
+
+## Whether a nest at `pos` is up an ancient tree's crown.
+func _in_tree(pos: Vector3) -> bool:
+	var tree := session.world.ancient_trees().covering(pos.x, pos.z)
+	return tree != null and tree.in_crown(pos + Vector3.UP * 0.5)
+

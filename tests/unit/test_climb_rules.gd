@@ -128,3 +128,39 @@ func test_under_the_top_branches_it_hauls_up_to_the_crown_floor() -> void:
 	m.step(_keys(1.0), false, -1.0, DT, there)
 	assert_false(m.hauling)
 	assert_eq(m.mode, DragonMode.GROUND, "and stands on the crown floor")
+
+
+func _site() -> AncientTreeSite:
+	var site := AncientTreeSite.new()
+	site.def = ContentRegistry.get_def("ancient_trees", &"elder_oak")
+	site.shape = AncientTreeShape.new(site.def)
+	site.foot = Vector3(50.0, 10.0, -20.0)
+	site.yaw = 0.6
+	return site
+
+
+func test_a_raider_climbs_straight_up_its_side_and_out_onto_the_crown() -> void:
+	var site := _site()
+	var from := site.foot + Vector3(40.0, 0.0, 0.0)
+	var foot := ClimbRules.npc_foot(site, from, 10.0)
+	assert_almost_eq(site.flat_distance(foot), site.shape.trunk_radius_at(0.0) + ClimbRules.NPC_GAP, 0.01, "at the bark")
+	assert_gt((foot - site.foot).dot(from - site.foot), 0.0, "on its side of the trunk")
+	var p := foot
+	var steps := 0
+	while not ClimbRules.npc_at_top(site, p) and steps < 100000:
+		var before := p
+		p = ClimbRules.npc_climb(site, p, 1.0)
+		assert_lt(p.y - before.y, site.def.climb_speed + 0.001)
+		steps += 1
+	assert_almost_eq(float(steps), site.shape.crown_floor() / site.def.climb_speed, 2.0, "at the tree's pace")
+	assert_almost_eq(p.y, site.crown_point().y, 0.01, "out on the crown floor")
+	assert_true(site.in_crown(p + Vector3.UP * 0.5), "in the crown")
+
+
+func test_a_nest_up_a_tree_is_harder_to_raid_off_screen() -> void:
+	var raid := RaidRules.party_power([&"footman", &"footman", &"footman", &"footman", &"footman"] as Array[StringName])
+	var mate := RaidRules.mate_power(DragonDef.load_by_id(&"fire"), 1792.0 / ((DragonDef.load_by_id(&"fire").bite_damage + DragonDef.load_by_id(&"fire").claw_damage) * 0.5 / StrikeTurn.PAUSE))
+	var ground := RaidRules.settle(5, raid, mate, mate.x, 1)
+	var tree := RaidRules.settle(5, raid, mate, mate.x, 1, true)
+	assert_true(ground["raiders_win"], "five footmen beat a fire mate on the ground")
+	assert_false(tree["raiders_win"], "but not up a tree")

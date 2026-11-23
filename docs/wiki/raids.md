@@ -49,6 +49,10 @@ They **turn for home** when:
 
 Survivors walk back into their castle and are part of its garrison again. Every raider you kill is one fewer in the castle, and gives the usual kill XP. If everyone leaves the area (900 m), the raiders are simply home.
 
+### A nest up an ancient tree
+
+Archers and catapults cannot reach a nest in an [ancient tree's crown](world.md#ancient-trees). Footmen and knights come anyway: they run to the trunk and climb it, slowly (about four minutes to the top), and come out on the crown floor to fight. Archers wait below. You can fight them on the crown floor, or meet them on the way up.
+
 ## When you are away
 
 If nobody is within 600 m of the nest at raid time, no soldiers are seen; the fight is worked out at once. The party is weighed against your **mate** at the nest: their health and damage against the mate's, with the mate counting four times because it fights at home. With no mate, nobody stands in their way.
@@ -59,6 +63,8 @@ If nobody is within 600 m of the nest at raid time, no soldiers are seen; the fi
 A mate at home **heals** between raids, so it is whole again by the next one. As the table shows, a full mate holds off the raids of a young dragon (up to level 5) but not the bigger parties that come after. By then it is time to clear the castle.
 
 You are told at once if you are in the game ("Raiders from the fort came to your nest while you were away: an egg was lost."), otherwise the next time you join.
+
+When you are away, a mate guarding a nest up an ancient tree holds out against twice the party it would on the ground.
 
 ## Making the raids stop
 

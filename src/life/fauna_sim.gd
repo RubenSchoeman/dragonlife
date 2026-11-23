@@ -383,7 +383,10 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 				s.post_pos = post.position
 				s.post_yaw = post.yaw
 		if s.dragon_dist < INF:
-			s.dragon_above = s.dragon_pos.y - terrain.sample(s.dragon_pos.x, s.dragon_pos.z).x
+			# Over the ground under it, or over the human when it stands
+			# higher (up an ancient tree with the dragon).
+			s.dragon_above = s.dragon_pos.y - maxf(terrain.sample(s.dragon_pos.x, s.dragon_pos.z).x, c.position.y)
+		_sense_tree(c, s)
 		var dead := int(_group_dead.get(c.group, 0)) if c.group != 0 else 0
 		if dead > 0:
 			var alive := int((groups.get(c.group, [Vector3.ZERO, 1]) as Array)[1])
@@ -399,6 +402,23 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 		if not c.def.prey.is_empty():
 			_find_prey(c, s, grid)
 	return s
+
+
+## A raider whose goal (its target, else its nest) stands up in an ancient
+## tree's crown, and which is not up there itself: where to start climbing.
+func _sense_tree(c: Creature, s: CreatureSenses) -> void:
+	if c.raid == 0 or c.raid_home or c.climbing:
+		return
+	var goal := s.dragon_pos if s.raid_target else c.raid_to
+	if goal == Vector3.INF:
+		return
+	var tree := terrain.tree_at(goal.x, goal.z)
+	if tree == null or not tree.in_crown(goal + Vector3.UP * 0.5):
+		return
+	var ground := terrain.sample(goal.x, goal.z).x
+	if goal.y - ground < ClimbRules.UP_A_TREE or c.position.y > goal.y - HumanBrain.STRIKE_HEIGHT:
+		return
+	s.climb_from = ClimbRules.npc_foot(tree, c.position, terrain.sample(c.position.x, c.position.z).x)
 
 
 func _sense_dragon(s: CreatureSenses, d: Dictionary, dist: float) -> void:

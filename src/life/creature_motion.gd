@@ -22,6 +22,9 @@ const HUMAN_DROP := 2.5
 static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 	if c.state == Creature.State.HELD or not c.is_alive():
 		return
+	if c.climbing:
+		_climb(c, terrain, dt)
+		return
 	_knock(c, terrain, dt)
 	# Turn toward the wanted direction.
 	if c.want_dir != Vector3.ZERO:
@@ -35,7 +38,7 @@ static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 		_settle(c, terrain, dt)
 		return
 	var next := c.position + c.forward() * c.speed * dt
-	var there := terrain.sample(next.x, next.z)
+	var there := terrain.sample_near(next.x, next.z, c.position.y)
 	if c.is_fish():
 		if there.y < FISH_MIN_WATER:
 			c.blocked = true
@@ -62,6 +65,18 @@ static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 	c.position = Vector3(next.x, there.x, next.z)
 
 
+## Up an ancient tree's trunk at the tree's pace; off at the crown floor.
+static func _climb(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
+	var site := terrain.tree_at(c.position.x, c.position.z)
+	c.speed = 0.0
+	if site == null:
+		c.climbing = false
+		return
+	c.position = ClimbRules.npc_climb(site, c.position, dt)
+	if ClimbRules.npc_at_top(site, c.position):
+		c.climbing = false
+
+
 ## A push from an ability moves it sideways (not into deep water for land
 ## animals, not out of the water for fish).
 static func _knock(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
@@ -69,7 +84,7 @@ static func _knock(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 	if k == Vector3.ZERO:
 		return
 	var next := c.position + Vector3(k.x, 0.0, k.z) * dt
-	var there := terrain.sample(next.x, next.z)
+	var there := terrain.sample_near(next.x, next.z, c.position.y)
 	if c.is_fish():
 		if there.y < FISH_MIN_WATER:
 			return
@@ -82,7 +97,7 @@ static func _knock(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 
 ## Keeps it on the ground (land) or within its depth range (fish).
 static func _settle(c: Creature, terrain: CreatureTerrain, dt: float, sample: Vector2 = Vector2.INF) -> void:
-	var s := sample if sample != Vector2.INF else terrain.sample(c.position.x, c.position.z)
+	var s := sample if sample != Vector2.INF else terrain.sample_near(c.position.x, c.position.z, c.position.y)
 	if not c.is_fish():
 		c.position.y = s.x
 		return

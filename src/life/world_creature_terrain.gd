@@ -23,6 +23,10 @@ func _init(p_world: World) -> void:
 	farms = FarmGround.new(world.farm_sites())
 
 
+func tree_at(x: float, z: float) -> AncientTreeSite:
+	return world.ancient_trees().covering(x, z)
+
+
 func sample_near(x: float, z: float, y: float) -> Vector2:
 	var base := sample(x, z)
 	if y < base.x + TREE_LIFT:

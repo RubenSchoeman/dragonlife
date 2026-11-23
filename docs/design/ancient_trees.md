@@ -108,8 +108,18 @@ See `docs/ROADMAP.md`, Phase 30:
 - Measured (`human_climb`): 0.6 m/s up a great oak's trunk (0.7 set; the pull to the bark takes a little): about 4 minutes from the foot to the crown.
 - Scenario `human_climb`: holds on walking into the trunk, climbs at the tree's pace, hangs on with no key, lets go with a jump; from under the crown it hauls up and stands on the crown floor.
 
+## Code (task 5, part b: raiders climb)
+
+- `FaunaSim._sense_tree`: a raider (not going home, not climbing) whose goal (its target, else its nest) is in a tree's crown at least 10 m over the ground, while it is lower, gets `CreatureSenses.climb_from`: its foot spot by the trunk (`ClimbRules.npc_foot`, on its side).
+- `HumanBrain._to_tree` (first thing in `_raid`): runs there and sets `Creature.climbing`; archers do not climb (they stay below, out of range).
+- `CreatureMotion._climb`: straight up its side of the trunk at the tree's climb speed (`ClimbRules.npc_climb`, through the branches near the top, as a hauling player), then out onto the crown floor beside the trunk's top. Creatures step with `sample_near`, so raiders up there walk the crown floor and do not step off it (`HUMAN_DROP`).
+- `dragon_above` is measured from the higher of the ground under the dragon and the human itself: a raider on the crown fights the eggs, young and mate there instead of watching them as "out of reach".
+- No limit on how many climb at once (the plan's "one at a time" was dropped: a party is 3–6, they arrive spread out). Off-screen (`RaidRules.settle`), a tree nest's mate gets `TREE_EDGE` (× 2 on top of `HOME_EDGE`): five footmen beat a fire mate on the ground but not up a tree.
+- Scenario `tree_raid` (raiders put by the tree, the climb 10 × faster): footmen climb, come out on the crown, break an egg; no archer climbs.
+
 ## Known limits
 
+- NPC raiders climb only for a target in a crown; a player dragon sitting in a crown with no nest there is only watched from below.
 - A hauling climber is hidden in the branches for the last ~25 m.
 - The human's picture has no climbing pose yet (it is drawn standing).
 - Leaf masses are solid terrain: you land on them, you cannot fly through them.

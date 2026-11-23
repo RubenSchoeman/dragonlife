@@ -11,6 +11,11 @@ func sample(x: float, z: float) -> Vector2:
 	return Vector2(0.0 * x * z, 0.0)
 
 
+## The ancient tree whose body may reach (x, z), or null (here: none).
+func tree_at(_x: float, _z: float) -> AncientTreeSite:
+	return null
+
+
 ## As `sample`, for a creature at height `y`: where the land has a raised
 ## floor (an ancient tree's branches and crown), the first floor under `y`.
 ## Here: the same as `sample`.

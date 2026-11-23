@@ -171,6 +171,9 @@ static func compass(from: Vector3, to: Vector3) -> String:
 ## fire mate (1792 alone) holds off 3 or 4 footmen (levels 1-5: 3375, 6000)
 ## and loses to 5 (level 6 on: 9375), when the fort is the player's to clear.
 const HOME_EDGE := 4.0
+## A nest up an ancient tree: the mate's edge counts this many times more
+## (the raiders come up the trunk a few at a time; docs/design/ancient_trees.md).
+const TREE_EDGE := 2.0
 ## A beaten party loses each raider with this chance (they run when half
 ## are down), at least one.
 const LOSER_DEATH := 0.5
@@ -220,12 +223,13 @@ static func strength(power: Vector2) -> float:
 ## MATE_HURT of its health (down to MATE_FLOOR of full). Raider deaths are
 ## drawn from `rng_seed`. Returns {"raiders_win": bool, "lost": Array[int]
 ## (indices into the party), "mate_loss": float (health)}.
-static func settle(size: int, raid: Vector2, mate: Vector2, mate_max: float, rng_seed: int) -> Dictionary:
+## `in_tree`: the nest is up an ancient tree (TREE_EDGE).
+static func settle(size: int, raid: Vector2, mate: Vector2, mate_max: float, rng_seed: int, in_tree: bool = false) -> Dictionary:
 	var out := {"raiders_win": false, "lost": [] as Array[int], "mate_loss": 0.0}
 	if size <= 0:
 		return out
 	var r_s := strength(raid)
-	var m_s := strength(mate) * HOME_EDGE
+	var m_s := strength(mate) * HOME_EDGE * (TREE_EDGE if in_tree else 1.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([rng_seed, SETTLE_SALT])
 	var death := LOSER_DEATH

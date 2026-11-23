@@ -341,7 +341,7 @@ One huge, rare tree per biome, built into the terrain voxels and painted like a 
 - [x] `AncientTreeDef` (one per biome), `AncientTreeShape` (skeleton, analytic SDF), `AncientTreeSites` (rare, from the seed); union into `terrain_sdf`; reach test; console `tree`, `tptree` (task 2)
 - [x] In the world: modifiers round viewers (client and server), baked once and cached; bark and leaf painting in the terrain shader; flora, castles and farms keep clear; scenario `ancient_tree` (task 3)
 - [x] Nests in the crown for every dragon type; mate, eggs and young stand on the platform; scenario `tree_nest` (task 4)
-- [ ] Humans climb slowly: player climb mode and NPC raiders climbing; scenarios `human_climb`, `tree_raid` (task 5)
+- [x] Humans climb slowly: player climb mode and NPC raiders climbing; scenarios `human_climb`, `tree_raid` (task 5)
 - [ ] mp check, balance (rarity, climb speed), wiki, `ADDING_CONTENT.md` (task 6)
 
 **Play-test:** `tptree crown`, build a nest up there; `garrison on`: archers below cannot hit you, raiders climb up slowly; as a human, climb a trunk.

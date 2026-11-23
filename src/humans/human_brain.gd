@@ -183,6 +183,8 @@ static func _fight(c: Creature, s: CreatureSenses, dt: float = CreatureBrain.THI
 ## (out of its castle's gate first) and waits there; going home, it marches
 ## back into its castle's courtyard (RaidService folds it back).
 static func _raid(c: Creature, s: CreatureSenses, seen: bool, dt: float) -> void:
+	if _to_tree(c, s):
+		return
 	if seen and not c.raid_home:
 		_fight(c, s, dt)
 		return
@@ -210,6 +212,25 @@ static func _raid(c: Creature, s: CreatureSenses, seen: bool, dt: float) -> void
 		return
 	c.want_dir = route(c, s.castle, to)
 	c.want_speed = pace
+
+
+## A raider whose goal is up an ancient tree (`s.climb_from`): runs to the
+## trunk's foot and starts climbing (CreatureMotion climbs it). Returns
+## whether it did either. Archers do not climb.
+static func _to_tree(c: Creature, s: CreatureSenses) -> bool:
+	if s.climb_from == Vector3.INF or (c.def as HumanDef).missile_def() != null:
+		return false
+	c.charge = KnightCharge.NONE
+	var to := Vector3(s.climb_from.x - c.position.x, 0.0, s.climb_from.z - c.position.z)
+	if to.length() <= ClimbRules.NPC_AT_FOOT:
+		c.climbing = true
+		c.state = Creature.State.PATROL
+		c.want_speed = 0.0
+		return true
+	c.state = Creature.State.PATROL
+	c.want_dir = route(c, s.castle, s.climb_from) if to.length() > 8.0 else to.normalized()
+	c.want_speed = c.def.run_speed if c.tired <= 0.0 else c.def.walk_speed * 1.5
+	return true
 
 
 ## A crewman stays at his siege engine's side, facing the dragon, unless it

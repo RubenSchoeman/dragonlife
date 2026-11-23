@@ -98,6 +98,9 @@ var raid := 0
 var raid_nest := 0
 var raid_to := Vector3.INF
 var raid_home := false
+## Climbing an ancient tree's trunk (a raider going for a nest up there;
+## CreatureMotion moves it, ClimbRules.npc_climb).
+var climbing := false
 ## Humans walking a road (RoadFollow): the road's drawn line from where it
 ## set off to where it goes (empty = not on a road), the road's id, the
 ## segment it is on, whether it runs, and half the road's width (m).
