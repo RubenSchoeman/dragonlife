@@ -1,23 +1,34 @@
 class_name AncientTreeShape
 extends RefCounted
-## The body of one kind of ancient tree, worked out from its `AncientTreeDef`
-## alone: tapered capsules (trunk, roots, branches, pillar roots) and
-## ellipsoids (crown floor, leaf masses), in the tree's own frame (foot at the
-## origin, y up). The same parts give the voxel mesh (baked to a
-## `VoxelMeshSDF`) and `sdf()`, the formula the server's checks use; change
-## both together and bump VERSION. Plain class. See docs/design/ancient_trees.md.
+## The body of one kind of ancient tree: the skeleton `TreeGrower` grows from
+## its `AncientTreeDef` (tapered capsules, and an ellipsoid for the crotch),
+## in the tree's own frame (foot at the origin, y up), joined by a smooth
+## union so forks swell like wood. `sdf()` is that union, worked out part by
+## part; `fill_grid()` writes the same values into the grid the voxels use
+## (AncientTreeGrids), so the server's checks and the voxels agree. The
+## crown floor is measured, not set. Plain class.
+## See docs/design/ancient_trees.md, "Phase 30b".
 
-## Bump when the skeleton changes: baked voxel shapes are cached by it.
-const VERSION := 2
-## The branches of the top tier start turned this far (radians), so a
-## tree does not point its first branch along +x.
-const TURN := 0.37
-## Roots and pillar roots reach this far under the foot (m), so a tree on
-## a slope has no gap under it.
-const SINK := 5.0
-## Beyond the parts' bounds by more than this (m), `sdf()` returns the
-## distance to the bounds without looking at the parts.
-const FAR := 4.0
+## Bump when the skeleton or the union changes: grids are cached by it.
+const VERSION := 3
+## The first main limb's turn (TreeGrower.TURN).
+const TURN := TreeGrower.TURN
+const SINK := TreeGrower.SINK
+## Distance given where no part is near (m): the voxels only need the
+## surface, and the grid holds no more.
+const FAR := 6.0
+## A part counts this far past its own bounds plus its smoothing (m).
+const INFLUENCE := 3.0
+## Grid cell (m) of the voxel shape.
+const CELL := 1.5
+## Lookup buckets (m).
+const BUCKET := 8.0
+## Room over the crown floor that is still the crown (m).
+const CROWN_ROOM := 20.0
+## The crown floor is traced down from this far over the crown height (m).
+const FLOOR_LOOK := 8.0
+## Crown floor spots are this far from the axis (m).
+const FLOOR_OFF := 2.0
 
 enum Kind { CAPSULE, ELLIPSOID }
 
@@ -25,57 +36,131 @@ var def: AncientTreeDef
 ## Each part: [Kind, a, b, r1, r2]. A capsule runs a -> b, radius r1 -> r2;
 ## an ellipsoid has its middle at a and half-sizes b (r1, r2 unused).
 var parts: Array = []
-## Bounds of all parts (tree frame).
+## Each part's smoothing (m) and the box it counts in (tree frame).
+var _k := PackedFloat32Array()
+var _boxes: Array[AABB] = []
+## Vector3i bucket -> PackedInt32Array of part indices (ascending).
+var _buckets := {}
+## Bounds of every part's box (tree frame): the grid's box.
 var bounds := AABB()
 ## Farthest any part reaches from the trunk's axis (m).
 var reach := 0.0
 ## Farthest a part standing on the ground (trunk, roots, pillar roots)
 ## reaches from the axis (m): no plants or roads inside it.
 var ground_reach := 0.0
-
-var _bounds_far := AABB()
+var _floor_y := 0.0
+var _floor_r := 0.0
 
 
 func _init(p_def: AncientTreeDef) -> void:
 	def = p_def
-	_build()
+	parts = TreeGrower.grow(def)
+	_index()
+	_measure_floor()
 
 
-## Height of the crown floor over the foot (m).
+## Height of the crown floor over the foot (m), measured between two limbs.
 func crown_floor() -> float:
-	return def.crown_height
+	return _floor_y
+
+
+## A spot on the crown floor (tree frame) toward `side` (flat), between two
+## limbs: where a hauling climber or a teleport comes out.
+func floor_point(side: Vector2 = Vector2(1.0, 0.0)) -> Vector3:
+	var gap := TAU / maxi(def.limbs, 1)
+	var a := side.angle() if side.length() > 0.001 else 0.0
+	a = TURN + (floor((a - TURN) / gap) + 0.5) * gap
+	return Vector3(cos(a) * _floor_r, _floor_y, sin(a) * _floor_r)
+
+
+## Radius of the trunk at the fork (m).
+func fork_radius() -> float:
+	return def.fork_radius
+
+
+## Height of the crotch's underside over the foot (m).
+func crotch_bottom() -> float:
+	return TreeGrower.fork_y(def) - def.floor_thickness
 
 
 ## Signed distance from `p` (tree frame) to the tree: negative inside.
 func sdf(p: Vector3) -> float:
-	if not _bounds_far.has_point(p):
-		return _box_distance(p, bounds)
-	var d := INF
-	for part: Array in parts:
-		d = minf(d, part_sdf(part, p))
+	if not bounds.has_point(p):
+		return maxf(FAR, _box_distance(p, bounds))
+	var list: PackedInt32Array = _buckets.get(Vector3i(((p - bounds.position) / BUCKET).floor()), PackedInt32Array())
+	var d := FAR
+	for i in list:
+		if _boxes[i].has_point(p):
+			d = smin(d, part_sdf(parts[i], p), _k[i])
 	return d
 
 
-## Whether `p` (tree frame) is in the crown: over the crown floor's reach
-## and between the floor and the top leaf mass.
+## Whether `p` (tree frame) is in the crown: over the crown floor's reach,
+## from just under the floor to CROWN_ROOM over it.
 func in_crown(p: Vector3) -> bool:
-	if Vector2(p.x, p.z).length() > def.platform_radius + 4.0:
+	if Vector2(p.x, p.z).length() > def.floor_radius + 4.0:
 		return false
-	return p.y >= def.crown_height - 2.0 and p.y <= def.crown_height + maxf(def.top_leaf_lift - def.top_leaf_size.y, 8.0)
+	return p.y >= _floor_y - 2.0 and p.y <= _floor_y + CROWN_ROOM
 
 
 ## Trunk radius at height `y` over the foot (0 above the crown floor).
 func trunk_radius_at(y: float) -> float:
-	if y < 0.0 or y > def.crown_height:
+	if y < 0.0 or y > _floor_y:
 		return 0.0
-	return lerpf(def.trunk_radius, def.crown_trunk_radius, y / def.crown_height)
+	return TreeGrower.trunk_radius(def, minf(y, TreeGrower.fork_y(def)))
+
+
+## The grid the voxels use: the values `sdf()` gives at its points, as a
+## `VoxelMeshSDF`'s data. The terrain reads sample i at
+## min_pos + i * (max_pos - min_pos) / res (docs/DECISIONS.md, Phase 30b),
+## y fastest, then x, then z. Seconds: run it off the main thread.
+func fill_grid(cell: float = CELL) -> Dictionary:
+	var res := Vector3i((bounds.size / cell).ceil()) + Vector3i.ONE
+	var origin := bounds.position
+	var grid := PackedFloat32Array()
+	grid.resize(res.x * res.y * res.z)
+	grid.fill(FAR)
+	for i in parts.size():
+		var box := _boxes[i]
+		var k := _k[i]
+		var part: Array = parts[i]
+		var lo := Vector3i(((box.position - origin) / cell).ceil()).clamp(Vector3i.ZERO, res - Vector3i.ONE)
+		var hi := Vector3i(((box.end - origin) / cell).floor()).clamp(Vector3i.ZERO, res - Vector3i.ONE)
+		for z in range(lo.z, hi.z + 1):
+			for x in range(lo.x, hi.x + 1):
+				var base := res.y * (x + res.x * z)
+				for y in range(lo.y, hi.y + 1):
+					var p := origin + Vector3(x, y, z) * cell
+					if box.has_point(p):
+						grid[base + y] = smin(grid[base + y], part_sdf(part, p), k)
+	return {"v": 0, "res": res, "min_pos": origin, "max_pos": origin + Vector3(res) * cell, "sdf_f32": grid}
+
+
+## A grid's value at `p` (tree frame), trilinear; INF outside it.
+static func sample_grid(grid: Dictionary, p: Vector3) -> float:
+	var res: Vector3i = grid.res
+	var lo: Vector3 = grid.min_pos
+	var cell: float = (grid.max_pos.x - lo.x) / res.x
+	var f := (p - lo) / cell
+	if f.x < 0 or f.y < 0 or f.z < 0 or f.x > res.x - 1.001 or f.y > res.y - 1.001 or f.z > res.z - 1.001:
+		return INF
+	var i := Vector3i(f.floor())
+	var t := f - Vector3(i)
+	var s: PackedFloat32Array = grid.sdf_f32
+	var v := 0.0
+	for dz in 2:
+		for dx in 2:
+			for dy in 2:
+				var w := (t.x if dx else 1.0 - t.x) * (t.y if dy else 1.0 - t.y) * (t.z if dz else 1.0 - t.z)
+				v += w * s[(i.y + dy) + res.y * ((i.x + dx) + res.x * (i.z + dz))]
+	return v
 
 
 static func part_sdf(part: Array, p: Vector3) -> float:
 	var a: Vector3 = part[1]
 	if part[0] == Kind.CAPSULE:
 		var ba: Vector3 = part[2] - a
-		var t := clampf((p - a).dot(ba) / ba.length_squared(), 0.0, 1.0)
+		var t := clampf((p - a).dot(ba) / maxf(ba.length_squared(), 1e-6), 0.0, 1.0)
 		return (p - (a + ba * t)).length() - lerpf(part[3], part[4], t)
 	var r: Vector3 = part[2]
 	var k0 := ((p - a) / r).length()
@@ -83,68 +168,66 @@ static func part_sdf(part: Array, p: Vector3) -> float:
 	return k0 * (k0 - 1.0) / maxf(k1, 1e-6)
 
 
-func _build() -> void:
-	var top := def.crown_height
-	var floor_mid := top - def.platform_thickness
-	# The trunk's rounded top ends in the middle of the crown floor: no knob,
-	# and no hidden surface just under the floor, which would turn the baked
-	# floor's cells "outside" and sink it by metres (the bake signs each cell
-	# by its nearest triangle).
-	_capsule(Vector3(0, -SINK, 0), Vector3(0, floor_mid - def.crown_trunk_radius, 0), def.trunk_radius, def.crown_trunk_radius)
-	_ellipsoid(Vector3(0, floor_mid, 0), Vector3(def.platform_radius, def.platform_thickness, def.platform_radius))
-	for i in def.root_count:
-		var a := (i + 0.5) * TAU / maxf(def.root_count, 1) + TURN
-		var foot := Vector3(cos(a), 0.0, sin(a)) * def.root_reach + Vector3(0, -SINK, 0)
-		_capsule(foot, Vector3(0, def.root_height, 0), def.root_radius, def.root_radius * 1.5)
-	var pillars_left := def.pillars
-	for tier in def.tiers:
-		var start_y := top - def.branch_drop - tier * def.tier_gap
-		var length := def.branch_length * pow(def.tier_growth, tier)
-		var rise := def.branch_rise * pow(def.tier_growth, tier)
-		var radius := def.branch_radius * pow(def.tier_growth, tier * 0.5)
-		for i in def.branch_count:
-			var a := TURN + (i + tier * 0.5) * TAU / def.branch_count
-			var out := Vector3(cos(a), 0.0, sin(a))
-			var from := Vector3(0, start_y, 0)
-			var tip := from + out * length + Vector3(0, rise, 0)
-			_capsule(from, tip, radius, radius * 0.5)
-			if def.leaf_size != Vector3.ZERO:
-				_ellipsoid(tip + Vector3(0, def.leaf_size.y * 0.6, 0), def.leaf_size)
-			if pillars_left > 0:
-				pillars_left -= 1
-				var mid := from.lerp(tip, 0.6)
-				_capsule(Vector3(mid.x, -SINK, mid.z), mid, def.pillar_radius, def.pillar_radius * 0.8)
-	if def.top_leaf_size != Vector3.ZERO:
-		_ellipsoid(Vector3(0, top + def.top_leaf_lift, 0), def.top_leaf_size)
-	_bounds_far = bounds.grow(FAR)
-	for part: Array in parts:
-		reach = maxf(reach, _part_reach(part))
-		if part[0] == Kind.CAPSULE and minf((part[1] as Vector3).y, (part[2] as Vector3).y) <= 0.0:
-			ground_reach = maxf(ground_reach, _part_reach(part))
+## Smooth minimum: joins two shapes with a fillet of about `k` (m).
+static func smin(a: float, b: float, k: float) -> float:
+	var h := maxf(k - absf(a - b), 0.0) / k
+	return minf(a, b) - h * h * k * 0.25
 
 
-func _capsule(a: Vector3, b: Vector3, r1: float, r2: float) -> void:
-	parts.append([Kind.CAPSULE, a, b, r1, r2])
-	var r := maxf(r1, r2)
-	_grow(AABB(a.min(b) - Vector3.ONE * r, (a - b).abs() + Vector3.ONE * r * 2.0))
+func _index() -> void:
+	for i in parts.size():
+		var part: Array = parts[i]
+		var a: Vector3 = part[1]
+		var own: AABB
+		var k := 4.0
+		if part[0] == Kind.CAPSULE:
+			var b: Vector3 = part[2]
+			var r := maxf(part[3], part[4])
+			own = AABB(a, Vector3.ZERO).expand(b).grow(r)
+			k = clampf(0.6 * minf(part[3], part[4]) + 0.8, 1.0, 6.0)
+			var flat := maxf(Vector2(a.x, a.z).length(), Vector2(b.x, b.z).length()) + r
+			reach = maxf(reach, flat)
+			if minf(a.y, b.y) <= 0.0:
+				ground_reach = maxf(ground_reach, flat)
+		else:
+			var half: Vector3 = part[2]
+			own = AABB(a - half, half * 2.0)
+			reach = maxf(reach, Vector2(a.x, a.z).length() + maxf(half.x, half.z))
+		var box := own.grow(k + INFLUENCE)
+		_k.append(k)
+		_boxes.append(box)
+		bounds = box if i == 0 else bounds.merge(box)
+	for i in parts.size():
+		var box := _boxes[i]
+		var lo := Vector3i(((box.position - bounds.position) / BUCKET).floor())
+		var hi := Vector3i(((box.end - bounds.position) / BUCKET).floor())
+		for z in range(lo.z, hi.z + 1):
+			for y in range(lo.y, hi.y + 1):
+				for x in range(lo.x, hi.x + 1):
+					var key := Vector3i(x, y, z)
+					var list: PackedInt32Array = _buckets.get(key, PackedInt32Array())
+					list.append(i)
+					_buckets[key] = list
 
 
-func _ellipsoid(c: Vector3, half: Vector3) -> void:
-	parts.append([Kind.ELLIPSOID, c, half, 0.0, 0.0])
-	_grow(AABB(c - half, half * 2.0))
-
-
-func _grow(box: AABB) -> void:
-	bounds = box if parts.size() == 1 else bounds.merge(box)
-
-
-static func _part_reach(part: Array) -> float:
-	var a: Vector3 = part[1]
-	if part[0] == Kind.CAPSULE:
-		var b: Vector3 = part[2]
-		return maxf(Vector2(a.x, a.z).length(), Vector2(b.x, b.z).length()) + maxf(part[3], part[4])
-	var half: Vector3 = part[2]
-	return Vector2(a.x, a.z).length() + maxf(half.x, half.z)
+## The crown floor: traced down near the middle of the fork, between the
+## first two limbs (a fir's leader is in the middle: just past it).
+func _measure_floor() -> void:
+	_floor_r = FLOOR_OFF
+	if def.leader_height > TreeGrower.fork_y(def):
+		_floor_r = def.fork_radius + 3.0
+	var gap := TAU / maxi(def.limbs, 1)
+	var a := TURN + 0.5 * gap
+	var at := Vector3(cos(a) * _floor_r, def.crown_height + FLOOR_LOOK, sin(a) * _floor_r)
+	_floor_y = def.crown_height
+	if sdf(at) <= 0.0:
+		return
+	while at.y > def.crown_height - def.floor_thickness * 2.0:
+		var d := sdf(at)
+		if d < 0.02:
+			_floor_y = at.y - maxf(d, 0.0)
+			return
+		at.y -= maxf(d * 0.9, 0.02)
 
 
 static func _box_distance(p: Vector3, box: AABB) -> float:

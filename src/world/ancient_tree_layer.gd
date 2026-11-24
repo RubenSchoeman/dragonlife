@@ -3,7 +3,7 @@ extends Node
 ## Puts the ancient trees into the voxel terrain round every terrain viewer
 ## (every machine: the server needs them solid round its players too): one
 ## `VoxelModifierMesh` (add) per tree, from its kind's baked shape
-## (AncientTreeBakes), as a child of the terrain. A tree comes in when a
+## (AncientTreeGrids), as a child of the terrain. A tree comes in when a
 ## viewer is within its view distance plus the tree's reach and goes out
 ## SLACK past that. Digs near a tree wait until it is in (`is_ready_at`), so
 ## they cut the tree rather than being covered by it.
@@ -19,7 +19,7 @@ const DIG_MARGIN := 40.0
 
 var sites: AncientTreeSites
 var terrain: VoxelLodTerrain
-var bakes: AncientTreeBakes
+var grids: AncientTreeGrids
 
 ## Site id -> VoxelModifierMesh.
 var _in := {}
@@ -32,10 +32,10 @@ func _init(p_sites: AncientTreeSites, p_terrain: VoxelLodTerrain) -> void:
 
 
 func _ready() -> void:
-	bakes = AncientTreeBakes.new()
-	bakes.name = "Bakes"
-	add_child(bakes)
-	bakes.baked.connect(func(_id: StringName) -> void: _wait = 0.0)
+	grids = AncientTreeGrids.new()
+	grids.name = "Grids"
+	add_child(grids)
+	grids.grid_ready.connect(func(_id: StringName) -> void: _wait = 0.0)
 
 
 func _process(delta: float) -> void:
@@ -73,7 +73,7 @@ func update(viewers: Array) -> void:
 func bring_in(s: AncientTreeSite) -> bool:
 	if _in.has(s.id):
 		return true
-	var sdf := bakes.get_sdf(s.shape)
+	var sdf := grids.get_sdf(s.shape)
 	if sdf == null:
 		return false
 	var m := VoxelModifierMesh.new()

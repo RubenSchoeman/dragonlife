@@ -1007,6 +1007,13 @@ func _human_vs_dragon(a: int, pa: NetPlayer) -> void:
 		check(cl.get("mode", "") == "cling", "BotH holds on to the trunk on its client (%s)" % [cl])
 		check(h.global_position.y > y0 + 4.0, "The server has BotH up the trunk (%.1f m)" % (h.global_position.y - y0))
 		check(ph.rejected_moves == climb_rejected, "The climb is an honest move (%d rejected, %s)" % [ph.rejected_moves - climb_rejected, ph.last_rejection])
+		# BotA watches from the ground nearby (the tree BotH found may be far
+		# from where BotA was).
+		var watch := tree.to_world(side * (tree.shape.ground_reach + 15.0))
+		watch.y = world().shape.height_at(watch.x, watch.z) + 1.0
+		session.teleport_player(a, watch)
+		await ask(a, "settle")
+		await wait_seconds(1.0)
 		view_a = await ask(a, "view")
 		check(_near(view_a, id_h, h.global_position, 3.0), "BotA sees BotH up the trunk: %s" % _miss(view_a, id_h, h.global_position))
 		await ask(hp, "letgo")

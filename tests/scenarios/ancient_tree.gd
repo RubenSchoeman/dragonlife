@@ -106,7 +106,7 @@ func run() -> void:
 		await wait_seconds(4.0)
 		note("cam", "%s current %s" % [cam.global_position, cam.current])
 		await screenshot("near")
-		cam.global_position = site.to_world(Vector3(-site.def.platform_radius - 25.0, site.shape.crown_floor() + 20.0, 0.0))
+		cam.global_position = site.to_world(Vector3(-site.def.floor_radius - 25.0, site.shape.crown_floor() + 20.0, 0.0))
 		cam.aim_at(crown)
 		await wait_seconds(2.0)
 		await screenshot("crown")

@@ -132,6 +132,14 @@ The Phase 30 trees (capsules and ellipsoids baked from a mesh) look lopsided and
 - The crotch floor comes out a few metres over the set crown height (the smooth union swells it); task 2 measures it and the reach test uses the measured floor.
 - A fir needs its own form (a leader up the middle with whorls of level branches); the spike's fir is only a narrower oak. The baobab's limbs rise steeply and put its floor at 154 m.
 
+## Code (Phase 30b task 2)
+
+- `TreeGrower` (`src/world/tree_grower.gd`): the skeleton from the def (trunk, buttress roots, crotch, main limbs, side tiers, a fir's leader and whorls, banyan pillar roots); `fork_y`, `trunk_radius`. Without a leader the trunk stops a fork's radius under the fork: a capsule's ball end would otherwise bulge up through the crown floor (the spike's floor came out 5 m high for that reason).
+- `AncientTreeShape` (VERSION 3): parts from the grower, each with a smoothing `k` and a box (its bounds grown by k + 3 m); `sdf()` is the smooth union of the parts whose box holds the point (8 m lookup buckets, ~3 µs a call), `FAR` (6 m) where none does; `fill_grid()` writes exactly those values into the grid (same parts, same order); `sample_grid()`. The crown floor is measured: traced down 2 m off the axis between the first two limbs (a fir: just past its leader); `floor_point(side)` is a spot there toward a side, used for `crown_point`, `tptree`, a haul's end and a raider's arrival. `crotch_bottom()` starts the haul zone, which reaches out to the crotch's radius.
+- `AncientTreeGrids` (was `AncientTreeBakes`): makes a kind's grid on a `WorkerThreadPool` task (or reads it from `user://cache/ancient_trees/<id>_<key>.grid`, zstd), hands it to a `VoxelMeshSDF` with `_set_data`; `AncientTreeMesh` is gone.
+- Fill: 0.55–0.9 s per kind, grids 3.6–13 MB (banyan the widest), floors at the set crown height (136–140 m).
+- Leaf masses are gone; the leaf paint stays until task 3.
+
 ## Known limits
 
 - NPC raiders climb only for a target in a crown; a player dragon sitting in a crown with no nest there is only watched from below.

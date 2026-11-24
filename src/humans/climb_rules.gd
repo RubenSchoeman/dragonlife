@@ -90,13 +90,13 @@ static func hauls(probe: Dictionary, forward: float, hauling: bool) -> bool:
 	return hauling or (probe["normal"] as Vector3).y < OVERHANG
 
 
-## Whether `p` (tree frame) is in `shape`'s haul zone: round the trunk,
-## from HAUL_BELOW under the top branches up to the crown floor.
+## Whether `p` (tree frame) is in `shape`'s haul zone: round the trunk and
+## under the crotch, from HAUL_BELOW under the crotch up to the crown floor.
 static func in_haul_zone(shape: AncientTreeShape, p: Vector3) -> bool:
 	var top := shape.crown_floor()
-	if p.y < top - shape.def.branch_drop - HAUL_BELOW or p.y > top + 0.5:
+	if p.y < shape.crotch_bottom() - HAUL_BELOW or p.y > top + 0.5:
 		return false
-	return Vector2(p.x, p.z).length() <= shape.trunk_radius_at(minf(p.y, top)) + HAUL_REACH
+	return Vector2(p.x, p.z).length() <= maxf(shape.trunk_radius_at(minf(p.y, top)), shape.def.floor_radius) + HAUL_REACH
 
 
 # --- NPC humans (raiders) ----------------------------------------------------
@@ -129,9 +129,9 @@ static func npc_climb(site: AncientTreeSite, pos: Vector3, dt: float) -> Vector3
 	side = side.normalized() if side.length() > 0.01 else Vector2(1.0, 0.0)
 	var top := site.shape.crown_floor()
 	var y := minf(local.y + site.def.climb_speed * dt, top)
-	var r := site.shape.trunk_radius_at(y) + NPC_GAP
 	if y >= top:
-		r = site.def.crown_trunk_radius + 2.0
+		return site.to_world(site.shape.floor_point(side))
+	var r := site.shape.trunk_radius_at(y) + NPC_GAP
 	return site.to_world(Vector3(side.x * r, y, side.y * r))
 
 

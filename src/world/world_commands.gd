@@ -93,4 +93,4 @@ static func tree_place(world: World, site: AncientTreeSite, place: String) -> Ve
 			return out
 		"above":
 			return site.to_world(Vector3(0.0, site.shape.bounds.end.y + 60.0, 0.0))
-	return site.to_world(Vector3(site.def.crown_trunk_radius * 0.5, site.shape.crown_floor() + 2.0, 0.0))
+	return site.to_world(site.shape.floor_point() + Vector3.UP * 2.0)

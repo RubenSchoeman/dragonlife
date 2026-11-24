@@ -48,10 +48,10 @@ func run() -> void:
 	check(h.motion.mode == DragonMode.AIR, "A jump lets go")
 	check(await _wait_grounded(h, 20.0), "and it falls to the ground")
 
-	# Just under the crown floor: up, out under it, over the edge, onto it.
-	# Between two branches of the top tier, under where they leave the trunk.
-	var below := site.shape.crown_floor() - site.def.branch_drop - 6.0
-	var a := AncientTreeShape.TURN + 0.5 * TAU / site.def.branch_count
+	# Just under the crotch: up, through the wood round the fork, onto the
+	# crown floor. Between two main limbs, under where they leave the trunk.
+	var below := site.shape.crotch_bottom() - 6.0
+	var a := AncientTreeShape.TURN + 0.5 * TAU / site.def.limbs
 	var dir := Vector3(cos(a), 0.0, sin(a))
 	var r := 0.0
 	while site.shape.sdf(dir * r + Vector3.UP * below) < 0.0:
@@ -71,7 +71,7 @@ func run() -> void:
 	note("path", path)
 	note("top", {"y": h.global_position.y, "crown_y": crown.y, "mode": DragonMode.NAMES[h.motion.mode], "in_crown": site.in_crown(h.global_position)})
 	check(on_top, "It climbs out and over the edge and stands on the crown floor (y %.1f, floor %.1f)" % [h.global_position.y, crown.y])
-	check(site.in_crown(h.global_position + Vector3.UP * 0.5) or site.flat_distance(h.global_position) < site.def.platform_radius + 6.0, "up in the crown")
+	check(site.in_crown(h.global_position + Vector3.UP * 0.5) or site.flat_distance(h.global_position) < site.def.floor_radius + 6.0, "up in the crown")
 	if not is_headless():
 		var cam := camera()
 		cam.global_position = h.global_position + Vector3(-10.0, 4.0, -8.0)

@@ -1,30 +1,29 @@
 extends GutTest
 ## The parts of putting ancient trees into the world that need no scene:
-## the bake key (AncientTreeBakes), the closed mesh (AncientTreeMesh) and the
-## paint on the world map (WorldMap.paint_trees).
-## See docs/design/ancient_trees.md, decisions 6 and 7.
+## the grid key and cache (AncientTreeGrids), the grid as a `VoxelMeshSDF`
+## and the paint on the world map (WorldMap.paint_trees).
+## See docs/design/ancient_trees.md, decision 7 and "Phase 30b".
 
 
 func _def() -> AncientTreeDef:
 	return ContentRegistry.get_def("ancient_trees", &"elder_oak")
 
 
-func test_the_bake_key_follows_the_numbers() -> void:
+func test_the_grid_key_follows_the_numbers() -> void:
 	var a := _def()
 	var b := a.duplicate() as AncientTreeDef
-	assert_eq(AncientTreeBakes.key_of(a), AncientTreeBakes.key_of(b), "same numbers, same key")
-	b.branch_length += 1.0
-	assert_ne(AncientTreeBakes.key_of(a), AncientTreeBakes.key_of(b), "a changed number changes it")
-	assert_string_contains(AncientTreeBakes.cache_path(a), "elder_oak_")
+	assert_eq(AncientTreeGrids.key_of(a), AncientTreeGrids.key_of(b), "same numbers, same key")
+	b.limb_length += 1.0
+	assert_ne(AncientTreeGrids.key_of(a), AncientTreeGrids.key_of(b), "a changed number changes it")
+	assert_string_contains(AncientTreeGrids.cache_path(a), "elder_oak_")
 
 
-func test_the_mesh_covers_every_part() -> void:
+func test_a_grid_becomes_a_voxel_shape() -> void:
 	var shape := AncientTreeShape.new(_def())
-	var mesh := AncientTreeMesh.build(shape)
-	assert_eq(mesh.get_surface_count(), 1)
-	var box := mesh.get_aabb()
-	assert_true(box.grow(0.5).encloses(shape.bounds), "the mesh's box holds the parts' bounds (%s vs %s)" % [box, shape.bounds])
-	assert_true(shape.bounds.grow(0.5).encloses(box), "and no more")
+	var grid := shape.fill_grid(4.0)
+	var sdf := AncientTreeGrids.to_sdf(grid)
+	assert_true(sdf.is_baked(), "taken as a done shape, no mesh bake")
+	assert_true(sdf.get_aabb().grow(4.5).encloses(shape.bounds), "its box holds the tree (%s vs %s)" % [sdf.get_aabb(), shape.bounds])
 
 
 func test_the_map_paints_round_the_tree_only() -> void:

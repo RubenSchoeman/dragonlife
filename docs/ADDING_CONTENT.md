@@ -65,20 +65,23 @@ Changing densities or adding flora changes where plants stand in existing worlds
 
 ## Ancient tree — `content/ancient_trees/<id>.tres` (`AncientTreeDef`)
 
-A huge, rare tree built into the terrain (see `docs/design/ancient_trees.md`). Its body is made from the numbers alone (`AncientTreeShape`): no new code for a new kind.
+A huge, rare, leafless tree grown from its numbers (`TreeGrower`) and built into the terrain (see `docs/design/ancient_trees.md`, "Phase 30b"): no new code for a new kind. Angles in degrees.
 
 | Field | Meaning |
 |---|---|
 | `id`, `display_name` | Unique id and shown name |
+| `seed` | Turns the branches' small random bends (change it for another look with the same numbers) |
 | `crown_height` | Height of the crown floor over the foot (m). Must stay over every missile's reach: `test_ancient_tree_reach` |
-| `trunk_radius`, `crown_trunk_radius` | Trunk radius at the foot and under the crown |
-| `root_count`, `root_reach`, `root_radius`, `root_height` | Roots flaring from the foot |
-| `platform_radius`, `platform_thickness` | The crown floor (where dragons land and nest) |
-| `branch_count`, `branch_length`, `branch_rise`, `branch_radius`, `branch_drop` | Side branches of the top tier, which leaves the trunk `branch_drop` under the crown floor |
-| `tiers`, `tier_gap`, `tier_growth` | More tiers down the trunk (firs), each `tier_gap` lower and `tier_growth` × as long |
-| `leaf_size`, `top_leaf_size`, `top_leaf_lift` | Leaf masses at the branch tips and over the crown (half-sizes; zero for none); keep the top one high enough to land under |
-| `pillars`, `pillar_radius` | Pillar roots hanging from that many branches (banyan) |
-| `bark_color`, `leaf_color` | Painted on the terrain |
+| `trunk_radius`, `fork_radius`, `trunk_bulge` | Trunk radius at the foot and at the fork; a bottle swell halfway up (baobab, 0.25) |
+| `root_count`, `root_reach`, `root_radius`, `root_height` | Buttress roots: how far out past the trunk, how thick, how high they leave it |
+| `floor_radius`, `floor_thickness` | The crotch at the fork: its top is the crown floor (where dragons land and nest) |
+| `limbs`, `limb_rise`, `limb_length` | Main limbs round the fork: how many, how steeply they leave, the first stretch's length |
+| `length_ratio`, `fork_angle`, `depth`, `min_radius` | Each fork's children are `length_ratio` as long and split `fork_angle` wide, `depth` times, never thinner than `min_radius` (keep it ≥ 2 m: thinner wood breaks up in the voxels) |
+| `bend`, `spread` | Per 7 m a limb turns this much up and out |
+| `side_tiers`, `side_rise`, `side_length` | Side limbs lower on the trunk: heights as shares of `crown_height` (each later tier 20 % longer), how steeply they leave, length as a share of `limb_length` |
+| `leader_height`, `whorl_gap` | A fir: the trunk goes on to this height with whorls of level branches every `whorl_gap` (0: no leader) |
+| `pillars`, `pillar_radius` | Pillar roots hanging from that many main limbs (banyan) |
+| `bark_color`, `leaf_color` | Painted on the terrain (leaf: the moss on the wood's upper side) |
 | `climb_speed` | How fast humans climb it (m/s) |
 
 Then name it in a biome's `ancient_tree` with a chance. Check it with `tools/test.sh -gselect=test_ancient_tree` and in game with `tree` / `tptree`. Changing a kind's numbers reshapes its trees in existing worlds (they are not saved).

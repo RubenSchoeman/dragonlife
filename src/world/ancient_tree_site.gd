@@ -99,14 +99,14 @@ func surface_at(p: Vector3, radius: float) -> Dictionary:
 		# top, on this side; `haul_to` is from `p` to there.
 		var flat := Vector2(local.x, local.z)
 		var side := flat.normalized() if flat.length() > 0.01 else Vector2(1.0, 0.0)
-		var spot := Vector3(side.x, 0.0, side.y) * (def.crown_trunk_radius + 2.0) + Vector3.UP * (shape.crown_floor() + radius + 0.1)
+		var spot := shape.floor_point(side) + Vector3.UP * (radius + 0.1)
 		probe["haul_to"] = to_world(spot) - p
 	return probe
 
 
-## The middle of the crown floor (world).
+## A spot on the crown floor (world), between two limbs near the middle.
 func crown_point() -> Vector3:
-	return foot + Vector3(0.0, shape.crown_floor(), 0.0)
+	return to_world(shape.floor_point())
 
 
 ## Flat distance from the trunk's axis to `p` (world).
