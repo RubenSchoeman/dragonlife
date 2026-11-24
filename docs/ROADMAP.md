@@ -354,7 +354,7 @@ Owner request 2026-11-24: the trees look lopsided and gappy; make them natural, 
 
 - [x] Spike `spikes/tree_grow_spike.gd`: grow + grid fill 0.7–1.3 s per kind, voxels match the grid to 0.16 m, floor ray to 0.13 m, frame time unchanged (6.9 ms median with 10 trees); frame rate on the HUD (task 1)
 - [x] `TreeGrower` rule class (forms: spreading, leader for the fir, bottle for the baobab, pillars for the banyan) and grid fill (worker thread, cached); `AncientTreeShape` samples the grid (sdf, floor measured from the grid, crown, trunk axis); leaves and the mesh bake go; unit tests (reach test on the measured floor) (task 2)
-- [ ] In the world: the layer uses the grids; bark paint everywhere, moss on up-facing wood, no leaf paint; seven kinds tuned with screenshots; perf check (task 3)
+- [x] In the world: the layer uses the grids; bark paint everywhere, moss on up-facing wood, no leaf paint; seven kinds tuned with screenshots; perf check (task 3)
 - [ ] Nest, climb and raid on the new shapes (`tree_nest`, `human_climb`, `tree_raid`, `ancient_tree`, mp); wiki; full check (task 4)
 
 ---

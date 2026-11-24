@@ -58,12 +58,12 @@ An ancient tree is part of the ground: you can land in its crotch and on its lim
 | Tree | Grows in | Crown floor | Top | Reach from the trunk | Climb (a human) |
 |---|---|---|---|---|---|
 | **Ashen giant** | Volcanic highlands (70 % of 1 km squares) | 140 m | 195 m | 84 m | 0.7 m/s (3 min to the crown) |
-| **Bald cypress** | Swamp (12 % of 1 km squares) | 138 m | 184 m | 77 m | 0.7 m/s (3 min to the crown) |
-| **Banyan** | Coast (70 % of 1 km squares) | 136 m | 183 m | 113 m | 0.7 m/s (3 min to the crown) |
-| **Baobab** | Desert (12 % of 1 km squares) | 136 m | 175 m | 58 m | 0.7 m/s (3 min to the crown) |
+| **Bald cypress** | Swamp (12 % of 1 km squares) | 138 m | 185 m | 77 m | 0.7 m/s (3 min to the crown) |
+| **Banyan** | Coast (70 % of 1 km squares) | 136 m | 172 m | 95 m | 0.7 m/s (3 min to the crown) |
+| **Baobab** | Desert (12 % of 1 km squares) | 136 m | 174 m | 58 m | 0.7 m/s (3 min to the crown) |
 | **Elder oak** | Forest (20 % of 1 km squares) | 140 m | 189 m | 95 m | 0.7 m/s (3 min to the crown) |
-| **Giant fir** | Snow peaks (10 % of 1 km squares) | 139 m | 213 m | 82 m | 0.7 m/s (3 min to the crown) |
-| **Great oak** | Plains (20 % of 1 km squares) | 136 m | 181 m | 109 m | 0.7 m/s (3 min to the crown) |
+| **Giant fir** | Snow peaks (10 % of 1 km squares) | 139 m | 213 m | 59 m | 0.7 m/s (3 min to the crown) |
+| **Great oak** | Plains (20 % of 1 km squares) | 136 m | 182 m | 109 m | 0.7 m/s (3 min to the crown) |
 <!-- /table -->
 
 Console: `tree` names the nearest one and how far it is; `tptree [crown|foot|above]` takes you there.

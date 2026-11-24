@@ -76,7 +76,7 @@ A huge, rare, leafless tree grown from its numbers (`TreeGrower`) and built into
 | `root_count`, `root_reach`, `root_radius`, `root_height` | Buttress roots: how far out past the trunk, how thick, how high they leave it |
 | `floor_radius`, `floor_thickness` | The crotch at the fork: its top is the crown floor (where dragons land and nest) |
 | `limbs`, `limb_rise`, `limb_length` | Main limbs round the fork: how many, how steeply they leave, the first stretch's length |
-| `length_ratio`, `fork_angle`, `depth`, `min_radius` | Each fork's children are `length_ratio` as long and split `fork_angle` wide, `depth` times, never thinner than `min_radius` (keep it ≥ 2 m: thinner wood breaks up in the voxels) |
+| `length_ratio`, `fork_angle`, `depth`, `min_radius` | Each fork's children are `length_ratio` as long and split `fork_angle` wide, `depth` times, never thinner than `min_radius` (keep it ≥ 2.5 m: thinner wood breaks up in the voxels far off) |
 | `bend`, `spread` | Per 7 m a limb turns this much up and out |
 | `side_tiers`, `side_rise`, `side_length` | Side limbs lower on the trunk: heights as shares of `crown_height` (each later tier 20 % longer), how steeply they leave, length as a share of `limb_length` |
 | `leader_height`, `whorl_gap` | A fir: the trunk goes on to this height with whorls of level branches every `whorl_gap` (0: no leader) |

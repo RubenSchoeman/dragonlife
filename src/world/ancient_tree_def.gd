@@ -46,7 +46,7 @@ extends Resource
 @export var fork_angle := 35.0
 ## Forks per limb before its tips; thinner than `min_radius` stops earlier.
 @export var depth := 4
-@export var min_radius := 2.0
+@export var min_radius := 2.5
 ## Per 7 m step, a limb turns this much up and this much out from the trunk.
 @export var bend := 0.025
 @export var spread := 0.05

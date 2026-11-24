@@ -140,6 +140,14 @@ The Phase 30 trees (capsules and ellipsoids baked from a mesh) look lopsided and
 - Fill: 0.55–0.9 s per kind, grids 3.6–13 MB (banyan the widest), floors at the set crown height (136–140 m).
 - Leaf masses are gone; the leaf paint stays until task 3.
 
+## Code (Phase 30b task 3)
+
+- Paint: bark everywhere on a tree, moss (the kind's `leaf_color`) on near-flat upper faces (`0.65 * smoothstep(0.8, 0.97, normal.y)`: limb tops, the crown floor); no leaf zones by height or distance any more. The world-map textures keep their slots (leaf rgb = moss, a = mask; bark rgb; info g = ground height).
+- `min_radius` default 2.5 m: thinner tips broke into floating bits in the far voxel LODs. A few small bits can still show at the very ends far off.
+- Scenario `tree_kinds`: the nearest tree of every kind (searching cells outward), the dragon put on each crown floor (lands within 0.2 m for all seven), pictures from the side and of the crown, frame time circling each tree (`--kinds=a,b` for some).
+- Measured (GTX 1080 Ti, 1280×720, uncapped): circling each kind 1.9–2.6 ms median, 3.6–7.4 ms p95; one long frame per kind (67–144 ms) as the circling starts (not pinned down: the vsync switch or terrain streaming at the new spot). `flythrough` unchanged (1.42 ms average, 5.65 ms p99). Server (`run_perf_server.sh`): the tree layer 0.01 ms/s.
+- Every kind's grid is ready in under 1 s after it comes near (from the cache at once).
+
 ## Known limits
 
 - NPC raiders climb only for a target in a crown; a player dragon sitting in a crown with no nest there is only watched from below.

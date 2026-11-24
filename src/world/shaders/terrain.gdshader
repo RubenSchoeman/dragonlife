@@ -10,9 +10,9 @@ global uniform sampler2D world_map_ground : filter_linear, repeat_disable;
 // rgb = cliff colour (linear), a = normal.y below which faces count as cliff.
 global uniform sampler2D world_map_cliff : filter_linear, repeat_disable;
 // Ancient trees (AncientTreeSites), painted on the terrain they are built
-// into. leaf: rgb = leaf colour, a = 1 where a tree stands. bark: rgb = bark
-// colour, a = how leafy by distance from the trunk. info: r = height (world y)
-// over which the tree is all leaves, g = height under which it is ground.
+// into: bark, with moss on the wood's upper side (they are leafless).
+// leaf: rgb = moss colour, a = 1 where a tree stands. bark: rgb = bark
+// colour. info: g = height (world y) under which it is ground.
 global uniform sampler2D world_map_tree_leaf : filter_linear, repeat_disable, hint_default_black;
 global uniform sampler2D world_map_tree_bark : filter_linear, repeat_disable, hint_default_black;
 global uniform sampler2D world_map_tree_info : filter_linear, repeat_disable, hint_default_black;
@@ -62,9 +62,9 @@ void fragment() {
 		vec3 bark_rgb = bark.rgb / leaf.a;
 		float above = v_world_pos.y - max(ground.a, info.g / leaf.a);
 		float tree = leaf.a * smoothstep(1.5, 4.0, above);
-		float up = smoothstep(0.55, 0.8, world_n.y);
-		float leafy = max(max(up, bark.a / leaf.a), step(info.r / leaf.a, v_world_pos.y));
-		land = mix(land, mix(bark_rgb, leaf_rgb, leafy), tree);
+		// Moss on the tops of limbs and on the crown floor, bark elsewhere.
+		float moss = 0.65 * smoothstep(0.8, 0.97, world_n.y);
+		land = mix(land, mix(bark_rgb, leaf_rgb, moss), tree);
 	}
 	ALBEDO = land;
 	ROUGHNESS = 1.0;

@@ -41,10 +41,9 @@ func test_the_map_paints_round_the_tree_only() -> void:
 		return (int(cell.y) * WorldMap.SIZE + int(cell.x)) * 4
 	var foot: int = at.call(Vector2(site.foot.x, site.foot.z))
 	assert_eq(leaf[foot + 3], 1.0, "masked at the foot")
-	assert_almost_eq(bark[foot + 3], 0.0, 0.01, "bark at the trunk")
-	assert_gt(info[foot], site.foot.y + site.shape.crown_floor(), "all leaves only over the crown")
+	assert_almost_eq(bark[foot], site.def.bark_color.srgb_to_linear().r, 0.001, "the kind's bark")
+	assert_almost_eq(info[foot + 1], site.foot.y + 2.0, 0.001, "ground under the foot + 2 m")
 	var out: int = at.call(Vector2(site.foot.x + site.shape.reach - 20.0, site.foot.z))
 	assert_eq(leaf[out + 3], 1.0, "masked out to its reach")
-	assert_gt(bark[out + 3], 0.9, "leafy out there")
 	var far: int = at.call(Vector2(site.foot.x + site.shape.reach + 100.0, site.foot.z))
 	assert_eq(leaf[far + 3], 0.0, "nothing past its reach")

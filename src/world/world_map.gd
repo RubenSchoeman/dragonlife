@@ -122,7 +122,6 @@ static func paint_trees(p_trees: Array[AncientTreeSite], origin: Vector2) -> Dic
 		var reach := t.shape.reach + TEXEL
 		var l := def.leaf_color.srgb_to_linear()
 		var b := def.bark_color.srgb_to_linear()
-		var leaf_y := t.foot.y + t.shape.crown_floor() + AncientTreeShape.CROWN_ROOM
 		var lo := ((Vector2(t.foot.x, t.foot.z) - origin) / TEXEL - Vector2.ONE * (reach / TEXEL)).floor()
 		var hi := ((Vector2(t.foot.x, t.foot.z) - origin) / TEXEL + Vector2.ONE * (reach / TEXEL)).ceil()
 		for row in range(maxi(int(lo.y), 0), mini(int(hi.y) + 1, SIZE)):
@@ -141,8 +140,6 @@ static func paint_trees(p_trees: Array[AncientTreeSite], origin: Vector2) -> Dic
 				bark[i] = b.r
 				bark[i + 1] = b.g
 				bark[i + 2] = b.b
-				bark[i + 3] = smoothstep(def.floor_radius + 6.0, def.floor_radius + 22.0, d)
-				info[i] = leaf_y
 				info[i + 1] = t.foot.y + 2.0
 	return {"leaf": leaf, "bark": bark, "info": info}
 
