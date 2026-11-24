@@ -31,6 +31,7 @@ Reached from the start menu and the pause menu. **Apply** keeps your changes; **
 | Your name | the default name in New game and Join |
 | Autosave | off, every 1, 5 or 10 minutes |
 | Home marker | on / off (the diamond that shows the way to your nest) |
+| Frame rate | on / off (frames per second and the frame time, top left of the screen) |
 
 **Controls**
 

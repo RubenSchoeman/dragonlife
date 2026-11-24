@@ -29,6 +29,7 @@ var _quality: OptionButton
 var _player_name: LineEdit
 var _autosave: OptionButton
 var _home_marker: OptionButton
+var _show_fps: OptionButton
 var _status: Label
 var _pages := {}  # tab -> Control
 var _tab_buttons := {}  # tab -> Button
@@ -126,6 +127,9 @@ func _build_general(col: VBoxContainer) -> void:
 	_home_marker = MenuKit.choice("HomeMarker", [["On", true], ["Off", false]])
 	_home_marker.tooltip_text = "A quiet marker on the screen shows the way back to your nest."
 	MenuKit.field(col, "Home marker", _home_marker)
+	_show_fps = MenuKit.choice("ShowFps", [["On", true], ["Off", false]])
+	_show_fps.tooltip_text = "Frames per second (and the frame time) at the top left."
+	MenuKit.field(col, "Frame rate", _show_fps)
 
 
 func _build_controls(col: VBoxContainer) -> void:
@@ -318,6 +322,7 @@ func edited() -> GameOptions:
 	o.player_name = _player_name.text.strip_edges()
 	o.autosave_minutes = MenuKit.value_of(_autosave)
 	o.home_marker = MenuKit.value_of(_home_marker)
+	o.show_fps = MenuKit.value_of(_show_fps)
 	o.keys = _keys.copy()
 	return o
 
@@ -335,6 +340,7 @@ func fill(o: GameOptions) -> void:
 	_player_name.text = o.player_name
 	MenuKit.select_value(_autosave, o.autosave_minutes)
 	MenuKit.select_value(_home_marker, o.home_marker)
+	MenuKit.select_value(_show_fps, o.show_fps)
 	_update_resolution_enabled()
 	_wait("")
 	_keys = o.keys.copy()

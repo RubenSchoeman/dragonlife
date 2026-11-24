@@ -37,6 +37,7 @@ func test_round_trip_through_the_file() -> void:
 	o.quality = "high"
 	o.player_name = "Ann"
 	o.autosave_minutes = 10
+	o.show_fps = false
 	var file := DIR.path_join("options.cfg")
 	assert_eq(o.write(file), OK)
 	var back := GameOptions.read(file)
@@ -133,3 +134,8 @@ func test_buses_are_made() -> void:
 	var n := AudioServer.bus_count
 	GameOptions.ensure_buses()
 	assert_eq(AudioServer.bus_count, n, "not made twice")
+
+
+func test_fps_line() -> void:
+	assert_true(GameOptions.new().show_fps, "on by default")
+	assert_eq(Hud.fps_text(59.6, 1.0 / 60.0), "60 fps  16.7 ms")

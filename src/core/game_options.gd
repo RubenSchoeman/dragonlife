@@ -49,6 +49,8 @@ var player_name := "Dragon"
 var autosave_minutes := 1
 ## The HUD shows the way home (HomeMarker).
 var home_marker := true
+## The HUD shows the frame rate at the top left.
+var show_fps := true
 ## Key bindings (overrides of InputDefaults).
 var keys := KeyBindings.new()
 
@@ -87,6 +89,7 @@ func to_config() -> ConfigFile:
 	cfg.set_value("game", "player_name", player_name)
 	cfg.set_value("game", "autosave_minutes", autosave_minutes)
 	cfg.set_value("game", "home_marker", home_marker)
+	cfg.set_value("game", "show_fps", show_fps)
 	keys.write_to(cfg)
 	return cfg
 
@@ -122,6 +125,9 @@ func from_config(cfg: ConfigFile) -> void:
 	var hm: Variant = cfg.get_value("game", "home_marker", home_marker)
 	if hm is bool:
 		home_marker = hm
+	var fps: Variant = cfg.get_value("game", "show_fps", show_fps)
+	if fps is bool:
+		show_fps = fps
 	keys.read_from(cfg)
 
 

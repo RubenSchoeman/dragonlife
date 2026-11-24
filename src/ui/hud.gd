@@ -2,7 +2,7 @@ class_name Hud
 extends CanvasLayer
 ## On-screen bars for the local player's vitals (health, food, water,
 ## stamina, the ability bar), the level and XP bar, a death message, a "Creative" tag and a small aiming
-## dot at the screen centre; for an egg, "Hatching in m:ss" instead of the bars. Only reads state; no game rules here.
+## dot at the screen centre, the frame rate at the top left (an option); for an egg, "Hatching in m:ss" instead of the bars. Only reads state; no game rules here.
 ## See docs/design/vitals.md.
 
 const BAR_SIZE := Vector2(190.0, 9.0)
@@ -55,10 +55,12 @@ func _do_process(_delta: float) -> void:
 
 
 func _draw_hud() -> void:
+	var font := ThemeDB.fallback_font
+	if GameOptions.active().show_fps:
+		_draw_fps(font)
 	var v := session.local_vitals() if session != null else null
 	if v == null:
 		return
-	var font := ThemeDB.fallback_font
 	var size := _canvas.size
 	# Aiming dot (digging, eating).
 	_canvas.draw_circle(size * 0.5, 2.5, Color(1, 1, 1, 0.6))
@@ -253,6 +255,19 @@ static func saved_alpha(saved_msec: int, now_msec: int) -> float:
 	if t < 0.0 or t >= SAVED_SECONDS:
 		return 0.0
 	return clampf((SAVED_SECONDS - t) / (SAVED_SECONDS * 0.5), 0.0, 1.0)
+
+
+## Frames per second and the last frame's time, at the very top left.
+func _draw_fps(font: Font) -> void:
+	var text := fps_text(Engine.get_frames_per_second(), get_process_delta_time())
+	var at := Vector2(MARGIN.x * 0.5, 14.0)
+	_canvas.draw_string(font, at + Vector2(1.0, 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0, 0, 0, 0.6))
+	_canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)
+
+
+## "60 fps  16.7 ms".
+static func fps_text(fps: float, delta: float) -> String:
+	return "%d fps  %.1f ms" % [roundi(fps), delta * 1000.0]
 
 
 ## Lines of text at the top left (the nesting report).
