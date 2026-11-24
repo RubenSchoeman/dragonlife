@@ -20,6 +20,8 @@ A [castle](castles.md) does not leave a dragon's nest in peace. Build a nest nea
 | 15 | 3 / 7 / 9 | 3 / 7 / 10 | fort: loses, stone castle: loses |
 | 20 | 4 / 8 / 9 | 4 / 8 / 12 | fort: loses, stone castle: loses |
 | 30 | 5 / 9 / 9 | 5 / 11 / 16 | fort: loses, stone castle: loses |
+| 50 | 8 / 9 / 9 | 8 / 16 / 17 | fort: loses, stone castle: loses |
+| 100 | 9 / 9 / 9 | 14 / 17 / 17 | fort: loses, stone castle: loses |
 <!-- /table -->
 
 The party is made of the castle's footmen first, then archers, riders and knights. Catapults and spare horses never come.

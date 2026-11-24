@@ -68,8 +68,6 @@ func run() -> void:
 	for i in 5:
 		DebugConsole.execute("upgrade digger")
 	check(int(d.experience.upgrades.get("digger", 0)) == 5, "Digger is at rank 5")
-	said = DebugConsole.execute("upgrade digger")
-	check(said.contains("last rank"), "No sixth rank (%s)" % said)
 	check(await _move_to_dry_ground(d, 40.0), "The dragon lands on fresh ground")
 	var digs1 := await _dig_for(d, p, 3.0)
 	note("digs", [digs0, digs1, DigRules.interval_ticks(d.def, 1.0, Engine.physics_ticks_per_second), p.last_dig_refusal])
@@ -81,6 +79,15 @@ func run() -> void:
 	DebugConsole.execute("upgrade endurance")
 	said = DebugConsole.execute("upgrade endurance")
 	check(said.contains("costs") and int(d.experience.upgrades.get("endurance", 0)) == 2, "No points, no rank (%s)" % said)
+	# A full tier takes more (owner request 2026-11-24): a sixth rank of
+	# digger with a new point, refused only at the cap.
+	DebugConsole.execute("xp add %f" % (LevelRules.xp_for_level(LevelRules.level_for(d.experience.xp) + 1) - d.experience.xp + 0.5))
+	said = DebugConsole.execute("upgrade digger")
+	check(int(d.experience.upgrades.get("digger", 0)) == 6, "A sixth rank of digger starts the next tier (%s)" % said)
+	d.experience.upgrades["digger"] = UpgradeRules.rank_cap(UpgradeRules.by_id(&"digger"))
+	said = DebugConsole.execute("upgrade digger")
+	check(said.contains("last rank"), "No rank past the cap (%s)" % said)
+	d.experience.upgrades["digger"] = 6
 	note("xp", DebugConsole.execute("xp"))
 
 	# Saved, and loaded the way a joining player is.
@@ -91,7 +98,7 @@ func run() -> void:
 	var value_up := health.value
 	var bite_up := d.def.bite_damage
 	DebugConsole.execute("upgrade reset")
-	check(d.experience.upgrades.is_empty() and is_equal_approx(health.max_value, max0) and s.upgrade_points(d) == 12,
+	check(d.experience.upgrades.is_empty() and is_equal_approx(health.max_value, max0) and s.upgrade_points(d) == LevelRules.points(d.experience.xp),
 			"upgrade reset takes them back (%d points)" % s.upgrade_points(d))
 	d.experience.from_dict(saved)
 	d.regrow()

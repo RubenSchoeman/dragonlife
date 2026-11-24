@@ -75,7 +75,7 @@ static func describe(xp: float, ranks: Dictionary = {}) -> String:
 static func describe_upgrades(xp: float, ranks: Dictionary) -> String:
 	var lines := PackedStringArray()
 	for u in UpgradeRules.all():
-		lines.append("%s (%s): rank %d/%d, cost %d%s" % [u.id, u.display_name, int(ranks.get(String(u.id), 0)), u.max_rank,
+		lines.append("%s (%s): rank %d/%d, cost %d%s" % [u.id, u.display_name, int(ranks.get(String(u.id), 0)), UpgradeRules.rank_cap(u),
 				u.cost, ", from level %d" % u.min_level if u.min_level > 1 else ""])
 	var left := UpgradeRules.points_left(xp, ranks)
 	lines.append("%d upgrade point%s to spend (level %d)" % [left, "" if left == 1 else "s", LevelRules.level_for(xp)])

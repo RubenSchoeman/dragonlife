@@ -963,3 +963,5 @@ Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--t
 | Cats can be hunted | A dragon may still kill and eat one | Owner asked only that they defend dragons; kept it a survival game |
 | Animals fill less | Every animal's `meat` × 0.35 (deer 60 → 21, horse 140 → 49, rabbit 8 → 3); human bodies, farm goods and dragon corpses unchanged | Owner: "fill you much less so that you must hunt more"; content numbers, no new code |
 | XP from more hunting | Kept `xp_per_kg`: a hunting adult now earns ~207 XP a day (was ~95), level 10 ~3 days after the adult day | More kills a day is the point of the change, and level 100 needs far more XP |
+| Level 100 | `max_level` 100 on the same curve (59 102 XP) | Early levels stay as tuned; the owner may flatten `level_power` if 100 is too far |
+| Upgrade tiers | `max_rank` is one tier of 5 pips; 20 tiers (100 ranks); each tier's ranks give 0.6 × the tier before's | Owner: all points into one skill, pips change colour per tier; diminishing returns keep 99 points of lean body or tough hide from breaking the game |

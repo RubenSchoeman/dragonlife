@@ -15,6 +15,14 @@ const REFUSED := Color(1.0, 0.7, 0.45, 0.85)
 const XP_COLOR := Color(0.55, 0.9, 0.45)
 const PIP_ON := "●"
 const PIP_OFF := "○"
+## Pip colours by tier (UpgradeRules.pips): green, orange, then one of its
+## own for each of the 20 tiers (more tiers start the list again).
+const TIER_COLORS: Array[Color] = [
+	Color(0.55, 0.9, 0.45), Color(1.0, 0.6, 0.2), Color(0.95, 0.3, 0.3), Color(0.75, 0.45, 1.0),
+	Color(0.35, 0.65, 1.0), Color(0.3, 0.95, 0.95), Color(1.0, 0.88, 0.3), Color(1.0, 0.5, 0.8),
+	Color(0.95, 0.95, 0.95), Color(0.65, 0.42, 0.25), Color(0.2, 0.6, 0.3), Color(0.75, 0.35, 0.1),
+	Color(0.6, 0.1, 0.15), Color(0.45, 0.2, 0.7), Color(0.15, 0.3, 0.75), Color(0.1, 0.55, 0.6),
+	Color(0.8, 0.65, 0.1), Color(0.75, 0.2, 0.55), Color(0.6, 0.62, 0.68), Color(0.1, 0.1, 0.12)]
 const WIDTH := 620.0
 ## Height of everything on the panel but the rows, and a margin.
 const ROOM_OUTSIDE_ROWS := 230.0
@@ -159,10 +167,14 @@ func refresh() -> void:
 	for row in _rows:
 		var u := UpgradeRules.by_id(row["id"])
 		var rank := int(ranks.get(String(u.id), 0))
-		(row["pips"] as Label).text = PIP_ON.repeat(rank) + PIP_OFF.repeat(maxi(u.max_rank - rank, 0))
+		var pips := row["pips"] as RichTextLabel
+		var text := pips_bbcode(UpgradeRules.pips(u, rank))
+		if pips.text != text:
+			pips.text = text
+		pips.tooltip_text = "Rank %d of %d (tier %d)" % [rank, UpgradeRules.rank_cap(u), tier_of(u, rank) + 1]
 		var p := UpgradeRules.preview(u, d.species, d.stage, ranks)
 		var value := row["value"] as Label
-		if rank >= u.max_rank:
+		if rank >= UpgradeRules.rank_cap(u):
 			value.text = "%s %s" % [p[0], _num(p[1])]
 		else:
 			value.text = "%s %s → %s" % [p[0], _num(p[1]), _num(p[2])]
@@ -223,7 +235,15 @@ func _make_row(u: UpgradeDef) -> Control:
 	why.visible = false
 	text.add_child(why)
 
-	var pips := _label("", 16, XP_COLOR)
+	var pips := RichTextLabel.new()
+	pips.name = "Pips"
+	pips.bbcode_enabled = true
+	pips.fit_content = true
+	pips.scroll_active = false
+	pips.autowrap_mode = TextServer.AUTOWRAP_OFF
+	pips.custom_minimum_size = Vector2(16.0 * u.max_rank + 8.0, 0.0)
+	pips.add_theme_font_size_override("normal_font_size", 16)
+	pips.mouse_filter = Control.MOUSE_FILTER_PASS
 	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(pips)
 	var cost := _label("%d pt" % u.cost, 13, DIM)
@@ -259,6 +279,27 @@ func _box(color: Color, pad: float) -> StyleBoxFlat:
 	b.content_margin_top = pad * 0.6
 	b.content_margin_bottom = pad * 0.6
 	return b
+
+
+## The tier (0 = the first) of `u`'s last bought rank (0 with none).
+static func tier_of(u: UpgradeDef, rank: int) -> int:
+	return maxi(rank - 1, 0) / maxi(u.max_rank, 1)
+
+
+## The colour of tier `tier` (0 = the first).
+static func tier_color(tier: int) -> Color:
+	return TIER_COLORS[posmod(tier, TIER_COLORS.size())]
+
+
+## BBCode for pips of these tiers (-1 = unlit).
+static func pips_bbcode(tiers: Array[int]) -> String:
+	var out := ""
+	for t in tiers:
+		if t < 0:
+			out += "[color=#%s]%s[/color]" % [DIM.to_html(), PIP_OFF]
+		else:
+			out += "[color=#%s]%s[/color]" % [tier_color(t).to_html(), PIP_ON]
+	return out
 
 
 static func _num(v: float) -> String:

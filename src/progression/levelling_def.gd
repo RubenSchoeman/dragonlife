@@ -39,7 +39,15 @@ extends Resource
 @export var level_base := 60.0
 @export var level_power := 1.5
 ## No levels after this one (XP still counts).
-@export var max_level := 30
+@export var max_level := 100
+## An upgrade's `max_rank` ranks are one tier; once they are all bought the
+## next ranks start the next tier, up to this many tiers (enough to spend
+## every point of the last level on one upgrade).
+@export var upgrade_tiers := 20
+## Each rank of a tier changes the numbers by this share of a rank of the
+## tier before (1 = every rank the same; first tier: the upgrade's own
+## per-rank numbers). Keeps 99 points in one upgrade from breaking it.
+@export var tier_gain := 0.6
 ## Upgrade points each level gives.
 @export var points_per_level := 1
 ## Share of its XP a dragon passes to the young it lives on as.

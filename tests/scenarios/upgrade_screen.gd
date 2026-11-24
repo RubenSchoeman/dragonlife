@@ -52,7 +52,7 @@ func run() -> void:
 	await wait_frames(2)
 	check(int(d.experience.upgrades.get("tough_hide", 0)) == 1, "The button buys a rank")
 	check(is_equal_approx(d.vitals.health.max_value, max0 * 1.1), "and the dragon has more health (%.1f)" % d.vitals.health.max_value)
-	check((hide["pips"] as Label).text == "●○○○○", "One pip of five is filled (%s)" % (hide["pips"] as Label).text)
+	check((hide["pips"] as RichTextLabel).get_parsed_text() == "●○○○○", "One pip of five is filled (%s)" % (hide["pips"] as RichTextLabel).get_parsed_text())
 	check(points.text.begins_with("2 upgrade points"), "Two points are left (%s)" % points.text)
 	var status: Label = screen.get_node("Panel/Box/Status")
 	note("status", status.text)
@@ -74,8 +74,44 @@ func run() -> void:
 	check(not dig_why.visible, "Being short of points is not repeated under every row")
 	await screenshot("spent")
 
+	# Tiers (owner request 2026-11-24): past five ranks the pips turn orange
+	# one by one, then the next colour; all points may go into one upgrade.
+	DebugConsole.execute("xp set %f" % LevelRules.xp_for_level(LevelRules.def().max_level))
+	await wait_frames(2)
+	check(LevelRules.level_for(d.experience.xp) == 100, "Level 100 can be reached")
+	var claws_row := screen.row_of(&"strong_claws")
+	var claws_buy := claws_row["buy"] as Button
+	var claws_pips := claws_row["pips"] as RichTextLabel
+	for i in 6:
+		claws_buy.pressed.emit()
+		await wait_frames(1)
+	await wait_frames(2)
+	check(int(d.experience.upgrades.get("strong_claws", 0)) == 6, "A sixth rank can be bought (%d)" % int(d.experience.upgrades.get("strong_claws", 0)))
+	var orange := UpgradeScreen.tier_color(1).to_html()
+	var green := UpgradeScreen.tier_color(0).to_html()
+	note("pips_6", claws_pips.text)
+	check(claws_pips.text.count(orange) == 1 and claws_pips.text.count(green) == 4, "Rank 6: one orange pip, four green")
+	(screen.get_node("Panel/Box/Scroll") as ScrollContainer).ensure_control_visible(claws_buy)
+	await wait_frames(3)
+	await screenshot("tier2")
+	var left := UpgradeRules.points_left(d.experience.xp, d.experience.upgrades)
+	var before := d.def.bite_damage
+	for i in left:
+		claws_buy.pressed.emit()
+		await wait_frames(1)
+	await wait_frames(2)
+	note("claws_ranks", d.experience.upgrades.get("strong_claws", 0))
+	check(UpgradeRules.points_left(d.experience.xp, d.experience.upgrades) == 0, "Every point went into strong claws")
+	check(d.def.bite_damage > before, "and every rank still added damage (%.1f → %.1f)" % [before, d.def.bite_damage])
+	(screen.get_node("Panel/Box/Scroll") as ScrollContainer).ensure_control_visible(claws_buy)
+	await wait_frames(3)
+	await screenshot("all_in_one")
+	d.experience.upgrades = {}
+	d.regrow()
+	DebugConsole.execute("xp set %f" % LevelRules.xp_for_level(4))
+
 	# A reason about the upgrade itself is shown under its row.
-	d.experience.upgrades["strong_claws"] = 5
+	d.experience.upgrades["strong_claws"] = UpgradeRules.rank_cap(UpgradeRules.by_id(&"strong_claws"))
 	await wait_frames(2)
 	var claws_why := screen.row_of(&"strong_claws")["why"] as Label
 	check(claws_why.visible and claws_why.text.contains("last rank"), "At the last rank the row says so (%s)" % claws_why.text)

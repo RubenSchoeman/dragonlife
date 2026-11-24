@@ -27,9 +27,9 @@ A typical dragon reaches level 2 about 20 minutes after hatching, and is about l
 ## Levels
 
 <!-- table:levels -->
-| Level | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 15 | 20 | 30 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Total XP | 60 | 170 | 312 | 480 | 671 | 1111 | 1620 | 3143 | 4969 | 9370 |
+| Level | 2 | 3 | 5 | 10 | 20 | 30 | 50 | 75 | 100 |
+|---|---|---|---|---|---|---|---|---|---|
+| Total XP | 60 | 170 | 480 | 1620 | 4969 | 9370 | 20580 | 38194 | 59102 |
 <!-- /table -->
 
 After the last level XP still counts, but gives no more points. The XP bar under the vitals shows your level and the way to the next. A level-up says so on the HUD: "Level 3! You have 1 new upgrade point: press U to spend it."
@@ -41,18 +41,20 @@ Press **U** to open the upgrade screen. It shows your level, XP and points, and 
 <!-- table:upgrades -->
 | Upgrade | What it does | Each rank | Ranks | Cost a rank | From level |
 |---|---|---|---|---|---|
-| **Digger** | Broad claws for earth and rock: digs faster. | +15 % digging speed | 5 | 1 point | 1 |
-| **Endurance** | Stronger heart and wings: more stamina, and it comes back faster. | +10 % stamina and its recovery | 5 | 1 point | 1 |
-| **Inner fire** | A stronger ability: its damage and effect grow. | +10 % ability damage and effect | 5 | 1 point | 1 |
-| **Keen senses** | A sharper hunt sense (H): it lasts longer and reaches further. | +20 % hunt sense time and reach | 5 | 1 point | 1 |
-| **Lean body** | Needs less: food and water drain more slowly. | −6 % food and water drain | 5 | 1 point | 1 |
-| **Sleek Wings** | Smoother wings: keeps more speed when climbing out of a dive (a zoom climb). | −12 % drag in a zoom climb | 5 | 1 point | 1 |
-| **Strong claws** | Harder bite and claws: more damage to animals and dragons. | +10 % bite and claw damage | 5 | 1 point | 1 |
-| **Strong Wings** | Broader wing muscles: climbs faster when flapping. | +15 % climb speed when flapping | 5 | 1 point | 1 |
-| **Tough hide** | Thicker scales: more health, and it heals faster. | +10 % health and healing | 5 | 1 point | 1 |
+| **Digger** | Broad claws for earth and rock: digs faster. | +15 % digging speed | 5 a tier, up to 100 | 1 point | 1 |
+| **Endurance** | Stronger heart and wings: more stamina, and it comes back faster. | +10 % stamina and its recovery | 5 a tier, up to 100 | 1 point | 1 |
+| **Inner fire** | A stronger ability: its damage and effect grow. | +10 % ability damage and effect | 5 a tier, up to 100 | 1 point | 1 |
+| **Keen senses** | A sharper hunt sense (H): it lasts longer and reaches further. | +20 % hunt sense time and reach | 5 a tier, up to 100 | 1 point | 1 |
+| **Lean body** | Needs less: food and water drain more slowly. | −6 % food and water drain | 5 a tier, up to 100 | 1 point | 1 |
+| **Sleek Wings** | Smoother wings: keeps more speed when climbing out of a dive (a zoom climb). | −12 % drag in a zoom climb | 5 a tier, up to 100 | 1 point | 1 |
+| **Strong claws** | Harder bite and claws: more damage to animals and dragons. | +10 % bite and claw damage | 5 a tier, up to 100 | 1 point | 1 |
+| **Strong Wings** | Broader wing muscles: climbs faster when flapping. | +15 % climb speed when flapping | 5 a tier, up to 100 | 1 point | 1 |
+| **Tough hide** | Thicker scales: more health, and it heals faster. | +10 % health and healing | 5 a tier, up to 100 | 1 point | 1 |
 <!-- /table -->
 
-Ranks of one upgrade add up: five ranks of Tough hide give +50 % health. *Inner fire* cannot be bought by a dragon with no ability yet.
+Ranks of one upgrade add up: five ranks of Tough hide give +50 % health.
+
+**Tiers.** Five ranks fill an upgrade's five pips green. You can keep going: the next rank turns the first pip orange, and when all five are orange the next tier starts in another colour (red, purple, blue and so on, 20 tiers in all). You can put every point you have into one upgrade. Each rank of a new tier gives 60 % of what a rank of the tier before gave (the second tier's ranks +6 % health each, the third's +3.6 %), so spreading points still pays, but nothing stops you going all in. Hover over the pips to see the rank and tier. *Inner fire* cannot be bought by a dragon with no ability yet.
 
 ## A new life
 

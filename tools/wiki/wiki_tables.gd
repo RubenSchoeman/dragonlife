@@ -381,13 +381,14 @@ func levels() -> String:
 	var lv: Resource = reg.get_def("levelling", &"default")
 	var head := ["Level"]
 	var row := ["Total XP"]
-	for l: int in [2, 3, 4, 5, 6, 8, 10, 15, 20, lv.max_level]:
+	for l: int in [2, 3, 5, 10, 20, 30, 50, 75, lv.max_level]:
 		head.append(str(l))
 		row.append(_n(round(lv.level_base * pow(l - 1, lv.level_power)), 0))
 	return _table(head, [row])
 
 
 func upgrades() -> String:
+	var lv := reg.get_def("levelling", &"default") as LevellingDef
 	var said := {
 		"health": "+%s %% health and healing", "stamina": "+%s %% stamina and its recovery",
 		"dig": "+%s %% digging speed", "strength": "+%s %% bite and claw damage",
@@ -402,7 +403,7 @@ func upgrades() -> String:
 			var v: float = u.get(g)
 			if v != 0.0:
 				per.append(said.get(String(g), String(g) + " %s %%") % _n(v * 100.0))
-		rows.append(["**%s**" % u.display_name, u.description, ", ".join(per), _n(u.max_rank),
+		rows.append(["**%s**" % u.display_name, u.description, ", ".join(per), "%s a tier, up to %s" % [_n(u.max_rank), _n(UpgradeRules.rank_cap(u, lv))],
 				"%s point%s" % [_n(u.cost), "" if u.cost == 1 else "s"], _n(u.min_level)])
 	return _table(["Upgrade", "What it does", "Each rank", "Ranks", "Cost a rank", "From level"], rows)
 
@@ -511,7 +512,7 @@ func raids() -> String:
 		head.append("From a %s (easy / normal / hard)" % String(c.display_name).to_lower())
 	head.append("A full Fire mate alone at home (normal)")
 	var rows: Array = []
-	for level in [1, 2, 5, 6, 10, 15, 20, 30]:
+	for level in [1, 2, 5, 6, 10, 15, 20, 30, 50, 100]:
 		var row: Array = [str(level)]
 		var holds := PackedStringArray()
 		for c: Resource in list:

@@ -31,18 +31,60 @@ static func by_id(id: StringName) -> UpgradeDef:
 	return ContentRegistry.get_def("upgrades", id) as UpgradeDef
 
 
+## The most ranks `u` can be bought to: `max_rank` (one tier) times the
+## levelling's `upgrade_tiers`.
+static func rank_cap(u: UpgradeDef, d: LevellingDef = LevelRules.def()) -> int:
+	return maxi(u.max_rank, 1) * maxi(d.upgrade_tiers, 1)
+
+
+## How many first-tier ranks `rank` ranks of `u` are worth: each tier's
+## ranks count `tier_gain` times the tier before's (ranks over the cap do
+## not count).
+static func weight(u: UpgradeDef, rank: int, d: LevellingDef = LevelRules.def()) -> float:
+	var left := clampi(rank, 0, rank_cap(u, d))
+	var per := maxi(u.max_rank, 1)
+	var total := 0.0
+	var gain := 1.0
+	while left > 0:
+		var n := mini(left, per)
+		total += float(n) * gain
+		left -= n
+		gain *= d.tier_gain
+	return total
+
+
+## The tier (0 = the first) each of `u`'s `max_rank` pips shows at `rank`,
+## -1 for an unlit pip: the pips of the tier being filled light one by one
+## over the full colour of the tier before (rank 6 of 5: one pip of tier 1,
+## four of tier 0).
+static func pips(u: UpgradeDef, rank: int, d: LevellingDef = LevelRules.def()) -> Array[int]:
+	var per := maxi(u.max_rank, 1)
+	var r := clampi(rank, 0, rank_cap(u, d))
+	var full := r / per
+	var part := r % per
+	var out: Array[int] = []
+	for i in per:
+		if i < part:
+			out.append(full)
+		else:
+			out.append(full - 1)
+	return out
+
+
 ## Group -> ratio for `ranks` (1 for a group nothing changes). Ranks of the
-## same group add up: two ranks of +10 % are +20 %.
+## same group add up: two ranks of +10 % are +20 %; ranks past the first
+## tier count less (`weight`).
 static func factors(ranks: Dictionary, list: Array[UpgradeDef] = all()) -> Dictionary:
 	var out := {}
 	for g in UpgradeDef.GROUPS:
 		out[g] = 1.0
 	for u in list:
-		var rank := mini(int(ranks.get(String(u.id), 0)), u.max_rank)
+		var rank := int(ranks.get(String(u.id), 0))
 		if rank <= 0:
 			continue
+		var w := weight(u, rank)
 		for g in UpgradeDef.GROUPS:
-			out[g] += u.per_rank(g) * rank
+			out[g] += u.per_rank(g) * w
 	for g in UpgradeDef.GROUPS:
 		out[g] = maxf(out[g], MIN_FACTOR)
 	return out
@@ -105,7 +147,7 @@ static func refusal(u: UpgradeDef, xp: float, ranks: Dictionary, has_ability: bo
 static func blocked(u: UpgradeDef, xp: float, ranks: Dictionary, has_ability: bool) -> String:
 	if u == null:
 		return "No such upgrade"
-	if int(ranks.get(String(u.id), 0)) >= u.max_rank:
+	if int(ranks.get(String(u.id), 0)) >= rank_cap(u):
 		return "%s is at its last rank" % u.display_name
 	if LevelRules.level_for(xp) < u.min_level:
 		return "%s needs level %d" % [u.display_name, u.min_level]
@@ -160,6 +202,6 @@ static func preview(u: UpgradeDef, species: DragonDef, stage: GrowthStageDef, ra
 	var base := AbilityDef.load_by_id(species.ability) if species.ability != &"" else null
 	var grown_ability := GrowthRules.grown_ability(base, stage)
 	var now: Array = shown(group, apply(grown, ranks, list), apply_ability(grown_ability, ranks, list))
-	var after := ranks if int(ranks.get(String(u.id), 0)) >= u.max_rank else bought(u, ranks)
+	var after := ranks if int(ranks.get(String(u.id), 0)) >= rank_cap(u) else bought(u, ranks)
 	var next: Array = shown(group, apply(grown, after, list), apply_ability(grown_ability, after, list))
 	return [now[0], now[1], next[1]]

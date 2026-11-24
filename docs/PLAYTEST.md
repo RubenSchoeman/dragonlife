@@ -35,5 +35,5 @@ Issues found while play-testing. One line per issue; tick when fixed (with the c
 
 - [x] Add leopards, snow leopards and black panthers to the biomes; all of them are allies of dragons and attack anyone that attacks a dragon.
 - [x] Each animal eaten fills much less, so a dragon must hunt more.
-- [ ] Levels to 100; a maxed upgrade takes more points in tiers (five pips go green, then orange, then other colours); all points may go into one upgrade.
+- [x] Levels to 100; a maxed upgrade takes more points in tiers (five pips go green, then orange, then other colours); all points may go into one upgrade.
 - [ ] Levelling Tough hide also makes the dragon bigger.

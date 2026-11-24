@@ -24,8 +24,11 @@ func test_factors_add_up_per_group() -> void:
 	assert_almost_eq(f[&"health"], 1.2, 0.0001)
 	assert_almost_eq(f[&"hunger"], 0.7, 0.0001)
 	assert_eq(f[&"stamina"], 1.0)
-	f = UpgradeRules.factors({"claws": 99}, _list())
-	assert_almost_eq(f[&"strength"], 1.3, 0.0001, "ranks over max_rank count as max_rank")
+	f = UpgradeRules.factors({"claws": 6}, _list())
+	var g := LevelRules.def().tier_gain
+	assert_almost_eq(f[&"strength"], 1.0 + 0.1 * (3.0 + 3.0 * g), 0.0001, "ranks of the second tier count tier_gain each")
+	var cap := UpgradeRules.rank_cap(_list()[1])
+	assert_eq(UpgradeRules.factors({"claws": cap + 50}, _list()), UpgradeRules.factors({"claws": cap}, _list()), "ranks over the cap do not count")
 	var list := _list()
 	list.append(_up("starve", &"hunger", -0.5))
 	assert_eq(UpgradeRules.factors({"starve": 5}, list)[&"hunger"], UpgradeRules.MIN_FACTOR, "never below the floor")
@@ -93,7 +96,8 @@ func test_refusal_and_buying() -> void:
 	ranks = UpgradeRules.bought(claws, ranks)
 	assert_eq(ranks["claws"], 1)
 	assert_string_contains(UpgradeRules.refusal(claws, xp, ranks, true, list), "costs 2")
-	assert_eq(UpgradeRules.refusal(hide, xp, {"hide": 5}, true, list).contains("last rank"), true)
+	assert_eq(UpgradeRules.refusal(hide, xp, {"hide": UpgradeRules.rank_cap(hide)}, true, list).contains("last rank"), true)
+	assert_false(UpgradeRules.refusal(hide, xp, {"hide": 5}, true, list).contains("last rank"), "a full first tier takes more")
 	assert_string_contains(UpgradeRules.refusal(fire, LevelRules.xp_for_level(3), {}, true, list), "level 4")
 	assert_string_contains(UpgradeRules.refusal(fire, xp, {}, false, list), "ability")
 	assert_eq(UpgradeRules.refusal(null, xp, {}, true, list), "No such upgrade")
@@ -135,7 +139,7 @@ func test_blocked_leaves_points_out() -> void:
 	var fire: UpgradeDef = list[2]
 	assert_eq(UpgradeRules.blocked(hide, 0.0, {}, true), "", "short of points is not a block")
 	assert_string_contains(UpgradeRules.refusal(hide, 0.0, {}, true, list), "costs")
-	assert_string_contains(UpgradeRules.blocked(hide, 0.0, {"hide": 5}, true), "last rank")
+	assert_string_contains(UpgradeRules.blocked(hide, 0.0, {"hide": UpgradeRules.rank_cap(hide)}, true), "last rank")
 	assert_string_contains(UpgradeRules.blocked(fire, 0.0, {}, true), "level 4")
 
 
@@ -149,6 +153,8 @@ func test_preview_now_and_next() -> void:
 	assert_almost_eq(float(p[1]), species.max_health * 1.1, 0.001)
 	assert_almost_eq(float(p[2]), species.max_health * 1.2, 0.001)
 	p = UpgradeRules.preview(list[0], species, stage, {"hide": 5}, list)
+	assert_gt(float(p[2]), float(p[1]), "past the first tier next is still more")
+	p = UpgradeRules.preview(list[0], species, stage, {"hide": UpgradeRules.rank_cap(list[0])}, list)
 	assert_eq(p[1], p[2], "at the last rank next is now")
 	p = UpgradeRules.preview(list[3], species, stage, {}, list)
 	assert_almost_eq(float(p[2]), float(p[1]) * 0.94, 0.0001, "lean: less food a minute")
@@ -191,3 +197,34 @@ func test_sleek_wings_lower_the_zoom_climb_drag() -> void:
 	assert_almost_eq(d.zoom_drag, grown.zoom_drag * (1.0 + 5.0 * sleek.zoom), 0.0001)
 	assert_gt(d.zoom_drag, 0.0, "never no drag at all")
 	assert_eq(d.glide_speed, grown.glide_speed, "only the zoom drag")
+
+
+func test_tiers_and_pips() -> void:
+	var hide := _up("hide", &"health", 0.1)
+	var d := LevellingDef.new()
+	d.upgrade_tiers = 20
+	d.tier_gain = 0.5
+	assert_eq(UpgradeRules.rank_cap(hide, d), 100)
+	assert_almost_eq(UpgradeRules.weight(hide, 5, d), 5.0, 0.0001)
+	assert_almost_eq(UpgradeRules.weight(hide, 7, d), 6.0, 0.0001, "two ranks of tier 2 at half")
+	assert_almost_eq(UpgradeRules.weight(hide, 15, d), 8.75, 0.0001)
+	assert_lt(UpgradeRules.weight(hide, 100, d), 10.0, "never more than 1 / (1 - gain) tiers' worth")
+	assert_eq(UpgradeRules.pips(hide, 0, d), [-1, -1, -1, -1, -1] as Array[int])
+	assert_eq(UpgradeRules.pips(hide, 3, d), [0, 0, 0, -1, -1] as Array[int])
+	assert_eq(UpgradeRules.pips(hide, 5, d), [0, 0, 0, 0, 0] as Array[int], "all green")
+	assert_eq(UpgradeRules.pips(hide, 6, d), [1, 0, 0, 0, 0] as Array[int], "the first goes orange")
+	assert_eq(UpgradeRules.pips(hide, 10, d), [1, 1, 1, 1, 1] as Array[int], "all orange")
+	assert_eq(UpgradeRules.pips(hide, 11, d), [2, 1, 1, 1, 1] as Array[int], "then the next colour")
+	assert_eq(UpgradeRules.pips(hide, 100, d), [19, 19, 19, 19, 19] as Array[int])
+
+
+func test_every_point_fits_in_one_upgrade() -> void:
+	var lv := LevelRules.def()
+	assert_eq(lv.max_level, 100, "levels to 100")
+	var points := LevelRules.points(LevelRules.xp_for_level(lv.max_level))
+	for u in UpgradeRules.all():
+		assert_gte(UpgradeRules.rank_cap(u) * u.cost, points, "%s can take all %d points" % [u.id, points])
+	# One upgrade with every point: strong, not absurd (the floor holds the drains).
+	var hide := UpgradeRules.by_id(&"tough_hide")
+	var f: float = UpgradeRules.factors({"tough_hide": points})[&"health"]
+	assert_between(f, 1.5, 3.0, "99 points of tough hide: health × %.2f" % f)
