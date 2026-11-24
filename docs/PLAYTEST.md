@@ -37,3 +37,4 @@ Issues found while play-testing. One line per issue; tick when fixed (with the c
 - [x] Each animal eaten fills much less, so a dragon must hunt more.
 - [x] Levels to 100; a maxed upgrade takes more points in tiers (five pips go green, then orange, then other colours); all points may go into one upgrade.
 - [x] Levelling Tough hide also makes the dragon bigger.
+- [x] Upgrades stopped growing at high ranks though points still went in: no top now, every rank adds (late tiers more slowly).

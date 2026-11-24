@@ -56,7 +56,7 @@ Ranks of one upgrade add up: five ranks of Tough hide give +50 % health.
 
 **Tough hide makes you bigger.** Each rank also grows your dragon by 3 % (body, wings, reach): five ranks make it 15 % bigger, and other players see it too. A bigger dragon reaches further but is also an easier target.
 
-**Tiers.** Five ranks fill an upgrade's five pips green. You can keep going: the next rank turns the first pip orange, and when all five are orange the next tier starts in another colour (red, purple, blue and so on, 20 tiers in all). You can put every point you have into one upgrade. Each rank of a new tier gives 60 % of what a rank of the tier before gave (the second tier's ranks +6 % health each, the third's +3.6 %), so spreading points still pays, but nothing stops you going all in. Hover over the pips to see the rank and tier. *Inner fire* cannot be bought by a dragon with no ability yet.
+**Tiers.** Five ranks fill an upgrade's five pips green. You can keep going: the next rank turns the first pip orange, and when all five are orange the next tier starts in another colour (red, purple, blue and so on, 20 tiers in all). You can put every point you have into one upgrade. Every point you put in keeps making the upgrade stronger, with no top: later tiers grow it more slowly (a rank of the second tier gives 80 % of a first-tier rank, the third 67 %, the last still 17 %). All 99 points in Tough hide give about 4.8 × health; Lean body keeps lowering your hunger without ever reaching zero (about a quarter of the drain with every point). Hover over the pips to see the rank and tier. *Inner fire* cannot be bought by a dragon with no ability yet.
 
 ## A new life
 

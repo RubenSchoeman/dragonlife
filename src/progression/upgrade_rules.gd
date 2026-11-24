@@ -15,7 +15,8 @@ const FIELDS := {
 	&"senses": [&"hunt_seconds", &"hunt_range"],
 	&"zoom": [&"zoom_drag"],
 }
-## No group goes below this ratio, whatever the content says.
+## No group's first-tier sum goes below this ratio, whatever the content
+## says (later tiers still lower it, toward 0).
 const MIN_FACTOR := 0.1
 
 
@@ -37,19 +38,19 @@ static func rank_cap(u: UpgradeDef, d: LevellingDef = LevelRules.def()) -> int:
 	return maxi(u.max_rank, 1) * maxi(d.upgrade_tiers, 1)
 
 
-## How many first-tier ranks `rank` ranks of `u` are worth: each tier's
-## ranks count `tier_gain` times the tier before's (ranks over the cap do
-## not count).
+## How many first-tier ranks `rank` ranks of `u` are worth: a rank of
+## tier t counts 1 / (1 + tier_falloff × t) (ranks over the cap do not
+## count). Grows without end, more slowly each tier.
 static func weight(u: UpgradeDef, rank: int, d: LevellingDef = LevelRules.def()) -> float:
 	var left := clampi(rank, 0, rank_cap(u, d))
 	var per := maxi(u.max_rank, 1)
 	var total := 0.0
-	var gain := 1.0
+	var tier := 0
 	while left > 0:
 		var n := mini(left, per)
-		total += float(n) * gain
+		total += float(n) / (1.0 + maxf(d.tier_falloff, 0.0) * tier)
 		left -= n
-		gain *= d.tier_gain
+		tier += 1
 	return total
 
 
@@ -73,20 +74,30 @@ static func pips(u: UpgradeDef, rank: int, d: LevellingDef = LevelRules.def()) -
 
 ## Group -> ratio for `ranks` (1 for a group nothing changes). Ranks of the
 ## same group add up: two ranks of +10 % are +20 %; ranks past the first
-## tier count less (`weight`).
+## tier count less (`weight`). A lowering group (hunger, zoom) adds up in
+## the first tier, then divides: × 1 / (1 + |per rank| × the rest's
+## weight), so it keeps falling and never reaches 0.
 static func factors(ranks: Dictionary, list: Array[UpgradeDef] = all()) -> Dictionary:
 	var out := {}
+	var shrink := {}
 	for g in UpgradeDef.GROUPS:
 		out[g] = 1.0
+		shrink[g] = 1.0
 	for u in list:
 		var rank := int(ranks.get(String(u.id), 0))
 		if rank <= 0:
 			continue
 		var w := weight(u, rank)
+		var first := float(mini(rank, maxi(u.max_rank, 1)))
 		for g in UpgradeDef.GROUPS:
-			out[g] += u.per_rank(g) * w
+			var p := u.per_rank(g)
+			if p >= 0.0:
+				out[g] += p * w
+			else:
+				out[g] += p * first
+				shrink[g] /= 1.0 + absf(p) * (w - first)
 	for g in UpgradeDef.GROUPS:
-		out[g] = maxf(out[g], MIN_FACTOR)
+		out[g] = maxf(out[g], MIN_FACTOR) * shrink[g]
 	return out
 
 

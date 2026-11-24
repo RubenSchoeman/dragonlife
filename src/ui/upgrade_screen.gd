@@ -177,13 +177,13 @@ func refresh() -> void:
 		if rank >= UpgradeRules.rank_cap(u):
 			value.text = "%s %s" % [p[0], _num(p[1])]
 		else:
-			value.text = "%s %s → %s" % [p[0], _num(p[1]), _num(p[2])]
+			value.text = "%s %s" % [p[0], now_next(p[1], p[2])]
 		if u.size != 0.0:
 			# Tough hide grows the body too.
 			var lv := LevelRules.def()
 			var now := 1.0 + u.size * UpgradeRules.weight(u, rank, lv)
 			var next := 1.0 + u.size * UpgradeRules.weight(u, mini(rank + 1, UpgradeRules.rank_cap(u, lv)), lv)
-			value.text += "   Size ×%.2f" % now if rank >= UpgradeRules.rank_cap(u, lv) else "   Size ×%.2f → ×%.2f" % [now, next]
+			value.text += "   Size ×%.2f" % now if rank >= UpgradeRules.rank_cap(u, lv) else "   Size ×" + now_next(now, next).replace("→ ", "→ ×")
 		var why := UpgradeRules.refusal(u, xp, ranks, has_ability)
 		var buy := row["buy"] as Button
 		buy.disabled = why != "" or d.vitals.dead
@@ -306,6 +306,19 @@ static func pips_bbcode(tiers: Array[int]) -> String:
 		else:
 			out += "[color=#%s]%s[/color]" % [tier_color(t).to_html(), PIP_ON]
 	return out
+
+
+## "now → next", with as many decimals as it takes to show they differ
+## (late tiers change a number only a little).
+static func now_next(now: float, next: float) -> String:
+	var a := _num(now)
+	var b := _num(next)
+	var decimals := 3
+	while a == b and not is_equal_approx(now, next) and decimals <= 5:
+		a = String.num(now, decimals)
+		b = String.num(next, decimals)
+		decimals += 1
+	return "%s → %s" % [a, b]
 
 
 static func _num(v: float) -> String:

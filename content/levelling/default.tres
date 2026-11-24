@@ -20,6 +20,6 @@ level_base = 60.0
 level_power = 1.5
 max_level = 100
 upgrade_tiers = 20
-tier_gain = 0.6
+tier_falloff = 0.25
 points_per_level = 1
 heir_share = 0.25

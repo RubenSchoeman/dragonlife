@@ -25,8 +25,8 @@ func test_factors_add_up_per_group() -> void:
 	assert_almost_eq(f[&"hunger"], 0.7, 0.0001)
 	assert_eq(f[&"stamina"], 1.0)
 	f = UpgradeRules.factors({"claws": 6}, _list())
-	var g := LevelRules.def().tier_gain
-	assert_almost_eq(f[&"strength"], 1.0 + 0.1 * (3.0 + 3.0 * g), 0.0001, "ranks of the second tier count tier_gain each")
+	var g := 1.0 / (1.0 + LevelRules.def().tier_falloff)
+	assert_almost_eq(f[&"strength"], 1.0 + 0.1 * (3.0 + 3.0 * g), 0.0001, "ranks of the second tier count less")
 	var cap := UpgradeRules.rank_cap(_list()[1])
 	assert_eq(UpgradeRules.factors({"claws": cap + 50}, _list()), UpgradeRules.factors({"claws": cap}, _list()), "ranks over the cap do not count")
 	var list := _list()
@@ -203,12 +203,12 @@ func test_tiers_and_pips() -> void:
 	var hide := _up("hide", &"health", 0.1)
 	var d := LevellingDef.new()
 	d.upgrade_tiers = 20
-	d.tier_gain = 0.5
+	d.tier_falloff = 1.0
 	assert_eq(UpgradeRules.rank_cap(hide, d), 100)
 	assert_almost_eq(UpgradeRules.weight(hide, 5, d), 5.0, 0.0001)
 	assert_almost_eq(UpgradeRules.weight(hide, 7, d), 6.0, 0.0001, "two ranks of tier 2 at half")
-	assert_almost_eq(UpgradeRules.weight(hide, 15, d), 8.75, 0.0001)
-	assert_lt(UpgradeRules.weight(hide, 100, d), 10.0, "never more than 1 / (1 - gain) tiers' worth")
+	assert_almost_eq(UpgradeRules.weight(hide, 15, d), 5.0 + 2.5 + 5.0 / 3.0, 0.0001, "tier 3 at a third")
+	assert_almost_eq(UpgradeRules.weight(hide, 100, d) - UpgradeRules.weight(hide, 99, d), 1.0 / 20.0, 0.0001, "the last rank still counts")
 	assert_eq(UpgradeRules.pips(hide, 0, d), [-1, -1, -1, -1, -1] as Array[int])
 	assert_eq(UpgradeRules.pips(hide, 3, d), [0, 0, 0, -1, -1] as Array[int])
 	assert_eq(UpgradeRules.pips(hide, 5, d), [0, 0, 0, 0, 0] as Array[int], "all green")
@@ -227,7 +227,7 @@ func test_every_point_fits_in_one_upgrade() -> void:
 	# One upgrade with every point: strong, not absurd (the floor holds the drains).
 	var hide := UpgradeRules.by_id(&"tough_hide")
 	var f: float = UpgradeRules.factors({"tough_hide": points})[&"health"]
-	assert_between(f, 1.5, 3.0, "99 points of tough hide: health × %.2f" % f)
+	assert_between(f, 3.0, 6.0, "99 points of tough hide: health × %.2f" % f)
 
 
 func test_size_grows_the_body() -> void:
@@ -255,3 +255,29 @@ func test_dragon_size_follows_its_upgrades() -> void:
 	d.regrow()
 	assert_almost_eq(d.size(), 1.0 + 5.0 * UpgradeRules.by_id(&"tough_hide").size, 0.0001, "bigger with tough hide")
 	d.free()
+
+
+func test_every_rank_keeps_adding() -> void:
+	# Owner 2026-11-24: a perk must not stop growing while points go in.
+	var lv := LevelRules.def()
+	for u in UpgradeRules.all():
+		var g := UpgradeRules.group_of(u)
+		var last := UpgradeRules.factors({String(u.id): 0})[g] as float
+		for rank in range(1, UpgradeRules.rank_cap(u, lv) + 1):
+			var f: float = UpgradeRules.factors({String(u.id): rank})[g]
+			var step := absf(f - last) / last
+			if step < 0.003:
+				assert_true(false, "%s rank %d changes it only %.2f %%" % [u.id, rank, step * 100.0])
+				break
+			last = f
+		assert_gt(last, 0.0, "%s never reaches 0" % u.id)
+
+
+func test_lowering_groups_keep_falling_without_the_floor() -> void:
+	var lean := _up("lean", &"hunger", -0.06)
+	var list: Array[UpgradeDef] = [lean]
+	assert_almost_eq(UpgradeRules.factors({"lean": 5}, list)[&"hunger"], 0.7, 0.0001, "first tier as before")
+	var a: float = UpgradeRules.factors({"lean": 50}, list)[&"hunger"]
+	var b: float = UpgradeRules.factors({"lean": 100}, list)[&"hunger"]
+	assert_lt(b, a, "more ranks, less drain")
+	assert_gt(b, UpgradeRules.MIN_FACTOR * 0.5, "but never near nothing (%.3f)" % b)

@@ -44,10 +44,10 @@ extends Resource
 ## next ranks start the next tier, up to this many tiers (enough to spend
 ## every point of the last level on one upgrade).
 @export var upgrade_tiers := 20
-## Each rank of a tier changes the numbers by this share of a rank of the
-## tier before (1 = every rank the same; first tier: the upgrade's own
-## per-rank numbers). Keeps 99 points in one upgrade from breaking it.
-@export var tier_gain := 0.6
+## A rank of tier t (0 = the first) counts 1 / (1 + tier_falloff × t)
+## first-tier ranks: every rank still adds (the last tier's 17 % at 0.25),
+## growth slows but never stops (0 = every rank the same).
+@export var tier_falloff := 0.25
 ## Upgrade points each level gives.
 @export var points_per_level := 1
 ## Share of its XP a dragon passes to the young it lives on as.
