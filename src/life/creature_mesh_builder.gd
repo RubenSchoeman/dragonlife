@@ -112,7 +112,7 @@ static func _quadruped(def: FaunaDef) -> Dictionary:
 	# Eyes: two dark dots.
 	for side in [-1.0, 1.0]:
 		FloraMeshes._blob(st, head + Vector3(side * hs * 0.45, hs * 0.15, -hs * 0.35), Vector3.ONE * hs * 0.12, Color(0.05, 0.05, 0.05), 104, 0.0)
-	if def.feature != &"mane":
+	if def.feature != &"mane" and def.feature != &"cat":
 		FloraMeshes._prism(st, Vector3(0.0, yc + thick * 0.3, half * 0.55), Vector3(0.0, yc + thick * 0.05, half * 0.8), bw * 0.25, bw * 0.1, 4, detail)
 	match def.feature:
 		&"antlers":
@@ -144,6 +144,8 @@ static func _quadruped(def: FaunaDef) -> Dictionary:
 			_pig(st, yc, thick, half, bw, head, hs, body, detail)
 		&"wool":
 			_sheep(st, yc, thick, half, bw, head, hs, body, detail)
+		&"cat":
+			_cat(st, yc, thick, half, bw, head, hs, body, detail)
 	var legs := _begin()
 	var leg_color := detail if def.feature == &"wool" else body
 	FloraMeshes._prism(legs, Vector3.ZERO, Vector3(0.0, -leg * 0.85, 0.0), bw * 0.32, bw * 0.2, 5, leg_color)
@@ -207,6 +209,29 @@ static func _pig(st: SurfaceTool, yc: float, thick: float, half: float, bw: floa
 	var root := Vector3(0.0, yc + thick * 0.25, half * 0.8)
 	FloraMeshes._prism(st, root, root + Vector3(bw * 0.15, bw * 0.2, bw * 0.15), bw * 0.06, bw * 0.05, 4, detail)
 	FloraMeshes._prism(st, root + Vector3(bw * 0.15, bw * 0.2, bw * 0.15), root + Vector3(-bw * 0.05, bw * 0.3, bw * 0.2), bw * 0.05, bw * 0.03, 4, detail)
+
+
+## A big cat: two round ears, a long tail that hangs and curls up at the
+## tip, and rosettes (dark spots) along the back and flanks.
+static func _cat(st: SurfaceTool, yc: float, thick: float, half: float, bw: float, head: Vector3, hs: float, body: Color, spots: Color) -> void:
+	for side in [-1.0, 1.0]:
+		FloraMeshes._blob(st, head + Vector3(side * hs * 0.38, hs * 0.5, hs * 0.15), Vector3(hs * 0.18, hs * 0.2, hs * 0.08), body, 131, 0.0)
+	var root := Vector3(0.0, yc + thick * 0.25, half * 0.75)
+	var mid := root + Vector3(0.0, -thick * 0.7, half * 0.6)
+	var low := mid + Vector3(0.0, -thick * 0.15, half * 0.45)
+	var tip := low + Vector3(0.0, thick * 0.35, half * 0.2)
+	FloraMeshes._prism(st, root, mid, bw * 0.16, bw * 0.13, 5, body)
+	FloraMeshes._prism(st, mid, low, bw * 0.13, bw * 0.11, 5, body)
+	FloraMeshes._prism(st, low, tip, bw * 0.11, bw * 0.08, 5, spots)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1337
+	for i in 18:
+		var z := rng.randf_range(-half * 0.5, half * 0.5)
+		var a := rng.randf_range(-1.2, 1.2)
+		# On the body's ellipsoid, which narrows toward chest and rump.
+		var k := sqrt(maxf(1.0 - pow(z / (half * 0.62), 2.0), 0.0))
+		var at := Vector3(sin(a) * bw * 0.98 * k, yc + cos(a) * thick * 0.48 * k, z)
+		FloraMeshes._blob(st, at, Vector3.ONE * bw * 0.12, spots, 132 + i, 0.0)
 
 
 ## A sheep: a thick fleece over the body and neck, a dark face and ears.

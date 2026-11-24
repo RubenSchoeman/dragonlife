@@ -249,6 +249,8 @@ func fauna() -> String:
 			notes.append("hunts %s" % _names("fauna", a.prey).to_lower())
 		if a.attack_dragon_below > 0.0:
 			notes.append("attacks eggs and dragons under %s m long" % _n(a.attack_dragon_below))
+		if a.dragon_ally:
+			notes.append("friend of dragons: attacks whatever hurts a dragon within %s m" % _n(a.defend_range))
 		var kill := LevelRules.kill_xp(a.mass, lv)
 		rows.append([
 			"**%s**" % a.display_name, String(a.behaviour), ", ".join(places), group, _n(a.max_health),

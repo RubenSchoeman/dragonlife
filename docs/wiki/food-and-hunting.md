@@ -25,7 +25,7 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 | **Frost berries** | 8 | 8 | Frost berry bush | Ice dragon +12 |
 | **Goat meat** | 40 | 5 | Mountain goat | Ice dragon +45 |
 | **Lizard meat** | 40 | 5 | Sand lizard | Fire dragon +120 |
-| **Meat** | 40 | 5 | Deer, Horse, Rabbit, Wolf | — |
+| **Meat** | 40 | 5 | Black panther, Deer, Horse, Leopard, Rabbit, Snow leopard, Wolf | — |
 | **Milk** | 4 | 10 | a farm's store | — |
 | **Mutton** | 40 | 5 | Sheep, a farm's store | — |
 | **Pork** | 40 | 5 | Pig, a farm's store | — |
@@ -44,6 +44,7 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 <!-- table:fauna -->
 | Animal | Kind | Lives in (most first) | Group | Health | Weight | Food in its body | Top speed (m/s) | XP for a kill | Notes |
 |---|---|---|---|---|---|---|---|---|---|
+| **Black panther** | predator | Swamp, Forest | 1 | 60 | 70 kg | 35 (meat) | 14 | 35 (hunted 70) | hunts deer, boar, sand lizard, rabbit; friend of dragons: attacks whatever hurts a dragon within 60 m |
 | **Boar** | grazer | Swamp, Forest | 1–4 | 60 | 90 kg | 70 (boar meat) | 8 | 45 (hunted 90) |  |
 | **Chicken** | prey | farm pens (Farm, Grain farm) | 4–12 | 6 | 2 kg | 6 (chicken) | 4.5 | 1 (hunted 2) |  |
 | **Cow** | grazer | farm pens (Dairy, Farm) | 3–6 | 70 | 90 kg | 110 (beef) | 6 | 45 (hunted 90) |  |
@@ -51,10 +52,12 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 | **Fish** | fish | Coast, Swamp, Forest, Plains, Snow peaks | 3–7 | 6 | 3 kg | 12 (fish) | 5 | 1.5 (hunted 3) |  |
 | **Mountain goat** | grazer | Snow peaks, farm pens (Dairy) | 2–5 | 35 | 50 kg | 40 (goat meat) | 9 | 25 (hunted 50) |  |
 | **Horse** | grazer | Plains | 4–9 | 120 | 350 kg | 140 (meat) | 15 | 50 (hunted 100) |  |
+| **Leopard** | predator | Forest, Plains, Desert | 1 | 55 | 60 kg | 30 (meat) | 13.5 | 30 (hunted 60) | hunts deer, mountain goat, rabbit, boar; friend of dragons: attacks whatever hurts a dragon within 60 m |
 | **Sand lizard** | prey | Desert, Volcanic highlands | 1–2 | 10 | 6 kg | 10 (lizard meat) | 9 | 3 (hunted 6) |  |
 | **Pig** | grazer | farm pens (Farm, Grain farm) | 2–5 | 50 | 70 kg | 80 (pork) | 6.5 | 35 (hunted 70) |  |
 | **Rabbit** | prey | Plains, Forest, Snow peaks | 1–3 | 8 | 2.5 kg | 8 (meat) | 12 | 1.25 (hunted 2.5) |  |
 | **Sheep** | grazer | farm pens (Dairy) | 3–8 | 35 | 45 kg | 40 (mutton) | 7 | 22.5 (hunted 45) |  |
+| **Snow leopard** | predator | Snow peaks | 1–2 | 50 | 50 kg | 25 (meat) | 13 | 25 (hunted 50) | hunts mountain goat, rabbit, deer; friend of dragons: attacks whatever hurts a dragon within 60 m |
 | **Wolf** | predator | Snow peaks, Forest, Plains | 2–3 | 45 | 40 kg | 30 (meat) | 13 | 20 (hunted 40) | hunts deer, mountain goat, rabbit; attacks eggs and dragons under 1.2 m long |
 <!-- /table -->
 
@@ -62,6 +65,7 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 - **Horses** live in herds on the plains. They see you coming from far off (60 m), and when one runs the whole herd runs with it. No animal is faster (15 m/s); a dragon catches one best from the air. A horse is a big meal (140 food) but too heavy to carry: eat it where it falls.
 - **Prey** animals run earlier and zigzag.
 - **Wolves** hunt deer, goats and rabbits in packs, and eat bodies they find. They attack eggs and hatchlings, and run from bigger dragons.
+- **Leopards, snow leopards and black panthers** are friends of dragons. They hunt alone (deer, goats, rabbits, boar; the panther also lizards), never attack a dragon or an egg, and never run from one. When anything hurts a dragon near them (a wolf, a soldier, an archer's arrow, a human player), they go for it for half a minute. Leopards live in forest, plains and desert, snow leopards in the snow peaks, black panthers in swamp and forest. You can still hunt them, but they make better neighbours.
 - **Fish** swim in water deeper than 2 m and flee a dragon in or just above the water.
 
 Animals appear around players as they move through the world. An area hunted out fills up again over time.

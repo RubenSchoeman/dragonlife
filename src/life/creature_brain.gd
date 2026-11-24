@@ -152,9 +152,14 @@ static func _start_idle(c: Creature) -> void:
 
 
 static func _predator(c: Creature, s: CreatureSenses, dt: float) -> void:
-	var small_dragon := s.dragon_length > 0.0 and s.dragon_length < c.def.attack_dragon_below
-	# A dragon too big to hunt is a threat.
-	if not small_dragon and _flee(c, s, dt):
+	var ally := c.def.dragon_ally
+	if ally and s.foe_target != 0 and s.foe_dist < c.def.defend_range:
+		# A friend of dragons goes for what hurt one, whatever it was doing.
+		_chase_or_attack(c, s.foe_pos, s.foe_dist, s.foe_target)
+		return
+	var small_dragon := not ally and s.dragon_length > 0.0 and s.dragon_length < c.def.attack_dragon_below
+	# A dragon too big to hunt is a threat (never to a friend of dragons).
+	if not ally and not small_dragon and _flee(c, s, dt):
 		c.target = 0
 		return
 	if c.state == Creature.State.EAT:

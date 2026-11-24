@@ -288,6 +288,7 @@ func _apply(events: Array[Dictionary]) -> void:
 					var was_dead := d.vitals.dead
 					session.combat.hurt_dragon(d, e["damage"])
 					var by: Creature = e["creature"]
+					sim.dragon_attacked(by.id)
 					# Only the bite that strikes it down counts (two raiders may bite in one step).
 					if by.raid != 0 and d.vitals.dead and not was_dead:
 						session.raids.struck(by.raid, d.net_id)

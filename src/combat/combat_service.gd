@@ -200,6 +200,9 @@ func hurt_by(target: Dragon, amount: float, attacker: PlayerBody) -> float:
 		return hurt_dragon(target, amount, attacker as Dragon)
 	if target.vitals.dead or not _body_may_hurt(attacker, target):
 		return 0.0
+	if session.fauna.sim != null:
+		# The dragons' allies (the big cats) go for a human player who hurt one.
+		session.fauna.sim.dragon_attacked(-attacker.net_id)
 	var ratios := session.settings.effective()
 	var lost := apply_damage(target, amount * CombatRules.dealt_ratio(attacker.owner_peer != 0, target.owner_peer != 0, ratios), attacker.net_id)
 	_cue_hit(target, lost)

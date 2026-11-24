@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="FaunaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/life/fauna_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"snow_leopard"
+display_name = "Snow leopard"
+behaviour = &"predator"
+length = 1.35
+height = 0.68
+leg_length = 0.4
+head_size = 0.26
+scale_min = 0.9
+scale_max = 1.1
+color_body = Color(0.82, 0.82, 0.8, 1)
+color_belly = Color(0.95, 0.95, 0.93, 1)
+color_detail = Color(0.3, 0.3, 0.32, 1)
+feature = &"cat"
+walk_speed = 1.4
+run_speed = 13.0
+turn_rate = 5.0
+flee_distance = 30.0
+calm_distance = 55.0
+flee_seconds = 8.0
+rest_seconds = 8.0
+max_health = 50.0
+mass = 50.0
+meat = 25.0
+group_min = 1
+group_max = 2
+group_radius = 12.0
+home_radius = 140.0
+prey = Array[StringName]([&"goat", &"rabbit", &"deer"])
+bite_damage = 11.0
+attack_range = 1.5
+attack_interval = 0.8
+dragon_ally = true
+defend_range = 60.0
+cry_sound = &"growl"
+habitats = {
+&"snow": 3.0
+}

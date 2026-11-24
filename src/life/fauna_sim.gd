@@ -19,6 +19,9 @@ const CORPSE_RANGE := 40.0
 const PREDATOR_EAT_RATE := 2.0
 ## Spatial grid cell (m) for finding prey.
 const GRID := 32.0
+## Seconds a creature or human player that hurt a dragon stays a foe of
+## the dragons' allies (the big cats).
+const FOE_SECONDS := 30.0
 ## An archer's time between shots: the missile's cooldown × 1 ± this.
 const SHOT_JITTER := 0.15
 
@@ -47,6 +50,9 @@ var castle_losses := {}
 ## Seconds stepped so far, and farm id -> when it last raised its alarm.
 var time := 0.0
 var _farm_alarms := {}
+## Who hurt a dragon lately: target id (a creature's id, or -net id of a
+## human player, as Creature.target) -> sim time it stops being a foe.
+var dragon_foes := {}
 
 
 func _init(p_terrain: CreatureTerrain = null) -> void:
@@ -120,6 +126,13 @@ func damage(id: int, amount: float, killer: int = 0, breath: bool = false, from:
 	return true
 
 
+## Something hurt a dragon (server): `foe` is a creature's id, or -net id
+## of a human player. The dragons' allies go for it for FOE_SECONDS.
+func dragon_attacked(foe: int) -> void:
+	if foe != 0:
+		dragon_foes[foe] = time + FOE_SECONDS
+
+
 ## One server step of `dt` seconds. `viewers`: player dragon positions.
 ## `dragons`: [{"id", "position", "length"[, "egg", "centre", "velocity",
 ## "raid", "raid_only"]}] of living dragons (an egg is prey to predators;
@@ -132,6 +145,10 @@ func damage(id: int, amount: float, killer: int = 0, breath: bool = false, from:
 ## {"type": "shoot", "creature", "ability", "origin", "velocity"}.
 func step(dt: float, viewers: Array[Vector3], dragons: Array[Dictionary], corpses: Array[Dictionary]) -> Array[Dictionary]:
 	time += dt
+	if not dragon_foes.is_empty():
+		for foe: int in dragon_foes.keys():
+			if float(dragon_foes[foe]) < time or (foe > 0 and not creatures.has(foe)):
+				dragon_foes.erase(foe)
 	var grid := _build_grid()
 	var groups := _group_centres()
 	for c: Creature in creatures.values():
@@ -396,6 +413,8 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 	if c.def.behaviour != FaunaDef.PREDATOR and not c.is_fish():
 		_find_hunter(c, s, grid)
 	if c.def.behaviour == FaunaDef.PREDATOR:
+		if c.def.dragon_ally and not dragon_foes.is_empty():
+			_find_foe(c, s, dragons)
 		var corpse := _nearest_corpse(c, corpses)
 		if not corpse.is_empty():
 			s.corpse_pos = corpse["position"]
@@ -450,6 +469,29 @@ func _sense_raid(c: Creature, s: CreatureSenses, dragons: Array[Dictionary]) -> 
 			best_rank = rank
 			_sense_dragon(s, d, dist)
 			s.raid_target = true
+
+
+## A friend of dragons: the nearest of `dragon_foes` within its defend range
+## (a creature, or a human player among `dragons`).
+func _find_foe(c: Creature, s: CreatureSenses, dragons: Array[Dictionary]) -> void:
+	for foe: int in dragon_foes:
+		var at := Vector3.INF
+		if foe > 0:
+			var other: Creature = creatures.get(foe)
+			if other != null and other != c and other.state != Creature.State.HELD:
+				at = other.position
+		else:
+			for d in dragons:
+				if d["id"] == -foe:
+					at = d["position"]
+					break
+		if at == Vector3.INF:
+			continue
+		var dist := at.distance_to(c.position)
+		if dist < s.foe_dist and dist < c.def.defend_range:
+			s.foe_dist = dist
+			s.foe_pos = at
+			s.foe_target = foe
 
 
 func _nearest_corpse(c: Creature, corpses: Array[Dictionary]) -> Dictionary:

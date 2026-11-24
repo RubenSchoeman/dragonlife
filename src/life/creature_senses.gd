@@ -52,6 +52,12 @@ var herd_alarm := Vector3.INF
 ## Predators: nearest creature it hunts (null = none in range).
 var prey: Creature
 var prey_dist := INF
+## Dragon allies: the nearest creature or human player that hurt a dragon
+## lately (FaunaSim.dragon_foes; target id as Creature.target: a creature's
+## id, or -net id of a human player; 0 = none in range).
+var foe_pos := Vector3.INF
+var foe_dist := INF
+var foe_target := 0
 ## Predators: a corpse to eat (position INF = none).
 var corpse_pos := Vector3.INF
 

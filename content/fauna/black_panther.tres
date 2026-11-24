@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="FaunaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/life/fauna_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"black_panther"
+display_name = "Black panther"
+behaviour = &"predator"
+length = 1.6
+height = 0.8
+leg_length = 0.47
+head_size = 0.28
+scale_min = 0.9
+scale_max = 1.1
+color_body = Color(0.07, 0.07, 0.08, 1)
+color_belly = Color(0.12, 0.12, 0.13, 1)
+color_detail = Color(0.03, 0.03, 0.04, 1)
+feature = &"cat"
+walk_speed = 1.4
+run_speed = 14.0
+turn_rate = 5.0
+flee_distance = 30.0
+calm_distance = 55.0
+flee_seconds = 8.0
+rest_seconds = 8.0
+max_health = 60.0
+mass = 70.0
+meat = 35.0
+group_min = 1
+group_max = 1
+group_radius = 12.0
+home_radius = 140.0
+prey = Array[StringName]([&"deer", &"boar", &"lizard", &"rabbit"])
+bite_damage = 13.0
+attack_range = 1.5
+attack_interval = 0.8
+dragon_ally = true
+defend_range = 60.0
+cry_sound = &"growl"
+habitats = {
+&"swamp": 2.5,
+&"forest": 1.0
+}

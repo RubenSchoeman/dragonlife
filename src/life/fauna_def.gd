@@ -108,6 +108,11 @@ const KINDS: Array[String] = ["fauna", "humans", "siege"]
 @export var attack_interval := 1.0
 ## Attacks dragons shorter (body_length, m) than this; bigger ones it flees.
 @export var attack_dragon_below := 0.0
+## A friend of dragons (the big cats): never hunts or flees a dragon, and
+## goes for whatever hurt a dragon lately (an animal, a human, a human
+## player) within `defend_range` m (FaunaSim.dragon_foes).
+@export var dragon_ally := false
+@export var defend_range := 60.0
 
 @export_group("Produce")
 ## Farm animals: the good one gives (a good id: milk, eggs, wool; goods

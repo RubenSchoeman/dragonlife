@@ -954,3 +954,10 @@ Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--t
 | Tree shape for the server (Phase 30b task 2) | The server works the smooth union of the grown parts out per call (parts bucketed by 8 m boxes, ~3 µs) instead of sampling the grid; the grid is filled from the same function at its points | No grid needs to exist for server checks (headless tests, startup); the voxels and the server agree exactly at grid points and within trilinear error between them |
 | Crown floor measured (Phase 30b task 2) | The crown floor is traced from the shape, 2 m off the axis between two limbs; `crown_height` sets the crotch's top and the trunk stops a fork's radius under the fork | A capsule's ball end of a 10–16 m fork radius would bulge through the crotch; measuring keeps the nest floor, reach test and spots true to the voxels |
 | Tree paint (Phase 30b task 3) | Bark on the whole tree, moss in the kind's `leaf_color` only on near-flat upper faces; thinnest wood 2.5 m | Leafless trees: the leaf zones by height and distance had nothing left to paint; full-strength moss on every upward face turned whole limbs green; 2 m tips broke into floating bits far off |
+
+## Owner requests 2026-11-24 (big cats, hunger, level 100, toughness size)
+
+| Decision | Choice | Why |
+|---|---|---|
+| Big cats as allies | Leopards, snow leopards, black panthers never hunt or flee dragons and go for any creature or human player that hurt a dragon in the last 30 s within 60 m; dragon-on-dragon fights are not their business | Owner: "attack anyone that attacks a dragon"; a cat that joins dragon fights would side with both |
+| Cats can be hunted | A dragon may still kill and eat one | Owner asked only that they defend dragons; kept it a survival game |

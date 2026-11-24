@@ -327,3 +327,97 @@ func test_horse_body_has_a_raised_head_and_outruns_the_others() -> void:
 	var top := (m["body"] as ArrayMesh).get_aabb().end.y
 	assert_gt(top, horse.height + horse.neck_rise, "the head is carried above the back")
 	assert_eq(horse.habitats.keys(), [&"plains"])
+
+
+func test_big_cats_are_dragon_allies_with_their_look() -> void:
+	for id in [&"leopard", &"snow_leopard", &"black_panther"]:
+		var def := _def(id)
+		assert_not_null(def, "%s is in content" % id)
+		if def == null:
+			continue
+		assert_eq(def.behaviour, FaunaDef.PREDATOR, "%s hunts" % id)
+		assert_true(def.dragon_ally, "%s is a friend of dragons" % id)
+		assert_eq(def.feature, &"cat", "%s looks like a cat" % id)
+		assert_false(def.habitats.is_empty(), "%s lives somewhere" % id)
+	assert_true(_def(&"snow_leopard").habitats.has(&"snow"), "the snow leopard lives in the snow")
+	assert_true(_def(&"black_panther").habitats.has(&"swamp"), "the black panther lives in the swamp")
+	assert_false(_def(&"wolf").dragon_ally, "a wolf is no friend of dragons")
+
+
+func test_ally_never_hunts_or_flees_a_dragon() -> void:
+	var cat := Creature.new(6, _def(&"leopard"))
+	CreatureBrain.think(cat, _senses_with_dragon(Vector3(5, 0, 0), 0.8), 0.25)
+	assert_ne(cat.state, Creature.State.CHASE, "a hatchling is no prey to a leopard")
+	assert_ne(cat.state, Creature.State.FLEE, "nor does it run")
+	var cat2 := Creature.new(7, _def(&"leopard"))
+	CreatureBrain.think(cat2, _senses_with_dragon(Vector3(5, 0, 0), 2.4), 0.25)
+	assert_ne(cat2.state, Creature.State.FLEE, "it does not run from an adult dragon")
+
+
+func test_ally_goes_for_a_dragons_foe() -> void:
+	var cat := Creature.new(6, _def(&"leopard"))
+	var s := _senses_with_dragon(Vector3(5, 0, 0), 2.4)
+	s.foe_pos = Vector3(20, 0, 0)
+	s.foe_dist = 20.0
+	s.foe_target = 42
+	CreatureBrain.think(cat, s, 0.25)
+	assert_eq(cat.state, Creature.State.CHASE)
+	assert_eq(cat.target, 42, "it chases the foe")
+	s.foe_pos = Vector3(1, 0, 0)
+	s.foe_dist = 1.0
+	CreatureBrain.think(cat, s, 0.25)
+	assert_eq(cat.state, Creature.State.ATTACK, "and attacks it close up")
+
+
+func test_sim_leopard_defends_a_bitten_dragon() -> void:
+	var sim := FaunaSim.new(CreatureTerrain.new())
+	var cat := sim.spawn(_def(&"leopard"), 1.0, Vector3(0, 0, 0))
+	var wolf := sim.spawn(_def(&"wolf"), 1.0, Vector3(15, 0, 0))
+	wolf.tired = 1000.0
+	var dragons: Array[Dictionary] = [{"id": 3, "position": Vector3(16, 0, 0), "length": 0.8}]
+	var viewers: Array[Vector3] = [Vector3.ZERO]
+	var none: Array[Dictionary] = []
+	var cat_bites_dragon := 0
+	var wolf_bites := 0
+	var wolf_dead := false
+	for i in 600:
+		for e in sim.step(0.05, viewers, dragons, none):
+			if e["type"] == "bite_dragon":
+				if e["creature"] == cat:
+					cat_bites_dragon += 1
+				else:
+					wolf_bites += 1
+					sim.dragon_attacked((e["creature"] as Creature).id)  # as FaunaService does
+			elif e["type"] == "died" and e["creature"] == wolf:
+				wolf_dead = true
+				assert_eq(e["killer"], cat.id, "the leopard killed it")
+		if wolf_dead:
+			break
+	assert_gt(wolf_bites, 0, "the wolf bit the hatchling")
+	assert_true(wolf_dead, "the leopard went for the wolf and killed it")
+	assert_eq(cat_bites_dragon, 0, "the leopard never bit the dragon")
+
+
+func test_sim_leopard_goes_for_a_human_player_who_hurt_a_dragon() -> void:
+	var sim := FaunaSim.new(CreatureTerrain.new())
+	var cat := sim.spawn(_def(&"leopard"), 1.0, Vector3(0, 0, 0))
+	var dragons: Array[Dictionary] = [
+		{"id": 3, "position": Vector3(30, 0, 0), "length": 2.4},
+		{"id": 9, "position": Vector3(25, 0, 0), "length": 0.5, "human": true}]
+	var viewers: Array[Vector3] = [Vector3.ZERO]
+	var none: Array[Dictionary] = []
+	var bitten := false
+	for i in 200:
+		for e in sim.step(0.05, viewers, dragons, none):
+			assert_ne(e.get("dragon", 0), 3, "never bites the dragon")
+			if e["type"] == "bite_dragon" and e["dragon"] == 9:
+				bitten = true
+		if i == 10:
+			assert_eq(cat.target, 0, "no foe yet: it leaves the human alone")
+			sim.dragon_attacked(-9)
+		if bitten:
+			break
+	assert_true(bitten, "it bit the human player who hurt a dragon")
+	sim.time += FaunaSim.FOE_SECONDS + 1.0
+	sim.step(0.05, viewers, dragons, none)
+	assert_true(sim.dragon_foes.is_empty(), "a foe is forgotten after a while")
