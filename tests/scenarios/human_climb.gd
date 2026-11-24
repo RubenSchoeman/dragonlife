@@ -72,6 +72,26 @@ func run() -> void:
 	note("top", {"y": h.global_position.y, "crown_y": crown.y, "mode": DragonMode.NAMES[h.motion.mode], "in_crown": site.in_crown(h.global_position)})
 	check(on_top, "It climbs out and over the edge and stands on the crown floor (y %.1f, floor %.1f)" % [h.global_position.y, crown.y])
 	check(site.in_crown(h.global_position + Vector3.UP * 0.5) or site.flat_distance(h.global_position) < site.def.floor_radius + 6.0, "up in the crown")
+
+	# All the way from the foot, past the side limbs, at 10 times the pace.
+	var speed := site.def.climb_speed
+	site.def.climb_speed = speed * 10.0
+	DebugConsole.execute("tptree %s foot" % site.id)
+	await wait_physics_frames(5)
+	check(await _wait_grounded(h, 40.0), "Back at the foot")
+	_face_trunk(h, site)
+	h.input.move = Vector2(0.0, 1.0)
+	var low: Array = []
+	var whole := await _until(func() -> bool:
+		if Engine.get_physics_frames() % 120 == 0:
+			low.append("%s %.1f %.1f" % [DragonMode.NAMES[h.motion.mode], site.flat_distance(h.global_position), h.global_position.y - site.foot.y])
+			_face_trunk(h, site)
+		return h.motion.mode == DragonMode.GROUND and h.global_position.y > crown.y - 1.5, 90.0)
+	h.input.move = Vector2.ZERO
+	site.def.climb_speed = speed
+	note("whole_climb", low)
+	check(whole, "From the foot it climbs past the side limbs to the crown floor (y %.1f over the foot)" % (h.global_position.y - site.foot.y))
+
 	if not is_headless():
 		var cam := camera()
 		cam.global_position = h.global_position + Vector3(-10.0, 4.0, -8.0)

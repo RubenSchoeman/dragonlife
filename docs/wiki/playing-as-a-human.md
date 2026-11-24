@@ -25,7 +25,7 @@ The same keys as a dragon's: move, look with the mouse, sprint to run, the flap 
 
 ### Climbing an ancient tree
 
-Walk into the trunk of an [ancient tree](world.md#ancient-trees) and you hold on. Forward climbs, back climbs down, left and right go round the trunk; with no key held you hang on. Climbing is slow: about 0.6 m a second, some four minutes to the crown. Under the crown the branches are too tangled to crawl over: keep pressing forward and you haul yourself up through them and come out standing on the crown floor. The jump key lets go (and you fall). No climbing on a horse.
+Walk into the trunk of an [ancient tree](world.md#ancient-trees) and you hold on. Forward climbs, back climbs down, left and right go round the trunk; with no key held you hang on. Climbing is slow: about 0.7 m a second, some three and a half minutes to the crown. You crawl over the roots and past the limbs on the way. Where the trunk swells out into the great fork under the crown you cannot crawl over the overhang: keep pressing forward and you haul yourself up through it and come out standing on the crown floor. The jump key lets go (and you fall). No climbing on a horse.
 
 ## Riding a horse
 

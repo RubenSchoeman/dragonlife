@@ -51,7 +51,7 @@ Survivors walk back into their castle and are part of its garrison again. Every 
 
 ### A nest up an ancient tree
 
-Archers and catapults cannot reach a nest in an [ancient tree's crown](world.md#ancient-trees). Footmen and knights come anyway: they run to the trunk and climb it, slowly (about four minutes to the top), and come out on the crown floor to fight. Archers wait below. You can fight them on the crown floor, or meet them on the way up.
+Archers and catapults cannot reach a nest in an [ancient tree's crown](world.md#ancient-trees). Footmen and knights come anyway: they run to the trunk and climb it, slowly (about three and a half minutes to the top), and come out on the crown floor to fight. Archers wait below. You can fight them on the crown floor, or meet them on the way up.
 
 ## When you are away
 

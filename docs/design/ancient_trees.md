@@ -127,7 +127,7 @@ The Phase 30 trees (capsules and ellipsoids baked from a mesh) look lopsided and
 - Each segment writes into a float grid (1.5 m cells) only round itself, with a smooth union (polynomial smin, k from the thinner radius), so forks swell like wood. Oak: 224 segments, 1.8 M samples, 0.7 s in GDScript; a big baobab 1.3 s. Once per kind, cached.
 - The grid is handed to the add-on as baked data: `VoxelMeshSDF._set_data({v: 0, res, sdf_f32, min_pos, max_pos})`, `sdf_f32` with y fastest, then x, then z. **The terrain reads sample i at `min_pos + i * (max_pos - min_pos) / res`** (measured with a slab): corners, with `max_pos` one cell past the last sample. The add-on's own bake writes cell-centre values, so baked SDFs sit half a cell off: that is where Phase 30's 1.3 m floor sink came from.
 - Measured: voxels match the grid to 0.16 m mean (1.4 worst), a ray lands on the crown floor 0.13 m from the grid's floor, frame time unchanged (6.9 ms median flying round 10 trees). The runtime cost is the same as before (a modifier per tree); only the one-off fill differs.
-- **The server samples the same grid** (trilinear) instead of the analytic parts, so server checks and voxels agree by construction. The crown floor, trunk axis and crown are measured from the skeleton and grid, not set by hand.
+- **The server samples the same grid** (trilinear) instead of the analytic parts, so server checks and voxels agree by construction (task 2 chose instead to work out the same smooth union per call, from which the grid is filled: the same values, no grid needed on the server). The crown floor, trunk axis and crown are measured from the skeleton and grid, not set by hand.
 - Leafless. Up-facing wood can take a moss tint; the leaf textures go.
 - The crotch floor comes out a few metres over the set crown height (the smooth union swells it); task 2 measures it and the reach test uses the measured floor.
 - A fir needs its own form (a leader up the middle with whorls of level branches); the spike's fir is only a narrower oak. The baobab's limbs rise steeply and put its floor at 154 m.
@@ -151,12 +151,12 @@ The Phase 30 trees (capsules and ellipsoids baked from a mesh) look lopsided and
 ## Known limits
 
 - NPC raiders climb only for a target in a crown; a player dragon sitting in a crown with no nest there is only watched from below.
-- A hauling climber is hidden in the branches for the last ~25 m.
+- A hauling climber is hidden in the wood of the fork for its last metres (from 12 m under the crotch).
 - The human's picture has no climbing pose yet (it is drawn standing).
-- Leaf masses are solid terrain: you land on them, you cannot fly through them.
+- The trees are leafless (Phase 30b): no shade, no leaf cover for a nest.
 - The tree burns no more than the land does.
-- Flying NPC dragons only look ahead at the ground, not at trees: one cruising low can pass through a trunk or a leaf mass (no physics for NPCs).
+- Flying NPC dragons only look ahead at the ground, not at trees: one cruising low can pass through a trunk or a limb (no physics for NPCs).
 - Plants (`FloraScatter`) are not drawn inside a tree's footprint. Grass and bushes do not grow on branches.
-- The voxel crown floor sits about 1.3 m under the analytic one (the bake rounds thin parts down); `in_crown` allows 2 m. Hidden surfaces near the outside of a tree (a part's end just under a floor) sink the baked surface further, so parts end at least half a floor's thickness inside (task 6 fix: the trunk's top ends in the middle of the crown floor, shape VERSION 2).
-- Old bake files for changed kinds stay in the cache folder (a few hundred kB each).
+- Thin branch ends can show small floating bits far off (the coarse voxel LODs); the thinnest wood is 2.5 m to keep that rare.
+- Old grid files for changed kinds stay in the cache folder (a few MB each, compressed).
 - From far off a tree is grey-blue in the haze like the mountains: fine for now (performance first).
