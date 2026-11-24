@@ -117,6 +117,21 @@ See `docs/ROADMAP.md`, Phase 30:
 - No limit on how many climb at once (the plan's "one at a time" was dropped: a party is 3–6, they arrive spread out). Off-screen (`RaidRules.settle`), a tree nest's mate gets `TREE_EDGE` (× 2 on top of `HOME_EDGE`): five footmen beat a fire mate on the ground but not up a tree.
 - Scenario `tree_raid` (raiders put by the tree, the climb 10 × faster): footmen climb, come out on the crown, break an egg; no archer climbs.
 
+## Phase 30b: grown trees (owner request 2026-11-24)
+
+The Phase 30 trees (capsules and ellipsoids baked from a mesh) look lopsided and have gaps: overlapping closed meshes bake badly (a cell takes its sign from the nearest triangle, so hidden surfaces near the outside punch holes and sink floors), and the leaf masses are blobs. The owner accepts leafless trees if that is what a natural shape costs.
+
+**Grow, then write the distance field directly** (spike `spikes/tree_grow.gd`, `spikes/tree_grow_spike.gd`):
+- Skeleton of short tapered segments: a trunk (flared, a slight lean that comes back), buttress roots running out and down into the ground, a crotch (flattened swelling) at the great fork whose top is the crown floor, main limbs evenly round the fork, side limbs in tiers lower down, every limb forking in two (a 0.55–0.65 / rest share) to thin tips.
+- Natural rules: pipe model radii (r_parent^2.3 = sum of the children's), fork planes turned by the golden angle each level (the crown fills evenly, no lopsidedness), a small bend up and out per step, a little noise; seeded per kind.
+- Each segment writes into a float grid (1.5 m cells) only round itself, with a smooth union (polynomial smin, k from the thinner radius), so forks swell like wood. Oak: 224 segments, 1.8 M samples, 0.7 s in GDScript; a big baobab 1.3 s. Once per kind, cached.
+- The grid is handed to the add-on as baked data: `VoxelMeshSDF._set_data({v: 0, res, sdf_f32, min_pos, max_pos})`, `sdf_f32` with y fastest, then x, then z. **The terrain reads sample i at `min_pos + i * (max_pos - min_pos) / res`** (measured with a slab): corners, with `max_pos` one cell past the last sample. The add-on's own bake writes cell-centre values, so baked SDFs sit half a cell off: that is where Phase 30's 1.3 m floor sink came from.
+- Measured: voxels match the grid to 0.16 m mean (1.4 worst), a ray lands on the crown floor 0.13 m from the grid's floor, frame time unchanged (6.9 ms median flying round 10 trees). The runtime cost is the same as before (a modifier per tree); only the one-off fill differs.
+- **The server samples the same grid** (trilinear) instead of the analytic parts, so server checks and voxels agree by construction. The crown floor, trunk axis and crown are measured from the skeleton and grid, not set by hand.
+- Leafless. Up-facing wood can take a moss tint; the leaf textures go.
+- The crotch floor comes out a few metres over the set crown height (the smooth union swells it); task 2 measures it and the reach test uses the measured floor.
+- A fir needs its own form (a leader up the middle with whorls of level branches); the spike's fir is only a narrower oak. The baobab's limbs rise steeply and put its floor at 154 m.
+
 ## Known limits
 
 - NPC raiders climb only for a target in a crown; a player dragon sitting in a crown with no nest there is only watched from below.

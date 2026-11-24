@@ -348,6 +348,15 @@ Done 2026-11-24: end-of-phase full check (1097 unit tests, 106 scenarios, mp, ex
 
 **Play-test:** `tptree crown`, build a nest up there; `garrison on`: archers below cannot hit you, raiders climb up slowly; as a human, climb a trunk.
 
+## 🟨 Phase 30b — Grown ancient trees (design note `docs/design/ancient_trees.md`, "Phase 30b")
+
+Owner request 2026-11-24: the trees look lopsided and gappy; make them natural, leafless if need be, without costing frame rate. A tree is grown as a skeleton (trunk, buttress roots, a great fork whose crotch is the crown floor, limbs forking to the tips) and its distance field written straight into a grid the terrain uses (no mesh bake); the server samples the same grid.
+
+- [x] Spike `spikes/tree_grow_spike.gd`: grow + grid fill 0.7–1.3 s per kind, voxels match the grid to 0.16 m, floor ray to 0.13 m, frame time unchanged (6.9 ms median with 10 trees); frame rate on the HUD (task 1)
+- [ ] `TreeGrower` rule class (forms: spreading, leader for the fir, bottle for the baobab, pillars for the banyan) and grid fill (worker thread, cached); `AncientTreeShape` samples the grid (sdf, floor measured from the grid, crown, trunk axis); leaves and the mesh bake go; unit tests (reach test on the measured floor) (task 2)
+- [ ] In the world: the layer uses the grids; bark paint everywhere, moss on up-facing wood, no leaf paint; seven kinds tuned with screenshots; perf check (task 3)
+- [ ] Nest, climb and raid on the new shapes (`tree_nest`, `human_climb`, `tree_raid`, `ancient_tree`, mp); wiki; full check (task 4)
+
 ---
 
 ## After the base game
