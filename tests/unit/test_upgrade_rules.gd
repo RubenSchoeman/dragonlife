@@ -112,9 +112,9 @@ func test_shipped_upgrades() -> void:
 		assert_true(u.display_name != "" and u.description != "", "%s is named and described" % u.id)
 		var changes := 0
 		for g in UpgradeDef.GROUPS:
-			if u.per_rank(g) != 0.0:
+			if u.per_rank(g) != 0.0 and g != &"size":
 				changes += 1
-		assert_eq(changes, 1, "%s changes one group" % u.id)
+		assert_eq(changes, 1, "%s changes one group (size rides along)" % u.id)
 	# At their last ranks every upgrade together leaves a dragon sound.
 	var ranks := {}
 	for u in all:
@@ -228,3 +228,30 @@ func test_every_point_fits_in_one_upgrade() -> void:
 	var hide := UpgradeRules.by_id(&"tough_hide")
 	var f: float = UpgradeRules.factors({"tough_hide": points})[&"health"]
 	assert_between(f, 1.5, 3.0, "99 points of tough hide: health × %.2f" % f)
+
+
+func test_size_grows_the_body() -> void:
+	var grown := DragonDef.new()
+	var hide := _up("hide", &"health", 0.1)
+	hide.size = 0.03
+	var list: Array[UpgradeDef] = [hide]
+	var d := UpgradeRules.apply(grown, {"hide": 5}, list)
+	assert_almost_eq(d.model_scale, grown.model_scale * 1.15, 0.0001, "five ranks: 15 % bigger")
+	assert_almost_eq(d.body_length, grown.body_length * 1.15, 0.0001)
+	assert_almost_eq(d.wing_length, grown.wing_length * 1.15, 0.0001)
+	assert_almost_eq(d.bite_reach, grown.bite_reach * 1.15, 0.0001, "reaches grow with it")
+	assert_almost_eq(d.head_length, grown.head_length * 1.15, 0.0001)
+	assert_almost_eq(d.max_health, grown.max_health * 1.5, 0.001, "and the health as before")
+	assert_eq(d.walk_speed, grown.walk_speed, "speeds are not changed")
+	var tough := UpgradeRules.by_id(&"tough_hide")
+	assert_gt(tough.size, 0.0, "Tough hide makes a dragon bigger")
+	assert_eq(UpgradeRules.group_of(tough), &"health", "its row shows health")
+
+
+func test_dragon_size_follows_its_upgrades() -> void:
+	var d := Dragon.new(DragonDef.load_by_id(&"fire"))
+	assert_almost_eq(d.size(), 1.0, 0.0001, "a plain adult")
+	d.experience.upgrades = {"tough_hide": 5}
+	d.regrow()
+	assert_almost_eq(d.size(), 1.0 + 5.0 * UpgradeRules.by_id(&"tough_hide").size, 0.0001, "bigger with tough hide")
+	d.free()

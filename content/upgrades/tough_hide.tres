@@ -6,8 +6,9 @@
 script = ExtResource("1")
 id = &"tough_hide"
 display_name = "Tough hide"
-description = "Thicker scales: more health, and it heals faster."
+description = "Thicker scales: more health, it heals faster, and the dragon grows bigger."
 max_rank = 5
 cost = 1
 min_level = 1
 health = 0.1
+size = 0.03

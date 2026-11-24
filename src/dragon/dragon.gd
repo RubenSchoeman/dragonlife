@@ -118,12 +118,16 @@ func _grown() -> DragonDef:
 
 
 ## Recomputes its numbers and ability after its upgrades changed (bars keep
-## their share; the body does not change shape).
+## their share); an upgrade that changes its size (Tough hide) rebuilds
+## its collision and model.
 func regrow() -> void:
+	var old_scale := def.model_scale
 	def = _grown()
 	motion.def = def
 	vitals.resize(def)
 	_refresh_ability()
+	if not is_equal_approx(old_scale, def.model_scale) and is_inside_tree():
+		_build_body()
 
 
 ## Grows (or shrinks) to `new_stage`: grown numbers, collision, look and
@@ -201,8 +205,11 @@ func _build_body() -> void:
 	add_child(model)
 
 
-## How big it is next to an adult of its species (the stage's size).
+## How big it is next to an adult of its species: the stage's size, times
+## what its upgrades add (Tough hide).
 func size() -> float:
+	if species != null and def != null and species.model_scale > 0.0:
+		return def.model_scale / species.model_scale
 	return stage.size if stage != null else 1.0
 
 

@@ -47,7 +47,8 @@ func run() -> void:
 	var max0 := d.vitals.health.max_value
 	var value := (hide["value"] as Label).text
 	note("tough_hide_value", value)
-	check(value == "Health %s → %s" % [UpgradeScreen._num(max0), UpgradeScreen._num(max0 * 1.1)], "It shows health now and after (%s)" % value)
+	check(value.begins_with("Health %s → %s" % [UpgradeScreen._num(max0), UpgradeScreen._num(max0 * 1.1)]), "It shows health now and after (%s)" % value)
+	check(value.ends_with("Size ×1.00 → ×1.03"), "and the size it grows to (%s)" % value)
 	buy.pressed.emit()
 	await wait_frames(2)
 	check(int(d.experience.upgrades.get("tough_hide", 0)) == 1, "The button buys a rank")

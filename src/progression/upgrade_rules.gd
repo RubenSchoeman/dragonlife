@@ -100,6 +100,11 @@ static func apply(grown: DragonDef, ranks: Dictionary, list: Array[UpgradeDef] =
 	for g: StringName in FIELDS:
 		for field: StringName in FIELDS[g]:
 			d.set(field, float(d.get(field)) * f[g])
+	var size: float = f[&"size"]
+	if not is_equal_approx(size, 1.0):
+		for field: StringName in GrowthRules.LENGTHS + GrowthRules.HEAD:
+			d.set(field, float(d.get(field)) * size)
+		d.model_scale *= size
 	return d
 
 
@@ -163,7 +168,8 @@ static func bought(u: UpgradeDef, ranks: Dictionary) -> Dictionary:
 	return out
 
 
-## The group `u` changes (its first non-zero one), or &"" for none.
+## The group `u` changes (its first non-zero one; `size` rides along with
+## another), or &"" for none.
 static func group_of(u: UpgradeDef) -> StringName:
 	for g in UpgradeDef.GROUPS:
 		if u.per_rank(g) != 0.0:

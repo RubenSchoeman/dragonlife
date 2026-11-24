@@ -29,12 +29,21 @@ func run() -> void:
 	# Health: more of it, the bar keeps its share.
 	var health := d.vitals.health
 	var max0 := health.max_value
+	var size0 := d.size()
+	var capsule0 := ((d.get_node("Body") as CollisionShape3D).shape as CapsuleShape3D).radius
 	health.set_value(max0 * 0.5)
 	said = DebugConsole.execute("upgrade tough_hide")
 	note("tough_hide", said)
 	check(said.contains("rank 1"), "Tough hide is bought (%s)" % said)
 	check(is_equal_approx(health.max_value, max0 * 1.1), "Health is 10 %% more (%.1f -> %.1f)" % [max0, health.max_value])
 	check(absf(health.fraction() - 0.5) < 0.01, "and the bar keeps its share (%.2f)" % health.fraction())
+	# Owner request 2026-11-24: Tough hide makes the dragon bigger.
+	var grow := 1.0 + UpgradeRules.by_id(&"tough_hide").size
+	check(is_equal_approx(d.size(), size0 * grow), "The dragon is bigger (%.2f -> %.2f)" % [size0, d.size()])
+	var capsule1 := ((d.get_node("Body") as CollisionShape3D).shape as CapsuleShape3D).radius
+	check(is_equal_approx(capsule1, capsule0 * grow), "and so is its body (%.3f -> %.3f m)" % [capsule0, capsule1])
+	if d.model != null:
+		check(is_equal_approx(d.model.def.model_scale, d.def.model_scale), "and its model")
 	check(s.upgrade_points(d) == 11, "One point is spent (%d left)" % s.upgrade_points(d))
 
 	# Strength: a bite on a still NPC dragon takes more.

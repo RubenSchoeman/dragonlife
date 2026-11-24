@@ -49,10 +49,12 @@ Press **U** to open the upgrade screen. It shows your level, XP and points, and 
 | **Sleek Wings** | Smoother wings: keeps more speed when climbing out of a dive (a zoom climb). | −12 % drag in a zoom climb | 5 a tier, up to 100 | 1 point | 1 |
 | **Strong claws** | Harder bite and claws: more damage to animals and dragons. | +10 % bite and claw damage | 5 a tier, up to 100 | 1 point | 1 |
 | **Strong Wings** | Broader wing muscles: climbs faster when flapping. | +15 % climb speed when flapping | 5 a tier, up to 100 | 1 point | 1 |
-| **Tough hide** | Thicker scales: more health, and it heals faster. | +10 % health and healing | 5 a tier, up to 100 | 1 point | 1 |
+| **Tough hide** | Thicker scales: more health, it heals faster, and the dragon grows bigger. | +10 % health and healing, +3 % body size | 5 a tier, up to 100 | 1 point | 1 |
 <!-- /table -->
 
 Ranks of one upgrade add up: five ranks of Tough hide give +50 % health.
+
+**Tough hide makes you bigger.** Each rank also grows your dragon by 3 % (body, wings, reach): five ranks make it 15 % bigger, and other players see it too. A bigger dragon reaches further but is also an easier target.
 
 **Tiers.** Five ranks fill an upgrade's five pips green. You can keep going: the next rank turns the first pip orange, and when all five are orange the next tier starts in another colour (red, purple, blue and so on, 20 tiers in all). You can put every point you have into one upgrade. Each rank of a new tier gives 60 % of what a rank of the tier before gave (the second tier's ranks +6 % health each, the third's +3.6 %), so spreading points still pays, but nothing stops you going all in. Hover over the pips to see the rank and tier. *Inner fire* cannot be bought by a dragon with no ability yet.
 

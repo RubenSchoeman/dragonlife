@@ -1197,6 +1197,12 @@ func _levelling(a: int, b: int, pa: NetPlayer, pb: NetPlayer) -> void:
 	check(int((seen.get("upgrades", {}) as Dictionary).get("tough_hide", 0)) == 2 and int(seen.get("points", -1)) == 0, "BotA's client should know its ranks (%s, %s points)" % [seen.get("upgrades"), seen.get("points")])
 	check(absf(float(seen.get("max_health", 0.0)) - pa.dragon.def.max_health) < 0.01, "and use the server's numbers (health %s, server %.1f)" % [seen.get("max_health"), pa.dragon.def.max_health])
 	check(absf(float(seen.get("health_bar", 0.0)) - pa.dragon.vitals.health.max_value) < 0.5, "its health bar too (%s, server %.1f)" % [seen.get("health_bar"), pa.dragon.vitals.health.max_value])
+	# Tough hide grows the dragon, and the other player sees it bigger.
+	var big := pa.dragon.size()
+	check(big > 1.05, "Tough hide makes BotA's dragon bigger on the server (%.2f)" % big)
+	var seen_size := float((await ask(b, "size_of", {"id": pa.dragon.net_id})).get("size", -1.0))
+	note("size_seen_by_b", seen_size)
+	check(seen_size < 0.0 or absf(seen_size - big) < 0.001, "BotB draws it at the same size (%.2f, server %.2f; -1: out of sight)" % [seen_size, big])
 	session.reset_upgrades(a)
 	session.set_player_xp(a, 0.0)
 
@@ -1595,6 +1601,10 @@ func _run_bot() -> void:
 				result["max_health"] = mine.def.max_health
 				result["health_bar"] = main().session.local_vitals().health.max_value
 				result["message"] = "\n".join(main().session.nesting.current_message())
+			"size_of":
+				# How big another dragon is drawn here (Tough hide grows it).
+				var other: Dragon = main().session.dragons.get(int(c["args"]["id"]))
+				result["size"] = other.size() if other != null else -1.0
 			"sounds":
 				var played := {}
 				for id: StringName in main().session.cues.played:

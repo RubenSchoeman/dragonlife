@@ -178,6 +178,12 @@ func refresh() -> void:
 			value.text = "%s %s" % [p[0], _num(p[1])]
 		else:
 			value.text = "%s %s → %s" % [p[0], _num(p[1]), _num(p[2])]
+		if u.size != 0.0:
+			# Tough hide grows the body too.
+			var lv := LevelRules.def()
+			var now := 1.0 + u.size * UpgradeRules.weight(u, rank, lv)
+			var next := 1.0 + u.size * UpgradeRules.weight(u, mini(rank + 1, UpgradeRules.rank_cap(u, lv)), lv)
+			value.text += "   Size ×%.2f" % now if rank >= UpgradeRules.rank_cap(u, lv) else "   Size ×%.2f → ×%.2f" % [now, next]
 		var why := UpgradeRules.refusal(u, xp, ranks, has_ability)
 		var buy := row["buy"] as Button
 		buy.disabled = why != "" or d.vitals.dead

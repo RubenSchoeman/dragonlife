@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 29
+const PROTOCOL_VERSION := 30
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -1116,6 +1116,9 @@ func _upgrades_changed(player: NetPlayer) -> void:
 	player.upgrades_dirty = true
 	if not player.body.simulated:
 		_send_upgrades(player)
+	if config.mode != NetConfig.Mode.SINGLEPLAYER:
+		# Every peer draws it at its size (Tough hide makes a dragon bigger).
+		dragon_ranks.rpc(player.dragon.net_id, player.dragon.experience.upgrades)
 
 
 func _send_upgrades(player: NetPlayer) -> void:
@@ -1770,6 +1773,8 @@ func _send_spawn(peer: int, b: PlayerBody, bytes: PackedByteArray) -> void:
 		PlayerBody.KIND_DRAGON:
 			var d := b as Dragon
 			spawn_dragon.rpc_id(peer, d.net_id, d.owner_peer, d.player_name, String(d.def.id), String(d.stage.id), bytes)
+			if not d.experience.upgrades.is_empty():
+				dragon_ranks.rpc_id(peer, d.net_id, d.experience.upgrades)
 		PlayerBody.KIND_HUMAN:
 			var h := b as HumanBody
 			spawn_human.rpc_id(peer, h.net_id, h.owner_peer, h.player_name, String(h.def.id), bytes)
@@ -1950,6 +1955,16 @@ func dragon_stage(id: int, stage: String) -> void:
 	var def := GrowthRules.by_id(StringName(stage))
 	if d != null and def != null:
 		d.set_stage(def)
+
+
+## A player's dragon's upgrade ranks (sent to every peer and with
+## `spawn_dragon`): others draw it at the size they give.
+@rpc("authority", "call_remote", "reliable")
+func dragon_ranks(id: int, ranks: Dictionary) -> void:
+	var d: Dragon = dragons.get(id)
+	if d != null and d.experience.upgrades != ranks:
+		d.experience.upgrades = ranks.duplicate()
+		d.regrow()
 
 
 ## The server's word on the local dragon's age (days).

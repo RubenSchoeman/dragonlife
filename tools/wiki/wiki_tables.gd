@@ -394,7 +394,7 @@ func upgrades() -> String:
 		"dig": "+%s %% digging speed", "strength": "+%s %% bite and claw damage",
 		"ability": "+%s %% ability damage and effect", "hunger": "%s %% food and water drain",
 		"climb": "+%s %% climb speed when flapping", "senses": "+%s %% hunt sense time and reach",
-		"zoom": "%s %% drag in a zoom climb",
+		"zoom": "%s %% drag in a zoom climb", "size": "+%s %% body size",
 	}
 	var rows: Array = []
 	for u: Resource in reg.all("upgrades"):
