@@ -132,7 +132,7 @@ Leopards (forest, plains, desert), snow leopards (snow peaks) and black panthers
 
 ## 6. Corpses
 
-A creature at 0 health becomes a corpse item at its place: `FoodDef` = `meat_food`, `left` 1, food `meat_for(scale)` (stored as `portions` of `meat_food`), `rot_at` = now + `rot_seconds` (default 600 s of world time). Eaten with held `F` like any food (Phase 5 rate: 25 food/s; a deer gives ~60, a rabbit 10); shrinks on screen as it is eaten. Wolves eat corpses too. Saved in `entities.json` (format 2 added `portions`, `fauna`, `scale`, `rot_at`; migration gives the defaults). Carried corpses are dropped (saved where the carrier was) when saving.
+A creature at 0 health becomes a corpse item at its place: `FoodDef` = `meat_food`, `left` 1, food `meat_for(scale)` (stored as `portions` of `meat_food`), `rot_at` = now + `rot_seconds` (default 600 s of world time). Eaten with held `F` like any food (Phase 5 rate: 25 food/s; a deer gives ~21, a rabbit 3 since the owner request of 2026-11-24, meat × 0.35); shrinks on screen as it is eaten. Wolves eat corpses too. Saved in `entities.json` (format 2 added `portions`, `fauna`, `scale`, `rot_at`; migration gives the defaults). Carried corpses are dropped (saved where the carrier was) when saving.
 
 ## As built
 

@@ -106,7 +106,8 @@ func run() -> void:
 	note("hunger_after_deer", brain.hunger)
 	note("eaten", w.eaten)
 	check(_corpse(&"deer") == null, "The deer is eaten up")
-	check(w.eaten > 50.0 and brain.hunger < 0.5, "It ate %.0f food and is not hungry any more (hunger %.2f)" % [w.eaten, brain.hunger])
+	# A deer is a small meal since the owner request of 2026-11-24.
+	check(w.eaten > 15.0 and brain.hunger < 0.9, "It ate %.0f food and is less hungry (hunger %.2f)" % [w.eaten, brain.hunger])
 	check(await _until(func() -> bool: return brain.state == WildBrain.State.REST, 120.0), "Then it goes home (%s)" % brain.state_name())
 	check(Territories.flat(wd.global_position, lair) < WildBrain.LAIR_ARRIVE + 0.5 and wd.motion.mode != DragonMode.AIR, "and stands at its lair again")
 

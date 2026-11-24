@@ -78,8 +78,12 @@ func run() -> void:
 			corpse = item
 	check(w.items.items.size() == items_before + 1 and corpse != null, "The rabbit leaves a corpse")
 	if corpse != null:
-		await wait_seconds(3.0)
-		check(wolf.state == Creature.State.EAT, "The wolf eats the corpse (%s)" % wolf.state_name())
+		# A rabbit is a mouthful (3 food): watch for the wolf at it.
+		var ate := false
+		for i in 40:
+			await wait_seconds(0.1)
+			ate = ate or wolf.state == Creature.State.EAT
+		check(ate, "The wolf eats the corpse (%s)" % wolf.state_name())
 		check(corpse.left < 1.0, "The corpse gets smaller as the wolf eats (%.2f)" % corpse.left)
 	DebugConsole.execute("killall")
 

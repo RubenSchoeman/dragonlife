@@ -65,7 +65,8 @@ func run() -> void:
 	var food0 := d.vitals.food.value
 	var size0 := FoodItems.draw_scale(corpse)
 	d.input.eat = true
-	await wait_seconds(1.0)
+	# A deer is a small meal now (owner request 2026-11-24): look before it is gone.
+	await wait_seconds(0.3)
 	check(player.last_feed.begins_with("food"), "Holding F eats the corpse (%s)" % player.last_feed)
 	check(corpse.left < 1.0 and FoodItems.draw_scale(corpse) < size0, "It shrinks as it is eaten (left %.2f)" % corpse.left)
 	await screenshot("eating_deer")

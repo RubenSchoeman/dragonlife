@@ -51,8 +51,8 @@ func test_an_adult_keeps_levelling() -> void:
 		var to_10 := (LevelRules.xp_for_level(10) - young) / per_day
 		var to_max := (LevelRules.xp_for_level(LevelRules.def().max_level) - young) / per_day
 		gut.p("%s: an adult earns %.0f XP a day: level 10 %.1f days later, level %d %.0f days later" % [id, per_day, to_10, LevelRules.def().max_level, to_max])
-		assert_between(per_day, 60.0, 200.0, "%s: a hunting adult earns %.0f XP a day" % [id, per_day])
-		assert_between(to_10, 4.0, 20.0, "%s: level 10 comes %.1f days after the adult day" % [id, to_10])
+		assert_between(per_day, 60.0, 300.0, "%s: a hunting adult earns %.0f XP a day" % [id, per_day])
+		assert_between(to_10, 2.0, 20.0, "%s: level 10 comes %.1f days after the adult day" % [id, to_10])
 		assert_gt(to_max, 40.0, "%s: the last level takes a long life (%.0f days)" % [id, to_max])
 
 

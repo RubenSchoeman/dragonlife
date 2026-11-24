@@ -67,7 +67,8 @@ func test_prey_sizes() -> void:
 	for sp in _species():
 		for r in BalanceTable.prey(sp):
 			if r["animal"] == &"deer":
-				assert_between(r["adult_minutes"], 8.0, 25.0, "%s: a deer feeds an adult %.0f min" % [sp.id, r["adult_minutes"]])
+				# Owner request 2026-11-24: animals fill much less (meat × 0.35), a dragon must hunt more.
+				assert_between(r["adult_minutes"], 3.0, 10.0, "%s: a deer feeds an adult %.0f min" % [sp.id, r["adult_minutes"]])
 			if r["health"] < 15.0:
 				assert_lt(r["adult_bars"], 0.25, "%s: a %s is a snack (%.2f bars)" % [sp.id, r["animal"], r["adult_bars"]])
 			assert_lt(r["kill_xp"], LevelRules.xp_for_level(2), "%s: no single kill is a level (%s %.0f XP)" % [sp.id, r["animal"], r["kill_xp"]])
