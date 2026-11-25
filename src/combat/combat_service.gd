@@ -28,6 +28,8 @@ var trees: FloraFinder
 ## Server: finds plants a claw strike knocks dry grass or sticks off.
 var givers: FloraFinder
 var _ground: WorldCreatureTerrain
+## Server: things let go of in the air, falling.
+var falls: Falls
 
 
 func _init(p_session: Session = null) -> void:
@@ -47,6 +49,7 @@ func start(world: World) -> void:
 	trees.roads = world.road_net()
 	givers.roads = world.road_net()
 	_ground = WorldCreatureTerrain.new(world)
+	falls = Falls.new(session, _ground)
 
 
 ## The player's own dragon: give it the means to decide on clinging.
@@ -73,6 +76,8 @@ func tick() -> void:
 	if session.is_server():
 		for player: NetPlayer in session.players.values():
 			_update_grip(player, 1.0 / Engine.physics_ticks_per_second)
+		if falls != null:
+			falls.tick(1.0 / Engine.physics_ticks_per_second)
 
 
 # --- Server -------------------------------------------------------------------
@@ -541,7 +546,8 @@ func bite_would_reach_dragon(d: Dragon, other: Dragon) -> bool:
 	return _bite_gap(d, d.mouth(), other) <= d.def.bite_reach
 
 
-## Drops whatever the player carries, where its mouth is (server).
+## Drops whatever the player carries from its mouth (server): it falls
+## with the dragon's velocity (Falls).
 func drop(player: NetPlayer) -> void:
 	var d := player.dragon
 	var at := d.carry_point()
@@ -550,27 +556,12 @@ func drop(player: NetPlayer) -> void:
 		player.carried_item = 0
 		if item != null:
 			item.carried_by = 0
-			item.position = ground_below(at)
-			item.version += 1
-			if session.nesting.take_in(item, player.peer_id) == null and session.world.items.items.has(item.id):
-				session.courtship.offer(item, player)
+			falls.drop_item(item, at, d.motion.velocity, player.peer_id)
 	if player.held_creature != 0:
 		var c := session.fauna.sim.get_creature(player.held_creature)
 		player.held_creature = 0
 		if c != null:
-			c.state = Creature.State.IDLE
-			c.held_by = 0
-			c.think_in = 0.0
-			var s := _ground.sample(at.x, at.z)
-			if c.is_fish():
-				if s.y < FISH_DROP_WATER:
-					c.position = Vector3(at.x, s.x, at.z)
-					session.fauna.damage(c.id, c.health + 1.0, -d.net_id)  # a fish on land dies
-					return
-				c.position = Vector3(at.x, TerrainShape.SEA_LEVEL - c.def.swim_depth_min, at.z)
-			else:
-				c.position = Vector3(at.x, s.x, at.z)
-			c.home = c.position
+			falls.drop_creature(c, at, d.motion.velocity, d.net_id)
 
 
 ## Where something let go at `p` comes to rest: the ground (or the sea
@@ -616,6 +607,7 @@ func _grab_item(player: NetPlayer, item: FoodItem) -> bool:
 	if not _nothing_carried(player) or item.carried_by != 0 or not CombatRules.can_carry(d.def, item.mass()):
 		return false
 	item.carried_by = d.net_id
+	item.stop_falling()  # caught on the way down
 	item.position = d.carry_point()
 	item.version += 1
 	player.carried_item = item.id

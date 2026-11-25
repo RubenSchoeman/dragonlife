@@ -52,6 +52,7 @@ func run() -> void:
 	check(Vector2(home.x - hunt_at.x, home.z - hunt_at.z).length() >= 35.0, "It was carried far")
 	d.input.bite = false
 	await wait_physics_frames(3)
+	check(await wait_for_falls(), "It falls to the ground")
 	check(corpse.carried_by == 0 and corpse.position.distance_to(home) < 6.0, "Dropped at home")
 	var ground := world().shape.height_at(corpse.position.x, corpse.position.z)
 	check(absf(corpse.position.y - ground) < 1.0, "It lies on the ground")

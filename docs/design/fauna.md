@@ -114,9 +114,17 @@ Press Mouse 1 → **bite** (client asks the server; the host calls directly). Th
 2. If Mouse 1 is still held and the target (now or after dying) weighs at most `carry_capacity`, it is **carried**: a corpse becomes a carried item; a living creature is `held` and takes `grip_damage` per second until it dies (then it is a carried corpse).
 3. Else the nearest food item or corpse within reach is picked up (if light enough).
 
-Releasing Mouse 1 drops what is carried where the mouth is (it falls to the ground below). Carried things follow the carrier's mouth on every machine (the carrier's net id is in the item or creature state; clients place them from the carrier's interpolated dragon). Load slows flight: `DragonMotion.load` = carried mass / `carry_capacity` lowers flap climb and flap speed by up to 50 %.
+Releasing Mouse 1 drops what is carried from the mouth (see **Dropping** below). Carried things follow the carrier's mouth on every machine (the carrier's net id is in the item or creature state; clients place them from the carrier's interpolated dragon). Load slows flight: `DragonMotion.load` = carried mass / `carry_capacity` lowers flap climb and flap speed by up to 50 %.
 
 **Cling to a tree**: pressing Mouse 1 in the air or on the ground with nothing to bite and a tree trunk (flora with `climbable`, i.e. trees) within 3 m of the chest → the dragon clings: new `DragonMode.CLING`, held in place (no gravity, no drain beyond resting), wings folded, body pitched up. Release Mouse 1 → it drops into AIR mode (can glide off) or GROUND. Decided by the client for its own dragon (deterministic flora; own movement is client-predicted, rule 1); the server's move check sees a dragon that does not move.
+
+### Dropping (owner request 2026-11-25)
+
+Let go of in the air, a carried item or a held animal or human **falls** (`FallRules`, plain; `Falls`, server, ticked by the `CombatService`): a plain arc under gravity (22 m/s², the dragons' own), starting with the carrier's velocity (sideways speed capped at 30 m/s, falling at most 60 m/s), no bounce or tumbling. The whole arc and where it meets the ground (`WorldCreatureTerrain.sample_near`: the ground, the sea floor, a tree's floor; for creatures the water's top) is traced once when it is let go, in 1/30 s steps.
+
+- **Items**: the record (`FoodItem.to_record`, protocol 31) carries the fall (from, velocity, duration, time into it, landing point); a client draws the arc from when the record came, so a fall is one update. The server moves the item along it; it can be bitten (caught) on the way down. On landing a nest takes it in or a mate looks at it as a gift, as before. Saved where it lands.
+- **Creatures**: stay `HELD` (out of play: nothing senses or attacks them) with `held_by` 0 while falling; their positions stream as always. Landing on ground hurts like a fall off a castle wall (`CastleStrike.fall_damage` of the height from the top of the arc: none up to 2.5 m, 10 % of full health a metre past it), counted as the dropping dragon's (kills give it XP). Landing in water does not hurt; a fish needs water at least 2 m deep or it dies.
+- Not modelled: hitting a wall or cliff side on the way (the arc only checks what is below each point), sinking slowly through water.
 
 ## 5. Claw strike (Mouse 2)
 
@@ -151,5 +159,5 @@ A creature at 0 health becomes a corpse item at its place: `FoodDef` = `meat_foo
 
 ## Tests
 
-Unit: registry (shipped content clean; validation of a broken fixture folder), `PlantHarvest`, `CreatureBrain` per behaviour, `CreatureMotion` on a fake terrain, `FaunaSpawner` (deterministic quota, cell activation, regrowth), `CombatRules` (reach, arc, cooldown, carry weight), `CreatureState` pack/unpack, item records and save migration.
-Scenarios: `berries` (eat from a bush), `fauna` (spawn and screenshot every animal; grazers flee; wolf kills a rabbit; fish stay in water), `hunt` (bite and kill, grab, carry by flying, drop; cling), `corpse` (hunt, carry home 40 m, drop, eat up with F, rot on the ground and in the mouth, every corpse on screen), `claw`, `save_reload` (a part-eaten corpse comes back with its fields). Multiplayer test: creatures and items seen by both bots, a corpse eaten by one disappears for the other.
+Unit: registry (shipped content clean; validation of a broken fixture folder), `PlantHarvest`, `CreatureBrain` per behaviour, `CreatureMotion` on a fake terrain, `FaunaSpawner` (deterministic quota, cell activation, regrowth), `CombatRules` (reach, arc, cooldown, carry weight), `CreatureState` pack/unpack, item records and save migration, `FallRules` (arc, landing, top speed, a falling item's record and save).
+Scenarios: `berries` (eat from a bush), `fauna` (spawn and screenshot every animal; grazers flee; wolf kills a rabbit; fish stay in water), `hunt` (bite and kill, grab, carry by flying, drop; cling), `drop` (meat and a knight let go of high up fall, land, the knight is hurt and back in play), `corpse` (hunt, carry home 40 m, drop, eat up with F, rot on the ground and in the mouth, every corpse on screen), `claw`, `save_reload` (a part-eaten corpse comes back with its fields). Multiplayer test: creatures and items seen by both bots, a corpse eaten by one disappears for the other.

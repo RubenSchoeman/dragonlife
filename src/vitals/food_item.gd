@@ -45,6 +45,17 @@ var cooked := false
 var frozen_until := 0.0
 ## Bumped on every change clients must hear about (left, position, carrier).
 var version := 0
+## Falling after it was let go of in the air (FallRules): where from, with
+## what velocity, how long the fall takes (s; 0 = not falling), how far into
+## it it is (s) and where it lands. The server moves `position` along it;
+## a client draws the arc from when the record came (`fall_seen_ms`, its
+## own clock; -1 = not a client copy).
+var fall_from := Vector3.ZERO
+var fall_velocity := Vector3.ZERO
+var fall_time := 0.0
+var fall_t := 0.0
+var fall_to := Vector3.ZERO
+var fall_seen_ms := -1
 
 
 func _init(p_id: int = 0, p_def: FoodDef = null, p_position: Vector3 = Vector3.ZERO, p_left: float = 1.0) -> void:
@@ -52,6 +63,39 @@ func _init(p_id: int = 0, p_def: FoodDef = null, p_position: Vector3 = Vector3.Z
 	def = p_def
 	position = p_position
 	left = p_left
+
+
+## Starts a fall from `from` with velocity `vel` that lands at `land`
+## ({"time", "to"} from FallRules.landing).
+func start_fall(from: Vector3, vel: Vector3, land: Dictionary) -> void:
+	fall_from = from
+	fall_velocity = vel
+	fall_time = float(land["time"])
+	fall_to = land["to"]
+	fall_t = 0.0
+	position = from if fall_time > 0.0 else fall_to
+
+
+func falling() -> bool:
+	return fall_time > 0.0
+
+
+func stop_falling() -> void:
+	fall_time = 0.0
+	fall_t = 0.0
+
+
+## Where it is `t` seconds into its fall (where it landed, after).
+func fall_point(t: float) -> Vector3:
+	return fall_to if t >= fall_time else FallRules.at(fall_from, fall_velocity, t)
+
+
+## Where it is drawn now: a client's copy runs the fall on from when the
+## record came, the server's is where the server moved it.
+func drawn_position(now_ms: int) -> Vector3:
+	if not falling() or fall_seen_ms < 0:
+		return position
+	return fall_point(fall_t + float(now_ms - fall_seen_ms) / 1000.0)
 
 
 ## A dead animal or dragon (not a lump of food).
@@ -142,12 +186,13 @@ func mass() -> float:
 
 ## For entities.json.
 func to_dict() -> Dictionary:
+	var at := fall_to if falling() else position  # a falling thing is saved where it lands
 	if is_part():
-		return {"kind": "part", "part": String(part), "dragon": String(part_of), "position": [position.x, position.y, position.z],
+		return {"kind": "part", "part": String(part), "dragon": String(part_of), "position": [at.x, at.y, at.z],
 				"scale": snappedf(scale, 0.001), "yaw": snappedf(facing(), 0.001)}
 	if is_thing():
-		return {"kind": "thing", "thing": String(thing), "position": [position.x, position.y, position.z], "yaw": snappedf(facing(), 0.001)}
-	var d := {"kind": "food", "food": String(def.id), "position": [position.x, position.y, position.z], "left": snappedf(left, 0.001),
+		return {"kind": "thing", "thing": String(thing), "position": [at.x, at.y, at.z], "yaw": snappedf(facing(), 0.001)}
+	var d := {"kind": "food", "food": String(def.id), "position": [at.x, at.y, at.z], "left": snappedf(left, 0.001),
 			"portions": snappedf(portions, 0.001), "fauna": String(fauna), "scale": snappedf(scale, 0.001), "rot_at": snappedf(rot_at, 0.1),
 			"cooked": cooked, "frozen_until": snappedf(frozen_until, 0.1)}
 	if dragon_type != &"":
@@ -225,7 +270,7 @@ var shown := 0
 
 func to_record() -> Array:
 	return [id, String(def.id) if def != null else "", position, left, portions, String(fauna), scale, carried_by, shown, String(dragon_type), yaw,
-			parts, String(part), String(part_of), String(thing)]
+			parts, String(part), String(part_of), String(thing), fall_from, fall_velocity, fall_time, fall_t, fall_to]
 
 
 ## A client's copy from `to_record()`; null if the food is unknown here.
@@ -250,4 +295,11 @@ static func from_record(r: Array) -> FoodItem:
 		item.part = part_id
 		item.part_of = StringName(str(r[13]))
 	item.thing = thing_id
+	if r.size() > 19 and float(r[17]) > 0.0:
+		item.fall_from = r[15]
+		item.fall_velocity = r[16]
+		item.fall_time = float(r[17])
+		item.fall_t = float(r[18])
+		item.fall_to = r[19]
+		item.fall_seen_ms = Time.get_ticks_msec()
 	return item

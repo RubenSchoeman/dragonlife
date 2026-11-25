@@ -192,6 +192,8 @@ func _give(other: Dragon) -> void:
 	await wait_for_landing(20.0)
 	await wait_physics_frames(3)
 	d.input.bite = false
+	await wait_physics_frames(1)
+	await wait_for_falls()
 	await wait_physics_frames(4)
 
 

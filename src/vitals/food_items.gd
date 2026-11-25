@@ -136,7 +136,7 @@ func _place(item: FoodItem) -> void:
 		var b := held.basis.orthonormalized() * Basis(Vector3.UP, PI * 0.5) * size
 		mi.global_transform = Transform3D(b, held.origin - b * _middle_of(item.id, mi))
 	else:
-		mi.global_transform = Transform3D(Basis(Vector3.UP, item.facing()) * size, item.position)
+		mi.global_transform = Transform3D(Basis(Vector3.UP, item.facing()) * size, item.drawn_position(Time.get_ticks_msec()))
 	if item.dragon_type != &"" and int(_parts_drawn.get(item.id, 0)) != item.parts.hash():
 		# The body shows what was torn off it.
 		_parts_drawn[item.id] = item.parts.hash()

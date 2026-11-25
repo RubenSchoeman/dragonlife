@@ -968,3 +968,14 @@ Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--t
 | Tough hide size | New `size` upgrade group (lengths, reaches, model, like a stage's size); Tough hide +3 % a rank (×1.15 at five ranks, ~×1.37 with every point); speeds and kill XP unchanged | Owner: "leveling Toughness should also increase the dragon's size"; a bigger body is a bigger target too, so it is not free |
 | Ranks to every peer | `dragon_ranks` RPC (protocol 30) rather than a size number | One message serves any future upgrade others must see |
 | Tiers never top out | A rank of tier t counts 1 / (1 + 0.25 t) first-tier ranks (unbounded, slower each tier); lowering groups divide after the first tier instead of hitting the 0.1 floor | Owner play-test: with 0.6 × per tier a perk stopped growing while points still went in |
+
+## Owner request 2026-11-25: dropped things fall
+
+| Decision | Choice | Why |
+|---|---|---|
+| Simple arc, not rigid bodies | A ballistic arc traced once at release (`FallRules`), not `RigidBody3D` | Server-authoritative (rule 1); no voxel collision cost; one network update per fall |
+| Gravity | 22 m/s² (the dragons' `gravity`) | Matches how the game's flight feels; 9.8 looked floaty next to the dragons |
+| Keeps the carrier's speed | Yes, sideways capped at 30 m/s | A dive's speed would fling things across a valley |
+| Fall damage to dropped creatures | `CastleStrike.fall_damage` (as off a wall), credited to the dragon | Owner accepted it as a new tactic; same rule as castle walls |
+| Catching | Falling items can be bitten again; falling creatures cannot (out of play while falling) | Items were free; creatures would need the held-state rules opened up |
+| Protocol | 31 (item record carries the fall) | Older clients would draw no fall |

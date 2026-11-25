@@ -75,7 +75,8 @@ Animals appear around players as they move through the world. An area hunted out
 ## Biting, gripping and carrying
 
 - **Left mouse** bites whatever is closest to the aim dot (the dot in the middle of the screen) among everything in reach of your mouth (about 2.5 m): an animal, a dragon, a human, a body, a lump of food or an item. With several things in reach, turn the camera to put the dot on the one you want.
-- **Hold** it to grip: a small enough animal is held in your jaws and dies there. Keep holding to carry it, on foot or in the air. What you carry sits in your jaws and moves with your head. Let go to drop it.
+- **Hold** it to grip: a small enough animal is held in your jaws and dies there. Keep holding to carry it, on foot or in the air. What you carry sits in your jaws and moves with your head. Let go to drop it: it falls, carried on by your speed, and can be caught again on the way down.
+- An animal or human dropped from higher than about 2.5 m is hurt by the fall (10 % of its health for every metre more, so a drop of about 12 m kills an animal; armour takes some of it off a knight); into water it is not hurt.
 - Biting a body, a lump of food or an item picks it up, if it is light enough; biting a dead dragon tears off a part. Each species has a carrying weight (see [Dragon species](dragon-species.md)).
 - A load makes flying slower and climbing harder.
 - A fish dropped over shallow water dies.

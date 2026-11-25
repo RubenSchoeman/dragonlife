@@ -71,6 +71,7 @@ func run() -> void:
 	await _mouth_to(nest.position, true)
 	d.input.bite = false
 	await wait_physics_frames(4)
+	await wait_for_falls()
 	check(not items.items.has(grass.id), "Dropped in the ring, it leaves the world")
 	check(int(nest.materials.get("dry_grass", 0)) == 1 and nesting.taken == 1, "and the nest holds it (%s)" % [nest.materials])
 	var told := "\n".join(nesting.current_message())
@@ -126,6 +127,7 @@ func _bite_and_drop() -> void:
 	await wait_physics_frames(6)
 	d.input.bite = false
 	await wait_physics_frames(4)
+	await wait_for_falls()
 
 
 ## One claw strike, then waits out the cooldown.

@@ -38,3 +38,8 @@ Issues found while play-testing. One line per issue; tick when fixed (with the c
 - [x] Levels to 100; a maxed upgrade takes more points in tiers (five pips go green, then orange, then other colours); all points may go into one upgrade.
 - [x] Levelling Tough hide also makes the dragon bigger.
 - [x] Upgrades stopped growing at high ranks though points still went in: no top now, every rank adds (late tiers more slowly).
+
+## Owner requests 2026-11-25
+
+- [x] Things let go of from a dragon's mouth teleport to the ground: they now fall (an arc with the dragon's speed); creatures dropped from high up are hurt.
+- [x] A tough human let out of the jaws lay on its side on the ground and ran about like that: it stands up again.

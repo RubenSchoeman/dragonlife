@@ -113,6 +113,17 @@ func wait_seconds(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
 
+## Waits until nothing let go of is still falling (Falls); false on timeout.
+func wait_for_falls(timeout: float = 5.0) -> bool:
+	var falls := main().session.combat.falls
+	var end := Time.get_ticks_msec() + int(timeout * 1000.0)
+	while falls != null and falls.count() > 0:
+		if Time.get_ticks_msec() > end:
+			return false
+		await get_tree().physics_frame
+	return true
+
+
 func is_headless() -> bool:
 	return DisplayServer.get_name() == "headless"
 

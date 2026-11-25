@@ -49,6 +49,18 @@ var target := 0
 var blocked := false
 ## Net id of the dragon holding it in its mouth (0 = free).
 var held_by := 0
+## Falling after it was let out of the jaws in the air (Falls, server):
+## state stays HELD (out of play) with `held_by` 0 until it lands.
+## Where from, the velocity, how long the fall takes (s; 0 = not falling),
+## how far into it it is, where it lands, the height it falls (m) and the
+## net id of the dragon that let it go (who a deadly fall counts for).
+var fall_from := Vector3.ZERO
+var fall_velocity := Vector3.ZERO
+var fall_time := 0.0
+var fall_t := 0.0
+var fall_to := Vector3.ZERO
+var fall_height := 0.0
+var fall_by := 0
 ## Prey: current sideways turn (rad) of its zigzag while fleeing.
 var zigzag := 0.0
 ## Seconds until the brain thinks again.
