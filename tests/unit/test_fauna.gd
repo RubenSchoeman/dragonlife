@@ -316,6 +316,25 @@ func test_farm_animals_have_bodies_and_meats() -> void:
 	assert_eq(view._wings.size(), 2, "the view hinges both wings")
 
 
+func test_a_human_let_go_of_stands_upright_again() -> void:
+	# Held, the view takes the jaw's tilted frame; once let go only its
+	# facing and size remain (it once kept the tilt and ran about on its side).
+	var def := ContentRegistry.get_def("humans", &"knight") as FaunaDef
+	var view := CreatureView.new(def, 1.2)
+	add_child_autofree(view)
+	var s := CreatureState.new()
+	s.yaw = 0.7
+	s.state = Creature.State.WANDER
+	view.push(s, 0.0)
+	view.push(s, 0.1)
+	view.basis = Basis(Vector3(1.0, 0.0, 0.0), 1.2) * Basis(Vector3.FORWARD, 1.4) * Basis.from_scale(Vector3.ONE * 1.2)
+	view._do_process(0.016)
+	var up := view.global_transform.basis.y.normalized()
+	assert_almost_eq(up.dot(Vector3.UP), 1.0, 0.001, "stands upright")
+	assert_almost_eq(view.global_transform.basis.get_scale().x, 1.2, 0.001, "keeps its size")
+	assert_almost_eq(view.rotation.y, 0.7, 0.001, "faces its way")
+
+
 func test_horse_body_has_a_raised_head_and_outruns_the_others() -> void:
 	var horse := _def(&"horse")
 	assert_true(horse.herd)

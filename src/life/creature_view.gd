@@ -206,7 +206,9 @@ func _do_process(delta: float) -> void:
 	else:
 		position = _s0.position.lerp(_s1.position, t)
 	if not attached and (holder == null or not is_instance_valid(holder)):
-		rotation.y = lerp_angle(_s0.yaw, _s1.yaw, t)
+		# The whole frame, not just the turn: a jaw's tilt from being held
+		# must not stay on after it is let go.
+		basis = Basis(Vector3.UP, lerp_angle(_s0.yaw, _s1.yaw, t)) * Basis.from_scale(Vector3.ONE * creature_scale)
 	var speed := lerpf(_s0.speed, _s1.speed, t)
 	if def.body == FaunaDef.BIPED:
 		_biped(delta, speed, lying)
