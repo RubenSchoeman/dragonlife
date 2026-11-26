@@ -94,7 +94,7 @@ Press **H**. For 6 seconds:
 - every animal within 70 m glows amber, visible through hills and trees;
 - wild dragons glow red (your mate, young and mother do not).
 
-The HUD shows "Hunting" with a bar. Afterwards your senses need 20 seconds of rest. The sense costs no stamina.
+The HUD shows "Hunting" with a bar that empties. **Press H again to stop it early**: what is left is kept and the bar charges back slowly (a full sense takes 20 seconds to come back). You can use it again once a quarter of it is back; it then lasts as long as it has charged. The sense costs no stamina.
 
 **Hunting pays.** An animal that glowed, killed by you within 2 minutes after the sense ended, gives **double XP** ("hunted a deer").
 

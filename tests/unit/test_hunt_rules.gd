@@ -3,20 +3,42 @@ extends GutTest
 ## who it reaches and how brightly it glows. See docs/design/hunting.md.
 
 
-func test_refused_for_eggs_the_dead_and_while_resting() -> void:
-	assert_eq(HuntRules.refusal(false, false, 10.0, -INF), "")
-	assert_string_contains(HuntRules.refusal(true, false, 10.0, -INF), "egg")
-	assert_string_contains(HuntRules.refusal(false, true, 10.0, -INF), "dead")
-	assert_eq(HuntRules.refusal(false, false, 10.0, 21.5), "Your senses need rest (12 s)")
-	assert_eq(HuntRules.refusal(false, false, 21.5, 21.5), "")
+func test_refused_for_eggs_the_dead_and_while_charging() -> void:
+	var rate := HuntRules.refill_rate(6.0, 20.0)
+	assert_eq(HuntRules.refusal(false, false, 6.0, 6.0, rate), "")
+	assert_string_contains(HuntRules.refusal(true, false, 6.0, 6.0, rate), "egg")
+	assert_string_contains(HuntRules.refusal(false, true, 6.0, 6.0, rate), "dead")
+	# A quarter of a full sense must be back: 1.5 s, at 0.3 s a second.
+	assert_eq(HuntRules.refusal(false, false, 0.0, 6.0, rate), "Your senses need rest (5 s)")
+	assert_eq(HuntRules.refusal(false, false, 1.5, 6.0, rate), "")
 
 
-func test_lasts_its_seconds_then_rests() -> void:
+func test_lasts_its_seconds() -> void:
 	assert_true(HuntRules.active(10.0, 10.0, 6.0))
 	assert_true(HuntRules.active(15.9, 10.0, 6.0))
 	assert_false(HuntRules.active(16.0, 10.0, 6.0))
 	assert_false(HuntRules.active(9.9, 10.0, 6.0))
-	assert_eq(HuntRules.rest_until(10.0, 6.0, 20.0), 36.0)
+
+
+func test_charge_drains_while_on_and_refills_slowly() -> void:
+	# Owner request 2026-11-26: H again stops it; what is left charges back.
+	var full := 6.0
+	var rate := HuntRules.refill_rate(full, 20.0)
+	assert_almost_eq(rate, 0.3, 0.0001, "A full sense back in the cooldown")
+	# Used to the end at 10 s (6 s long): empty at 16, full at 36.
+	assert_almost_eq(HuntRules.charge(12.0, 10.0, 6.0, 0.0, 16.0, full, rate), 4.0, 0.0001, "Draining while on")
+	assert_almost_eq(HuntRules.charge(16.0, 10.0, 6.0, 0.0, 16.0, full, rate), 0.0, 0.0001)
+	assert_almost_eq(HuntRules.charge(26.0, 10.0, 6.0, 0.0, 16.0, full, rate), 3.0, 0.0001)
+	assert_almost_eq(HuntRules.charge(40.0, 10.0, 6.0, 0.0, 16.0, full, rate), full, 0.0001, "Never over full")
+	# Stopped 2 s in: 4 s left, charging from there.
+	var cut := HuntRules.stop(12.0, 10.0, 6.0)
+	assert_almost_eq(float(cut[0]), 2.0, 0.0001, "It lasted 2 s")
+	assert_almost_eq(float(cut[1]), 4.0, 0.0001, "4 s of it left")
+	assert_false(HuntRules.active(12.0, 10.0, cut[0]), "and it is off")
+	assert_almost_eq(HuntRules.charge(12.0, 10.0, cut[0], cut[1], 12.0, full, rate), 4.0, 0.0001)
+	assert_almost_eq(HuntRules.charge(17.0, 10.0, cut[0], cut[1], 12.0, full, rate), 5.5, 0.0001)
+	# Stopping one that is already over changes nothing.
+	assert_eq(HuntRules.stop(20.0, 10.0, 6.0), [6.0, 0.0])
 
 
 func test_reach() -> void:

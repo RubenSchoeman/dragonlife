@@ -158,19 +158,28 @@ func _draw_home(_font: Font, size: Vector2, d: Dragon) -> void:
 
 
 ## The hunt sense under the XP bar: "Hunting" with a bar emptying while
-## it lasts, then a dim line until it can be used again.
+## it lasts; after it, a dim bar charging back (and "in 12 s" until it may
+## start again); nothing when full.
 func _draw_hunt(font: Font, y: float) -> void:
 	var hunting := session.hunting
 	if hunting == null:
 		return
 	var left: Array = hunting.local_left()
+	var rect := Rect2(Vector2(MARGIN.x, y), Vector2(BAR_SIZE.x, 3.0))
 	if left[0] > 0.0:
-		var rect := Rect2(Vector2(MARGIN.x, y), Vector2(BAR_SIZE.x, 3.0))
 		_canvas.draw_rect(rect.grow(1.0), BACK)
-		_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * left[0] / maxf(hunting.local_seconds, 0.01), rect.size.y)), HuntService.ANIMAL_TINT)
-		_canvas.draw_string(font, Vector2(rect.end.x + 8.0, rect.end.y + 3.0), "Hunting", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)
-	elif left[1] > 0.0:
-		_canvas.draw_string(font, Vector2(MARGIN.x, y + 8.0), "Hunt sense in %d s" % ceili(left[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.45))
+		_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * hunting.local_charge(), rect.size.y)), HuntService.ANIMAL_TINT)
+		_canvas.draw_string(font, Vector2(rect.end.x + 8.0, rect.end.y + 3.0), "Hunting (%s: stop)" % InputDefaults.key_name("hunt"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)
+		return
+	var charge := hunting.local_charge()
+	if charge >= 0.999:
+		return
+	var dim := HuntService.ANIMAL_TINT
+	dim.a = 0.45
+	_canvas.draw_rect(rect.grow(1.0), BACK)
+	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * charge, rect.size.y)), dim)
+	var label := "Hunt sense in %d s" % ceili(left[1]) if left[1] > 0.0 else "Hunt sense"
+	_canvas.draw_string(font, Vector2(rect.end.x + 8.0, rect.end.y + 3.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.45))
 
 
 ## The level and a thin bar of the way to the next one, under the vitals.

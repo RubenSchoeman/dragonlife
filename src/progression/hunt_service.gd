@@ -1,9 +1,11 @@
 class_name HuntService
 extends Node
 ## The hunt sense (H). Server: each player's sense (when it started, how
-## long and far, when it may be used again), started on its request or
-## refused. This machine (with a screen): a press of the local dragon starts
-## its own sense at once and asks the server; while it lasts the animals and
+## long and far, the charge left after it), started on its request or
+## refused, stopped on its request. This machine (with a screen): a press of
+## the local dragon starts its own sense at once and asks the server; a
+## press while it is on stops it, and what is left of it charges back
+## slowly (owner request 2026-11-26; HuntRules.charge). While it lasts the animals and
 ## the NPC dragons that are not family within reach glow through the land
 ## (a shared overlay material). Nothing is sent to other players.
 ## Node `Session/Hunting` (`Session.hunting`). See docs/design/hunting.md.
@@ -33,21 +35,24 @@ static var _animal_material: ShaderMaterial
 static var _dragon_material: ShaderMaterial
 
 var session: Session
-## Server: peer -> {started, seconds, reach, rest_until} (server seconds).
+## Server: peer -> {started, seconds, reach, left, since} (server seconds;
+## `left`: the charge held at `since`, after the sense; HuntRules.charge).
 var senses := {}
 ## Server: peer -> {creature id: server seconds its mark lasts until}.
 var marks := {}
 ## Senses started (server), for scenarios.
 var started_count := 0
 var refused_count := 0
+var stopped_count := 0
 var last_refusal := ""
 
 ## This machine's own sense (local seconds): when it started, how long and
-## far; -INF = none yet.
+## far, the charge it left and from when; -INF = none yet (fully charged).
 var local_started := -INF
 var local_seconds := 0.0
 var local_reach := 0.0
-var local_rest_until := -INF
+var local_kept := 0.0
+var local_since := -INF
 ## What glows now: creature id -> CreatureView, dragon net id -> Dragon.
 var lit_animals := {}
 var lit_dragons := {}
@@ -98,16 +103,41 @@ func try_start(peer: int, ignore_rest: bool = false) -> String:
 	var d := player.dragon
 	var now := session.server_seconds()
 	var s: Dictionary = senses.get(peer, {})
-	var why := HuntRules.refusal(d.is_egg(), d.is_dead(), now, -INF if ignore_rest else float(s.get("rest_until", -INF)))
+	var full := d.def.hunt_seconds
+	var rate := HuntRules.refill_rate(full, d.def.hunt_cooldown)
+	var have := full if ignore_rest else charge_of(s, now, full, rate)
+	var why := HuntRules.refusal(d.is_egg(), d.is_dead(), have, full, rate)
 	if why != "":
 		refused_count += 1
 		last_refusal = why
 		return why
-	senses[peer] = {"started": now, "seconds": d.def.hunt_seconds, "reach": d.def.hunt_range,
-		"rest_until": HuntRules.rest_until(now, d.def.hunt_seconds, d.def.hunt_cooldown)}
+	senses[peer] = {"started": now, "seconds": have, "reach": d.def.hunt_range, "left": 0.0, "since": now + have}
 	started_count += 1
 	_server_scan_in = 0.0
 	return ""
+
+
+## Seconds of sense charged in the record `s` at `now` (no record: full).
+static func charge_of(s: Dictionary, now: float, full: float, rate: float) -> float:
+	if s.is_empty():
+		return full
+	return HuntRules.charge(now, s["started"], s["seconds"], s["left"], s["since"], full, rate)
+
+
+## Stops `peer`'s sense if it is on (server): what is left of it stays and
+## charges back from now.
+func stop(peer: int) -> void:
+	var s: Dictionary = senses.get(peer, {})
+	if s.is_empty():
+		return
+	var now := session.server_seconds()
+	var cut := HuntRules.stop(now, s["started"], s["seconds"])
+	if float(cut[1]) <= 0.0:
+		return
+	s["seconds"] = cut[0]
+	s["left"] = cut[1]
+	s["since"] = now
+	stopped_count += 1
 
 
 ## Whether `peer`'s sense is on now (server).
@@ -171,6 +201,12 @@ func request_hunt() -> void:
 		hunt_answer.rpc_id(peer, try_start(peer))
 
 
+@rpc("any_peer", "call_remote", "reliable")
+func request_stop_hunt() -> void:
+	if session.is_server():
+		stop(multiplayer.get_remote_sender_id())
+
+
 ## Client: the server refused (the local sense stops) or agreed ("").
 @rpc("authority", "call_remote", "reliable")
 func hunt_answer(why: String) -> void:
@@ -192,7 +228,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var pressed := d.input.hunt
 	if pressed and not _was_pressed:
-		start_local(false)
+		if local_active():
+			stop_local()
+		else:
+			start_local(false)
 	_was_pressed = pressed
 
 
@@ -203,7 +242,10 @@ func start_local(ignore_rest: bool) -> String:
 	if d == null:
 		return "No dragon"
 	var now := local_now()
-	var why := HuntRules.refusal(d.is_egg(), d.is_dead(), now, -INF if ignore_rest else local_rest_until)
+	var full := d.def.hunt_seconds
+	var rate := HuntRules.refill_rate(full, d.def.hunt_cooldown)
+	var have := full if ignore_rest else local_charge_seconds()
+	var why := HuntRules.refusal(d.is_egg(), d.is_dead(), have, full, rate)
 	if why != "":
 		session.nesting.say(PackedStringArray([why]))
 		return why
@@ -215,11 +257,49 @@ func start_local(ignore_rest: bool) -> String:
 	else:
 		request_hunt.rpc_id(1)
 	local_started = now
-	local_seconds = d.def.hunt_seconds
+	local_seconds = have
 	local_reach = d.def.hunt_range
-	local_rest_until = HuntRules.rest_until(now, local_seconds, d.def.hunt_cooldown)
+	local_kept = 0.0
+	local_since = now + have
 	_scan_in = 0.0
 	return ""
+
+
+## Stops this machine's sense (a second press of H) and tells the server;
+## what is left of it charges back slowly.
+func stop_local() -> void:
+	var now := local_now()
+	var cut := HuntRules.stop(now, local_started, local_seconds)
+	if float(cut[1]) <= 0.0:
+		return
+	local_seconds = cut[0]
+	local_kept = cut[1]
+	local_since = now
+	if session.is_server():
+		stop(multiplayer.get_unique_id())
+	else:
+		request_stop_hunt.rpc_id(1)
+	_clear()
+
+
+## Seconds of sense charged on this machine now.
+func local_charge_seconds() -> float:
+	var d := session.local_dragon if session != null else null
+	if d == null:
+		return 0.0
+	if local_started == -INF:
+		return d.def.hunt_seconds
+	var full := d.def.hunt_seconds
+	return HuntRules.charge(local_now(), local_started, local_seconds, local_kept, local_since, full,
+			HuntRules.refill_rate(full, d.def.hunt_cooldown))
+
+
+## Share of a full sense charged now (0..1).
+func local_charge() -> float:
+	var d := session.local_dragon if session != null else null
+	if d == null:
+		return 0.0
+	return clampf(local_charge_seconds() / maxf(d.def.hunt_seconds, 0.01), 0.0, 1.0)
 
 
 func _refused_here(why: String) -> void:
@@ -237,11 +317,16 @@ func local_active() -> bool:
 	return HuntRules.active(local_now(), local_started, local_seconds)
 
 
-## [seconds of the sense left, seconds of rest left] on this machine.
+## [seconds of the sense left, seconds until one may start] on this machine.
 func local_left() -> Array:
 	var now := local_now()
 	var on := maxf(local_started + local_seconds - now, 0.0) if local_active() else 0.0
-	return [on, maxf(local_rest_until - now, 0.0)]
+	var d := session.local_dragon if session != null else null
+	if on > 0.0 or d == null:
+		return [on, 0.0]
+	var full := d.def.hunt_seconds
+	var rate := HuntRules.refill_rate(full, d.def.hunt_cooldown)
+	return [0.0, maxf(full * HuntRules.MIN_START - local_charge_seconds(), 0.0) / maxf(rate, 0.001)]
 
 
 func _process(delta: float) -> void:

@@ -1,7 +1,7 @@
 class_name HuntRules
 extends RefCounted
-## The hunt sense: when it may be used, how long it lasts and rests, who it
-## reaches, and how brightly what it reaches glows. Plain rules (no scene
+## The hunt sense: when it may be used, how long it lasts, how it charges
+## back, who it reaches, and how brightly what it reaches glows. Plain rules (no scene
 ## tree); times are seconds on one clock. See docs/design/hunting.md.
 
 ## Seconds the glow takes to come up, and to fade at the end.
@@ -14,21 +14,46 @@ const PULSE_RATE := 1.2
 const PULSE_DEPTH := 0.25
 
 
-## Why a sense started at `now` is refused ("" = it may start). `rest_until`:
-## when the last one's rest ends (-INF for none).
-static func refusal(is_egg: bool, dead: bool, now: float, rest_until: float) -> String:
+## Share of a full sense that must be back before one may start.
+const MIN_START := 0.25
+
+
+## Why a sense is refused ("" = it may start): `have` seconds of sense are
+## charged of `full`, refilling at `rate` (s of sense a second).
+static func refusal(is_egg: bool, dead: bool, have: float, full: float, rate: float) -> String:
 	if dead:
 		return "You are dead"
 	if is_egg:
 		return "An egg cannot hunt"
-	if now < rest_until:
-		return "Your senses need rest (%d s)" % ceili(rest_until - now)
+	var need := full * MIN_START
+	if have < need - 0.001:
+		return "Your senses need rest (%d s)" % ceili((need - have) / maxf(rate, 0.001))
 	return ""
 
 
-## When a sense started at `started` stops resting.
-static func rest_until(started: float, seconds: float, cooldown: float) -> float:
-	return started + seconds + cooldown
+## How fast a used sense charges back (seconds of sense a second): a full
+## sense in `cooldown` s (owner request 2026-11-26: slowly).
+static func refill_rate(full: float, cooldown: float) -> float:
+	return full / maxf(cooldown, 0.1)
+
+
+## Seconds of sense charged at `now` (the hunt sense is a charge, owner
+## request 2026-11-26: stopped early, what is left of it charges back from
+## there). While a sense started at `started` lasting `seconds` is on: what
+## is left of it. Otherwise the `left` it held at `since`, refilled at `rate`
+## up to `full`.
+static func charge(now: float, started: float, seconds: float, left: float, since: float, full: float, rate: float) -> float:
+	if active(now, started, seconds):
+		return started + seconds - now
+	return clampf(left + maxf(now - since, 0.0) * rate, 0.0, full)
+
+
+## A sense started at `started` lasting `seconds`, stopped at `now`: [how
+## long it lasted, the seconds of it left]. Not on: [seconds, 0].
+static func stop(now: float, started: float, seconds: float) -> Array:
+	if not active(now, started, seconds):
+		return [seconds, 0.0]
+	return [now - started, started + seconds - now]
 
 
 ## Whether a sense started at `started` lasting `seconds` is on at `now`.

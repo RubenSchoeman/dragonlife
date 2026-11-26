@@ -1,8 +1,9 @@
 extends Scenario
 ## Phase 14 task 2: the hunt sense. H starts it (the server agrees); with a
 ## screen, animals within reach glow, one beyond it does not, and a wild
-## dragon glows too; after its seconds all go dark; a second press during
-## the rest is refused with a HUD line. Keen senses (task 3) lengthen and
+## dragon glows too; a second press stops it and all go dark, what is left
+## charges back and a third press starts that much (owner request
+## 2026-11-26); once it runs out a press is refused with a HUD line. Keen senses (task 3) lengthen and
 ## widen it. A kill of an animal it marked pays double XP, another one
 ## single (task 4). Screenshot: lit.
 ## See docs/design/hunting.md.
@@ -62,18 +63,40 @@ func run() -> void:
 	else:
 		note("headless", "no screen: the glow is not drawn, only the sense's timing is checked")
 
-	# A second press while it rests.
-	await wait_seconds(d.def.hunt_seconds)
-	check(not hunting.local_active() and not hunting.is_hunting(multiplayer.get_unique_id()), "It ends after %.0f s" % d.def.hunt_seconds)
+	# A second press stops it (owner request 2026-11-26); what is left
+	# charges back slowly.
+	d.input.hunt = true
+	await wait_physics_frames(2)
+	d.input.hunt = false
+	await wait_physics_frames(2)
+	check(not hunting.local_active() and not hunting.is_hunting(multiplayer.get_unique_id()) and hunting.stopped_count == 1,
+			"A second press stops it, here and on the server")
+	var kept := hunting.local_charge()
+	note("charge_after_stop", kept)
+	check(kept > 0.5 and kept < 1.0, "Most of it is left (%.0f %%)" % (kept * 100.0))
+	await wait_frames(3)
+	check(hunting.lit_animals.is_empty() and hunting.lit_dragons.is_empty(), "Everything goes dark at once")
+	await wait_seconds(1.0)
+	check(hunting.local_charge() > kept, "It charges back (%.0f %% -> %.0f %%)" % [kept * 100.0, hunting.local_charge() * 100.0])
+	d.input.hunt = true
+	await wait_physics_frames(2)
+	d.input.hunt = false
+	check(hunting.started_count == 2 and hunting.local_active(), "Pressed again, it starts with what is charged")
+	var second := hunting.local_seconds
+	check(second < d.def.hunt_seconds - 0.1, "and lasts only that long (%.1f s)" % second)
+
+	# A press while it is empty.
+	await wait_seconds(second)
+	check(not hunting.local_active() and not hunting.is_hunting(multiplayer.get_unique_id()), "It ends after %.1f s" % second)
 	await wait_frames(3)
 	check(hunting.lit_animals.is_empty() and hunting.lit_dragons.is_empty(), "Everything goes dark")
 	d.input.hunt = true
 	await wait_physics_frames(2)
 	d.input.hunt = false
 	var said := "\n".join(session.nesting.current_message())
-	check(said.contains("need rest") and hunting.started_count == 1, "A press during the rest is refused (%s)" % said)
+	check(said.contains("need rest") and hunting.started_count == 2, "A press while it is empty is refused (%s)" % said)
 	check(DebugConsole.execute("hunt").begins_with("Hunt sense"), "The console starts it anyway")
-	check(hunting.started_count == 2, "and the server agrees")
+	check(hunting.started_count == 3, "and the server agrees")
 
 	# Keen senses (task 3): a rank lengthens and widens the next sense.
 	var seconds0 := d.def.hunt_seconds

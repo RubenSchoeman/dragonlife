@@ -36,8 +36,8 @@ static func register(session: Session) -> void:
 			if why != "":
 				return why
 		var left: Array = h.local_left()
-		return "Hunt sense: %.0f s, %.0f m, rest %.0f s; %s; lit %d animals, %d dragons" % [d.def.hunt_seconds, d.def.hunt_range, d.def.hunt_cooldown,
-				"on, %.1f s left" % left[0] if left[0] > 0.0 else ("resting, %.0f s" % left[1] if left[1] > 0.0 else "ready (H)"),
+		return "Hunt sense: %.0f s, %.0f m, full again in %.0f s; %s; lit %d animals, %d dragons" % [d.def.hunt_seconds, d.def.hunt_range, d.def.hunt_cooldown,
+				"on, %.1f s left (H stops it)" % left[0] if left[0] > 0.0 else ("resting, %.0f s" % left[1] if left[1] > 0.0 else "ready (H), %d %% charged" % roundi(h.local_charge() * 100.0)),
 				h.lit_animals.size(), h.lit_dragons.size()],
 		"hunt [status]: start the hunt sense now (no rest needed), or say how it stands")
 	DebugConsole.register("upgrade", func(a: PackedStringArray) -> String:

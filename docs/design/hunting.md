@@ -96,6 +96,19 @@ looked for 4 times a second. A refusal shows as a HUD line (NestService's
 message lines). Console `hunt [status]`. Tests: `test_hunt_rules` (5),
 scenario `hunt_sense` (8 checks headless, 12 with a screen; screenshot `lit`).
 
+**Owner request 2026-11-26: stop it, and it charges back.** A press of H
+while the sense is on stops it (`HuntService.stop_local`, RPC
+`request_stop_hunt`, server `stop`; protocol 32). The sense is now a charge
+(`HuntRules.charge`): it drains while on; off, it refills at
+`refill_rate` = `hunt_seconds / hunt_cooldown` (a full sense in 20 s), from
+whatever was left when it stopped. A sense may start once `MIN_START` (a
+quarter) is back, and lasts as long as the charge it starts with. The
+server keeps {started, seconds, reach, left, since} per player; the client
+works out the same. HUD: "Hunting (H: stop)" with the charge emptying; off,
+a dim bar charging back ("Hunt sense in 5 s" until a quarter is back).
+Console `hunt` still starts a full sense at once. Tests: `test_hunt_rules`,
+scenario `hunt_sense` (stop, charge back, start with less, empty refused).
+
 ## Keen senses upgrade (task 3)
 
 - New upgrade group `senses`: `hunt_seconds` and `hunt_range` (`UpgradeRules.FIELDS`).
