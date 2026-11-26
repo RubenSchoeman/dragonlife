@@ -17,10 +17,15 @@ const LEGS: Array[StringName] = [&"fl", &"fr", &"hl", &"hr"]
 const WALK_OFFSETS := {&"hl": 0.0, &"fl": 0.25, &"hr": 0.5, &"fr": 0.75}
 const GALLOP_OFFSETS := {&"hl": 0.0, &"hr": 0.1, &"fr": 0.5, &"fl": 0.6}
 ## Share of the stride a foot is on the ground.
-const WALK_DUTY := 0.62
+const WALK_DUTY := 0.58
 const GALLOP_DUTY := 0.38
-## Stride length in leg lengths: STRIDE_BASE + STRIDE_SPEED × √(speed / leg
-## length), plus STRIDE_GALLOP when galloping (a gallop's bounds are long).
+## Stride length in leg lengths. Walking: WALK_STRIDE_BASE +
+## WALK_STRIDE_SPEED × √(speed / leg length), short enough that a planted
+## foot can stay put under the body (~2 leg lengths at walking speed).
+## Galloping: STRIDE_BASE + STRIDE_SPEED × √(speed / leg length) +
+## STRIDE_GALLOP (a gallop's bounds are long). Blended by the run amount.
+const WALK_STRIDE_BASE := 1.1
+const WALK_STRIDE_SPEED := 0.47
 const STRIDE_BASE := 1.6
 const STRIDE_SPEED := 0.9
 const STRIDE_GALLOP := 0.5
@@ -37,11 +42,18 @@ static func run_amount(speed: float, walk_speed := DEFAULT_WALK_SPEED, run_speed
 	return smoothstep(walk_speed, run_speed, speed)
 
 
-## Strides per second. Longer legs take longer, slower strides.
-static func stride_rate(speed: float, leg_length := DEFAULT_LEG, run := 0.0) -> float:
+## Distance covered in one stride (m). Longer legs take longer strides.
+static func stride_length(speed: float, leg_length := DEFAULT_LEG, run := 0.0) -> float:
 	var leg := maxf(leg_length, 0.05)
-	var length := leg * (STRIDE_BASE + STRIDE_SPEED * sqrt(maxf(speed, 0.0) / leg) + STRIDE_GALLOP * run)
-	return maxf(speed, 0.0) / length
+	var k := sqrt(maxf(speed, 0.0) / leg)
+	var walk := WALK_STRIDE_BASE + WALK_STRIDE_SPEED * k
+	var gallop := STRIDE_BASE + STRIDE_SPEED * k + STRIDE_GALLOP
+	return leg * lerpf(walk, gallop, run)
+
+
+## Strides per second.
+static func stride_rate(speed: float, leg_length := DEFAULT_LEG, run := 0.0) -> float:
+	return maxf(speed, 0.0) / stride_length(speed, leg_length, run)
 
 
 static func duty(run: float) -> float:

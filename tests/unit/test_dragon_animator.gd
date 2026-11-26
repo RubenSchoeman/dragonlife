@@ -268,3 +268,61 @@ func test_galloping_spends_time_with_no_foot_down() -> void:
 		if DragonGait.feet_down(i / 200.0, run) == 0:
 			none += 1
 	assert_gt(none, 0, "a gallop has a moment in the air")
+
+
+## Where the leg's ankle is in the leg's plane (height, along) from the
+## animator's rotations, as the skeleton would place it.
+func _ankle(leg: StringName) -> Vector2:
+	var rig := DragonRig.new(anim._def)
+	var top := rig.position_of(StringName("leg_%s_upper" % leg))
+	var knee := rig.position_of(StringName("leg_%s_lower" % leg))
+	var ankle := rig.position_of(StringName("leg_%s_foot" % leg))
+	var upper := (anim.rotations[StringName("leg_%s_upper" % leg)] as Quaternion).get_euler().x
+	var lower := (anim.rotations[StringName("leg_%s_lower" % leg)] as Quaternion).get_euler().x
+	var p := Vector2(top.y, top.z)
+	p += Vector2(knee.y - top.y, knee.z - top.z).rotated(upper)
+	p += Vector2(ankle.y - knee.y, ankle.z - knee.z).rotated(upper + lower)
+	return p
+
+
+func test_a_walking_foot_stays_planted_on_the_ground() -> void:
+	anim.speed = anim._def.walk_speed
+	run_for(3.0)
+	var rest := DragonRig.new(anim._def).position_of(&"leg_hl_foot")
+	var worst_slide := 0.0
+	var worst_float := 0.0
+	var planted := 0
+	var last := Vector2.INF
+	for i in 120:
+		anim.update(STEP)
+		var t := DragonGait.leg_phase(anim.walk_phase() / TAU, &"hl", anim.run_amount())
+		var at := _ankle(&"hl")
+		# Mid-stance (before the roll onto the toes).
+		if t > 0.05 and t < DragonGait.duty(0.0) * 0.65:
+			# In the world the body moves forward at `speed`, so a planted foot
+			# moves back under the body at the same pace.
+			if last != Vector2.INF:
+				var slide := absf((at.y - last.y) / STEP - anim.speed)
+				worst_slide = maxf(worst_slide, slide)
+			worst_float = maxf(worst_float, absf(at.x + anim.body_bob - rest.y))
+			planted += 1
+			last = at
+		else:
+			last = Vector2.INF
+	assert_gt(planted, 10)
+	assert_lt(worst_slide, anim.speed * 0.25, "a planted foot barely slides (worst %.2f m/s)" % worst_slide)
+	assert_lt(worst_float, 0.03, "a planted foot stays on the ground (worst %.3f m)" % worst_float)
+
+
+func test_walking_the_shoulders_swing_and_the_body_sways() -> void:
+	var chest_yaw := func() -> float: return (anim.rotations[&"chest"] as Quaternion).get_euler().y
+	var roll := func() -> float: return anim.body_roll
+	run_for(1.0)
+	assert_lt(_swing_of(2.0, chest_yaw), 0.005, "standing still")
+	anim.speed = anim._def.walk_speed
+	run_for(2.0)
+	assert_gt(_swing_of(2.0, chest_yaw), DragonAnimator.WALK_SHOULDER, "walking shoulders swing")
+	assert_gt(_swing_of(2.0, roll), DragonAnimator.WALK_SWAY, "a walking body sways")
+	anim.speed = anim._def.run_speed
+	run_for(3.0)
+	assert_lt(_swing_of(2.0, chest_yaw), 0.005, "galloping shoulders do not swing round")

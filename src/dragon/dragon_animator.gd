@@ -29,6 +29,19 @@ const LEG_FOLD_RUN := 1.3
 ## A galloping dragon's back bends (chest against hips), its body rocks nose
 ## up and down and rises once a stride (rad, rad, m). Mild, like a house cat.
 const SPINE_FLEX := 0.06
+## Walking, a planted foot stays put on the ground and the leg bends to
+## reach it (two-bone IK); it travels at most this far fore or aft of its
+## rest spot (leg lengths), lifts this high in the swing (leg lengths:
+## fore, hind), curls its toes under this far (rad: fore, hind) and rolls
+## onto its toes this far before it leaves the ground (rad).
+const WALK_REACH := 0.62
+const WALK_LIFT := [0.13, 0.1]
+const WALK_CURL := [1.1, 0.7]
+const WALK_ROLL := 0.45
+## Walking, the shoulders swing round with the fore legs (chest yaw, rad)
+## and the body leans onto the side that bears the weight (roll, rad).
+const WALK_SHOULDER := 0.06
+const WALK_SWAY := 0.03
 const GALLOP_ROCK := 0.05
 const GALLOP_BOB := 0.06
 ## A walking body dips a little as each foot takes the weight (m).
@@ -103,6 +116,13 @@ var _spine := 0.0
 var _lean := 0.0
 ## The gallop's rock of the body (rad, + nose up).
 var _rock := 0.0
+## The body's smoothed bank before the walk's sway.
+var _bank := 0.0
+## The chest's swing round with the fore legs (rad, + turns left).
+var _shoulder := 0.0
+## Each leg's rest bones in the leg's plane, as Vector2(y, z): top, knee,
+## ankle and toe.
+var _leg_rest := {}
 var _dig := 0.0
 var _eat := 0.0
 var _dead := 0.0
@@ -118,6 +138,15 @@ var _head_pitch := 0.0
 
 func _init(def: DragonDef = null) -> void:
 	_def = def if def != null else DragonDef.new()
+	var rig := DragonRig.new(_def)
+	for leg: StringName in DragonRig.LEGS:
+		var at := []
+		for part: String in ["upper", "lower", "foot"]:
+			var p := rig.position_of(StringName("leg_%s_%s" % [leg, part]))
+			at.append(Vector2(p.y, p.z))
+		var toe: Vector3 = rig.points[StringName("leg_%s_toe" % leg)]
+		at.append(Vector2(toe.y, toe.z))
+		_leg_rest[leg] = at
 	update(0.0)
 
 
@@ -227,7 +256,13 @@ func _body(delta: float, in_air: bool) -> void:
 	_lean = lerpf(_lean, pitch, blend)
 	_rock = GALLOP_ROCK * cos(TAU * (stride - 0.1)) * bound * (1.0 - _cling) * (1.0 - _display)
 	body_pitch = _lean + _rock
-	body_roll = lerpf(body_roll, roll, blend)
+	_bank = lerpf(_bank, roll, blend)
+	# Walking: the body leans onto the side bearing the weight (the left side
+	# dips while the left legs swing), and the shoulders swing round with the
+	# fore legs (back as the left fore foot lands).
+	var stroll := (1.0 - _run) * _gait * ground * (1.0 - _dead)
+	body_roll = _bank + WALK_SWAY * cos(TAU * (stride - 0.95)) * stroll
+	_shoulder = -WALK_SHOULDER * cos(TAU * (stride - DragonGait.offset(&"fl", 0.0))) * stroll
 	# Walking: a small dip as each of the four feet takes the weight.
 	# Galloping: one rise a stride, between the fore feet leaving the ground
 	# and the hind feet landing.
@@ -239,7 +274,7 @@ func _body(delta: float, in_air: bool) -> void:
 	# The back arches while the legs gather under the body (hind feet landing)
 	# and straightens as they stretch out (fore feet landing).
 	_spine = -SPINE_FLEX * cos(TAU * (stride - 0.05)) * bound * (1.0 - _dead)
-	rotations[&"chest"] = Quaternion(Vector3.RIGHT, _spine)
+	rotations[&"chest"] = Quaternion(Vector3.UP, _shoulder) * Quaternion(Vector3.RIGHT, _spine)
 
 
 ## Bite (jaw open, head snaps down), grip (jaw shut, head low), claw
@@ -314,28 +349,39 @@ func _legs() -> void:
 	var duty := DragonGait.duty(_run)
 	var reach := lerpf(LEG_REACH_WALK, LEG_REACH_RUN, _run)
 	var fold := lerpf(LEG_FOLD_WALK, LEG_FOLD_RUN, _run)
+	# Walking: how far a planted foot travels fore and aft of its rest spot
+	# while the body passes over it.
+	var step := 0.0
+	if _run < 1.0 and speed > 0.01:
+		step = minf(duty * DragonGait.stride_length(speed, _def.leg_length, _run) * 0.5, WALK_REACH * _def.leg_length)
 	for leg: StringName in DragonRig.LEGS:
 		var front := leg == &"fl" or leg == &"fr"
-		# A cat's step: the planted foot sweeps back under the body at an
-		# even pace, then the leg lifts, folds and reaches forward.
+		var t := DragonGait.leg_phase(stride, leg, _run)
+		# Walking: the foot's path, reached by bending the leg.
+		var walk := _walk_leg(leg, t, duty, step) if _run < 1.0 else Vector3.ZERO
+		# Galloping: the leg swings from the hip; the planted foot sweeps back
+		# at an even pace, then the leg lifts, folds and reaches forward.
 		var swing := 0.0
 		var lift := 0.0
-		var t := DragonGait.leg_phase(stride, leg, _run)
 		if t < duty:
 			swing = reach * (1.0 - 2.0 * t / duty)
 		else:
 			var s := (t - duty) / (1.0 - duty)
 			swing = reach * (-1.0 + 2.0 * smoothstep(0.0, 1.0, s))
 			lift = sin(s * PI) * fold
+		swing *= _gait
+		lift *= _gait
+		var upper := lerpf(walk.x, swing + lift * (0.25 if front else 0.3), _run)
+		var lower := lerpf(walk.y, lift * (0.7 if front else -0.75), _run)
+		# Toes: rolled or curled (walking), else flat on the ground.
+		var toes := walk.z * (1.0 - _run)
 		if _swim > 0.0:
 			# Paddling: an even stroke, diagonal pairs together.
 			var phase := _walk_phase + (0.0 if leg == &"fl" or leg == &"hr" else PI)
-			swing = lerpf(swing, sin(phase) * 0.5, _swim)
-			lift = lerpf(lift, maxf(cos(phase), 0.0), _swim)
-		swing *= _gait
-		lift *= _gait
-		var upper := swing + lift * (0.25 if front else 0.3)
-		var lower := lift * (0.7 if front else -0.75)
+			var paddle := maxf(cos(phase), 0.0) * _gait
+			upper = lerpf(upper, sin(phase) * 0.5 * _gait + paddle * (0.25 if front else 0.3), _swim)
+			lower = lerpf(lower, paddle * (0.7 if front else -0.75), _swim)
+			toes *= 1.0 - _swim
 		# In the air the legs trail, folded against the belly.
 		upper = lerpf(upper, -0.75 if front else -0.9, _air)
 		lower = lerpf(lower, 1.5 if front else -0.35, _air)
@@ -348,10 +394,64 @@ func _legs() -> void:
 			var rake := sin(_time * DIG_RATE * TAU + (0.0 if leg == &"fl" else PI))
 			upper = lerpf(upper, 0.75 + 0.45 * rake, _dig)
 			lower = lerpf(lower, 0.5 - 0.5 * rake, _dig)
-		var foot := -(upper + lower + (_spine if front else 0.0)) * (1.0 - _air) + 0.5 * _air
+			toes *= 1.0 - _dig
+		var foot := (toes - (upper + lower + (_spine if front else 0.0))) * (1.0 - _air) + 0.5 * _air
 		rotations[StringName("leg_%s_upper" % leg)] = Quaternion(Vector3.RIGHT, upper)
 		rotations[StringName("leg_%s_lower" % leg)] = Quaternion(Vector3.RIGHT, lower)
 		rotations[StringName("leg_%s_foot" % leg)] = Quaternion(Vector3.RIGHT, foot)
+
+
+## A walking leg at its own phase `t`: the ankle's target on the ground (or
+## on its arc forward in the swing), reached by bending the leg (two-bone
+## IK in the leg's plane). Returns Vector3(upper, lower, toes): the two
+## bones' rotations and the foot's angle from flat (- = toes down).
+func _walk_leg(leg: StringName, t: float, duty: float, step: float) -> Vector3:
+	var rest: Array = _leg_rest[leg]
+	var top: Vector2 = rest[0]
+	var knee: Vector2 = rest[1]
+	var ankle: Vector2 = rest[2]
+	var toe: Vector2 = rest[3]
+	var front := leg == &"fl" or leg == &"fr"
+	var k := 0 if front else 1
+	# The ground moves with the body's bob (x is height, y is along the body,
+	# + toward the tail).
+	var target := ankle - Vector2(body_bob, 0.0)
+	var toes := 0.0
+	if t < duty:
+		# Planted: the foot stays put while the body passes over it (forward
+		# of the rest spot to behind it), then rolls onto its toes.
+		var s := t / duty
+		target.y += step * (2.0 * s - 1.0)
+		toes = -WALK_ROLL * smoothstep(0.7, 1.0, s) * _gait
+		# Rolling onto the toes lifts the ankle round the planted toe.
+		var heel := ankle - toe
+		target += heel.rotated(toes) - heel
+	else:
+		# Swinging forward: lifted, toes curled under.
+		var s := (t - duty) / (1.0 - duty)
+		target.y += step * (1.0 - 2.0 * smoothstep(0.0, 1.0, s))
+		var arc := sin(s * PI) * _gait
+		target.x += WALK_LIFT[k] * _def.leg_length * arc
+		toes = -WALK_CURL[k] * arc
+	var upper0 := knee - top
+	var lower0 := ankle - knee
+	var a := upper0.length()
+	var b := lower0.length()
+	var to := target - top
+	var d := clampf(to.length(), absf(a - b) + 0.001, a + b - 0.001)
+	var bend := acos(clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0))
+	# The knee bends the way it does at rest (fore elbows back, hind knees
+	# forward).
+	var side := signf(wrapf(_angle(upper0) - _angle(ankle - top), -PI, PI))
+	var upper := wrapf(_angle(to) + side * bend - _angle(upper0), -PI, PI)
+	var new_knee := top + upper0.rotated(upper)
+	var lower := wrapf(_angle(target - new_knee) - _angle(lower0) - upper, -PI, PI)
+	return Vector3(upper, lower, toes)
+
+
+## The angle of a leg-plane vector (height, along) as a rotation about +X.
+static func _angle(v: Vector2) -> float:
+	return atan2(v.y, v.x)
 
 
 func _wings() -> void:
@@ -418,7 +518,8 @@ func _neck(delta: float) -> void:
 	for i in DragonRig.NECK_BONES:
 		var share: float = NECK_SHARE[i]
 		head_share -= share
-		rotations[StringName("neck%d" % (i + 1))] = Quaternion(Vector3.UP, yaw_now * share) \
+		# The first neck bone takes out the chest's swing, so the head stays on line.
+		rotations[StringName("neck%d" % (i + 1))] = Quaternion(Vector3.UP, yaw_now * share - (_shoulder if i == 0 else 0.0)) \
 				* Quaternion(Vector3.RIGHT, pitch_now * share + stretch[i] * _air + breathe + _nod(i) - (_spine + _rock * HEAD_STEADY if i == 0 else 0.0))
 	rotations[&"head"] = Quaternion(Vector3.UP, yaw_now * head_share) \
 			* Quaternion(Vector3.RIGHT, pitch_now * head_share + 0.9 * _air + _nod(DragonRig.NECK_BONES))

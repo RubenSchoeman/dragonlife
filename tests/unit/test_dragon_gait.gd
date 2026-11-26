@@ -60,7 +60,14 @@ func test_run_amount_from_walk_to_run_speed() -> void:
 
 func test_strides_quicken_with_speed_and_are_quicker_for_short_legs() -> void:
 	assert_eq(DragonGait.stride_rate(0.0, 1.5), 0.0)
-	assert_gt(DragonGait.stride_rate(11.0, 1.5, 1.0), DragonGait.stride_rate(5.0, 1.5, 0.0))
+	assert_gt(DragonGait.stride_rate(4.0, 1.5), DragonGait.stride_rate(2.0, 1.5))
 	assert_gt(DragonGait.stride_rate(3.0, 0.5), DragonGait.stride_rate(3.0, 1.5), "a hatchling's short legs step faster")
-	# A run's stride is longer than a walk's: less than twice the rate at more than twice the speed.
-	assert_lt(DragonGait.stride_rate(11.0, 1.5, 1.0), 2.0 * DragonGait.stride_rate(5.0, 1.5, 0.0))
+	assert_gt(DragonGait.stride_length(11.0, 1.5, 1.0), 2.0 * DragonGait.stride_length(5.0, 1.5, 0.0), "a gallop's strides are long")
+
+
+func test_a_walking_stance_fits_under_the_leg() -> void:
+	# The ground a planted foot covers walking is no more than about one leg
+	# length, so it need not slide.
+	for speed: float in [1.0, 3.0, 5.0]:
+		var stance := DragonGait.duty(0.0) * DragonGait.stride_length(speed, 1.5, 0.0)
+		assert_lt(stance, 1.5 * 1.25, "stance at %.0f m/s" % speed)
