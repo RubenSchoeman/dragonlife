@@ -49,3 +49,9 @@ Issues found while play-testing. One line per issue; tick when fixed (with the c
 - [x] The dragon's running animation should look like a cat running: it now walks like a cat (one foot at a time) and gallops like a house cat (gentle back bend and rock), with footsteps per foot.
 - [x] The head should bob in rhythm with the body when walking and running, more when running: it nods as each front foot lands.
 - [x] Running looks great but walking is still stiff and unnatural: walking feet now stay planted on the ground (the legs bend to reach them), roll onto their toes and curl in the swing, with quicker steps, swinging shoulders and a slight side sway.
+- [x] Leopards and other big cats: the limbs and tails were not connected to the animals: legs now hang from inside the body with a knee, the tail is rooted in the rump.
+- [x] All cats that can climb should climb trees, even the ancient trees: leopards, snow leopards and black panthers rest up plain and ancient trees now and then, and climb after a foe up an ancient tree.
+- [x] Animations for all cats so they move like real cats, cheaply: a cat's walk and gallop (planted feet, folding knees, flexing back), a swaying tail, nose up when climbing.
+- [x] Hunting: pressing H again stops the hunt sense; what is left recharges slowly.
+- [x] Remove the arrows over detected creatures and humans in hunting mode.
+- [x] The nest marker is only a green translucent circle, always visible.
