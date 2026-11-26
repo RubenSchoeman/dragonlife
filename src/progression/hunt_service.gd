@@ -228,21 +228,6 @@ func _refused_here(why: String) -> void:
 	_clear()
 
 
-## What glows now, for the HUD's markers: [[world point above it, is a
-## dragon], ...] and the glow's strength (0 = none).
-func lit_points() -> Array:
-	var out := []
-	for v: Variant in lit_animals.values():
-		if is_instance_valid(v):
-			var cv := v as CreatureView
-			out.append([cv.global_position + Vector3.UP * (cv.def.height * cv.creature_scale + 0.8), false])
-	for o: Variant in lit_dragons.values():
-		if is_instance_valid(o):
-			var dr := o as Dragon
-			out.append([dr.global_position + Vector3.UP * (dr.def.model_scale * 2.5 + 1.0), true])
-	return out
-
-
 func glow_now() -> float:
 	return HuntRules.glow(local_now(), local_started, local_seconds)
 

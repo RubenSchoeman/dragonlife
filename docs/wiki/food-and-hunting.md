@@ -91,7 +91,7 @@ Bites, claws and grips cost stamina, and each has a short cooldown.
 
 Press **H**. For 6 seconds:
 
-- every animal within 70 m glows amber with a small chevron over it, visible through hills and trees;
+- every animal within 70 m glows amber, visible through hills and trees;
 - wild dragons glow red (your mate, young and mother do not).
 
 The HUD shows "Hunting" with a bar. Afterwards your senses need 20 seconds of rest. The sense costs no stamina.

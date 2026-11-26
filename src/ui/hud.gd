@@ -75,8 +75,6 @@ func _draw_hud() -> void:
 		return
 	if d != null and not v.dead and GameOptions.active().home_marker:
 		_draw_home(font, size, d)
-	if d != null and not v.dead:
-		_draw_prey(size)
 
 	var bars := Vitals.STATS.size() if d != null else Vitals.STATS.size() - 1
 	var y := size.y - MARGIN.y - bars * (BAR_SIZE.y + GAP) - (XP_BAR_HEIGHT + GAP)
@@ -138,74 +136,25 @@ func home_spot(d: Dragon, size: Vector2) -> Dictionary:
 	var distance := Vector2(home.x - d.global_position.x, home.z - d.global_position.z).length()
 	var raid := HomeMarker.raid_coming(d, session.nesting)
 	var alpha := HomeMarker.alpha(distance)
-	if raid:
-		alpha = maxf(alpha, HomeMarker.RAID_ALPHA)
-	if alpha <= 0.0:
-		return {}
 	var point := home + Vector3.UP * HomeMarker.LIFT
 	var spot := HomeMarker.place(camera.unproject_position(point), camera.is_position_behind(point), size)
 	return {"at": spot[0], "edge": spot[1], "dir": spot[2], "alpha": alpha, "distance": distance, "raid": raid}
 
 
-## The quiet diamond that shows the way home (HomeMarker).
-func _draw_home(font: Font, size: Vector2, d: Dragon) -> void:
+## The way home (HomeMarker): only a green translucent circle, on the
+## nest or on the screen's edge toward it (owner request 2026-11-26).
+func _draw_home(_font: Font, size: Vector2, d: Dragon) -> void:
 	var spot := home_spot(d, size)
 	if spot.is_empty():
 		return
 	var at: Vector2 = spot["at"]
 	var alpha: float = spot["alpha"]
-	var distance: float = spot["distance"]
-	var raid: bool = spot["raid"]
-	var line := Color(1.0, 0.95, 0.8, alpha) if not raid else Color(1.0, 0.35, 0.25, alpha)
-	var shade := Color(0.0, 0.0, 0.0, alpha * 0.8)
-	var r := 7.0
-	var pts: PackedVector2Array
-	if spot["edge"]:
-		# Off screen: a small arrow on the edge, pointing the way.
-		var dir: Vector2 = spot["dir"]
-		var side := dir.orthogonal()
-		pts = PackedVector2Array([at + dir * r * 1.3, at - dir * r * 0.6 + side * r, at - dir * r * 0.2, at - dir * r * 0.6 - side * r, at + dir * r * 1.3])
-	else:
-		pts = PackedVector2Array([at + Vector2(0, -r), at + Vector2(r * 0.75, 0), at + Vector2(0, r), at + Vector2(-r * 0.75, 0), at + Vector2(0, -r)])
-	_canvas.draw_polyline(pts, shade, 3.5, true)
-	_canvas.draw_polyline(pts, line, 1.5, true)
-	var text := HomeMarker.distance_text(distance)
-	if raid:
-		text = "Raid! " + text
-		# A crossed pair of strokes over the diamond: the raid sign.
-		_canvas.draw_line(at + Vector2(-r, -r * 1.8), at + Vector2(r, -r * 0.4), line, 2.0, true)
-		_canvas.draw_line(at + Vector2(r, -r * 1.8), at + Vector2(-r, -r * 0.4), line, 2.0, true)
-	var below := at + Vector2(-40.0, r + 14.0)
-	if spot["edge"] and (spot["dir"] as Vector2).y > 0.5:
-		below = at + Vector2(-40.0, -r - 8.0)
-	_canvas.draw_string(font, below + Vector2(1.0, 1.0), text, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 11, shade)
-	_canvas.draw_string(font, below, text, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 11, line)
-
-
-## A small downward chevron over everything the hunt sense lights, so
-## far-off prey a few pixels tall stands out.
-func _draw_prey(size: Vector2) -> void:
-	var hunting := session.hunting
-	var glow := hunting.glow_now() if hunting != null else 0.0
-	if glow <= 0.0:
-		return
-	var camera := _canvas.get_viewport().get_camera_3d()
-	if camera == null:
-		return
-	var screen := Rect2(Vector2.ZERO, size)
-	for p: Array in hunting.lit_points():
-		var point: Vector3 = p[0]
-		if camera.is_position_behind(point):
-			continue
-		var at := camera.unproject_position(point)
-		if not screen.has_point(at):
-			continue
-		var tint: Color = HuntService.DRAGON_TINT if p[1] else HuntService.ANIMAL_TINT
-		tint.a = 0.85 * glow
-		var r := 5.0
-		var pts := PackedVector2Array([at + Vector2(-r, -r * 0.8), at, at + Vector2(r, -r * 0.8)])
-		_canvas.draw_polyline(pts, Color(0, 0, 0, 0.5 * glow), 3.5, true)
-		_canvas.draw_polyline(pts, tint, 2.0, true)
+	var fill := HomeMarker.COLOR
+	fill.a = alpha * 0.6
+	var rim := HomeMarker.COLOR
+	rim.a = alpha
+	_canvas.draw_circle(at, HomeMarker.RADIUS, fill)
+	_canvas.draw_arc(at, HomeMarker.RADIUS, 0.0, TAU, 24, rim, 1.5, true)
 
 
 ## The hunt sense under the XP bar: "Hunting" with a bar emptying while
