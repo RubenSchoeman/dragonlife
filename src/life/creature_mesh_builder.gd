@@ -113,8 +113,10 @@ static func _quadruped(def: FaunaDef) -> Dictionary:
 	# Eyes: two dark dots.
 	for side in [-1.0, 1.0]:
 		FloraMeshes._blob(st, head + Vector3(side * hs * 0.45, hs * 0.15, -hs * 0.35), Vector3.ONE * hs * 0.12, Color(0.05, 0.05, 0.05), 104, 0.0)
+	# The rump, where a tail is rooted (inside the body, so it is joined).
+	var rump := Vector3(0.0, yc + thick * 0.2, half * 0.5)
 	if def.feature != &"mane" and def.feature != &"cat":
-		FloraMeshes._prism(st, Vector3(0.0, yc + thick * 0.3, half * 0.55), Vector3(0.0, yc + thick * 0.05, half * 0.8), bw * 0.25, bw * 0.1, 4, detail)
+		FloraMeshes._prism(st, rump, Vector3(0.0, yc + thick * 0.05, half * 0.8), bw * 0.25, bw * 0.1, 4, detail)
 	match def.feature:
 		&"antlers":
 			for side in [-1.0, 1.0]:
@@ -138,7 +140,7 @@ static func _quadruped(def: FaunaDef) -> Dictionary:
 				var base := head + Vector3(side * hs * 0.25, hs * 0.4, hs * 0.2)
 				FloraMeshes._prism(st, base, base + Vector3(side * hs * 0.2, hs * 1.6, hs * 0.3), hs * 0.16, hs * 0.08, 4, body)
 		&"mane":
-			_mane(st, chest, head, Vector3(0.0, yc + thick * 0.3, half * 0.55), bw, hs, body, detail)
+			_mane(st, chest, head, rump, bw, hs, body, detail)
 		&"udder":
 			_cow(st, yc, thick, half, bw, head, hs, body, belly, detail)
 		&"snout":
@@ -149,20 +151,27 @@ static func _quadruped(def: FaunaDef) -> Dictionary:
 			_cat(st, yc, thick, half, bw, head, hs, body, detail)
 	if def.feature == &"cat":
 		return _cat_limbs(def, st, yc, thick, half, bw, body, detail)
+	# Each leg hangs from a hip inside the torso and its top reaches up into
+	# it, so a swinging leg stays joined to the body (owner request
+	# 2026-11-26: the hips were under the body's lowest line, which curves up
+	# toward chest and rump, leaving a gap of 5-24 cm).
+	var hip_y := yc - thick * HIP_DROP
+	var hoof := leg * 0.15
 	var legs := _begin()
 	var leg_color := detail if def.feature == &"wool" else body
-	FloraMeshes._prism(legs, Vector3.ZERO, Vector3(0.0, -leg * 0.85, 0.0), bw * 0.32, bw * 0.2, 5, leg_color)
-	FloraMeshes._prism(legs, Vector3(0.0, -leg * 0.85, 0.0), Vector3(0.0, -leg, 0.0), bw * 0.2, bw * 0.22, 5, detail)
+	FloraMeshes._prism(legs, Vector3(0.0, thick * 0.4, 0.0), Vector3(0.0, -hip_y + hoof, 0.0), bw * 0.32, bw * 0.2, 5, leg_color)
+	FloraMeshes._prism(legs, Vector3(0.0, -hip_y + hoof, 0.0), Vector3(0.0, -hip_y, 0.0), bw * 0.2, bw * 0.22, 5, detail)
 	var hips: Array[Vector3] = []
-	for z in [-half * 0.45, half * 0.4]:
+	for z in [-half * 0.42, half * 0.38]:
 		for side in [-1.0, 1.0]:
-			hips.append(Vector3(side * bw * 0.55, leg, z))
+			hips.append(Vector3(side * bw * 0.5, hip_y, z))
 	return {"body": _end(st), "leg": _end(legs), "hips": hips}
 
 
-## Where a cat's legs hang from, as a share of the torso's thickness below
-## its middle: inside the body, so a swinging leg stays joined to it.
-const CAT_HIP_DROP := 0.12
+## Where a quadruped's legs hang from, as a share of the torso's thickness
+## below its middle: inside the body, so a swinging leg stays joined to it.
+const HIP_DROP := 0.12
+const CAT_HIP_DROP := HIP_DROP
 ## Share of a cat's leg (hip to ground) above the knee (elbow, hock).
 const CAT_UPPER := 0.52
 
@@ -226,8 +235,8 @@ static func _mane(st: SurfaceTool, chest: Vector3, head: Vector3, rump: Vector3,
 		var base := head + Vector3(side * hs * 0.28, hs * 0.45, hs * 0.15)
 		FloraMeshes._prism(st, base, base + Vector3(side * hs * 0.1, hs * 0.6, hs * 0.05), hs * 0.1, hs * 0.03, 4, body)
 	# Tail: from the rump, out and down to about the hocks.
-	var root := rump + Vector3(0.0, 0.0, bw * 0.25)
-	var mid := root + Vector3(0.0, -bw * 0.45, bw * 0.55)
+	var root := rump
+	var mid := root + Vector3(0.0, -bw * 0.45, bw * 0.8)
 	FloraMeshes._prism(st, root, mid, bw * 0.14, bw * 0.2, 5, hair)
 	FloraMeshes._prism(st, mid, mid + Vector3(0.0, -bw * 1.7, bw * 0.2), bw * 0.2, bw * 0.07, 5, hair)
 
@@ -258,7 +267,10 @@ static func _pig(st: SurfaceTool, yc: float, thick: float, half: float, bw: floa
 		FloraMeshes._blob(st, tip + Vector3(side * hs * 0.12, 0.0, -0.005), Vector3.ONE * hs * 0.06, Color(0.3, 0.15, 0.15), 124, 0.0)
 		var ear := head + Vector3(side * hs * 0.35, hs * 0.45, hs * 0.0)
 		FloraMeshes._prism(st, ear, ear + Vector3(side * hs * 0.25, hs * 0.15, -hs * 0.55), hs * 0.22, hs * 0.06, 4, body)
-	var root := Vector3(0.0, yc + thick * 0.25, half * 0.8)
+	# A stub from inside the rump out past its end, then the curl.
+	var base := Vector3(0.0, yc + thick * 0.2, half * 0.5)
+	var root := Vector3(0.0, yc + thick * 0.25, half * 0.66)
+	FloraMeshes._prism(st, base, root, bw * 0.07, bw * 0.06, 4, detail)
 	FloraMeshes._prism(st, root, root + Vector3(bw * 0.15, bw * 0.2, bw * 0.15), bw * 0.06, bw * 0.05, 4, detail)
 	FloraMeshes._prism(st, root + Vector3(bw * 0.15, bw * 0.2, bw * 0.15), root + Vector3(-bw * 0.05, bw * 0.3, bw * 0.2), bw * 0.05, bw * 0.03, 4, detail)
 

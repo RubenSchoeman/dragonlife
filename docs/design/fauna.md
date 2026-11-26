@@ -160,6 +160,20 @@ stepping. Cost: 11 node transforms per cat a frame, only for cats drawn
 (near ones); no new network data. Tests: `test_cat_pose`, scenario
 `cat_moves` (a leopard on a treadmill: `stand`, `walk_*`, `run_*`, `climb`).
 
+## 5d+. Every animal's legs and tail joined (owner request, 2026-11-26)
+
+The same gap as the cats' was in every four-legged animal: the hips sat on
+the body's lowest line, which curves up toward chest and rump, so deer,
+horse, cow, goat, boar, pig, wolf, rabbit and lizard showed 5–24 cm between
+leg and body (the sheep's fleece hid it); the tails began just behind the
+rump. Now `_quadruped` hangs the legs from hips inside the torso
+(`HIP_DROP` 0.12 of the thickness under its middle, z ±0.42/0.38 of half
+the length), each leg's top reaching 0.4 of the thickness up into the body;
+tails (the plain one, the horse's, the pig's curl) are rooted inside the
+rump. The chicken and the humans were already joined. Tests:
+`test_animal_joints` (every quadruped), scenario `animal_lineup` (each kind
+close up from the side, screenshot per kind).
+
 ## 5e. Big cats climb trees (owner request, 2026-11-26)
 
 Leopards, snow leopards and black panthers have `FaunaDef.climbs_trees`

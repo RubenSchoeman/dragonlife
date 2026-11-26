@@ -1005,3 +1005,4 @@ Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--t
 | Why a cat climbs | Rests up a tree now and then (30 % of idle choices with a tree near), and follows a foe up an ancient tree | Owner: "able to climb trees, even the ancient trees"; resting is what leopards do in trees |
 | Perch up a plain tree | 0.25 m into the crown by the trunk, standing | Plain trees have no branch shapes; among the leaves it reads as on a branch, a perch under the crown floated in the air |
 | Climbing stays server-side | No new network data; the view infers a climb from the rise rate | Rule 1; performance |
+| All quadrupeds' legs | The cats' fix in the shared quadruped mesh: hips inside the torso, leg tops into it, tails rooted in the rump; still one stiff leg per hip (no knee) for the others | Owner saw the deer's gap; every kind but the sheep had it. Knees only where the animation uses them (cats) |
