@@ -35,6 +35,15 @@ const GALLOP_BOB := 0.06
 const WALK_BOB := 0.03
 ## Share of the gallop's rock the neck takes out, so the head stays steady.
 const HEAD_STEADY := 0.8
+## The head nods with the stride, so it looks heavy: down as a fore foot
+## lands (twice a stride walking, once galloping), up as it pushes off.
+## Whole nod (rad, each way) walking and galloping, shared down the neck
+## (NOD_SHARE: neck1..3, head), each bone a little later than the one
+## before it (NOD_LAG, of a stride), so the weight swings through the neck.
+const NOD_WALK := 0.07
+const NOD_RUN := 0.16
+const NOD_SHARE := [0.3, 0.25, 0.2, 0.25]
+const NOD_LAG := 0.03
 
 # --- State, set by the owner before update() ---
 var mode: int = DragonMode.GROUND
@@ -410,6 +419,23 @@ func _neck(delta: float) -> void:
 		var share: float = NECK_SHARE[i]
 		head_share -= share
 		rotations[StringName("neck%d" % (i + 1))] = Quaternion(Vector3.UP, yaw_now * share) \
-				* Quaternion(Vector3.RIGHT, pitch_now * share + stretch[i] * _air + breathe - (_spine + _rock * HEAD_STEADY if i == 0 else 0.0))
+				* Quaternion(Vector3.RIGHT, pitch_now * share + stretch[i] * _air + breathe + _nod(i) - (_spine + _rock * HEAD_STEADY if i == 0 else 0.0))
 	rotations[&"head"] = Quaternion(Vector3.UP, yaw_now * head_share) \
-			* Quaternion(Vector3.RIGHT, pitch_now * head_share + 0.9 * _air)
+			* Quaternion(Vector3.RIGHT, pitch_now * head_share + 0.9 * _air + _nod(DragonRig.NECK_BONES))
+
+
+## Bone `i`'s share of the head's nod (neck1..3, then the head): in step
+## with the fore feet landing, more at a gallop, none standing, flying,
+## swimming or eating.
+func _nod(i: int) -> float:
+	var amount := _gait * (1.0 - _air - _swim) * (1.0 - _eat) * (1.0 - _dead)
+	if amount <= 0.0:
+		return 0.0
+	var stride := _walk_phase / TAU - NOD_LAG * i
+	# Walking: a dip as each fore foot lands (fl, then fr half a stride on).
+	var walk := -cos(TAU * 2.0 * (stride - DragonGait.offset(&"fl", 0.0)))
+	# Galloping: one dip as the pair of fore feet comes down.
+	var fore := (DragonGait.offset(&"fr", 1.0) + DragonGait.offset(&"fl", 1.0)) * 0.5
+	var run := -cos(TAU * (stride - fore))
+	var nod := lerpf(NOD_WALK * walk, NOD_RUN * run, _run)
+	return nod * float(NOD_SHARE[i]) * amount

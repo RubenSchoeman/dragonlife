@@ -47,3 +47,4 @@ Issues found while play-testing. One line per issue; tick when fixed (with the c
 ## Owner requests 2026-11-26
 
 - [x] The dragon's running animation should look like a cat running: it now walks like a cat (one foot at a time) and gallops like a house cat (gentle back bend and rock), with footsteps per foot.
+- [x] The head should bob in rhythm with the body when walking and running, more when running: it nods as each front foot lands.

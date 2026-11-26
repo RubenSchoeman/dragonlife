@@ -218,18 +218,47 @@ func test_the_back_bends_and_the_body_rocks_only_when_galloping() -> void:
 	assert_gt(_swing_of(2.0, pitch), DragonAnimator.GALLOP_ROCK, "a galloping body rocks")
 
 
-func test_the_head_stays_steadier_than_the_body_at_a_gallop() -> void:
+## The head's pitch in the world: body pitch plus the chain chest → neck → head.
+func _head_pitch_in_world() -> float:
+	var q := Quaternion(Vector3.RIGHT, anim.body_pitch) * (anim.rotations[&"chest"] as Quaternion)
+	for i in DragonRig.NECK_BONES:
+		q = q * (anim.rotations[StringName("neck%d" % (i + 1))] as Quaternion)
+	q = q * (anim.rotations[&"head"] as Quaternion)
+	return (q * Vector3.FORWARD).y
+
+
+func test_the_head_nods_with_the_stride_and_more_at_a_gallop() -> void:
+	run_for(1.0)
+	var still := _swing_of(2.0, _head_pitch_in_world)
+	anim.speed = anim._def.walk_speed
+	run_for(2.0)
+	var walk := _swing_of(2.0, _head_pitch_in_world)
 	anim.speed = anim._def.run_speed
 	run_for(3.0)
-	var head_dir := func() -> float:
-		# The head's pitch in the world: body pitch plus the chain chest → neck → head.
-		var q := Quaternion(Vector3.RIGHT, anim.body_pitch) * (anim.rotations[&"chest"] as Quaternion)
-		for i in DragonRig.NECK_BONES:
-			q = q * (anim.rotations[StringName("neck%d" % (i + 1))] as Quaternion)
-		q = q * (anim.rotations[&"head"] as Quaternion)
-		return (q * Vector3.FORWARD).y
-	var body := func() -> float: return sin(anim.body_pitch)
-	assert_lt(_swing_of(2.0, head_dir), _swing_of(2.0, body), "the head bobs less than the body pitches")
+	var run := _swing_of(2.0, _head_pitch_in_world)
+	assert_gt(walk, still + 0.05, "a walking head nods")
+	assert_gt(run, walk * 1.5, "a galloping head nods more than a walking one")
+
+
+func test_the_walking_nod_dips_as_each_fore_foot_lands() -> void:
+	anim.speed = anim._def.walk_speed
+	run_for(2.0)
+	# Count the dips over a whole number of strides: two a stride.
+	var strides := 0.0
+	var dips := 0
+	var last := _head_pitch_in_world()
+	var falling := false
+	var prev_phase := anim.walk_phase()
+	while strides < 4.0:
+		anim.update(STEP)
+		var now := _head_pitch_in_world()
+		if falling and now > last:
+			dips += 1
+		falling = now < last
+		last = now
+		strides += fposmod(anim.walk_phase() - prev_phase, TAU) / TAU
+		prev_phase = anim.walk_phase()
+	assert_almost_eq(dips, 8, 1, "two nods a stride")
 
 
 func test_galloping_spends_time_with_no_foot_down() -> void:
