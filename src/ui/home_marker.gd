@@ -5,14 +5,12 @@ extends RefCounted
 ## the screen's edge in its direction). Plain rules; the Hud draws it.
 ## See docs/design/hunting.md, "Home marker".
 
-## Hidden nearer than this to home (m)...
-const HIDE_NEAR := 30.0
-## ...and fully shown from this far (m).
-const FULL_FROM := 60.0
-## Most opacity of the marker (it is meant to be quiet).
-const ALPHA := 0.5
-## Opacity of the marker while a raid is coming (shown even near home).
-const RAID_ALPHA := 0.9
+## Opacity of the marker: a translucent green circle, shown at every
+## distance (owner request 2026-11-26: always visible, never hidden).
+const ALPHA := 0.55
+## Its colour and radius on screen (px).
+const COLOR := Color(0.3, 0.95, 0.35)
+const RADIUS := 8.0
 ## Kept this far inside the screen's edge (px) when off screen.
 const EDGE_INSET := 40.0
 ## Drawn this far above the nest's floor (m).
@@ -43,9 +41,10 @@ static func raid_coming(d: Dragon, nesting: NestService) -> bool:
 	return n != null and n.raid_warned
 
 
-## Opacity of the marker `distance` m from home (0 = hidden).
-static func alpha(distance: float) -> float:
-	return clampf((distance - HIDE_NEAR) / (FULL_FROM - HIDE_NEAR), 0.0, 1.0) * ALPHA
+## Opacity of the marker `distance` m from home: the same everywhere (it
+## is never hidden, even at the nest).
+static func alpha(_distance: float) -> float:
+	return ALPHA
 
 
 ## Where to draw the marker: [position, on_edge, direction]. `at` is the

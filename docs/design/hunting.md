@@ -40,6 +40,13 @@ in the options file; no version change: a missing value is on), Options →
 General "Home marker", console `home`. On a small screen the edge inset
 shrinks to a quarter of the shorter side. Scenario `home_marker` (16 checks).
 
+**Owner request 2026-11-26.** The marker is only a green translucent circle
+(`HomeMarker.COLOR`, `RADIUS` 8 px, `ALPHA` 0.55), at every distance (no
+longer hidden near the nest), on the nest or on the screen's edge toward it;
+no diamond, arrow, distance text or red raid sign (the raid's horn and HUD
+line still warn). `alpha(distance)` is constant; `home_spot` still reports
+`raid`. The option still turns it off.
+
 ## Hunt sense (task 2)
 
 - New action `hunt` (default key **H**). A press starts the hunt sense for
@@ -82,8 +89,8 @@ shrinks to a quarter of the shorter side. Scenario `home_marker` (16 checks).
 `DragonInput.hunt`, `CreatureView.set_overlay` / `lying`. The first try of
 the glow (an additive rim) could not be seen on a sunny meadow; it is now a
 see-through amber (red for dragons) silhouette, mixed at 55–100 % with a
-pale rim, and the HUD puts a small chevron over each lit thing so prey a
-few pixels tall stands out (`Hud._draw_prey`). The HUD's "Hunting" bar sits
+pale rim (owner request 2026-11-26: no HUD marks over lit things; the
+chevrons are gone, the glow alone shows them). The HUD's "Hunting" bar sits
 under the XP bar; "Hunt sense in 12 s" while it rests. Lit things are
 looked for 4 times a second. A refusal shows as a HUD line (NestService's
 message lines). Console `hunt [status]`. Tests: `test_hunt_rules` (5),

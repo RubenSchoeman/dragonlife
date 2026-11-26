@@ -28,7 +28,7 @@ The party is made of the castle's footmen first, then archers, riders and knight
 
 ## The war horn
 
-An in-game hour before a raid (about 50 s) you hear a **war horn** from the castle's direction. A line on screen names the castle and the way ("A war horn sounds from the fort to the north-east. Raiders are coming to your nest."), and your **home marker** turns red with a crossed sign and "Raid!". It stays so until the raid is over. Only the nest's own players hear the horn.
+An in-game hour before a raid (about 50 s) you hear a **war horn** from the castle's direction. A line on screen names the castle and the way ("A war horn sounds from the fort to the north-east. Raiders are coming to your nest."). Only the nest's own players hear the horn.
 
 ## When you are near: the march
 

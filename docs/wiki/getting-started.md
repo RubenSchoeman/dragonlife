@@ -42,7 +42,7 @@ In single player you can speed up the in-game time with **]** (up to ×8) so you
 - **Bottom left:** five bars: health (red), food (brown), water (blue), stamina (yellow) and ability (violet). Under them is the XP bar with your level, and the hunt sense bar while it is active.
 - **Top right:** the day and the hour. In single player there are also the time buttons.
 - **Top left:** messages: nest reports, courtship, level-ups and warnings.
-- **On screen:** a small pale diamond marks your nest with its distance. When the nest is off screen, an arrow at the edge points to it. It fades out when you are within 30 m. You can turn it off in Options.
+- **On screen:** a small green see-through circle marks your nest, always, even when you are next to it. When the nest is off screen, the circle sits at the edge of the screen in its direction. You can turn it off in Options.
 - **Bottom right:** a quiet "Saved" after each autosave.
 
 ## Tips for a first life

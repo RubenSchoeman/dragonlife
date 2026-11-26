@@ -5,12 +5,13 @@ extends GutTest
 const SIZE := Vector2(1280.0, 720.0)
 
 
-func test_hidden_near_home_and_full_far_away() -> void:
-	assert_eq(HomeMarker.alpha(0.0), 0.0)
-	assert_eq(HomeMarker.alpha(HomeMarker.HIDE_NEAR), 0.0)
-	assert_almost_eq(HomeMarker.alpha((HomeMarker.HIDE_NEAR + HomeMarker.FULL_FROM) * 0.5), HomeMarker.ALPHA * 0.5, 0.001)
-	assert_eq(HomeMarker.alpha(HomeMarker.FULL_FROM), HomeMarker.ALPHA)
-	assert_eq(HomeMarker.alpha(5000.0), HomeMarker.ALPHA)
+func test_shown_at_every_distance() -> void:
+	# Owner request 2026-11-26: always visible, even at the nest.
+	for d in [0.0, 10.0, 45.0, 5000.0]:
+		assert_eq(HomeMarker.alpha(d), HomeMarker.ALPHA)
+	assert_gt(HomeMarker.ALPHA, 0.2)
+	assert_lt(HomeMarker.ALPHA, 1.0, "Translucent")
+	assert_gt(HomeMarker.COLOR.g, HomeMarker.COLOR.r, "Green")
 
 
 func test_on_screen_it_sits_on_the_home() -> void:

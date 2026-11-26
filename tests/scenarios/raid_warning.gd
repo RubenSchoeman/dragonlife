@@ -72,7 +72,7 @@ func run() -> void:
 			found = true
 			await screenshot("sign")
 			break
-	check(found, "The HUD draws the marker with the raid sign")
+	check(found, "The HUD marker knows a raid is coming")
 
 	# 3. Saved and loaded (castles.json, through JSON as on disk).
 	var next: float = raids.timer_of(nest.id)["next"]
