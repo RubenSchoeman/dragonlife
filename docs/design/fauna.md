@@ -136,7 +136,29 @@ Every hit on a dragon (`CombatService.hurt_dragon`: bites, claws, breath, shots,
 
 ## 5c. Friends of dragons: the big cats (owner request, 2026-11-24)
 
-Leopards (forest, plains, desert), snow leopards (snow peaks) and black panthers (swamp, forest) are predators with `dragon_ally = true`: they hunt alone, never take a dragon or an egg as prey and never flee one. Whatever hurts a dragon is remembered by `FaunaSim.dragon_attacked(foe)` for `FOE_SECONDS` (30 s; foe = a creature's id, or −net id of a human player): an animal's bite (`FaunaService`, `bite_dragon`), a creature's missile (`AbilityService._impact`, arrows and catapult stones), a human player's blow (`CombatService.hurt_by`). Dragon on dragon does not count. An ally's senses (`CreatureSenses.foe_*`, `FaunaSim._find_foe`) pick the nearest foe within its `defend_range` (60 m); `CreatureBrain._predator` then chases and attacks it before anything else. Bites on a human player go out as `bite_dragon` like a wolf's. Look: `feature = &"cat"` (round ears, a long tail curling up, rosettes in `color_detail`). Tests: `test_fauna` (content, brain, a leopard kills a wolf that bit a hatchling, goes for a human player who hurt a dragon, forgets after 30 s), scenario `leopard`.
+Leopards (forest, plains, desert), snow leopards (snow peaks) and black panthers (swamp, forest) are predators with `dragon_ally = true`: they hunt alone, never take a dragon or an egg as prey and never flee one. Whatever hurts a dragon is remembered by `FaunaSim.dragon_attacked(foe)` for `FOE_SECONDS` (30 s; foe = a creature's id, or −net id of a human player): an animal's bite (`FaunaService`, `bite_dragon`), a creature's missile (`AbilityService._impact`, arrows and catapult stones), a human player's blow (`CombatService.hurt_by`). Dragon on dragon does not count. An ally's senses (`CreatureSenses.foe_*`, `FaunaSim._find_foe`) pick the nearest foe within its `defend_range` (60 m); `CreatureBrain._predator` then chases and attacks it before anything else. Bites on a human player go out as `bite_dragon` like a wolf's. Look: `feature = &"cat"` (round ears, a long tail curling up, rosettes in `color_detail`; jointed legs and tail, see 5d). Tests: `test_fauna` (content, brain, a leopard kills a wolf that bit a hatchling, goes for a human player who hurt a dragon, forgets after 30 s), scenario `leopard`.
+
+## 5d. Big cats: body and motion (owner request, 2026-11-26)
+
+The legs and tail were drawn apart from the torso (the hips hung under the
+body's ellipsoid and the tail began behind it). Cats now get their own limbs
+(`CreatureMeshBuilder._cat_limbs`): each leg hangs from a hip inside the torso
+(`CAT_HIP_DROP` 0.12 of the thickness under its middle), its top reaching up
+into the body, in two parts that bend at the knee (`CAT_UPPER` 0.52 of the leg
+above it); the tail is its own two-part mesh rooted inside the rump, hanging
+to about the hocks with the tip curling up. A carcass draws the tail stiffly.
+
+`CatPose` (plain rules) poses them each frame in `CreatureView._cat`: the leg
+timings of `DragonGait` (a cat's lateral walk, a mild rotary gallop, blended
+by speed between `walk_speed` and `run_speed`); a planted foot sweeps back as
+far as the body moves over it (no skating), a swinging leg folds at the knee;
+at a gallop the back flexes (±0.08 rad) and the body rises once a stride;
+walking it sways a little; the tail sways slowly standing and streams out
+behind galloping. When the view rises or sinks faster than it moves (a
+climb), the body tips nose up (or down) along the trunk and the legs keep
+stepping. Cost: 11 node transforms per cat a frame, only for cats drawn
+(near ones); no new network data. Tests: `test_cat_pose`, scenario
+`cat_moves` (a leopard on a treadmill: `stand`, `walk_*`, `run_*`, `climb`).
 
 ## 6. Corpses
 

@@ -991,3 +991,12 @@ Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--t
 | Head nod | The head nods in step with the fore feet landing: ±0.07 rad walking (twice a stride), ±0.16 rad galloping (once), passed down the neck with a small lag; the body's rock and the back's bend stay cancelled so the nod is the only head motion | Owner: "give the dragon's head more weight", more when running; the camera in first-person view rides on the head and so nods a little too |
 | Walk by foot targets | Walking legs reach planted foot targets with two-bone IK (feet stay put, roll onto the toes, curl in the swing); the gallop keeps its swing from the hip; the two blend by the run amount | Play-test: the walk looked stiff. The stance covered ~3 m of ground while the swinging leg covered ~1.1 m, so the feet slid, and a rigid swinging leg lifted its foot 13 cm at each end. The owner liked the gallop, so it stays |
 | Quicker walking steps | Walking stride ~2 leg lengths (1.7 strides/s at 5 m/s, was 1.0), stance share 0.58 | A planted foot can only stay put over about one leg length of ground |
+
+## Owner requests 2026-11-26: big cats, hunt sense, home marker
+
+| Decision | Choice | Why |
+|---|---|---|
+| Cat limbs | Cats get their own jointed legs (hip inside the torso, a knee) and a two-part tail rooted in the rump; other animals unchanged | The legs and tail were not joined to the body; a knee lets a cat fold its paw in the swing |
+| Cat motion | `CatPose` reuses `DragonGait`'s cat walk and gallop timings; poses only (11 transforms a cat a frame), from the speed already sent; climbing seen from the view's rise rate | "Like real cats without a high performance cost": no new network data, no bones or skinning |
+| Hunt sense marks | The HUD chevrons over lit things are removed; the glow alone shows them | Owner request |
+| Home marker | Only a green translucent circle, shown at every distance (no hiding near the nest), on the nest or the screen's edge; no diamond, arrow, distance or raid sign; the option stays | Owner: "only a green translucent circle at all times, visible"; the raid's horn and HUD line still warn |

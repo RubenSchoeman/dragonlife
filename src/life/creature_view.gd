@@ -53,6 +53,16 @@ var _pitch := 0.0
 var _side := 0.0
 var _parts: Array[MeshInstance3D] = []
 var _tint := 0
+## Big cats (CatPose): knee pivots (one per leg), the tail's base and tip
+## pivots, the hips' height, the stride (0..1), and the body's height over
+## the ground the last frame and its smoothed climb rate (m/s, + = up).
+var _knees: Array[Node3D] = []
+var _cat_tail: Node3D
+var _cat_tip: Node3D
+var _hip_height := 0.0
+var _stride := 0.0
+var _climb_rate := 0.0
+var _last_y := NAN
 
 
 func _init(p_def: FaunaDef = null, p_scale: float = 1.0) -> void:
@@ -81,7 +91,9 @@ func _ready() -> void:
 	mi.material_override = material
 	_body.add_child(mi)
 	if meshes.has("hips"):
-		for hip: Vector3 in meshes["hips"]:
+		if meshes.has("leg_upper"):
+			_cat_parts(meshes, material)
+		for hip: Vector3 in ([] if meshes.has("leg_upper") else meshes["hips"]):
 			var pivot := Node3D.new()
 			pivot.position = hip - Vector3(0.0, _centre_y, 0.0)
 			var leg := MeshInstance3D.new()
@@ -147,6 +159,45 @@ func _ready() -> void:
 	scale = Vector3.ONE * creature_scale
 	for n in find_children("*", "MeshInstance3D", true, false):
 		_parts.append(n as MeshInstance3D)
+
+
+## A big cat's jointed legs (upper part from the hip, lower from the knee)
+## and two-part tail (CreatureMeshBuilder._cat_limbs).
+func _cat_parts(meshes: Dictionary, material: Material) -> void:
+	for hip: Vector3 in meshes["hips"]:
+		var pivot := Node3D.new()
+		pivot.position = hip - Vector3(0.0, _centre_y, 0.0)
+		var upper := MeshInstance3D.new()
+		upper.mesh = meshes["leg_upper"]
+		upper.material_override = material
+		upper.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pivot.add_child(upper)
+		var knee := Node3D.new()
+		knee.position = meshes["knee"]
+		var lower := MeshInstance3D.new()
+		lower.mesh = meshes["leg_lower"]
+		lower.material_override = material
+		lower.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		knee.add_child(lower)
+		pivot.add_child(knee)
+		_body.add_child(pivot)
+		_legs.append(pivot)
+		_knees.append(knee)
+		_hip_height = hip.y
+	_cat_tail = Node3D.new()
+	_cat_tail.position = (meshes["tail_root"] as Vector3) - Vector3(0.0, _centre_y, 0.0)
+	var base := MeshInstance3D.new()
+	base.mesh = meshes["tail_base"]
+	base.material_override = material
+	_cat_tail.add_child(base)
+	_cat_tip = Node3D.new()
+	_cat_tip.position = meshes["tail_joint"]
+	var tip := MeshInstance3D.new()
+	tip.mesh = meshes["tail_tip"]
+	tip.material_override = material
+	_cat_tip.add_child(tip)
+	_cat_tail.add_child(_cat_tip)
+	_body.add_child(_cat_tail)
 
 
 func push(s: CreatureState, now: float) -> void:
@@ -216,6 +267,9 @@ func _do_process(delta: float) -> void:
 	if def.body == FaunaDef.CATAPULT:
 		_catapult(delta)
 		return
+	if not _knees.is_empty():
+		_cat(delta, speed, lying)
+		return
 	# Legs: diagonal pairs swing together; stride about two leg lengths.
 	var stride := maxf(def.leg_length * 2.2 * creature_scale, 0.2)
 	_phase = fmod(_phase + speed / stride * PI * delta, TAU)
@@ -242,6 +296,41 @@ func _do_process(delta: float) -> void:
 	_side = lerpf(_side, 1.0 if lying else 0.0, 1.0 - exp(-delta * 8.0))
 	_body.rotation = Vector3(_pitch, 0.0, _side * PI * 0.5)
 	_body.position.y = lerpf(_centre_y, CreatureMeshBuilder.half_width(def) if _centre_y > 0.0 else 0.0, _side)
+
+
+## Big cats: legs, back and tail from CatPose. Going up or down a tree
+## (it rises or sinks faster than it moves along) the body tips along the
+## trunk, head first, and the legs keep climbing.
+func _cat(delta: float, speed: float, lying: bool) -> void:
+	var y := position.y
+	if not is_nan(_last_y) and delta > 0.0:
+		_climb_rate = lerpf(_climb_rate, (y - _last_y) / delta, 1.0 - exp(-delta * 6.0))
+	_last_y = y
+	var climbing := absf(_climb_rate) > 0.4 and absf(_climb_rate) > speed and not lying
+	var pace := absf(_climb_rate) if climbing else speed
+	var hip_h := _hip_height * creature_scale
+	var run := 0.0 if climbing else DragonGait.run_amount(pace, def.walk_speed * creature_scale, def.run_speed * creature_scale)
+	if lying:
+		pace = 0.0
+	_stride = fposmod(_stride + DragonGait.stride_rate(pace, hip_h, run) * delta, 1.0)
+	var pose := CatPose.at(_stride, pace, run, hip_h, Time.get_ticks_msec() / 1000.0)
+	for i in _legs.size():
+		_legs[i].rotation.x = pose.hip[i]
+		_knees[i].rotation.x = pose.knee[i]
+	_cat_tail.rotation = Vector3(pose.tail_lift, pose.tail_sway, 0.0)
+	_cat_tip.rotation.x = pose.tail_curl
+	var want_pitch := pose.pitch
+	match _s1.state:
+		Creature.State.EAT:
+			want_pitch = -0.18
+		Creature.State.ATTACK:
+			want_pitch = -0.1 + sin(Time.get_ticks_msec() / 90.0) * 0.08
+	if climbing:
+		want_pitch = 1.25 * signf(_climb_rate)
+	_pitch = lerpf(_pitch, want_pitch, 1.0 - exp(-delta * (6.0 if climbing else 12.0)))
+	_side = lerpf(_side, 1.0 if lying else 0.0, 1.0 - exp(-delta * 8.0))
+	_body.rotation = Vector3(_pitch, 0.0, _side * PI * 0.5 + pose.roll * (1.0 - _side))
+	_body.position.y = lerpf(_centre_y + pose.rise / creature_scale, CreatureMeshBuilder.half_width(def), _side)
 
 
 ## Catapults: the arm swings through SiegeBrain's throw cycle while it

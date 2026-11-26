@@ -244,6 +244,18 @@ static func corpse_node(def: FaunaDef) -> Node3D:
 			leg.rotation.x = 0.35 if i < 2 else -0.3  # stiff: fore legs forward, hind legs back
 			body.add_child(leg)
 			i += 1
+		if meshes.has("tail_base"):
+			# A big cat's tail (its own meshes), held straight.
+			var tail := MeshInstance3D.new()
+			tail.mesh = meshes["tail_base"]
+			tail.material_override = material
+			tail.position = (meshes["tail_root"] as Vector3) - Vector3(0.0, centre_y, 0.0)
+			body.add_child(tail)
+			var tip := MeshInstance3D.new()
+			tip.mesh = meshes["tail_tip"]
+			tip.material_override = material
+			tip.position = meshes["tail_joint"]
+			tail.add_child(tip)
 	else:
 		var tail := MeshInstance3D.new()
 		tail.mesh = meshes["tail"]
