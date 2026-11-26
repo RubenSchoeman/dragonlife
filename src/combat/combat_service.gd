@@ -334,6 +334,8 @@ func _bite_something(player: NetPlayer, ratios: WorldSettings) -> String:
 			return "killed %s" % target.def.id
 		if _nothing_carried(player) and CombatRules.can_carry(d.def, target.def.mass_for(target.scale)):
 			target.state = Creature.State.HELD
+			CatClimb.leave(target)
+			target.tree_goal = {}
 			target.held_by = d.net_id
 			target.speed = 0.0
 			player.held_creature = target.id

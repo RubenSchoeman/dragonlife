@@ -39,6 +39,38 @@ static func register(session: Session) -> void:
 		return "No animals" if lines.is_empty() else "\n".join(lines),
 		"List the nearest animals with their state and health")
 
+	DebugConsole.register("catclimb", func(a: PackedStringArray) -> String:
+		var fauna := session.fauna
+		if fauna.sim == null or session.local_body == null:
+			return "Only the server runs animals (and it needs a local body)"
+		var here := session.local_body.global_position
+		var cat: Creature = null
+		for c: Creature in fauna.sim.creatures.values():
+			if c.def.climbs_trees and c.is_alive() and (cat == null or c.position.distance_to(here) < cat.position.distance_to(here)):
+				cat = c
+		if cat == null:
+			return "No cat that climbs (spawn leopard)"
+		if not a.is_empty() and a[0] == "down":
+			CatClimb.climb_down(cat)
+			return "%s: down" % cat.describe()
+		var tree := {}
+		if not a.is_empty() and a[0] == "ancient":
+			var site := session.world.ancient_trees().nearest(cat.position, 2000.0)
+			if site == null:
+				return "No ancient tree within 2 km of the cat"
+			tree = fauna.sim.terrain.grounded(CatClimb.ancient_tree(site, cat.position, 0.0))
+		else:
+			tree = fauna.sim.terrain.rest_tree(cat.position)
+		if tree.is_empty():
+			return "No tree near the cat"
+		CatClimb.leave(cat)
+		CatClimb.go_rest(cat, tree)
+		cat.timer = 600.0  # time to walk there, however far
+		cat.full = maxf(cat.full, 600.0)
+		var foot: Vector3 = tree["foot"]
+		return "%s goes to the %s tree %.0f m off" % [cat.describe(), "ancient" if tree["site"] != null else "plain", cat.position.distance_to(foot)],
+		"catclimb [ancient|down]: the nearest cat goes to rest up the nearest tree (or the nearest ancient tree), or comes down (server)")
+
 	DebugConsole.register("fauna", func(a: PackedStringArray) -> String:
 		var fauna := session.fauna
 		if fauna.sim == null:

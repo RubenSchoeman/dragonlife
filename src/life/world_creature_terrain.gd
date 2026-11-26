@@ -15,6 +15,8 @@ const TREE_LIFT := 2.0
 var world: World
 var castles: CastleGround
 var farms: FarmGround
+## Climbable plain trees (made when a cat first looks for one).
+var _flora: FloraFinder
 
 
 func _init(p_world: World) -> void:
@@ -25,6 +27,24 @@ func _init(p_world: World) -> void:
 
 func tree_at(x: float, z: float) -> AncientTreeSite:
 	return world.ancient_trees().covering(x, z)
+
+
+## The nearest ancient tree within CatClimb.ANCIENT_REACH, else the nearest
+## climbable plain tree within CatClimb.REST_REACH ({} = none).
+func rest_tree(from: Vector3) -> Dictionary:
+	var site := world.ancient_trees().nearest(from, CatClimb.ANCIENT_REACH)
+	if site != null:
+		return grounded(CatClimb.ancient_tree(site, from, 0.0))
+	if _flora == null:
+		_flora = FloraFinder.climbable(world.shape, world.biomes, world.flora, world.edits.edit_log)
+		_flora.castles = world.castle_sites()
+		_flora.trees = world.ancient_trees()
+		_flora.farms = world.farm_sites()
+		_flora.roads = world.road_net()
+	var p := _flora.nearest(from, CatClimb.REST_REACH)
+	if p.is_empty():
+		return {}
+	return CatClimb.plain_tree(p["position"], p["scale"], (p["def"] as FloraDef).trunk_height, from)
 
 
 func sample_near(x: float, z: float, y: float) -> Vector2:

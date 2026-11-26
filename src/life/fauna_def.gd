@@ -114,6 +114,13 @@ const KINDS: Array[String] = ["fauna", "humans", "siege"]
 @export var dragon_ally := false
 @export var defend_range := 60.0
 
+@export_group("Climbing")
+## Climbs trees (the big cats; CatClimb): rests up plain and ancient trees
+## now and then, and goes up an ancient tree after a foe up there.
+@export var climbs_trees := false
+## How fast it climbs (m/s, at scale 1).
+@export var climb_speed := 2.5
+
 @export_group("Produce")
 ## Farm animals: the good one gives (a good id: milk, eggs, wool; goods
 ## become content in Phase 27; empty = none), in-game hours for one unit from

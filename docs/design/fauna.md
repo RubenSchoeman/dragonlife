@@ -160,6 +160,37 @@ stepping. Cost: 11 node transforms per cat a frame, only for cats drawn
 (near ones); no new network data. Tests: `test_cat_pose`, scenario
 `cat_moves` (a leopard on a treadmill: `stand`, `walk_*`, `run_*`, `climb`).
 
+## 5e. Big cats climb trees (owner request, 2026-11-26)
+
+Leopards, snow leopards and black panthers have `FaunaDef.climbs_trees`
+(and `climb_speed`: 3, 2.5, 3 m/s). `CatClimb` (plain rules) does the rest:
+
+- *Resting up a tree.* When a cat picks its next idle spell, now and then
+  (`REST_CHANCE` 0.3) it goes to rest in a tree: the nearest ancient tree
+  within 90 m, else the nearest climbable plain tree (`FloraDef.climbable`)
+  within 30 m (`CreatureTerrain.rest_tree`, a `FloraFinder` made when a cat
+  first looks). It walks to the trunk's foot (gives up after 30 s), climbs
+  at its climb speed, and rests 25–70 s from when it gets there: up a plain
+  tree among the leaves (0.25 m into the crown, there are no branch shapes),
+  up an ancient tree on its crown floor (the raiders' trunk line,
+  `ClimbRules.npc_climb` with the cat's speed: ~45 s to 136 m). It comes
+  down head first (`ClimbRules.npc_descend`) when the rest is over, a foe
+  shows up below, or it is hungry with prey near.
+- *After a foe up an ancient tree.* A cat that climbs judges foes by flat
+  distance; a foe up in a crown over it sends it to the foot and up; on the
+  crown floor it leaves the tree state and fights there (the floor is
+  ground: `sample_near`); it does not walk off a branch (a drop over 2.5 m
+  by a tree is blocked); with nothing to do up there it climbs down.
+- Server only (`Creature.tree`, `tree_climb`, `tree_goal`); clients see the
+  cat rise and sink, and the view tips it along the trunk (5d). Grabbed by a
+  dragon, it lets go of the tree; killed on a trunk or up a plain tree, its
+  corpse falls to the foot.
+- Console `catclimb [ancient|down]`; `creatures` says "up a tree".
+- Tests: `test_cat_climb` (geometry, up/rest/down a plain and an ancient
+  tree, the choices, a sim cat resting and coming down, a sim cat going up
+  after a foe on a crown), scenario `cat_climb` (screenshots `plain`,
+  `trunk`, `crown`).
+
 ## 6. Corpses
 
 A creature at 0 health becomes a corpse item at its place: `FoodDef` = `meat_food`, `left` 1, food `meat_for(scale)` (stored as `portions` of `meat_food`), `rot_at` = now + `rot_seconds` (default 600 s of world time). Eaten with held `F` like any food (Phase 5 rate: 25 food/s; a deer gives ~21, a rabbit 3 since the owner request of 2026-11-24, meat × 0.35); shrinks on screen as it is eaten. Wolves eat corpses too. Saved in `entities.json` (format 2 added `portions`, `fauna`, `scale`, `rot_at`; migration gives the defaults). Carried corpses are dropped (saved where the carrier was) when saving.

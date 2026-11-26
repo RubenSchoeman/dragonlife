@@ -125,6 +125,9 @@ static func _idle(c: Creature, s: CreatureSenses) -> void:
 		c.blocked = false
 	if c.timer > 0.0:
 		return
+	if c.def.climbs_trees and not s.rest_tree.is_empty() and c.rng.randf() < CatClimb.REST_CHANCE:
+		CatClimb.go_rest(c, s.rest_tree)
+		return
 	if c.rng.randf() < 0.45:
 		c.state = Creature.State.GRAZE
 		c.want_speed = 0.0
@@ -152,6 +155,8 @@ static func _start_idle(c: Creature) -> void:
 
 
 static func _predator(c: Creature, s: CreatureSenses, dt: float) -> void:
+	if c.def.climbs_trees and CatClimb.think(c, s, c.full <= 0.0 and s.prey != null and s.prey_dist < HUNT_RANGE):
+		return
 	var ally := c.def.dragon_ally
 	if ally and s.foe_target != 0 and s.foe_dist < c.def.defend_range:
 		# A friend of dragons goes for what hurt one, whatever it was doing.

@@ -350,6 +350,9 @@ func castle_cleared(site: CastleSite) -> void:
 
 ## Puts the corpse of `c` where it died (server). Returns the item.
 func corpse_of(c: Creature) -> FoodItem:
+	# A cat killed up a plain tree or on a trunk falls to its foot.
+	if CatClimb.in_tree(c) and (c.tree["site"] == null or c.tree_climb != 0):
+		return make_corpse(c.def, c.scale, c.tree["foot"])
 	return make_corpse(c.def, c.scale, c.position)
 
 

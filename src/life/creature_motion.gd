@@ -22,6 +22,9 @@ const HUMAN_DROP := 2.5
 static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 	if c.state == Creature.State.HELD or not c.is_alive():
 		return
+	if not c.tree.is_empty():
+		CatClimb.step(c, dt)
+		return
 	if c.climbing:
 		_climb(c, terrain, dt)
 		return
@@ -57,6 +60,12 @@ static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 			c.blocked = true
 			c.speed = 0.0
 			return
+	elif c.def.climbs_trees and rise < -HUMAN_DROP and terrain.tree_at(c.position.x, c.position.z) != null:
+		# A cat up an ancient tree does not walk off a branch (CatClimb takes
+		# it down the trunk).
+		c.blocked = true
+		c.speed = 0.0
+		return
 	if there.y > WADE_DEPTH or (rise > 0.0 and rise > MAX_SLOPE * run):
 		c.blocked = true
 		c.speed = 0.0

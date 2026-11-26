@@ -415,6 +415,8 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 	if c.def.behaviour == FaunaDef.PREDATOR:
 		if c.def.dragon_ally and not dragon_foes.is_empty():
 			_find_foe(c, s, dragons)
+		if c.def.climbs_trees:
+			_sense_climb(c, s)
 		var corpse := _nearest_corpse(c, corpses)
 		if not corpse.is_empty():
 			s.corpse_pos = corpse["position"]
@@ -438,6 +440,32 @@ func _sense_tree(c: Creature, s: CreatureSenses) -> void:
 	if goal.y - ground < ClimbRules.UP_A_TREE or c.position.y > goal.y - HumanBrain.STRIKE_HEIGHT:
 		return
 	s.climb_from = ClimbRules.npc_foot(tree, c.position, terrain.sample(c.position.x, c.position.z).x)
+
+
+## A cat that climbs (CatClimb): whether its foe is up the tree it rests
+## in; else the ancient tree its foe is up; else, up an ancient tree itself,
+## the way down; else, choosing what to do next, a tree near to rest in.
+func _sense_climb(c: Creature, s: CreatureSenses) -> void:
+	var up := Vector3.UP * 0.5
+	if CatClimb.in_tree(c):
+		var site: AncientTreeSite = c.tree["site"]
+		s.foe_up_here = site != null and s.foe_pos != Vector3.INF and site.in_crown(s.foe_pos + up)
+		return
+	var ground := terrain.sample(c.position.x, c.position.z).x
+	if s.foe_pos != Vector3.INF:
+		var tree := terrain.tree_at(s.foe_pos.x, s.foe_pos.z)
+		if tree != null and tree.in_crown(s.foe_pos + up) and s.foe_pos.y - terrain.sample(s.foe_pos.x, s.foe_pos.z).x > ClimbRules.UP_A_TREE \
+				and c.position.y < s.foe_pos.y - HumanBrain.STRIKE_HEIGHT:
+			s.foe_tree = terrain.grounded(CatClimb.ancient_tree(tree, c.position, ground))
+		return
+	if c.position.y - ground > ClimbRules.UP_A_TREE:
+		var here := terrain.tree_at(c.position.x, c.position.z)
+		if here != null:
+			s.down_tree = terrain.grounded(CatClimb.ancient_tree(here, c.position, ground))
+		return
+	# Its spell ends this think (the brain counts the timer down first).
+	if c.timer <= CreatureBrain.THINK_INTERVAL * 1.5 and c.tree_goal.is_empty():
+		s.rest_tree = terrain.rest_tree(c.position)
 
 
 func _sense_dragon(s: CreatureSenses, d: Dictionary, dist: float) -> void:
@@ -474,6 +502,7 @@ func _sense_raid(c: Creature, s: CreatureSenses, dragons: Array[Dictionary]) -> 
 ## A friend of dragons: the nearest of `dragon_foes` within its defend range
 ## (a creature, or a human player among `dragons`).
 func _find_foe(c: Creature, s: CreatureSenses, dragons: Array[Dictionary]) -> void:
+	var best := INF
 	for foe: int in dragon_foes:
 		var at := Vector3.INF
 		if foe > 0:
@@ -488,7 +517,10 @@ func _find_foe(c: Creature, s: CreatureSenses, dragons: Array[Dictionary]) -> vo
 		if at == Vector3.INF:
 			continue
 		var dist := at.distance_to(c.position)
-		if dist < s.foe_dist and dist < c.def.defend_range:
+		# A cat that climbs measures flat: a foe up a tree over it is near.
+		var reach := Vector2(at.x - c.position.x, at.z - c.position.z).length() if c.def.climbs_trees else dist
+		if reach < best and reach < c.def.defend_range:
+			best = reach
 			s.foe_dist = dist
 			s.foe_pos = at
 			s.foe_target = foe

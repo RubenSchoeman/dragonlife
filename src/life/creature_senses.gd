@@ -22,6 +22,14 @@ var dragon_above := 0.0
 ## For a human whose goal (its target, or its raid's nest) is up an ancient
 ## tree: where to start climbing it (INF: not up a tree).
 var climb_from := Vector3.INF
+## Cats that climb (CatClimb): a tree near to rest in (looked for only when
+## it is choosing what to do next), the ancient tree its foe is up (it is
+## below), the ancient tree it stands up in with no reason to stay (the way
+## down), and whether its foe is up the tree it rests in.
+var rest_tree := {}
+var foe_tree := {}
+var down_tree := {}
+var foe_up_here := false
 ## Siege engines: crewmen at their posts beside it.
 var crew_near := 0
 ## Crewmen: where the engine they crew stands (INF = gone) and its heading.

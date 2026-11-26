@@ -121,17 +121,31 @@ static func npc_foot(site: AncientTreeSite, from: Vector3, ground: float) -> Vec
 
 
 ## A raider's climb: straight up its side of the trunk at the tree's climb
-## speed (through the branches near the top, as a hauling player), then
-## out onto the crown floor beside the trunk's top (`npc_at_top`).
-static func npc_climb(site: AncientTreeSite, pos: Vector3, dt: float) -> Vector3:
+## speed (or `speed` m/s: a cat's), through the branches near the top, as a
+## hauling player, then out onto the crown floor beside the trunk's top
+## (`npc_at_top`).
+static func npc_climb(site: AncientTreeSite, pos: Vector3, dt: float, speed: float = -1.0) -> Vector3:
 	var local := site.to_local(pos)
 	var side := Vector2(local.x, local.z)
 	side = side.normalized() if side.length() > 0.01 else Vector2(1.0, 0.0)
 	var top := site.shape.crown_floor()
-	var y := minf(local.y + site.def.climb_speed * dt, top)
+	var y := minf(local.y + (speed if speed > 0.0 else site.def.climb_speed) * dt, top)
 	if y >= top:
 		return site.to_world(site.shape.floor_point(side))
 	var r := site.shape.trunk_radius_at(y) + NPC_GAP
+	return site.to_world(Vector3(side.x * r, y, side.y * r))
+
+
+## The way down (a cat's): in from the crown floor to the trunk's side by
+## the top, then straight down that side at `speed` m/s to `ground` (world
+## height).
+static func npc_descend(site: AncientTreeSite, pos: Vector3, dt: float, speed: float, ground: float) -> Vector3:
+	var local := site.to_local(pos)
+	var side := Vector2(local.x, local.z)
+	side = side.normalized() if side.length() > 0.01 else Vector2(1.0, 0.0)
+	var bottom := ground - site.foot.y
+	var y := maxf(minf(local.y, site.shape.crown_floor()) - speed * dt, bottom)
+	var r := site.shape.trunk_radius_at(maxf(y, 0.0)) + NPC_GAP
 	return site.to_world(Vector3(side.x * r, y, side.y * r))
 
 

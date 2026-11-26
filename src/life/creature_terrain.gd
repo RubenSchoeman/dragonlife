@@ -16,6 +16,20 @@ func tree_at(_x: float, _z: float) -> AncientTreeSite:
 	return null
 
 
+## `tree` (CatClimb's) with its foot put on the ground here.
+func grounded(tree: Dictionary) -> Dictionary:
+	var foot: Vector3 = tree["foot"]
+	foot.y = sample(foot.x, foot.z).x
+	tree["foot"] = foot
+	return tree
+
+
+## A tree near `from` for a cat to rest in (CatClimb's tree), or {}
+## (here: none).
+func rest_tree(_from: Vector3) -> Dictionary:
+	return {}
+
+
 ## As `sample`, for a creature at height `y`: where the land has a raised
 ## floor (an ancient tree's branches and crown), the first floor under `y`.
 ## Here: the same as `sample`.

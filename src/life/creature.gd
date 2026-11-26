@@ -113,6 +113,12 @@ var raid_home := false
 ## Climbing an ancient tree's trunk (a raider going for a nest up there;
 ## CreatureMotion moves it, ClimbRules.npc_climb).
 var climbing := false
+## Big cats up a tree (CatClimb; server only): the tree it is in ({} =
+## none), +1 climbing up, −1 down, 0 resting there; and the tree it is
+## walking to, to rest in.
+var tree := {}
+var tree_climb := 0
+var tree_goal := {}
 ## Humans walking a road (RoadFollow): the road's drawn line from where it
 ## set off to where it goes (empty = not on a road), the road's id, the
 ## segment it is on, whether it runs, and half the road's width (m).
@@ -181,6 +187,10 @@ func describe() -> String:
 		text += " in pen %d of %s" % [pen, farm]
 	if raid != 0:
 		text += " raiding nest %d%s" % [raid_nest, " (going home)" if raid_home else ""]
+	if not tree.is_empty():
+		text += " up a tree (%s)" % ["resting", "climbing up", "climbing down"][tree_climb if tree_climb >= 0 else 2]
+	elif not tree_goal.is_empty():
+		text += " going to rest up a tree"
 	if mount_id != 0:
 		text += (" riding #%d" if def.behaviour == FaunaDef.HUMAN else " ridden by #%d") % mount_id
 	var fx := effects.describe()
