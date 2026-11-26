@@ -120,6 +120,7 @@ func _feed_state() -> void:
 	if anim != null:
 		cues.flap_phase = anim.flap_phase()
 		cues.walk_phase = anim.walk_phase()
+		cues.run = anim.run_amount()
 
 
 ## Wings at the shoulders, the mouth ahead, feet on the ground.

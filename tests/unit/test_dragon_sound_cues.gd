@@ -39,12 +39,13 @@ func test_wing_beats_per_second_while_flapping_in_air() -> void:
 	assert_eq(_run(c, 2.0), {}, "gliding is silent")
 
 
-func test_footfalls_twice_a_stride_and_none_in_the_air() -> void:
+func test_footfalls_four_a_stride_and_none_in_the_air() -> void:
 	var c := _cues()
 	c.speed = 6.0
 	var n: int = _run(c, 5.0).get(DragonSoundCues.STEP, 0)
-	var strides := 5.0 * 6.0 / (3.0 + 6.0 * 0.35)
-	assert_almost_eq(n, int(strides * 2.0), 2)
+	var run := DragonGait.run_amount(6.0)
+	var strides := 5.0 * DragonGait.stride_rate(6.0, DragonGait.DEFAULT_LEG, run)
+	assert_almost_eq(n, int(strides * 4.0), 3)
 	c.mode = DragonMode.AIR
 	assert_false(_run(c, 2.0).has(DragonSoundCues.STEP))
 

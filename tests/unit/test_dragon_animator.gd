@@ -129,6 +129,7 @@ func test_body_banks_into_turns_and_pitches_with_climb_in_the_air() -> void:
 	assert_lt(anim.body_pitch, -0.2, "nose down when sinking")
 	anim.mode = DragonMode.GROUND
 	anim.vertical_speed = 0.0
+	anim.speed = 0.0  # (a gallop rocks the body)
 	run_for(2.0)
 	assert_almost_eq(anim.body_pitch, 0.0, 0.01)
 	assert_lt(absf(anim.body_roll), 0.1)
@@ -181,3 +182,60 @@ func test_on_the_ground_the_body_lies_along_the_slope() -> void:
 	for i in 120:
 		a.update(1.0 / 60.0)
 	assert_almost_eq(a.body_pitch, 0.3, 0.01, "uphill: the body pitches up")
+
+
+## Range of `value()` over `seconds` of updates.
+func _swing_of(seconds: float, value: Callable) -> float:
+	var lo := INF
+	var hi := -INF
+	for i in int(seconds / STEP):
+		anim.update(STEP)
+		var v: float = value.call()
+		lo = minf(lo, v)
+		hi = maxf(hi, v)
+	return hi - lo
+
+
+func test_walking_steps_one_foot_at_a_time_like_a_cat() -> void:
+	anim.speed = 4.0
+	run_for(2.0)
+	# Lateral walk: the hind left foot lands a quarter stride before the fore left.
+	assert_almost_eq(DragonGait.offset(&"fl", anim.run_amount()) - DragonGait.offset(&"hl", anim.run_amount()), 0.25, 0.001)
+	assert_eq(anim.run_amount(), 0.0, "walking speed is not a gallop")
+
+
+func test_the_back_bends_and_the_body_rocks_only_when_galloping() -> void:
+	var chest := func() -> float: return (anim.rotations[&"chest"] as Quaternion).get_euler().x
+	var pitch := func() -> float: return anim.body_pitch
+	anim.speed = 4.0
+	run_for(2.0)
+	assert_lt(_swing_of(2.0, chest), 0.01, "a walking back stays straight")
+	assert_lt(_swing_of(2.0, pitch), 0.01, "a walking body does not rock")
+	anim.speed = anim._def.run_speed
+	run_for(2.0)
+	assert_almost_eq(anim.run_amount(), 1.0, 0.001)
+	assert_gt(_swing_of(2.0, chest), DragonAnimator.SPINE_FLEX, "a galloping back arches and stretches")
+	assert_gt(_swing_of(2.0, pitch), DragonAnimator.GALLOP_ROCK, "a galloping body rocks")
+
+
+func test_the_head_stays_steadier_than_the_body_at_a_gallop() -> void:
+	anim.speed = anim._def.run_speed
+	run_for(3.0)
+	var head_dir := func() -> float:
+		# The head's pitch in the world: body pitch plus the chain chest → neck → head.
+		var q := Quaternion(Vector3.RIGHT, anim.body_pitch) * (anim.rotations[&"chest"] as Quaternion)
+		for i in DragonRig.NECK_BONES:
+			q = q * (anim.rotations[StringName("neck%d" % (i + 1))] as Quaternion)
+		q = q * (anim.rotations[&"head"] as Quaternion)
+		return (q * Vector3.FORWARD).y
+	var body := func() -> float: return sin(anim.body_pitch)
+	assert_lt(_swing_of(2.0, head_dir), _swing_of(2.0, body), "the head bobs less than the body pitches")
+
+
+func test_galloping_spends_time_with_no_foot_down() -> void:
+	var run := 1.0
+	var none := 0
+	for i in 200:
+		if DragonGait.feet_down(i / 200.0, run) == 0:
+			none += 1
+	assert_gt(none, 0, "a gallop has a moment in the air")

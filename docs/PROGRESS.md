@@ -9,6 +9,8 @@ Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test 
 ```
 ## Current phase
 
+**Owner request 2026-11-26: done** (`docs/PLAYTEST.md`, "Owner requests 2026-11-26"; decisions in `docs/DECISIONS.md`). The dragon walks and runs like a cat: `DragonGait` (plain rules: a cat's lateral walk, a mild house-cat rotary gallop, stance share, stride rate by leg length, footfalls), `DragonAnimator` legs step with a planted sweep and a folded swing, and at a gallop the chest bends against the hips, the body rocks and rises once a stride, the head stays steady, the tail dips with the back; footstep sounds fall per foot (four a stride). Scenario `dragon_gait` (side screenshots over one stride: `tools/screenshot.sh dragon_gait`). Quick check: unit tests, `dragon_walk`, `dragon_gait` (all green). Not run: the full `tools/check.sh` (due at the end of Phase 31). Play-test checklist below.
+
 **Owner requests 2026-11-25: done** (`docs/PLAYTEST.md`, "Owner requests 2026-11-25"; decisions in `docs/DECISIONS.md`). (1) A tough human let out of the jaws no longer lies on its side while it runs about (the view kept the jaw's tilt; unit test). (2) Things let go of in the air fall: `FallRules` traces a plain arc (gravity 22, the carrier's velocity, sideways capped 30 m/s) once at release, `Falls` (server, in `CombatService`) moves items and creatures along it; an item's record carries the fall so a client draws it from one update (protocol 31); falling items can be caught; a creature is out of play while falling and is hurt landing on ground (`CastleStrike.fall_damage`, credited to the dragon), not in water. Scenario `drop`; `Scenario.wait_for_falls()`. Quick check: unit tests, 18 scenarios that carry or drop things, mp (all green). Not run: the full `tools/check.sh` (due at the end of Phase 31).
 
 **Owner requests 2026-11-24 (between Phase 30b and 31): done**, each its own commit with a quick check (`docs/PLAYTEST.md`, "Owner requests 2026-11-24"; decisions in `docs/DECISIONS.md`). (1) Leopards, snow leopards, black panthers (`content/fauna/`, `dragon_ally`, `feature = &"cat"`): never hunt or flee dragons, go for any creature or human player that hurt a dragon in the last 30 s within 60 m (`FaunaSim.dragon_foes`); scenario `leopard`. (2) Every animal's meat × 0.35 (deer 21 food), so a dragon hunts more; a hunting adult now earns ~207 XP a day. (3) `max_level` 100 (same curve: 59 102 XP, ~280 in-game days for a hunting adult; owner chose to keep it); upgrade tiers: `max_rank` is one tier of five pips, 20 tiers, a rank of tier t counts 1 / (1 + 0.25 t) (no top: every rank adds, fixed after the owner's play-test), pips coloured per tier. (4) Tough hide grows the dragon (+3 % size a rank, new `size` group; `dragon_ranks` RPC, protocol 30). Not run: the full `tools/check.sh` (due at the end of Phase 31).
@@ -25,6 +27,16 @@ Known issue (kept, decisions): a castle with more farms than it needs is glutted
 Phase 28 (defending farms, travel and regrowth) is done; its end-of-phase full check passed (2026-11-22, 1030 unit tests, 101 scenarios, mp, export). Owner play-tests of Phases 13–29 are pending (checklists below).
 
 Extra (owner request 2026-11-24, between phases): **first-person view** — zoom in all the way, one more wheel step puts the camera on the dragon's head; it looks only as far as the head turns (`FirstPersonRules`); controls unchanged; wheel out leaves. Design: `docs/design/dragon.md`, "First-person view"; scenario `first_person`.
+
+## Cat gaits play-test checklist (owner, 2026-11-26)
+
+- Walk (W) and watch from the side: one foot at a time, hind foot then the fore foot on the same side.
+- Sprint: a gentle gallop, hind feet together then fore feet; the back bends a little, the head stays steady.
+- Speed up and slow down: the walk turns into the gallop smoothly, no leg jumps.
+- A hatchling: shorter, quicker steps.
+- Footsteps sound as each foot lands.
+- Another player's or a wild dragon gallops the same way.
+- Tuning, if it looks off: numbers in `src/dragon/dragon_gait.gd` and the top of `src/dragon/dragon_animator.gd`.
 
 ## Phase 30b play-test checklist (owner): grown ancient trees
 

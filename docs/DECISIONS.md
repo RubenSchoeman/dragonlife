@@ -979,3 +979,12 @@ Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--t
 | Fall damage to dropped creatures | `CastleStrike.fall_damage` (as off a wall), credited to the dragon | Owner accepted it as a new tactic; same rule as castle walls |
 | Catching | Falling items can be bitten again; falling creatures cannot (out of play while falling) | Items were free; creatures would need the held-state rules opened up |
 | Protocol | 31 (item record carries the fall) | Older clients would draw no fall |
+
+## Owner request 2026-11-26: the dragon runs like a cat
+
+| Decision | Choice | Why |
+|---|---|---|
+| Which gaits | Both: a cat's lateral walk and a rotary gallop, blended between walking and running speed (was a trot at every speed) | Owner chose walk and run |
+| How strong | Mild, like a house cat: back bend ±0.06 rad, rock ±0.05 rad, feet down 38 % of a galloping stride | Owner chose house cat over cheetah; the dragon should look heavy |
+| No new bones | The back bends with the existing `chest` bone; the body mesh is lofted between hips and chest, so it bends smoothly | No rig or mesh change; the fore legs and neck undo the chest's bend |
+| One source for the gait | `DragonGait` (plain rules) gives the offsets, stance share and stride rate to the animator and the footstep sounds | Footsteps (now four a stride) land when the drawn feet do |

@@ -92,11 +92,11 @@ An adult is about 9 m from nose to tail tip, wingspan about 14 m.
 
 | Part | Behaviour |
 |---|---|
-| Legs | Diagonal-pair walk cycle driven by distance moved; paddling in water; tucked in the air |
+| Legs | Cat gaits (`DragonGait`, owner request 2026-11-26): a prowl when walking (one foot at a time: hind left, fore left, hind right, fore right; at least two feet down) and a mild house-cat rotary gallop when running (hind left, hind right, fore right, fore left; feet down 38 % of the stride, two short moments in the air), blended from walking to running speed. The planted foot sweeps back evenly; the leg lifts, folds and reaches forward in the swing. Stride length grows with speed and scales with leg length (a hatchling steps faster). Paddling in water; tucked in the air |
 | Wings | Folded on the ground and in water (turned down the flank, zig-zagged, and scaled to 60% so they sit against the body); spread to glide; flap cycle while flapping |
 | Tail | Sways; swings out in turns; trails in flight |
 | Neck and head | Follow the camera direction within neck limits; neck stretches forward in flight |
-| Body | Pitches with climb/dive, banks into turns, bobs when walking and swimming |
+| Body | Pitches with climb/dive, banks into turns, bobs when walking and swimming. Galloping: the back bends a little (chest against hips, ±0.06 rad, arched as the legs gather), the body rocks nose up and down (±0.05 rad) and rises once a stride; the neck takes out the bend and most of the rock so the head stays steady, the tail sways less and dips with the back |
 | Wing streaks | `WingStreaks` (child of `DragonModel`): a thin white camera-facing ribbon trailing each wing tip, fading over `StreakRules.length` (0.45 s). `StreakRules.amount` ramps it in from 1.8× to 3× glide speed (path speed) or from 1.0 to 1.5 g of turn load (turn rate × speed / gravity, only at flying speed). Drawn from the animator's fields, so puppets and wild dragons streak too. Tuning: static vars in `StreakRules`, console `streaks` |
 
 Feet are not pinned to the ground (no IK), so they slide a little on slopes. Acceptable for now.

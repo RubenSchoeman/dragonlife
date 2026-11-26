@@ -43,3 +43,7 @@ Issues found while play-testing. One line per issue; tick when fixed (with the c
 
 - [x] Things let go of from a dragon's mouth teleport to the ground: they now fall (an arc with the dragon's speed); creatures dropped from high up are hurt.
 - [x] A tough human let out of the jaws lay on its side on the ground and ran about like that: it stands up again.
+
+## Owner requests 2026-11-26
+
+- [x] The dragon's running animation should look like a cat running: it now walks like a cat (one foot at a time) and gallops like a house cat (gentle back bend and rock), with footsteps per foot.

@@ -20,6 +20,21 @@ const DEAD_ROLL := 1.45
 ## How far a displaying dragon rears up (rad), and how high its wings go.
 const DISPLAY_REAR := 0.6
 const DISPLAY_WING_UP := 0.75
+## Cat gaits (DragonGait): how far a leg swings fore and aft (rad) walking
+## and galloping, and how far it folds while it swings forward.
+const LEG_REACH_WALK := 0.45
+const LEG_REACH_RUN := 0.6
+const LEG_FOLD_WALK := 1.0
+const LEG_FOLD_RUN := 1.3
+## A galloping dragon's back bends (chest against hips), its body rocks nose
+## up and down and rises once a stride (rad, rad, m). Mild, like a house cat.
+const SPINE_FLEX := 0.06
+const GALLOP_ROCK := 0.05
+const GALLOP_BOB := 0.06
+## A walking body dips a little as each foot takes the weight (m).
+const WALK_BOB := 0.03
+## Share of the gallop's rock the neck takes out, so the head stays steady.
+const HEAD_STEADY := 0.8
 
 # --- State, set by the owner before update() ---
 var mode: int = DragonMode.GROUND
@@ -71,6 +86,14 @@ var _fold := 1.0
 var _tuck := 0.0
 var _flap := 0.0
 var _gait := 0.0
+## 0 walking .. 1 galloping (DragonGait.run_amount).
+var _run := 0.0
+## The chest's bend against the hips (rad, + nose up).
+var _spine := 0.0
+## The body's smoothed pitch before the gallop's rock.
+var _lean := 0.0
+## The gallop's rock of the body (rad, + nose up).
+var _rock := 0.0
 var _dig := 0.0
 var _eat := 0.0
 var _dead := 0.0
@@ -108,9 +131,15 @@ func flap_phase() -> float:
 	return _flap_phase
 
 
-## Stride phase (rad): feet come down at PI / 2 and 3 PI / 2 (sounds).
+## Stride phase (rad): one whole stride of all four legs is TAU; each
+## foot comes down at TAU × DragonGait.offset(leg, run_amount()) (sounds).
 func walk_phase() -> float:
 	return _walk_phase
+
+
+## 0 walking .. 1 galloping.
+func run_amount() -> float:
+	return _run
 
 
 func update(delta: float) -> void:
@@ -138,13 +167,16 @@ func update(delta: float) -> void:
 		_fold = move_toward(_fold, 1.0, delta * 2.8)
 
 	var gait_target := 0.0
+	var run_target := 0.0
 	if in_water:
 		gait_target = 0.55
 		_walk_phase += delta * TAU * (0.6 + speed * 0.12)
 	elif not in_air:
 		gait_target = clampf(speed / 2.5, 0.0, 1.0)
+		run_target = DragonGait.run_amount(speed, _def.walk_speed, _def.run_speed)
 		# Strides get longer with speed, so a run is not a blur of legs.
-		_walk_phase += delta * TAU * speed / (3.0 + speed * 0.35)
+		_walk_phase += delta * TAU * DragonGait.stride_rate(speed, _def.leg_length, _run)
+	_run = move_toward(_run, run_target, delta * 2.0)
 	_walk_phase = fmod(_walk_phase, TAU)
 	if not dead:
 		_gait = move_toward(_gait, gait_target, delta * 4.0)
@@ -173,17 +205,32 @@ func _body(delta: float, in_air: bool) -> void:
 		# (gravity × tan(bank) = turn rate × speed), so others see it too.
 		var g := _def.gravity if _def != null else 22.0
 		roll = clampf(atan(turn_rate * maxf(path_speed, 5.0) / g), -1.2, 1.2)
+	# Galloping: the front rises after the fore feet push off and dips as
+	# they land again.
+	var stride := _walk_phase / TAU
+	var ground := 1.0 - _air - _swim
+	var bound := _run * _gait * ground
 	# Clinging to a trunk: reared up against it.
 	pitch = lerpf(pitch, 1.0, _cling)
 	# Displaying: reared up on the hind legs.
 	pitch = lerpf(pitch, DISPLAY_REAR, _display)
 	var blend := 1.0 - exp(-delta * 5.0)
-	body_pitch = lerpf(body_pitch, pitch, blend)
+	_lean = lerpf(_lean, pitch, blend)
+	_rock = GALLOP_ROCK * cos(TAU * (stride - 0.1)) * bound * (1.0 - _cling) * (1.0 - _display)
+	body_pitch = _lean + _rock
 	body_roll = lerpf(body_roll, roll, blend)
-	var ground := 1.0 - _air - _swim
-	body_bob = absf(sin(_walk_phase)) * 0.07 * _gait * ground \
+	# Walking: a small dip as each of the four feet takes the weight.
+	# Galloping: one rise a stride, between the fore feet leaving the ground
+	# and the hind feet landing.
+	var walk_bob := WALK_BOB * (0.5 + 0.5 * cos(TAU * 4.0 * (stride - 0.125)))
+	var gallop_bob := GALLOP_BOB * (0.5 + 0.5 * cos(TAU * (stride + 0.02)))
+	body_bob = lerpf(walk_bob, gallop_bob, _run) * _gait * ground \
 			+ sin(_time * 1.7) * 0.07 * _swim \
 			+ -sin(_flap_phase) * 0.18 * _flap
+	# The back arches while the legs gather under the body (hind feet landing)
+	# and straightens as they stretch out (fore feet landing).
+	_spine = -SPINE_FLEX * cos(TAU * (stride - 0.05)) * bound * (1.0 - _dead)
+	rotations[&"chest"] = Quaternion(Vector3.RIGHT, _spine)
 
 
 ## Bite (jaw open, head snaps down), grip (jaw shut, head low), claw
@@ -254,23 +301,45 @@ func _lie_dead() -> void:
 
 
 func _legs() -> void:
+	var stride := _walk_phase / TAU
+	var duty := DragonGait.duty(_run)
+	var reach := lerpf(LEG_REACH_WALK, LEG_REACH_RUN, _run)
+	var fold := lerpf(LEG_FOLD_WALK, LEG_FOLD_RUN, _run)
 	for leg: StringName in DragonRig.LEGS:
 		var front := leg == &"fl" or leg == &"fr"
-		# Diagonal pairs move together.
-		var phase := _walk_phase + (0.0 if leg == &"fl" or leg == &"hr" else PI)
-		var swing := sin(phase) * 0.5 * _gait
-		var lift := maxf(cos(phase), 0.0) * _gait
+		# A cat's step: the planted foot sweeps back under the body at an
+		# even pace, then the leg lifts, folds and reaches forward.
+		var swing := 0.0
+		var lift := 0.0
+		var t := DragonGait.leg_phase(stride, leg, _run)
+		if t < duty:
+			swing = reach * (1.0 - 2.0 * t / duty)
+		else:
+			var s := (t - duty) / (1.0 - duty)
+			swing = reach * (-1.0 + 2.0 * smoothstep(0.0, 1.0, s))
+			lift = sin(s * PI) * fold
+		if _swim > 0.0:
+			# Paddling: an even stroke, diagonal pairs together.
+			var phase := _walk_phase + (0.0 if leg == &"fl" or leg == &"hr" else PI)
+			swing = lerpf(swing, sin(phase) * 0.5, _swim)
+			lift = lerpf(lift, maxf(cos(phase), 0.0), _swim)
+		swing *= _gait
+		lift *= _gait
 		var upper := swing + lift * (0.25 if front else 0.3)
 		var lower := lift * (0.7 if front else -0.75)
 		# In the air the legs trail, folded against the belly.
 		upper = lerpf(upper, -0.75 if front else -0.9, _air)
 		lower = lerpf(lower, 1.5 if front else -0.35, _air)
+		if front:
+			# The fore legs hang from the chest: undo its bend so they still
+			# swing about the vertical.
+			upper -= _spine
 		if front and _dig > 0.0:
 			# Digging: the front claws reach forward and rake back in turn.
 			var rake := sin(_time * DIG_RATE * TAU + (0.0 if leg == &"fl" else PI))
 			upper = lerpf(upper, 0.75 + 0.45 * rake, _dig)
 			lower = lerpf(lower, 0.5 - 0.5 * rake, _dig)
-		var foot := -(upper + lower) * (1.0 - _air) + 0.5 * _air
+		var foot := -(upper + lower + (_spine if front else 0.0)) * (1.0 - _air) + 0.5 * _air
 		rotations[StringName("leg_%s_upper" % leg)] = Quaternion(Vector3.RIGHT, upper)
 		rotations[StringName("leg_%s_lower" % leg)] = Quaternion(Vector3.RIGHT, lower)
 		rotations[StringName("leg_%s_foot" % leg)] = Quaternion(Vector3.RIGHT, foot)
@@ -306,12 +375,15 @@ static func _wing_rotation(side: float, up: float, back: float, twist: float) ->
 func _tail(delta: float) -> void:
 	# The tail lags behind in a turn.
 	_tail_swing = lerpf(_tail_swing, clampf(-turn_rate * 0.22, -0.45, 0.45), 1.0 - exp(-delta * 4.0))
-	var sway := 0.04 + 0.06 * _gait + 0.14 * _swim
+	# Galloping, the tail sways less and rises and falls with the back.
+	var sway := 0.04 + 0.06 * _gait * (1.0 - 0.6 * _run) + 0.14 * _swim
 	var sway_phase := _time * 1.3 if _gait < 0.05 else _walk_phase
+	var bound := _run * _gait * (1.0 - _air - _swim)
 	for i in DragonRig.TAIL_BONES:
 		var yaw := _tail_swing * (0.5 + 0.15 * i) + sin(sway_phase - i * 0.8) * sway
 		# Lift the drooping tail level in flight.
 		var pitch := -0.13 * _air * (1.0 if i < 3 else 0.3) + sin(_time * 1.9 - i * 0.9) * 0.03 * _air
+		pitch += 0.04 * bound * cos(_walk_phase - 0.6 - i * 0.7)
 		rotations[StringName("tail%d" % (i + 1))] = Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, pitch)
 
 
@@ -322,7 +394,7 @@ func _neck(delta: float) -> void:
 		yaw = 0.0
 		pitch = 0.0
 	# Keep looking at the same point while the body pitches under the head.
-	pitch -= body_pitch * 0.6
+	pitch -= _lean * 0.6
 	var blend := 1.0 - exp(-delta * 9.0) if delta > 0.0 else 1.0
 	_head_yaw = lerpf(_head_yaw, clampf(yaw, -LOOK_YAW_MAX, LOOK_YAW_MAX), blend)
 	_head_pitch = lerpf(_head_pitch, clampf(pitch, -LOOK_PITCH_MAX, LOOK_PITCH_MAX), blend)
@@ -338,6 +410,6 @@ func _neck(delta: float) -> void:
 		var share: float = NECK_SHARE[i]
 		head_share -= share
 		rotations[StringName("neck%d" % (i + 1))] = Quaternion(Vector3.UP, yaw_now * share) \
-				* Quaternion(Vector3.RIGHT, pitch_now * share + stretch[i] * _air + breathe)
+				* Quaternion(Vector3.RIGHT, pitch_now * share + stretch[i] * _air + breathe - (_spine + _rock * HEAD_STEADY if i == 0 else 0.0))
 	rotations[&"head"] = Quaternion(Vector3.UP, yaw_now * head_share) \
 			* Quaternion(Vector3.RIGHT, pitch_now * head_share + 0.9 * _air)

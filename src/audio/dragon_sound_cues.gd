@@ -61,6 +61,8 @@ var health := -1.0
 var external_phases := false
 var flap_phase := 0.0
 var walk_phase := 0.0
+## 0 walking .. 1 galloping (DragonGait): which feet land when.
+var run := 0.0
 
 var _first := true
 var _last_flap := 0.0
@@ -97,7 +99,8 @@ func update(delta: float) -> Array:
 			out.append([WING, 1.0])
 		if on_ground and speed > STEP_MIN_SPEED:
 			var loud := clampf(speed / 8.0, 0.35, 1.0)
-			if _crossed(_last_walk, walk_phase, PI * 0.5) or _crossed(_last_walk, walk_phase, PI * 1.5):
+			# One footfall as each of the four feet lands (DragonGait).
+			for _leg: StringName in DragonGait.footfalls(_last_walk / TAU, walk_phase / TAU, run):
 				out.append([STEP, loud])
 		if mode == DragonMode.SWIM and _last_mode == DragonMode.SWIM and _crossed(_last_walk, walk_phase, PI * 0.5):
 			out.append([PADDLE, 0.6])
@@ -131,7 +134,8 @@ func _advance_phases(delta: float) -> void:
 	if mode == DragonMode.SWIM:
 		walk_phase += delta * TAU * (0.6 + speed * 0.12)
 	elif mode == DragonMode.GROUND:
-		walk_phase += delta * TAU * speed / (3.0 + speed * 0.35)
+		run = DragonGait.run_amount(speed)
+		walk_phase += delta * TAU * DragonGait.stride_rate(speed, DragonGait.DEFAULT_LEG, run)
 	walk_phase = fmod(walk_phase, TAU)
 
 
