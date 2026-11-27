@@ -202,6 +202,8 @@ func _run_server() -> void:
 	check(pb.dragon.vitals.health.value < b_health - 10.0, "BotA's breath should burn BotB (%.1f)" % (b_health - pb.dragon.vitals.health.value))
 	pb.dragon.vitals.reset()
 	pb.effects.clear()
+	# The breath set the ground alight (wildfire): put it out for the claw test.
+	session.fires.field.clear()
 	# BotA's claw reaches BotB standing in front of it; not with PvP off.
 	session.teleport_player(b, _ground_point(pa.dragon.global_position + fwd * 4.0))
 	await wait_seconds(1.0)

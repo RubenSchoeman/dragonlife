@@ -187,6 +187,10 @@ extends BodyDef
 @export var claw_cooldown := 0.6
 ## Clings to a tree trunk within this distance (m) of the chest.
 @export var cling_reach := 3.0
+## Share of wildfire damage (standing in burning ground or trees) it shrugs
+## off, 0–1. Breath in the face is not softened. See docs/design/abilities.md,
+## "Wildfire".
+@export_range(0.0, 1.0) var fire_resist := 0.0
 
 
 @export_group("Temper")

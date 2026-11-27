@@ -17,3 +17,5 @@ climbable = true
 trunk_height = 5.5
 gives = &"stick"
 gives_count = 1.0
+flammability = 0.7
+burn_seconds = 35.0

@@ -16,3 +16,5 @@ max_slope = 0.5
 food = &"cactus_pulp"
 servings = 2.0
 regrow_seconds = 600.0
+flammability = 0.15
+burn_seconds = 20.0

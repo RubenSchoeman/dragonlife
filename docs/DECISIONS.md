@@ -1006,3 +1006,19 @@ Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--t
 | Perch up a plain tree | 0.25 m into the crown by the trunk, standing | Plain trees have no branch shapes; among the leaves it reads as on a branch, a perch under the crown floated in the air |
 | Climbing stays server-side | No new network data; the view infers a climb from the rise rate | Rule 1; performance |
 | All quadrupeds' legs | The cats' fix in the shared quadruped mesh: hips inside the torso, leg tops into it, tails rooted in the rump; still one stiff leg per hip (no knee) for the others | Owner saw the deer's gap; every kind but the sheep had it. Knees only where the animation uses them (cats) |
+
+## Owner request 2026-11-27: wildfire
+
+| Decision | Choice | Why |
+|---|---|---|
+| What catches | Ground where a fire breath hits (cone middle, else its lower edge) and flammable plants in the cone; trees pass it on to plants within `2 + 2 × scale` m | "Fire spawns where the ability hits" and spreads tree to tree; a level breath at a tree should still scorch the ground |
+| Flammability as data | `FloraDef.flammability` and `burn_seconds`; rocks 0 | Rule 3: new plants choose how they burn without code |
+| Limit | A blaze (one dragon's live fires) lights at most 40 plants; 300 fires at once; console `fire max/limit/spread/burn` | Owner: limited, but settable for testing. Per-blaze, so one dragon cannot burn the whole map, but two can each start one |
+| Damage | 12/s while touching, then burning 4/s for 3 s; to animals, humans, dragons (at the feet), human players, corpses (cooked), farm timber | "Damage anything touching it ... destroy things and people"; breath does 20/s, so standing in fire is worse than a graze, less than a breath |
+| Fire dragons | `DragonDef.fire_resist` 0.8 against wildfire only | A fire dragon must be able to walk out of its own forest fire; breath PvP stays as it was |
+| Credit | The blaze's starter: its kills, PvP rules (off: a player's fire spares other players); the starter itself is hurt as by the world | Same rules as the breath; no griefing round PvP off |
+| Burnt plants | Gone 30 min (charred trunk for trees), then grow back; not saved, like eaten plants | No save change (rule 7); a forest that never returns would empty the world |
+| Water | Water jet in its cone, watering shots where they land, put fires out | Gives the water dragon a counter; cheap (fires are few) |
+| Performance | Neighbours found once per fire; spatial hash for contact; one MultiMesh per kind of visual with shader-driven flicker; sends only on change within 800 m | Owner: "the most efficient way to manage the behaviour and visuals" |
+| Protocol | 33 (`fire_sync` RPC) | New RPC |
+

@@ -47,3 +47,11 @@ extends Resource
 @export var gives_count := 1.0
 ## Seconds a stripped plant takes to grow them back.
 @export var gives_regrow_seconds := 600.0
+
+@export_group("Fire")
+## How readily it catches and passes on fire, 0–1 (0 = never: rocks and
+## crystal; 1 = dry wood). See docs/design/abilities.md, "Wildfire".
+@export_range(0.0, 1.0) var flammability := 0.0
+## Seconds it burns before it is gone (a climbable tree leaves a charred
+## trunk until it grows back).
+@export var burn_seconds := 30.0

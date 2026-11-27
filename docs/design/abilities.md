@@ -95,10 +95,42 @@ These are first guesses for play-test.
 - **Same-type dragon parts (task 5).** A dead dragon leaves a corpse (a `FoodItem` with `dragon_type` set, drawn as the dragon on its side, meat by size, rots like animals). Eating a corpse of one's own species gives a lot of energy (`same_type_energy`, 60 per portion). Until Phase 9 (wild dragons) the only dead dragons are players; the console `dragoncorpse <type>` makes one for testing. Death still respawns the player (Phase 8 replaces that).
 - **As built (task 5).** `Session.respawn_player` leaves the dead body as a corpse where it lay (`Session.make_dragon_corpse`): a `FoodItem` with `dragon_type` and `yaw`, food `dragon_meat` (40 food, 6 water), `DragonDef.corpse_meat` 360 (9 portions), `corpse_mass` 900 kg (too heavy to carry), `corpse_rot_seconds` 900. `DragonDef.energy_for_item` gives `same_type_energy` for its own species' corpse, 0 for others; `Session._feed` uses it, so eating speed (25 energy/s) and "wants" work as for other recharge food: a whole dead dragon of one's own species is 540 energy. Drawn by `FoodItems` as a `DragonModel` posed dead once; fire cooks it, frost freezes it, wolves eat it (all corpse code now asks `FoodItem.is_corpse()`). Its reach counts the body's width (`reach_extra`). Console `dragoncorpse <type> [size] [rot seconds]`.
 
+## Wildfire (owner request 2026-11-27)
+
+Owner: "When the fire dragon uses his fire ability I want the fire to spawn where the ability hits. This fire should damage anything touching it ... set fire to trees and if burning trees are close enough to any other tree it could set a tree that is not burning on fire ... It should last for a while. We cannot make it performance heavy ... It should be limited on how large a fire can get but we need to be able to set it with commands for testing."
+
+**What burns.** A fire breath (an ability with `plant_effect = burn`) lights, on every hit pass (10 a second):
+- **the ground** where the cone's middle meets it (else its lower edge, so a level breath still licks the ground), not under water: burning ground, 1.6 m round, 20 s; a breath within 2.5 m of burning ground feeds it (it burns longer) instead of lighting another. Fresh ground does no harm for its first second (it is catching).
+- **plants in the cone**: each flammable plant has a chance of `0.35 × flammability` a pass, so a tree catches in about a second of breath.
+
+Plants are data: `FloraDef.flammability` (0–1; rocks and crystal 0, pines 0.9, dry bushes and dead trees 1, swamp trees 0.25) and `burn_seconds` (trees 35–45 s, bushes 8–15 s). Burning ground lights plants within 2.5 m of its edge (0.35 a second × flammability).
+
+**Spread.** A plant burning for 4 s passes the fire on to flammable plants within its reach (`2 + 2 × scale` m, foot to foot; an oak of scale 2.8 reaches 7.6 m), once a second, with chance `0.12 × flammability × (1 − distance / reach) × spread ratio`. Forest trees stand ~7 m apart, so a pine forest burns on, a swamp barely, and a gap of open ground stops it.
+
+**Limits.** Each fire belongs to a **blaze**: a dragon's breath feeds its one live blaze (a new one once everything it lit is out); the console lights a new blaze each time. A blaze lights at most **40 plants** over its life (`fire max <n>`), at most **300 fires** burn at once (`fire limit <n>`), at most 4000 burnt plants are remembered (the oldest grow back first). `fire spread <ratio>` and `fire burn <ratio>` scale the spread chance and how long new fires burn (0 spread = never spreads). None of these are saved or world settings: they are for testing; the defaults are the game.
+
+**Burnt down.** A plant that burns out is burnt: gone (not drawn, not eaten from, not climbed, no sticks) for 30 minutes, then it grows back. A climbable tree leaves a charred trunk meanwhile. Fires and burnt plants are not saved (like eaten plants, `PlantHarvest`): a reload regrows the forest.
+
+**Harm.** Four times a second everything touching a fire (a ground patch to 1.8 m up; a burning plant's crown and trunk, so a dragon perched in it too) takes **12 damage a second** and is set burning for 3 s at 4/s: animals and NPC humans (they flee from it), dragons (tested at their feet), human players, corpses (cooked, as by the breath) and farm timber (once a second, as a shot's splash). Damage is credited to the dragon that lit the blaze (its kills, PvP rules: with `pvp` off a player's fire does not hurt other players); the starter itself is hurt as by the world. **Fire dragons shrug off 80 %** of wildfire (`DragonDef.fire_resist`; breath in the face is not softened). Eggs are not hurt (a fire dragon's breath warms them).
+
+**Water.** A watering breath (the water jet, `plant_effect = water`) puts out every fire in its cone; a watering shot puts out fires round where it lands. A doused plant is not burnt.
+
+**As built.** `FireRules` (numbers, chances, touch test, flame layout), `FireSpot` (one fire), `FireField` (server: fires, blazes, burnt plants, spatial hash): all plain classes, unit-tested (`test_fire_field`). `FireService` (Session/Fires) runs the field 4 times a second on the server, does the damage pass, and sends each client the fires and burnt plants within 800 m when they changed (and every 5 s while any exist; protocol 33). `FireView` draws them.
+
+**Performance.**
+- A fire looks up the plants it can light **once**, when it is lit (`FloraFinder.within`, now only the scatter cells the circle reaches), and keeps that short list; a spread pass is a few random numbers per burning plant. No per-tick plant scans.
+- "Is this body in a fire?" is one lookup in an 8 m spatial hash (each fire is filed under every cell within its reach + 4 m); the damage pass is skipped entirely when nothing burns.
+- Drawing: every flame of every fire is one instance of one MultiMesh (ground 4, a tree 9, a bush 3), smoke over trees another (3 puffs a tree, alpha), charred trunks a third. Flames flicker, grow in and die down in the vertex shader from per-instance start and end times, so a frame costs one shader uniform; buffers are rebuilt only when the server's list changes (at most twice a second). No lights, no particles, unshaded flames. Burnt plants are hidden by scattering their FloraLayer cell again on a worker (the old cell stays drawn until then).
+- Network: only fire lists (a fire is 9 values), only when changed, only within 800 m.
+
+**Known limits.** Grass does not burn by itself (only plants, and ground where a breath hits); ancient trees do not burn (they are terrain); fires make no sound yet; a burnt tree does not fall.
+
+
 ## Tests and scenarios
 
 - Unit: `test_dragon_types` (every species loads, builds a mesh within the triangle budget, differs from fire where the table says), `test_ability_rules` (cone, costs, effects, projectile arc), recharge rules in `test_feed_rules`.
-- Scenarios: `dragon_types` (each species: swim/fly/dig numbers measured; screenshots of all four side by side), `ability_fire`, `ability_water`, `ability_ice`, `ability_earth` (use until empty, check effect on a spawned animal, eat the right food and see the bar rise: a portion of the species' meat and one of its plants eaten bare; fire also checks plain meat gives nothing). Each plays its own species (`const DRAGON_TYPE` in the scenario), mp test: a client's breath hurts an animal on the server and the host sees the breath.
+- Unit: `test_fire_field` (wildfire: spread, limits, burning out, regrowth, douse, the touch lookup).
+- Scenarios: `wildfire` (a fire dragon sets a forest tree and the ground alight, the fire spreads up to the blaze limit, a deer and the dragon in burning ground, burnt trees gone, a water jet puts it out; screenshots with `tools/screenshot.sh wildfire`), `dragon_types` (each species: swim/fly/dig numbers measured; screenshots of all four side by side), `ability_fire`, `ability_water`, `ability_ice`, `ability_earth` (use until empty, check effect on a spawned animal, eat the right food and see the bar rise: a portion of the species' meat and one of its plants eaten bare; fire also checks plain meat gives nothing). Each plays its own species (`const DRAGON_TYPE` in the scenario), mp test: a client's breath hurts an animal on the server and the host sees the breath.
 
 ## Play-test (owner)
 

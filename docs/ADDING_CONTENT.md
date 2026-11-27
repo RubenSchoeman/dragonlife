@@ -58,6 +58,7 @@ A biome can only reuse the land shapes the generator makes. A new land shape nee
 | `climbable`, `trunk_height` | A dragon can cling to its trunk (hold Mouse 1 next to it) up to `trunk_height` m (× scale) |
 | `food`, `servings`, `regrow_seconds` | Edible plants: the FoodDef id eaten from it (hold F at it), whole portions on a full plant, seconds to grow them back |
 | `gives`, `gives_count`, `gives_regrow_seconds` | Nest material: the ThingDef id a claw strike at the plant knocks off (dry grass, a stick), how many a full plant holds, seconds to grow them back (600) |
+| `flammability`, `burn_seconds` | Wildfire: how readily it catches and passes fire on, 0–1 (0 = never, rocks; 1 = dry wood), and how long it burns before it is gone (a climbable tree leaves a charred trunk). See `docs/design/abilities.md`, "Wildfire" |
 
 Then give it a density in one or more biomes' `flora` table. A new *shape* of plant needs a new `kind` in `src/world/flora_meshes.gd`.
 

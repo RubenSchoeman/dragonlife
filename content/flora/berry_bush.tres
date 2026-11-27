@@ -17,3 +17,5 @@ casts_shadow = false
 food = &"berries"
 servings = 3.0
 regrow_seconds = 300.0
+flammability = 0.7
+burn_seconds = 15.0

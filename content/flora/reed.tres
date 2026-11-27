@@ -21,3 +21,5 @@ servings = 2.0
 regrow_seconds = 400.0
 gives = &"dry_grass"
 gives_count = 1.0
+flammability = 0.5
+burn_seconds = 8.0

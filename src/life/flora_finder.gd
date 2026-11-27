@@ -21,6 +21,9 @@ var farms: FarmSites
 ## Nor on roads (null = none). A cell is not cached until the roads that
 ## may cross it are routed (workers are asked; FloraScatter.routes_ready).
 var roads: RoadNet
+## Plants that are gone for now: plant key -> anything (burnt ones,
+## FireField.burnt, shared; empty = none).
+var hidden := {}
 var _defs: Array[FloraDef] = []
 ## cell -> scatter result (flora id -> PackedFloat32Array)
 var _cache := {}
@@ -62,16 +65,17 @@ func nearest_trunk(point: Vector3, reach: float) -> Dictionary:
 	return _nearest(point, reach, true)
 
 
-## Every plant whose base is within `radius` of `point` (3D, radius up to
-## a cell): [{"key", "def", "position", "scale"}].
+## Every plant whose base is within `radius` of `point` (3D): [{"key", "def", "position", "scale"}].
 func within(point: Vector3, radius: float) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if _defs.is_empty():
 		return out
-	var c := FloraScatter.cell_of(point.x, point.z)
-	for dx in range(-1, 2):
-		for dz in range(-1, 2):
-			var cell := c + Vector2i(dx, dz)
+	# Only the cells the circle reaches (a plant's base is in its own cell).
+	var lo := FloraScatter.cell_of(point.x - radius, point.z - radius)
+	var hi := FloraScatter.cell_of(point.x + radius, point.z + radius)
+	for cx in range(lo.x, hi.x + 1):
+		for cz in range(lo.y, hi.y + 1):
+			var cell := Vector2i(cx, cz)
 			var plants := _cell(cell)
 			for id: StringName in plants:
 				var arr: PackedFloat32Array = plants[id]
@@ -81,8 +85,10 @@ func within(point: Vector3, radius: float) -> Array[Dictionary]:
 						continue
 					if edit_log != null and edit_log.is_dug(base, -FloraLayer.DUG_MARGIN):
 						continue
-					out.append({"key": PlantHarvest.key(cell, id, i / FloraScatter.STRIDE), "def": flora.get_by_id(id),
-							"position": base, "scale": arr[i + 4]})
+					var key := PlantHarvest.key(cell, id, i / FloraScatter.STRIDE)
+					if hidden.has(key):
+						continue
+					out.append({"key": key, "def": flora.get_by_id(id), "position": base, "scale": arr[i + 4]})
 	return out
 
 
@@ -116,9 +122,11 @@ func _nearest(point: Vector3, reach: float, trunk: bool) -> Dictionary:
 						continue
 					if edit_log != null and edit_log.is_dug(base, -FloraLayer.DUG_MARGIN):
 						continue
+					var key := PlantHarvest.key(cell, id, i / FloraScatter.STRIDE)
+					if hidden.has(key):
+						continue
 					best_d = d
-					best = {"key": PlantHarvest.key(cell, id, i / FloraScatter.STRIDE), "def": flora.get_by_id(id),
-							"position": base, "scale": arr[i + 4]}
+					best = {"key": key, "def": flora.get_by_id(id), "position": base, "scale": arr[i + 4]}
 	return best
 
 

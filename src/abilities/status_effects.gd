@@ -33,9 +33,7 @@ func apply(ability: AbilityDef, from: Vector3, dir: Vector3, source: int = 0, po
 	hit_from = from
 	match ability.effect:
 		&"burn":
-			burn_dps = maxf(burn_dps if burn_left > 0.0 else 0.0, ability.effect_strength * power)
-			burn_left = maxf(burn_left, ability.effect_seconds)
-			burn_source = source
+			ignite(ability.effect_strength * power, ability.effect_seconds, source, from)
 		&"slow":
 			slow_factor = minf(slow_factor if slow_left > 0.0 else 1.0, clampf(ability.effect_strength, 0.0, 1.0))
 			slow_left = maxf(slow_left, ability.effect_seconds)
@@ -46,6 +44,16 @@ func apply(ability: AbilityDef, from: Vector3, dir: Vector3, source: int = 0, po
 			knock = flat.normalized() * ability.effect_strength
 			knock_seconds = maxf(ability.effect_seconds, 0.05)
 			knock_left = knock_seconds
+
+
+## Sets it burning at `dps` for at least `seconds` (the hotter of this and a
+## burn already on it), e.g. walking through a wildfire.
+func ignite(dps: float, seconds: float, source: int = 0, from: Vector3 = Vector3.INF) -> void:
+	if from != Vector3.INF:
+		hit_from = from
+	burn_dps = maxf(burn_dps if burn_left > 0.0 else 0.0, dps)
+	burn_left = maxf(burn_left, seconds)
+	burn_source = source
 
 
 ## Advances the timers by `dt`; returns the burn damage done in that time.

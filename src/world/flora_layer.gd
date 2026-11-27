@@ -36,6 +36,9 @@ var _queue: Array[Vector3i] = []
 var _held: Array[Vector3i] = []  # waiting for roads to be routed
 var _done: Array = []  # [key, {flora id -> multimesh buffer}] waiting to be shown
 var _focus_cell := Vector2i(1 << 30, 0)
+## Burnt plants, not drawn until they grow back: scatter cell ->
+## PackedVector3Array of their feet (set_burnt).
+var _burnt := {}
 var _plant_count := 0
 ## How far plants are kept and drawn, as a ratio (the view distance option).
 var _range_scale := 1.0
@@ -73,18 +76,58 @@ func update_focus(pos: Vector3) -> void:
 	while not _queue.is_empty() and _tasks.size() < MAX_TASKS:
 		var key: Vector3i = _queue.pop_back()
 		if _wanted(key) and not _cells.has(key) and not _tasks.has(key):
-			var at := Vector2i(key.x, key.y)
-			if not FloraScatter.routes_ready(roads, at):
+			if not _start(key):
 				_held.append(key)
-				continue
-			var on := FloraScatter.castles_for(castles, at)
-			var on_farms := FloraScatter.farms_for(farms, at)
-			var on_roads := FloraScatter.roads_for(roads, at)
-			var on_trees := FloraScatter.trees_for(trees, at)
-			_tasks[key] = WorkerThreadPool.add_task(_scatter_in_thread.bind(key, on, on_farms, on_roads, on_trees))
 	for i in mini(_done.size(), MAX_CELLS_SHOWN_PER_FRAME):
 		var item: Array = _done.pop_front()
 		_show(item[0], item[1])
+
+
+## Starts scattering cell `key` on a worker; false if its roads are not
+## routed yet.
+func _start(key: Vector3i) -> bool:
+	var at := Vector2i(key.x, key.y)
+	if not FloraScatter.routes_ready(roads, at):
+		return false
+	var on := FloraScatter.castles_for(castles, at)
+	var on_farms := FloraScatter.farms_for(farms, at)
+	var on_roads := FloraScatter.roads_for(roads, at)
+	var on_trees := FloraScatter.trees_for(trees, at)
+	_tasks[key] = WorkerThreadPool.add_task(_scatter_in_thread.bind(key, on, on_farms, on_roads, on_trees))
+	return true
+
+
+## The plants burnt down right now (their feet; FireView). Cells whose burnt
+## plants changed are scattered again (the old plants stay drawn until the
+## new ones are ready).
+func set_burnt(feet: PackedVector3Array) -> void:
+	var by_cell := {}
+	for p in feet:
+		var c := FloraScatter.cell_of(p.x, p.z)
+		var arr: PackedVector3Array = by_cell.get(c, PackedVector3Array())
+		arr.append(p)
+		by_cell[c] = arr  # packed arrays are copied: put it back
+	var changed: Array[Vector2i] = []
+	for c: Vector2i in by_cell:
+		if not _burnt.has(c) or _burnt[c] != by_cell[c]:
+			changed.append(c)
+	for c: Vector2i in _burnt:
+		if not by_cell.has(c):
+			changed.append(c)
+	_burnt = by_cell
+	for c in changed:
+		for tier in 2:
+			var key := Vector3i(c.x, c.y, tier)
+			if _cells.has(key) and not _tasks.has(key):
+				_start(key)
+
+
+## Burnt plants not drawn (for tests).
+func burnt_count() -> int:
+	var n := 0
+	for c: Vector2i in _burnt:
+		n += (_burnt[c] as PackedVector3Array).size()
+	return n
 
 
 ## The view distance option: plants are kept and drawn `scale` times as far.
@@ -219,18 +262,37 @@ func on_edit(op: DigOp) -> void:
 
 
 ## A MultiMesh buffer without the plants standing in dug holes.
+## Also without burnt ones.
 func _without_dug(buffer: PackedFloat32Array, origin: Vector2) -> PackedFloat32Array:
-	if edit_log == null or edit_log.size() == 0:
+	var digs := edit_log != null and edit_log.size() > 0
+	var gone: PackedVector3Array = _burnt.get(FloraScatter.cell_of(origin.x + 1.0, origin.y + 1.0), PackedVector3Array())
+	if not digs and gone.is_empty():
 		return buffer
 	var kept := PackedFloat32Array()
 	for b in range(0, buffer.size(), 12):
 		var base := Vector3(buffer[b + 3] + origin.x, buffer[b + 7], buffer[b + 11] + origin.y)
-		if not edit_log.is_dug(base, -DUG_MARGIN):
-			kept.append_array(buffer.slice(b, b + 12))
+		if digs and edit_log.is_dug(base, -DUG_MARGIN):
+			continue
+		if not gone.is_empty() and _is_burnt(base, gone):
+			continue
+		kept.append_array(buffer.slice(b, b + 12))
 	return kept
 
 
+static func _is_burnt(base: Vector3, gone: PackedVector3Array) -> bool:
+	for p in gone:
+		var dx := p.x - base.x
+		var dz := p.z - base.z
+		if dx * dx + dz * dz < 0.01:
+			return true
+	return false
+
+
 func _show(key: Vector3i, buffers: Dictionary) -> void:
+	for node: MultiMeshInstance3D in _cells.get(key, []):
+		# Scattered again (burnt plants changed): the new nodes replace these.
+		_plant_count -= node.multimesh.instance_count
+		node.queue_free()
 	var nodes: Array = []
 	var origin := Vector2(key.x, key.y) * FloraScatter.CELL
 	for id: StringName in buffers:

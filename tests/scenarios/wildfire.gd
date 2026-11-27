@@ -1,0 +1,136 @@
+extends AbilityScenario
+## Owner request 2026-11-27: wildfire. A fire dragon breathes at a forest
+## tree: the ground where the breath hits burns, the tree catches, and the
+## fire spreads to neighbouring trees up to the blaze limit (set low here
+## with the console); burnt trees are gone (not climbable) until they grow
+## back. A deer standing in burning ground is hurt and set burning; a fire
+## dragon standing in it takes a fifth of the damage. Water puts it out.
+## With a renderer: pictures of the burning forest and of charred trunks.
+
+
+func timeout_seconds() -> float:
+	return 240.0
+
+
+func run() -> void:
+	var d := dragon()
+	var s := session()
+	var fires := s.fires
+	var field := fires.field
+	check(await wait_for_landing(60.0), "The dragon should land after spawning")
+	check(d.ability.id == &"fire_breath", "A fire dragon breathes fire")
+	s.fauna.paused = true
+
+	# A forest tree with flammable neighbours.
+	var tree := _forest_tree()
+	check(not tree.is_empty(), "There is a tree with neighbours in the forest")
+	if tree.is_empty():
+		return
+	var base: Vector3 = tree["position"]
+	note("tree", "%s at %s" % [(tree["def"] as FloraDef).id, str(base.snapped(Vector3.ONE))])
+	check(await stand_facing(base, 9.0), "The dragon stands by the tree")
+	await wait_seconds(0.5)
+	check(DebugConsole.execute("fire max 6").contains("6"), "The console sets the blaze limit")
+
+	# Breathing at the tree lights it and the ground where the breath lands.
+	aim_at(base + Vector3.UP * 3.0)
+	var tries := 0
+	while not field.is_burning(tree["key"]) and tries < 6:
+		await breathe(1.0)
+		tries += 1
+	note("breath_seconds_to_light", tries)
+	check(field.is_burning(tree["key"]), "The tree catches fire (%s)" % field.describe())
+	check(int(field.stats.get("ground", 0)) > 0, "The ground where the breath hit burns")
+	var blaze_id := (field.fires.values().filter(func(f: FireSpot) -> bool: return f.plant_key == tree["key"])[0] as FireSpot).blaze
+
+	# The fire spreads (faster here) but no further than the blaze limit.
+	DebugConsole.execute("fire spread 6")
+	await wait_seconds(14.0)
+	var lit := int((field.blazes.get(blaze_id, {"lit": 0}) as Dictionary)["lit"])
+	note("blaze_lit", lit)
+	note("fire", field.describe())
+	check(int(field.stats.get("spread", 0)) > 0, "Fire spreads to other plants")
+	check(lit <= 6, "No more plants than the blaze limit (%d)" % lit)
+	if not is_headless():
+		await wait_seconds(1.0)
+		check(fires.view.flame_count() > 0, "Flames are drawn (%d)" % fires.view.flame_count())
+		await screenshot("forest_fire")
+
+	# A deer in burning ground is hurt and set burning.
+	d.input.ability = false
+	var spot := fires.light_at(ahead(5.0) + Vector3(4.0, 0.0, 0.0), false)
+	check(spot != null, "The console lights burning ground")
+	if spot != null:
+		var deer := s.fauna.spawn(fauna_def(&"deer"), 1.0, spot.position)
+		var before := deer.health
+		await wait_seconds(2.5)
+		note("deer_lost", before - deer.health)
+		check(before - deer.health > 10.0, "The deer in the fire is hurt (%.1f)" % (before - deer.health))
+		check(deer.effects.is_burning(), "and set burning")
+		s.fauna.remove(deer.id)
+		# The fire dragon in its own fire: a fifth of the damage.
+		var h0 := d.vitals.health.value
+		s.teleport_local(spot.position + Vector3.UP * 0.5)
+		await wait_seconds(2.0)
+		var lost := h0 - d.vitals.health.value
+		note("dragon_lost_2s", lost)
+		note("dragon_in_fire", "%s fire at %s, hits %d, h0 %.1f" % [str(d.global_position.snapped(Vector3.ONE * 0.1)),
+				str(spot.position.snapped(Vector3.ONE * 0.1)), int(field.stats.get("dragon_hits", 0)), h0])
+		check(lost > 0.5 and lost < FireRules.contact_damage(2.0) * 0.5, "A fire dragon shrugs off most of it (%.1f)" % lost)
+
+	# Burnt trees are gone until they grow back.
+	DebugConsole.execute("fire spread 0")
+	for f: FireSpot in field.fires.values():
+		f.ends = minf(f.ends, s.server_seconds() + 1.0)
+	await wait_seconds(2.0)
+	check(field.burnt.has(tree["key"]), "The tree burnt down")
+	check(field.fires.is_empty(), "Every fire went out")
+	var trunk := s.combat.trees.nearest_trunk(base + Vector3.UP * 2.0, 0.5)
+	check(trunk.is_empty() or trunk["key"] != tree["key"], "A burnt tree cannot be climbed")
+	if not is_headless():
+		await wait_seconds(1.0)
+		check(fires.view.char_count() > 0, "Charred trunks are drawn (%d)" % fires.view.char_count())
+		check(world().flora_layer.burnt_count() >= 1, "The burnt tree is no longer drawn")
+		await screenshot("burnt_forest")
+
+	# Water puts fire out: a water jet, and the console.
+	var wet := fires.light_at(ahead(6.0), false)
+	check(wet != null, "Burning ground to put out")
+	if wet != null:
+		var fire_ab := d.ability
+		d.ability = AbilityDef.load_by_id(&"water_jet")
+		d.vitals.energy.add(100.0)
+		aim_at(wet.position + Vector3.UP * 0.5)
+		await breathe(0.6)
+		d.ability = fire_ab
+		check(not field.fires.has(wet.id), "A water jet puts the fire out (%s)" % str(field.stats))
+	check(fires.light_at(ahead(6.0), false) != null, "and it can be lit again")
+	check(DebugConsole.execute("fire douse 20").begins_with("Put out 1"), "The console puts it out")
+	DebugConsole.execute("fire clear")
+	check(field.burnt.is_empty() and field.fires.is_empty(), "fire clear: all out, burnt trees back")
+	DebugConsole.execute("fire spread 1")
+	DebugConsole.execute("fire max %d" % FireRules.MAX_BLAZE)
+	s.fauna.paused = false
+
+
+## A tree in the nearest forest with at least three flammable plants
+## within its spread reach, or {}.
+func _forest_tree() -> Dictionary:
+	var w := world()
+	var d := dragon()
+	var area := w.biomes.find(w.shape, &"forest", Vector2(d.global_position.x, d.global_position.z))
+	if area == Vector2.INF:
+		return {}
+	for ring in 30:
+		for p in TerrainShape._ring_points(ring):
+			var at := area + Vector2(p) * 16.0
+			var centre := Vector3(at.x, w.shape.height_at(at.x, at.y), at.y)
+			for plant in session().fires.plants_near(centre, 10.0):
+				var def: FloraDef = plant["def"]
+				if not def.climbable or w.shape.water_depth_at(at.x, at.y) > 0.0:
+					continue
+				var near := session().fires.plants_near(plant["position"], FireRules.spread_reach(float(plant["scale"])))
+				if near.size() >= 4:
+					return plant
+	return {}
+

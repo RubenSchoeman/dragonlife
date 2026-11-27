@@ -16,3 +16,5 @@ max_slope = 0.9
 casts_shadow = false
 gives = &"dry_grass"
 gives_count = 1.0
+flammability = 0.8
+burn_seconds = 15.0

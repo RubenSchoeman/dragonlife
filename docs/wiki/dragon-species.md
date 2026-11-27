@@ -55,6 +55,7 @@ Press or hold **Q**. Abilities use the violet ability bar. Hatchlings have none,
 
 - Abilities hurt animals and other dragons, but never your own family. Damage between players depends on the world's PvP setting.
 - **Fire breath** burns: a burning animal flees and keeps taking damage. Cooked bodies give more food. A fire dragon's breath warms its own eggs instead of hurting them.
+- **Wildfire.** Fire breath sets the ground where it hits alight (about 20 s) and can set trees and bushes on fire. A burning tree burns for about 40 s and can light trees near it, so a dense pine forest can go up in flames; swamp trees, snow pines and open ground slow or stop it. Anything touching a fire takes 12 damage a second and keeps burning for a few seconds after: animals, people, dragons, other players, and farm buildings. Fire dragons take only a fifth of that. One dragon's fire burns at most 40 plants. Burnt trees leave a charred trunk and grow back after about half an hour. A **water jet** puts fires out.
 - **Water jet** pushes animals and dragons away and makes bare plants grow back at once.
 - **Frost breath** slows animals and dragons. Frozen bodies do not rot for a while.
 - **Rock spit** is lobbed, so aim a little high for far targets. Each rock knocks a small crater in the ground. Hold **Q** while digging to dig faster and wider.

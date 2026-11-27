@@ -56,3 +56,8 @@ Issues found while play-testing. One line per issue; tick when fixed (with the c
 - [x] Remove the arrows over detected creatures and humans in hunting mode.
 - [x] The nest marker is only a green translucent circle, always visible.
 - [x] Deer limbs not attached; check all animals: every four-legged kind had the gap (deer, horse, cow, goat, boar, pig, wolf, rabbit, lizard; the sheep's wool hid it) and the horse's and pig's tails floated; all now joined. Chicken and humans were fine.
+
+## Owner requests 2026-11-27
+
+- [x] Fire breath sets fire where it hits; the fire hurts anything touching it, sets trees alight, spreads from burning trees to nearby trees and burns things and people; it lasts a while, is cheap to run and draw, and its size is limited (console `fire max`, `fire limit`, `fire spread`, `fire burn` for testing).
+

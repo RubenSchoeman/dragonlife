@@ -176,6 +176,8 @@ func _breath_hits(d: Dragon, dealt: float, dt: float) -> PackedStringArray:
 				_count("plants_burnt")
 			elif ab.plant_effect == &"water" and session.harvest.regrow(plant["key"]):
 				_count("plants_watered")
+	# Fire catches where the breath hits the ground and on plants in it.
+	session.fires.breath(d, ab, origin, dir)
 	return hit
 
 
@@ -479,6 +481,8 @@ func _impact(p: Projectile, ground: bool) -> void:
 		if shooter != null:
 			shooter.ability_hits += 1
 			shooter.last_ability_hit = ", ".join(hit)
+	if ab.plant_effect == &"water" and session.fires.douse(p.position, maxf(ab.splash_radius, 1.0) + 2.0) > 0:
+		_count("fires_doused")
 	if ground and AbilityRules.makes_crater(ab, p.by_dragon()):
 		var op := DigOp.remove_sphere(p.position, ab.crater_radius)
 		if DigRules.above_floor(op):
