@@ -549,9 +549,14 @@ func bite_would_reach_dragon(d: Dragon, other: Dragon) -> bool:
 
 
 ## Drops whatever the player carries from its mouth (server): it falls
-## with the dragon's velocity (Falls).
+## with the dragon's velocity (Falls). A human player carries nothing in a
+## mouth: nothing to drop.
 func drop(player: NetPlayer) -> void:
 	var d := player.dragon
+	if d == null:
+		player.carried_item = 0
+		player.held_creature = 0
+		return
 	var at := d.carry_point()
 	if player.carried_item != 0:
 		var item: FoodItem = session.world.items.items.get(player.carried_item)
