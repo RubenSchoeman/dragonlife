@@ -60,4 +60,5 @@ Issues found while play-testing. One line per issue; tick when fixed (with the c
 ## Owner requests 2026-11-27
 
 - [x] Fire breath sets fire where it hits; the fire hurts anything touching it, sets trees alight, spreads from burning trees to nearby trees and burns things and people; it lasts a while, is cheap to run and draw, and its size is limited (console `fire max`, `fire limit`, `fire spread`, `fire burn` for testing).
+- [x] Thin black dashed lines across the terrain (owner screenshot): two causes, both fixed at no frame-time cost. The terrain shader lacked the voxel add-on's step that hides unused LOD transition strips (they poked through along 32 m block borders); the mesher's `edge_clamp_margin` (0.02) left tiny folded faces near voxel corners (now 0).
 

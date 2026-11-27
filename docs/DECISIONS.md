@@ -1023,3 +1023,11 @@ Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--t
 | Protocol | 33 (`fire_sync` RPC) | New RPC |
 | Fire light at night | Pool of 8 shadowless OmniLights on the clusters nearest the camera (fires within 10 m share one), energy by darkness, off by day; client only | Owner: fire lights the dark; a light per fire would cost hundreds of lights |
 
+## Owner request 2026-11-27: black lines on the terrain
+
+| Decision | Choice | Why |
+|---|---|---|
+| Transition strips | The terrain shader's `get_transvoxel_position` is the add-on's own (Voxel Tools 1.7): a transition-strip vertex whose side has no lower-detail neighbour is moved to the origin, so the strip is degenerate | Since 1.7 the strips are in the block's mesh; ours kept the pre-1.7 function, so unused strips poked through the ground along 32 m block borders (seen through them: the hill's inside, dark dashes). Found with a cull-off test view: 50–140 see-through pixels a view before, 0 after |
+| `edge_clamp_margin` | 0 (add-on default 0.02) | The margin snaps vertices near voxel corners; on gentle slopes this leaves one-pixel folded faces that take the cliff colour and face away from the sun: rows of dark dots. Dots counted on four views: 210 at 0.02, 67 at 0 (the rest plant edges), 320 at 0.1. Not shadows, normals or rounding (tested each) |
+| Cost | None measured | `flythrough` with renderer: 1.49 → 1.50 ms average, p99 5.95 → 6.11 ms (noise); same triangle count, unused strips now rasterize nothing |
+

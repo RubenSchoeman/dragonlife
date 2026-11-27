@@ -22,14 +22,23 @@ global uniform vec4 world_map_rect;
 varying vec3 v_world_pos;
 
 // Moves border vertices so neighbouring LODs meet without gaps (Transvoxel).
+// Same as the voxel add-on's own shader (Voxel Tools 1.7).
 vec3 get_transvoxel_position(vec3 vertex_pos, vec4 fdata) {
 	int idata = floatBitsToInt(fdata.a);
+	int transition_mask = u_transition_mask & 0xff;
 	int cell_border_mask = idata & 63;
 	int vertex_border_mask = (idata >> 8) & 63;
-	int m = u_transition_mask & cell_border_mask;
+	int m = transition_mask & cell_border_mask;
 	float t = float(m != 0);
-	t *= float((vertex_border_mask & ~u_transition_mask) == 0);
-	return mix(vertex_pos, fdata.xyz, t);
+	t *= float((vertex_border_mask & ~transition_mask) == 0);
+	vec3 pos = mix(vertex_pos, fdata.xyz, t);
+	// The transition strips are in the same mesh as the block. A strip whose
+	// side has no lower-detail neighbour must vanish: all its vertices go to
+	// one point so its triangles are degenerate. Without this the strips
+	// poke through the ground along block borders as thin dark dashes.
+	int itransition = (idata >> 16) & 0xff;
+	pos *= float(itransition == 0 || (itransition & transition_mask) != 0);
+	return pos;
 }
 
 void vertex() {

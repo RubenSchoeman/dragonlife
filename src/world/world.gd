@@ -70,7 +70,12 @@ func _ready() -> void:
 	terrain = VoxelLodTerrain.new()
 	terrain.name = "Terrain"
 	terrain.generator = TerrainGraphBuilder.build(shape)
-	terrain.mesher = VoxelMesherTransvoxel.new()
+	var mesher := VoxelMesherTransvoxel.new()
+	# The default margin (0.02) snaps vertices near voxel corners, which
+	# leaves tiny folded faces that show as dark dots in lines across the
+	# ground. 0 removes them at no cost (docs/DECISIONS.md, terrain lines).
+	mesher.edge_clamp_margin = 0.0
+	terrain.mesher = mesher
 	terrain.view_distance = view_distance
 	terrain.lod_count = 7
 	terrain.lod_distance = lod_distance
