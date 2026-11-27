@@ -1,6 +1,6 @@
 class_name PauseMenu
 extends CanvasLayer
-## The pause menu (Esc in a game): Resume, Options, Save, Main menu
+## The pause menu (Esc in a game): Resume, Options, Wiki, Save, Main menu
 ## and Quit game. In singleplayer the game is paused through TimeControl
 ## while it is open; in a shared game it runs on. Main opens it; Esc or
 ## Resume closes it. While open it swallows the game's keys.
@@ -19,6 +19,8 @@ var leave_action: Callable
 var quit_action: Callable
 ## The Options screen (Main applies its values to the game).
 var options: OptionsScreen
+## The player wiki (WikiScreen), opened by Wiki.
+var wiki: WikiScreen
 
 var _back: ColorRect
 var _status: Label
@@ -49,6 +51,7 @@ func _ready() -> void:
 		col.add_child(MenuKit.label("A shared game: it runs on while this menu is open.", 13, MenuKit.DIM))
 	col.add_child(MenuKit.button("Resume", "ResumeButton", close))
 	col.add_child(MenuKit.button("Options", "OptionsButton", open_options))
+	col.add_child(MenuKit.button("Wiki", "WikiButton", open_wiki))
 	_save = MenuKit.button("Save", "SaveButton", save)
 	col.add_child(_save)
 	_leave = MenuKit.button("Main menu", "MainMenuButton", to_main_menu)
@@ -67,6 +70,11 @@ func _ready() -> void:
 	options.backdrop_color = Color(0, 0, 0, 0)
 	options.closed.connect(func() -> void: _panel().visible = true)
 	add_child(options)
+	wiki = WikiScreen.new(layer + 1)
+	wiki.name = "Wiki"
+	wiki.backdrop_color = Color(0, 0, 0, 0)
+	wiki.closed.connect(func() -> void: _panel().visible = true)
+	add_child(wiki)
 
 
 func is_open() -> bool:
@@ -92,6 +100,8 @@ func close() -> void:
 		return
 	if options.is_open():
 		options.back()
+	if wiki.is_open():
+		wiki.close()
 	_back.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if _pauses():
@@ -106,6 +116,14 @@ func open_options() -> void:
 		return
 	_panel().visible = false
 	options.open()
+
+
+## The wiki in place of the menu's buttons; Close or Esc returns to them.
+func open_wiki() -> void:
+	if not is_open():
+		return
+	_panel().visible = false
+	wiki.open()
 
 
 func _panel() -> Control:
@@ -178,7 +196,7 @@ static func saved_ago(saved_msec: int, now_msec: int) -> String:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_open() or options.is_open():
+	if not is_open() or options.is_open() or wiki.is_open():
 		return
 	if event.is_action_pressed("ui_cancel"):
 		close()

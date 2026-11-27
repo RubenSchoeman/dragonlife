@@ -8,11 +8,18 @@
 
 - **Resume**
 - **Options**
+- **Wiki**: this wiki, inside the game (see below)
 - **Save** (only for the one hosting the game; the line below says when it last saved)
 - **Main menu** (saves first; on a client: *Leave game*)
 - **Quit game** (saves first)
 
 In single player the game pauses while the menu is open. In a shared game it runs on.
+
+## The wiki in the game
+
+**Wiki** in the pause menu opens this wiki. The pages are on the left, grouped as on the [home page](README.md); click one to read it. Links in a page open other pages. **Back** returns to the page before, **Home** to the home page, and **Close** or **Esc** returns to the pause menu.
+
+Type in the search box to find every page that mentions some words (for example *fire breath*); the pages with the most mentions come first. Click one to open it at the first mention, or press **Enter** for the top one.
 
 ## Options
 

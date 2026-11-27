@@ -88,10 +88,19 @@ The Options screen has two tabs, *General* (the old content) and *Controls*: a t
 
 `menu_flow` goes the whole way through the real controls: Options → Controls (a free key, a swap, Esc, flap with ascend, a mouse button) → Apply (file and `InputMap`) → New game (a water adult; the dragon digs on the new key) → Esc → Options (keys shown; Reset then Back keeps them) → Main menu → Load (the same dragon where it was, the keys still bound) → Main menu → Delete.
 
+## Wiki (owner request 2026-11-27)
+
+*Wiki* in the pause menu (between *Options* and *Save*) opens the player wiki in the game: the Markdown pages of `docs/wiki/`, read at run time, so the game shows exactly the wiki in the repository (generated tables included) with no second copy to keep up to date.
+
+*As built:* `WikiMarkdown` (plain) turns a page into `RichTextLabel` BBCode: headings (sizes by level, accent colour), paragraphs, bold, italics, inline code and code blocks (mono font), links (`[url=<target>]`), nested bullet and numbered lists, tables (header row bold, striped rows, cell padding), HTML comments dropped, square brackets escaped; `slug` makes GitHub's heading anchors. `WikiPages` (plain) reads the pages (`res://docs/wiki/`), builds the contents from the home page's bold group lines and its list links (pages it does not list come under *More*), resolves link targets (`#a`, `x.md`, `x.md#a`; anything else goes nowhere) and searches the plain text (case-blind, two letters at least, a title match counts most, a snippet round the first hit). `WikiScreen` (CanvasLayer over the pause menu, process mode always): a top row (*Wiki*, the page's title, *Back*, *Home*, *Close*), the search box and contents (or results) on the left, the page on the right; a link to a heading scrolls to it (found in the page's shown text), a search result opens at its first hit; *Back* keeps the scroll place. Esc or *Close* returns to the pause menu's buttons; while open it swallows the game's keys. It reopens at the page last read.
+
+The release build packs the pages: `export_presets.cfg` includes `docs/wiki/*.md` and excludes the other docs by name (the `release` smoke scenario checks the pages are there).
+
 ## Tests
 
 - Unit: `test_game_setup` (seed from text, names, config built, settings by mode and difficulty), `test_save_catalog` (list with summaries, newest first, damaged ones, delete, unique names), `test_save_migrations` (world 2 → 3), `test_net_config` (`wants_menu`, `given`), `test_game_options` (task 4), `test_key_bindings` (task 5).
-- Scenarios: `start_menu` (task 1: new game through the real controls, the world and dragon are as chosen, saved, listed, loaded with the right dragon, deleted), `menu_join` (task 2), `pause_menu` (task 3), `options` (task 4), `menu_flow` (task 5).
+- Scenarios: `start_menu` (task 1: new game through the real controls, the world and dragon are as chosen, saved, listed, loaded with the right dragon, deleted), `menu_join` (task 2), `pause_menu` (task 3), `options` (task 4), `menu_flow` (task 5), `wiki` (the in-game wiki).
+- Unit: `test_wiki_markdown` (BBCode, slugs, links, contents, search; every link in the wiki lands on a page and heading).
 
 ## Tasks
 

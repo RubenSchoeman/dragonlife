@@ -1031,3 +1031,11 @@ Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--t
 | `edge_clamp_margin` | 0 (add-on default 0.02) | The margin snaps vertices near voxel corners; on gentle slopes this leaves one-pixel folded faces that take the cliff colour and face away from the sun: rows of dark dots. Dots counted on four views: 210 at 0.02, 67 at 0 (the rest plant edges), 320 at 0.1. Not shadows, normals or rounding (tested each) |
 | Cost | None measured | `flythrough` with renderer: 1.49 → 1.50 ms average, p99 5.95 → 6.11 ms (noise); same triangle count, unused strips now rasterize nothing |
 
+## Owner request 2026-11-27: the wiki in the game
+
+| Decision | Choice | Why |
+|---|---|---|
+| Source | The game reads `docs/wiki/*.md` at run time and draws it itself (`WikiMarkdown` to BBCode) | One wiki: the in-game pages are the repository's pages, generated tables included; no copy or build step to forget |
+| Release build | `include_filter = docs/wiki/*.md`; the other docs are excluded by name instead of `docs/*` | Godot exports only resources unless included; a `docs/*` exclude would also drop the wiki (about 120 kB) |
+| Where | *Wiki* in the pause menu, a screen of its own over the game (contents and search left, page right) | Owner request; the pause menu already stops the game in singleplayer |
+| Links | Wiki pages and headings open in the screen; anything else (web, other docs) does nothing | Players have no repository files; the wiki has no web links today |

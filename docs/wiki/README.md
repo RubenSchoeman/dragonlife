@@ -46,6 +46,8 @@ This wiki is for players. The numbers in its tables come straight from the game'
 
 ## About this wiki
 
+In the game, **Esc → Wiki** opens these same pages (see [Options and saves](options-and-saves.md#the-wiki-in-the-game)).
+
 The pages are Markdown files in `docs/wiki/`. Tables between `<!-- table:… -->` markers are generated from `content/`: do not edit them by hand. After changing content, run
 
 ```bash
