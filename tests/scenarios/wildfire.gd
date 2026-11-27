@@ -5,7 +5,8 @@ extends AbilityScenario
 ## with the console); burnt trees are gone (not climbable) until they grow
 ## back. A deer standing in burning ground is hurt and set burning; a fire
 ## dragon standing in it takes a fifth of the damage. Water puts it out.
-## With a renderer: pictures of the burning forest and of charred trunks.
+## With a renderer: pictures of the burning forest (by day and lit up at
+## night) and of charred trunks.
 
 
 func timeout_seconds() -> float:
@@ -55,6 +56,17 @@ func run() -> void:
 		await wait_seconds(1.0)
 		check(fires.view.flame_count() > 0, "Flames are drawn (%d)" % fires.view.flame_count())
 		await screenshot("forest_fire")
+		# At night the fire lights up the forest round it.
+		fires.view.darkness_override = 0.0
+		await wait_seconds(0.5)
+		check(fires.view.light_count() == 0, "No fire light by day")
+		world().clock.set_hour(23.0)
+		fires.view.darkness_override = -1.0
+		await wait_seconds(1.5)
+		check(fires.view.light_count() > 0, "At night the fire lights its surroundings (%d lights)" % fires.view.light_count())
+		check(fires.view.light_count() <= FireLightRules.MAX_LIGHTS, "but with few lights")
+		await screenshot("forest_fire_night")
+		world().clock.set_hour(9.0)
 
 	# A deer in burning ground is hurt and set burning.
 	d.input.ability = false

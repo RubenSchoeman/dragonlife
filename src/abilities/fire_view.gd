@@ -5,7 +5,9 @@ extends Node3D
 ## third. Flames flicker, grow and die down in their shader (each instance
 ## carries its start and end time), so a frame costs one uniform; the
 ## buffers are rebuilt only when the server's fire list changes. Burnt plants
-## are hidden in the FloraLayer. See docs/design/abilities.md, "Wildfire".
+## are hidden in the FloraLayer. When it is dark, a small pool of shadowless
+## lights (FireLightRules) lights the fires nearest the camera; fires close
+## together share one. See docs/design/abilities.md, "Wildfire".
 
 const FLAME_SHADER := """
 shader_type spatial;
@@ -63,6 +65,13 @@ var _smoke: MultiMeshInstance3D
 var _char: MultiMeshInstance3D
 var _flame_material: ShaderMaterial
 var _smoke_material: ShaderMaterial
+var _lights: Array[OmniLight3D] = []
+## Per light: weight (0: off) and flicker phase.
+var _light_weight: Array[float] = []
+var _since_pick := INF
+var _lights_dirty := true
+## Darkness used for the lights (0 day .. 1 night); tests may set it.
+var darkness_override := -1.0
 
 
 func _init(p_session: Session = null) -> void:
@@ -84,12 +93,74 @@ func _ready() -> void:
 	char_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_char = _layer(_trunk_mesh(), char_material, false)
 	_char.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for i in FireLightRules.MAX_LIGHTS:
+		var light := OmniLight3D.new()
+		light.light_color = FireLightRules.COLOR
+		light.shadow_enabled = false
+		light.omni_attenuation = 1.4
+		light.visible = false
+		add_child(light)
+		_lights.append(light)
+		_light_weight.append(0.0)
 
 
 func _process(delta: float) -> void:
 	_clock += delta
 	_flame_material.set_shader_parameter("now", _clock)
 	_smoke_material.set_shader_parameter("now", _clock)
+	_update_lights(delta)
+
+
+## Fire lights shining right now (for tests).
+func light_count() -> int:
+	var n := 0
+	for l in _lights:
+		if l.visible:
+			n += 1
+	return n
+
+
+func _darkness() -> float:
+	if darkness_override >= 0.0:
+		return darkness_override
+	var world := session.world if session != null else null
+	return 1.0 - world.clock.daylight() if world != null else 0.0
+
+
+## Re-picks the lit clusters 4 times a second (or when the fires change) and
+## flickers the lights every frame.
+func _update_lights(delta: float) -> void:
+	var dark := _darkness()
+	if dark < FireLightRules.MIN_DARKNESS or fires.is_empty():
+		if _light_weight[0] > 0.0 or _lights[0].visible:
+			for i in _lights.size():
+				_lights[i].visible = false
+				_light_weight[i] = 0.0
+		_lights_dirty = true
+		return
+	_since_pick += delta
+	if _lights_dirty or _since_pick >= 0.25:
+		_since_pick = 0.0
+		_lights_dirty = false
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		var eye := cam.global_position if cam != null else Vector3.ZERO
+		var lit: Array = []
+		for s: FireSpot in fires.values():
+			if _clock >= s.started and _clock < s.ends:
+				lit.append(s)
+		var picks := FireLightRules.pick(lit, eye)
+		for i in _lights.size():
+			var on := i < picks.size()
+			_light_weight[i] = picks[i].w if on else 0.0
+			_lights[i].visible = on
+			if on:
+				_lights[i].position = Vector3(picks[i].x, picks[i].y, picks[i].z)
+				_lights[i].omni_range = FireLightRules.light_range(picks[i].w)
+	for i in _lights.size():
+		if _light_weight[i] <= 0.0:
+			continue
+		var flick := 1.0 + 0.15 * sin(_clock * 11.0 + i * 1.7) + 0.08 * sin(_clock * 27.0 + i * 3.1)
+		_lights[i].light_energy = FireLightRules.energy(_light_weight[i], dark) * flick
 
 
 ## The server's fire list: FireSpot records (FireSpot.to_record) and the
@@ -110,6 +181,7 @@ func set_state(records: Array, burnt: Array) -> void:
 		if not seen.has(id):
 			fires.erase(id)
 	_rebuild_flames()
+	_lights_dirty = true
 	var feet := PackedVector3Array()
 	var trunks: Array = []
 	for b: Variant in burnt:

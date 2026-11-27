@@ -1021,4 +1021,5 @@ Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--t
 | Water | Water jet in its cone, watering shots where they land, put fires out | Gives the water dragon a counter; cheap (fires are few) |
 | Performance | Neighbours found once per fire; spatial hash for contact; one MultiMesh per kind of visual with shader-driven flicker; sends only on change within 800 m | Owner: "the most efficient way to manage the behaviour and visuals" |
 | Protocol | 33 (`fire_sync` RPC) | New RPC |
+| Fire light at night | Pool of 8 shadowless OmniLights on the clusters nearest the camera (fires within 10 m share one), energy by darkness, off by day; client only | Owner: fire lights the dark; a light per fire would cost hundreds of lights |
 
