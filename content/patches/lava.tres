@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PatchDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/abilities/patch_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lava"
+display_name = "Lava pool"
+radius = 2.5
+height = 1.0
+seconds = 25.0
+damage_per_second = 10.0
+burns = true
+clears = Array[StringName]([&"frost", &"ice", &"wet"])
+lights = 5.0
+look = &"disc"
+color = Color(1, 0.38, 0.06, 0.95)
+glow = 1.0

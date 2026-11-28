@@ -19,6 +19,7 @@ effect = &"burn"
 effect_strength = 4.0
 effect_seconds = 3.0
 plant_effect = &"burn"
+strikes = 10.0
 color = Color(0.75, 0.85, 1, 1)
 particle_size = 0.3
 sound = &"breath_fire"

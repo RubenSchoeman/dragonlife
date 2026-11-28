@@ -9,6 +9,9 @@ extends Node
 ## moves a dragon slows it itself and stands it on ice (PatchIce). Not
 ## saved. See docs/design/kin.md, "Part b".
 
+## A body this tall is hidden in a hiding patch (steam) when its middle
+## is (m over its feet).
+const HIDE_MIDDLE := 1.0
 ## Physics ticks between steps and effect passes (4 a second at 60).
 const STEP_EVERY := 15
 ## Physics ticks between sends to clients (when the patches changed), and
@@ -79,6 +82,11 @@ func tick() -> void:
 
 # --- Server -------------------------------------------------------------------
 
+## Whether a body standing at `feet` is hidden from animals (in steam).
+func hides(feet: Vector3) -> bool:
+	return field != null and not field.patches.is_empty() and field.hides_at(feet + Vector3.UP * HIDE_MIDDLE, 0.5)
+
+
 ## Lays `def` with its foot at `at` (server): `water` on the water surface;
 ## `by` the dragon laying it. A patch that douses puts out the fires there.
 func lay(def: PatchDef, at: Vector3, water := false, by := 0) -> PatchSpot:
@@ -87,6 +95,10 @@ func lay(def: PatchDef, at: Vector3, water := false, by := 0) -> PatchSpot:
 	var s := field.lay(def, at, session.server_seconds(), water, by)
 	if def.douses and session.fires.douse(at, def.radius) > 0:
 		_count("fires_doused")
+	if def.lights > 0.0 and not water:
+		var lit := session.fires.light_round(at, def.lights, by)
+		if lit > 0:
+			field.stats["plants_lit"] = int(field.stats.get("plants_lit", 0)) + lit
 	return s
 
 

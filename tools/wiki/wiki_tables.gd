@@ -179,6 +179,8 @@ func abilities() -> String:
 				lays.append("%s (%s s) %s" % [String(patch.display_name).to_lower(), _n(patch.seconds), pair[1]])
 		if not lays.is_empty():
 			extra.append("leaves " + ", ".join(lays))
+		if a.kind == &"projectile" and a.strikes > 0.0:
+			extra.append("sets the ground and the nearest tree within %s m alight where it strikes" % _n(a.strikes))
 		match a.corpse_effect:
 			&"cook": extra.append("cooks bodies (+50 % food)")
 			&"freeze": extra.append("freezes bodies (no rotting for %s min)" % _n(a.corpse_seconds / 60.0, 0))

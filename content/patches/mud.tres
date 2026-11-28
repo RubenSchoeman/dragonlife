@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PatchDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/abilities/patch_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mud"
+display_name = "Mud pool"
+radius = 3.0
+height = 1.0
+seconds = 45.0
+slow = 0.45
+blocks_fire = true
+douses = true
+look = &"disc"
+color = Color(0.3, 0.21, 0.12, 0.9)

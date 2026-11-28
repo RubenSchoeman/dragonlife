@@ -19,6 +19,8 @@ const MAX_PATCHES := 400
 const MERGE_SHARE := 0.5
 ## Ice holds a body whose feet are no more than this under its top (m).
 const ICE_DEPTH := 1.5
+## Animals still see a body in a hiding patch (steam) from this near (m).
+const HIDE_SEEN := 4.0
 
 ## Patch id -> PatchSpot.
 var patches := {}
@@ -134,6 +136,14 @@ func ice_at(feet: Vector3) -> PatchSpot:
 func blocks_fire(point: Vector3) -> bool:
 	for s in at(point, 0.5):
 		if s.def.blocks_fire:
+			return true
+	return false
+
+
+## Whether a body of radius `r` at `point` is hidden in a patch (steam).
+func hides_at(point: Vector3, r: float = 0.0) -> bool:
+	for s in at(point, r):
+		if s.def.hides:
 			return true
 	return false
 

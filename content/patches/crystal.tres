@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PatchDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/abilities/patch_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crystal"
+display_name = "Crystal shards"
+radius = 2.5
+height = 1.0
+seconds = 60.0
+slow = 0.7
+damage_per_second = 3.0
+blocks_fire = true
+look = &"shards"
+color = Color(0.62, 0.92, 0.97, 1)
+glow = 0.25

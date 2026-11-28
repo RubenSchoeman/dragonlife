@@ -518,6 +518,8 @@ func _impact(p: Projectile, ground: bool) -> void:
 		_count("fires_doused")
 	if p.by_dragon():
 		session.patches.shot_landed(ab, p.position, ground, p.owner_id)
+		if ab.strikes > 0.0 and ground:
+			session.fires.strike(p.position, ab.strikes, p.owner_id)
 		if ab.plant_effect == &"knock":
 			var fell := session.fires.knock(p.position, maxf(ab.splash_radius, 1.0))
 			if fell > 0:

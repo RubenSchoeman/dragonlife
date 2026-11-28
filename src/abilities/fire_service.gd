@@ -195,6 +195,54 @@ func knock(at: Vector3, radius: float) -> int:
 	return n
 
 
+## Lightning comes down at `at` (server; `by` the dragon's net id): the
+## ground there catches (not on water) and the nearest flammable plant
+## within `reach` (a tree before a bush) is struck alight. Returns how many
+## fires it lit (0, 1 or 2).
+func strike(at: Vector3, reach: float, by := 0) -> int:
+	if field == null:
+		return 0
+	var now := session.server_seconds()
+	var blaze := field.blaze_for(by)
+	var n := 0
+	if _world.shape.water_depth_at(at.x, at.z) <= 0.0 and field.light_ground(at, now, blaze) != null:
+		n += 1
+	var best := {}
+	var best_score := INF
+	for p in _finder.within(at, reach):
+		if field.is_burning(p["key"]):
+			continue
+		var score := (p["position"] as Vector3).distance_to(at) + (0.0 if (p["def"] as FloraDef).climbable else reach)
+		if score < best_score:
+			best_score = score
+			best = p
+	if not best.is_empty() and field.light_plant(best, now, blaze) != null:
+		n += 1
+	_count_strike(n)
+	return n
+
+
+## A lava pool laid at `at` (server): the flammable plants within `radius`
+## catch fire (up to the blaze's limit). Returns how many caught.
+func light_round(at: Vector3, radius: float, by := 0) -> int:
+	if field == null or radius <= 0.0:
+		return 0
+	var now := session.server_seconds()
+	var blaze := field.blaze_for(by)
+	var n := 0
+	for p in _finder.within(at, radius):
+		if Vector2((p["position"] as Vector3).x - at.x, (p["position"] as Vector3).z - at.z).length() > radius:
+			continue
+		if field.light_plant(p, now, blaze) != null:
+			n += 1
+	return n
+
+
+func _count_strike(lit: int) -> void:
+	field.stats["strikes"] = int(field.stats.get("strikes", 0)) + 1
+	field.stats["struck_fires"] = int(field.stats.get("struck_fires", 0)) + lit
+
+
 ## Flammable plants within `radius` of `at` (server; tests, console).
 func plants_near(at: Vector3, radius: float) -> Array[Dictionary]:
 	return _finder.within(at, radius) if _finder != null else []

@@ -77,6 +77,10 @@ const SHAPES: Array[StringName] = [&"rock", &"arrow"]
 ## "Part b".
 @export var patch := &""
 @export var water_patch := &""
+## Projectile: where it comes down on land the ground catches fire and the
+## nearest flammable plant (a tree first) within this (m) is struck alight
+## (0 = none; lightning).
+@export var strikes := 0.0
 
 @export_group("Look")
 @export var color := Color(1.0, 0.55, 0.15)

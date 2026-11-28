@@ -138,7 +138,8 @@ func dragon_attacked(foe: int) -> void:
 ## "raid", "raid_only"]}] of living dragons (an egg is prey to predators;
 ## other animals take no notice of it; archers aim at the centre and lead
 ## by the velocity; "raid": {nest id: RaidRules rank} for raiders of those
-## nests; "raid_only": only raiders see it). `corpses`:
+## nests; "raid_only": only raiders see it; "hidden": in steam, seen only
+## within PatchField.HIDE_SEEN). `corpses`:
 ## [{"id", "position"}] of corpses lying about. Returns the events since the
 ## last step: {"type": "died", "creature", "killer"}, {"type": "bite_dragon",
 ## "dragon", "damage", "creature"}, {"type": "eat", "item", "food"},
@@ -365,6 +366,8 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 			continue  # a human player is one of them; tame animals know it (docs/design/human_player.md)
 		var p: Vector3 = d["position"]
 		var dist := p.distance_to(c.position)
+		if dist > PatchField.HIDE_SEEN and d.get("hidden", false):
+			continue  # in a steam cloud
 		if c.raid > 0 and dist >= HumanBrain.CLOSE:
 			continue  # a raider takes on only its targets, or a dragon right by it
 		if dist < s.dragon_dist:

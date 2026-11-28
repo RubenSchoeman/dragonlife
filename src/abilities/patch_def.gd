@@ -7,7 +7,7 @@ extends Resource
 ## (FireService). See docs/design/kin.md, "Part b".
 
 ## How it is drawn.
-const LOOKS: Array[StringName] = [&"disc", &"ice", &"cloud"]
+const LOOKS: Array[StringName] = [&"disc", &"ice", &"cloud", &"shards"]
 
 @export var id := &""
 @export var display_name := ""
@@ -35,11 +35,19 @@ const LOOKS: Array[StringName] = [&"disc", &"ice", &"cloud"]
 @export var clears: Array[StringName] = []
 ## A solid floor at sea level that bodies walk on (ice). Only on water.
 @export var walkable := false
+## Hides what is in it from animals further than PatchField.HIDE_SEEN
+## (a steam cloud).
+@export var hides := false
+## Flammable plants within this of its foot catch fire when it is laid
+## (m; 0 = none: a lava pool).
+@export var lights := 0.0
 
 @export_group("Look")
 ## One of LOOKS.
 @export var look := &"disc"
 @export var color := Color(0.85, 0.93, 1.0, 0.6)
+## How much it glows in the dark (0 = not; lava).
+@export var glow := 0.0
 
 
 ## The patch with this id, or null.
@@ -57,6 +65,8 @@ func problems() -> PackedStringArray:
 		out.append("%s: radius must be over 0 and at most %.0f m" % [what, PatchField.CELL])
 	if seconds <= 0.0 or height <= 0.0:
 		out.append("%s: seconds and height must be over 0" % what)
+	if lights < 0.0 or glow < 0.0:
+		out.append("%s: lights and glow must not be negative" % what)
 	if slow <= 0.0 or slow > 1.0:
 		out.append("%s: slow must be over 0 and at most 1" % what)
 	return out

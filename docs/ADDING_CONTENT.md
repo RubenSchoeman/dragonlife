@@ -169,16 +169,16 @@ Check them with `tools/screenshot.sh ability` (`out/ability_*.png`), the scenari
 
 ## Ground patch — `content/patches/<id>.tres` (`PatchDef`)
 
-What an ability leaves on the world (Phase 31 part b): frost, ice, … An ability names one for land (`AbilityDef.patch`) and one for water (`AbilityDef.water_patch`); a breath lays it where its cone meets land or water, a shot where it lands. Laying a kind near its own kind feeds it (it lasts longer). Fire is not a patch (`FireService`). Console: `patch list`, `patch <id> [m ahead]`, `patch clear`. Ships: `frost`, `ice`.
+What an ability leaves on the world (Phase 31 part b): frost, ice, … An ability names one for land (`AbilityDef.patch`) and one for water (`AbilityDef.water_patch`); a breath lays it where its cone meets land or water, a shot where it lands. Laying a kind near its own kind feeds it (it lasts longer). Fire is not a patch (`FireService`). Console: `patch list`, `patch <id> [m ahead]`, `patch clear`. Ships: `frost`, `ice`, `wet` (water jet), `steam` (steam breath, magma on water), `lava` (magma spit), `mud` (mud spit), `crystal` (crystal shot). A lightning-like effect is not a patch: `AbilityDef.strikes` (m) sets the ground where a shot lands and the nearest plant that burns (a tree first) within that alight.
 
 | Group | Fields | Meaning |
 |---|---|---|
 | — | `id`, `display_name` | |
 | Size | `radius`, `height`, `seconds` | Reach round its foot (m, at most 8), how high over the foot something is in it (m; a cloud is tall), how long it lasts (s) |
-| What it does | `slow`, `damage_per_second`, `burns`, `blocks_fire`, `douses`, `clears`, `walkable` | Speed factor for what walks or swims in it (not flying over it); damage a second; sets what is in it burning; no fire catches in it; puts fires out where laid; patch ids it takes away where laid; a floor at sea level (only as a `water_patch`) |
-| Look | `look`, `color` | `disc` (on the ground), `ice` (opaque, on the water) or `cloud` (puffs); colour and opacity |
+| What it does | `slow`, `damage_per_second`, `burns`, `blocks_fire`, `douses`, `clears`, `walkable`, `hides`, `lights` | Speed factor for what walks or swims in it (not flying over it); damage a second; sets what is in it burning; no fire catches in it; puts fires out where laid; patch ids it takes away where laid; a floor at sea level (only as a `water_patch`); animals do not see a dragon in it from further than 4 m (steam); plants that burn within this many m catch fire when it is laid (lava) |
+| Look | `look`, `color`, `glow` | `disc` (on the ground), `ice` (opaque, on the water), `cloud` (puffs) or `shards` (crystal spikes); colour and opacity; how much it glows (lava) |
 
-Check with `tools/test.sh -gselect=test_patch_field` and `tools/screenshot.sh patches`.
+Check with `tools/test.sh -gselect=test_patch_field` and `tools/screenshot.sh patches` (the hybrids' patches: `tools/screenshot.sh hybrid_effects`).
 
 ## Growth stage — `content/growth/<id>.tres` (`GrowthStageDef`)
 

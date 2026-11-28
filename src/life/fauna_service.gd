@@ -242,6 +242,12 @@ func _step(dt: float) -> void:
 		for e in dragons:
 			if ranks.has(e["id"]):
 				e["raid"] = ranks[e["id"]]
+	# In a steam cloud: seen only from close by.
+	var patches := session.patches.field
+	if patches != null and not patches.patches.is_empty():
+		for e in dragons:
+			if session.patches.hides(e["position"]):
+				e["hidden"] = true
 	var corpses: Array[Dictionary] = []
 	for item: FoodItem in session.world.items.items.values():
 		if item.is_corpse() and item.carried_by == 0:

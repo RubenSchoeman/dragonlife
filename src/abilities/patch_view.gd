@@ -13,6 +13,7 @@ render_mode cull_disabled, shadows_disabled, depth_draw_opaque;
 uniform float now;
 uniform float puff = 0.0;
 varying float v_alpha;
+varying float v_glow;
 void vertex() {
 	float start = INSTANCE_CUSTOM.x;
 	float end = INSTANCE_CUSTOM.y;
@@ -24,10 +25,12 @@ void vertex() {
 	}
 	VERTEX.xz *= 0.6 + 0.4 * grow;
 	v_alpha = grow;
+	v_glow = INSTANCE_CUSTOM.w;
 }
 void fragment() {
 	ALBEDO = COLOR.rgb;
 	ROUGHNESS = 0.35 + 0.6 * (1.0 - COLOR.a);
+	EMISSION = COLOR.rgb * v_glow * v_alpha;
 	ALPHA = COLOR.a * v_alpha;
 }
 """
@@ -36,8 +39,9 @@ void fragment() {
 ## the ground (m); ice a little more, over the sea's ripples.
 const LIFT := 0.07
 const ICE_LIFT := 0.12
-## Puffs per cloud patch.
+## Puffs per cloud patch, shards per crystal patch.
 const PUFFS := 4
+const SHARDS := 7
 
 var session: Session
 ## Instances drawn per look, for tests.
@@ -57,6 +61,7 @@ func _ready() -> void:
 	sphere.radial_segments = 8
 	sphere.rings = 4
 	_layers[&"cloud"] = _layer(sphere, true)
+	_layers[&"shards"] = _layer(_shard_mesh(), false, true)
 
 
 func _process(_delta: float) -> void:
@@ -67,7 +72,7 @@ func _process(_delta: float) -> void:
 
 ## Redraws every patch of `field` (on this machine's clock `now`).
 func set_state(field: PatchField, _now: float) -> void:
-	var by_look := {&"disc": [], &"ice": [], &"cloud": []}
+	var by_look := {&"disc": [], &"ice": [], &"cloud": [], &"shards": []}
 	for s: PatchSpot in field.patches.values():
 		var list: Array = by_look.get(s.def.look, by_look[&"disc"])
 		list.append(s)
@@ -80,12 +85,15 @@ func _fill(look: StringName, spots: Array) -> void:
 	if inst == null:
 		return
 	var mm := inst.multimesh
-	var per := PUFFS if look == &"cloud" else 1
+	var per := PUFFS if look == &"cloud" else SHARDS if look == &"shards" else 1
 	mm.instance_count = spots.size() * per
 	var i := 0
 	for s: PatchSpot in spots:
-		var custom := Color(s.started, s.ends, float(s.id % 97) * 0.37, 0.0)
+		var custom := Color(s.started, s.ends, float(s.id % 97) * 0.37, s.def.glow)
 		var r := s.def.radius
+		if look == &"shards":
+			i = _fill_shards(mm, i, s, custom)
+			continue
 		if look == &"cloud":
 			for k in PUFFS:
 				var a := TAU * (float(k) / PUFFS) + float(s.id)
@@ -105,6 +113,28 @@ func _fill(look: StringName, spots: Array) -> void:
 		mm.set_instance_custom_data(i, custom)
 		i += 1
 	counts[look] = mm.instance_count
+
+
+## Shards standing round a crystal patch: spikes of a few sizes, leaning
+## out, on the ground under each. Returns the next instance.
+func _fill_shards(mm: MultiMesh, i: int, s: PatchSpot, custom: Color) -> int:
+	var world := session.world if session != null else null
+	var r := s.def.radius
+	for k in SHARDS:
+		var h := float(s.id * 13 + k * 7)
+		var a := TAU * float(k) / SHARDS + fmod(h * 0.618, 1.0)
+		var d := r * (0.15 + 0.8 * fmod(h * 0.377, 1.0))
+		var at := s.position + Vector3(cos(a) * d, 0.0, sin(a) * d)
+		if world != null and not s.on_water:
+			at.y = world.shape.height_at(at.x, at.z)
+		var size := 0.35 + 0.45 * fmod(h * 0.211, 1.0)
+		var lean := Basis(Vector3(sin(a), 0.0, -cos(a)), 0.25 + 0.35 * fmod(h * 0.5, 1.0))
+		var basis := lean * Basis(Vector3.UP, a)
+		mm.set_instance_transform(i, Transform3D(basis.scaled(Vector3(size, size * 2.2, size)), at - Vector3.UP * 0.1))
+		mm.set_instance_color(i, s.def.color)
+		mm.set_instance_custom_data(i, custom)
+		i += 1
+	return i
 
 
 ## A basis whose up is the ground's normal round `at` (from the terrain
@@ -146,6 +176,22 @@ func _layer(mesh: Mesh, puff: bool, solid := false) -> MultiMeshInstance3D:
 	inst.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
 	add_child(inst)
 	return inst
+
+
+## A crystal spike: a four-sided point 1 high, 0.35 across, flat-shaded.
+static func _shard_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tip := Vector3.UP
+	var base: Array[Vector3] = [Vector3(0.18, 0, 0), Vector3(0, 0, 0.18), Vector3(-0.18, 0, 0), Vector3(0, 0, -0.18)]
+	for k in 4:
+		var a := base[k]
+		var b := base[(k + 1) % 4]
+		st.set_normal((b - a).cross(tip - a).normalized())
+		st.add_vertex(a)
+		st.add_vertex(tip)
+		st.add_vertex(b)
+	return st.commit()
 
 
 ## A flat disc of radius 1 facing up (a fan of 16 triangles).

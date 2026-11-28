@@ -47,15 +47,15 @@ Press or hold **Q**. Abilities use the violet ability bar. Hatchlings have none,
 <!-- table:abilities -->
 | Ability | Species | Cost (bar of 100) | Reach | Damage | Effects |
 |---|---|---|---|---|---|
-| **Crystal shot** | Crystal dragon (earth + ice) | 14 a shot (7 shots), 0.8 s apart | a lobbed shot, 45 m/s | 35 a hit, 1.2 m splash | slows to 50 % for 3 s |
+| **Crystal shot** | Crystal dragon (earth + ice) | 14 a shot (7 shots), 0.8 s apart | a lobbed shot, 45 m/s | 35 a hit, 1.2 m splash | slows to 50 % for 3 s; leaves crystal shards (60 s) on land, ice (90 s) on water |
 | **Fire breath** | Fire dragon | 12/s (a full bar lasts 8 s) | 14 m cone, ±18° | 20/s | burns: 5/s for 4 s; burns edible plants bare; cooks bodies (+50 % food) |
 | **Frost breath** | Ice dragon | 12/s (a full bar lasts 8 s) | 12 m cone, ±20° | 12/s | slows to 30 % for 5 s; leaves frost (30 s) on land, ice (90 s) on water; freezes bodies (no rotting for 10 min) |
-| **Hail breath** | Hail dragon (ice + water) | 12/s (a full bar lasts 8 s) | 13 m cone, ±17° | 14/s | slows to 40 % for 4 s; freezes bodies (no rotting for 10 min) |
-| **Lightning bolt** | Lightning dragon (fire + ice) | 14 a shot (7 shots), 0.8 s apart | a straight shot, 80 m/s, 80 m | 32 a hit, 1.2 m splash | burns: 4/s for 3 s |
-| **Magma spit** | Magma dragon (earth + fire) | 16 a shot (6 shots), 1 s apart | a lobbed shot, 30 m/s | 40 a hit, 2 m splash | burns: 6/s for 4 s; knocks a small crater where it lands |
-| **Mud spit** | Mud dragon (earth + water) | 12 a shot (8 shots), 0.8 s apart | a lobbed shot, 30 m/s | 25 a hit, 2.5 m splash | slows to 35 % for 5 s; puts out fires where it lands; knocks a small crater where it lands |
+| **Hail breath** | Hail dragon (ice + water) | 12/s (a full bar lasts 8 s) | 13 m cone, ±17° | 14/s | slows to 40 % for 4 s; leaves frost (30 s) on land, ice (90 s) on water; freezes bodies (no rotting for 10 min) |
+| **Lightning bolt** | Lightning dragon (fire + ice) | 14 a shot (7 shots), 0.8 s apart | a straight shot, 80 m/s, 80 m | 32 a hit, 1.2 m splash | burns: 4/s for 3 s; sets the ground and the nearest tree within 10 m alight where it strikes |
+| **Magma spit** | Magma dragon (earth + fire) | 16 a shot (6 shots), 1 s apart | a lobbed shot, 30 m/s | 40 a hit, 2 m splash | burns: 6/s for 4 s; leaves lava pool (25 s) on land, steam cloud (20 s) on water; knocks a small crater where it lands |
+| **Mud spit** | Mud dragon (earth + water) | 12 a shot (8 shots), 0.8 s apart | a lobbed shot, 30 m/s | 25 a hit, 2.5 m splash | slows to 35 % for 5 s; puts out fires where it lands; leaves mud pool (45 s) on land; knocks a small crater where it lands |
 | **Rock spit** | Earth dragon | 15 a shot (6 shots), 0.8 s apart | a lobbed shot, 35 m/s | 45 a hit, 1.5 m splash | knocks down the plants it lands on (back in 30 min); knocks a small crater where it lands; hold while digging: digs 1.6× faster and wider |
-| **Steam breath** | Steam dragon (fire + water) | 12/s (a full bar lasts 8 s) | 12 m cone, ±23° | 10/s | burns: 3/s for 3 s; bare plants regrow at once; waters farm plots; cooks bodies (+50 % food) |
+| **Steam breath** | Steam dragon (fire + water) | 12/s (a full bar lasts 8 s) | 12 m cone, ±23° | 10/s | burns: 3/s for 3 s; bare plants regrow at once; waters farm plots; leaves steam cloud (20 s) on land, steam cloud (20 s) on water; cooks bodies (+50 % food) |
 | **Water jet** | Water dragon | 10/s (a full bar lasts 10 s) | 18 m cone, ±8° | 6/s | pushes away at 12 m/s; bare plants regrow at once; waters farm plots; leaves wet ground (60 s) on land |
 <!-- /table -->
 
@@ -84,3 +84,12 @@ Any two adult dragons can pair, whatever their species ([Nests and family](nests
 <!-- /table -->
 
 A hybrid young eats what the young of either parent's species eat.
+
+Every hybrid's ability changes the world too:
+
+- **Steam breath** leaves a **steam cloud** (20 s) where it lands, on land or water. It puts fires out and none catch inside it, it melts frost and ice, and animals do not see a dragon standing in it until they are right next to it (4 m): breathe a cloud and wait in it to ambush prey.
+- **Magma spit** leaves a **lava pool** (25 s) where it lands: it burns everything that walks into it (10 a second, and sets it burning), sets the trees and bushes within 5 m alight, and melts ice, frost and wet ground. Spat on water it leaves a steam cloud.
+- **Lightning bolt** sets the ground where it strikes alight, and the nearest tree within 10 m (a bush if there is no tree).
+- **Hail breath** leaves frost on the land and freezes water into ice, like frost breath.
+- **Mud spit** leaves a **mud pool** (45 s): everything walking in it is slowed to 45 %, fires there go out and none catch.
+- **Crystal shot** leaves **crystal shards** (60 s) that slow to 70 % and nick (3 a second) whatever walks through them; on water it leaves ice.

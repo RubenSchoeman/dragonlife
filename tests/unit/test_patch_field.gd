@@ -201,3 +201,39 @@ func test_content() -> void:
 	bad.look = &"nope"
 	bad.radius = 50.0
 	assert_eq(bad.problems().size(), 2)
+
+
+func test_hides() -> void:
+	var f := PatchField.new()
+	var steam := _def(&"steam", 4.0)
+	steam.height = 5.0
+	steam.hides = true
+	f.lay(steam, Vector3(0, 2, 0), 0.0)
+	f.lay(_def(), Vector3(20, 2, 0), 0.0)
+	assert_true(f.hides_at(Vector3(1, 4, 0)), "in the cloud")
+	assert_true(f.hides_at(Vector3(0, 6.5, 0)), "a tall cloud hides high up")
+	assert_false(f.hides_at(Vector3(0, 9, 0)), "over it")
+	assert_false(f.hides_at(Vector3(20, 3, 0)), "mud does not hide")
+
+
+func test_hybrid_patches() -> void:
+	# Phase 31 task b3: each hybrid's ability leaves its patch.
+	var want := {&"steam_breath": [&"steam", &"steam"], &"magma_spit": [&"lava", &"steam"],
+			&"hail_breath": [&"frost", &"ice"], &"mud_spit": [&"mud", &""], &"crystal_shot": [&"crystal", &"ice"]}
+	for id: StringName in want:
+		var ab := ContentRegistry.get_def("abilities", id) as AbilityDef
+		assert_eq([ab.patch, ab.water_patch], want[id], String(id))
+	assert_gt((ContentRegistry.get_def("abilities", &"lightning_bolt") as AbilityDef).strikes, 0.0, "lightning strikes")
+	var lava := PatchDef.load_by_id(&"lava")
+	assert_true(lava.burns and lava.lights > 0.0 and lava.glow > 0.0)
+	assert_true(lava.clears.has(&"ice"), "lava melts ice")
+	assert_true(PatchDef.load_by_id(&"steam").hides)
+	assert_true(PatchDef.load_by_id(&"mud").blocks_fire)
+	assert_eq(PatchDef.load_by_id(&"crystal").look, &"shards")
+	# Lava laid on ice melts it.
+	var f := PatchField.new()
+	var ice := PatchDef.load_by_id(&"ice")
+	f.lay(ice, Vector3(0, 0, 0), 0.0, true)
+	f.lay(lava, Vector3(1, 0, 0), 1.0)
+	assert_eq(f.patches.size(), 1)
+	assert_eq((f.patches.values()[0] as PatchSpot).def, lava)

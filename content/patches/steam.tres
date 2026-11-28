@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PatchDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/abilities/patch_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"steam"
+display_name = "Steam cloud"
+radius = 4.0
+height = 5.0
+seconds = 20.0
+blocks_fire = true
+douses = true
+clears = Array[StringName]([&"frost", &"ice"])
+hides = true
+look = &"cloud"
+color = Color(0.94, 0.95, 0.97, 0.5)

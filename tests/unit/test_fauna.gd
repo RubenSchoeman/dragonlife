@@ -296,6 +296,23 @@ func test_sim_a_whole_herd_runs_from_a_dragon_one_saw() -> void:
 	assert_ne(far.state, Creature.State.FLEE, "the dragon gone, the herd calms")
 
 
+func test_sim_a_dragon_hidden_in_steam_is_not_seen() -> void:
+	# Phase 31 task b3: a dragon in a steam cloud is seen only from close by.
+	var sim := FaunaSim.new(CreatureTerrain.new())
+	var horse := _def(&"horse")
+	var h := sim.spawn(horse, 1.0, Vector3(0, 0, 0), 9)
+	var dragons: Array[Dictionary] = [{"id": 3, "position": Vector3(20, 0, 0), "length": 6.0, "hidden": true}]
+	var viewers: Array[Vector3] = [Vector3.ZERO]
+	var none: Array[Dictionary] = []
+	for i in 20:
+		sim.step(0.05, viewers, dragons, none)
+	assert_ne(h.state, Creature.State.FLEE, "the horse does not see the dragon in the steam")
+	dragons[0].erase("hidden")
+	for i in 20:
+		sim.step(0.05, viewers, dragons, none)
+	assert_eq(h.state, Creature.State.FLEE, "out of the steam it does")
+
+
 func test_farm_animals_have_bodies_and_meats() -> void:
 	for id: StringName in [&"cow", &"pig", &"sheep", &"chicken"]:
 		var def := _def(id)
