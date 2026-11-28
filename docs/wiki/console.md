@@ -43,6 +43,10 @@ These are the most useful ones for playing and testing.
 | `fire max <n>`, `fire limit <n>` | Plants one fire may burn in all (40), fires burning at once (300) |
 | `fire spread <x>`, `fire burn <x>` | How readily fire spreads (0 = never) and how long new fires burn (1 = normal) |
 | `fire douse [radius]`, `fire clear` | Put out fires round you (30 m); put out all and grow burnt plants back |
+| `patch` | The ground patches (frost, ice, …) and the one you stand in |
+| `patch list` | The kinds of patch |
+| `patch <kind> [m]` | Lay a patch on the land or water that far ahead (6 m); ice only on water |
+| `patch clear`, `patch limit <n>` | Take every patch away; patches at once (400) |
 | `castles [radius]`, `castle info [id]` | The castles near you; one castle's details |
 | `castle walls [id]`, `castle hit <piece> <amount>`, `castle break <piece\|all>` | Each piece's health; damage or break a piece of the nearest castle (see [Castles](castles.md)) |
 | `castle clear` | You kill every human of the nearest castle (come within 600 m first): it is cleared, with the XP |

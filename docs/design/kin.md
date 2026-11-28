@@ -89,9 +89,27 @@ The phase has three parts, each its own session: **a** breeding and hybrids, **b
    - scenario `hybrid`.
 4. Heirs of any kind: `dragon_kind` RPC, players save `elements` (migration), scenario `heir_hybrid`, mp check.
 
+## Part b — plan
+
+- **`PatchDef`** (`content/patches/<id>.tres`, registry category `patches`):
+  - `radius` (m), `seconds`, `height` (m over its foot that is "in" it; a cloud is tall);
+  - `slow` (speed factor for what walks or swims in it, 1 = none), `damage_per_second`, `burns` (sets what is in it burning, as a wildfire);
+  - `blocks_fire` (no fire catches in it), `douses` (puts out fires where it is laid), `clears` (patch ids it removes where laid: lava clears ice);
+  - `walkable` (a solid floor at sea level: ice), `look` (`disc`, `ice`, `cloud`), `color`.
+- **`AbilityDef.patch`** is laid where the ability meets land, **`AbilityDef.water_patch`** where it meets water (frost: frost on land, ice on water). Either may be empty.
+  - A breath lays one where its cone's middle (or lower edge) meets the ground or the water surface, at most at the hit-pass rate (10 a second); a patch of the same kind within half its radius is fed instead (lasts longer), so a held breath paints a trail.
+  - A shot lays one where it lands; over water at the surface.
+- **`PatchField`** (plain, every machine): patches in an 8 m spatial hash; `lay`, `step` (expiry), `at(point)`, `slow_at`, `ice_at`, `blocks_fire`, records. At most 400; laying past the limit drops the oldest. The server's is the truth; a client rebuilds its copy from the server's records, so both run the same queries.
+- **`PatchService`** (Session/Patches): 4 Hz on the server: slow, damage and burning on animals, NPC dragons, human players and dragons' feet in a patch (not flying above it); sends records within 800 m when they change (full resend every 5 s; protocol 35). Not saved (they last seconds to minutes).
+- **Who moves, slows.** A player's own dragon reads the slow from its machine's copy (`World.patches`), so prediction matches the server. Animals and NPC dragons are slowed on the server through their `StatusEffects`. Human players are not slowed yet (as abilities).
+- **Walkable ice**: every machine keeps a pool of 64 flat cylinder colliders (terrain layer) under the ice patches nearest its simulated bodies, top at sea level. A body over ice is not in water (`PlayerBody.submersion`). Animals do not walk on ice yet.
+- **Fire**: `FireField.blocked` asks the patches whether a spot may catch (`blocks_fire`); a `douses` patch puts out fires under it when laid.
+- **`PatchView`**: one MultiMesh per look (discs tilted to the ground, ice discs at sea level, cloud puffs), fading in and out in the shader; rebuilt only when the list changes.
+- **Console** `patch [<id> [m ahead]] | list | clear`.
+
 ## Part b — tasks
 
-1. Patch system (`PatchDef`, `PatchField`, `PatchService`, `PatchView`, walkable ice); hooks in `AbilityService`.
+1. Patch system (`PatchDef`, `PatchField`, `PatchService`, `PatchView`, walkable ice); hooks in `AbilityService`; content `ice` and `frost` (the abilities lay them from task 2); console `patch`; unit tests; scenario `patches` (lay ice on water and walk on it, a slowed animal, a patch that blocks fire).
 2. Base effects: wet, frost, ice, knocked plants; scenario `world_effects`.
 3. Hybrid effects; scenario `hybrid_effects`; wiki and `ADDING_CONTENT.md`.
 
@@ -108,7 +126,13 @@ The phase has three parts, each its own session: **a** breeding and hybrids, **b
 - *Task a3.* `HybridDef` (`content/hybrids/`, registry: two different known elements, each pair once, a dragon's ability). `HybridRules`: `find`, `ability_id`, `tint` (wings of the other element's species, body/belly/wings lean to `tint` by `tint_share`), `name_of`. `Dragon.elements`, `set_kind`, `is_hybrid`; `_grown` tints, `_refresh_ability` takes the hybrid's ability. `Session.set_dragon_kind` + `dragon_kind` RPC (protocol 34), sent after `spawn_dragon` for a hybrid. Shots now apply their `effect` to what their splash hits (magma burns, mud and crystal slow). Console `hybrid [element [element]]`. The world effects of the hybrids are part b.
 - *Task a4.* `BloodlineRules.heir_index(young)` takes the oldest of any kind; `take_heir` returns the record's `species` and `elements` and `_take_over` sets them (`set_dragon_kind`, which also renews the move check). `NetPlayer.chosen` is the type asked for in `hello`; players.json keeps `dragon` (the body now), `elements` and `chosen` (format 7). Joining compares the request with `chosen` and resumes as the saved body; the owner is sent `dragon_kind` after `welcome`. A line that ends starts again as `chosen`, pure. Loading a save picks `chosen` as the dragon type.
 
+## As built (part b)
+
+- *Task b1.* `PatchDef` (`content/patches/`: `frost` slows ×0.6, blocks and douses fire; `ice` walkable, only on water), `PatchSpot`, `PatchField` (8 m hash, feed within half a radius, 400 cap drops the oldest, `at`/`slow_at`/`ice_at`/`blocks_fire`, records), `PatchService` (Session/Patches: `breath`, `shot_landed`, `surface_hit` finds land or the water surface, 4 Hz pass on animals, NPC dragons, dragons' feet and human players, `patch_sync` within 800 m, protocol 35), `PatchIce` (64 pooled cylinders), `PatchView` (three MultiMeshes; ice drawn opaque so the sea does not hide it). `World.patches`; `Dragon._patch_slow`; `PlayerBody.submersion` is out of water over ice; `FireField.blocked`; `StatusEffects.slow`. `AbilityDef.patch`/`water_patch` (no ability names one yet: task b2). Console `patch`. Unit test `test_patch_field`; scenario `patches`.
+
 ## Known limits
 
 - The start menu still asks for a type; a returning player who now plays another body picks the type it first chose to resume (it is told nothing about this on the menu).
 - Hybrid young need no special nest: the nest is the builder's species'.
+- Animals do not walk on ice; human players are not slowed by patches (as by abilities).
+- A remote player's dragon walking on ice is accepted by the server's movement check (it moves by its own machine), but the server's own copy has no collider under remote bodies.

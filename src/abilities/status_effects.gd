@@ -46,6 +46,13 @@ func apply(ability: AbilityDef, from: Vector3, dir: Vector3, source: int = 0, po
 			knock_left = knock_seconds
 
 
+## Slows it to `factor` for at least `seconds` (the stronger of this and a
+## slow already on it), e.g. standing in frost.
+func slow(factor: float, seconds: float) -> void:
+	slow_factor = minf(slow_factor if slow_left > 0.0 else 1.0, clampf(factor, 0.0, 1.0))
+	slow_left = maxf(slow_left, seconds)
+
+
 ## Sets it burning at `dps` for at least `seconds` (the hotter of this and a
 ## burn already on it), e.g. walking through a wildfire.
 func ignite(dps: float, seconds: float, source: int = 0, from: Vector3 = Vector3.INF) -> void:

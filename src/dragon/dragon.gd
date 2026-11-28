@@ -290,7 +290,7 @@ func _do_physics_process(delta: float) -> void:
 	if dead:
 		effects.clear()
 	effects.step(delta)
-	motion.speed_factor = effects.speed_factor()
+	motion.speed_factor = effects.speed_factor() * _patch_slow()
 	digging = input.dig and input.dig_target != Vector3.INF and not tired and not egg
 	eating = input.eat and not inert
 	bite_anim = maxf(bite_anim - delta, 0.0)
@@ -329,6 +329,14 @@ func _do_physics_process(delta: float) -> void:
 	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND and knock == Vector3.ZERO else 0.0
 	move_and_slide()
 	motion.velocity = velocity - knock
+
+
+## The slow of the ground patches its feet are in (this machine's copy of
+## them; not while flying). 1 = none.
+func _patch_slow() -> float:
+	if world == null or world.patches == null or motion.mode == DragonMode.AIR or world.patches.patches.is_empty():
+		return 1.0
+	return world.patches.slow_at(global_position + Vector3.UP * 0.3, minf(CombatRules.dragon_radius(def), PatchField.SLACK))
 
 
 func _process(_delta: float) -> void:

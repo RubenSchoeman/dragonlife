@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 34
+const PROTOCOL_VERSION := 35
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -107,6 +107,8 @@ var farm_buildings: FarmBuildingService
 var abilities: AbilityService
 ## Wildfire: burning ground and plants (docs/design/abilities.md, "Wildfire").
 var fires: FireService
+## Ground patches abilities leave (frost, ice, …; docs/design/kin.md, "Part b").
+var patches: PatchService
 ## Server: edible plants near a mouth, and how much is left on eaten ones.
 var plants: FloraFinder
 var harvest := PlantHarvest.new()
@@ -171,6 +173,9 @@ func _init(p_config: NetConfig = null) -> void:
 	fires = FireService.new(self)
 	fires.name = "Fires"
 	add_child(fires)
+	patches = PatchService.new(self)
+	patches.name = "Patches"
+	add_child(patches)
 	weapons = WeaponService.new(self)
 	weapons.name = "Weapons"
 	add_child(weapons)
@@ -355,6 +360,7 @@ func _physics_process(_delta: float) -> void:
 		t = _lap(&"combat", t)
 		abilities.tick()
 		fires.tick()
+		patches.tick()
 		weapons.tick()
 		rides.tick()
 		t = _lap(&"abilities", t)
@@ -1409,6 +1415,7 @@ func _create_world(world_seed: int) -> void:
 	combat.start(world)
 	abilities.start(world)
 	fires.start(world)
+	patches.start(world)
 	nesting.start(world)
 	world_ready.emit(world)
 
@@ -1652,6 +1659,7 @@ func _on_peer_disconnected(peer: int) -> void:
 	combat.drop(player)
 	entities.forget_peer(peer)
 	fires.forget_peer(peer)
+	patches.forget_peer(peer)
 	fauna.forget_peer(peer)
 	print("[net] %s left (peer %d)" % [player.player_name, peer])
 	_remove_body(player.body.net_id)

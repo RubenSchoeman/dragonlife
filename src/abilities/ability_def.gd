@@ -70,6 +70,12 @@ const SHAPES: Array[StringName] = [&"rock", &"arrow"]
 ## digging (1 = no boost; costs `energy_per_second`).
 @export var dig_boost := 1.0
 
+## Ground patch (`content/patches/`, PatchDef) it leaves where it meets
+## land, and where it meets water (empty: none). See docs/design/kin.md,
+## "Part b".
+@export var patch := &""
+@export var water_patch := &""
+
 @export_group("Look")
 @export var color := Color(1.0, 0.55, 0.15)
 ## Size (m) of one breath puff at the mouth (it grows on the way), or of the

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PatchDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/abilities/patch_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost"
+display_name = "Frost"
+radius = 2.5
+height = 1.2
+seconds = 30.0
+slow = 0.6
+blocks_fire = true
+douses = true
+look = &"disc"
+color = Color(0.9, 0.96, 1, 0.55)

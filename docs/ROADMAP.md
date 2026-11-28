@@ -368,7 +368,7 @@ Part a — breeding and hybrids:
 - [x] Heirs of any species or hybrid: `dragon_kind` RPC; players save `elements` (migration); scenario `heir_hybrid`; mp check (task a4)
 
 Part b — every ability changes the world:
-- [ ] Patch system: `PatchDef`, `PatchField`, `PatchService`, `PatchView`, walkable ice; hooks in `AbilityService` (task b1)
+- [x] Patch system: `PatchDef`, `PatchField`, `PatchService`, `PatchView`, walkable ice; hooks in `AbilityService` (task b1)
 - [ ] Base effects: water wets ground, waters crops, regrows bushes; frost frosts ground and freezes water; rock spit knocks plants down; scenario `world_effects` (task b2)
 - [ ] Hybrid effects (steam cloud, lava, lightning strikes, hail ice, mud, crystal); scenario `hybrid_effects`; wiki, `ADDING_CONTENT.md` (task b3)
 

@@ -58,6 +58,9 @@ func submersion() -> float:
 	var p := global_position
 	if world.shape.water_depth_at(p.x, p.z) <= 0.0:
 		return -1000.0
+	# Standing on ice (a walkable patch): out of the water.
+	if world.patches != null and world.patches.ice_at(p) != null:
+		return -1000.0
 	return TerrainShape.SEA_LEVEL - p.y
 
 

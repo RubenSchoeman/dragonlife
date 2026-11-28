@@ -167,6 +167,19 @@ Named by `DragonDef.ability`; spends the ability bar (the `energy` vital, refill
 
 Check them with `tools/screenshot.sh ability` (`out/ability_*.png`), the scenarios `ability_fire`, `ability_water`, `ability_ice`, `ability_earth`, and `tools/test.sh -gselect=test_ability_rules` / `test_status_effects`.
 
+## Ground patch — `content/patches/<id>.tres` (`PatchDef`)
+
+What an ability leaves on the world (Phase 31 part b): frost, ice, … An ability names one for land (`AbilityDef.patch`) and one for water (`AbilityDef.water_patch`); a breath lays it where its cone meets land or water, a shot where it lands. Laying a kind near its own kind feeds it (it lasts longer). Fire is not a patch (`FireService`). Console: `patch list`, `patch <id> [m ahead]`, `patch clear`. Ships: `frost`, `ice`.
+
+| Group | Fields | Meaning |
+|---|---|---|
+| — | `id`, `display_name` | |
+| Size | `radius`, `height`, `seconds` | Reach round its foot (m, at most 8), how high over the foot something is in it (m; a cloud is tall), how long it lasts (s) |
+| What it does | `slow`, `damage_per_second`, `burns`, `blocks_fire`, `douses`, `clears`, `walkable` | Speed factor for what walks or swims in it (not flying over it); damage a second; sets what is in it burning; no fire catches in it; puts fires out where laid; patch ids it takes away where laid; a floor at sea level (only as a `water_patch`) |
+| Look | `look`, `color` | `disc` (on the ground), `ice` (opaque, on the water) or `cloud` (puffs); colour and opacity |
+
+Check with `tools/test.sh -gselect=test_patch_field` and `tools/screenshot.sh patches`.
+
 ## Growth stage — `content/growth/<id>.tres` (`GrowthStageDef`)
 
 A stage of every dragon's life (all species share them). A dragon is in the last stage whose `from_day` is not after its age (in-game days since its egg was laid; `growth_speed` in the world settings speeds it up). The stages are ratios on the species' `DragonDef` numbers (`GrowthRules.grown_def`, `grown_ability`); the oldest stage should be all ones (the species as written). Five ship: `egg` (day 0, `is_egg`), `hatchling` (0.1), `juvenile` (2), `adolescent` (5), `adult` (9). A stage with `is_egg` is drawn as an `EggModel` in the species' colours and cannot move, eat, bite, dig or use its ability (move keys rock it); set `hunger` 0 so it does not drain. Console: `age`, `grow <stage|days>`, `egg`.

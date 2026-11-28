@@ -15,6 +15,7 @@ const KINDS := {
 	"foods": preload("res://src/vitals/food_def.gd"),
 	"fauna": preload("res://src/life/fauna_def.gd"),
 	"abilities": preload("res://src/abilities/ability_def.gd"),
+	"patches": preload("res://src/abilities/patch_def.gd"),
 	"dragons": preload("res://src/dragon/dragon_def.gd"),
 	"hybrids": preload("res://src/dragon/hybrid_def.gd"),
 	"growth": preload("res://src/life/growth_stage_def.gd"),
@@ -231,6 +232,17 @@ func _validate() -> void:
 		for sound_id: StringName in [ability.sound, ability.hit_sound]:
 			if sound_id != &"":
 				_need("sounds", sound_id, what)
+		if ability.patch != &"":
+			_need("patches", ability.patch, what)
+		if ability.water_patch != &"":
+			_need("patches", ability.water_patch, what)
+		var land: PatchDef = _defs.get("patches", {}).get(ability.patch)
+		if land != null and land.walkable:
+			_problems.append("%s: patch '%s' is walkable, so it lies only on water (water_patch)" % [what, land.id])
+	for patch: PatchDef in all_raw("patches"):
+		_problems.append_array(patch.problems())
+		for cleared: StringName in patch.clears:
+			_need("patches", cleared, "patch %s" % patch.id)
 	for sound: SoundDef in all_raw("sounds"):
 		_problems.append_array(sound.problems())
 	for human: HumanDef in all_raw("humans"):

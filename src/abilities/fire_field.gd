@@ -29,6 +29,9 @@ var version := 0
 ## (point, radius) -> Array[Dictionary] of flammable plants near it, as
 ## FloraFinder.within. Empty: no plants catch.
 var find_plants := Callable()
+## (point) -> bool: true where no fire may catch (a wet or frozen ground
+## patch, PatchField.blocks_fire). Empty: fire catches anywhere.
+var blocked := Callable()
 var rng := RandomNumberGenerator.new()
 ## Counts for tests and the `fire` command: "ground", "plants" (lit by a
 ## breath or the console), "spread", "burnt", "doused", "refused" (a blaze
@@ -74,6 +77,9 @@ func light_ground(at: Vector3, now: float, blaze: int) -> FireSpot:
 	if fires.size() >= max_fires or not blazes.has(blaze):
 		_count("refused")
 		return null
+	if _blocked(at):
+		_count("blocked")
+		return null
 	var s := FireSpot.new()
 	s.kind = FireSpot.GROUND
 	s.position = at
@@ -96,6 +102,9 @@ func light_plant(plant: Dictionary, now: float, blaze: int, spread := false) -> 
 	var info: Dictionary = blazes[blaze]
 	if int(info["lit"]) >= max_blaze or fires.size() >= max_fires:
 		_count("refused")
+		return null
+	if _blocked(plant["position"]):
+		_count("blocked")
 		return null
 	var scale := float(plant["scale"])
 	var s := FireSpot.new()
@@ -314,6 +323,10 @@ static func _sorted(plants: Array, at: Vector3) -> Array[Dictionary]:
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return (a["position"] as Vector3).distance_squared_to(at) < (b["position"] as Vector3).distance_squared_to(at))
 	return out
+
+
+func _blocked(at: Vector3) -> bool:
+	return blocked.is_valid() and bool(blocked.call(at))
 
 
 func _count(what: String) -> void:

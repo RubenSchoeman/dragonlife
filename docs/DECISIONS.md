@@ -1052,3 +1052,9 @@ Owner request 2026-11-28 (design `docs/design/kin.md`).
 | Hybrid set | fire+water Steam, fire+earth Magma, fire+ice Lightning, water+ice Hail, water+earth Mud, ice+earth Crystal | Owner chose the elemental set |
 | Heirs | A dying player may become any young, hybrid or not | Owner choice |
 | Orders | Family orders (follow, stay, home, attack) are saved | Owner choice |
+| World effects (part b) | Every ability effect but fire is a ground patch (`content/patches/`, `PatchDef`); fire keeps `FireService` | One data-driven system for six-plus effects; fire already spreads by its own rules |
+| Patch copies | Every machine keeps a `PatchField`; a client's is rebuilt from the server's records (within 800 m, on change, protocol 35) | The machine that moves a dragon reads the slow and stands it on ice itself, so prediction matches the server |
+| Walkable ice | A pool of 64 flat cylinder colliders (terrain layer) under the ice nearest the bodies a machine moves; a body over ice is not in water | Real collisions keep walking, landing and take-off unchanged; the pool bounds the cost |
+| Patch limits | 400 patches; laying past it drops the oldest; a kind laid within half its radius of its own kind feeds it (lasts longer) | A held breath paints a trail without piling up patches |
+| Patch slow | Players' dragons are slowed by their own machine, animals and NPC dragons by the server (0.4 s at each 4 Hz pass); human players not yet | Same as ability slows; human slows are not built yet |
+| Patches not saved | Patches last seconds to minutes and are not saved | As fires |

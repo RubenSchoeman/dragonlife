@@ -43,6 +43,9 @@ var farm_layer: FarmLayer
 var tree_layer: AncientTreeLayer
 ## The roads near the camera (machines that draw only).
 var road_layer: RoadLayer
+## The ground patches near this machine (PatchService: the server's, or a
+## client's copy); null before the session starts them.
+var patches: PatchField
 ## Where each species' nest is (from the seed; every machine works it out).
 var nests: NestSites
 ## Where the wild dragons' lairs and the castles are (from the seed; made on
