@@ -1,0 +1,272 @@
+class_name Targeting
+extends Node
+## The local dragon's target (R), on this machine only: a press picks the
+## living thing nearest the aim dot (TargetRules), a tap at nothing clears
+## it, and it is dropped when it dies, leaves this machine's knowledge or
+## goes past TargetRules.KEEP_RANGE. With a screen a TargetLine joins the
+## head to it. Candidates: animals and NPC humans (the host's FaunaSim, a
+## client's FaunaService.last_states; not siege engines) and every other
+## body (NPC dragons, players' dragons, human players). Until the mating
+## call (part c, task 2) a press that targets a dragon also starts the
+## courtship display. Node `Session/Targeting` (`Session.targeting`).
+## See docs/design/kin.md, "Part c — plan".
+
+const CREATURE := &"creature"
+const BODY := &"body"
+
+var session: Session
+## What is targeted: CREATURE (a fauna id) or BODY (a body's net id); &"" = nothing.
+var kind: StringName = &""
+var id := 0
+## Presses that picked something, taps that cleared, targets dropped (tests).
+var picked_count := 0
+var cleared_count := 0
+var dropped_count := 0
+## Why the last target went ("tap", "dead", "far", "gone", "console").
+var last_drop := ""
+var line: TargetLine
+
+var _was_pressed := false
+var _held := 0.0
+var _found_on_press := false
+var _displaying := false
+
+
+func _init(p_session: Session = null) -> void:
+	session = p_session
+
+
+func _ready() -> void:
+	if DisplayServer.get_name() != "headless":
+		line = TargetLine.new(self)
+		add_child(line)
+
+
+func has_target() -> bool:
+	return kind != &""
+
+
+func clear(why: String) -> void:
+	if kind == &"":
+		return
+	kind = &""
+	id = 0
+	last_drop = why
+	if why == "tap":
+		cleared_count += 1
+	else:
+		dropped_count += 1
+
+
+func set_target(p_kind: StringName, p_id: int) -> void:
+	kind = p_kind
+	id = p_id
+
+
+func _physics_process(delta: float) -> void:
+	var d := session.local_dragon if session != null else null
+	if d == null or d.is_dead():
+		clear("dead" if d != null else "gone")
+		_was_pressed = false
+		_stop_display(d)
+		return
+	var pressed := d.input.target
+	if pressed and not _was_pressed:
+		_held = 0.0
+		_found_on_press = pick(d)
+		if is_dragon_target():
+			# The courtship display, until the mating call replaces it.
+			d.input.display = true
+			_displaying = true
+	elif pressed:
+		_held += delta
+	elif _was_pressed:
+		if not _found_on_press and not TargetRules.is_hold(_held):
+			clear("tap")
+		_stop_display(d)
+	_was_pressed = pressed
+	_check(d)
+
+
+func _stop_display(d: Dragon) -> void:
+	if _displaying and d != null:
+		d.input.display = false
+	_displaying = false
+
+
+## Aims from `d`'s look and targets what the dot is on. Returns whether it found something.
+func pick(d: Dragon) -> bool:
+	var ray := CombatRules.aim_ray(d.global_position, d.size(), d.input.look_yaw, d.input.look_pitch)
+	var c := candidates(d)
+	var i := TargetRules.pick(ray, ray[0], c["centres"], c["radii"])
+	if i < 0:
+		return false
+	set_target(c["kinds"][i], c["ids"][i])
+	picked_count += 1
+	return true
+
+
+## Targets the nearest living thing within TargetRules.PICK_RANGE (console).
+func pick_nearest(d: Dragon) -> bool:
+	var c := candidates(d)
+	var best := -1
+	var best_dist := TargetRules.PICK_RANGE
+	var centres: PackedVector3Array = c["centres"]
+	for i in centres.size():
+		var dist := d.global_position.distance_to(centres[i])
+		if dist < best_dist:
+			best = i
+			best_dist = dist
+	if best < 0:
+		return false
+	set_target(c["kinds"][best], c["ids"][best])
+	picked_count += 1
+	return true
+
+
+## Everything `d` could target: {kinds, ids, centres, radii}.
+func candidates(d: Dragon) -> Dictionary:
+	var kinds: Array[StringName] = []
+	var ids := PackedInt32Array()
+	var centres := PackedVector3Array()
+	var radii := PackedFloat32Array()
+	var fauna := session.fauna
+	if fauna != null and fauna.sim != null:
+		for c: Creature in fauna.sim.creatures.values():
+			if c.def.behaviour == FaunaDef.SIEGE:
+				continue
+			kinds.append(CREATURE)
+			ids.append(c.id)
+			centres.append(CombatRules.centre(c))
+			radii.append(CombatRules.radius(c))
+	elif fauna != null:
+		for cid: int in fauna.last_states:
+			var def: FaunaDef = fauna.known.get(cid)
+			if def == null or def.behaviour == FaunaDef.SIEGE:
+				continue
+			kinds.append(CREATURE)
+			ids.append(cid)
+			centres.append(_state_centre(cid, def))
+			radii.append(def.length * 0.4 * _creature_scale(cid))
+	for b: PlayerBody in session.bodies.values():
+		if b == d or not is_instance_valid(b) or b.is_dead():
+			continue
+		kinds.append(BODY)
+		ids.append(b.net_id)
+		centres.append(body_centre(b))
+		radii.append(body_radius(b))
+	return {"kinds": kinds, "ids": ids, "centres": centres, "radii": radii}
+
+
+## Drops the target when it is dead, gone or too far.
+func _check(d: Dragon) -> void:
+	if kind == &"":
+		return
+	var at := target_centre()
+	if at == Vector3.INF:
+		clear("gone")
+	elif not TargetRules.keeps(d.global_position, at, target_alive()):
+		clear("dead" if not target_alive() else "far")
+
+
+## The body targeted (a Dragon or HumanBody), or null.
+func target_body() -> PlayerBody:
+	if kind != BODY:
+		return null
+	var b: PlayerBody = session.bodies.get(id)
+	return b if is_instance_valid(b) else null
+
+
+func is_dragon_target() -> bool:
+	return target_body() is Dragon
+
+
+func target_alive() -> bool:
+	if kind == BODY:
+		var b := target_body()
+		return b != null and not b.is_dead()
+	return kind == CREATURE and target_centre() != Vector3.INF
+
+
+## The middle of the target's body, or INF when it is gone. `drawn`: where
+## this machine draws it (smoothed, for the line), else where it is.
+func target_centre(drawn: bool = false) -> Vector3:
+	if kind == BODY:
+		var b := target_body()
+		return body_centre(b) if b != null else Vector3.INF
+	if kind != CREATURE:
+		return Vector3.INF
+	var fauna := session.fauna
+	if fauna == null:
+		return Vector3.INF
+	var view := _view(id) if drawn else null
+	if fauna.sim != null:
+		var c: Creature = fauna.sim.creatures.get(id)
+		if c == null:
+			return Vector3.INF
+		if view != null:
+			return view.global_position + (CombatRules.centre(c) - c.position)
+		return CombatRules.centre(c)
+	var def: FaunaDef = fauna.known.get(id)
+	if def == null or not fauna.last_states.has(id):
+		return Vector3.INF
+	if view != null:
+		return view.global_position + Vector3.UP * _lift(def, view.creature_scale)
+	return _state_centre(id, def)
+
+
+## What the HUD calls the target ("Deer", a dragon's name or species), or "".
+func target_name() -> String:
+	if kind == BODY:
+		var b := target_body()
+		if b is Dragon:
+			var dr := b as Dragon
+			var what := HybridRules.name_of(dr.species, dr.elements)
+			return "%s (%s)" % [dr.player_name, what] if dr.owner_peer != 0 else what
+		return b.player_name if b != null else ""
+	if kind == CREATURE and session.fauna != null:
+		var def: FaunaDef = session.fauna.known.get(id)
+		if def == null and session.fauna.sim != null and session.fauna.sim.creatures.has(id):
+			def = (session.fauna.sim.creatures[id] as Creature).def
+		if def != null:
+			return def.display_name if not def.display_name.is_empty() else String(def.id).capitalize()
+	return ""
+
+
+static func body_centre(b: PlayerBody) -> Vector3:
+	if b is Dragon:
+		var dr := b as Dragon
+		return CombatRules.dragon_centre(dr.def, dr.global_position)
+	if b is HumanBody:
+		return (b as HumanBody).hit_centre()
+	return b.global_position + Vector3.UP
+
+
+static func body_radius(b: PlayerBody) -> float:
+	if b is Dragon:
+		return CombatRules.dragon_radius((b as Dragon).def)
+	if b is HumanBody:
+		return (b as HumanBody).hit_radius()
+	return 0.5
+
+
+func _view(cid: int) -> CreatureView:
+	var layer := session.fauna.layer() if session.fauna != null else null
+	if layer == null:
+		return null
+	var v: CreatureView = layer.views.get(cid)
+	return v if is_instance_valid(v) else null
+
+
+func _creature_scale(cid: int) -> float:
+	var v := _view(cid)
+	return v.creature_scale if v != null else 1.0
+
+
+static func _lift(def: FaunaDef, s: float) -> float:
+	return 0.0 if def.behaviour == FaunaDef.FISH else def.height * 0.5 * s
+
+
+func _state_centre(cid: int, def: FaunaDef) -> Vector3:
+	var st: CreatureState = session.fauna.last_states[cid]
+	return st.position + Vector3.UP * _lift(def, _creature_scale(cid))

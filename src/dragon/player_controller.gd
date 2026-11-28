@@ -53,7 +53,7 @@ func _physics_process(_delta: float) -> void:
 	input.eat = Input.is_action_pressed("eat")
 	input.ability = Input.is_action_pressed("ability")
 	input.nest = Input.is_action_pressed("nest")
-	input.display = Input.is_action_pressed("display")
+	input.target = Input.is_action_pressed("target")
 	input.hunt = Input.is_action_pressed("hunt")
 	input.switch_weapon = Input.is_action_pressed("switch_weapon")
 	# The click that captures the mouse is not a bite.

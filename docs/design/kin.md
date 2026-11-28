@@ -113,6 +113,20 @@ The phase has three parts, each its own session: **a** breeding and hybrids, **b
 2. Base effects: wet, frost, ice, knocked plants; scenario `world_effects`.
 3. Hybrid effects; scenario `hybrid_effects`; wiki and `ADDING_CONTENT.md`.
 
+## Part c — plan
+
+- **The key.** Action `display` becomes `target` (R; label "Target / emotes"); a saved `display` binding is read as `target`. `DragonInput.target` (held) replaces the controller's `display`; `DragonInput.display` stays the courtship flag the dragon reads (scenarios and the console still set it).
+- **`TargetRules`** (plain): `PICK_RANGE` 80 m, `KEEP_RANGE` 150 m, `MAX_GAP` 0.1 rad (how far off the aim dot, the body's size taken off, still counts). `pick(ray, from, centres, radii)` → the index with the smallest `CombatRules.aim_gap` within range (nearer wins a tie), or -1. `keeps(from, at, alive)`. `HOLD` 0.25 s (tap or hold).
+- **`Targeting`** (node `Session/Targeting`, this machine only; nothing is sent in c1): reads the local dragon's `input.target`.
+  - A press aims (`CombatRules.aim_ray` from the dragon's look, as a bite) at the candidates: animals and NPC humans (the host's own `FaunaSim`, a client's `FaunaService.last_states`; not siege engines), and `Session.bodies` (NPC dragons, other players' dragons, human players; not its own, not dead). What it finds becomes the target (`TargetRef`: `creature` or `body` + id).
+  - A tap (released before `HOLD`) that found nothing clears the target. A hold keeps the old one (c2 opens the radial menu on it).
+  - Each frame: the target's centre and whether it lives; dropped past 150 m, when it dies, leaves the game or is out of this machine's knowledge.
+  - Until c2's mating call: a press that targets a dragon (or keeps one) also sets `input.display`, so courtship keeps working on R aimed at a dragon.
+- **`TargetLine`** (MeshInstance3D, only with a screen): a thin camera-facing ribbon (as `WingStreaks`) from the dragon model's eye to the target's centre, fading toward the target; colour by kind (pale gold animal or human, pale blue dragon). Hidden in first person near the eye's own end (it starts at the nose).
+- **HUD**: a small line under the crosshair names the target ("Deer, 23 m"; a dragon by its name or species).
+- **Console** `target [clear | nearest]` (lists the target; `nearest` targets the nearest living thing, for play-testers).
+- Scenario `target`: an aimed deer becomes the target, a tap at the sky clears it, a dragon behind is not picked until aimed at, a target walked past 150 m is dropped, a killed target is dropped, an NPC dragon target makes the display; screenshot of the line.
+
 ## Part c — tasks
 
 1. Targeting and the light line: action `display` becomes `target` (R); `TargetRules`, `TargetLine`; scenario `target`.
@@ -133,6 +147,10 @@ The phase has three parts, each its own session: **a** breeding and hybrids, **b
 - *Task b2.* Content: `wet` patch (disc, 60 s, blocks and douses fire, no slow); `water_jet.patch = wet`; `frost_breath.patch = frost`, `water_patch = ice`; `rock_spit.plant_effect = knock` (new `PLANT_EFFECTS` entry). `PatchService.breath` returns where the cone met land or water (`breath_hit`; also for a watering breath with no patch); `AbilityService.water_plot` waters the farm plot there when its job is water (`FarmWork.work`, counted `plots_watered`); stripped bushes already regrew (`plant_effect` water). `FireField.knock` puts a plant in the gone-plants map (`burnt`, now `[foot, scale, id, regrow at, knocked]`): hidden from eating, climbing, sticks and fire for `BURNT_REGROW` (30 min), a fire on it goes out; `FireService.knock(at, radius)` fells the flammable plants (rocks and crystals stand) within the splash of their trunk and under their top; a dragon's `knock` shot calls it (`plants_knocked`). Gone-plant records carry the flag (protocol 36); `FireView` draws a knocked climbable tree as a bark-brown log from its foot, downhill (of four ways), along the ground. Console `fire knock [m]`. Unit tests in `test_fire_field`; scenario `world_effects` (screenshots `wet`, `frost`, `ice`, `before_knock`, `knocked`).
 
 - *Task b3.* Content: `steam` (cloud, 20 s, douses, blocks fire, clears frost and ice, `hides`), `lava` (disc, 25 s, 10/s, burns, clears frost/ice/wet, `lights` 5 m, `glow`), `mud` (disc, 45 s, ×0.45, blocks and douses fire), `crystal` (new look `shards`: seven spikes leaning out, ×0.7, 3/s, 60 s). Abilities: steam breath lays steam on land and water; magma spit lava, steam on water; hail breath frost and ice; mud spit mud; crystal shot crystal, ice on water; lightning bolt `strikes = 10` (`FireService.strike`: the ground where it lands, not on water, and the nearest unburning plant within 10 m, a climbable tree first). `PatchDef.hides`/`lights`/`glow`; `PatchField.hides_at`, `PatchService.hides` (body middle 1 m up); `PatchService.lay` calls `FireService.light_round` for a `lights` patch (`plants_lit`); FaunaService marks dragon records `hidden` and `FaunaSim._sense` skips them beyond `PatchField.HIDE_SEEN` (4 m). `PatchView`: shards layer, emission from `glow`. No protocol change (patch records name the kind). Unit tests in `test_patch_field`, `test_fauna`; scenario `hybrid_effects` (screenshots `steam`, `mud`, `crystal`, `lava`, `lightning`).
+
+## As built (part c)
+
+- *Task c1.* Action `target` (R; `KeyBindings.RENAMED` reads an old `display` binding), `DragonInput.target`. `TargetRules` (`pick`, `keeps`, `is_hold`). `Targeting` (Session/Targeting): candidates are the host's `FaunaSim` creatures or a client's `FaunaService.last_states` (not siege) and `Session.bodies` (not its own, not dead); a press picks, a tap that found nothing clears, a hold keeps; dropped `far`, `dead` or `gone`; `target_centre(drawn)` reads the sim (logic) or the view (the line). Aimed at a dragon a press also sets `input.display` (until c2). `TargetLine` (only with a screen): 12-segment ribbon from `DragonModel.eye_position`, no depth test. HUD "Deer, 20 m" under the dot (`Hud.target_line`). Console `target [clear | nearest]`. Unit test `test_target_rules`, key-binding rename test; scenario `target` (screenshots `deer`, `dragon`).
 
 ## Known limits
 

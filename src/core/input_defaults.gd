@@ -23,8 +23,8 @@ const KEYS := {
 	"ability": KEY_Q,
 	# Dragon: tap to look at the spot as a nesting place, hold to build a nest.
 	"nest": KEY_N,
-	# Dragon: courtship display (rear, spread the wings, call).
-	"display": KEY_R,
+	# Dragon: tap to target what the aim dot is on (tap at nothing to clear).
+	"target": KEY_R,
 	# Dragon: the hunt sense (animals and wild dragons near glow for a while).
 	"hunt": KEY_H,
 	# Human: take up the next weapon.

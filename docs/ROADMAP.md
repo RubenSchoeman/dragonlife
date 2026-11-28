@@ -373,7 +373,7 @@ Part b — every ability changes the world:
 - [x] Hybrid effects (steam cloud, lava, lightning strikes, hail ice, mud, crystal); scenario `hybrid_effects`; wiki, `ADDING_CONTENT.md` (task b3)
 
 Part c — targeting, emotes and orders:
-- [ ] R targets (action `target`), `TargetRules`, the light line `TargetLine`; scenario `target` (task c1)
+- [x] R targets (action `target`), `TargetRules`, the light line `TargetLine`; scenario `target` (task c1)
 - [ ] Radial emote menu (hold R), `EmoteRules`, `EmoteService`; mating call courts only the target; scenario `emote` (task c2)
 - [ ] Family orders: follow/stay, home, attack hostiles, and for all; `OrderRules`, `HostileRules`; saved (migration); console `order`; scenarios `orders`, `orders_young`; mp check; full check (task c3)
 

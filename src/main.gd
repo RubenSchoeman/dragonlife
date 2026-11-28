@@ -162,6 +162,7 @@ func start_game(c: NetConfig) -> Error:
 	CourtshipCommands.register(session)
 	PartCommands.register(session)
 	LevelCommands.register(session)
+	TargetCommands.register(session)
 	SoundCommands.register(self)
 	PerfCommands.register()
 	BalanceCommands.register()

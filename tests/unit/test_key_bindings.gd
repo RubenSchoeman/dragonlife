@@ -139,6 +139,14 @@ func test_a_bad_keys_section_is_skipped() -> void:
 	assert_eq(k.overrides, {"dig": KEY_G})
 
 
+func test_the_old_display_binding_is_read_as_target() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("keys", "display", "T")
+	var k := KeyBindings.new()
+	k.read_from(cfg)
+	assert_eq(k.binding_of("target"), KEY_T, "R was the courtship display, now the target key")
+
+
 func test_a_group_is_read_as_one() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("keys", "flap", "V")

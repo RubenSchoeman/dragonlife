@@ -27,7 +27,7 @@ const LABELS := {
 	"dig": "Dig; human: get on / off a horse",
 	"eat": "Eat / drink",
 	"nest": "Nest",
-	"display": "Courtship display",
+	"target": "Target",
 	"hunt": "Hunt sense",
 	"switch_weapon": "Human: next weapon",
 	"zoom_in": "Zoom in",
@@ -47,6 +47,8 @@ const MOUSE_NAMES := {
 ## Keys whose engine names read badly on screen.
 const SHORT_NAMES := {"BracketLeft": "[", "BracketRight": "]", "QuoteLeft": "`", "Apostrophe": "'",
 		"Semicolon": ";", "Comma": ",", "Period": ".", "Slash": "/", "BackSlash": "\\", "Minus": "-", "Equal": "="}
+## Actions renamed since a file may have been written: old name -> new.
+const RENAMED := {"display": "target"}
 ## Esc opens the pause menu and cancels a rebinding; it cannot be bound.
 const RESERVED: Array[int] = [KEY_ESCAPE]
 
@@ -204,8 +206,9 @@ func read_from(cfg: ConfigFile) -> void:
 	overrides.clear()
 	if not cfg.has_section(SECTION):
 		return
-	for action in cfg.get_section_keys(SECTION):
-		var text: Variant = cfg.get_value(SECTION, action)
+	for key in cfg.get_section_keys(SECTION):
+		var text: Variant = cfg.get_value(SECTION, key)
+		var action: String = RENAMED.get(key, key)
 		if default_of(action) == 0 or not text is String:
 			continue
 		var b := parse(text)

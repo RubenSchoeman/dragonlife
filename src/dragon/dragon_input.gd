@@ -34,8 +34,12 @@ var claw := false
 var ability := false
 ## Held (N): a tap looks at the spot as a nesting place, a hold builds a nest.
 var nest := false
-## Held (R): a press starts a courtship display.
+## A courtship display: a press starts one (set by Targeting when R targets a
+## dragon, and by scenarios and the console).
 var display := false
+## Held (R): a press targets what the aim dot is on (Targeting); a tap at
+## nothing clears the target.
+var target := false
 ## Held (H): a press starts the hunt sense.
 var hunt := false
 ## Held (X): a press takes up the next weapon (a human).
@@ -56,6 +60,7 @@ func clear() -> void:
 	ability = false
 	nest = false
 	display = false
+	target = false
 	hunt = false
 	switch_weapon = false
 

@@ -66,6 +66,7 @@ func _draw_hud() -> void:
 	_canvas.draw_circle(size * 0.5, 2.5, Color(1, 1, 1, 0.6))
 	_canvas.draw_arc(size * 0.5, 3.5, 0.0, TAU, 12, Color(0, 0, 0, 0.4), 1.0)
 
+	_draw_target(font, size)
 	_draw_message(font, session.nesting.current_message())
 	_draw_saved(font, size)
 
@@ -112,6 +113,26 @@ func _draw_hud() -> void:
 	if v.dead:
 		var msg := "You died" if v.respawn_in <= 0.0 else "You died. Back in %d s" % ceili(v.respawn_in)
 		_canvas.draw_string(font, Vector2(0.0, size.y * 0.4), msg, HORIZONTAL_ALIGNMENT_CENTER, size.x, 36, Color(1, 0.85, 0.8))
+
+
+## The local dragon's target (R) under the aiming dot: "Deer, 23 m".
+func _draw_target(font: Font, size: Vector2) -> void:
+	var line := target_line(session)
+	if line.is_empty():
+		return
+	_canvas.draw_string(font, Vector2(0.0, size.y * 0.5 + 26.0), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color(1, 1, 1, 0.75))
+
+
+## The target line's text, or "" when nothing is targeted.
+static func target_line(s: Session) -> String:
+	var t := s.targeting if s != null else null
+	var d := s.local_dragon if s != null else null
+	if t == null or d == null or not t.has_target():
+		return ""
+	var at := t.target_centre()
+	if at == Vector3.INF:
+		return ""
+	return "%s, %d m" % [t.target_name(), roundi(d.global_position.distance_to(at))]
 
 
 ## The HUD's weapon line for a human player: "Bow: drawn 70 %  (X: next)".

@@ -130,6 +130,8 @@ var nesting: NestService
 var raids: RaidService
 ## The hunt sense (Phase 14).
 var hunting: HuntService
+## The local dragon's target (R), this machine only.
+var targeting: Targeting
 ## Server: every dragon nobody plays, net id -> NpcDragon.
 var npcs := {}
 ## The time menu (pause, fast forward); singleplayer only.
@@ -185,6 +187,9 @@ func _init(p_config: NetConfig = null) -> void:
 	hunting = HuntService.new(self)
 	hunting.name = "Hunting"
 	add_child(hunting)
+	targeting = Targeting.new(self)
+	targeting.name = "Targeting"
+	add_child(targeting)
 	nesting = NestService.new(self)
 	nesting.name = "Nesting"
 	add_child(nesting)
