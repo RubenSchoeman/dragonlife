@@ -35,6 +35,21 @@ func test_quota_is_deterministic_and_follows_habitats() -> void:
 	assert_between(int(total.get(&"deer", 0)), 35, 85)
 
 
+func test_a_new_kind_does_not_reshuffle_the_others() -> void:
+	var sp := _spawner()
+	var fewer: Array[FaunaDef] = []
+	for def: FaunaDef in sp.faunas:
+		if def.id != &"leopard" and def.id != &"black_panther":
+			fewer.append(def)
+	var without := FaunaSpawner.new(1, fewer, func(_x: float, _z: float) -> BiomeDef: return _plains, HalfSea.new())
+	for x in 10:
+		for z in 10:
+			var a := sp.quota(Vector2i(x, z))
+			var b := without.quota(Vector2i(x, z))
+			assert_eq(a.get(&"deer", 0), b.get(&"deer", 0), "the deer of cell %d,%d do not depend on the cats" % [x, z])
+			assert_eq(a.get(&"rabbit", 0), b.get(&"rabbit", 0))
+
+
 func test_fills_cells_round_a_player_and_empties_them_when_gone() -> void:
 	var sp := _spawner()
 	var sim := FaunaSim.new(HalfSea.new())

@@ -357,7 +357,7 @@ Owner request 2026-11-24: the trees look lopsided and gappy; make them natural, 
 - [x] In the world: the layer uses the grids; bark paint everywhere, moss on up-facing wood, no leaf paint; seven kinds tuned with screenshots; perf check (task 3)
 - [x] Nest, climb and raid on the new shapes (`tree_nest`, `human_climb`, `tree_raid`, `ancient_tree`, mp); wiki; full check (task 4)
 
-## ⬜ Phase 31 — Dragon kin (design note `docs/design/kin.md`; three parts, one session each)
+## ✅ Phase 31 — Dragon kin (done 2026-11-28; full check: 1250 unit tests, 126 scenarios (two fixed and rerun green), mp, export, 85 min) (design note `docs/design/kin.md`; three parts, one session each)
 
 Owner request 2026-11-28: every species breeds with every other; mixed young get a hybrid ability (fire + water = steam); every ability changes the world; R targets the living thing nearest the crosshair (a thin light line to it) and, held, opens a radial menu of emotes: a mating call for unknown dragons, follow/stay, home, attack hostiles (and "all") for family.
 

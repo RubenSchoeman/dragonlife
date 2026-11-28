@@ -93,10 +93,10 @@ func quota(cell: Vector2i) -> Dictionary:
 	var out := {}
 	if biome == null:
 		return out
-	var rng := _rng(cell, 0)
 	for def in faunas:
 		var density := float(def.habitats.get(biome.id, 0.0))
-		var roll := rng.randf()
+		# Each kind rolls on its own stream: new content does not reshuffle the others.
+		var roll := _rng(cell, _kind_salt(def, 0)).randf()
 		if density <= 0.0:
 			continue
 		var animals := density * (CELL / 1000.0) * (CELL / 1000.0)
@@ -113,8 +113,8 @@ func _fill(cell: Vector2i, sim: FaunaSim, viewers: Array[Vector3], now: float) -
 	active[cell] = true
 	var wanted := quota(cell)
 	var spawned := 0
-	var rng := _rng(cell, 1)
 	for def in faunas:
+		var rng := _rng(cell, _kind_salt(def, 1))
 		var groups: int = wanted.get(def.id, 0)
 		var missing := lost(cell, def.id, now)
 		for g in groups:
@@ -176,6 +176,11 @@ func _rng(cell: Vector2i, salt: int) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = (world_seed * 73856093) ^ (cell.x * 19349663) ^ (cell.y * 83492791) ^ (salt * 2654435761)
 	return rng
+
+
+## A salt for kind `def`'s own random stream in a cell (`use`: 0 quota, 1 placing).
+static func _kind_salt(def: FaunaDef, use: int) -> int:
+	return (hash(String(def.id)) & 0xFFFFFF) * 4 + use
 
 
 static func _near_any(p: Vector3, viewers: Array, radius: float) -> bool:

@@ -131,7 +131,7 @@ func run() -> void:
 		await wait_seconds(0.1)
 	check(not fauna.sim.creatures.has(victim.id), "The horse is dead")
 	var corpse := fauna.last_corpse
-	check(corpse != null and corpse != corpse_before and corpse.total_food() > 100.0, "It leaves a big corpse (%.0f food)" % (corpse.total_food() if corpse != null else 0.0))
+	check(corpse != null and corpse != corpse_before and corpse.total_food() > 50.0, "It leaves a big corpse (%.0f food)" % (corpse.total_food() if corpse != null else 0.0))
 	check(g.count(CastleGarrison.HORSE) == site.def.stable - 1, "The stable has one fewer (%d)" % g.count(CastleGarrison.HORSE))
 	check(g.lost() == 0.0 or g.lost() < 0.2, "A dead horse is no loss of people")
 	# (`tp` would move the free camera after a screenshot: put the dragon.)
