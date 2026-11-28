@@ -9,8 +9,9 @@ extends RefCounted
 
 ## Fire id -> FireSpot.
 var fires := {}
-## Burnt plants: plant key -> [foot, scale, flora id, server seconds it grows
-## back]. Also the "hidden" set of the server's plant finders.
+## Plants that are gone for now: plant key -> [foot, scale, flora id,
+## server seconds it grows back, knocked down (a rock spit; else burnt)].
+## Also the "hidden" set of the server's plant finders.
 var burnt := {}
 ## Blaze id -> {"starter": net id of the dragon that lit it (0: none),
 ## "lit": plants it has lit, "live": fires of it still burning}.
@@ -149,6 +150,28 @@ func douse(at: Vector3, radius: float) -> int:
 	return out
 
 
+## Knocks plant `plant` (a FloraFinder dict) down at server time `now` (a
+## rock spit, Phase 31): gone like a burnt one for BURNT_REGROW s, drawn
+## lying; a fire on it goes out. False when it is gone already.
+func knock(plant: Dictionary, now: float) -> bool:
+	var key: String = plant["key"]
+	var def: FloraDef = plant["def"]
+	if def == null or burnt.has(key):
+		return false
+	if _plant_fire.has(key):
+		var s: FireSpot = fires.get(_plant_fire[key])
+		if s != null:
+			_remove(s, false, now)
+	var at := now + FireRules.BURNT_REGROW
+	burnt[key] = [plant["position"], float(plant["scale"]), def.id, at, true]
+	_next_regrow = minf(_next_regrow, at)
+	_count("knocked")
+	if burnt.size() > max_burnt:
+		_drop_oldest_burnt()
+	version += 1
+	return true
+
+
 ## Puts fire `s` out (water); a plant is not burnt.
 func put_out(s: FireSpot) -> void:
 	if fires.has(s.id):
@@ -274,7 +297,7 @@ func _remove(s: FireSpot, burn: bool, now: float) -> void:
 		_plant_fire.erase(s.plant_key)
 		if burn:
 			var at := now + FireRules.BURNT_REGROW
-			burnt[s.plant_key] = [s.position, s.scale, s.flora_id, at]
+			burnt[s.plant_key] = [s.position, s.scale, s.flora_id, at, false]
 			_next_regrow = minf(_next_regrow, at)
 			_count("burnt")
 			if burnt.size() > max_burnt:

@@ -165,12 +165,20 @@ func abilities() -> String:
 			&"slow": extra.append("slows to %s %% for %s s" % [_n(a.effect_strength * 100.0, 0), _n(a.effect_seconds)])
 			&"push": extra.append("pushes away at %s m/s" % _n(a.effect_strength))
 		if a.kind == &"projectile":
-			if a.plant_effect == &"water":
-				extra.append("puts out fires where it lands")
+			match a.plant_effect:
+				&"water": extra.append("puts out fires where it lands")
+				&"knock": extra.append("knocks down the plants it lands on (back in %s min)" % _n(FireRules.BURNT_REGROW / 60.0, 0))
 		else:
 			match a.plant_effect:
 				&"burn": extra.append("burns edible plants bare")
-				&"water": extra.append("bare plants regrow at once")
+				&"water": extra.append("bare plants regrow at once; waters farm plots")
+		var lays := PackedStringArray()
+		for pair: Array in [[a.patch, "on land"], [a.water_patch, "on water"]]:
+			var patch: Resource = reg.get_def("patches", pair[0]) if pair[0] != &"" else null
+			if patch != null:
+				lays.append("%s (%s s) %s" % [String(patch.display_name).to_lower(), _n(patch.seconds), pair[1]])
+		if not lays.is_empty():
+			extra.append("leaves " + ", ".join(lays))
 		match a.corpse_effect:
 			&"cook": extra.append("cooks bodies (+50 % food)")
 			&"freeze": extra.append("freezes bodies (no rotting for %s min)" % _n(a.corpse_seconds / 60.0, 0))

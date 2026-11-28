@@ -103,10 +103,20 @@ func lay_for(ab: AbilityDef, hit: Array, by := 0) -> PatchSpot:
 
 
 ## One breath hit pass of `d` (server): its patch where the cone's middle
-## (or else its lower edge) meets land or water.
-func breath(d: Dragon, ab: AbilityDef, origin: Vector3, dir: Vector3) -> void:
-	if ab.patch == &"" and ab.water_patch == &"":
-		return
+## (or else its lower edge) meets land or water. Returns where it met them
+## (a `surface_hit` result; [] when it has no patch and does not water, or
+## met nothing).
+func breath(d: Dragon, ab: AbilityDef, origin: Vector3, dir: Vector3) -> Array:
+	if ab.patch == &"" and ab.water_patch == &"" and ab.plant_effect != &"water":
+		return []
+	var hit := breath_hit(ab, origin, dir)
+	lay_for(ab, hit, d.net_id)
+	return hit
+
+
+## Where a breath's cone meets land or water: its middle, or else (aimed
+## level) its lower edge. A `surface_hit` result.
+func breath_hit(ab: AbilityDef, origin: Vector3, dir: Vector3) -> Array:
 	var hit := surface_hit(origin, dir, ab.reach)
 	if hit.is_empty():
 		# Aimed level: the lower edge of the cone may still reach the ground.
@@ -114,7 +124,7 @@ func breath(d: Dragon, ab: AbilityDef, origin: Vector3, dir: Vector3) -> void:
 		if up.length_squared() > 0.01:
 			var low := (dir * cos(ab.cone_angle) - up.normalized() * sin(ab.cone_angle)).normalized()
 			hit = surface_hit(origin, low, ab.reach)
-	lay_for(ab, hit, d.net_id)
+	return hit
 
 
 ## A shot came down at `at` (server): its patch there; over water on the

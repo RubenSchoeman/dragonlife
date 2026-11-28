@@ -178,9 +178,30 @@ func _breath_hits(d: Dragon, dealt: float, dt: float) -> PackedStringArray:
 				_count("plants_watered")
 	# Fire catches where the breath hits the ground and on plants in it.
 	session.fires.breath(d, ab, origin, dir)
-	# Its ground patch (frost, ice, …) where it meets land or water.
-	session.patches.breath(d, ab, origin, dir)
+	# Its ground patch (frost, ice, wet ground) where it meets land or water;
+	# water there also waters a farm plot that needs it.
+	var surface := session.patches.breath(d, ab, origin, dir)
+	if ab.plant_effect == &"water" and not surface.is_empty() and not bool(surface[1]) and water_plot(surface[0]):
+		hit.append("plot")
 	return hit
+
+
+## Water lands on the ground at `at` (server): the farm plot there is
+## watered when it needs it (a farmer's job done). True when it was.
+func water_plot(at: Vector3) -> bool:
+	var fw := session.fauna.farm_work
+	if fw == null:
+		return false
+	var found := fw.plot_at(at, session.world.shape.height_at(at.x, at.z), 1.5)
+	if found.is_empty():
+		return false
+	var w := fw.work_of(found[0])
+	var i := int(found[1])
+	if FieldRules.job_of(w.plots[i]) != FieldRules.WATER:
+		return false
+	w.work(i, FieldRules.WATER, ProduceRules.hours_of(session.world.clock), false)
+	_count("plots_watered")
+	return true
 
 
 ## An ability's effect on an animal (server): the effect, and it runs.
@@ -497,6 +518,10 @@ func _impact(p: Projectile, ground: bool) -> void:
 		_count("fires_doused")
 	if p.by_dragon():
 		session.patches.shot_landed(ab, p.position, ground, p.owner_id)
+		if ab.plant_effect == &"knock":
+			var fell := session.fires.knock(p.position, maxf(ab.splash_radius, 1.0))
+			if fell > 0:
+				stats["plants_knocked"] = int(stats.get("plants_knocked", 0)) + fell
 	if ground and AbilityRules.makes_crater(ab, p.by_dragon()):
 		var op := DigOp.remove_sphere(p.position, ab.crater_radius)
 		if DigRules.above_floor(op):

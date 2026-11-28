@@ -190,7 +190,7 @@ func set_state(records: Array, burnt: Array) -> void:
 		feet.append(b[0])
 		var def := ContentRegistry.get_def("flora", StringName(b[2])) as FloraDef
 		if def != null and def.climbable:
-			trunks.append([b[0], float(b[1]), def.trunk_height])
+			trunks.append([b[0], float(b[1]), def.trunk_height, (b as Array).size() > 3 and bool(b[3])])
 	if feet != burnt_feet:
 		burnt_feet = feet
 		_rebuild_char(trunks)
@@ -233,11 +233,40 @@ func _rebuild_char(trunks: Array) -> void:
 		var scale: float = t[1]
 		var h: float = t[2] * scale * 0.85
 		var a := foot.x * 1.7 + foot.z * 0.9  # a fixed twist per trunk
+		if t.size() > 3 and t[3]:
+			_append_log(buf, foot, scale, h, a)
+			continue
 		var c := cos(a) * scale
 		var sn := sin(a) * scale
 		buf.append_array([c, 0.0, sn, foot.x, 0.0, h, 0.0, foot.y - 0.2, -sn, 0.0, c, foot.z,
-				0.09, 0.08, 0.07, 1.0, 0.0, 0.0, 0.0, 0.0])
+				0.0081, 0.0064, 0.0049, 1.0, 0.0, 0.0, 0.0, 0.0])
 	_fill(_char.multimesh, buf, trunks.size())
+
+
+## A knocked-down tree: a bark-brown log from its foot, fallen downhill
+## (of four ways round its twist `a`) and lying along the ground.
+func _append_log(buf: PackedFloat32Array, foot: Vector3, scale: float, h: float, a: float) -> void:
+	var shape: TerrainShape = session.world.shape if session != null and session.world != null else null
+	var lift := 0.2 * scale
+	var start := foot + Vector3.UP * lift
+	var end := foot + Vector3(cos(a), 0.0, sin(a)) * h + Vector3.UP * lift
+	if shape != null:
+		start.y = shape.height_at(foot.x, foot.z) + lift
+		var low := INF
+		for i in 4:
+			var b := a + PI * 0.5 * i
+			var e := foot + Vector3(cos(b), 0.0, sin(b)) * h
+			e.y = shape.height_at(e.x, e.z) + lift
+			if e.y < low:
+				low = e.y
+				end = e
+	var axis := end - start
+	var along := axis.normalized()
+	var up := (Vector3.UP - along * along.dot(Vector3.UP)).normalized() * scale
+	var side := up.cross(along).normalized() * scale
+	# The mesh's up runs along the log, its x is up, its z to the side.
+	buf.append_array([up.x, axis.x, side.x, start.x, up.y, axis.y, side.y, start.y, up.z, axis.z, side.z, start.z,
+			0.2, 0.12, 0.06, 1.0, 0.0, 0.0, 0.0, 0.0])
 
 
 ## One instance: transform (a uniform `size` scale at `at`), colour, custom
@@ -312,7 +341,7 @@ static func _puff_mesh() -> ArrayMesh:
 static func _trunk_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_color(Color(0.09, 0.08, 0.07))
+	st.set_color(Color.WHITE)  # each trunk's colour is its instance's
 	for i in 6:
 		var a0 := TAU * i / 6.0
 		var a1 := TAU * (i + 1) / 6.0

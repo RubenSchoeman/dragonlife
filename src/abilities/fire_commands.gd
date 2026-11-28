@@ -2,13 +2,13 @@ class_name FireCommands
 extends RefCounted
 ## Debug console commands for wildfire (docs/design/abilities.md, "Wildfire").
 
-const USAGE := "fire [ground|tree [m ahead]] | [max <plants a blaze>] | [limit <fires at once>] | [spread <ratio>] | [burn <ratio>] | [douse [radius]] | [clear]"
+const USAGE := "fire [ground|tree [m ahead]] | [max <plants a blaze>] | [limit <fires at once>] | [spread <ratio>] | [burn <ratio>] | [douse [radius]] | [knock [m ahead]] | [clear]"
 
 
 static func register(session: Session) -> void:
 	DebugConsole.register("fire", func(a: PackedStringArray) -> String:
 		return FireCommands.run(session, a),
-		"%s: show the fires; light burning ground or the nearest flammable plant in front of you; set how many plants one blaze may light (default %d), how many fires may burn at once (%d), how readily fire spreads and how long it burns (ratios, 1 = normal); put out fires round you; put out all and grow burnt plants back (server)" % [
+		"%s: show the fires; light burning ground or the nearest flammable plant in front of you; set how many plants one blaze may light (default %d), how many fires may burn at once (%d), how readily fire spreads and how long it burns (ratios, 1 = normal); put out fires round you; knock the plants down where a rock would land (gone 30 min); put out all and grow burnt plants back (server)" % [
 				USAGE, FireRules.MAX_BLAZE, FireRules.MAX_FIRES])
 
 
@@ -57,6 +57,14 @@ static func run(session: Session, a: PackedStringArray) -> String:
 				return "usage: fire burn <ratio> (now %.2f)" % field.burn_ratio
 			field.burn_ratio = clampf(num, 0.05, 20.0)
 			return "New fires burn x%.2f as long" % field.burn_ratio
+		"knock":
+			if b == null:
+				return "No local body"
+			var kd := clampf(num, 0.0, 200.0) if not is_nan(num) else 8.0
+			var ky := b.heading()
+			var kp := b.global_position + Vector3(-sin(ky), 0.0, -cos(ky)) * kd
+			kp.y = session.world.shape.height_at(kp.x, kp.z)
+			return "Knocked down %d plants %.0f m ahead" % [fires.knock(kp, 2.0), kd]
 		"douse":
 			if b == null:
 				return "No local body"

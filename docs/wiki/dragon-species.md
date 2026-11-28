@@ -49,22 +49,22 @@ Press or hold **Q**. Abilities use the violet ability bar. Hatchlings have none,
 |---|---|---|---|---|---|
 | **Crystal shot** | Crystal dragon (earth + ice) | 14 a shot (7 shots), 0.8 s apart | a lobbed shot, 45 m/s | 35 a hit, 1.2 m splash | slows to 50 % for 3 s |
 | **Fire breath** | Fire dragon | 12/s (a full bar lasts 8 s) | 14 m cone, ±18° | 20/s | burns: 5/s for 4 s; burns edible plants bare; cooks bodies (+50 % food) |
-| **Frost breath** | Ice dragon | 12/s (a full bar lasts 8 s) | 12 m cone, ±20° | 12/s | slows to 30 % for 5 s; freezes bodies (no rotting for 10 min) |
+| **Frost breath** | Ice dragon | 12/s (a full bar lasts 8 s) | 12 m cone, ±20° | 12/s | slows to 30 % for 5 s; leaves frost (30 s) on land, ice (90 s) on water; freezes bodies (no rotting for 10 min) |
 | **Hail breath** | Hail dragon (ice + water) | 12/s (a full bar lasts 8 s) | 13 m cone, ±17° | 14/s | slows to 40 % for 4 s; freezes bodies (no rotting for 10 min) |
 | **Lightning bolt** | Lightning dragon (fire + ice) | 14 a shot (7 shots), 0.8 s apart | a straight shot, 80 m/s, 80 m | 32 a hit, 1.2 m splash | burns: 4/s for 3 s |
 | **Magma spit** | Magma dragon (earth + fire) | 16 a shot (6 shots), 1 s apart | a lobbed shot, 30 m/s | 40 a hit, 2 m splash | burns: 6/s for 4 s; knocks a small crater where it lands |
 | **Mud spit** | Mud dragon (earth + water) | 12 a shot (8 shots), 0.8 s apart | a lobbed shot, 30 m/s | 25 a hit, 2.5 m splash | slows to 35 % for 5 s; puts out fires where it lands; knocks a small crater where it lands |
-| **Rock spit** | Earth dragon | 15 a shot (6 shots), 0.8 s apart | a lobbed shot, 35 m/s | 45 a hit, 1.5 m splash | knocks a small crater where it lands; hold while digging: digs 1.6× faster and wider |
-| **Steam breath** | Steam dragon (fire + water) | 12/s (a full bar lasts 8 s) | 12 m cone, ±23° | 10/s | burns: 3/s for 3 s; bare plants regrow at once; cooks bodies (+50 % food) |
-| **Water jet** | Water dragon | 10/s (a full bar lasts 10 s) | 18 m cone, ±8° | 6/s | pushes away at 12 m/s; bare plants regrow at once |
+| **Rock spit** | Earth dragon | 15 a shot (6 shots), 0.8 s apart | a lobbed shot, 35 m/s | 45 a hit, 1.5 m splash | knocks down the plants it lands on (back in 30 min); knocks a small crater where it lands; hold while digging: digs 1.6× faster and wider |
+| **Steam breath** | Steam dragon (fire + water) | 12/s (a full bar lasts 8 s) | 12 m cone, ±23° | 10/s | burns: 3/s for 3 s; bare plants regrow at once; waters farm plots; cooks bodies (+50 % food) |
+| **Water jet** | Water dragon | 10/s (a full bar lasts 10 s) | 18 m cone, ±8° | 6/s | pushes away at 12 m/s; bare plants regrow at once; waters farm plots; leaves wet ground (60 s) on land |
 <!-- /table -->
 
 - Abilities hurt animals and other dragons, but never your own family. Damage between players depends on the world's PvP setting.
 - **Fire breath** burns: a burning animal flees and keeps taking damage. Cooked bodies give more food. A fire dragon's breath warms its own eggs instead of hurting them.
 - **Wildfire.** Fire breath sets the ground where it hits alight (about 20 s) and can set trees and bushes on fire. A burning tree burns for about 40 s and can light trees near it, so a dense pine forest can go up in flames; swamp trees, snow pines and open ground slow or stop it. Anything touching a fire takes 12 damage a second and keeps burning for a few seconds after: animals, people, dragons, other players, and farm buildings. Fire dragons take only a fifth of that. One dragon's fire burns at most 40 plants. Burnt trees leave a charred trunk and grow back after about half an hour. A **water jet** puts fires out. At night a fire lights up the ground, trees and creatures around it.
-- **Water jet** pushes animals and dragons away and makes bare plants grow back at once.
-- **Frost breath** slows animals and dragons. Frozen bodies do not rot for a while.
-- **Rock spit** is lobbed, so aim a little high for far targets. Each rock knocks a small crater in the ground. Hold **Q** while digging to dig faster and wider.
+- **Water jet** pushes animals and dragons away and makes bare plants grow back at once. Where it lands the ground is **wet** for a minute: no fire catches there, so you can wet a strip to stop a wildfire. Spraying a sown or growing farm plot that is waiting for water waters it (the farmer's job done for them).
+- **Frost breath** slows animals and dragons. Frozen bodies do not rot for a while. It leaves **frost** on the land (30 s): everything walking in it is slowed to 60 %, and fires there go out and will not catch again. Breathed on the sea or a lake it freezes the water into **ice** (90 s) that dragons and people can stand and walk on; when it melts you fall in.
+- **Rock spit** is lobbed, so aim a little high for far targets. Each rock knocks a small crater in the ground and **knocks down** the trees and bushes it lands on: they lie felled for 30 minutes (no climbing, no sticks or berries from them, a burning one goes out), then grow back. Rocks and crystals stay standing. Hold **Q** while digging to dig faster and wider.
 
 The *Inner fire* upgrade makes your ability stronger (see [Levels and upgrades](levelling.md)).
 

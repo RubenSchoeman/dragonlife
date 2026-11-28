@@ -116,7 +116,10 @@ func run() -> void:
 		await breathe(0.6)
 		d.ability = fire_ab
 		check(not field.fires.has(wet.id), "A water jet puts the fire out (%s)" % str(field.stats))
-	check(fires.light_at(ahead(6.0), false) != null, "and it can be lit again")
+	# The jet left wet ground there (Phase 31): no fire until it dries.
+	check(fires.light_at(ahead(6.0), false) == null, "The wet ground will not catch")
+	s.patches.field.clear()
+	check(fires.light_at(ahead(6.0), false) != null, "Dry again, it can be lit")
 	check(DebugConsole.execute("fire douse 20").begins_with("Put out 1"), "The console puts it out")
 	DebugConsole.execute("fire clear")
 	check(field.burnt.is_empty() and field.fires.is_empty(), "fire clear: all out, burnt trees back")

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PatchDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/abilities/patch_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wet"
+display_name = "Wet ground"
+radius = 2.5
+height = 1.0
+seconds = 60.0
+blocks_fire = true
+douses = true
+look = &"disc"
+color = Color(0.16, 0.24, 0.34, 0.45)

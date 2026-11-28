@@ -51,6 +51,8 @@ Each field plot goes round a cycle: **stubble → ploughed → sown → sproutin
 | **Wheat** | 48 h (2 days) | 8 / 16 / 24 h | sown, growing | 4 wheat | 8 portions of Wheat (food 6, water 1 each) | 48 h |
 <!-- /table -->
 
+A **water dragon** can water a plot too: spray it with the water jet while it waits for water and it goes on growing, as if a farmer had watered it.
+
 - **Farmers** (three or four a farm, in straw hats, with a pitchfork) come out of the house in the morning (6:00) and go back in at nightfall (20:00). They do the most urgent job first: harvest, then water, then milk, shear and gather eggs, then plough and sow.
 - They are **no fighters**: a farmer who sees a dragon bigger than a hatchling runs into the house (out on the fields, it runs away) and the farm's people stay indoors a while. A hatchling they poke at with their pitchforks. A farmer killed is gone for good (for now).
 - **Eat a field:** stand on a growing or ripe plot and eat (**F**): a ripe plot holds the portions in the table, a growing one half. Eaten bare, it is stubble again and the farmers start over. A part-eaten plot gives the farmers less.

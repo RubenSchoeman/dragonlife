@@ -369,7 +369,7 @@ Part a — breeding and hybrids:
 
 Part b — every ability changes the world:
 - [x] Patch system: `PatchDef`, `PatchField`, `PatchService`, `PatchView`, walkable ice; hooks in `AbilityService` (task b1)
-- [ ] Base effects: water wets ground, waters crops, regrows bushes; frost frosts ground and freezes water; rock spit knocks plants down; scenario `world_effects` (task b2)
+- [x] Base effects: water wets ground, waters crops, regrows bushes; frost frosts ground and freezes water; rock spit knocks plants down; scenario `world_effects` (task b2)
 - [ ] Hybrid effects (steam cloud, lava, lightning strikes, hail ice, mud, crystal); scenario `hybrid_effects`; wiki, `ADDING_CONTENT.md` (task b3)
 
 Part c — targeting, emotes and orders:

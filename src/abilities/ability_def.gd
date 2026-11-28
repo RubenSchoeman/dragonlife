@@ -6,7 +6,7 @@ extends Resource
 
 const KINDS: Array[StringName] = [&"breath", &"projectile"]
 const EFFECTS: Array[StringName] = [&"none", &"burn", &"push", &"slow"]
-const PLANT_EFFECTS: Array[StringName] = [&"none", &"burn", &"water"]
+const PLANT_EFFECTS: Array[StringName] = [&"none", &"burn", &"water", &"knock"]
 const CORPSE_EFFECTS: Array[StringName] = [&"none", &"cook", &"freeze"]
 ## Who uses it: a dragon (its species' ability), a human (an archer's
 ## `HumanDef.missile`) or a siege engine (a catapult). See docs/design/siege.md.
@@ -59,7 +59,9 @@ const SHAPES: Array[StringName] = [&"rock", &"arrow"]
 @export var effect := &"none"
 @export var effect_strength := 0.0
 @export var effect_seconds := 0.0
-## What it does to edible plants (PLANT_EFFECTS) and corpses (CORPSE_EFFECTS).
+## What it does to plants (PLANT_EFFECTS: burn strips edible ones in a
+## breath; water regrows stripped ones and waters the farm plot it meets;
+## knock fells the plants a shot lands on) and corpses (CORPSE_EFFECTS).
 @export var plant_effect := &"none"
 @export var corpse_effect := &"none"
 ## `freeze`: seconds a frozen corpse does not rot (from the last hit).

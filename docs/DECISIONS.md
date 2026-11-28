@@ -1058,3 +1058,6 @@ Owner request 2026-11-28 (design `docs/design/kin.md`).
 | Patch limits | 400 patches; laying past it drops the oldest; a kind laid within half its radius of its own kind feeds it (lasts longer) | A held breath paints a trail without piling up patches |
 | Patch slow | Players' dragons are slowed by their own machine, animals and NPC dragons by the server (0.4 s at each 4 Hz pass); human players not yet | Same as ability slows; human slows are not built yet |
 | Patches not saved | Patches last seconds to minutes and are not saved | As fires |
+| Knocked plants | A rock spit's knocked plants share the wildfire's gone-plant map (`FireField.burnt`, a `knocked` flag): 30 min, not saved; only plants that burn fall | One hidden-plant set for every finder and the flora layer; rocks and crystals are not plants |
+| Watering plots | A watering breath does the farmer's water job on the plot its cone lands on, only when the plot waits for water | Same rule as a farmer, no new plot state |
+| Fallen logs | Drawn only (no collider), downhill of four ways, along the ground | Cheap; colliders would need syncing to every machine's physics |

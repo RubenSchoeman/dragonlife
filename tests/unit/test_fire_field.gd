@@ -238,3 +238,52 @@ func test_content_flammability() -> void:
 	assert_gt(oak.flammability, 0.0, "trees burn")
 	assert_eq(boulder.flammability, 0.0, "rocks do not")
 	assert_gt((ContentRegistry.get_def("dragons", &"fire") as DragonDef).fire_resist, 0.5, "fire dragons shrug off most wildfire")
+
+
+func test_knock_fells_a_plant_until_it_grows_back() -> void:
+	var f := FireField.new()
+	var def := _def()
+	var v := f.version
+	assert_true(f.knock(_plant("a", Vector3(1, 2, 3), def, 1.5), 10.0), "knocked down")
+	assert_gt(f.version, v, "a change clients draw")
+	var rec: Array = f.burnt["a"]
+	assert_eq(rec[0], Vector3(1, 2, 3))
+	assert_eq(rec[3], 10.0 + FireRules.BURNT_REGROW, "gone as long as a burnt plant")
+	assert_true(rec[4], "marked knocked, not burnt")
+	assert_false(f.knock(_plant("a", Vector3(1, 2, 3), def, 1.5), 11.0), "down already")
+	assert_null(f.light_plant(_plant("a", Vector3(1, 2, 3), def, 1.5), 11.0, f.new_blaze()), "a fallen plant does not catch")
+	assert_eq(int(f.stats.get("knocked", 0)), 1)
+	_run(f, 10.0, FireRules.BURNT_REGROW + 1.0)
+	assert_false(f.burnt.has("a"), "grown back")
+
+
+func test_knock_puts_out_a_burning_plant() -> void:
+	var f := FireField.new()
+	var def := _def()
+	f.light_plant(_plant("a", Vector3.ZERO, def), 0.0, f.new_blaze())
+	assert_true(f.is_burning("a"))
+	assert_true(f.knock(_plant("a", Vector3.ZERO, def), 1.0))
+	assert_false(f.is_burning("a"), "the fire on it is out")
+	assert_true(f.fires.is_empty())
+	assert_true(f.burnt["a"][4], "lying, not charred")
+
+
+func test_burnt_plants_are_not_knocked() -> void:
+	var f := FireField.new()
+	f.light_plant(_plant("a", Vector3.ZERO, _def(1.0, true, 5.0)), 0.0, f.new_blaze())
+	_run(f, 0.0, 6.0)
+	assert_true(f.burnt.has("a"))
+	assert_false(f.burnt["a"][4], "burnt, not knocked")
+	assert_false(f.knock(_plant("a", Vector3.ZERO, _def()), 7.0), "nothing left to knock")
+
+
+func test_content_base_world_effects() -> void:
+	var jet := AbilityDef.load_by_id(&"water_jet")
+	var frost := AbilityDef.load_by_id(&"frost_breath")
+	var rock := AbilityDef.load_by_id(&"rock_spit")
+	assert_eq(jet.patch, &"wet", "the water jet wets the ground")
+	var wet := PatchDef.load_by_id(&"wet")
+	assert_true(wet != null and wet.blocks_fire and wet.douses and wet.slow == 1.0, "wet ground will not burn and does not slow")
+	assert_eq(frost.patch, &"frost", "frost breath frosts the land")
+	assert_eq(frost.water_patch, &"ice", "and freezes water")
+	assert_eq(rock.plant_effect, &"knock", "rock spit knocks plants down")

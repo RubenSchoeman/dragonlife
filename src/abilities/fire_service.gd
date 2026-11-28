@@ -19,6 +19,8 @@ const SEND_EVERY := 30
 const RESEND_EVERY := 300
 ## Fires and burnt plants within this of a player are sent (m).
 const SEND_RANGE := 800.0
+## A falling rock's plant search reaches this past its radius (m).
+const KNOCK_SLACK := 3.0
 ## Breath ground test: step along the cone's middle (m).
 const RAY_STEP := 1.0
 
@@ -173,6 +175,26 @@ func blazes_empty(blaze: int) -> bool:
 	return info.is_empty() or int(info["live"]) <= 0
 
 
+## A rock landing at `at` (server): the plants it lands on fall (those
+## that burn: rocks and crystals stand) — within `radius` of their trunk
+## and no higher than their top. Returns how many fell.
+func knock(at: Vector3, radius: float) -> int:
+	if field == null:
+		return 0
+	var n := 0
+	var now := session.server_seconds()
+	for p in _finder.within(at, radius + KNOCK_SLACK):
+		var def: FloraDef = p["def"]
+		var foot: Vector3 = p["position"]
+		var scale := float(p["scale"])
+		var top := foot.y + (def.trunk_height if def.climbable else 2.0) * scale + 1.0
+		if Vector2(foot.x - at.x, foot.z - at.z).length() > radius + 0.5 * scale or at.y < foot.y - 1.5 or at.y > top:
+			continue
+		if field.knock(p, now):
+			n += 1
+	return n
+
+
 ## Flammable plants within `radius` of `at` (server; tests, console).
 func plants_near(at: Vector3, radius: float) -> Array[Dictionary]:
 	return _finder.within(at, radius) if _finder != null else []
@@ -258,13 +280,14 @@ func _records(near: Vector3, now: float) -> Array:
 	return out
 
 
-## Burnt plants within SEND_RANGE of `near` (INF: all): [foot, scale, flora id].
+## Gone plants within SEND_RANGE of `near` (INF: all): [foot, scale, flora
+## id, knocked down].
 func _burnt_records(near: Vector3) -> Array:
 	var out := []
 	for key: String in field.burnt:
 		var b: Array = field.burnt[key]
 		if near == Vector3.INF or _in_range(b[0], near):
-			out.append([b[0], b[1], String(b[2])])
+			out.append([b[0], b[1], String(b[2]), bool(b[4]) if b.size() > 4 else false])
 	return out
 
 
