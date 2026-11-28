@@ -9,7 +9,7 @@
 | **Health** | red | starving, thirst, hard landings, bites, claws, breath | by itself while food and water are both over half full |
 | **Food** | brown | always, faster when you are busy | eating (hold **F**) |
 | **Water** | blue | always, faster than food | drinking (hold **F** with your head at water) |
-| **Stamina** | yellow | running, flapping, fast swimming, digging, biting, clawing, displaying | resting, walking, swimming slowly, gliding (slower) |
+| **Stamina** | yellow | running, flapping, fast swimming, digging, biting, clawing, the mating call | resting, walking, swimming slowly, gliding (slower) |
 | **Ability** | violet | using your ability (**Q**) | eating your species' foods; very slowly by itself |
 
 All bars read the same way: full is good.
@@ -42,7 +42,7 @@ Health comes back by itself (0.5 a second for an adult) while food and water are
 
 ## Stamina
 
-Running, flapping, sprint-swimming, digging, biting, clawing and the courtship display cost stamina. It comes back quickly when you stop (about 5 seconds from empty to full on the ground), more slowly while gliding.
+Running, flapping, sprint-swimming, digging, biting, clawing and the mating call cost stamina. It comes back quickly when you stop (about 5 seconds from empty to full on the ground), more slowly while gliding.
 
 If it runs out you are **exhausted** and the stamina bar flashes. You cannot flap or run until it is back to a quarter, but you can still glide. While food or water is empty, stamina comes back at half speed.
 

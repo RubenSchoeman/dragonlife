@@ -6,10 +6,11 @@ extends Node
 ## goes past TargetRules.KEEP_RANGE. With a screen a TargetLine joins the
 ## head to it. Candidates: animals and NPC humans (the host's FaunaSim, a
 ## client's FaunaService.last_states; not siege engines) and every other
-## body (NPC dragons, players' dragons, human players). Until the mating
-## call (part c, task 2) a press that targets a dragon also starts the
-## courtship display. Node `Session/Targeting` (`Session.targeting`).
-## See docs/design/kin.md, "Part c — plan".
+## body (NPC dragons, players' dragons, human players). Holding R on a
+## dragon opens the radial menu of emotes (EmoteRules.menu by the relation
+## EmoteService knows); releasing R sends the one the mouse points at
+## (`emote`). Node `Session/Targeting` (`Session.targeting`).
+## See docs/design/kin.md, "Part c — plan" and "Task c2 — plan".
 
 const CREATURE := &"creature"
 const BODY := &"body"
@@ -25,11 +26,31 @@ var dropped_count := 0
 ## Why the last target went ("tap", "dead", "far", "gone", "console").
 var last_drop := ""
 var line: TargetLine
+## With a screen: the menu drawn and the icons over emoting dragons.
+var menu: RadialMenu
+var icons: EmoteIcons
+## The radial menu: open, its emotes (first at the top, clockwise) and the
+## mouse's offset from its centre (px; the sector it points at is chosen).
+var menu_open := false
+var menu_items: Array[StringName] = []
+var menu_cursor := Vector2.ZERO
+## Menus opened, emotes sent, mating calls that could not start (tests).
+var menus_opened := 0
+var emotes_sent := 0
+var calls_failed := 0
 
 var _was_pressed := false
 var _held := 0.0
 var _found_on_press := false
-var _displaying := false
+## A mating call waiting for its display to start: the emote, the target's
+## net id, ticks waited.
+var _call: StringName = &""
+var _call_target := 0
+var _call_ticks := 0
+## Ticks a mating call waits for the display to start.
+const CALL_WAIT := 6
+## Farthest the menu's cursor goes from its centre (px).
+const CURSOR_MAX := 140.0
 
 
 func _init(p_session: Session = null) -> void:
@@ -40,6 +61,10 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		line = TargetLine.new(self)
 		add_child(line)
+		menu = RadialMenu.new(self)
+		add_child(menu)
+		icons = EmoteIcons.new(self)
+		add_child(icons)
 
 
 func has_target() -> bool:
@@ -68,30 +93,101 @@ func _physics_process(delta: float) -> void:
 	if d == null or d.is_dead():
 		clear("dead" if d != null else "gone")
 		_was_pressed = false
-		_stop_display(d)
+		close_menu()
+		_end_call(d)
 		return
 	var pressed := d.input.target
 	if pressed and not _was_pressed:
 		_held = 0.0
 		_found_on_press = pick(d)
-		if is_dragon_target():
-			# The courtship display, until the mating call replaces it.
-			d.input.display = true
-			_displaying = true
 	elif pressed:
 		_held += delta
+		if not menu_open and TargetRules.is_hold(_held):
+			open_menu()
 	elif _was_pressed:
-		if not _found_on_press and not TargetRules.is_hold(_held):
+		if menu_open:
+			var i := EmoteRules.sector(menu_cursor, menu_items.size())
+			var chosen := menu_items[i] if i >= 0 else &""
+			close_menu()
+			if chosen != &"":
+				emote(chosen)
+		elif not _found_on_press and not TargetRules.is_hold(_held):
 			clear("tap")
-		_stop_display(d)
 	_was_pressed = pressed
 	_check(d)
+	if menu_open and not is_dragon_target():
+		close_menu()
+	_wait_call(d)
 
 
-func _stop_display(d: Dragon) -> void:
-	if _displaying and d != null:
+## Opens the radial menu on the target when it is a dragon with emotes for it.
+func open_menu() -> bool:
+	var items := EmoteRules.menu(session.emotes.relation_to(target_body())) if is_dragon_target() else []
+	if items.is_empty():
+		return false
+	menu_items.assign(items)
+	menu_cursor = Vector2.ZERO
+	menu_open = true
+	menus_opened += 1
+	return true
+
+
+func close_menu() -> void:
+	menu_open = false
+	menu_cursor = Vector2.ZERO
+
+
+## Moves the menu's cursor by a mouse motion (px).
+func move_cursor(by: Vector2) -> void:
+	menu_cursor = (menu_cursor + by).limit_length(CURSOR_MAX)
+
+
+## The emote the menu's cursor points at, or &"".
+func menu_choice() -> StringName:
+	var i := EmoteRules.sector(menu_cursor, menu_items.size())
+	return menu_items[i] if menu_open and i >= 0 else &""
+
+
+## Sends `emote` to the targeted dragon. A mating call first starts the
+## display on the local dragon and is sent once it runs (said on the HUD
+## when it cannot start). Returns whether it is under way.
+func emote(e: StringName) -> bool:
+	var d := session.local_dragon
+	var b := target_body()
+	if d == null or not (b is Dragon):
+		return false
+	if e == EmoteRules.MATING_CALL:
+		_end_call(d)
+		_call = e
+		_call_target = b.net_id
+		_call_ticks = 0
+		d.input.display = true
+		return true
+	session.request_emote(e, b.net_id)
+	emotes_sent += 1
+	return true
+
+
+## A mating call waiting for its display: sent once the display runs; given
+## up after CALL_WAIT ticks.
+func _wait_call(d: Dragon) -> void:
+	if _call == &"":
+		return
+	_call_ticks += 1
+	if d.display_anim > 0.0:
+		session.request_emote(_call, _call_target)
+		emotes_sent += 1
+		_end_call(d)
+	elif _call_ticks > CALL_WAIT:
+		calls_failed += 1
+		_end_call(d)
+		session.nesting.say(PackedStringArray(["You can call only standing on the ground, rested."]))
+
+
+func _end_call(d: Dragon) -> void:
+	if _call != &"" and d != null:
 		d.input.display = false
-	_displaying = false
+	_call = &""
 
 
 ## Aims from `d`'s look and targets what the dot is on. Returns whether it found something.

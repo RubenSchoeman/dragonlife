@@ -1,8 +1,8 @@
 class_name PairRules
 extends RefCounted
 ## Two players pairing (Phase 10 task 7): two adults (any species, Phase 31) that
-## display to each other (each within ANSWER_SECONDS of the other's
-## display) within PAIR_RANGE, near a nest one of them owns, become a pair:
+## call each other (each within ANSWER_SECONDS of the other's
+## mating call) within PAIR_RANGE, near a nest one of them owns, become a pair:
 ## that nest is theirs together. Plain rules (no scene tree).
 ## See docs/design/nesting.md, "Courtship between players".
 

@@ -374,7 +374,7 @@ Part b — every ability changes the world:
 
 Part c — targeting, emotes and orders:
 - [x] R targets (action `target`), `TargetRules`, the light line `TargetLine`; scenario `target` (task c1)
-- [ ] Radial emote menu (hold R), `EmoteRules`, `EmoteService`; mating call courts only the target; scenario `emote` (task c2)
+- [x] Radial emote menu (hold R), `EmoteRules`, `EmoteService`; mating call courts only the target; scenario `emote` (task c2)
 - [ ] Family orders: follow/stay, home, attack hostiles, and for all; `OrderRules`, `HostileRules`; saved (migration); console `order`; scenarios `orders`, `orders_young`; mp check; full check (task c3)
 
 **Play-test:** court a dragon of another species and raise a hybrid; try each ability's effect on the world; target things with R, call your mate to follow, send it home, set it on a raider.

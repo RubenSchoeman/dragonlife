@@ -11,6 +11,9 @@ extends AbilityScenario
 const DRAGON_TYPE := &"fire"
 
 
+## The dragon the mating calls go to.
+var _to: Dragon
+
 func timeout_seconds() -> float:
 	return 360.0
 
@@ -35,6 +38,7 @@ func run() -> void:
 	meet = d.global_position
 	var w := s.wild.spawn_at(DragonDef.load_by_id(&"water"), GrowthRules.adult(GrowthRules.stages()), meet + Vector3(0.0, 0.0, 30.0))
 	var wd := w.dragon
+	_to = wd
 	var brain := w.brain
 	_quiet(brain)
 	check(await _until(func() -> bool: return brain.state == WildBrain.State.WARN, 3.0), "A wild water adult warns the player (%s)" % brain.state_name())
@@ -160,11 +164,11 @@ func run() -> void:
 
 ## Presses the display key for a few ticks.
 func _display() -> void:
-	var d := dragon()
-	d.input.display = true
-	await wait_physics_frames(3)
-	d.input.display = false
-	await wait_physics_frames(2)
+	# A mating call to the wild dragon (as from the radial menu on R).
+	var t := main().session.targeting
+	t.set_target(Targeting.BODY, _to.net_id)
+	t.emote(EmoteRules.MATING_CALL)
+	await wait_physics_frames(8)
 
 
 ## Waits for the current display (and the rest after it) to end, then

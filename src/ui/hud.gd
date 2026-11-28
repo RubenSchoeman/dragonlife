@@ -118,7 +118,7 @@ func _draw_hud() -> void:
 ## The local dragon's target (R) under the aiming dot: "Deer, 23 m".
 func _draw_target(font: Font, size: Vector2) -> void:
 	var line := target_line(session)
-	if line.is_empty():
+	if line.is_empty() or session.targeting.menu_open:
 		return
 	_canvas.draw_string(font, Vector2(0.0, size.y * 0.5 + 26.0), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color(1, 1, 1, 0.75))
 

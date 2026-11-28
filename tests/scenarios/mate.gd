@@ -46,7 +46,7 @@ func run() -> void:
 	_quiet(w.brain)
 	var wild_id := w.dragon.net_id
 	check(await _until(func() -> bool: return w.brain.state == WildBrain.State.WARN, 3.0), "A wild fire adult warns the player (%s)" % w.brain.state_name())
-	DebugConsole.execute("court display")
+	DebugConsole.execute("court call")
 	await wait_physics_frames(3)
 	DebugConsole.execute("court accept")
 	check(w.brain.mate == d.net_id and w.brain.state == WildBrain.State.FOLLOW, "It accepts the player (%s)" % w.brain.state_name())
@@ -106,14 +106,14 @@ func run() -> void:
 	var food := world().items.nearest(nest.position, GuardianService.FOOD_RANGE + 2.0, FoodItems.FOOD)
 	check(food != null and food.def.id == d.species.mother_food, "The food lies at the nest (%s)" % (food.def.id if food != null else &"none"))
 
-	# Other wild dragons take no notice of its player's displays.
+	# Other wild dragons take no notice of its player's mating calls.
 	_go(meet)
 	await wait_for_landing(30.0)
 	var other := s.wild.spawn_at(DragonDef.load_by_id(&"fire"), adult, d.global_position + Vector3(0.0, 0.0, 25.0))
 	_quiet(other.brain)
 	check(await _until(func() -> bool: return other.brain.state == WildBrain.State.WARN, 3.0), "Another wild fire adult warns the player")
-	await _display()
-	check(other.brain.state != WildBrain.State.COURTED and other.brain.interest == 0.0, "It takes no notice of a display (%s)" % other.brain.state_name())
+	await _display(other.dragon)
+	check(other.brain.state != WildBrain.State.COURTED and other.brain.interest == 0.0, "It takes no notice of a mating call (%s)" % other.brain.state_name())
 	check("\n".join(nesting.current_message()).contains("mate already"), "The player is told (%s)" % "\n".join(nesting.current_message()))
 
 	# Saved with the nest; out of the game and back.
@@ -147,18 +147,17 @@ func run() -> void:
 	if other.brain.state != WildBrain.State.WARN:
 		other.brain.state = WildBrain.State.REST
 		await _until(func() -> bool: return other.brain.state == WildBrain.State.WARN, 3.0)
-	await _display()
-	check(other.brain.state == WildBrain.State.COURTED and other.brain.interest > 0.0, "Now a display courts again (%s, %.2f)" % [other.brain.state_name(), other.brain.interest])
+	await _display(other.dragon)
+	check(other.brain.state == WildBrain.State.COURTED and other.brain.interest > 0.0, "Now a mating call courts again (%s, %.2f)" % [other.brain.state_name(), other.brain.interest])
 	s.wild.clear()
 
 
-## Presses the display key for a few ticks.
-func _display() -> void:
-	var d := dragon()
-	d.input.display = true
-	await wait_physics_frames(3)
-	d.input.display = false
-	await wait_physics_frames(2)
+## A mating call to `to` (as from the radial menu on R).
+func _display(to: Dragon) -> void:
+	var t := main().session.targeting
+	t.set_target(Targeting.BODY, to.net_id)
+	t.emote(EmoteRules.MATING_CALL)
+	await wait_physics_frames(8)
 
 
 func _quiet(b: WildBrain) -> void:

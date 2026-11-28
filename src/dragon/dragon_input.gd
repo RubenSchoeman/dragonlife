@@ -34,11 +34,11 @@ var claw := false
 var ability := false
 ## Held (N): a tap looks at the spot as a nesting place, a hold builds a nest.
 var nest := false
-## A courtship display: a press starts one (set by Targeting when R targets a
-## dragon, and by scenarios and the console).
+## A courtship display: a press starts one (set by Targeting for a mating
+## call from the radial menu; it only animates, the call courts).
 var display := false
 ## Held (R): a press targets what the aim dot is on (Targeting); a tap at
-## nothing clears the target.
+## nothing clears the target; a hold on a dragon opens the emote menu.
 var target := false
 ## Held (H): a press starts the hunt sense.
 var hunt := false

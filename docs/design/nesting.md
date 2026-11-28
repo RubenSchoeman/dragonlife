@@ -98,6 +98,8 @@ A nest wants things brought to it: `NestDef.materials` (item id → count). Drag
 
 ## Courtship with a wild dragon (task 3)
 
+> Phase 31 task c2: the display is now the **mating call** from the radial menu (hold R on the dragon) and courts only the dragon called; players pair by calling each other. See `docs/design/kin.md`, "Task c2 — plan".
+
 No sexes: any two grown dragons can pair, of the same species or not (Phase 31, `docs/design/kin.md`; their young may be hybrids).
 
 - New action `display` (default key **R**): the dragon rears, spreads its wings and calls (an animation flag in `DragonState`). Costs stamina.
@@ -169,6 +171,8 @@ When a player's dragon dies: if a living young dragon of its nest exists, the pl
 - Not done here: the mate stays the nest's mate when the young player grows up (it is "its mate" then: the player can lay with its parent). Siblings are not the player's: grown siblings leave as before. Only the player's own nest counts (pairs of players: task 7).
 
 ## Courtship between players, multiplayer, balance (task 7)
+
+> Phase 31 task c2: the display is now the **mating call** from the radial menu (hold R on the dragon) and courts only the dragon called; players pair by calling each other. See `docs/design/kin.md`, "Task c2 — plan".
 
 Two adult players of one species pair by displaying to each other within 10 m near a nest one of them owns; the nest then belongs to both, both may lay, feed and warm, and either continues as offspring on death (the oldest free young). Multiplayer test for all of the phase; scenarios `courtship`, `family`, `bloodline`; balance test for incubation, feeding load and time to raise a hatchling; docs and play-test checklist.
 

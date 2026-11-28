@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 36
+const PROTOCOL_VERSION := 37
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -132,6 +132,8 @@ var raids: RaidService
 var hunting: HuntService
 ## The local dragon's target (R), this machine only.
 var targeting: Targeting
+## Emotes (the radial menu on R): the server checks them; every machine knows its player's family.
+var emotes: EmoteService
 ## Server: every dragon nobody plays, net id -> NpcDragon.
 var npcs := {}
 ## The time menu (pause, fast forward); singleplayer only.
@@ -198,6 +200,7 @@ func _init(p_config: NetConfig = null) -> void:
 	brood = BroodService.new(self)
 	wild = WildDragonService.new(self)
 	courtship = CourtshipService.new(self)
+	emotes = EmoteService.new(self)
 	raids = RaidService.new(self)
 	cues = SoundCues.new()
 	cues.name = "Cues"
@@ -383,7 +386,7 @@ func _physics_process(_delta: float) -> void:
 		mates.server_tick(tick)
 		brood.server_tick(tick)
 		t = _lap(&"mates_brood", t)
-		courtship.server_tick()
+		emotes.server_tick(tick)
 		t = _lap(&"courtship", t)
 		wild.server_tick(tick)
 		t = _lap(&"wild", t)
@@ -1661,6 +1664,7 @@ func _on_peer_disconnected(peer: int) -> void:
 	_remember_player(player)
 	players.erase(peer)
 	hunting.forget(peer)
+	emotes.forget(peer)
 	combat.drop(player)
 	entities.forget_peer(peer)
 	fires.forget_peer(peer)
@@ -2025,6 +2029,47 @@ func dragon_kind(id: int, species: String, elements: Array) -> void:
 	if d != null and DragonDef.exists(StringName(species)):
 		var def := DragonDef.load_by_id(StringName(species))
 		d.set_kind(def, LineageRules.read(elements, def.element_id()))
+
+
+## Asks the server to send `emote` to the dragon `target` (host: at once).
+func request_emote(emote: StringName, target: int) -> void:
+	if is_server():
+		emotes.receive(multiplayer.get_unique_id(), emote, target)
+	elif _is_connected():
+		emote_request.rpc_id(1, String(emote), target)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func emote_request(emote: String, target: int) -> void:
+	if is_server():
+		emotes.receive(multiplayer.get_remote_sender_id(), StringName(emote), target)
+
+
+## Server: tells `peer` the net ids of its family dragons (the host keeps its own).
+func send_family(peer: int, ids: PackedInt32Array) -> void:
+	if peer == multiplayer.get_unique_id():
+		family_ids(ids)
+	else:
+		family_ids.rpc_id(peer, ids)
+
+
+## The server's word on this player's family dragons (the emote menu).
+@rpc("authority", "call_remote", "reliable")
+func family_ids(ids: PackedInt32Array) -> void:
+	emotes.family = ids
+
+
+## Server: `peer` sees `emote` over the head of dragon `id`.
+func send_emote_shown(peer: int, id: int, emote: StringName) -> void:
+	if peer == multiplayer.get_unique_id():
+		emote_shown(id, String(emote))
+	else:
+		emote_shown.rpc_id(peer, id, String(emote))
+
+
+@rpc("authority", "call_remote", "reliable")
+func emote_shown(id: int, emote: String) -> void:
+	emotes.shown(id, StringName(emote))
 
 
 ## The server's word on the local dragon's age (days).

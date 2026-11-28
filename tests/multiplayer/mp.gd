@@ -1228,13 +1228,16 @@ func _family(a: int, b: int, pa: NetPlayer, pb: NetPlayer, home: Vector3) -> voi
 	await ask(b, "settle")
 	var id_b := pb.dragon.net_id
 	var displays := session.courtship.displays
-	await ask(a, "display")
-	check(session.courtship.displays == displays + 1, "The server should see BotA display (%d)" % session.courtship.displays)
+	await ask(a, "call", {"to": id_b})
+	check(await _wait_until(func() -> bool: return session.courtship.displays == displays + 1, 2.0), "The server should hear BotA's mating call to BotB (%d)" % session.courtship.displays)
+	check(session.emotes.last_emote == EmoteRules.MATING_CALL, "It came as an emote")
 	await wait_seconds(0.3)
 	var asked := await ask(b, "nests")
-	check(str(asked.get("message")).contains("BotA displays to you"), "BotB should be asked to answer (%s)" % [asked.get("message")])
-	check(not nest.has_partner(), "One display pairs nobody")
-	await ask(b, "display")
+	check(str(asked.get("message")).contains("BotA calls to you"), "BotB should be asked to answer (%s)" % [asked.get("message")])
+	check(not nest.has_partner(), "One call pairs nobody")
+	var seen_icon := await ask(b, "emotes")
+	check(int(seen_icon.get("shown_id", 0)) == pa.dragon.net_id and str(seen_icon.get("shown")) == "mating_call", "BotB sees BotA's mating call over its head (%s)" % [seen_icon])
+	await ask(b, "call", {"to": pa.dragon.net_id})
 	check(await _wait_until(func() -> bool: return nest.partner == "BotB", 3.0), "BotB's answer should make them a pair (%s)" % session.courtship.last_pair_refusal)
 	await wait_seconds(0.5)
 	var seen_a := await ask(a, "nests")
@@ -1246,6 +1249,21 @@ func _family(a: int, b: int, pa: NetPlayer, pb: NetPlayer, home: Vector3) -> voi
 		check(str(seen.get("message")).contains("are a pair"), "and be told they are a pair (%s)" % [seen.get("message")])
 	check(not session.combat.can_hurt(pa.dragon, pb.dragon) and not session.combat.can_hurt(pb.dragon, pa.dragon),
 			"The two of a pair should not hurt each other")
+	# Paired: each is the other's family; an order to the partner is a message.
+	var knows := false
+	for i in 8:
+		var fa := await ask(a, "emotes")
+		knows = (fa.get("family", []) as Array).has(id_b)
+		if knows:
+			break
+		await wait_seconds(0.4)
+	check(knows, "BotA's client should know BotB as family")
+	var orders := session.emotes.orders
+	await ask(a, "order", {"to": id_b, "emote": "follow"})
+	check(await _wait_until(func() -> bool: return session.emotes.orders == orders + 1, 2.0), "The server takes BotA's order to its partner (%s)" % session.emotes.last_refusal)
+	await wait_seconds(0.3)
+	var told := await ask(b, "nests")
+	check(str(told.get("message")).contains("BotA: follow me!"), "BotB is told (%s)" % [told.get("message")])
 
 	# BotB lays; the egg is on both clients.
 	var food_before := pb.dragon.vitals.food.fraction()
@@ -1515,11 +1533,19 @@ func _run_bot() -> void:
 				d.input.ability = true
 				await wait_seconds(float(c["args"]["hold"]))
 				d.input.ability = false
-			"display":
-				d.input.display = true
-				await wait_physics_frames(3)
-				d.input.display = false
-				await wait_seconds(Dragon.DISPLAY_ANIM + 0.2)
+			"call", "order":
+				# A mating call or an order to dragon `to`, as from the radial menu.
+				var t := main().session.targeting
+				t.set_target(Targeting.BODY, int(c["args"]["to"]))
+				t.emote(EmoteRules.MATING_CALL if c["command"] == "call" else StringName(c["args"]["emote"]))
+				await wait_physics_frames(8)
+				if c["command"] == "call":
+					await wait_seconds(Dragon.DISPLAY_ANIM + 0.2)
+			"emotes":
+				var em := main().session.emotes
+				result["family"] = Array(em.family)
+				result["shown_id"] = int(em.last_shown.get("id", 0))
+				result["shown"] = String(em.last_shown.get("emote", ""))
 			"breathing":
 				for id: int in main().session.dragons:
 					result[id] = (main().session.dragons[id] as Dragon).breathing

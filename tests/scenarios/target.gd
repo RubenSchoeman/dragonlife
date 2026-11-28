@@ -2,8 +2,7 @@ extends Scenario
 ## Phase 31 task c1: targeting (R) and the light line. A tap aimed at a
 ## deer targets it (a wild dragon behind the player is not picked); a hold
 ## aimed at the sky keeps the target, a tap there clears it; aimed at a
-## dragon, R targets it and starts the courtship display (until the mating
-## call); a target taken past 150 m or killed is dropped; the HUD names the
+## dragon, R targets it (a tap does not call it: see scenario emote); a target taken past 150 m or killed is dropped; the HUD names the
 ## target; console `target nearest`. With a screen the line is drawn.
 ## Screenshots: deer, dragon.
 ## See docs/design/kin.md, "Part c — plan".
@@ -58,13 +57,13 @@ func run() -> void:
 	await _tap()
 	check(not t.has_target() and t.cleared_count == 1, "A tap at the sky clears it")
 
-	# Aimed at the dragon: targeted, and it displays (until the mating call).
+	# Aimed at the dragon: targeted; a tap does not call (the mating call is in the radial menu).
 	var displays := session.courtship.displays
 	aim_dot_at(Targeting.body_centre(wild))
 	await _tap()
 	check(t.kind == Targeting.BODY and t.id == wild.net_id and t.is_dragon_target(), "A tap at the wild dragon targets it")
 	await wait_physics_frames(3)
-	check(session.courtship.displays == displays + 1, "and starts a courtship display (%d -> %d)" % [displays, session.courtship.displays])
+	check(session.courtship.displays == displays and d.display_anim == 0.0, "A tap courts nobody (%d -> %d)" % [displays, session.courtship.displays])
 	hud = Hud.target_line(session)
 	check(hud.contains("Water"), "The HUD names its species (%s)" % hud)
 	if not is_headless():
