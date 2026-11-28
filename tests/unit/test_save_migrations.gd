@@ -171,12 +171,27 @@ func test_nests_4_to_5_gives_mates_and_young_their_elements() -> void:
 	var r := SaveMigrations.upgrade("nests", {"format": 4, "next_id": 2, "nests": [{"id": 1, "owner": "Ann", "partner": "", "species": "fire",
 			"position": [0, 0, 0], "mate": {"species": "water"}, "young": [{"id": 1, "species": "fire", "age": 0.5}]}]})
 	var n: Dictionary = r["data"]["nests"][0]
-	assert_eq(int(r["data"]["format"]), 5)
+	assert_eq(int(r["data"]["format"]), SaveMigrations.current("nests"))
 	assert_eq(n["mate"]["elements"], ["water"], "a format-4 mate is pure")
 	assert_eq(n["young"][0]["elements"], ["fire"], "a format-4 young is pure")
 	assert_eq(n["young"][0]["kin"], "fire")
 	var back := BuiltNest.from_dict(n)
 	assert_eq(back.young[0]["elements"], ["fire"], "kept by the nest")
+
+
+func test_nests_5_to_6_sends_mates_and_young_home() -> void:
+	var r := SaveMigrations.upgrade("nests", {"format": 5, "next_id": 3, "nests": [
+			{"id": 1, "owner": "Ann", "partner": "", "species": "fire", "position": [0, 0, 0],
+				"mate": {"species": "water", "elements": ["water"]}, "young": [{"id": 1, "species": "fire", "age": 2.5, "elements": ["fire"], "kin": "water"}]},
+			{"id": 2, "owner": "Bo", "partner": "", "species": "ice", "position": [9, 0, 0], "mate": {}, "young": []}]})
+	assert_eq(int(r["data"]["format"]), 6)
+	var n: Dictionary = r["data"]["nests"][0]
+	assert_eq(n["mate"]["order"], "home", "a format-5 mate kept to the nest")
+	assert_eq(n["young"][0]["order"], "home", "and so did its young")
+	assert_eq(r["data"]["nests"][1]["mate"], {}, "no mate: nothing added")
+	var back := BuiltNest.from_dict(n)
+	assert_eq(OrderRules.read(back.mate), OrderRules.HOME)
+	assert_eq(OrderRules.read(back.young[0]), OrderRules.HOME)
 
 
 func test_castles_1_to_2_gives_every_castle_whole_walls() -> void:

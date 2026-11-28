@@ -6,7 +6,7 @@ extends RefCounted
 ## when it changes (the client picks the menu from it) and checks every
 ## emote again: the mating call courts the called dragon only
 ## (CourtshipService.call_to); an order to the partner player is a HUD line;
-## an order to a mate or young is counted (its effect: task c3). Everyone
+## an order to a mate or young is OrderService's. Everyone
 ## near the sender sees the emote's icon over its head (EmoteIcons).
 ## See docs/design/kin.md, decision 8 and "Task c2 — plan".
 
@@ -22,7 +22,7 @@ var refused := 0
 var orders := 0
 var last_refusal := ""
 var last_emote: StringName = &""
-## Server: the order last given and to whom ({emote, owner, target}; c3 acts on it).
+## Server: the order last given and to whom ({emote, owner, target}).
 var last_order := {}
 ## Every machine: icons shown here and the last ({id, emote}; tests).
 var shown_count := 0
@@ -114,9 +114,12 @@ func receive(peer: int, emote: StringName, target: int) -> bool:
 	orders += 1
 	last_order = {"emote": emote, "owner": player.player_name, "target": target}
 	var partner := _player_of(to)
-	if partner != null:
+	if partner != null and not EmoteRules.is_all(emote):
 		session.nesting.tell(partner.peer_id, PackedStringArray(["%s: %s" % [player.player_name, EmoteRules.icon(emote)]]))
 		session.nesting.tell(peer, PackedStringArray(["You ask %s: %s" % [partner.player_name, EmoteRules.label(emote).to_lower()]]))
+		return true
+	# Mates and young, and for all the partner player too (OrderService).
+	session.orders.give(player, emote, target)
 	return true
 
 

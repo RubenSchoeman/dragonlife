@@ -9,11 +9,17 @@ extends RefCounted
 ## tick `step()` reads YoungSenses and sets the order for its NpcPilot
 ## (`target`, `fly`, `run`, `face_yaw`) and whether it eats (`eat`).
 ## Its hunger (0 full .. 1 empty) rises here; BroodService lowers it as it
-## eats. See docs/design/nesting.md, "Eggs, incubation and young".
+## eats. A hatched one takes its player's orders (OrderRules; docs/design/
+## kin.md, decision 9): `home` is all of the above; `follow` follows its
+## player anywhere, `stay` stands where it was told, `attack` follows and
+## fights the hostile its service names (claw and teeth in turn, its
+## ability on a dragon); eating when hungry with food near comes first,
+## a fight before that. See docs/design/nesting.md, "Eggs, incubation and young".
 
-enum State { EGG, NEST, EAT, FOLLOW, HOME, LEAVE, GONE }
+enum State { EGG, NEST, EAT, FOLLOW, HOME, LEAVE, GONE, ESCORT, STAY, FIGHT }
 
-const STATE_NAMES: Array[String] = ["an egg", "in the nest", "eating", "following its parent", "going home", "leaving", "gone"]
+const STATE_NAMES: Array[String] = ["an egg", "in the nest", "eating", "following its parent", "going home", "leaving", "gone",
+		"following its player", "staying", "fighting"]
 ## It wanders this far from the nest's middle (m).
 const NEST_WANDER := 1.8
 ## Further than this from the middle it goes home.
@@ -44,8 +50,19 @@ var head_down := false
 ## It eats the food in reach this tick.
 var eat := false
 var away := Vector3.ZERO
+## Its player's order (OrderRules), where it stays, who gave it ("" = the nest's owner).
+var order: StringName = OrderRules.HOME
+var stay_at := Vector3.INF
+var order_by := ""
+## This tick: strike this animal with the claw (creature id; 0 = none);
+## strike the dragon it fights with claw or teeth; use its ability on it.
+var claw_target := 0
+var claw := false
+var bite := false
+var ability := false
 
 var _rng := RandomNumberGenerator.new()
+var _strikes := StrikeTurn.new()
 var _wander := Vector3.INF
 var _wander_in := 0.0
 
@@ -70,6 +87,24 @@ func fed(share: float) -> void:
 	hunger = maxf(hunger - share, 0.0)
 
 
+## Its player orders it (OrderRules); `at` is where it is (the stay spot).
+func set_order(p_order: StringName, at: Vector3, by: String = "") -> void:
+	order = p_order
+	order_by = by
+	stay_at = at if p_order == OrderRules.STAY else Vector3.INF
+
+
+## The order it acts on now: a follower whose player is not here acts as at home.
+func acting_order(s: YoungSenses) -> StringName:
+	if s.is_egg or s.leaves:
+		return OrderRules.HOME
+	if OrderRules.follows(order) and s.owner_id == 0:
+		return OrderRules.HOME
+	if order == OrderRules.STAY and stay_at == Vector3.INF:
+		return OrderRules.HOME
+	return order
+
+
 ## One tick: `delta` real seconds, `hours` in-game hours, `stage` its stage.
 func step(s: YoungSenses, delta: float, hours: float, stage: GrowthStageDef) -> void:
 	target = Vector3.INF
@@ -79,6 +114,11 @@ func step(s: YoungSenses, delta: float, hours: float, stage: GrowthStageDef) -> 
 	look_yaw = NAN
 	head_down = false
 	eat = false
+	claw_target = 0
+	claw = false
+	bite = false
+	ability = false
+	_strikes.tick(delta)
 	if s.is_egg:
 		state = State.EGG
 		return
@@ -95,6 +135,13 @@ func step(s: YoungSenses, delta: float, hours: float, stage: GrowthStageDef) -> 
 			return
 		State.GONE:
 			return
+	var acting := acting_order(s)
+	if acting == OrderRules.ATTACK and (s.foe_id != 0 or s.threat_id != 0):
+		state = State.FIGHT
+		_fight(s)
+		return
+	if state == State.FIGHT:
+		state = State.ESCORT if acting != OrderRules.HOME else State.HOME
 	if state == State.EAT:
 		if s.food_id == 0 or hunger <= BroodRules.ENOUGH:
 			state = State.NEST
@@ -105,6 +152,21 @@ func step(s: YoungSenses, delta: float, hours: float, stage: GrowthStageDef) -> 
 		state = State.EAT
 		_eat(s)
 		return
+	if acting == OrderRules.STAY:
+		state = State.STAY
+		if _flat(s.position, stay_at) > OrderRules.STAY_ARRIVE or not s.on_ground:
+			_go(stay_at, false)
+			run = _flat(s.position, stay_at) > OrderRules.RUN_GAP
+		return
+	if acting != OrderRules.HOME:
+		state = State.ESCORT
+		var m := OrderRules.escort(s.position, s.on_ground, s.can_fly, s.owner_pos, s.owner_airborne, FOLLOW_DISTANCE)
+		_go(m["target"], m["fly"])
+		run = m["run"]
+		look_yaw = atan2(-(s.owner_pos.x - s.position.x), -(s.owner_pos.z - s.position.z))
+		return
+	if state == State.ESCORT or state == State.STAY:
+		state = State.HOME
 	if s.follows and s.parent_id != 0:
 		state = State.FOLLOW
 		_follow(s)
@@ -128,6 +190,28 @@ func _eat(s: YoungSenses) -> void:
 		eat = true
 	else:
 		_go(s.food_pos, s.can_fly and (_flat(s.position, s.food_pos) > FLY_HOME or not s.on_ground))
+
+
+## At the dragon it fights (as a mother fights) or the animal it goes for.
+func _fight(s: YoungSenses) -> void:
+	run = true
+	var to := s.foe_pos if s.foe_id != 0 else s.threat_pos
+	face_yaw = atan2(-(to.x - s.position.x), -(to.z - s.position.z))
+	look_yaw = face_yaw
+	if s.foe_id != 0:
+		if s.foe_airborne and s.can_fly:
+			_go(s.foe_pos, true)
+		elif not (s.on_ground and (s.foe_in_claw or s.foe_in_bite)):
+			_go(s.foe_pos, false)
+		_strikes.pick(s.claw_ready and s.foe_in_claw, s.bite_ready and s.foe_in_bite)
+		claw = _strikes.claw
+		bite = _strikes.bite
+		ability = s.foe_in_ability and s.ability_ready
+		return
+	if not (s.on_ground and s.threat_in_reach):
+		_go(s.threat_pos, false)
+	if s.claw_ready and s.threat_in_reach:
+		claw_target = s.threat_id
 
 
 func _follow(s: YoungSenses) -> void:

@@ -44,6 +44,8 @@ var deaths := 0
 var grown := 0
 var refused := 0
 var last_refusal := ""
+## Followers put down by their player (tests).
+var catch_ups := 0
 
 
 func _init(p_session: Session = null) -> void:
@@ -360,9 +362,6 @@ func _incubate(y: NestYoung, n: BuiltNest, rec: Dictionary, hours: float) -> voi
 ## Senses, brain, pilot and eating of a hatched one.
 func _step_brain(y: NestYoung, tick: int, dt: float, hours: float) -> void:
 	var d := y.dragon
-	if tick % SENSE_EVERY == 0 and not y.leaving:
-		y.food_id = _find_food(y)
-		y.parent_id = _find_parent(y)
 	var s := YoungSenses.new()
 	s.position = y.pilot.position
 	s.yaw = y.pilot.yaw
@@ -371,6 +370,18 @@ func _step_brain(y: NestYoung, tick: int, dt: float, hours: float) -> void:
 	s.can_fly = d.stage.can_fly
 	s.follows = d.stage.follows_parent
 	s.leaves = y.leaving
+	var owner_name := y.brain.order_by if y.brain.order_by != "" else y.owner
+	var od := session.orders.owner_dragon(owner_name) if y.brain.order != OrderRules.HOME and not y.leaving else null
+	if od != null:
+		s.owner_id = od.net_id
+		s.owner_pos = od.global_position
+		s.owner_airborne = od.motion.mode == DragonMode.AIR
+	var attacking := y.brain.acting_order(s) == OrderRules.ATTACK
+	if tick % SENSE_EVERY == 0 and not y.leaving:
+		y.food_id = _find_food(y)
+		y.parent_id = _find_parent(y)
+		y.hostile = session.orders.hostile_for(owner_name, y.hostile) if attacking else 0
+	var view := _fight_senses(y, s, tick)
 	var item: FoodItem = session.world.items.items.get(y.food_id) if y.food_id != 0 else null
 	if item != null and item.carried_by == 0:
 		s.food_id = item.id
@@ -388,7 +399,43 @@ func _step_brain(y: NestYoung, tick: int, dt: float, hours: float) -> void:
 	d.eating = y.brain.head_down
 	if y.brain.eat and item != null:
 		_eat(y, item, dt)
-	y.npc.show(y.brain.look_yaw)
+	if y.brain.claw_target != 0 or y.brain.claw:
+		session.combat.npc_claw(y.npc)
+	elif y.brain.bite:
+		session.combat.npc_bite(y.npc)
+	NpcFight.act(session, y.npc, view, y.brain.ability, tick)
+	if y.brain.state == YoungBrain.State.FIGHT and view.id != 0 and not is_nan(view.aim_yaw):
+		y.npc.show(view.aim_yaw, view.aim_pitch)
+	else:
+		y.npc.show(y.brain.look_yaw)
+
+
+## Told to attack: what it knows of the hostile it goes for (a dragon: the
+## returned view; an animal or human: the threat senses). Drops one that is gone.
+func _fight_senses(y: NestYoung, s: YoungSenses, tick: int) -> FoeView:
+	var d := y.dragon
+	s.claw_ready = tick >= y.npc.claw_ready_tick
+	s.bite_ready = tick >= y.npc.bite_ready_tick
+	var foe: Dragon = session.dragons.get(-y.hostile) if y.hostile < 0 else null
+	var view := NpcFight.look(session, y.npc, foe, tick)
+	if y.hostile < 0 and view.id == 0:
+		y.hostile = 0
+	s.foe_id = view.id
+	s.foe_pos = view.pos
+	s.foe_airborne = view.airborne
+	s.foe_in_claw = view.in_claw
+	s.foe_in_bite = view.in_bite
+	s.foe_in_ability = view.in_ability
+	s.ability_ready = view.ability_ready
+	if y.hostile > 0:
+		var c := session.fauna.sim.get_creature(y.hostile) if session.fauna.sim != null else null
+		if c == null or not c.is_alive():
+			y.hostile = 0
+		else:
+			s.threat_id = c.id
+			s.threat_pos = c.position
+			s.threat_in_reach = session.combat.claw_would_hit(d, c)
+	return view
 
 
 ## One tick of eating (as a wild dragon eats): the food shrinks at its
@@ -524,15 +571,40 @@ func _check() -> void:
 		var n: BuiltNest = session.nesting.nests.get(y.nest_id)
 		if n == null or n.young_by_id(y.young_id).is_empty():
 			_remove(y)
-		elif not MateService._near(n.position, viewers, DESPAWN_RADIUS):
+		elif not MateService._near(session.orders.anchor_of(n, n.young_by_id(y.young_id))[0], viewers, DESPAWN_RADIUS):
 			_store(y, n.young_by_id(y.young_id))
 			_remove(y)
+		else:
+			_catch_up(y, n.young_by_id(y.young_id), n)
 	for n: BuiltNest in session.nesting.nests.values():
-		if n.young.is_empty() or not MateService._near(n.position, viewers, SPAWN_RADIUS):
+		if n.young.is_empty():
 			continue
 		for rec in n.young:
-			if not young.has("%d:%d" % [n.id, int(rec["id"])]):
-				_spawn(n, rec)
+			if young.has("%d:%d" % [n.id, int(rec["id"])]):
+				continue
+			# Where it belongs: the nest, where it was told to stay, or by the player it follows.
+			var anchor: Array = session.orders.anchor_of(n, rec)
+			if not MateService._near(anchor[0], viewers, SPAWN_RADIUS):
+				continue
+			var at := Vector3.INF
+			if anchor[1]:
+				var od := session.orders.owner_dragon(MateService._follows_whom(rec, n))
+				at = OrderRules.catch_up_spot(anchor[0], od.motion.yaw if od != null else 0.0, int(rec["id"]))
+			elif anchor[0] != n.position:
+				at = anchor[0]
+			_spawn(n, rec, at)
+
+
+## A follower left far behind its player is put down near it (OrderRules.CATCH_UP).
+func _catch_up(y: NestYoung, rec: Dictionary, n: BuiltNest) -> void:
+	if not OrderRules.follows(y.brain.order) or y.brain.state == YoungBrain.State.FIGHT or y.dragon.is_egg():
+		return
+	var od := session.orders.owner_dragon(MateService._follows_whom(rec, n))
+	if od == null or not OrderRules.must_catch_up(y.pilot.position, od.global_position):
+		return
+	y.pilot.place(OrderRules.catch_up_spot(od.global_position, od.motion.yaw, y.young_id), od.motion.yaw, false)
+	y.npc.show()
+	catch_ups += 1
 
 
 func _store(y: NestYoung, rec: Dictionary) -> void:
@@ -548,7 +620,8 @@ func _store(y: NestYoung, rec: Dictionary) -> void:
 
 ## The NPC dragon of record `rec` of nest `n`: an egg in the nest bed, a
 ## young dragon at the nest.
-func _spawn(n: BuiltNest, rec: Dictionary) -> NestYoung:
+## `at`: where it is put (Vector3.INF = its spot in the nest).
+func _spawn(n: BuiltNest, rec: Dictionary, p_at: Vector3 = Vector3.INF) -> NestYoung:
 	var def := DragonDef.load_by_id(StringName(str(rec.get("species", n.species))))
 	if def == null:
 		return null
@@ -560,10 +633,13 @@ func _spawn(n: BuiltNest, rec: Dictionary) -> NestYoung:
 	y.owner = n.owner
 	var at := BroodRules.egg_spot(n.position, y.young_id)
 	at.y = session.nesting.floor_at(at.x, at.z, n.position.y)
+	if p_at != Vector3.INF and not stage.is_egg:
+		at = p_at
 	var yaw := float(y.young_id) * 1.7
 	y.brain = YoungBrain.new(n.position, int(rec.get("seed", 0)))
 	y.brain.hunger = float(rec.get("hunger", 0.0))
 	y.brain.state = YoungBrain.State.EGG if stage.is_egg else YoungBrain.State.NEST
+	y.brain.set_order(OrderRules.read(rec), OrderRules.read_stay(rec), OrderRules.read_by(rec))
 	y.dragon = session.add_npc_dragon(def, "%s's %s" % [n.owner, "egg" if stage.is_egg else "young"], at, yaw, stage, NpcDragon.KIND_YOUNG)
 	y.dragon.age_days = age
 	session.set_dragon_kind(y.dragon, def, LineageRules.read(rec.get("elements"), def.element_id()))

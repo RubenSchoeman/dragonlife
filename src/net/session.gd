@@ -134,6 +134,8 @@ var hunting: HuntService
 var targeting: Targeting
 ## Emotes (the radial menu on R): the server checks them; every machine knows its player's family.
 var emotes: EmoteService
+## Orders to the players' families and the hurt log (server; OrderService).
+var orders: OrderService
 ## Server: every dragon nobody plays, net id -> NpcDragon.
 var npcs := {}
 ## The time menu (pause, fast forward); singleplayer only.
@@ -201,6 +203,7 @@ func _init(p_config: NetConfig = null) -> void:
 	wild = WildDragonService.new(self)
 	courtship = CourtshipService.new(self)
 	emotes = EmoteService.new(self)
+	orders = OrderService.new(self)
 	raids = RaidService.new(self)
 	cues = SoundCues.new()
 	cues.name = "Cues"
@@ -387,6 +390,7 @@ func _physics_process(_delta: float) -> void:
 		brood.server_tick(tick)
 		t = _lap(&"mates_brood", t)
 		emotes.server_tick(tick)
+		orders.server_tick(tick)
 		t = _lap(&"courtship", t)
 		wild.server_tick(tick)
 		t = _lap(&"wild", t)

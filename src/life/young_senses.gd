@@ -23,3 +23,22 @@ var food_in_reach := false
 var parent_id := 0
 var parent_pos := Vector3.INF
 var parent_airborne := false
+## The player that ordered it (OrderRules): its dragon's net id (0 = not
+## in the game), where it is and whether it flies.
+var owner_id := 0
+var owner_pos := Vector3.INF
+var owner_airborne := false
+## Told to attack: the dragon it fights (as MotherSenses) or the animal or
+## human it goes for.
+var foe_id := 0
+var foe_pos := Vector3.INF
+var foe_airborne := false
+var foe_in_claw := false
+var foe_in_bite := false
+var foe_in_ability := false
+var ability_ready := false
+var threat_id := 0
+var threat_pos := Vector3.INF
+var threat_in_reach := false
+var claw_ready := true
+var bite_ready := true

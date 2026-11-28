@@ -132,6 +132,8 @@ func hurt_dragon(target: Dragon, amount: float, attacker: Dragon = null) -> floa
 		return 0.0
 	var lost := apply_damage(target, amount * dealt_ratio(attacker, target), attacker.net_id)
 	_cue_hit(target, lost)
+	if session.orders != null:
+		session.orders.note_blow(target, attacker)
 	if target.vitals.dead and lost > 0.0:
 		# An NPC dragon's kills are counted on its record, however it struck.
 		var by := session.npc_of(attacker)
@@ -175,6 +177,8 @@ func hurt_body(target: PlayerBody, amount: float, from: Vector3 = Vector3.INF, a
 			session.rides.hurt_horse(player, shares[0] * ratios.damage_taken, -attacker.net_id if attacker != null else 0)
 	var lost := target.vitals.damage(amount, ratios)
 	_cue_hit(target, lost)
+	if session.orders != null:
+		session.orders.note_blow(target, attacker)
 	if lost > 0.0 and target.vitals.dead and attacker != null:
 		var npc := session.npc_of(attacker as Dragon) if attacker is Dragon else null
 		if npc != null:
@@ -211,6 +215,8 @@ func hurt_by(target: Dragon, amount: float, attacker: PlayerBody) -> float:
 	var ratios := session.settings.effective()
 	var lost := apply_damage(target, amount * CombatRules.dealt_ratio(attacker.owner_peer != 0, target.owner_peer != 0, ratios), attacker.net_id)
 	_cue_hit(target, lost)
+	if session.orders != null:
+		session.orders.note_blow(target, attacker)
 	if target.vitals.dead and lost > 0.0 and attacker.owner_peer != 0:
 		session.give_xp_to_body(attacker.net_id, LevelRules.dragon_kill_xp(target.stage.size), "killed a %s dragon" % target.species.id)
 	return lost

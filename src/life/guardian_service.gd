@@ -38,14 +38,27 @@ func _run(m: Guardian, tick: int, dt: float, needs: Dictionary, guards: bool) ->
 	var d := m.dragon
 	var brain := m.brain
 	var pilot := m.pilot
-	if tick % SENSE_EVERY == 0:
-		m.threat_id = _find_threat(m)
-		m.food_waiting = _food_waiting(m)
-		m.foe_id = _find_foe(m, guards)
 	var s := MotherSenses.new()
 	s.position = pilot.position
 	s.yaw = pilot.yaw
 	s.on_ground = pilot.on_ground()
+	var owner_name := brain.order_by if brain.order_by != "" else m.owner
+	var owner: Dragon = session.orders.owner_dragon(owner_name) if m.is_mate() and brain.order != OrderRules.HOME else null
+	if owner != null:
+		s.owner_id = owner.net_id
+		s.owner_pos = owner.global_position
+		s.owner_airborne = owner.motion.mode == DragonMode.AIR
+	var acting := brain.acting_order(s)
+	if tick % SENSE_EVERY == 0:
+		m.food_waiting = _food_waiting(m)
+		if acting == OrderRules.ATTACK:
+			m.hostile = session.orders.hostile_for(owner_name, m.hostile)
+			m.threat_id = m.hostile if m.hostile > 0 else 0
+			m.foe_id = -m.hostile if m.hostile < 0 else _find_foe(m, false)
+		else:
+			m.hostile = 0
+			m.threat_id = _find_threat(m) if acting == OrderRules.HOME else 0
+			m.foe_id = _find_foe(m, guards and acting == OrderRules.HOME)
 	s.young = needs["young"]
 	s.eaters = needs["eaters"]
 	s.hungry = needs.get("hungry", needs["eaters"])

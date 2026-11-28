@@ -29,6 +29,8 @@ var warned_cold := false
 var cause := ""
 ## It is grown and leaving: its record is already gone from the nest.
 var leaving := false
+## Told to attack: the hostile it goes for (HostileRules key; 0 = none).
+var hostile := 0
 var leave_seconds := 0.0
 ## Food it has eaten (tests).
 var eaten := 0.0

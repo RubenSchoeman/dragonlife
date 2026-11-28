@@ -51,3 +51,32 @@ static func _register_emote(session: Session) -> void:
 			return "Target a dragon first (target nearest)"
 		return "You send %s to %s" % [EmoteRules.label(StringName(a[0])).to_lower(), t.target_name()],
 		"emote [menu | family | <emote>]: the emotes for your target (hold R); your family; send one (mating_call, follow, all_stay, ...)")
+
+	DebugConsole.register("order", func(a: PackedStringArray) -> String:
+		return _order(session, a),
+		"order [<follow|stay|home|attack> [mate | young | all | <young id>]]: your family's orders; give one at once (no emote, no reach; server)")
+
+
+static func _order(session: Session, a: PackedStringArray) -> String:
+	if not session.is_server() or session.world == null:
+		return "Only the server knows about orders"
+	var d := session.local_dragon
+	if d == null:
+		return "order needs a local dragon"
+	var orders := session.orders
+	if a.is_empty():
+		return orders.describe(d.player_name)
+	var order := StringName(a[0])
+	if not OrderRules.valid(order):
+		return "usage: order [<follow|stay|home|attack> [mate | young | all | <young id>]]"
+	var n := session.nesting.nest_of(d.player_name)
+	if n == null:
+		return "You have no nest, so no family to order"
+	var who := a[1] if a.size() > 1 else "all"
+	if who in ["mate", "all"]:
+		orders.set_mate(n, order, d.player_name)
+	if who != "mate":
+		for y in session.brood.of_nest(n.id):
+			if OrderRules.obeys(y.dragon.is_egg(), y.leaving) and (who in ["young", "all"] or (who.is_valid_int() and y.young_id == who.to_int())):
+				orders.set_young(n, y, order, d.player_name)
+	return orders.describe(d.player_name)

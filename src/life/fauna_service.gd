@@ -175,6 +175,8 @@ func damage(id: int, amount: float, killer: int = 0, breath: bool = false, from:
 	if c != null:
 		amount = before - maxf(c.health, 0.0)
 	if c != null and amount > 0.0:
+		if killer < 0 and session.orders != null:
+			session.orders.note_struck(-killer, HostileRules.creature_key(id))
 		var at := CombatRules.centre(c)
 		if not c.def.is_siege():
 			session.blood("c%d" % id, at, minf(amount, before), c.def.length * c.scale / 1.6)
@@ -295,6 +297,8 @@ func _apply(events: Array[Dictionary]) -> void:
 					session.combat.hurt_dragon(d, e["damage"])
 					var by: Creature = e["creature"]
 					sim.dragon_attacked(by.id)
+					if session.orders != null:
+						session.orders.note_hurt(d.net_id, HostileRules.creature_key(by.id))
 					# Only the bite that strikes it down counts (two raiders may bite in one step).
 					if by.raid != 0 and d.vitals.dead and not was_dead:
 						session.raids.struck(by.raid, d.net_id)

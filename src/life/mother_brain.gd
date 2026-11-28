@@ -13,12 +13,17 @@ extends RefCounted
 ## `deliver`, `carrying`).
 ## A resident guardian (a mate) never leaves: with no young it guards the
 ## nest all the same. Told to `brood`, it guards from the middle of the nest
-## instead of its post: it sits on the eggs and keeps them warm. See docs/design/life_cycle.md, "Mother", and
-## docs/design/nesting.md, "The mate".
+## instead of its post: it sits on the eggs and keeps them warm.
+## A mate takes its player's orders (OrderRules; docs/design/kin.md,
+## decision 9): `home` is all of the above; `follow` escorts its player,
+## `stay` stands where it was told, `attack` escorts and fights the hostile
+## its service names (a dragon as its foe, an animal or human as its
+## threat); with its player out of the game a follower acts as at home.
+## See docs/design/life_cycle.md, "Mother", and docs/design/nesting.md, "The mate".
 
-enum State { COME_HOME, GUARD, CHASE, DELIVER, FORAGE_OUT, FORAGE_WAIT, LEAVE, GONE, FIGHT }
+enum State { COME_HOME, GUARD, CHASE, DELIVER, FORAGE_OUT, FORAGE_WAIT, LEAVE, GONE, FIGHT, ESCORT, STAY }
 
-const STATE_NAMES: Array[String] = ["coming home", "guarding", "chasing", "delivering", "flying out", "foraging", "leaving", "gone", "fighting"]
+const STATE_NAMES: Array[String] = ["coming home", "guarding", "chasing", "delivering", "flying out", "foraging", "leaving", "gone", "fighting", "following", "staying"]
 
 ## She stands this far from the nest's middle (m): at the ring, off the eggs.
 const POST_DISTANCE := 5.5
@@ -74,6 +79,11 @@ var brood := false
 ## A foraging trip was asked for (console, tests): made at the next chance
 ## even with nobody to feed.
 var fetch_asked := false
+## Its player's order (a mate; OrderRules) and where it stays.
+var order: StringName = OrderRules.HOME
+var stay_at := Vector3.INF
+## The player that gave it ("" = its nest's owner).
+var order_by := ""
 
 ## Order for the pilot.
 var target := Vector3.INF
@@ -151,6 +161,24 @@ func move_nest(p_nest: Vector3) -> void:
 		state = State.COME_HOME
 
 
+## Its player orders it (OrderRules); `at` is where it is (the stay spot).
+func set_order(p_order: StringName, at: Vector3, by: String = "") -> void:
+	order = p_order
+	order_by = by
+	stay_at = at if p_order == OrderRules.STAY else Vector3.INF
+	if state != State.FIGHT and state != State.GONE:
+		state = State.COME_HOME if p_order == OrderRules.HOME else (State.STAY if p_order == OrderRules.STAY else State.ESCORT)
+
+
+## The order it acts on now: a follower whose player is not here acts as at home.
+func acting_order(s: MotherSenses) -> StringName:
+	if OrderRules.follows(order) and s.owner_id == 0:
+		return OrderRules.HOME
+	if order == OrderRules.STAY and stay_at == Vector3.INF:
+		return OrderRules.HOME
+	return order
+
+
 ## One tick: `delta` real seconds, `hours` in-game hours.
 func step(s: MotherSenses, delta: float, hours: float) -> void:
 	claw_target = 0
@@ -183,6 +211,27 @@ func step(s: MotherSenses, delta: float, hours: float) -> void:
 	if state == State.FIGHT:
 		# It is dead or gone: back to the nest (or away, with no young left).
 		foe = 0
+		state = State.COME_HOME
+	var acting := acting_order(s)
+	if acting != OrderRules.HOME:
+		# Ordered away from the nest: no trips, no food in its mouth.
+		carrying = false
+		if acting == OrderRules.STAY:
+			state = State.STAY
+			_stay(s, delta)
+		elif acting == OrderRules.ATTACK and s.threat_id != 0:
+			state = State.CHASE
+			_go(s.threat_pos, false)
+			run = true
+			face_yaw = atan2(-(s.threat_pos.x - s.position.x), -(s.threat_pos.z - s.position.z))
+			look_yaw = face_yaw
+			if s.claw_ready and s.threat_in_reach:
+				claw_target = s.threat_id
+		else:
+			state = State.ESCORT
+			_escort(s)
+		return
+	if state == State.ESCORT or state == State.STAY or (state == State.CHASE and s.threat_id == 0):
 		state = State.COME_HOME
 	if s.young == 0 and state != State.LEAVE and not resident:
 		# Nobody needs her any more.
@@ -220,13 +269,40 @@ func step(s: MotherSenses, delta: float, hours: float) -> void:
 				state = State.GONE
 
 
+## With its player: OrderRules.escort.
+func _escort(s: MotherSenses) -> void:
+	var m := OrderRules.escort(s.position, s.on_ground, true, s.owner_pos, s.owner_airborne, OrderRules.MATE_KEEP)
+	_go(m["target"], m["fly"])
+	run = m["run"]
+	look_yaw = atan2(-(s.owner_pos.x - s.position.x), -(s.owner_pos.z - s.position.z))
+
+
+## At its stay spot, looking about.
+func _stay(s: MotherSenses, delta: float) -> void:
+	if _flat(s.position, stay_at) > OrderRules.STAY_ARRIVE or not s.on_ground:
+		_go(stay_at, false)
+		run = _flat(s.position, stay_at) > OrderRules.RUN_GAP
+		return
+	target = Vector3.INF
+	fly = false
+	_look_in -= delta
+	if _look_in <= 0.0:
+		_look_in = LOOK_SECONDS * _rng.randf_range(0.6, 1.4)
+		_guard_look = _rng.randf_range(-PI, PI)
+	look_yaw = _guard_look
+
+
 func _come_home(s: MotherSenses) -> void:
 	if s.on_ground and s.threat_id != 0:
 		state = State.CHASE
 		_chase(s)
 		return
-	# In the air this lands at the post; on the ground it walks there.
+	# In the air this lands at the post; on the ground it walks there, or
+	# takes off when the post is far (a mate sent home from afar).
 	var spot := guard_spot()
+	if s.on_ground and _flat(s.position, spot) > FLY_RANGE:
+		_go(spot + Vector3.UP * TRAVEL_HEIGHT, true)
+		return
 	_go(spot, false)
 	if s.on_ground and _flat(s.position, spot) < POST_ARRIVE:
 		_timer = DELIVER_SECONDS

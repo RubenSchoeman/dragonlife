@@ -36,3 +36,8 @@ var foe_in_bite := false
 var foe_in_ability := false
 ## Her ability bar (and the time since her last shot) allows the ability.
 var ability_ready := false
+## The player that gave it orders (a mate): its dragon's net id (0 = not
+## in the game, dead), where it is and whether it flies.
+var owner_id := 0
+var owner_pos := Vector3.INF
+var owner_airborne := false

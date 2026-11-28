@@ -23,6 +23,8 @@ var threat_id := 0
 var food_waiting := false
 ## The dragon it fights (net id; 0 = none), looked up a few times a second.
 var foe_id := 0
+## Told to attack: the hostile it goes for (HostileRules key; 0 = none).
+var hostile := 0
 ## For the `mother` and `mate` commands and tests.
 var deliveries := 0
 

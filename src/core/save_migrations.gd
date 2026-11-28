@@ -13,7 +13,7 @@ static var STEPS := {
 	"entities": [_entities_1_to_2, _entities_2_to_3],
 	"edits": [],
 	# nests.json (Phase 10): the nests players built. Format 1 is the first.
-	"nests": [_nests_1_to_2, _nests_2_to_3, _nests_3_to_4, _nests_4_to_5],
+	"nests": [_nests_1_to_2, _nests_2_to_3, _nests_3_to_4, _nests_4_to_5, _nests_5_to_6],
 	# castles.json (Phase 16): castles that differ from the seed. Format 1 is the first.
 	"castles": [_castles_1_to_2, _castles_2_to_3, _castles_3_to_4],
 	# farms.json (Phase 25): farms that differ from the seed. Format 1 is the first.
@@ -271,6 +271,27 @@ static func _nests_4_to_5(d: Dictionary) -> Dictionary:
 							y["elements"] = [sp]
 						if not (y as Dictionary).has("kin"):
 							y["kin"] = sp
+	return d
+
+
+## Nests 6 (Phase 31 task c3): a mate and each young have their player's
+## `order` (OrderRules: home, follow, stay, attack; with `stay_at` and
+## `order_by`). Format-5 dragons had no orders: they kept to the nest.
+static func _nests_5_to_6(d: Dictionary) -> Dictionary:
+	var list: Variant = d.get("nests", [])
+	if list is Array:
+		for e: Variant in list:
+			if not (e is Dictionary):
+				continue
+			var n := e as Dictionary
+			var mate: Variant = n.get("mate", {})
+			if mate is Dictionary and not (mate as Dictionary).is_empty() and not (mate as Dictionary).has("order"):
+				mate["order"] = "home"
+			var young: Variant = n.get("young", [])
+			if young is Array:
+				for y: Variant in young:
+					if y is Dictionary and not (y as Dictionary).has("order"):
+						y["order"] = "home"
 	return d
 
 

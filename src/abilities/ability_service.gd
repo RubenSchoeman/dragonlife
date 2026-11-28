@@ -490,6 +490,8 @@ func _impact(p: Projectile, ground: bool) -> void:
 			_affect_dragon(d, ab, p.position, dir, by_dragon)
 		if p.creature_id != 0 and session.fauna.sim != null:
 			session.fauna.sim.dragon_attacked(p.creature_id)
+			if session.orders != null:
+				session.orders.note_hurt(d.net_id, HostileRules.creature_key(p.creature_id))
 	for h in _shot_humans(p):
 		if not AbilityRules.in_splash(ab, p.position, h.hit_centre(), h.hit_radius(), not ground):
 			continue

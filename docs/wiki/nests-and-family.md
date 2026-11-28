@@ -80,7 +80,18 @@ Hold **R** on a dragon to open the emote menu (see [Controls](controls.md)). Wha
 - **A strange dragon**: the *Mating call* (above).
 - **Your family** — your mate, a wild dragon that accepted you and follows you, your young, the player you share your nest with: *Follow me*, *Stay*, *Go home*, *Attack*, and the same four for **all** your family.
 
-Everyone within 150 m sees what you said as a word over your dragon's head. An order to the player you share your nest with shows on their screen. *(Mates and young do not act on orders yet: that comes in the next update.)*
+Everyone within 150 m sees what you said as a word over your dragon's head. An order to the player you share your nest with shows on their screen.
+
+Your **mate** and your **young** (once hatched) do as they are told, and remember it (it is saved):
+
+| Order | What they do |
+|---|---|
+| *Go home* | What they always did: the mate guards the nest, fetches food and sits on the eggs; the young stay in the nest (a juvenile follows a parent near it). A mate far away flies home. |
+| *Follow me* | They go with you, on foot or in the air (a hatchling walks below you), even far from the nest. One left far behind (250 m) catches up with you. They fight only what hurts them, and the mate stops fetching food and sitting on the eggs. |
+| *Stay* | They stay where they stood when told, and stay there while you are away. |
+| *Attack* | They follow you and go for **hostiles** near you (within 60 m): first what you struck in the last 30 s, then whatever hurt you or your family in the last 30 s, raiders, soldiers attacking dragons, and wild dragons attacking you or your family. They fight with claws, teeth and (against dragons) their ability. |
+
+An order for **all** reaches your mate and every hatched young within 150 m of you (and shows on the screen of the player you share your nest with). Eggs take no orders, nor does a wild dragon that is following you home. A hungry young still eats food near it first. While you are out of the game, a mate or young told to follow or attack keeps to the nest (the order stays for when you come back).
 
 ## Eggs
 

@@ -28,6 +28,8 @@ var mates := {}
 ## Mates settled and killed so far (tests).
 var settled := 0
 var deaths := 0
+## Followers put down by their player (tests).
+var catch_ups := 0
 var _spawned := 0
 
 
@@ -47,6 +49,8 @@ func server_tick(tick: int) -> void:
 	for g: Guardian in mates.values():
 		var n: BuiltNest = session.nesting.nests.get(g.nest_id)
 		if n != null:
+			if tick % CHECK_EVERY == 0:
+				_catch_up(g, n)
 			g.brain.brood = session.brood.needs_brooding(n)
 			_run(g, tick, dt, needs_of(n), true)
 
@@ -192,14 +196,40 @@ func _check() -> void:
 		if n == null or not n.has_mate():
 			print("[life] %s's mate leaves (no nest)" % owner)
 			_remove(g)
-		elif not _near(n.position, viewers, DESPAWN_RADIUS):
+		elif not _near(session.orders.anchor_of(n, n.mate)[0], viewers, DESPAWN_RADIUS):
 			keep_health(n, g.dragon.vitals.health.value, session.world.clock.seconds)
 			_remove(g)
 	for n: BuiltNest in session.nesting.nests.values():
 		if n.has_mate() and _grown_up(n):
 			_parent_leaves(n)
-		if n.has_mate() and not mates.has(n.owner) and _near(n.position, viewers, SPAWN_RADIUS):
-			_spawn(n, n.position + Vector3.UP * 0.5, n.yaw)
+		if not n.has_mate() or mates.has(n.owner):
+			continue
+		# Where it belongs: the nest, where it was told to stay, or by the player it follows.
+		var anchor: Array = session.orders.anchor_of(n, n.mate)
+		if _near(anchor[0], viewers, SPAWN_RADIUS):
+			var at: Vector3 = anchor[0]
+			if anchor[1]:
+				var od := session.orders.owner_dragon(_follows_whom(n.mate, n))
+				at = OrderRules.catch_up_spot(at, od.motion.yaw if od != null else 0.0, 0)
+			_spawn(n, at + Vector3.UP * 0.5, n.yaw)
+
+
+## The player a record's order follows (its giver, else the nest's owner).
+static func _follows_whom(rec: Dictionary, n: BuiltNest) -> String:
+	var by := OrderRules.read_by(rec)
+	return by if by != "" else n.owner
+
+
+## A follower left far behind its player is put down near it (OrderRules.CATCH_UP).
+func _catch_up(g: Guardian, n: BuiltNest) -> void:
+	if not OrderRules.follows(g.brain.order) or g.brain.state == MotherBrain.State.FIGHT:
+		return
+	var od := session.orders.owner_dragon(_follows_whom(n.mate, n))
+	if od == null or not OrderRules.must_catch_up(g.pilot.position, od.global_position):
+		return
+	g.pilot.place(OrderRules.catch_up_spot(od.global_position, od.motion.yaw, 0), od.motion.yaw, false)
+	g.npc.show()
+	catch_ups += 1
 
 
 static func _near(at: Vector3, viewers: Array[Vector3], radius: float) -> bool:
@@ -220,6 +250,7 @@ func _spawn(n: BuiltNest, at: Vector3, yaw: float) -> Guardian:
 	g.owner = n.owner
 	g.brain = MotherBrain.new(n.position, hash([int(n.mate.get("seed", 0)), _spawned]))
 	g.brain.resident = true
+	g.brain.set_order(OrderRules.read(n.mate), OrderRules.read_stay(n.mate), OrderRules.read_by(n.mate))
 	g.pilot = NpcPilot.new(def, WorldCreatureTerrain.new(session.world))
 	g.pilot.place(at, yaw, false)
 	g.dragon = session.add_npc_dragon(def, "%s's mate" % n.owner, at, yaw, null, NpcDragon.KIND_MATE)
