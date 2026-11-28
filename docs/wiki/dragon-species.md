@@ -47,9 +47,15 @@ Press or hold **Q**. Abilities use the violet ability bar. Hatchlings have none,
 <!-- table:abilities -->
 | Ability | Species | Cost (bar of 100) | Reach | Damage | Effects |
 |---|---|---|---|---|---|
-| **Fire breath** | Fire dragon | 12/s (a full bar lasts 8 s) | 14 m cone, ±18° | 20/s | sets on fire: 5/s for 4 s; burns edible plants bare; cooks bodies (+50 % food) |
+| **Crystal shot** | Crystal dragon (earth + ice) | 14 a shot (7 shots), 0.8 s apart | a lobbed shot, 45 m/s | 35 a hit, 1.2 m splash | slows to 50 % for 3 s |
+| **Fire breath** | Fire dragon | 12/s (a full bar lasts 8 s) | 14 m cone, ±18° | 20/s | burns: 5/s for 4 s; burns edible plants bare; cooks bodies (+50 % food) |
 | **Frost breath** | Ice dragon | 12/s (a full bar lasts 8 s) | 12 m cone, ±20° | 12/s | slows to 30 % for 5 s; freezes bodies (no rotting for 10 min) |
+| **Hail breath** | Hail dragon (ice + water) | 12/s (a full bar lasts 8 s) | 13 m cone, ±17° | 14/s | slows to 40 % for 4 s; freezes bodies (no rotting for 10 min) |
+| **Lightning bolt** | Lightning dragon (fire + ice) | 14 a shot (7 shots), 0.8 s apart | a straight shot, 80 m/s, 80 m | 32 a hit, 1.2 m splash | burns: 4/s for 3 s |
+| **Magma spit** | Magma dragon (earth + fire) | 16 a shot (6 shots), 1 s apart | a lobbed shot, 30 m/s | 40 a hit, 2 m splash | burns: 6/s for 4 s; knocks a small crater where it lands |
+| **Mud spit** | Mud dragon (earth + water) | 12 a shot (8 shots), 0.8 s apart | a lobbed shot, 30 m/s | 25 a hit, 2.5 m splash | slows to 35 % for 5 s; puts out fires where it lands; knocks a small crater where it lands |
 | **Rock spit** | Earth dragon | 15 a shot (6 shots), 0.8 s apart | a lobbed shot, 35 m/s | 45 a hit, 1.5 m splash | knocks a small crater where it lands; hold while digging: digs 1.6× faster and wider |
+| **Steam breath** | Steam dragon (fire + water) | 12/s (a full bar lasts 8 s) | 12 m cone, ±23° | 10/s | burns: 3/s for 3 s; bare plants regrow at once; cooks bodies (+50 % food) |
 | **Water jet** | Water dragon | 10/s (a full bar lasts 10 s) | 18 m cone, ±8° | 6/s | pushes away at 12 m/s; bare plants regrow at once |
 <!-- /table -->
 
@@ -61,3 +67,20 @@ Press or hold **Q**. Abilities use the violet ability bar. Hatchlings have none,
 - **Rock spit** is lobbed, so aim a little high for far targets. Each rock knocks a small crater in the ground. Hold **Q** while digging to dig faster and wider.
 
 The *Inner fire* upgrade makes your ability stronger (see [Levels and upgrades](levelling.md)).
+
+## Hybrids
+
+Any two adult dragons can pair, whatever their species ([Nests and family](nests-and-family.md)). Each young takes one element from each parent (fire, water, ice or earth) and the body of one of them. Two parents of the same element have a pure young; two different elements make a **hybrid**: it has its body species' strengths, home and food, but its own ability, and its colours lean towards its kind (its wings are the other parent's). A hybrid passes on one of its two elements. Hybrids hatch only from eggs: the start menu offers the four species.
+
+<!-- table:hybrids -->
+| Hybrid | Parents' elements | Ability |
+|---|---|---|
+| **Crystal dragon** | earth + ice | Crystal shot |
+| **Hail dragon** | ice + water | Hail breath |
+| **Lightning dragon** | fire + ice | Lightning bolt |
+| **Magma dragon** | earth + fire | Magma spit |
+| **Mud dragon** | earth + water | Mud spit |
+| **Steam dragon** | fire + water | Steam breath |
+<!-- /table -->
+
+A hybrid young eats what the young of either parent's species eat.

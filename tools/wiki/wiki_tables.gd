@@ -24,6 +24,7 @@ func tables() -> Dictionary:
 		"species_body": species_body(),
 		"species_life": species_life(),
 		"abilities": abilities(),
+		"hybrids": hybrids(),
 		"stages": stages(),
 		"foods": foods(),
 		"fauna": fauna(),
@@ -123,6 +124,15 @@ func species_life() -> String:
 			"Mother brings", "Young eat", "Egg keeps warm alone"], rows)
 
 
+## Phase 31: what two elements make (content/hybrids/).
+func hybrids() -> String:
+	var rows: Array = []
+	for h: Resource in reg.all("hybrids"):
+		var a: Resource = reg.get_def("abilities", h.ability)
+		rows.append(["**%s**" % h.display_name, " + ".join(h.elements), a.display_name if a != null else String(h.ability)])
+	return _table(["Hybrid", "Parents' elements", "Ability"], rows)
+
+
 func abilities() -> String:
 	var rows: Array = []
 	for a: Resource in reg.all("abilities"):
@@ -133,12 +143,15 @@ func abilities() -> String:
 		for d: Resource in reg.all("dragons"):
 			if d.ability == a.id:
 				users.append(d.display_name)
+		for h: Resource in reg.all("hybrids"):
+			if h.ability == a.id:
+				users.append("%s (%s)" % [h.display_name, " + ".join(h.elements)])
 		var cost: String
 		var reach: String
 		var hit: String
 		if a.kind == &"projectile":
 			cost = "%s a shot (%s shots), %s s apart" % [_n(a.energy_per_use), _n(floor(100.0 / a.energy_per_use), 0), _n(a.cooldown)]
-			reach = "a lobbed shot, %s m/s" % _n(a.speed)
+			reach = ("a straight shot, %s m/s, %s m" % [_n(a.speed), _n(a.speed * a.max_flight, 0)]) if a.gravity <= 0.0 else "a lobbed shot, %s m/s" % _n(a.speed)
 			hit = "%s a hit" % _n(a.damage)
 			if a.splash_radius > 0.0:
 				hit += ", %s m splash" % _n(a.splash_radius)
@@ -148,12 +161,16 @@ func abilities() -> String:
 			hit = "%s/s" % _n(a.damage_per_second)
 		var extra := PackedStringArray()
 		match a.effect:
-			&"burn": extra.append("sets on fire: %s/s for %s s" % [_n(a.effect_strength), _n(a.effect_seconds)])
+			&"burn": extra.append("burns: %s/s for %s s" % [_n(a.effect_strength), _n(a.effect_seconds)])
 			&"slow": extra.append("slows to %s %% for %s s" % [_n(a.effect_strength * 100.0, 0), _n(a.effect_seconds)])
 			&"push": extra.append("pushes away at %s m/s" % _n(a.effect_strength))
-		match a.plant_effect:
-			&"burn": extra.append("burns edible plants bare")
-			&"water": extra.append("bare plants regrow at once")
+		if a.kind == &"projectile":
+			if a.plant_effect == &"water":
+				extra.append("puts out fires where it lands")
+		else:
+			match a.plant_effect:
+				&"burn": extra.append("burns edible plants bare")
+				&"water": extra.append("bare plants regrow at once")
 		match a.corpse_effect:
 			&"cook": extra.append("cooks bodies (+50 % food)")
 			&"freeze": extra.append("freezes bodies (no rotting for %s min)" % _n(a.corpse_seconds / 60.0, 0))

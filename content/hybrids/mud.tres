@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HybridDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/dragon/hybrid_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mud"
+display_name = "Mud dragon"
+elements = Array[StringName]([&"earth", &"water"])
+ability = &"mud_spit"
+tint = Color(0.38, 0.27, 0.16, 1)

@@ -49,6 +49,10 @@ extends BodyDef
 ## Id of its ability (`content/abilities/`), used with the ability key; it
 ## spends the ability bar (`energy`). Empty = none.
 @export var ability := &""
+## Its element (Phase 31): what it passes on to its young. Two parents of
+## different elements have a hybrid young (`content/hybrids/`, HybridDef).
+## Empty = its id. See docs/design/kin.md.
+@export var element := &""
 ## Foods that refill the ability bar: food id -> energy per whole portion
 ## eaten (on top of the food and water it gives). Other species get only
 ## the food. See docs/design/abilities.md "Recharge".
@@ -226,6 +230,11 @@ func energy_for_item(item: FoodItem) -> float:
 ## True when `content/dragons/<id>.tres` exists.
 static func exists(wanted: StringName) -> bool:
 	return ContentRegistry.has("dragons", wanted)
+
+
+## Its element (`element`, or its id when none is set).
+func element_id() -> StringName:
+	return element if element != &"" else id
 
 
 ## The def with this id from `content/dragons/`, or a default one.

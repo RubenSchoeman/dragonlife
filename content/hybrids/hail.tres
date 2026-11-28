@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HybridDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/dragon/hybrid_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hail"
+display_name = "Hail dragon"
+elements = Array[StringName]([&"ice", &"water"])
+ability = &"hail_breath"
+tint = Color(0.85, 0.92, 1, 1)

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AbilityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/abilities/ability_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mud_spit"
+display_name = "Mud spit"
+kind = &"projectile"
+energy_per_second = 10.0
+energy_per_use = 12.0
+cooldown = 0.8
+speed = 30.0
+gravity = 12.0
+damage = 25.0
+splash_radius = 2.5
+effect = &"slow"
+effect_strength = 0.35
+effect_seconds = 5.0
+plant_effect = &"water"
+crater_radius = 0.6
+color = Color(0.35, 0.25, 0.15, 1)
+particle_size = 0.45
+sound = &"rock_spit"
+hit_sound = &"splash"
+stone_ratio = 1.5
+wood_ratio = 1.2

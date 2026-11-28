@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 33
+const PROTOCOL_VERSION := 34
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -557,6 +557,14 @@ func set_npc_stage(d: Dragon, stage: GrowthStageDef) -> void:
 	d.set_stage(stage)
 	if config.mode != NetConfig.Mode.SINGLEPLAYER:
 		dragon_stage.rpc(d.net_id, String(stage.id))
+
+
+## Server: dragon `d` becomes body `species` with `elements` (Phase 31: a
+## hybrid young or mate, a player taking over its young), on every peer.
+func set_dragon_kind(d: Dragon, species: DragonDef, elements: Array[StringName]) -> void:
+	d.set_kind(species, elements)
+	if config.mode != NetConfig.Mode.SINGLEPLAYER:
+		dragon_kind.rpc(d.net_id, String(d.species.id), LineageRules.write(d.elements))
 
 
 ## Makes a player's dragon a fresh egg where it stands: age 0, full bars,
@@ -1783,6 +1791,8 @@ func _send_spawn(peer: int, b: PlayerBody, bytes: PackedByteArray) -> void:
 			spawn_dragon.rpc_id(peer, d.net_id, d.owner_peer, d.player_name, String(d.def.id), String(d.stage.id), bytes)
 			if not d.experience.upgrades.is_empty():
 				dragon_ranks.rpc_id(peer, d.net_id, d.experience.upgrades)
+			if d.is_hybrid():
+				dragon_kind.rpc_id(peer, d.net_id, String(d.species.id), LineageRules.write(d.elements))
 		PlayerBody.KIND_HUMAN:
 			var h := b as HumanBody
 			spawn_human.rpc_id(peer, h.net_id, h.owner_peer, h.player_name, String(h.def.id), bytes)
@@ -1973,6 +1983,16 @@ func dragon_ranks(id: int, ranks: Dictionary) -> void:
 	if d != null and d.experience.upgrades != ranks:
 		d.experience.upgrades = ranks.duplicate()
 		d.regrow()
+
+
+## A dragon's body species and elements (Phase 31; sent to every peer, and
+## with `spawn_dragon` for a hybrid).
+@rpc("authority", "call_remote", "reliable")
+func dragon_kind(id: int, species: String, elements: Array) -> void:
+	var d: Dragon = dragons.get(id)
+	if d != null and DragonDef.exists(StringName(species)):
+		var def := DragonDef.load_by_id(StringName(species))
+		d.set_kind(def, LineageRules.read(elements, def.element_id()))
 
 
 ## The server's word on the local dragon's age (days).

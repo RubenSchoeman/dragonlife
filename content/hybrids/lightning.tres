@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HybridDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/dragon/hybrid_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lightning"
+display_name = "Lightning dragon"
+elements = Array[StringName]([&"fire", &"ice"])
+ability = &"lightning_bolt"
+tint = Color(0.7, 0.75, 1, 1)

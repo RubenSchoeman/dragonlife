@@ -105,7 +105,7 @@ func settle(w: WildDragon, n: BuiltNest) -> Guardian:
 	var d := w.dragon
 	var clock := session.world.clock
 	var t := w.territory
-	n.mate = {"species": String(d.species.id), "health": snappedf(d.vitals.health.value, 0.01), "seed": t.brain_seed,
+	n.mate = {"species": String(d.species.id), "elements": LineageRules.write(d.elements), "health": snappedf(d.vitals.health.value, 0.01), "seed": t.brain_seed,
 			"cell": [t.cell.x, t.cell.y] if t.from_seed else [], "since_day": snappedf(clock.seconds / clock.day_length, 0.01),
 			"health_at": snappedf(clock.seconds, 0.01)}
 	var at := w.pilot.position
@@ -223,6 +223,7 @@ func _spawn(n: BuiltNest, at: Vector3, yaw: float) -> Guardian:
 	g.pilot = NpcPilot.new(def, WorldCreatureTerrain.new(session.world))
 	g.pilot.place(at, yaw, false)
 	g.dragon = session.add_npc_dragon(def, "%s's mate" % n.owner, at, yaw, null, NpcDragon.KIND_MATE)
+	session.set_dragon_kind(g.dragon, def, LineageRules.read(n.mate.get("elements"), def.element_id()))
 	g.npc = session.npc_of(g.dragon)
 	g.npc.pilot = g.pilot
 	g.npc.mate_of = n.owner

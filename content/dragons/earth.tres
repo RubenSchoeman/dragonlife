@@ -20,6 +20,7 @@ mother_food = &"boar_meat"
 young_foods = Array[StringName]([&"boar_meat"])
 egg_keep_hours = 1.5
 ability = &"rock_spit"
+element = &"earth"
 energy_foods = {
 &"boar_meat": 25.0,
 &"crystal": 18.0

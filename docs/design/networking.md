@@ -63,6 +63,7 @@ All RPCs live on `Session`. Channel 0 is reliable and ordered, so a spawn always
 | `refused` | server → client | reliable | reason (version mismatch, unknown dragon type); then disconnect |
 | `spawn_dragon` | server → client | reliable | id, owner peer, name, dragon type, state |
 | `despawn_dragon` | server → client | reliable | id |
+| `dragon_kind` | server → all | reliable | id, body species, elements (Phase 31: a hybrid, sent with `spawn_dragon` too; a player taking over its young) |
 | `snapshot` | server → client | unreliable ordered (channel 1), 20 per second | server tick + packed states of the dragons that client can see |
 | `report_move` | client → server | unreliable ordered (channel 2), every physics tick (60/s) | client tick, correction number, packed state of own dragon |
 | `correct` | server → client | reliable | correction number, state |

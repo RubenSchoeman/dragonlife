@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HybridDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/dragon/hybrid_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"steam"
+display_name = "Steam dragon"
+elements = Array[StringName]([&"fire", &"water"])
+ability = &"steam_breath"
+tint = Color(0.93, 0.95, 0.97, 1)

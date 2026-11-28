@@ -128,7 +128,7 @@ func test_nests_1_to_2_gives_every_nest_no_mate() -> void:
 	var nests: Array = r["data"]["nests"]
 	assert_eq(r["data"]["format"], SaveMigrations.current("nests"))
 	assert_eq(nests[0]["mate"], {}, "a format-1 nest has no mate")
-	assert_eq(nests[1]["mate"], {"species": "ice"}, "one already there is kept")
+	assert_eq(nests[1]["mate"]["species"], "ice", "one already there is kept")
 	assert_eq(r["data"]["next_id"], 3)
 
 
@@ -150,11 +150,23 @@ func test_nests_3_to_4_gives_every_nest_no_partner() -> void:
 	var r := SaveMigrations.upgrade("nests", {"format": 3, "next_id": 2, "nests": [{"id": 1, "owner": "Ann", "species": "fire", "position": [0, 0, 0],
 			"mate": {}, "young": []}]})
 	var n: Dictionary = r["data"]["nests"][0]
-	assert_eq(r["data"]["format"], 4)
+	assert_eq(r["data"]["format"], SaveMigrations.current("nests"))
 	assert_eq(n["partner"], "", "a format-3 nest is one player's")
 	var back := BuiltNest.from_dict(n)
 	assert_false(back.has_partner())
 	assert_true(back.belongs_to("Ann"))
+
+
+func test_nests_4_to_5_gives_mates_and_young_their_elements() -> void:
+	var r := SaveMigrations.upgrade("nests", {"format": 4, "next_id": 2, "nests": [{"id": 1, "owner": "Ann", "partner": "", "species": "fire",
+			"position": [0, 0, 0], "mate": {"species": "water"}, "young": [{"id": 1, "species": "fire", "age": 0.5}]}]})
+	var n: Dictionary = r["data"]["nests"][0]
+	assert_eq(int(r["data"]["format"]), 5)
+	assert_eq(n["mate"]["elements"], ["water"], "a format-4 mate is pure")
+	assert_eq(n["young"][0]["elements"], ["fire"], "a format-4 young is pure")
+	assert_eq(n["young"][0]["kin"], "fire")
+	var back := BuiltNest.from_dict(n)
+	assert_eq(back.young[0]["elements"], ["fire"], "kept by the nest")
 
 
 func test_castles_1_to_2_gives_every_castle_whole_walls() -> void:

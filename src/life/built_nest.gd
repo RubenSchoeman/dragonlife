@@ -23,12 +23,13 @@ var founded_day := 0.0
 ## (NestRules.comfort).
 var materials := {}
 ## Its player's mate, the guardian of the nest ({} = none; MateService):
-## {"species": String, "health": float (-1 = full), "seed": int, "cell":
+## {"species": String, "elements": [String] (Phase 31), "health": float (-1 = full), "seed": int, "cell":
 ## [x, y] of the wild territory it came from ([] = none: it stays empty
 ## while the mate lives), "since_day": float}.
 var mate := {}
 ## Its eggs and young (BroodService), oldest first: {"id": int, "species":
-## String, "age": float days, "health": float (-1 = full), "hunger": float,
+## String (its body), "kin": String (the other parent's species), "elements":
+## [String] (Phase 31, LineageRules), "age": float days, "health": float (-1 = full), "hunger": float,
 ## "warmth": float, "seed": int, "laid_day": float}.
 var young: Array[Dictionary] = []
 ## The id the next egg gets (unique in this nest).

@@ -442,6 +442,10 @@ func _impact(p: Projectile, ground: bool) -> void:
 	# World ratios are about players: an NPC's shot hurts animals as it is.
 	var dmg := base * (1.0 if shot_by != null and shot_by.owner_peer == 0 else ratios.damage_dealt)
 	var hit := PackedStringArray()
+	# A shot's effect (Phase 31: magma burns, mud and crystal slow) on what it hits.
+	var effect := ab.effect != &"none"
+	var dir := p.velocity.normalized() if p.velocity.length_squared() > 0.0001 else Vector3.DOWN
+	var by_dragon := shot_by as Dragon
 	if p.hits_animals() and session.fauna.sim != null and dmg > 0.0:
 		for c: Creature in session.fauna.sim.creatures.values():
 			if p.human_shooter and WeaponService.is_friend(c):
@@ -452,11 +456,15 @@ func _impact(p: Projectile, ground: bool) -> void:
 			c.effects.hit_from = p.position
 			c.scared = maxf(c.scared, 2.0)
 			session.fauna.damage(c.id, dmg, -p.owner_id, true, p.position)
+			if effect and c.is_alive():
+				_affect_creature(c, ab, p.position, dir, p.owner_id, 1.0)
 	for d in _shot_targets(p):
 		if not AbilityRules.in_splash(ab, p.position, CombatRules.dragon_centre(d.def, d.global_position), CombatRules.dragon_radius(d.def), not ground):
 			continue
 		hit.append(d.player_name)
 		session.combat.hurt_by(d, base, shot_by)
+		if effect and by_dragon != null and not d.vitals.dead:
+			_affect_dragon(d, ab, p.position, dir, by_dragon)
 		if p.creature_id != 0 and session.fauna.sim != null:
 			session.fauna.sim.dragon_attacked(p.creature_id)
 	for h in _shot_humans(p):
@@ -464,6 +472,8 @@ func _impact(p: Projectile, ground: bool) -> void:
 			continue
 		hit.append(h.player_name)
 		session.combat.hurt_body(h, base, p.position, shot_by)
+		if effect and by_dragon != null:
+			_affect_human(h, ab, p.position, dir, by_dragon)
 		var by := _player_of(p.owner_id)
 		if by != null:
 			by.human_hits += 1

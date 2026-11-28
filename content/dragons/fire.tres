@@ -17,6 +17,7 @@ young_foods = Array[StringName]([&"lizard_meat"])
 egg_keep_hours = 1.0
 egg_breath_warms = true
 ability = &"fire_breath"
+element = &"fire"
 energy_foods = {
 &"lizard_meat": 120.0,
 &"fire_pepper": 12.0

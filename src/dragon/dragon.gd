@@ -29,6 +29,9 @@ var age_days := 0.0
 ## Its species' ability (from `def.ability`; null = none). The `ability`
 ## command can change it for tests.
 var ability: AbilityDef
+## Its elements (Phase 31): one (its species', a pure dragon) or two (a
+## hybrid; LineageRules). See docs/design/kin.md.
+var elements: Array[StringName] = []
 var motion: DragonMotion
 ## Slowed or pushed by another dragon's ability. The owner's machine moves
 ## the dragon, so it keeps these (the server sends them hits it decides);
@@ -97,6 +100,7 @@ var _egg_broken := false
 
 func _init(p_def: DragonDef = null, p_world: World = null, p_stage: GrowthStageDef = null) -> void:
 	species = p_def if p_def != null else DragonDef.new()
+	elements = [species.element_id()]
 	stage = p_stage if p_stage != null else GrowthRules.adult()
 	def = _grown()
 	world = p_world
@@ -108,13 +112,39 @@ func _init(p_def: DragonDef = null, p_world: World = null, p_stage: GrowthStageD
 ## The ability for its species and stage (none for a stage that cannot use
 ## it). The `ability` command may still swap it for tests.
 func _refresh_ability() -> void:
-	var base := AbilityDef.load_by_id(species.ability) if species.ability != &"" else null
+	var id := HybridRules.ability_id(species, elements)
+	var base := AbilityDef.load_by_id(id) if id != &"" else null
 	ability = UpgradeRules.apply_ability(GrowthRules.grown_ability(base, stage), experience.upgrades)
 
 
 ## Its species' numbers for its stage and upgrades.
 func _grown() -> DragonDef:
-	return UpgradeRules.apply(GrowthRules.grown_def(species, stage), experience.upgrades)
+	var d := UpgradeRules.apply(GrowthRules.grown_def(species, stage), experience.upgrades)
+	HybridRules.tint(d, elements)
+	return d
+
+
+## Becomes a dragon of body `new_species` with `new_elements` (Phase 31: a
+## hybrid, or a player taking over its young): numbers, ability and look.
+func set_kind(new_species: DragonDef, new_elements: Array[StringName]) -> void:
+	if new_species == null:
+		return
+	var els: Array[StringName] = new_elements.duplicate() if not new_elements.is_empty() else [new_species.element_id()]
+	if new_species == species and els == elements:
+		return
+	species = new_species
+	elements = els
+	def = _grown()
+	motion.def = def
+	vitals.resize(def)
+	_refresh_ability()
+	if is_inside_tree():
+		_build_body()
+
+
+## Whether it is a hybrid (two elements).
+func is_hybrid() -> bool:
+	return elements.size() > 1
 
 
 ## Recomputes its numbers and ability after its upgrades changed (bars keep

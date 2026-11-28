@@ -18,6 +18,10 @@ static func register(session: Session) -> void:
 		return AbilityCommands.describe_local(session),
 		"ability [id]: show the dragon's ability and bar; with an id, use that ability instead (server, for testing)")
 
+	DebugConsole.register("hybrid", func(a: PackedStringArray) -> String:
+		return AbilityCommands._hybrid(session, a),
+		"hybrid [element [element]]: show the dragon's elements; with one or two elements (fire, water, ice, earth), make it that (a hybrid of two: steam, magma, lightning, hail, mud, crystal; server, for testing)")
+
 	DebugConsole.register("dragoncorpse", func(a: PackedStringArray) -> String:
 		var d := session.local_dragon
 		if d == null or not session.is_server():
@@ -94,3 +98,22 @@ static func describe_all() -> String:
 	for ab: AbilityDef in ContentRegistry.all("abilities"):
 		lines.append(describe(ab))
 	return "\n".join(lines)
+
+
+static func _hybrid(session: Session, a: PackedStringArray) -> String:
+	var d := session.local_dragon
+	if d == null:
+		return "no local dragon"
+	if not a.is_empty():
+		if not session.is_server():
+			return "Only the server can change elements"
+		var known := {}
+		for sp: DragonDef in ContentRegistry.all("dragons"):
+			known[sp.element_id()] = true
+		for e in a:
+			if not known.has(StringName(e)):
+				return "Unknown element %s (known: %s)" % [e, ", ".join(known.keys())]
+		var els := LineageRules.combine(StringName(a[0]), StringName(a[1] if a.size() > 1 else a[0]))
+		session.set_dragon_kind(d, d.species, els)
+	return "%s: elements %s, ability %s" % [HybridRules.name_of(d.species, d.elements), ", ".join(LineageRules.write(d.elements)),
+			d.ability.display_name if d.ability != null else "none"]

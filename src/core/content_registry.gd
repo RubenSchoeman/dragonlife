@@ -16,6 +16,7 @@ const KINDS := {
 	"fauna": preload("res://src/life/fauna_def.gd"),
 	"abilities": preload("res://src/abilities/ability_def.gd"),
 	"dragons": preload("res://src/dragon/dragon_def.gd"),
+	"hybrids": preload("res://src/dragon/hybrid_def.gd"),
 	"growth": preload("res://src/life/growth_stage_def.gd"),
 	"parts": preload("res://src/combat/part_def.gd"),
 	"nests": preload("res://src/life/nest_def.gd"),
@@ -178,6 +179,23 @@ func _validate() -> void:
 			_need("foods", StringName(food_id), what)
 		for part_id: Variant in dragon.parts:
 			_need("parts", StringName(str(part_id)), what)
+	var elements := {}
+	for dragon: DragonDef in all_raw("dragons"):
+		elements[dragon.element_id()] = true
+	var pairs := {}
+	for h: HybridDef in all_raw("hybrids"):
+		var what := "hybrid %s" % h.id
+		if h.elements.size() != 2 or h.elements[0] == h.elements[1]:
+			_problems.append("%s: wants two different elements" % what)
+			continue
+		for e in h.elements:
+			if not elements.has(e):
+				_problems.append("%s: no dragon has element '%s'" % [what, e])
+		var key := "+".join(LineageRules.write(LineageRules.combine(h.elements[0], h.elements[1])))
+		if pairs.has(key):
+			_problems.append("%s: hybrid %s is already %s" % [what, pairs[key], key])
+		pairs[key] = h.id
+		_need_ability(h.ability, &"dragon", what)
 	for nest: NestDef in all_raw("nests"):
 		var what := "nest %s" % nest.id
 		_need("dragons", nest.id, what)

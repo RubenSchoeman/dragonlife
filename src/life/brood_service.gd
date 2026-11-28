@@ -88,7 +88,9 @@ func of_nest(nest_id: int) -> Array[NestYoung]:
 func needs_of(n: BuiltNest) -> Dictionary:
 	var out := {"young": 0, "eaters": 0, "hungry": 0, "portions": 0.0}
 	var species := DragonDef.load_by_id(n.species)
-	var food := FoodDef.load_by_id(species.mother_food)
+	# The food its mate fetches (MotherBrain: its own species' mother food).
+	var fetcher := DragonDef.load_by_id(StringName(str(n.mate.get("species", n.species)))) if n.has_mate() else species
+	var food := FoodDef.load_by_id(fetcher.mother_food)
 	var food_value := food.food if food != null else 0.0
 	for rec in n.young:
 		var stage := GrowthRules.stage_for(float(rec.get("age", 0.0)))
@@ -99,14 +101,14 @@ func needs_of(n: BuiltNest) -> Dictionary:
 			out["eaters"] += 1
 			var y: NestYoung = young.get("%d:%d" % [n.id, int(rec["id"])])
 			var hunger := y.brain.hunger if y != null else float(rec.get("hunger", 0.0))
-			var max_food := GrowthRules.grown_def(species, stage).max_food
+			var max_food := GrowthRules.grown_def(DragonDef.load_by_id(StringName(str(rec.get("species", n.species)))), stage).max_food
 			if MotherBrain.is_hungry(hunger * max_food, stage.mother_portions * food_value):
 				out["hungry"] += 1
 		out["portions"] += stage.mother_portions
 	# Its players living on as its young (bloodline) are fed too.
 	for owner in n.owners():
 		var p := _owner_dragon(owner)
-		if p != null and p.species.id == n.species and p.stage.mother_feeds:
+		if p != null and p.stage.mother_feeds:
 			out["young"] += 1
 			if not p.is_egg():
 				out["eaters"] += 1
@@ -189,18 +191,28 @@ func try_lay(player: NetPlayer, n: BuiltNest) -> PackedStringArray:
 		last_refusal = why
 		return PackedStringArray([why + "."])
 	d.vitals.food.add(-BroodRules.LAY_FOOD * d.vitals.food.max_value)
-	lay(n)
+	lay(n, d)
 	var text := PackedStringArray(["You lay an egg (%d of %d in this clutch)." % [n.clutch_laid, BroodRules.CLUTCH_MAX]])
 	text.append("Keep it warm: stay by it, or your mate sits on it." if n.has_mate() else "Keep it warm: one of you must stay by it.")
 	return text
 
 
-## Server: a new egg in nest `n` (no questions asked: console, tests).
-func lay(n: BuiltNest) -> NestYoung:
+## Server: a new egg in nest `n` (no questions asked: console, tests),
+## laid by `layer` (null = its owner). It takes its body species and
+## elements from both parents (LineageRules): the layer and the nest's mate
+## or the other of the pair.
+func lay(n: BuiltNest, layer: Dragon = null) -> NestYoung:
 	var clock := session.world.clock
 	var day := clock.seconds / clock.day_length
-	var rec := {"id": n.next_young, "species": String(n.species), "age": 0.0, "health": -1.0, "hunger": 0.0, "warmth": 1.0,
-			"seed": hash([session.world.world_seed, n.id, n.next_young]), "laid_day": snappedf(day, 0.01)}
+	var seed := hash([session.world.world_seed, n.id, n.next_young])
+	if layer == null:
+		layer = _owner_dragon(n.owner)
+	var a := _parent_of(layer, n.species)
+	var b := _other_parent(n, layer, a)
+	var kid := LineageRules.child(seed, a["species"], a["elements"], b["species"], b["elements"])
+	var rec := {"id": n.next_young, "species": String(kid["species"]), "kin": String(kid["kin"]),
+			"elements": LineageRules.write(kid["elements"]), "age": 0.0, "health": -1.0, "hunger": 0.0, "warmth": 1.0,
+			"seed": seed, "laid_day": snappedf(day, 0.01)}
 	n.next_young += 1
 	n.young.append(rec)
 	BroodRules.count_egg(n, day)
@@ -208,6 +220,28 @@ func lay(n: BuiltNest) -> NestYoung:
 	print("[life] %s laid an egg in nest %d (%d of the clutch)" % [n.owner, n.id, n.clutch_laid])
 	session.nesting.mark_changed()
 	return _spawn(n, rec)
+
+
+## {"species", "elements"} of a parent: dragon `d`, or a pure dragon of
+## `species` when it is not in the game.
+static func _parent_of(d: Dragon, species: StringName) -> Dictionary:
+	if d != null:
+		return {"species": d.species.id, "elements": d.elements}
+	return {"species": species, "elements": [DragonDef.load_by_id(species).element_id()]}
+
+
+## The other parent of an egg laid in `n` by `layer` (parent `a`): the
+## nest's mate, else the other of the pair (as `a` when out of the game).
+func _other_parent(n: BuiltNest, layer: Dragon, a: Dictionary) -> Dictionary:
+	if n.has_mate():
+		var sp := StringName(str(n.mate.get("species", n.species)))
+		return {"species": sp, "elements": LineageRules.read(n.mate.get("elements"), DragonDef.load_by_id(sp).element_id())}
+	if n.has_partner():
+		var other := n.other_of(layer.player_name if layer != null else n.owner)
+		var od := _owner_dragon(other) if other != "" else null
+		if od != null:
+			return _parent_of(od, n.species)
+	return a
 
 
 ## Server: raiders nobody saw took the egg or young of record `rec` of
@@ -244,10 +278,11 @@ func clear() -> void:
 
 
 ## A breath of `breather` hits the dragon `target`: true when it is an egg
-## of a player's nest that this breath warms (fire eggs and a fire breath)
-## instead of hurting it.
+## of a player's nest that this breath warms (eggs of a species whose eggs
+## like it, DragonDef.egg_breath_warms, and a burning breath) instead of
+## hurting it.
 func breath_warms(target: Dragon, breather: Dragon) -> bool:
-	if not target.is_egg() or not target.species.egg_breath_warms or breather.species.id != target.species.id:
+	if not target.is_egg() or not target.species.egg_breath_warms or breather.ability == null or breather.ability.effect != &"burn":
 		return false
 	var y := of_dragon(target.net_id)
 	if y == null:
@@ -378,7 +413,7 @@ func _find_food(y: NestYoung) -> int:
 	var best := 0
 	var best_d := INF
 	for item: FoodItem in session.world.items.items.values():
-		if item.carried_by != 0 or not item.is_food() or not BroodRules.eats(y.dragon.species, item.def.id):
+		if item.carried_by != 0 or not item.is_food() or not (BroodRules.eats(y.dragon.species, item.def.id) or BroodRules.eats(y.kin, item.def.id)):
 			continue
 		var dist := at.distance_to(item.position)
 		if dist > NEAR_FOOD and Territories.flat(item.position, n.position) > FOOD_RANGE:
@@ -448,7 +483,8 @@ func _grow(y: NestYoung, n: BuiltNest, rec: Dictionary) -> void:
 		rec["hunger"] = y.brain.hunger
 		rec["warmth"] = 1.0
 		print("[life] an egg hatched in %s's nest (dragon %d)" % [n.owner, d.net_id])
-		_tell(n.owner, "An egg hatched! Your hatchling eats %s: your mate brings it, or hunt it." % _foods(d.species))
+		var foods := _foods(d.species) if y.kin == d.species else "%s or %s" % [_foods(d.species), _foods(y.kin)]
+		_tell(n.owner, "An egg hatched! Your hatchling eats %s: your mate brings it, or hunt it." % foods)
 		session.give_family_xp(n, LevelRules.def().xp_hatch, "an egg hatched")
 	elif stage.leaves_nest:
 		grown += 1
@@ -528,6 +564,8 @@ func _spawn(n: BuiltNest, rec: Dictionary) -> NestYoung:
 	y.brain.state = YoungBrain.State.EGG if stage.is_egg else YoungBrain.State.NEST
 	y.dragon = session.add_npc_dragon(def, "%s's %s" % [n.owner, "egg" if stage.is_egg else "young"], at, yaw, stage, NpcDragon.KIND_YOUNG)
 	y.dragon.age_days = age
+	session.set_dragon_kind(y.dragon, def, LineageRules.read(rec.get("elements"), def.element_id()))
+	y.kin = DragonDef.load_by_id(StringName(str(rec.get("kin", def.id))))
 	y.pilot = NpcPilot.new(y.dragon.def, WorldCreatureTerrain.new(session.world))
 	y.pilot.place(at, yaw, false)
 	y.npc = session.npc_of(y.dragon)

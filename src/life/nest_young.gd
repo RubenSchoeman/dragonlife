@@ -14,6 +14,9 @@ var dragon: Dragon
 var npc: NpcDragon
 var brain: YoungBrain
 var pilot: NpcPilot
+## The species of the parent it did not take its body from (itself when
+## pure): it eats the young foods of both (LineageRules).
+var kin: DragonDef
 ## Food item it goes for (0 = none) and whether a parent is near enough to
 ## follow (net id; 0 = none), looked up a few times a second.
 var food_id := 0

@@ -13,7 +13,7 @@ static var STEPS := {
 	"entities": [_entities_1_to_2, _entities_2_to_3],
 	"edits": [],
 	# nests.json (Phase 10): the nests players built. Format 1 is the first.
-	"nests": [_nests_1_to_2, _nests_2_to_3, _nests_3_to_4],
+	"nests": [_nests_1_to_2, _nests_2_to_3, _nests_3_to_4, _nests_4_to_5],
 	# castles.json (Phase 16): castles that differ from the seed. Format 1 is the first.
 	"castles": [_castles_1_to_2, _castles_2_to_3, _castles_3_to_4],
 	# farms.json (Phase 25): farms that differ from the seed. Format 1 is the first.
@@ -228,6 +228,31 @@ static func _nests_3_to_4(d: Dictionary) -> Dictionary:
 		for e: Variant in list:
 			if e is Dictionary and not (e as Dictionary).has("partner"):
 				e["partner"] = ""
+	return d
+
+
+## Nests 5 (Phase 31 task a2): a mate and each young have `elements` (one
+## or two; LineageRules) and a young its `kin` (the other parent's species).
+## Format-4 dragons were pure, of one species: its element is its id.
+static func _nests_4_to_5(d: Dictionary) -> Dictionary:
+	var list: Variant = d.get("nests", [])
+	if list is Array:
+		for e: Variant in list:
+			if not (e is Dictionary):
+				continue
+			var n := e as Dictionary
+			var mate: Variant = n.get("mate", {})
+			if mate is Dictionary and str((mate as Dictionary).get("species", "")) != "" and not (mate as Dictionary).has("elements"):
+				mate["elements"] = [str(mate["species"])]
+			var young: Variant = n.get("young", [])
+			if young is Array:
+				for y: Variant in young:
+					if y is Dictionary:
+						var sp := str((y as Dictionary).get("species", n.get("species", "")))
+						if not (y as Dictionary).has("elements"):
+							y["elements"] = [sp]
+						if not (y as Dictionary).has("kin"):
+							y["kin"] = sp
 	return d
 
 

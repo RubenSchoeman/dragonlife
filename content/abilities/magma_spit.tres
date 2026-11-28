@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AbilityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/abilities/ability_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"magma_spit"
+display_name = "Magma spit"
+kind = &"projectile"
+energy_per_second = 10.0
+energy_per_use = 16.0
+cooldown = 1.0
+speed = 30.0
+gravity = 14.0
+damage = 40.0
+splash_radius = 2.0
+effect = &"burn"
+effect_strength = 6.0
+effect_seconds = 4.0
+plant_effect = &"burn"
+crater_radius = 1.0
+color = Color(1, 0.35, 0.05, 1)
+particle_size = 0.5
+sound = &"rock_spit"
+hit_sound = &"rock_crash"
+stone_ratio = 2.0
+wood_ratio = 2.0
