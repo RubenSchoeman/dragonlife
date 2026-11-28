@@ -9,7 +9,7 @@ extends RefCounted
 ## Format 1 is the first.
 static var STEPS := {
 	"world": [_world_1_to_2, _world_2_to_3, _world_3_to_4],
-	"players": [_players_1_to_2, _players_2_to_3, _players_3_to_4, _players_4_to_5, _players_5_to_6],
+	"players": [_players_1_to_2, _players_2_to_3, _players_3_to_4, _players_4_to_5, _players_5_to_6, _players_6_to_7],
 	"entities": [_entities_1_to_2, _entities_2_to_3],
 	"edits": [],
 	# nests.json (Phase 10): the nests players built. Format 1 is the first.
@@ -160,6 +160,24 @@ static func _players_5_to_6(d: Dictionary) -> Dictionary:
 			var p: Variant = players[player_name]
 			if p is Dictionary and not (p as Dictionary).has("body"):
 				p["body"] = "dragon"
+	return d
+
+
+## Players 7 (Phase 31 task a4): a dragon player has `elements` (one, or
+## two for a hybrid) and `chosen` (the type it chose; `dragon` is its body
+## now, which may differ after living on as its young). Format-6 dragons
+## were pure and played as chosen.
+static func _players_6_to_7(d: Dictionary) -> Dictionary:
+	var players: Variant = d.get("players", {})
+	if players is Dictionary:
+		for player_name: String in players:
+			var p: Variant = players[player_name]
+			if not (p is Dictionary) or str((p as Dictionary).get("dragon", "")) == "":
+				continue
+			if not (p as Dictionary).has("elements"):
+				p["elements"] = [str(p["dragon"])]
+			if not (p as Dictionary).has("chosen"):
+				p["chosen"] = str(p["dragon"])
 	return d
 
 

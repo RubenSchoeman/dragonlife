@@ -154,7 +154,7 @@ static func _bloodline(session: Session, a: PackedStringArray) -> String:
 			return "usage: bloodline [<generation>]"
 		player.generation = maxi(a[0].to_int(), BloodlineRules.FIRST)
 	var text := "Generation %d. " % player.generation
-	var h := session.brood.heir_of(player.player_name, player.dragon.species.id)
+	var h := session.brood.heir_of(player.player_name)
 	if h.is_empty():
 		var n := session.nesting.nest_of(player.player_name)
 		var nest_fate := ""

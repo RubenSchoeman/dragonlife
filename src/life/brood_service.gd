@@ -118,14 +118,14 @@ func needs_of(n: BuiltNest) -> Dictionary:
 	return out
 
 
-## The oldest living egg or young dragon of `owner`'s nest of `species_id`,
-## who its player lives on as (BloodlineRules): {"nest": BuiltNest, "rec":
-## its record}, or {} when there is none.
-func heir_of(owner: String, species_id: StringName) -> Dictionary:
+## The oldest living egg or young dragon of `owner`'s nest (any species or
+## hybrid), who its player lives on as (BloodlineRules): {"nest":
+## BuiltNest, "rec": its record}, or {} when there is none.
+func heir_of(owner: String) -> Dictionary:
 	var n := session.nesting.nest_of(owner)
-	if n == null or n.species != species_id:
+	if n == null:
 		return {}
-	var i := BloodlineRules.heir_index(n.young, species_id)
+	var i := BloodlineRules.heir_index(n.young)
 	if i < 0:
 		return {}
 	var y: NestYoung = young.get("%d:%d" % [n.id, int(n.young[i]["id"])])
@@ -136,17 +136,19 @@ func heir_of(owner: String, species_id: StringName) -> Dictionary:
 
 ## Server: takes the heir of `owner` out of its nest for its player to
 ## become: its record goes and its dragon (if in the game) is removed.
-## Returns {"age", "health" (-1 = full), "hunger", "position", "yaw"}, or
-## {} when there is none.
-func take_heir(owner: String, species_id: StringName) -> Dictionary:
-	var h := heir_of(owner, species_id)
+## Returns {"age", "health" (-1 = full), "hunger", "position", "yaw",
+## "species" (its body), "elements"}, or {} when there is none.
+func take_heir(owner: String) -> Dictionary:
+	var h := heir_of(owner)
 	if h.is_empty():
 		return {}
 	var n: BuiltNest = h["nest"]
 	var rec: Dictionary = h["rec"]
 	var key := "%d:%d" % [n.id, int(rec["id"])]
 	var y: NestYoung = young.get(key)
-	var out := {"age": float(rec.get("age", 0.0)), "health": float(rec.get("health", -1.0)), "hunger": float(rec.get("hunger", 0.0))}
+	var sp := StringName(str(rec.get("species", n.species)))
+	var out := {"age": float(rec.get("age", 0.0)), "health": float(rec.get("health", -1.0)), "hunger": float(rec.get("hunger", 0.0)),
+			"species": sp, "elements": LineageRules.read(rec.get("elements"), DragonDef.load_by_id(sp).element_id())}
 	if y != null:
 		var v := y.dragon.vitals
 		out["health"] = -1.0 if v.health.is_full() else v.health.value

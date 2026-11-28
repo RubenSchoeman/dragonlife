@@ -365,7 +365,7 @@ Part a — breeding and hybrids:
 - [x] Any two grown dragons court and pair, whatever their species; texts; tests; `courtship_wild` courts another species (task a1)
 - [x] Lineage: `DragonDef.element`, `LineageRules`; eggs take species and elements from both parents; young and mate records carry `elements` (nests migration); young use their own species' needs (task a2)
 - [x] Hybrids: `HybridDef` + six hybrids and abilities; `Dragon.elements` picks the ability; tint; `spawn_dragon` carries elements (protocol 34); console `hybrid`; scenario `hybrid` (task a3)
-- [ ] Heirs of any species or hybrid: `dragon_kind` RPC; players save `elements` (migration); scenario `heir_hybrid`; mp check (task a4)
+- [x] Heirs of any species or hybrid: `dragon_kind` RPC; players save `elements` (migration); scenario `heir_hybrid`; mp check (task a4)
 
 Part b — every ability changes the world:
 - [ ] Patch system: `PatchDef`, `PatchField`, `PatchService`, `PatchView`, walkable ice; hooks in `AbilityService` (task b1)

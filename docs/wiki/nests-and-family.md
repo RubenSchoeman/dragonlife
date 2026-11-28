@@ -96,8 +96,8 @@ Eggs and young only live while a player is within about 900 m of the nest: far a
 
 When you die:
 
-- **With a living young or egg in your nest**, you continue as the oldest one. You take its age, place and health. You keep the nest and your mate, who now feeds you as a parent. You start with 25 % of your parent's XP, but no upgrades: you spend your points again. The **generation** count goes up by one.
-- **With no young**, your line ends. You start again as a new egg in your species' nest, your nest is given up (the mate leaves) and the generation goes back to 1.
+- **With a living young or egg in your nest**, you continue as the oldest one, whatever its species: a young of another species or a [hybrid](dragon-species.md#hybrids) makes you that dragon, with its ability. You take its age, place and health. You keep the nest and your mate, who now feeds you as a parent. You start with 25 % of your parent's XP, but no upgrades: you spend your points again. The **generation** count goes up by one.
+- **With no young**, your line ends. You start again as a new egg of the species you chose to play, in that species' nest, your nest is given up (the mate leaves) and the generation goes back to 1.
 
 When you grow up as the young of a nest with a mate, that mate is your parent. Once you are an adult it leaves the nest, which is yours: court a mate of your own.
 

@@ -563,6 +563,9 @@ func set_npc_stage(d: Dragon, stage: GrowthStageDef) -> void:
 ## hybrid young or mate, a player taking over its young), on every peer.
 func set_dragon_kind(d: Dragon, species: DragonDef, elements: Array[StringName]) -> void:
 	d.set_kind(species, elements)
+	var player: NetPlayer = players.get(d.owner_peer)
+	if player != null and player.dragon == d:
+		player.move_check = MoveCheck.for_body(d)
 	if config.mode != NetConfig.Mode.SINGLEPLAYER:
 		dragon_kind.rpc(d.net_id, String(d.species.id), LineageRules.write(d.elements))
 
@@ -650,7 +653,7 @@ func respawn_player(peer: int) -> void:
 	d.effects.clear()
 	player.fall.clear()
 	# Bloodline: a dead dragon lives on as the oldest of its young.
-	var heir := brood.take_heir(player.player_name, d.species.id) if died else {}
+	var heir := brood.take_heir(player.player_name) if died else {}
 	var lines := PackedStringArray()
 	if not heir.is_empty():
 		var stage := set_player_age(peer, heir["age"])
@@ -665,6 +668,9 @@ func respawn_player(peer: int) -> void:
 		print("[life] %s lives on as its young: %s, generation %d" % [player.player_name, stage.id, player.generation])
 	else:
 		var start := start_stage()
+		# A new line starts as the type it chose, pure (Phase 31).
+		var chosen := DragonDef.load_by_id(player.chosen) if player.chosen != &"" else d.species
+		set_dragon_kind(d, chosen, [chosen.element_id()] as Array[StringName])
 		set_player_age(peer, start.from_day)
 		v.reset()
 		d.experience.clear()
@@ -723,6 +729,10 @@ func human_spawn_point(near: Vector3 = Vector3.INF) -> Dictionary:
 ## A player's dragon takes over a young dragon of its nest (`heir`, from
 ## BroodService.take_heir): full bars but its health and hunger.
 func _take_over(d: Dragon, heir: Dictionary) -> void:
+	# It becomes its young's body and elements (Phase 31: any species or hybrid).
+	if heir.has("species") and DragonDef.exists(heir["species"]):
+		var els: Array[StringName] = heir.get("elements", [] as Array[StringName])
+		set_dragon_kind(d, DragonDef.load_by_id(heir["species"]), els)
 	var v := d.vitals
 	v.reset()
 	var health := float(heir.get("health", -1.0))
@@ -1275,8 +1285,8 @@ func _open_save() -> Error:
 	if not config.was_given("start") and GrowthRules.by_id(StringName(world_save.start_stage)) != null:
 		config.start_stage = StringName(world_save.start_stage)
 	var record: Dictionary = world_save.players.get(config.player_name, {})
-	if not config.was_given("dragon") and not str(record.get("dragon", "")).is_empty():
-		config.dragon_type = StringName(record["dragon"])
+	if not config.was_given("dragon") and not str(record.get("chosen", record.get("dragon", ""))).is_empty():
+		config.dragon_type = StringName(record.get("chosen", record["dragon"]))
 	print("[save] loaded ", world_save.describe())
 	return OK
 
@@ -1371,7 +1381,7 @@ func _remember_player(player: NetPlayer) -> void:
 			record["human"]["horse"] = {"fauna": String(h.horse.id), "scale": h.horse_scale, "health": snappedf(h.horse_health, 0.01)}
 		_saved_players[player.player_name] = record
 		return
-	var rec := {"dragon": String(d.def.id), "position": d.position, "yaw": d.motion.yaw,
+	var rec := {"dragon": String(d.def.id), "elements": LineageRules.write(d.elements), "chosen": String(player.chosen), "position": d.position, "yaw": d.motion.yaw,
 			"vitals": d.vitals.to_dict(), "age_days": snappedf(d.age_days, 0.0001), "generation": player.generation,
 			"xp": snappedf(d.experience.xp, 0.001), "upgrades": d.experience.upgrades.duplicate(), "body": String(PlayerBody.KIND_DRAGON)}
 	if old.has("human"):
@@ -1525,12 +1535,13 @@ func _add_player(peer: int, p_name: String, def: DragonDef, kind: StringName = P
 	var saved: Dictionary = _saved_players.get(p_name, {})
 	var saved_vitals: Dictionary = saved.get("vitals", {})
 	var died := float(saved_vitals.get("health", 1.0)) <= 0.0
-	var same: bool = str(saved.get("dragon", "")) == String(def.id)
+	# The type it chose (Phase 31: its dragon may since be another species).
+	var same: bool = str(saved.get("chosen", saved.get("dragon", ""))) == String(def.id)
 	var resume := same and not died
 	var generation := maxi(int(saved.get("generation", BloodlineRules.FIRST)), BloodlineRules.FIRST) if same else BloodlineRules.FIRST
 	# Left while dead: it lives on as its oldest young (bloodline), else
 	# its line ends.
-	var heir := brood.take_heir(p_name, def.id) if same and died else {}
+	var heir := brood.take_heir(p_name) if same and died else {}
 	var lines := PackedStringArray()
 	# New players start at the start stage (an egg unless `--start` says otherwise).
 	var start := start_stage()
@@ -1543,6 +1554,10 @@ func _add_player(peer: int, p_name: String, def: DragonDef, kind: StringName = P
 		# Back where it left (it waits there until terrain and edits are
 		# loaded), as hungry as it was.
 		d.teleport(saved["position"], saved["yaw"])
+		var body := StringName(str(saved.get("dragon", def.id)))
+		if DragonDef.exists(body):
+			var body_def := DragonDef.load_by_id(body)
+			d.set_kind(body_def, LineageRules.read(saved.get("elements"), body_def.element_id()))
 		# Upgrades first: they set the bars' sizes the saved values fill.
 		d.experience.from_dict(saved)
 		d.regrow()
@@ -1569,6 +1584,7 @@ func _add_player(peer: int, p_name: String, def: DragonDef, kind: StringName = P
 	player.last_state = d.capture_state(id)
 	player.last_server_tick = tick
 	player.generation = generation
+	player.chosen = def.id
 	players[peer] = player
 	print("[net] %s joined (peer %d, dragon %d)" % [p_name, peer, id])
 	if not lines.is_empty():
@@ -1887,6 +1903,9 @@ func hello(version: int, p_name: String, dragon_type: String, body_kind: String)
 	var d := player.dragon
 	welcome.rpc_id(peer, world.world_seed, tick, world.clock.seconds, b.net_id, b.global_position, b.heading(),
 			String(d.stage.id) if d != null else "", d.age_days if d != null else 0.0)
+	if d != null and (d.species.id != StringName(dragon_type) or d.is_hybrid()):
+		# It lives on as another species or a hybrid (Phase 31).
+		dragon_kind.rpc_id(peer, d.net_id, String(d.species.id), LineageRules.write(d.elements))
 	world_settings.rpc_id(peer, settings.to_dict())
 	_send_edit_log(peer)
 	nesting.send_all(peer)

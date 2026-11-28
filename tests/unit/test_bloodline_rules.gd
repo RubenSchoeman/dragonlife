@@ -9,24 +9,24 @@ func _rec(id: int, age: float, species := "fire") -> Dictionary:
 
 func test_the_oldest_is_the_heir() -> void:
 	var young: Array[Dictionary] = [_rec(3, 0.5), _rec(1, 2.5), _rec(2, 1.0)]
-	assert_eq(BloodlineRules.heir_index(young, &"fire"), 1, "the oldest by age, not by place")
+	assert_eq(BloodlineRules.heir_index(young), 1, "the oldest by age, not by place")
 
 
 func test_an_egg_may_be_the_heir() -> void:
 	var young: Array[Dictionary] = [_rec(1, 0.0)]
-	assert_eq(BloodlineRules.heir_index(young, &"fire"), 0)
+	assert_eq(BloodlineRules.heir_index(young), 0)
 
 
 func test_equal_ages_take_the_first_laid() -> void:
 	var young: Array[Dictionary] = [_rec(5, 1.0), _rec(4, 1.0)]
-	assert_eq(BloodlineRules.heir_index(young, &"fire"), 1)
+	assert_eq(BloodlineRules.heir_index(young), 1)
 
 
-func test_no_heir_without_young_of_its_species() -> void:
+func test_no_heir_without_young() -> void:
 	var none: Array[Dictionary] = []
-	assert_eq(BloodlineRules.heir_index(none, &"fire"), -1)
+	assert_eq(BloodlineRules.heir_index(none), -1)
 	var other: Array[Dictionary] = [_rec(1, 1.0, "ice")]
-	assert_eq(BloodlineRules.heir_index(other, &"fire"), -1)
+	assert_eq(BloodlineRules.heir_index(other), 0, "young of another species are heirs too (Phase 31)")
 
 
 func test_generations() -> void:

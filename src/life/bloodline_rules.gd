@@ -1,7 +1,7 @@
 class_name BloodlineRules
 extends RefCounted
 ## What becomes of a player whose dragon died: it lives on as the oldest of
-## its nest's eggs and young (the heir) if one is alive, else it starts a
+## its nest's eggs and young (the heir, whatever its species) if one is alive, else it starts a
 ## new line as a new egg in its species' nest and its built nest is given
 ## up. Plain rules (no scene tree). See docs/design/nesting.md, "Bloodline".
 
@@ -9,14 +9,13 @@ extends RefCounted
 const FIRST := 1
 
 
-## Index in `young` (BuiltNest.young records) of the heir: the oldest of
-## `species_id` (by age; the lowest id among equals). -1 = none.
-static func heir_index(young: Array[Dictionary], species_id: StringName) -> int:
+## Index in `young` (BuiltNest.young records) of the heir: the oldest (by
+## age; the lowest id among equals), of any species or hybrid (Phase 31).
+## -1 = none.
+static func heir_index(young: Array[Dictionary]) -> int:
 	var best := -1
 	for i in young.size():
 		var rec := young[i]
-		if StringName(str(rec.get("species", ""))) != species_id:
-			continue
 		if best < 0 or _older(rec, young[best]):
 			best = i
 	return best

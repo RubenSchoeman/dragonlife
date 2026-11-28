@@ -43,6 +43,10 @@ var deaths := 0
 ## Its line: 1 for a new egg, one more each time it lives on as one of its
 ## young (BloodlineRules). Saved.
 var generation := BloodlineRules.FIRST
+## The dragon type it chose to play (the start menu's; Phase 31): its
+## dragon may be another species or a hybrid after living on as its young.
+## A new line starts as this. Saved.
+var chosen := &""
 ## XP last sent to its client (-1 = never) and the server tick it went.
 var sent_xp := -1.0
 var sent_xp_tick := 0

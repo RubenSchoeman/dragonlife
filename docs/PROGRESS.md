@@ -5,9 +5,23 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise start Phase 31 (trade): write its plan in docs/design/economy.md ("Phase 31"), add its tasks to docs/ROADMAP.md, then do task 1. Quick-test each task (tools/check.sh <scenarios>, add mp when networking changes), commit each task and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise continue Phase 31 (dragon kin), part b (every ability changes the world): read docs/design/kin.md, add its "Part b" plan details if needed, then do task b1 (the patch system). Quick-test each task (tools/check.sh <scenarios>, add mp when networking changes), commit each task and update the docs. Tell me when to clear the context again.
 ```
+
 ## Current phase
+
+**Phase 31 — Dragon kin, part a (breeding and hybrids): done** (owner request 2026-11-28; design `docs/design/kin.md`; decisions in `docs/DECISIONS.md`, "Phase 31"; trade is now Phase 32). Task a1: any two grown dragons court and pair, whatever their species. Tasks a2 + a3 (one commit): `DragonDef.element`, `LineageRules` (a young takes one element from each parent and one parent's body; it eats both parents' young foods; nests format 5); `HybridDef` + six hybrids (steam, magma, lightning, hail, mud, crystal) and their abilities; `Dragon.elements`/`set_kind`, hybrid tint (wings of the other parent); `dragon_kind` RPC (protocol 34); shots now carry their effect; console `hybrid`; wiki hybrids table. Task a4: a dying player lives on as its oldest young of any kind (body, elements, ability); players.json keeps `elements` and `chosen` (format 7); rejoining with the chosen type resumes the saved body; a line that ends starts again as the chosen type. Tests: `test_lineage_rules`, `test_hybrid_rules`, migrations; scenarios `lineage`, `hybrid`, `heir_hybrid`, `courtship_wild` (courts a water dragon). Quick checks green (unit tests, the nest/brood/bloodline/ability scenarios, mp). **Next: part b** (every ability changes the world: patch system, base effects, hybrid effects). Not run: the full `tools/check.sh` (due at the end of Phase 31).
+
+## Dragon kin part a play-test checklist (owner, 2026-11-28)
+
+`tools/run.sh -- --seed=1 --nosave`, console `grow adult`.
+
+- [ ] Court a wild dragon of another species (R by it, gifts): it accepts and settles at your nest.
+- [ ] Lay eggs (`young lay` to hurry): the HUD on hatching names both parents' foods; `young` lists the young (body species).
+- [ ] `young age 3.5`: a hybrid young looks like its body species with the other parent's wings, tinted; its breath or shot is the hybrid's.
+- [ ] `hybrid fire water`, `hybrid earth fire`, … : try each hybrid's ability on animals (steam scalds, magma burns, lightning is a fast straight bolt, hail and crystal and mud slow). Do the looks read well? (tints in `content/hybrids/*.tres`)
+- [ ] Die with a hybrid young in the nest (`kill`): you live on as it, with its ability. Save, quit, start again choosing your first species: you are still the hybrid.
+- [ ] In multiplayer, another player sees your hybrid's colours.
 
 **Owner request 2026-11-27: the wiki in the game: done** (`docs/PLAYTEST.md`, "Owner requests 2026-11-27"; design `docs/design/menus.md`, "Wiki"; decisions in `docs/DECISIONS.md`). *Wiki* in the pause menu opens the player wiki (`docs/wiki/*.md`, read at run time and packed into the release build): contents grouped as on the home page, links between pages and to headings, Back, Home, search with snippets; Esc returns to the pause menu. `WikiMarkdown` (Markdown → BBCode), `WikiPages` (contents, links, search), `WikiScreen`. Unit test `test_wiki_markdown` (also checks every wiki link lands on a page and heading), scenario `wiki`, the `release` smoke scenario checks the pages are in the build. Play-test: Esc → Wiki, read a few pages, follow links, search "fire breath".
 

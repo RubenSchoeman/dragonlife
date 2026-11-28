@@ -101,6 +101,14 @@ The phase has three parts, each its own session: **a** breeding and hybrids, **b
 2. Radial menu and emotes: `EmoteRules`, `RadialMenu`, `EmoteService`, the mating call to the target; scenario `emote`.
 3. Family orders: `OrderRules`, `HostileRules`, mate and young brains, saved orders, console `order`; scenarios `orders`, `orders_young`; mp check; full check.
 
+## As built (part a)
+
+- *Task a1.* `CourtshipRules.can_court` checks only the stages; a follower of any species settles (`MateService._settle_followers`); "You have a mate already" looks at every wild adult; the `court` listing shows every grown wild dragon near.
+- *Task a2.* `DragonDef.element` (empty = its id; the four species set it). `LineageRules.child(seed, species_a, elements_a, species_b, elements_b)`: one element from each parent (a hybrid parent passes on one, picked by the seed), the body of one parent (50/50), `kin` = the other parent's species; elements kept sorted (`combine`). `BroodService.lay(n, layer)` takes parent a from the layer (or the owner) and parent b from `n.mate` (`species`, `elements`) or the partner's dragon (as parent a when it is out of the game). Records: young `species`, `kin`, `elements`; mate `elements` (nests format 5). A young eats the young foods of its body and its kin (`NestYoung.kin`); the mate's own mother food is what `needs_of` counts; any burning breath warms eggs whose species likes it.
+- *Task a3.* `HybridDef` (`content/hybrids/`, registry: two different known elements, each pair once, a dragon's ability). `HybridRules`: `find`, `ability_id`, `tint` (wings of the other element's species, body/belly/wings lean to `tint` by `tint_share`), `name_of`. `Dragon.elements`, `set_kind`, `is_hybrid`; `_grown` tints, `_refresh_ability` takes the hybrid's ability. `Session.set_dragon_kind` + `dragon_kind` RPC (protocol 34), sent after `spawn_dragon` for a hybrid. Shots now apply their `effect` to what their splash hits (magma burns, mud and crystal slow). Console `hybrid [element [element]]`. The world effects of the hybrids are part b.
+- *Task a4.* `BloodlineRules.heir_index(young)` takes the oldest of any kind; `take_heir` returns the record's `species` and `elements` and `_take_over` sets them (`set_dragon_kind`, which also renews the move check). `NetPlayer.chosen` is the type asked for in `hello`; players.json keeps `dragon` (the body now), `elements` and `chosen` (format 7). Joining compares the request with `chosen` and resumes as the saved body; the owner is sent `dragon_kind` after `welcome`. A line that ends starts again as `chosen`, pure. Loading a save picks `chosen` as the dragon type.
+
 ## Known limits
 
-(Filled in as built.)
+- The start menu still asks for a type; a returning player who now plays another body picks the type it first chose to resume (it is told nothing about this on the menu).
+- Hybrid young need no special nest: the nest is the builder's species'.

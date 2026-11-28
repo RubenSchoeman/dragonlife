@@ -59,7 +59,8 @@ func write() -> Error:
 	for player_name: String in players:
 		var p: Dictionary = players[player_name]
 		var pos: Vector3 = p.get("position", Vector3.ZERO)
-		var record := {"dragon": str(p.get("dragon", "")), "position": [pos.x, pos.y, pos.z], "yaw": float(p.get("yaw", 0.0)), "vitals": p.get("vitals", {}),
+		var record := {"dragon": str(p.get("dragon", "")), "elements": p.get("elements", [str(p.get("dragon", ""))]),
+				"chosen": str(p.get("chosen", p.get("dragon", ""))), "position": [pos.x, pos.y, pos.z], "yaw": float(p.get("yaw", 0.0)), "vitals": p.get("vitals", {}),
 				"age_days": float(p.get("age_days", 0.0)), "generation": int(p.get("generation", 1)),
 				"xp": float(p.get("xp", 0.0)), "upgrades": p.get("upgrades", {}), "body": str(p.get("body", "dragon"))}
 		var human: Dictionary = p.get("human", {})
@@ -120,7 +121,8 @@ static func read(p_dir: String) -> Dictionary:
 		var p: Dictionary = pd[player_name]
 		var a: Array = p.get("position", [0, 0, 0])
 		var vitals: Variant = p.get("vitals", {})
-		s.players[player_name] = {"dragon": str(p.get("dragon", "")), "position": Vector3(a[0], a[1], a[2]), "yaw": float(p.get("yaw", 0.0)),
+		s.players[player_name] = {"dragon": str(p.get("dragon", "")), "elements": p.get("elements", [str(p.get("dragon", ""))]),
+				"chosen": str(p.get("chosen", p.get("dragon", ""))), "position": Vector3(a[0], a[1], a[2]), "yaw": float(p.get("yaw", 0.0)),
 				"vitals": vitals if vitals is Dictionary else {}, "age_days": float(p.get("age_days", 0.0)),
 				"generation": int(p.get("generation", 1)), "xp": float(p.get("xp", 0.0)),
 				"upgrades": p.get("upgrades", {}) if p.get("upgrades", {}) is Dictionary else {},
