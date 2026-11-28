@@ -81,10 +81,10 @@ func needs_of(species_id: StringName) -> Dictionary:
 
 
 ## A player living on as the young of its own built nest (bloodline): its
-## mate feeds it there, not the species' mother.
+## mate feeds it there, not the species' mother (whatever species the
+## nest's builder was).
 func _has_own_nest(player: NetPlayer) -> bool:
-	var n := session.nesting.nest_of(player.player_name)
-	return n != null and n.species == player.dragon.species.id
+	return session.nesting.nest_of(player.player_name) != null
 
 
 ## Brings a mother to every nest whose young need one.

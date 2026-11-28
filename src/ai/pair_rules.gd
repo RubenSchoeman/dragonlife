@@ -1,6 +1,6 @@
 class_name PairRules
 extends RefCounted
-## Two players pairing (Phase 10 task 7): two adults of one species that
+## Two players pairing (Phase 10 task 7): two adults (any species, Phase 31) that
 ## display to each other (each within ANSWER_SECONDS of the other's
 ## display) within PAIR_RANGE, near a nest one of them owns, become a pair:
 ## that nest is theirs together. Plain rules (no scene tree).
@@ -31,7 +31,7 @@ static func refusal(a: PairSide, b: PairSide, apart: float) -> String:
 	if a.dead or b.dead:
 		return "Only the living pair"
 	if not CourtshipRules.can_court(a.species, a.stage, b.species, b.stage):
-		return "Only two grown dragons of one species pair"
+		return "Only two grown dragons pair"
 	if apart > PAIR_RANGE:
 		return "Come within %d m of each other" % roundi(PAIR_RANGE)
 	for s: PairSide in [a, b]:

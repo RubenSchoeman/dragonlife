@@ -42,7 +42,7 @@ static func lay_refusal(stage: GrowthStageDef, dead: bool, on_ground: bool, food
 	if not stage.can_nest:
 		return "Only adults lay eggs"
 	if not has_mate:
-		return "You need a mate to lay an egg (court a wild adult of your species)"
+		return "You need a mate to lay an egg (court a wild adult dragon)"
 	if not on_ground:
 		return "Land in your nest to lay"
 	if food_share < LAY_FOOD:

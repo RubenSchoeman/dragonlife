@@ -15,7 +15,7 @@ static func register(session: Session) -> void:
 			return _list(session, d)
 		var w := _nearest(session, d)
 		if w == null:
-			return "No wild adult of your species within %.0f m" % (CourtshipService.COURT_RANGE * 2.0)
+			return "No wild adult within %.0f m" % (CourtshipService.COURT_RANGE * 2.0)
 		match a[0]:
 			"display":
 				# As if the display key was pressed (the server sees it begin
@@ -30,7 +30,7 @@ static func register(session: Session) -> void:
 				return w.describe()
 		return "usage: court [display | interest <0..1> | accept]"
 		,
-		"court [display | interest <0..1> | accept]: how the wild adults of your species near you take you; display as if R was pressed; set the nearest one's interest in you; make it accept you now (server)")
+		"court [display | interest <0..1> | accept]: how the wild adults near you take you; display as if R was pressed; set the nearest one's interest in you; make it accept you now (server)")
 
 
 static func _list(session: Session, d: Dragon) -> String:
@@ -41,13 +41,13 @@ static func _list(session: Session, d: Dragon) -> String:
 				roundi(nest.worth() * 100.0), CourtshipRules.nest_factor(true, nest.worth())],
 			session.courtship.displays, session.courtship.gifts, session.courtship.accepted])
 	for w: WildDragon in session.wild.wild.values():
-		if w.brain.suitor == d.net_id or w.brain.mate == d.net_id or (w.dragon.species.id == d.species.id
+		if w.brain.suitor == d.net_id or w.brain.mate == d.net_id or (w.dragon.stage.can_nest
 				and w.dragon.global_position.distance_to(d.global_position) <= CourtshipService.COURT_RANGE * 2.0):
 			lines.append(w.describe())
 	return "\n".join(lines)
 
 
-## The wild adult of the dragon's species nearest to it (within twice the
+## The wild adult (any species) nearest to it (within twice the
 ## display's reach), or null.
 static func _nearest(session: Session, d: Dragon) -> WildDragon:
 	var best: WildDragon = null

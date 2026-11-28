@@ -1,5 +1,7 @@
 # The human economy (Phases 29 and 31–33, umbrella note)
 
+> Renumbered 2026-11-28: the owner put Phase 31 (dragon kin) first, so this note's Phases 31, 32, 33 (trade, building, barracks) are now Phases 32, 33, 34 in the ROADMAP.
+
 Goal (owner end goal, 2026-11-19, outlined in `docs/design/farms.md`, "Economy outline"): an economy for the human side, where a human player builds castles, farms, barracks and more to raise soldiers against the dragons. Phases 23–28 built the seed: goods (`GoodDef`), a store per farm and per castle (`FarmStore`), farmers who fill them and carts that carry loads to the castle by road.
 
 This note holds the shape of the economy and the decisions that span its phases. Each phase adds its plan and an "As built" section here.

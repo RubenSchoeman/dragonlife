@@ -1,6 +1,7 @@
 extends AbilityScenario
-## Phase 10 task 3: courting a wild dragon. A fire adult meets a wild fire
-## adult, which warns it; the player displays (R) and the wild dragon
+## Phase 10 task 3: courting a wild dragon. A fire adult meets a wild water
+## adult (another species: any two pair since Phase 31), which warns it;
+## the player displays (R) and the wild dragon
 ## watches it instead (it stops warning, does not attack, answers the
 ## displays). Without a nest its interest stops at half. With a full nest
 ## the player comes back (no new warning), displays, gives a horn (a stick
@@ -27,16 +28,16 @@ func run() -> void:
 	var home := d.global_position
 	note("home", home)
 
-	# A wild fire adult 250 m away warns the player.
+	# A wild water adult 250 m away warns the player.
 	var meet := _dry_land(home, 250.0)
 	_go(meet)
 	check(await wait_for_landing(30.0), "The player lands 250 m from home")
 	meet = d.global_position
-	var w := s.wild.spawn_at(DragonDef.load_by_id(&"fire"), GrowthRules.adult(GrowthRules.stages()), meet + Vector3(0.0, 0.0, 30.0))
+	var w := s.wild.spawn_at(DragonDef.load_by_id(&"water"), GrowthRules.adult(GrowthRules.stages()), meet + Vector3(0.0, 0.0, 30.0))
 	var wd := w.dragon
 	var brain := w.brain
 	_quiet(brain)
-	check(await _until(func() -> bool: return brain.state == WildBrain.State.WARN, 3.0), "A wild fire adult warns the player (%s)" % brain.state_name())
+	check(await _until(func() -> bool: return brain.state == WildBrain.State.WARN, 3.0), "A wild water adult warns the player (%s)" % brain.state_name())
 
 	# A display: it watches instead.
 	var stamina := d.vitals.stamina.value

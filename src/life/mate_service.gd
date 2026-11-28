@@ -128,7 +128,7 @@ func _settle_followers() -> void:
 		if player == null or player.owner_peer == 0:
 			continue
 		var n := session.nesting.nest_of(player.player_name)
-		if n == null or n.has_mate() or n.has_partner() or n.species != w.dragon.species.id:
+		if n == null or n.has_mate() or n.has_partner():
 			continue
 		if Territories.flat(w.pilot.position, n.position) <= SETTLE_RANGE:
 			settle(w, n)

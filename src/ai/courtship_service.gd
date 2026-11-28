@@ -65,7 +65,7 @@ func displayed(player: NetPlayer) -> void:
 		# One mate at a time: the wild dragons take no notice.
 		var near := false
 		for w: WildDragon in session.wild.wild.values():
-			near = near or (w.brain.mate == 0 and w.dragon.species.id == d.species.id and w.dragon.global_position.distance_to(d.global_position) <= COURT_RANGE)
+			near = near or (w.brain.mate == 0 and w.dragon.global_position.distance_to(d.global_position) <= COURT_RANGE)
 		if near:
 			session.nesting.tell(player.peer_id, PackedStringArray(["You have a mate already."]))
 		return

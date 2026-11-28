@@ -27,11 +27,12 @@ const ACCEPT := 1.0
 
 
 ## Whether a dragon of `species` at `stage` may court one of
-## `wild_species` at `wild_stage`: one species, both grown enough to nest.
+## `wild_species` at `wild_stage`: both grown enough to nest. Any two
+## species may (Phase 31: their young may be hybrids).
 static func can_court(species: DragonDef, stage: GrowthStageDef, wild_species: DragonDef, wild_stage: GrowthStageDef) -> bool:
 	if species == null or wild_species == null or stage == null or wild_stage == null:
 		return false
-	return species.id == wild_species.id and stage.can_nest and wild_stage.can_nest
+	return stage.can_nest and wild_stage.can_nest
 
 
 ## What the suitor's nest makes of every gain: NO_NEST_FACTOR without one,

@@ -49,11 +49,11 @@ Quality matters for courtship (below) and for how long eggs stay warm.
 
 ## Courtship
 
-There are no sexes: any two adults of one species can pair. You can court a wild dragon or another player.
+There are no sexes: any two adults can pair, of the same species or not. You can court a wild dragon or another player.
 
 ### A wild mate
 
-1. Find a **wild adult of your species**. When it warns you (it faces you and snaps its jaws), **display** with **R** before the warning runs out. It stops warning and watches you from about 15 m.
+1. Find a **wild adult dragon** (any species). When it warns you (it faces you and snaps its jaws), **display** with **R** before the warning runs out. It stops warning and watches you from about 15 m.
 2. Each display raises its **interest**, but less each time. Displays cost stamina.
 3. **Gifts** help: drop one within about 5 m of its mouth. Horns, claws and scales are worth the most (a horn of another species more than a scale of its own). Its species' favourite food is worth something too.
 4. Your nest counts. **Without a nest, interest cannot pass 50 %.** A full nest on a perfect place makes each display and gift count 1.5 times.
@@ -71,7 +71,7 @@ Striking it ends its interest. Interest fades slowly with time. If you leave, it
 
 ### Pairing with another player
 
-Two adult players of one species pair by displaying (**R**) to each other within 10 m, while one of them is within 25 m of a nest they built. The nest then belongs to both: either can lay, warm the eggs and feed the young, and either lives on as their young. The other player's own nest is given up.
+Two adult players (any species) pair by displaying (**R**) to each other within 10 m, while one of them is within 25 m of a nest they built. The nest then belongs to both: either can lay, warm the eggs and feed the young, and either lives on as their young. The other player's own nest is given up.
 
 ## Eggs
 

@@ -1039,3 +1039,16 @@ Spike (`spikes/ancient_tree.gd`, `tools/run_scenario.sh spikes/ancient_tree [--t
 | Release build | `include_filter = docs/wiki/*.md`; the other docs are excluded by name instead of `docs/*` | Godot exports only resources unless included; a `docs/*` exclude would also drop the wiki (about 120 kB) |
 | Where | *Wiki* in the pause menu, a screen of its own over the game (contents and search left, page right) | Owner request; the pause menu already stops the game in singleplayer |
 | Links | Wiki pages and headings open in the screen; anything else (web, other docs) does nothing | Players have no repository files; the wiki has no web links today |
+
+## Phase 31 (2026-11-28): dragon kin
+
+Owner request 2026-11-28 (design `docs/design/kin.md`).
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Phase number | Dragon kin is Phase 31; trade, building, barracks move to 32–34 | Owner wanted it next, as with ancient trees |
+| Cross-breeding | Any two grown dragons court and pair; only the stage check stays (`CourtshipRules.can_court`) | Owner request |
+| Hybrids | A dragon has one body species plus one or two elements; hybrids are `content/hybrids/` entries, not species | Keeps start menu, seeded nests, territories, mothers unchanged; new pairs are data |
+| Hybrid set | fire+water Steam, fire+earth Magma, fire+ice Lightning, water+ice Hail, water+earth Mud, ice+earth Crystal | Owner chose the elemental set |
+| Heirs | A dying player may become any young, hybrid or not | Owner choice |
+| Orders | Family orders (follow, stay, home, attack) are saved | Owner choice |

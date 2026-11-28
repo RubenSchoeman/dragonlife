@@ -131,7 +131,7 @@ static func register(session: Session) -> void:
 		var me: NetPlayer = session.players.get(d.owner_peer)
 		if me != null and service.has_mate(me):
 			return "A wild dragon follows you; it settles within %.0f m of your nest" % MateService.SETTLE_RANGE
-		return "You have no mate (court a wild adult of your species: `court`)"
+		return "You have no mate (court a wild adult dragon: `court`)"
 		,
 		"mate [settle|fetch]: your mate; settle = the wild dragon following you settles at your nest now; fetch = it fetches food now (server)")
 

@@ -16,9 +16,9 @@ func before_each() -> void:
 	juvenile = GrowthRules.by_id(&"juvenile")
 
 
-func test_only_grown_dragons_of_one_species_court() -> void:
+func test_only_grown_dragons_court() -> void:
 	assert_true(CourtshipRules.can_court(fire, adult, fire, adult))
-	assert_false(CourtshipRules.can_court(fire, adult, earth, adult), "another species")
+	assert_true(CourtshipRules.can_court(fire, adult, earth, adult), "another species (Phase 31)")
 	assert_false(CourtshipRules.can_court(fire, juvenile, fire, adult), "a young suitor")
 	assert_false(CourtshipRules.can_court(fire, adult, fire, juvenile), "a young wild dragon")
 	assert_false(CourtshipRules.can_court(null, adult, fire, adult))

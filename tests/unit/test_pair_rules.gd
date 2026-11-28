@@ -45,7 +45,7 @@ func test_who_may_not_pair() -> void:
 	assert_string_contains(PairRules.refusal(a, b, 4.0), "grown")
 	b.stage = adult
 	b.species = earth
-	assert_string_contains(PairRules.refusal(a, b, 4.0), "one species")
+	assert_eq(PairRules.refusal(a, b, 4.0), "", "two species pair (Phase 31)")
 	b.species = fire
 	b.dead = true
 	assert_string_contains(PairRules.refusal(a, b, 4.0), "living")

@@ -320,9 +320,9 @@ Owner request (2026-11-19): farms near castles (close enough for the castle to c
 
 **Play-test:** attack a farm: the castle's soldiers run down the road to fight; kill every soldier at a castle and watch new ones walk in from its farms over the days.
 
-## The human economy (Phases 29 and 31–33)
+## The human economy (Phases 29 and 32–34)
 
-Owner end goal (2026-11-19): an economy for the human side, where a human player builds castles, farms, barracks and more to raise soldiers against the dragons. Umbrella design note: `docs/design/economy.md` (Phase 29 planned; Phases 31–33 are its outline: trade, building, barracks). Phase 30 (ancient trees) was put in between by the owner on 2026-11-23.
+Owner end goal (2026-11-19): an economy for the human side, where a human player builds castles, farms, barracks and more to raise soldiers against the dragons. Umbrella design note: `docs/design/economy.md` (Phase 29 planned; Phases 32–34 are its outline: trade, building, barracks; numbered 31–33 there before 2026-11-28). Phase 30 (ancient trees) was put in between by the owner on 2026-11-23, Phase 31 (dragon kin) on 2026-11-28.
 
 ## ✅ Phase 29 — Coin, prices and castle food (done 2026-11-22; design note `docs/design/economy.md`, "Phase 29")
 
@@ -357,6 +357,28 @@ Owner request 2026-11-24: the trees look lopsided and gappy; make them natural, 
 - [x] In the world: the layer uses the grids; bark paint everywhere, moss on up-facing wood, no leaf paint; seven kinds tuned with screenshots; perf check (task 3)
 - [x] Nest, climb and raid on the new shapes (`tree_nest`, `human_climb`, `tree_raid`, `ancient_tree`, mp); wiki; full check (task 4)
 
+## ⬜ Phase 31 — Dragon kin (design note `docs/design/kin.md`; three parts, one session each)
+
+Owner request 2026-11-28: every species breeds with every other; mixed young get a hybrid ability (fire + water = steam); every ability changes the world; R targets the living thing nearest the crosshair (a thin light line to it) and, held, opens a radial menu of emotes: a mating call for unknown dragons, follow/stay, home, attack hostiles (and "all") for family.
+
+Part a — breeding and hybrids:
+- [x] Any two grown dragons court and pair, whatever their species; texts; tests; `courtship_wild` courts another species (task a1)
+- [ ] Lineage: `DragonDef.element`, `LineageRules`; eggs take species and elements from both parents; young and mate records carry `elements` (nests migration); young use their own species' needs (task a2)
+- [ ] Hybrids: `HybridDef` + six hybrids and abilities; `Dragon.elements` picks the ability; tint; `spawn_dragon` carries elements (protocol 34); console `hybrid`; scenario `hybrid` (task a3)
+- [ ] Heirs of any species or hybrid: `dragon_kind` RPC; players save `elements` (migration); scenario `heir_hybrid`; mp check (task a4)
+
+Part b — every ability changes the world:
+- [ ] Patch system: `PatchDef`, `PatchField`, `PatchService`, `PatchView`, walkable ice; hooks in `AbilityService` (task b1)
+- [ ] Base effects: water wets ground, waters crops, regrows bushes; frost frosts ground and freezes water; rock spit knocks plants down; scenario `world_effects` (task b2)
+- [ ] Hybrid effects (steam cloud, lava, lightning strikes, hail ice, mud, crystal); scenario `hybrid_effects`; wiki, `ADDING_CONTENT.md` (task b3)
+
+Part c — targeting, emotes and orders:
+- [ ] R targets (action `target`), `TargetRules`, the light line `TargetLine`; scenario `target` (task c1)
+- [ ] Radial emote menu (hold R), `EmoteRules`, `EmoteService`; mating call courts only the target; scenario `emote` (task c2)
+- [ ] Family orders: follow/stay, home, attack hostiles, and for all; `OrderRules`, `HostileRules`; saved (migration); console `order`; scenarios `orders`, `orders_young`; mp check; full check (task c3)
+
+**Play-test:** court a dragon of another species and raise a hybrid; try each ability's effect on the world; target things with R, call your mate to follow, send it home, set it on a raider.
+
 ---
 
 ## After the base game
@@ -365,6 +387,6 @@ New features follow the same loop: design note → new numbered phase here → c
 
 ### Backlog (unscheduled ideas)
 
-- Human economy, after Phase 29 (outline in `docs/design/economy.md`): trade at farm stores and castle markets (Phase 31), a human player building farms, walls and castles (32), barracks and recruiting soldiers (33)
+- Human economy, after Phase 29 (outline in `docs/design/economy.md`): trade at farm stores and castle markets (Phase 32), a human player building farms, walls and castles (33), barracks and recruiting soldiers (34)
 - Steam / relay networking instead of join-by-IP
 - More dragon types, biomes, weather
