@@ -3,8 +3,9 @@
 # With scenario names (`tools/check.sh xp upgrade`) runs the unit tests and only those scenarios
 # (no multiplayer test, unless `mp` is one of the names): the quick check after each task.
 # `export` as a name builds the release and runs its smoke test (tools/export.sh).
-# The full check (no names) is for the end of a phase; it includes the export when the
-# export templates are installed (tools/setup.sh --templates).
+# The full check (no names) is not routine: it is run only when asked for (see CONTRIBUTING.md,
+# "When to ask for a full check"); it includes the export when the export templates are
+# installed (tools/setup.sh --templates).
 # Prints how long each part took, the slowest parts and the total; each run's times are added to
 # out/check_times.csv (one line per part, plus a "total" line).
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
