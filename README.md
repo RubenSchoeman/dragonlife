@@ -33,7 +33,7 @@ tools/run.sh        # start menu
 | Quick check (unit tests + named scenarios) | `tools/check.sh <scenario>... [mp]` |
 | Release builds | `tools/setup.sh --templates`, then `tools/export.sh` → `build/<version>/` |
 
-The full `tools/check.sh` (every scenario, the multiplayer test and the export) takes over an hour.
+The full `tools/check.sh` (every scenario, the multiplayer test and the export) takes over an hour, so it is only run when there's a reason to; see [CONTRIBUTING.md](CONTRIBUTING.md#when-to-ask-for-a-full-check).
 
 ## How to play
 
