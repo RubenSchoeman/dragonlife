@@ -1088,5 +1088,6 @@ Owner request 2026-11-28 (design `docs/design/kin.md`).
 |---|---|---|
 | Repository | Public on GitHub, `RubenSchoeman/dragonlife`; FlexoZA invited as collaborator | More people work on the project |
 | Branches | `main` (stable), `staging` (features tested together), `feature/<name>` / `fix/<name>` from `staging`; every change reaches `staging` and then `main` by pull request, never by direct commit | Owner: "All features should be merged into staging first. If staging is working we can merge into main" |
-| staging → main | After the full `tools/check.sh` and a play-test on `staging`; merge commit, not squash | `main` stays playable; the branches keep one history |
+| staging → main | After a play-test on `staging` (a full check only when one is due, see below); merge commit, not squash | `main` stays playable; the branches keep one history |
 | Version numbers on parallel branches | Save format and network protocol numbers: the branch merged second takes the next number (with its migration) | Two branches can bump the same version |
+| Full check | Not routine for anyone: not per task, per pull request, end of phase or staging → main. The quick check is the default; a full check is asked for when a change is risky (core code, protocol, saves, world generation, many features on staging, a release). Claude suggests it with a reason and runs it on the owner's yes | Owner: "A full check should be asked for when you think it is required"; with more people a mandatory hour-long check per change would block everyone |

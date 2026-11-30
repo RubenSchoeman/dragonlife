@@ -29,9 +29,11 @@ Never commit straight to `main` or `staging`.
    ```bash
    git push -u origin feature/trade
    ```
-4. Run the tests before opening a pull request:
+4. Run the quick check before opening a pull request:
    - the unit tests and the scenarios of the systems you touched: `tools/check.sh <scenario>...`
    - add `mp` if you changed networking: `tools/check.sh <scenario>... mp`
+
+   You don't need the full check (see below) for a normal pull request.
 5. If `staging` has moved on while you worked, bring it into your branch and test again:
    ```bash
    git fetch
@@ -44,11 +46,24 @@ Never commit straight to `main` or `staging`.
 
 When `staging` holds one or more finished features:
 
-1. Run the full check on `staging`: `tools/check.sh`. It runs every scenario, the multiplayer test and the export, and takes over an hour.
-2. Play-test it, multiplayer too if networking changed.
-3. Open a pull request from `staging` into `main` and merge it. Use a merge commit, not squash, so the two branches keep the same history.
+1. Play-test it, multiplayer too if networking changed. If a full check is due (see below), run it on `staging` first.
+2. Open a pull request from `staging` into `main` and merge it. Use a merge commit, not squash, so the two branches keep the same history.
 
 If something broken reaches `main`, fix it on a `fix/` branch from `staging`, merge that into `staging`, and then bring `staging` into `main` again.
+
+## When to ask for a full check
+
+`tools/check.sh` with no names runs every unit test and scenario, the multiplayer test and the export, and takes over an hour. Nobody runs it by default: not for each pull request, not at the end of each phase, and not every time `staging` goes into `main`. The quick check is the default.
+
+Ask for a full check, in the pull request or to the owner, when there's a reason to expect breakage beyond the systems the quick check covered:
+
+- shared core code that many systems use changed: `Session`, the network protocol, save formats and migrations, world or terrain generation, fauna spawning, `ContentRegistry`, the stat system;
+- content changed in a way that shifts the world everywhere, such as new animal kinds, biomes or rebalanced numbers that many scenarios depend on;
+- several features have landed on `staging` since the last full check, especially from different people;
+- a release build is about to go out;
+- a quick check passed but something else (a play-test, an odd failure) suggests wider trouble.
+
+Claude follows the same rule: it tells you when it thinks a full check is needed and why, and only runs it when you agree.
 
 ## Shared docs and merge conflicts
 
