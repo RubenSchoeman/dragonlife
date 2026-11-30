@@ -13,6 +13,10 @@ extends BodyDef
 @export var color_eye := Color(1.0, 0.85, 0.2)
 
 @export_group("Look")
+## How finely the model is built: 0 = flat-shaded low-poly
+## (DragonMeshBuilder), 1 = high detail (DragonDetailBuilder: round scaled
+## body, shaped head with teeth, curved spikes, toes, fingered wings).
+@export_range(0, 1) var detail := 0
 ## Length of the two head horns (m).
 @export var horn_length := 0.78
 ## 0 = horns swept straight back, 1 = pointing up.
@@ -23,6 +27,15 @@ extends BodyDef
 @export var tail_tip := &"spade"
 ## Fins on the sides of the head.
 @export var head_fins := false
+## Length of the longest quills (m): rows of spikes along the back and
+## flanks from tail to neck, leaning back; 0 = none.
+@export var quill_length := 0.0
+## How many rows of quills: 1 (along the back), 3 or 5 (down the flanks too).
+@export_range(1, 5, 2) var quill_rows := 3
+## Spikes fanned round the back of the head, besides the two horns; 0 = none.
+@export var crown_spikes := 0
+## A spike on every elbow, hock and wing elbow.
+@export var limb_spikes := false
 
 @export_group("Habitat")
 ## Biome ids where this species feels at home (eggs, wild dragons and nests
@@ -205,7 +218,7 @@ extends BodyDef
 @export var warn_seconds := 10.0
 
 
-const TAIL_TIPS: Array[StringName] = [&"none", &"spade", &"fin", &"club", &"spikes"]
+const TAIL_TIPS: Array[StringName] = [&"none", &"spade", &"fin", &"club", &"spikes", &"burst"]
 
 
 ## A landing may carry a glide's forward speed without hurting.

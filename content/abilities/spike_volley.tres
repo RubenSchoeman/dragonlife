@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AbilityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/abilities/ability_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"spike_volley"
+display_name = "Spike volley"
+kind = &"projectile"
+energy_per_use = 3.0
+cooldown = 0.15
+rapid = true
+speed = 60.0
+gravity = 5.0
+max_flight = 2.5
+spread = 0.035
+damage = 8.0
+splash_radius = 0.4
+color = Color(0.93, 0.89, 0.76, 1)
+particle_size = 0.12
+shape = &"spike"
+sound = &"bow_twang"
+hit_sound = &"arrow_hit"
+stone_ratio = 0.15
+wood_ratio = 0.6

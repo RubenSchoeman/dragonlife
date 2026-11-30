@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="DragonDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/dragon/dragon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"splinter"
+display_name = "Splinter dragon"
+color_body = Color(0.2, 0.24, 0.23, 1)
+color_belly = Color(0.62, 0.58, 0.46, 1)
+color_wing = Color(0.42, 0.2, 0.2, 1)
+color_horn = Color(0.93, 0.89, 0.76, 1)
+color_eye = Color(1, 0.45, 0.1, 1)
+detail = 1
+horn_length = 0.95
+horn_rise = 0.2
+ridge_height = 0.0
+tail_tip = &"burst"
+quill_length = 1.0
+quill_rows = 5
+crown_spikes = 6
+limb_spikes = true
+home_biomes = Array[StringName]([&"plains"])
+mother_food = &"meat"
+young_foods = Array[StringName]([&"meat"])
+ability = &"spike_volley"
+element = &"earth"
+energy_foods = {
+&"berries": 10.0,
+&"meat": 22.0
+}

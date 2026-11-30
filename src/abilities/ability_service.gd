@@ -273,12 +273,12 @@ func shoot(peer: int) -> String:
 		result = "dead"
 	elif ab == null or ab.is_breath():
 		result = "no projectile ability"
-	elif session.tick < player.ability_ready_tick:
+	elif not AbilityRules.shot_ready(ab, session.tick, player.ability_ready_tick):
 		result = "too fast"
 	elif not AbilityRules.can_shoot(ab, d.vitals.energy.value, ratio):
 		result = "no energy"
 	else:
-		player.ability_ready_tick = session.tick + AbilityRules.cooldown_ticks(ab, Engine.physics_ticks_per_second)
+		player.ability_ready_tick = AbilityRules.next_ready(ab, session.tick, player.ability_ready_tick, Engine.physics_ticks_per_second)
 		d.vitals.energy.add(-ab.energy_per_use * ratio)
 		player.shots += 1
 		_fire(d)
@@ -310,7 +310,7 @@ func npc_shoot(npc: NpcDragon) -> String:
 func _fire(d: Dragon) -> Projectile:
 	var ab := d.ability
 	var origin := AbilityRules.mouth(d.def, d.global_position, d.motion.yaw)
-	var dir := AbilityRules.aim(d.motion.yaw, d.input.look_yaw, d.input.look_pitch)
+	var dir := AbilityRules.spread_dir(ab, AbilityRules.aim(d.motion.yaw, d.input.look_yaw, d.input.look_pitch), _next_projectile)
 	var p := _launch(_next_projectile, ab, d.net_id, 0, origin, AbilityRules.launch_velocity(ab, dir, d.motion.velocity))
 	_next_projectile += 1
 	_send_fired(p)

@@ -14,6 +14,7 @@ Each species wants a different kind of place:
 | **Earth dragon** | Forest, Plains | any | ≥ 60 % | ≥ 3 m | 200 m | 2 claw, 6 dry grass, 4 stick |
 | **Fire dragon** | Volcanic highlands, Desert | ≥ 0.15 | any | any | 400 m | 6 dry grass, 2 horn, 2 stick |
 | **Ice dragon** | Snow peaks | ≤ −0.2 | ≥ 45 % | any | 300 m | 4 scale, 4 stick |
+| **Splinter dragon** | Plains | any | ≤ 35 % | ≤ 1 m | 300 m | 4 dry grass, 2 scale, 8 stick |
 | **Water dragon** | Coast, Swamp | any | any | ≤ 2 m | 30 m | 8 dry grass, 2 scale, 2 stick |
 <!-- /table -->
 
@@ -36,11 +37,11 @@ A nest wants things brought to it. Carry one in your jaws and let go of it insid
 <!-- table:materials -->
 | Item | Weight | Where from | Nests that want it | As a courtship gift |
 |---|---|---|---|---|
-| **Dry grass** | 1 kg | claw a bush, dry bush, reed | Earth dragon 6, Fire dragon 6, Water dragon 8 | nothing |
-| **Stick** | 3 kg | claw a dead tree, oak, palm, pine, snow pine, swamp tree | Earth dragon 4, Fire dragon 2, Ice dragon 4, Water dragon 2 | nothing |
+| **Dry grass** | 1 kg | claw a bush, dry bush, reed | Earth dragon 6, Fire dragon 6, Splinter dragon 4, Water dragon 8 | nothing |
+| **Stick** | 3 kg | claw a dead tree, oak, palm, pine, snow pine, swamp tree | Earth dragon 4, Fire dragon 2, Ice dragon 4, Splinter dragon 8, Water dragon 2 | nothing |
 | **Claw** | 2 kg | a dead dragon (bite it to tear one off) | Earth dragon 2 | worth 20 % interest |
 | **Horn** | 6 kg | a dead dragon (bite it to tear one off) | Fire dragon 2 | worth 30 % interest |
-| **Scale** | 1 kg | a dead dragon (bite it to tear one off) | Ice dragon 4, Water dragon 2 | worth 12 % interest |
+| **Scale** | 1 kg | a dead dragon (bite it to tear one off) | Ice dragon 4, Splinter dragon 2, Water dragon 2 | worth 12 % interest |
 <!-- /table -->
 
 **Comfort** is the share of the wanted materials the nest has. A nest's **quality** is its place quality × (50 % + 50 % × comfort), so a bare nest is worth half a full one. The nest looks fuller as it fills.

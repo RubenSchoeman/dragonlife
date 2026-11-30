@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Lengths scaled by the stage's `size`.
 const LENGTHS: Array[StringName] = [&"body_length", &"body_radius", &"neck_length", &"tail_length", &"leg_length",
-		&"wing_length", &"ridge_height", &"float_depth", &"dig_radius", &"dig_reach", &"bite_reach", &"claw_reach", &"cling_reach"]
+		&"wing_length", &"ridge_height", &"quill_length", &"float_depth", &"dig_radius", &"dig_reach", &"bite_reach", &"claw_reach", &"cling_reach"]
 ## Also scaled by `head_scale`.
 const HEAD: Array[StringName] = [&"head_length", &"horn_length"]
 const SPEEDS: Array[StringName] = [&"walk_speed", &"run_speed", &"flap_speed", &"flap_sprint_speed", &"flap_cruise_speed", &"flap_climb",

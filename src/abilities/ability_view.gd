@@ -127,7 +127,7 @@ func _update_rocks() -> void:
 			rock.mesh = _shot_mesh(p.ability)
 			_rocks[id] = rock
 			add_child(rock)
-		if p.ability.shape == &"arrow":
+		if p.ability.shape != &"rock":
 			rock.basis = arrow_basis(p.velocity)
 			rock.position = p.position
 		else:
@@ -144,7 +144,7 @@ func projectile_ended(p: Projectile) -> void:
 	if p.landed:
 		var dust := p.ability.color.lightened(0.25)
 		# An arrow kicks up a little; a rock or a stone a cloud.
-		var small := p.ability.shape == &"arrow"
+		var small := p.ability.shape != &"rock"
 		for i in 4 if small else 16:
 			_add(p.position, _random_in_cone(Vector3.UP, 1.3) * _rng.randf_range(2.0, 6.0) * (0.4 if small else 1.0), 0.8,
 					0.1 if small else 0.4, 0.4 if small else 1.4, dust, Color(dust, 0.0))
@@ -154,7 +154,13 @@ func projectile_ended(p: Projectile) -> void:
 func _shot_mesh(ab: AbilityDef) -> Mesh:
 	var mesh: Mesh = _meshes.get(ab.id)
 	if mesh == null:
-		mesh = arrow_mesh(ab) if ab.shape == &"arrow" else _rock_mesh(ab)
+		match ab.shape:
+			&"arrow":
+				mesh = arrow_mesh(ab)
+			&"spike":
+				mesh = spike_mesh(ab)
+			_:
+				mesh = _rock_mesh(ab)
 		_meshes[ab.id] = mesh
 	return mesh
 
@@ -214,6 +220,34 @@ static func arrow_mesh(ab: AbilityDef) -> ArrayMesh:
 	mat.vertex_color_is_srgb = true
 	mat.roughness = 1.0
 	# Tiny and thin: both sides drawn, whatever the winding.
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, mat)
+	return mesh
+
+
+## A spike along −z (its point forward), `particle_size` × 8 long: a bare
+## five-sided quill in the ability's colour, dark at the root.
+static func spike_mesh(ab: AbilityDef) -> ArrayMesh:
+	var length := ab.particle_size * 8.0
+	var w := ab.particle_size * 0.5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var root := ab.color.darkened(0.55)
+	var back := Vector3(0, 0, length * 0.5)
+	var point := Vector3(0, 0, -length * 0.5)
+	for i in 5:
+		var a0 := TAU * i / 5.0
+		var a1 := TAU * (i + 1) / 5.0
+		var p0 := Vector3(cos(a0) * w, sin(a0) * w, length * 0.3)
+		var p1 := Vector3(cos(a1) * w, sin(a1) * w, length * 0.3)
+		_tri(st, point, p1, p0, ab.color.darkened(0.08 * (i % 2)))
+		_tri(st, back, p0, p1, root)
+	st.generate_normals()
+	var mesh := st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 0.7
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh.surface_set_material(0, mat)
 	return mesh

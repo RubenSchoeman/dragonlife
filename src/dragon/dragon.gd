@@ -74,6 +74,8 @@ var breathing := false
 ## This tick the ability key went down (simulated dragons; a projectile
 ## ability turns it into a request to the server).
 var ability_pressed := false
+## Physics ticks the ability key has been held (0 on the press).
+var _ability_ticks := 0
 ## Times the key was pressed with too little in the bar (the owner's screen
 ## shows a puff).
 var fizzles := 0
@@ -409,7 +411,10 @@ func _ground_height(at: Vector3) -> float:
 func _update_ability(dead: bool) -> void:
 	var held := input.ability and not dead and ability != null
 	# Held while digging, an ability with a dig boost digs harder instead.
-	ability_pressed = held and not _ability_was and not (input.dig and ability.dig_boost > 1.0)
+	var fresh := held and not _ability_was
+	_ability_ticks = 0 if fresh or not held else _ability_ticks + 1
+	var due := held and (fresh or (not ability.is_breath() and AbilityRules.shot_due(ability, _ability_ticks, Engine.physics_ticks_per_second)))
+	ability_pressed = due and not (input.dig and ability.dig_boost > 1.0)
 	_ability_was = input.ability
 	var has_energy := vitals.energy.value >= AbilityRules.BREATH_MIN
 	if held and not has_energy:
@@ -423,7 +428,9 @@ func _update_ability(dead: bool) -> void:
 		if not has_energy:
 			fizzles += 1
 	elif vitals.energy.value < ability.energy_per_use:
-		fizzles += 1
+		# A volley that runs dry fizzles once, not at every shot it misses.
+		if fresh:
+			fizzles += 1
 	else:
 		bite_anim = BITE_ANIM
 

@@ -118,3 +118,7 @@ Zoomed in all the way, one more wheel step in puts the camera on the dragon's he
 
 - Unit: `DragonRig`, `DragonMeshBuilder`, `DragonAnimator`, `DragonMotion`, `InputDefaults` (also fails if any file in `src/` reads keys directly).
 - Scenarios: `dragon_walk` (walk, turn, head-only look), `dragon_flight` (take off, climb, glide, land), `dragon_swim` (float, swim, dive under, take off from water, wade ashore), `dragon_model` (screenshots of poses). Scenarios drive the dragon by writing `dragon().input`; `camera()` switches to the free camera.
+
+## High detail (trial, 2026-11-30)
+
+`DragonDef.detail` 1 swaps `DragonMeshBuilder` for `DragonDetailBuilder` on the same `DragonRig`: nothing else changes (animator, mouth and eye frames, parts torn off a dead dragon). The body is lofted through the low-poly builder's spine stations with a cubic curve, 18 points round and 5 rings between stations; every ring row is a row of scales laid like roof tiles (rear edge lifted, a point over the row behind, alternate rows half a scale round), over a dark closed skin; the belly has square plates. Spine vertices follow two bones (the stations either side), everything else one. Spikes are curved cones (`_thorn`), limbs round tapers (`_taper`, `_scaly_taper`). Colours are still per vertex; the material is a little glossier. Only the splinter dragon uses it. Cost and what is still to do: `docs/DECISIONS.md`, "the splinter dragon". Check with `tools/screenshot.sh splinter_look` and `test_dragon_types`.

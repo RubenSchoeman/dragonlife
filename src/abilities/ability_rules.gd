@@ -131,6 +131,46 @@ static func shot_peers(at: Vector3, peers: Dictionary, by_dragon: bool, range: f
 	return out
 
 
+## Server ticks a rapid ability's shot may come early by (a client's
+## repeats arrive unevenly); the next is that much later, so the rate holds.
+const RAPID_SLACK := 3
+
+
+## Whether the dragon's own machine asks for a shot this tick: on the press,
+## and for a rapid ability every `cooldown` after it while the key is held.
+## `ticks_held`: physics ticks since the press (0 on the press).
+static func shot_due(ability: AbilityDef, ticks_held: int, tick_rate: int) -> bool:
+	if ticks_held == 0:
+		return true
+	return ability.rapid and ticks_held % cooldown_ticks(ability, tick_rate) == 0
+
+
+## Whether the server lets a shot go at `tick` when the last one set
+## `ready_tick` (a rapid one may be RAPID_SLACK early).
+static func shot_ready(ability: AbilityDef, tick: int, ready_tick: int) -> bool:
+	return tick >= ready_tick - (RAPID_SLACK if ability.rapid else 0)
+
+
+## The tick the next shot is due after one at `tick`: an early shot does
+## not bring the one after it forward.
+static func next_ready(ability: AbilityDef, tick: int, ready_tick: int, tick_rate: int) -> int:
+	return maxi(tick, ready_tick) + cooldown_ticks(ability, tick_rate)
+
+
+## The aim of shot number `shot` of an ability with `spread`: `dir` turned
+## by up to that angle, the same for the same number (no random state).
+static func spread_dir(ability: AbilityDef, dir: Vector3, shot: int) -> Vector3:
+	if ability.spread <= 0.0:
+		return dir
+	var a := sin(shot * 12.9898) * 43758.5453
+	var b := sin(shot * 78.233 + 1.7) * 24634.6345
+	var turn := (a - floorf(a)) * TAU
+	var off := sqrt(b - floorf(b)) * ability.spread
+	var side := dir.cross(Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT).normalized()
+	var up := side.cross(dir)
+	return (dir * cos(off) + (side * cos(turn) + up * sin(turn)) * sin(off)).normalized()
+
+
 ## Seconds between shots, in physics ticks.
 static func cooldown_ticks(ability: AbilityDef, tick_rate: int) -> int:
 	return maxi(roundi(ability.cooldown * tick_rate), 1)

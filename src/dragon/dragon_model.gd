@@ -44,6 +44,12 @@ func _ready() -> void:
 	material.vertex_color_use_as_albedo = true
 	material.vertex_color_is_srgb = true
 	material.roughness = 0.85
+	if def.detail > 0:
+		# Scales catch the light a little.
+		material.roughness = 0.5
+		material.metallic_specular = 0.6
+		material.rim_enabled = true
+		material.rim = 0.25
 	mesh_instance = MeshInstance3D.new()
 	mesh_instance.name = "Mesh"
 	mesh_instance.mesh = DragonMeshBuilder.build(rig, def)

@@ -6,9 +6,13 @@ extends GutTest
 
 func test_every_pair_of_elements_has_a_hybrid() -> void:
 	var elements: Array[StringName] = []
+	# Two species may share an element (the splinter dragon is of earth).
 	for d: DragonDef in ContentRegistry.all("dragons"):
-		elements.append(d.element_id())
+		if not elements.has(d.element_id()):
+			elements.append(d.element_id())
 	assert_eq(elements.size(), 4)
+	assert_eq(DragonDef.load_by_id(&"splinter").element_id(), &"earth")
+	assert_eq(HybridRules.species_of(&"earth").id, &"earth", "an element's own species comes first")
 	for i in elements.size():
 		for j in range(i + 1, elements.size()):
 			var h := HybridRules.find(LineageRules.combine(elements[i], elements[j]))

@@ -1091,3 +1091,20 @@ Owner request 2026-11-28 (design `docs/design/kin.md`).
 | staging → main | After a play-test on `staging` (a full check only when one is due, see below); merge commit, not squash | `main` stays playable; the branches keep one history |
 | Version numbers on parallel branches | Save format and network protocol numbers: the branch merged second takes the next number (with its migration) | Two branches can bump the same version |
 | Full check | Not routine for anyone: not per task, per pull request, end of phase or staging → main. The quick check is the default; a full check is asked for when a change is risky (core code, protocol, saves, world generation, many features on staging, a release). Claude suggests it with a reason and runs it on the owner's yes | Owner: "A full check should be asked for when you think it is required"; with more people a mandatory hour-long check per change would block everyone |
+
+## Contributor request 2026-11-30: the splinter dragon (branch `feature/splinter-dragon`)
+
+Asked for in a Claude session by a contributor (not the owner): a fifth species, "Splinter", a spiky dragon that shoots spikes rapidly, first as a look, then in high detail with scales, then its ability and the rest. The owner has not reviewed these choices.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Spikes | New `DragonDef` look fields any species may use: `quill_length`, `quill_rows`, `crown_spikes`, `limb_spikes`, tail tip `burst` | Rule 3: no special case for one species |
+| High detail | `DragonDef.detail` 1 builds the mesh with `DragonDetailBuilder` (same rig, animator and numbers): a round body of overlapping scales over a dark skin, two-bone skinning along the spine, a shaped head with jaw, teeth, eyes and brows, curved spikes, muscled scaly legs with toes, fingered wings. Only the splinter dragon uses it | A trial of how good a code-built dragon can look; the four species keep the flat-shaded low-poly style |
+| Its cost | About 12 300 triangles against about 500. **Not measured in play.** No distance switch to the low-poly mesh yet | Against "performance before visuals" until measured: measure with several on screen before it reaches `staging`, and add the switch if it costs frames |
+| Ability | `spike_volley`: a projectile with the new `AbilityDef.rapid` (the key held shoots every `cooldown`), `spread` (scatter) and shape `spike`. 8 damage every 0.15 s, 3 of the bar a spike | "Shoot spikes rapidly"; about rock spit's damage a second, in a stream |
+| Rapid shots and the server | The dragon's own machine asks for a shot on the press and every cooldown after it; the server lets one come up to 3 ticks early and pushes the next back by as much (`AbilityRules.shot_ready`, `next_ready`) | Repeats from a client arrive unevenly; the rate holds whatever a client asks. No protocol change |
+| Element | `earth`, shared with the earth dragon (no new hybrids). `HybridRules.species_of` gives an element's own species (earth) since it comes first by id | A fifth element needs four new hybrids with abilities of their own: the owner's call. Until then a splinter + fire young is a magma dragon with a splinter body |
+| Home and food | Plains; mother brings `meat` (deer, rabbit, horse); bar refills from `meat` (+22) and `berries` (+10) | Every biome already has a species; plains has open ground and game. First guesses |
+| Nest | Open ground in plains (enclosure at most 0.35, depth at most 1 m, water within 300 m); 8 sticks, 4 dry grass, 2 scales | Tells it apart from the earth dragon's burrow in the same land |
+| Body numbers | The defaults (the fire dragon's) | Not tuned yet |
+| Known loose ends | Spikes in flight are hard to see (no trail); `test_economy_balance` "a castle with one farm of three goes hungry" gives 0.73 against 0.7 on this branch and its result moves with unrelated script changes (cause not found); `test_dragon_types` and the `dragon_types` scenario still list four species | Written down so they are not lost |

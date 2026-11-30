@@ -2,7 +2,7 @@
 
 [← Wiki home](README.md)
 
-There are four species. They share the same body plan and controls but differ in strengths, home land and ability.
+There are five species. They share the same body plan and controls but differ in strengths, home land and ability.
 
 | Species | Plays as | Look |
 |---|---|---|
@@ -10,6 +10,7 @@ There are four species. They share the same body plan and controls but differ in
 | **Water** | Swimmer | Blue-green, long slender tail with a fin, fins on the head |
 | **Ice** | Glider with endurance | Pale blue-white, long neck, tall upright horns, spiked tail |
 | **Earth** | Heavy fighter and digger | Brown-grey, bulky, short wings, club tail |
+| **Splinter** | Fights from a distance | Dark slate scales, covered in pale quills, a crown of spikes, a burst of spikes on the tail |
 
 ## Body (adults)
 
@@ -19,6 +20,7 @@ There are four species. They share the same body plan and controls but differ in
 | **Earth dragon** | 130 | 110 | 30 min / 20 min | 4.5 / 10 | 24 (glide 18) | 6 | 3.5 / 5.5 | 30 / 24 | 180 kg | 3/s, 2.1 m |
 | **Fire dragon** | 100 | 100 | 30 min / 20 min | 5 / 11 | 24 (glide 18) | 7 | 4 / 6.5 | 25 / 18 | 120 kg | 2/s, 1.8 m |
 | **Ice dragon** | 110 | 120 | 36 min / 20 min | 5 / 11 | 24 (glide 19) | 7 | 4 / 6.5 | 25 / 18 | 120 kg | 2/s, 1.8 m |
+| **Splinter dragon** | 100 | 100 | 30 min / 20 min | 5 / 11 | 24 (glide 18) | 7 | 4 / 6.5 | 25 / 18 | 120 kg | 2/s, 1.8 m |
 | **Water dragon** | 100 | 100 | 30 min / 33 min | 4.5 / 10 | 24 (glide 18) | 7 | 7.5 / 11 | 25 / 18 | 120 kg | 2/s, 1.8 m |
 <!-- /table -->
 
@@ -32,6 +34,7 @@ Food and water times are for an adult standing still. Busy dragons empty them fa
 | **Earth dragon** | Forest, Plains | Rock spit | Boar meat (+25), Crystal (+18) | Boar meat | Boar meat | 1.5 h |
 | **Fire dragon** | Volcanic highlands, Desert | Fire breath | Lizard meat (+120), Fire peppers (+12) | Lizard meat | Lizard meat | 1 h, warmed by its breath |
 | **Ice dragon** | Snow peaks | Frost breath | Goat meat (+45), Frost berries (+12) | Goat meat | Goat meat | 3 h |
+| **Splinter dragon** | Plains | Spike volley | Berries (+10), Meat (+22) | Meat | Meat | 1 h |
 | **Water dragon** | Coast, Swamp | Water jet | Fish (+100), Reed shoots (+15) | Fish | Fish | 1.2 h |
 <!-- /table -->
 
@@ -55,6 +58,7 @@ Press or hold **Q**. Abilities use the violet ability bar. Hatchlings have none,
 | **Magma spit** | Magma dragon (earth + fire) | 16 a shot (6 shots), 1 s apart | a lobbed shot, 30 m/s | 40 a hit, 2 m splash | burns: 6/s for 4 s; leaves lava pool (25 s) on land, steam cloud (20 s) on water; knocks a small crater where it lands |
 | **Mud spit** | Mud dragon (earth + water) | 12 a shot (8 shots), 0.8 s apart | a lobbed shot, 30 m/s | 25 a hit, 2.5 m splash | slows to 35 % for 5 s; puts out fires where it lands; leaves mud pool (45 s) on land; knocks a small crater where it lands |
 | **Rock spit** | Earth dragon | 15 a shot (6 shots), 0.8 s apart | a lobbed shot, 35 m/s | 45 a hit, 1.5 m splash | knocks down the plants it lands on (back in 30 min); knocks a small crater where it lands; hold while digging: digs 1.6× faster and wider |
+| **Spike volley** | Splinter dragon | 3 a shot (33 shots), 0.15 s apart | a lobbed shot, 60 m/s | 8 a hit, 0.4 m splash |  |
 | **Steam breath** | Steam dragon (fire + water) | 12/s (a full bar lasts 8 s) | 12 m cone, ±23° | 10/s | burns: 3/s for 3 s; bare plants regrow at once; waters farm plots; leaves steam cloud (20 s) on land, steam cloud (20 s) on water; cooks bodies (+50 % food) |
 | **Water jet** | Water dragon | 10/s (a full bar lasts 10 s) | 18 m cone, ±8° | 6/s | pushes away at 12 m/s; bare plants regrow at once; waters farm plots; leaves wet ground (60 s) on land |
 <!-- /table -->
@@ -64,13 +68,14 @@ Press or hold **Q**. Abilities use the violet ability bar. Hatchlings have none,
 - **Wildfire.** Fire breath sets the ground where it hits alight (about 20 s) and can set trees and bushes on fire. A burning tree burns for about 40 s and can light trees near it, so a dense pine forest can go up in flames; swamp trees, snow pines and open ground slow or stop it. Anything touching a fire takes 12 damage a second and keeps burning for a few seconds after: animals, people, dragons, other players, and farm buildings. Fire dragons take only a fifth of that. One dragon's fire burns at most 40 plants. Burnt trees leave a charred trunk and grow back after about half an hour. A **water jet** puts fires out. At night a fire lights up the ground, trees and creatures around it.
 - **Water jet** pushes animals and dragons away and makes bare plants grow back at once. Where it lands the ground is **wet** for a minute: no fire catches there, so you can wet a strip to stop a wildfire. Spraying a sown or growing farm plot that is waiting for water waters it (the farmer's job done for them).
 - **Frost breath** slows animals and dragons. Frozen bodies do not rot for a while. It leaves **frost** on the land (30 s): everything walking in it is slowed to 60 %, and fires there go out and will not catch again. Breathed on the sea or a lake it freezes the water into **ice** (90 s) that dragons and people can stand and walk on; when it melts you fall in.
+- **Spike volley** is the only ability you **hold** to keep shooting: a spike leaves every 0.15 s while the bar lasts (a full bar is about 5 seconds). Spikes fly fast and nearly flat and scatter a little, so a volley is strongest close up. Each spike does little; it is the stream that counts. They knock no craters and do little to stone walls.
 - **Rock spit** is lobbed, so aim a little high for far targets. Each rock knocks a small crater in the ground and **knocks down** the trees and bushes it lands on: they lie felled for 30 minutes (no climbing, no sticks or berries from them, a burning one goes out), then grow back. Rocks and crystals stay standing. Hold **Q** while digging to dig faster and wider.
 
 The *Inner fire* upgrade makes your ability stronger (see [Levels and upgrades](levelling.md)).
 
 ## Hybrids
 
-Any two adult dragons can pair, whatever their species ([Nests and family](nests-and-family.md)). Each young takes one element from each parent (fire, water, ice or earth) and the body of one of them. Two parents of the same element have a pure young; two different elements make a **hybrid**: it has its body species' strengths, home and food, but its own ability, and its colours lean towards its kind (its wings are the other parent's). A hybrid passes on one of its two elements. Hybrids hatch only from eggs: the start menu offers the four species.
+Any two adult dragons can pair, whatever their species ([Nests and family](nests-and-family.md)). Each young takes one element from each parent (fire, water, ice or earth; a splinter dragon is of earth) and the body of one of them. Two parents of the same element have a pure young; two different elements make a **hybrid**: it has its body species' strengths, home and food, but its own ability, and its colours lean towards its kind (its wings are the other parent's). A hybrid passes on one of its two elements. Hybrids hatch only from eggs: the start menu offers the four species.
 
 <!-- table:hybrids -->
 | Hybrid | Parents' elements | Ability |

@@ -61,6 +61,95 @@ func test_species_look_different() -> void:
 	assert_lt(plain_tris, fire_tris, "horns, ridge and tail tip add triangles")
 
 
+## Quills, a crown, limb spikes and a burst tail each add spikes, keep the
+## model symmetric and follow real bones; quills shrink with a young dragon.
+func test_spikes_add_triangles_and_keep_the_model_sane() -> void:
+	var plain := DragonDef.new()
+	plain.tail_tip = &"none"
+	var count := _triangles(plain)
+	var steps := {"quill_length": 0.9, "quill_rows": 5, "crown_spikes": 6, "limb_spikes": true, "tail_tip": &"burst"}
+	for field: String in steps:
+		plain.set(field, steps[field])
+		var now := _triangles(plain)
+		assert_gt(now, count, "%s adds spikes" % field)
+		count = now
+	assert_lt(count, 800, "a fully spiked dragon stays under the triangle limit")
+	var rig := DragonRig.new(plain)
+	var arrays := DragonMeshBuilder.build_arrays(rig, plain)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var box := AABB(verts[0], Vector3.ZERO)
+	for v in verts:
+		box = box.expand(v)
+	assert_almost_eq(box.get_center().x, 0.0, 0.001, "symmetric")
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	for i in range(0, bones.size(), 4):
+		assert_between(bones[i], 1, rig.bone_count() - 1, "bone valid")
+		if bones[i] < 1 or bones[i] >= rig.bone_count():
+			break
+	assert_true(GrowthRules.LENGTHS.has(&"quill_length"), "quills grow with the dragon")
+
+
+func test_the_splinter_dragon_is_the_spikiest() -> void:
+	var splinter := _def(&"splinter")
+	assert_not_null(splinter)
+	if splinter == null:
+		return
+	assert_eq(splinter.tail_tip, &"burst")
+	for id in SPECIES:
+		assert_gt(_triangles(splinter), _triangles(_def(id)), "more spikes than %s" % id)
+		assert_ne(splinter.color_body, _def(id).color_body)
+
+
+## DragonDef.detail 1 (DragonDetailBuilder): the same size on the same rig,
+## symmetric, every vertex on real bones with weights that add up to 1, and
+## it still leaves out the parts torn off a dead dragon.
+func test_the_high_detail_model_is_sane() -> void:
+	var low := DragonDef.new()
+	var high := DragonDef.new()
+	high.detail = 1
+	for def: DragonDef in [low, high]:
+		def.quill_length = 0.9
+		def.quill_rows = 5
+		def.crown_spikes = 6
+		def.limb_spikes = true
+		def.tail_tip = &"burst"
+	var rig := DragonRig.new(high)
+	var arrays := DragonMeshBuilder.build_arrays(rig, high)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	assert_eq(verts.size() % 3, 0)
+	assert_gt(verts.size() / 3, _triangles(low) * 4, "much finer than the low-poly model")
+	assert_lt(verts.size() / 3, 14000, "triangle limit")
+	assert_eq((arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array).size(), verts.size())
+	assert_eq((arrays[Mesh.ARRAY_COLOR] as PackedColorArray).size(), verts.size())
+	var box := AABB(verts[0], Vector3.ZERO)
+	for v in verts:
+		box = box.expand(v)
+	var low_verts: PackedVector3Array = DragonMeshBuilder.build_arrays(DragonRig.new(low), low)[Mesh.ARRAY_VERTEX]
+	var low_box := AABB(low_verts[0], Vector3.ZERO)
+	for v in low_verts:
+		low_box = low_box.expand(v)
+	assert_almost_eq(box.get_center().x, 0.0, 0.001, "symmetric")
+	assert_almost_eq(box.size.z, low_box.size.z, 1.5, "as long as the low-poly model")
+	assert_almost_eq(box.size.x, low_box.size.x, 1.0, "the same wingspan")
+	assert_between(box.position.y, -0.12, 0.1, "feet on the ground")
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var bad := 0
+	for i in range(0, bones.size(), 4):
+		if bones[i] < 1 or bones[i] >= rig.bone_count() or bones[i + 1] < 1 or bones[i + 1] >= rig.bone_count():
+			bad += 1
+		elif absf(weights[i] + weights[i + 1] - 1.0) > 0.001 or weights[i] < 0.0 or weights[i + 1] < 0.0:
+			bad += 1
+	assert_eq(bad, 0, "bones and weights valid")
+	var whole := verts.size()
+	var torn: PackedVector3Array = DragonMeshBuilder.build_arrays(rig, high, {&"horn": 2, &"claw": 4})[Mesh.ARRAY_VERTEX]
+	assert_lt(torn.size(), whole, "torn-off horns and claws are left out")
+
+
+func _triangles(def: DragonDef) -> int:
+	return (DragonMeshBuilder.build_arrays(DragonRig.new(def), def)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+
+
 func test_water_swims_fastest_and_earth_slowest() -> void:
 	var speeds := {}
 	for id in SPECIES:

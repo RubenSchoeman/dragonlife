@@ -115,7 +115,8 @@ func test_every_species_has_nest_wishes_that_tell_them_apart() -> void:
 	var hot_plain := _survey(&"desert", 0.5, 0.1, 0.0, 250.0)
 	var snow_cleft := _survey(&"snow", -0.6, 0.6, 1.0, 150.0)
 	var burrow := _survey(&"forest", 0.1, 0.9, 6.0, 100.0)
-	var places := {&"water": open_shore, &"fire": hot_plain, &"ice": snow_cleft, &"earth": burrow}
+	var open_grass := _survey(&"plains", 0.2, 0.1, 0.0, 150.0)
+	var places := {&"water": open_shore, &"fire": hot_plain, &"ice": snow_cleft, &"earth": burrow, &"splinter": open_grass}
 	for id in ContentRegistry.ids(&"dragons"):
 		var species := DragonDef.load_by_id(StringName(id))
 		var def := NestDef.of(species.id)

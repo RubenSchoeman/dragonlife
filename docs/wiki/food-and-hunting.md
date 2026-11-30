@@ -11,7 +11,7 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 |---|---|---|---|---|
 | **Barley** | 6 | 1 | Barley field, a farm's store | — |
 | **Beef** | 45 | 5 | Cow, a farm's store | — |
-| **Berries** | 10 | 8 | Berry bush | — |
+| **Berries** | 10 | 8 | Berry bush | Splinter dragon +10 |
 | **Boar meat** | 40 | 5 | Boar | Earth dragon +25 |
 | **Cabbage** | 8 | 6 | Cabbage field, a farm's store | — |
 | **Cactus pulp** | 4 | 15 | Cactus | — |
@@ -25,7 +25,7 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 | **Frost berries** | 8 | 8 | Frost berry bush | Ice dragon +12 |
 | **Goat meat** | 40 | 5 | Mountain goat | Ice dragon +45 |
 | **Lizard meat** | 40 | 5 | Sand lizard | Fire dragon +120 |
-| **Meat** | 40 | 5 | Black panther, Deer, Horse, Leopard, Rabbit, Snow leopard, Wolf | — |
+| **Meat** | 40 | 5 | Black panther, Deer, Horse, Leopard, Rabbit, Snow leopard, Wolf | Splinter dragon +22 |
 | **Milk** | 4 | 10 | a farm's store | — |
 | **Mutton** | 40 | 5 | Sheep, a farm's store | — |
 | **Pork** | 40 | 5 | Pig, a farm's store | — |

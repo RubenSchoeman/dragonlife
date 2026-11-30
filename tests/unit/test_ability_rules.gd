@@ -149,3 +149,71 @@ func test_lob_pitch_brings_a_shot_down_on_the_point() -> void:
 			vel = step[1]
 			nearest = minf(nearest, pos.distance_to(to))
 		assert_lt(nearest, 1.2, "a shot at %s passes within %.2f m" % [to, nearest])
+
+
+## A rapid ability (the splinter dragon's spike volley): the key held shoots
+## again every cooldown; another ability only on the press.
+func test_a_rapid_ability_repeats_while_held() -> void:
+	var volley := _ab(&"spike_volley")
+	assert_not_null(volley)
+	assert_true(volley.rapid)
+	assert_false(volley.is_breath())
+	assert_eq(DragonDef.load_by_id(&"splinter").ability, &"spike_volley")
+	var every := AbilityRules.cooldown_ticks(volley, 60)
+	var shots := 0
+	for held in 60:
+		if AbilityRules.shot_due(volley, held, 60):
+			shots += 1
+	assert_eq(shots, ceili(60.0 / every), "a second held: one shot every %d ticks" % every)
+	assert_gt(shots, 4, "rapid")
+	var rock := _ab(&"rock_spit")
+	shots = 0
+	for held in 120:
+		if AbilityRules.shot_due(rock, held, 60):
+			shots += 1
+	assert_eq(shots, 1, "rock spit: one shot per press")
+	# A volley does about the damage of the other shot over the same time,
+	# and a full bar lasts some seconds.
+	var per_second := volley.damage / volley.cooldown
+	assert_between(per_second, 30.0, 70.0, "damage a second")
+	assert_between(100.0 / volley.energy_per_use * volley.cooldown, 3.0, 8.0, "seconds a full bar lasts")
+
+
+## The server lets a rapid shot come a few ticks early (a client's repeats
+## arrive unevenly) but the next is due that much later: the rate holds.
+func test_the_server_keeps_a_volley_to_its_rate() -> void:
+	var volley := _ab(&"spike_volley")
+	var every := AbilityRules.cooldown_ticks(volley, 60)
+	var ready := 0
+	var shots := 0
+	for tick in 600:
+		# A cheating client asks every tick.
+		if AbilityRules.shot_ready(volley, tick, ready):
+			ready = AbilityRules.next_ready(volley, tick, ready, 60)
+			shots += 1
+	assert_almost_eq(float(shots), 600.0 / every, 2.0, "asking every tick gets no more than the rate")
+	assert_true(AbilityRules.shot_ready(volley, 100, 100 + AbilityRules.RAPID_SLACK))
+	assert_false(AbilityRules.shot_ready(volley, 100, 101 + AbilityRules.RAPID_SLACK))
+	var rock := _ab(&"rock_spit")
+	assert_false(AbilityRules.shot_ready(rock, 100, 101), "no slack for a single shot")
+	assert_eq(AbilityRules.next_ready(rock, 100, 90, 60), 100 + AbilityRules.cooldown_ticks(rock, 60))
+
+
+func test_spread_scatters_shots_inside_its_cone() -> void:
+	var volley := _ab(&"spike_volley")
+	var dir := Vector3(0.3, 0.2, -1.0).normalized()
+	var widest := 0.0
+	var seen := {}
+	for shot in 200:
+		var out := AbilityRules.spread_dir(volley, dir, shot)
+		assert_almost_eq(out.length(), 1.0, 0.001)
+		widest = maxf(widest, out.angle_to(dir))
+		seen[out.snappedf(0.001)] = true
+		if out.angle_to(dir) > volley.spread + 0.001:
+			fail_test("shot %d strays %.3f rad" % [shot, out.angle_to(dir)])
+			break
+	assert_gt(widest, volley.spread * 0.7, "the cone is used")
+	assert_gt(seen.size(), 100, "shots differ")
+	assert_eq(AbilityRules.spread_dir(volley, dir, 7), AbilityRules.spread_dir(volley, dir, 7), "the same shot, the same aim")
+	assert_eq(AbilityRules.spread_dir(_ab(&"rock_spit"), dir, 7), dir, "no spread: dead straight")
+	assert_eq(AbilityRules.spread_dir(volley, Vector3.UP, 3).length(), 1.0, "straight up works")

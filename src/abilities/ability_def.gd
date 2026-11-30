@@ -12,7 +12,7 @@ const CORPSE_EFFECTS: Array[StringName] = [&"none", &"cook", &"freeze"]
 ## `HumanDef.missile`) or a siege engine (a catapult). See docs/design/siege.md.
 const SHOOTERS: Array[StringName] = [&"dragon", &"human", &"siege"]
 ## How a projectile is drawn.
-const SHAPES: Array[StringName] = [&"rock", &"arrow"]
+const SHAPES: Array[StringName] = [&"rock", &"arrow", &"spike"]
 
 @export var id: StringName
 @export var display_name := ""
@@ -29,6 +29,9 @@ const SHAPES: Array[StringName] = [&"rock", &"arrow"]
 ## Projectile: energy per shot, and seconds between shots.
 @export var energy_per_use := 15.0
 @export var cooldown := 0.8
+## Projectile: holding the key keeps shooting, one shot every `cooldown`
+## (a volley); false = one shot per press.
+@export var rapid := false
 
 @export_group("Reach")
 ## Breath: reach from the mouth (m) and half-angle of the cone (rad).
@@ -38,6 +41,9 @@ const SHAPES: Array[StringName] = [&"rock", &"arrow"]
 @export var speed := 35.0
 @export var gravity := 12.0
 @export var max_flight := 6.0
+## Projectile: how far a shot may stray from the aim (rad; 0 = dead straight),
+## so a volley scatters.
+@export var spread := 0.0
 
 @export_group("Hit")
 ## Breath: damage per second to what is in the cone.
@@ -88,7 +94,8 @@ const SHAPES: Array[StringName] = [&"rock", &"arrow"]
 ## projectile.
 @export var particle_size := 0.5
 ## Projectile: one of SHAPES. A rock is a sphere `particle_size` across; an
-## arrow is a shaft `particle_size` × 10 long pointing along its flight.
+## arrow is a shaft `particle_size` × 10 long pointing along its flight; a
+## spike is a bare tapering quill `particle_size` × 8 long, point first.
 @export var shape := &"rock"
 
 

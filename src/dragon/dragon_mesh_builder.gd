@@ -28,6 +28,8 @@ static func build(rig: DragonRig, def: DragonDef, missing: Dictionary = {}) -> A
 
 ## Mesh arrays (see Mesh.ArrayType): vertices, normals, colours, bones, weights.
 static func build_arrays(rig: DragonRig, def: DragonDef, missing: Dictionary = {}) -> Array:
+	if def.detail > 0:
+		return DragonDetailBuilder.build_detail(rig, def, missing)
 	var b := DragonMeshBuilder.new()
 	b._rig = rig
 	b._def = def
@@ -95,7 +97,45 @@ func _spine() -> void:
 		var size := minf(a.distance_to(b) * 0.45, _def.ridge_height)
 		var peak := a.lerp(b, 0.6) + (_up_of(rings[i]) + _up_of(rings[i + 1])).normalized() * size
 		_tri2(a, b, peak, stations[i][3], stations[i + 1][3], stations[i + 1][3], _def.color_horn)
+	_quills(stations, rings)
 	_tail_tip(stations[0][0], rig.points[&"tail_tip"], first[3])
+
+
+## Angles (rad from straight up) of the quill rows, by `DragonDef.quill_rows`.
+const QUILL_ROWS := {1: [0.0], 3: [0.0, 0.85], 5: [0.0, 0.7, 1.3]}
+## How far a quill leans back (0 = straight out).
+const QUILL_LEAN := 0.75
+
+
+## Rows of quills along the back and flanks (`DragonDef.quill_length`), from
+## the tail to the back of the head: two rings of them between every two
+## spine stations, the rows taking turns so they stand staggered. A quill is
+## as long as the body is thick there.
+func _quills(stations: Array, rings: Array) -> void:
+	if _def.quill_length <= 0.0:
+		return
+	var r := _def.body_radius
+	var angles: Array = QUILL_ROWS.get(_def.quill_rows, QUILL_ROWS[3])
+	for i in stations.size() - 3:
+		var back := ((stations[i][0] as Vector3) - (stations[i + 1][0] as Vector3)).normalized()
+		for half in 2:
+			var t := 0.25 + 0.5 * half
+			var center := (stations[i][0] as Vector3).lerp(stations[i + 1][0], t)
+			var half_w := lerpf(stations[i][1], stations[i + 1][1], t)
+			var half_h := lerpf(stations[i][2], stations[i + 1][2], t)
+			var up := _up_of(rings[i]).lerp(_up_of(rings[i + 1]), t).normalized()
+			var bone: StringName = stations[i][3] if half == 0 else stations[i + 1][3]
+			var length := _def.quill_length * clampf(half_h / r, 0.5, 1.0)
+			for row in angles.size():
+				# The middle row and the low row on one ring, the row between on the next.
+				if row % 2 != half:
+					continue
+				for side: float in ([1.0] if row == 0 else [-1.0, 1.0]):
+					var a: float = angles[row]
+					var out := up * cos(a) + Vector3.RIGHT * side * sin(a)
+					var base := center + up * cos(a) * half_h * 0.85 + Vector3.RIGHT * side * sin(a) * half_w * 0.85
+					var reach := length * (1.0 - 0.18 * row)
+					_spike(base, base + (out + back * QUILL_LEAN).normalized() * reach, maxf(reach * 0.15, r * 0.07), bone, _def.color_horn)
 
 
 ## The shape at the end of the tail (`DragonDef.tail_tip`).
@@ -124,6 +164,14 @@ func _tail_tip(last: Vector3, tip: Vector3, bone: StringName) -> void:
 			for s: float in [-1.0, 1.0]:
 				_spike(base, base + (side * s * 0.8 + up * 0.5 + back * 0.3).normalized() * r * 0.8, r * 0.1, bone, _def.color_horn)
 			_spike(base, base + (up + back * 0.4).normalized() * r * 0.8, r * 0.1, bone, _def.color_horn)
+		&"burst":
+			# A brush of long spikes fanned round the tip, and one straight back.
+			var base := last.lerp(tip, 0.8)
+			for j in 6:
+				var a := TAU * (j + 0.5) / 6.0
+				var out := side * cos(a) + up * sin(a)
+				_spike(base, base + (back * 0.8 + out * 0.6).normalized() * r * 1.35, r * 0.11, bone, _def.color_horn)
+			_spike(base, base + back * r * 1.9, r * 0.13, bone, _def.color_horn)
 
 
 func _head_details() -> void:
@@ -145,6 +193,14 @@ func _head_details() -> void:
 			# Swept-back fin behind each cheek.
 			var cheek := head + Vector3(side * r * 0.42, 0.0, 0.1 * k)
 			_tri2(cheek, cheek + Vector3(side * 0.5, 0.25, 0.55) * k, cheek + Vector3(side * 0.15, -0.15, 0.6) * k, &"head", &"head", &"head", _def.color_wing)
+		# Crown: spikes fanned over the back of the skull, from the top down each side.
+		var half_crown := _def.crown_spikes / 2
+		for j in half_crown:
+			var a := 0.35 + 1.3 * j / maxf(half_crown - 1, 1.0)
+			var out := Vector3(side * sin(a), cos(a), 0.0)
+			var root := head + out * r * 0.38 + Vector3(0.0, 0.0, 0.12 * k)
+			var reach := maxf(_def.quill_length, _def.horn_length * 0.5) * (0.95 - 0.12 * j)
+			_spike(root, root + (out * 0.55 + Vector3(0.0, 0.0, 1.0)).normalized() * reach, r * 0.09, &"head", _def.color_horn)
 		var eye := head.lerp(tip, 0.36) + Vector3(side * r * 0.47, r * 0.2, 0.0)
 		_spike(eye, eye + Vector3(side * 0.07, 0.02, 0.0) * k, 0.085 * k, &"head", _def.color_eye)
 
@@ -182,6 +238,12 @@ func _leg(leg: StringName, clawed: bool = true) -> void:
 	_prism(top + Vector3(0.0, 0.25, 0.0) * k, knee, r * 0.46, r * 0.3, 5, upper, lower, _def.color_body)
 	_prism(knee, ankle, r * 0.3, r * 0.2, 5, lower, foot, _def.color_body)
 	_prism(ankle + Vector3(0.0, 0.05, 0.12) * k, toe, r * 0.26, r * 0.12, 4, foot, foot, _def.color_body.darkened(0.25))
+	if _def.limb_spikes:
+		# Front: off the elbow; hind: off the hock. Both point back and a little out.
+		var front := leg.begins_with("f")
+		var joint := knee if front else ankle
+		var out := signf(joint.x)
+		_spike(joint, joint + Vector3(out * 0.25, 0.45, 1.0).normalized() * r * 0.9, r * 0.11, lower if front else foot, _def.color_horn)
 	if clawed:
 		_spike(toe + Vector3(0.0, 0.06, 0.04) * k, toe + Vector3(0.0, -0.01, -r * 0.42), r * 0.1, foot, _def.color_horn)
 
@@ -200,6 +262,8 @@ func _wing(tag: StringName, side: float) -> void:
 	_prism(elbow, wrist, r * 0.19, r * 0.13, 4, fore, hand, bone_color)
 	_prism(wrist, tip, r * 0.13, r * 0.03, 4, hand, hand, bone_color)
 	_spike(wrist, wrist + Vector3(side * 0.1, 0.1, -0.5) * _def.model_scale, r * 0.1, hand, _def.color_horn)
+	if _def.limb_spikes:
+		_spike(elbow, elbow + Vector3(side * 0.05, 0.25, -0.6).normalized() * r * 1.1, r * 0.1, fore, _def.color_horn)
 
 	# Membrane: trailing points behind the body, elbow, wrist and finger.
 	var chord := _def.wing_length * 0.36
