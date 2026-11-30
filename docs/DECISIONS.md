@@ -1081,3 +1081,12 @@ Owner request 2026-11-28 (design `docs/design/kin.md`).
 | Mate flies home | A mate on the ground more than 70 m from its post flies home | A mate sent home from afar would otherwise walk for minutes |
 | Saves (task c3) | Nests format 6: mate and young get `order` (home), with `stay_at` and `order_by` when set | Rule 7 |
 | Fauna spawn streams (end of Phase 31) | Each fauna kind rolls its quota and places its groups on its own random stream per cell (salted by its id); before, one stream ran over all kinds in order | Adding the big cats (2026-11-24) reshuffled every animal in the world and left seed 1's start nearly empty (`fauna_spawn` failed); new content should not move existing animals. The world's animals moved once more |
+
+## Owner request 2026-11-30: public repo and branches
+
+| Decision | Choice | Why |
+|---|---|---|
+| Repository | Public on GitHub, `RubenSchoeman/dragonlife`; FlexoZA invited as collaborator | More people work on the project |
+| Branches | `main` (stable), `staging` (features tested together), `feature/<name>` / `fix/<name>` from `staging`; every change reaches `staging` and then `main` by pull request, never by direct commit | Owner: "All features should be merged into staging first. If staging is working we can merge into main" |
+| staging → main | After the full `tools/check.sh` and a play-test on `staging`; merge commit, not squash | `main` stays playable; the branches keep one history |
+| Version numbers on parallel branches | Save format and network protocol numbers: the branch merged second takes the next number (with its migration) | Two branches can bump the same version |

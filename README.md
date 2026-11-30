@@ -52,6 +52,8 @@ spikes/   throwaway experiments, never imported by src/
 
 ## For contributors
 
+Work happens on `feature/` and `fix/` branches made from `staging`, merged into `staging` by pull request, and `staging` is merged into `main` once it's tested. Nobody commits straight to `main` or `staging`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
+
 - **The server is in charge.** All gameplay state lives on the server. Singleplayer runs a local server in the same process, so there is only one code path.
 - **Terrain is deterministic from the seed.** Only terrain edits go over the network and into saves.
 - **Content is data.** Adding a dragon, food, animal or ability means adding a resource under `content/`, not changing core code. See [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md).
