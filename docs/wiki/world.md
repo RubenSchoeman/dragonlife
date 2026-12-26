@@ -7,16 +7,18 @@ Each world is made from its **seed**: the same seed always gives the same mounta
 ## Biomes
 
 <!-- table:biomes -->
-| Biome | Plants (most first) | Animals (most first) | Home of |
-|---|---|---|---|
-| **Plains** | Bush, Berry bush, Boulder, Crystal outcrop, Oak | Rabbit, Deer, Fish, Horse, Wolf, Leopard | Earth dragon |
-| **Forest** | Pine, Bush, Oak, Berry bush, Boulder, Crystal outcrop | Deer, Rabbit, Fish, Boar, Wolf, Leopard, Black panther | Earth dragon |
-| **Swamp** | Reed, Swamp tree, Bush, Dead tree, Berry bush | Fish, Boar, Black panther | Water dragon |
-| **Desert** | Dry bush, Boulder, Cactus, Fire pepper bush | Sand lizard, Leopard | Fire dragon |
-| **Coast** | Reed, Palm, Boulder | Fish | Water dragon |
-| **Snow peaks** | Boulder, Snow pine, Frost berry bush | Mountain goat, Rabbit, Fish, Wolf, Snow leopard | Ice dragon |
-| **Volcanic highlands** | Basalt rock, Fire pepper bush, Dead tree | Sand lizard | Fire dragon |
+| Biome | Plants (most first) | Animals (most first) | Home of | Grass |
+|---|---|---|---|---|
+| **Plains** | Bush, Berry bush, Boulder, Crystal outcrop, Oak | Rabbit, Deer, Fish, Horse, Wolf, Leopard | Earth dragon | 1.3 m tall in patches (45 % of the ground), 0.4 m between |
+| **Forest** | Pine, Bush, Oak, Berry bush, Boulder, Crystal outcrop | Deer, Rabbit, Fish, Boar, Wolf, Leopard, Black panther | Earth dragon | 100 %, 0.6 m tall |
+| **Swamp** | Reed, Swamp tree, Bush, Dead tree, Berry bush | Fish, Boar, Black panther | Water dragon | — |
+| **Desert** | Dry bush, Boulder, Cactus, Fire pepper bush | Sand lizard, Leopard | Fire dragon | — |
+| **Coast** | Reed, Palm, Boulder | Fish | Water dragon | — |
+| **Snow peaks** | Boulder, Snow pine, Frost berry bush | Mountain goat, Rabbit, Fish, Wolf, Snow leopard | Ice dragon | — |
+| **Volcanic highlands** | Basalt rock, Fire pepper bush, Dead tree | Sand lizard | Fire dragon | — |
 <!-- /table -->
+
+**Grass** grows thick in the forest: low, chunky blades out to about 400 m. On the plains it grows **long** (over a metre, straw-tipped) in patches with short, sparse grass between them; the patches lie in the same places in every game of a world. It sways as gusts of wind run across it, and it bends away from dragons: one standing on it flattens it a little, one running or flying low and fast parts it round its body, and wing beats close to the ground blow it outward in rings. The grass is only a look: every machine draws its own from the world's seed, so it costs nothing on the network, and it neither hides animals nor slows anyone. Turn it off with the console (`grass off`) if your graphics card struggles; the view distance option sets how far it reaches.
 
 Climate decides the biome: hot and dry land is desert, wet lowland is swamp, high ground is snow. Volcanic highlands rise where the land is volcanic. Console `findbiome <id>` takes you to the nearest one (ids: `plains`, `forest`, `swamp`, `desert`, `coast`, `snow`, `volcanic`).
 

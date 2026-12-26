@@ -33,6 +33,24 @@ extends Resource
 ## Flora id -> plants per hectare (100 m x 100 m).
 @export var flora: Dictionary = {}
 
+@export_group("Grass")
+## Share of the full grass density (GrassRules.DENSITY blades per m²);
+## 0 = no grass. Visual only (GrassLayer, docs/design/grass.md).
+@export_range(0.0, 1.0) var grass_density := 0.0
+## Blade height (m) before the random spread.
+@export var grass_height := 0.45
+## Colour at the root and at the tip (sRGB).
+@export var grass_color := Color(0.18, 0.36, 0.12)
+@export var grass_tip_color := Color(0.42, 0.6, 0.22)
+## Patches (long grass in clumps): the patches' size in metres (the noise
+## period; 0 = an even cover), the share of the ground they cover, and the
+## grass between them as a share of the density and of the height (0, 0 =
+## bare ground between). See GrassRules.patch.
+@export var grass_patch_size := 0.0
+@export_range(0.0, 1.0) var grass_patch_cover := 0.5
+@export_range(0.0, 1.0) var grass_between_density := 0.0
+@export_range(0.0, 1.0) var grass_between_height := 0.4
+
 @export_group("Ancient tree")
 ## The kind of ancient tree that grows here (`content/ancient_trees`), or
 ## empty for none.

@@ -86,6 +86,21 @@ static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs
 	return out
 
 
+## Whether no plant (and no grass) grows at (x, z): on a castle, a farm,
+## an ancient tree's foot or a road (`road_bits` from `road_segments`).
+## The lists come from `castles_for` and the others. Also used by GrassMap.
+static func is_blocked(castles: Array[CastleSite], farms: Array[FarmSite], trees: Array[AncientTreeSite],
+		road_bits: PackedFloat32Array, x: float, z: float) -> bool:
+	if _on_castle(castles, x, z) or _on_farm(farms, x, z) or _on_tree(trees, x, z):
+		return true
+	return not road_bits.is_empty() and _on_road(road_bits, x, z)
+
+
+## The roads' drawn lines near `rect`, for `is_blocked`.
+static func road_segments(roads: Array[RoadEdge], rect: Rect2) -> PackedFloat32Array:
+	return _road_segments(roads, rect)
+
+
 static func _seed_for(world_seed: int, cell: Vector2i, id: StringName) -> int:
 	return (world_seed * 73856093) ^ (cell.x * 19349663) ^ (cell.y * 83492791) ^ (String(id).hash() * 2654435761)
 

@@ -44,7 +44,7 @@ func _run() -> void:
 	var screen := menu.options
 	check(screen.is_open() and menu.page() == "Options", "Options opens over the menu")
 	for c in ["VolumeMasterSlider", "VolumeMusicSlider", "VolumeEffectsSlider", "WindowMode", "Resolution", "Vsync",
-			"ViewDistance", "Quality", "PlayerName", "Autosave", "ApplyButton", "BackButton"]:
+			"ViewDistance", "TreeDistance", "Quality", "PlayerName", "Autosave", "ApplyButton", "BackButton"]:
 		check(screen.find_child(c, true, false) != null, "it has %s" % c)
 	check(screen.edited().equals(GameOptions.active()), "it shows the options in use")
 
@@ -53,6 +53,7 @@ func _run() -> void:
 	wanted.volume["Music"] = 40
 	wanted.volume["Effects"] = 0
 	wanted.view_distance = 0.75
+	wanted.tree_distance = 960
 	wanted.quality = "low"
 	wanted.player_name = "Opal"
 	wanted.autosave_minutes = 5
@@ -128,6 +129,7 @@ func _run() -> void:
 	var later := wanted.copy()
 	later.autosave_minutes = 0
 	later.view_distance = 1.0
+	later.tree_distance = 1280
 	later.quality = "high"
 	pause.options.fill(later)
 	check(pause.options.apply() == "", "Apply in a game")
@@ -149,6 +151,7 @@ func _check_picture(w: World, o: GameOptions) -> void:
 	check(is_equal_approx(w.terrain.lod_distance, o.lod_distance()), "terrain detail %.0f m" % w.terrain.lod_distance)
 	check(w.sky.light.shadow_enabled == o.shadows(), "shadows %s" % ("on" if o.shadows() else "off"))
 	check(is_equal_approx(w.flora_layer.range_scale(), o.view_distance), "plants drawn to %d %%" % roundi(w.flora_layer.range_scale() * 100.0))
+	check(is_equal_approx(w.flora_layer.tree_distance(), o.tree_range()), "trees drawn to %.0f m" % w.flora_layer.tree_distance())
 
 
 func _key(action: String) -> void:

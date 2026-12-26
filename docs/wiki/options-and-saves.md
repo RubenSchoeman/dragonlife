@@ -33,7 +33,8 @@ Reached from the start menu and the pause menu. **Apply** keeps your changes; **
 | Window | Windowed, Fullscreen, Borderless |
 | Window size | 1280 × 720 up to 2560 × 1440 (windowed only) |
 | Vsync | on / off |
-| View distance | 50–150 % (how far terrain and plants are drawn) |
+| View distance | 50–150 % (how far terrain and small plants are drawn) |
+| Tree distance | 320–3072 m, default 640 m (how far trees are drawn; never past the terrain, so 2048 m and more need a higher view distance) |
 | Quality | Low (no shadows), Medium (shadows), High (shadows, smoother edges, more terrain detail) |
 | Your name | the default name in New game and Join |
 | Autosave | off, every 1, 5 or 10 minutes |

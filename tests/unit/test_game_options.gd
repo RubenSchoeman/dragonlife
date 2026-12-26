@@ -139,3 +139,52 @@ func test_buses_are_made() -> void:
 func test_fps_line() -> void:
 	assert_true(GameOptions.new().show_fps, "on by default")
 	assert_eq(Hud.fps_text(59.6, 1.0 / 60.0), "60 fps  16.7 ms")
+
+
+func test_tree_distance_default_and_choices() -> void:
+	var o := GameOptions.new()
+	assert_eq(o.tree_distance, 640, "the tree distance before the option")
+	assert_eq(o.tree_range(), 640)
+	assert_true(GameOptions.TREE_DISTANCES.has(o.tree_distance), "the default is a choice")
+	assert_eq(GameOptions.closest_tree_distance(1000.0), 960)
+	assert_eq(GameOptions.closest_tree_distance(99999.0), 3072)
+
+
+func test_trees_never_past_the_terrain() -> void:
+	var o := GameOptions.new()
+	o.tree_distance = 2048
+	o.view_distance = 0.5
+	assert_eq(o.tree_range(), 1024, "terrain at 50 % ends at 1024 m")
+	o.view_distance = 1.0
+	assert_eq(o.tree_range(), 2048)
+
+
+func test_tree_distance_round_trip_and_bad_value() -> void:
+	var o := GameOptions.new()
+	o.tree_distance = 1280
+	var file := DIR.path_join("trees.cfg")
+	assert_eq(o.write(file), OK)
+	assert_eq(GameOptions.read(file).tree_distance, 1280)
+	var cfg := ConfigFile.new()
+	cfg.load(file)
+	cfg.set_value("video", "tree_distance", 1200)
+	cfg.save(file)
+	assert_eq(GameOptions.read(file).tree_distance, 1280, "an odd value goes to the nearest choice")
+	cfg.set_value("video", "tree_distance", "far")
+	cfg.save(file)
+	assert_eq(GameOptions.read(file).tree_distance, 640, "a bad value keeps the default")
+
+
+func test_version_1_file_keeps_its_trees() -> void:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	var file := DIR.path_join("v1.cfg")
+	var cfg := ConfigFile.new()
+	cfg.set_value("meta", "version", 1)
+	cfg.set_value("video", "view_distance", 1.5)
+	cfg.save(file)
+	var o := GameOptions.read(file)
+	assert_eq(o.view_distance, 1.5)
+	assert_eq(o.tree_distance, 960, "trees went to 640 m x 150 % before")
+	cfg.set_value("video", "view_distance", 0.5)
+	cfg.save(file)
+	assert_eq(GameOptions.read(file).tree_distance, 320, "and 640 m x 50 %")

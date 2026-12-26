@@ -40,8 +40,11 @@ var _focus_cell := Vector2i(1 << 30, 0)
 ## PackedVector3Array of their feet (set_burnt).
 var _burnt := {}
 var _plant_count := 0
-## How far plants are kept and drawn, as a ratio (the view distance option).
+## How far near plants are kept and drawn, as a ratio (the view distance option).
 var _range_scale := 1.0
+## How far trees (the far tier) are kept and drawn, as a ratio of FAR_RADIUS
+## (the tree distance option).
+var _tree_scale := 1.0
 
 
 func _init(p_shape: TerrainShape, p_biomes: BiomeSet, p_flora: FloraSet) -> void:
@@ -130,29 +133,67 @@ func burnt_count() -> int:
 	return n
 
 
-## The view distance option: plants are kept and drawn `scale` times as far.
+## The view distance option: near plants (not trees) are kept and drawn
+## `scale` times as far.
 func set_range_scale(scale: float) -> void:
 	if is_equal_approx(scale, _range_scale):
 		return
 	_range_scale = scale
-	_set_radii()
-	for key: Vector3i in _cells:
-		for node: MultiMeshInstance3D in _cells[key]:
-			node.visibility_range_end = node.get_meta("draw_distance", 0.0) * _range_scale
-	_focus_cell = Vector2i(1 << 30, 0)
+	_rescale()
 
 
 func range_scale() -> float:
 	return _range_scale
 
 
+## The tree distance option: trees (the far tier) are kept out to `metres`
+## and each drawn to its own distance times metres / FAR_RADIUS.
+func set_tree_distance(metres: float) -> void:
+	var scale := maxf(metres, 1.0) / FAR_RADIUS
+	if is_equal_approx(scale, _tree_scale):
+		return
+	_tree_scale = scale
+	_rescale()
+
+
+## How far trees are kept (m).
+func tree_distance() -> float:
+	return FAR_RADIUS * _tree_scale
+
+
+## The draw-distance ratio of a tier (0 near, 1 far).
+func tier_scale(tier: int) -> float:
+	return _tree_scale if tier == 1 else _range_scale
+
+
+func _rescale() -> void:
+	_set_radii()
+	for key: Vector3i in _cells:
+		for node: MultiMeshInstance3D in _cells[key]:
+			node.visibility_range_end = node.get_meta("draw_distance", 0.0) * tier_scale(key.z)
+	_focus_cell = Vector2i(1 << 30, 0)
+
+
 func _set_radii() -> void:
-	_radius_cells = [ceili(NEAR_RADIUS * _range_scale / FloraScatter.CELL), ceili(FAR_RADIUS * _range_scale / FloraScatter.CELL)]
+	_radius_cells = [ceili(NEAR_RADIUS * _range_scale / FloraScatter.CELL), ceili(FAR_RADIUS * _tree_scale / FloraScatter.CELL)]
 
 
 ## Plants currently shown.
 func plant_count() -> int:
 	return _plant_count
+
+
+## Shown cells, MultiMesh nodes and plants of a tier (0 near, 1 trees).
+func tier_stats(tier: int) -> Dictionary:
+	var st := {"cells": 0, "nodes": 0, "plants": 0}
+	for key: Vector3i in _cells:
+		if key.z != tier:
+			continue
+		st.cells += 1
+		for node: MultiMeshInstance3D in _cells[key]:
+			st.nodes += 1
+			st.plants += node.multimesh.instance_count
+	return st
 
 
 ## True when every cell in range is shown.
@@ -310,7 +351,7 @@ func _show(key: Vector3i, buffers: Dictionary) -> void:
 		node.material_override = _materials[1 if FloraMeshes.is_two_sided(def.kind) else 0]
 		node.position = Vector3(key.x * FloraScatter.CELL, 0.0, key.y * FloraScatter.CELL)
 		node.set_meta("draw_distance", def.draw_distance)
-		node.visibility_range_end = def.draw_distance * _range_scale
+		node.visibility_range_end = def.draw_distance * tier_scale(key.z)
 		node.visibility_range_end_margin = 16.0
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if def.casts_shadow \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
