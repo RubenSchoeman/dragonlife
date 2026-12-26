@@ -219,6 +219,7 @@ static func build_block(p_shape: TerrainShape, p_biomes: BiomeSet, b: Vector2i,
 	var side := n + 2  # heights with a margin of one texel, for slopes
 	var origin := Vector2(b) * BLOCK
 	var lat := _lattice(p_shape, p_biomes, origin)
+	var noise := GrassRules.patch_noise(p_shape.world_seed)
 	var heights := PackedFloat32Array()
 	heights.resize(side * side)
 	var mouths := PackedFloat32Array()
@@ -261,7 +262,30 @@ static func build_block(p_shape: TerrainShape, p_biomes: BiomeSet, b: Vector2i,
 			var w10 := fx * (1.0 - fz)
 			var w01 := (1.0 - fx) * fz
 			var w11 := fx * fz
-			var biome_density: float = g00[0] * w00 + g10[0] * w10 + g01[0] * w01 + g11[0] * w11
+			# Each grassy corner's density and height here (patches cut
+			# from the noise at its own patch size), blended.
+			var corners := [[g00, w00], [g10, w10], [g01, w01], [g11, w11]]
+			var biome_density := 0.0
+			var wsum := 0.0
+			var height := 0.0
+			var rc := Color(0, 0, 0, 0)
+			var tc := Color(0, 0, 0, 0)
+			for pair: Array in corners:
+				var g: Array = pair[0]
+				var w: float = pair[1]
+				if w <= 0.0 or float(g[0]) <= 0.0:
+					continue
+				var dh := Vector2(g[0], g[1])
+				var size: float = g[4]
+				if size > 0.0:
+					var inside := GrassRules.patch(noise.get_noise_2d(x / size, z / size), g[5])
+					dh = GrassRules.patched(dh.x, dh.y, inside, g[6], g[7])
+				biome_density += dh.x * w
+				var wh := w * maxf(dh.x, 0.0001)
+				wsum += wh
+				height += dh.y * wh
+				rc += (g[2] as Color) * wh
+				tc += (g[3] as Color) * wh
 			if biome_density <= 0.001:
 				continue
 			var dx := (heights[k + 1] - heights[k - 1]) / (2.0 * TEXEL)
@@ -273,20 +297,6 @@ static func build_block(p_shape: TerrainShape, p_biomes: BiomeSet, b: Vector2i,
 				continue  # cave mouth
 			if FloraScatter.is_blocked(on, on_farms, on_trees, road_bits, x, z):
 				continue
-			# Height and colours from the grassy corners only.
-			var wsum := 0.0
-			var height := 0.0
-			var rc := Color(0, 0, 0, 0)
-			var tc := Color(0, 0, 0, 0)
-			for pair: Array in [[g00, w00], [g10, w10], [g01, w01], [g11, w11]]:
-				var g: Array = pair[0]
-				var w: float = pair[1] * float(g[0])
-				if w <= 0.0:
-					continue
-				wsum += w
-				height += float(g[1]) * w
-				rc += (g[2] as Color) * w
-				tc += (g[3] as Color) * w
 			raw[i * 4 + 1] = density
 			raw[i * 4 + 2] = height / wsum
 			_put_color(root, i, rc / wsum)
@@ -296,7 +306,8 @@ static func build_block(p_shape: TerrainShape, p_biomes: BiomeSet, b: Vector2i,
 
 ## The biomes' grass at the WorldMap grid points round a block whose corner
 ## is `origin`: {first: grid index of the first point, grass: LATTICE ×
-## LATTICE of [density, height, root colour, tip colour]}. Grid point i
+## LATTICE of [density, height, root colour, tip colour, patch size, patch
+## cover, between density, between height]}. Grid point i
 ## lies at i × 32 + 16 m (WorldMap's texel centres).
 static func _lattice(p_shape: TerrainShape, p_biomes: BiomeSet, origin: Vector2) -> Dictionary:
 	var first := Vector2i(floori((origin.x - MAP_HALF) / WorldMap.TEXEL), floori((origin.y - MAP_HALF) / WorldMap.TEXEL))
@@ -308,9 +319,11 @@ static func _lattice(p_shape: TerrainShape, p_biomes: BiomeSet, origin: Vector2)
 			var s := p_shape.sample(x, z)
 			var biome := p_biomes.classify(s[0], s[1], s[2], s[3]) if p_biomes != null else null
 			if biome == null or biome.grass_density <= 0.0:
-				grass.append([0.0, 0.0, Color.BLACK, Color.BLACK])
+				grass.append([0.0, 0.0, Color.BLACK, Color.BLACK, 0.0, 0.0, 0.0, 0.0])
 			else:
-				grass.append([biome.grass_density, biome.grass_height, biome.grass_color, biome.grass_tip_color])
+				grass.append([biome.grass_density, biome.grass_height, biome.grass_color, biome.grass_tip_color,
+						biome.grass_patch_size, biome.grass_patch_cover, biome.grass_between_density,
+						biome.grass_between_height])
 	return {"first": first, "grass": grass}
 
 

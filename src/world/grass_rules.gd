@@ -18,6 +18,10 @@ const LEVELS := 6
 const MAX_WIDEN := 8.0
 ## The share of the range over which blades sink into the ground at its end.
 const FAR_FADE := 0.15
+## Patches: how the cover maps onto the noise (its values cluster round 0)
+## and how soft their edges are (in noise units).
+const PATCH_SPREAD := 0.5
+const PATCH_EDGE := 0.04
 ## A blade lies almost flat at this bend.
 const MAX_BEND := 1.3
 
@@ -127,6 +131,37 @@ static func total_bend(wind: Vector2, pushers: Array, root: Vector2) -> Vector2:
 	for p: Dictionary in pushers:
 		b += bend(p, root)
 	return b.limit_length(MAX_BEND)
+
+
+## The noise the grass patches are cut from (the same on every machine for
+## a seed). Sample it at (x, z) / patch size: values about -1..1.
+static func patch_noise(world_seed: int) -> ZN_FastNoiseLite:
+	var n := ZN_FastNoiseLite.new()
+	n.seed = (world_seed * 1000003 + 977 * 7919) & 0x7fffffff
+	n.noise_type = ZN_FastNoiseLite.TYPE_OPEN_SIMPLEX_2
+	n.period = 1.0
+	n.fractal_type = ZN_FastNoiseLite.FRACTAL_FBM
+	n.fractal_octaves = 3
+	return n
+
+
+## How far a point is inside a patch, 0 (between patches) .. 1, for patch
+## noise value `n` and the share of the ground the patches cover. The edge is
+## soft over PATCH_EDGE of the noise.
+static func patch(n: float, cover: float) -> float:
+	if cover >= 1.0:
+		return 1.0
+	if cover <= 0.0:
+		return 0.0
+	var threshold := (0.5 - cover) * PATCH_SPREAD
+	return smoothstep(threshold - PATCH_EDGE, threshold + PATCH_EDGE, n)
+
+
+## A biome's [density share, height] at a point `inside` a patch (0..1):
+## full in the patches, the between shares outside them.
+static func patched(density: float, height: float, inside: float, between_density: float,
+		between_height: float) -> Vector2:
+	return Vector2(density * lerpf(between_density, 1.0, inside), height * lerpf(between_height, 1.0, inside))
 
 
 ## A biome's grass density at a texel: its grass_density, faded out on

@@ -107,3 +107,38 @@ func test_texel_density() -> void:
 	assert_eq(GrassRules.texel_density(1.0, 1.2, 10.0), 0.0, "cliff")
 	assert_eq(GrassRules.texel_density(1.0, 0.0, 0.1), 0.0, "at the water's edge")
 	assert_almost_eq(GrassRules.texel_density(0.5, 0.0, 10.0), 0.5, 0.0001)
+
+
+func _covered(noise: ZN_FastNoiseLite, cover: float) -> float:
+	var inside := 0
+	var n := 0
+	for i in 60:
+		for j in 60:
+			n += 1
+			if GrassRules.patch(noise.get_noise_2d(i * 0.37, j * 0.37), cover) > 0.5:
+				inside += 1
+	return float(inside) / n
+
+
+func test_patches_cover_about_their_share() -> void:
+	var noise := GrassRules.patch_noise(1)
+	for cover in [0.3, 0.5, 0.7]:
+		assert_almost_eq(_covered(noise, cover), cover, 0.12, "patches cover about %.0f %%" % (cover * 100.0))
+	assert_eq(GrassRules.patch(0.9, 0.0), 0.0, "no cover, no patches")
+	assert_eq(GrassRules.patch(-0.9, 1.0), 1.0, "full cover is an even cover")
+
+
+func test_patch_noise_is_the_same_for_a_seed() -> void:
+	var a := GrassRules.patch_noise(4)
+	var b := GrassRules.patch_noise(4)
+	var c := GrassRules.patch_noise(5)
+	assert_eq(a.get_noise_2d(3.3, 7.1), b.get_noise_2d(3.3, 7.1))
+	assert_ne(a.get_noise_2d(3.3, 7.1), c.get_noise_2d(3.3, 7.1))
+
+
+func test_patched_density_and_height() -> void:
+	assert_eq(GrassRules.patched(1.0, 1.2, 1.0, 0.1, 0.3), Vector2(1.0, 1.2), "full inside a patch")
+	var between := GrassRules.patched(1.0, 1.2, 0.0, 0.1, 0.3)
+	assert_almost_eq(between.x, 0.1, 0.0001, "sparse between patches")
+	assert_almost_eq(between.y, 0.36, 0.0001, "and short")
+	assert_eq(GrassRules.patched(0.8, 1.0, 0.0, 0.0, 0.4).x, 0.0, "bare between")
