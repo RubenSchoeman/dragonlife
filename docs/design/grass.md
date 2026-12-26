@@ -1,0 +1,70 @@
+# Grass (side branch `feature/grass`)
+
+Owner request 2026-12-26 (a side feature branch, not a phase): draw as much grass, as far out, as we can, in the forest biome only for now. It sways in the wind and bends away from dragons that pass close and fast, and from the downdraft of their wing beats. The look is low-res and pixelated, which keeps it cheap. Performance comes first.
+
+## What it is
+
+- **Visual only, client only.** Nothing is networked or saved. Every machine works the grass out from the seed (where it grows) and from the dragons it already draws (what pushes it). A headless server makes no grass.
+- **Data-driven.** `BiomeDef` gets a "Grass" group: `grass_density` (0..1, the share of the full blade density; 0 = no grass), `grass_height` (m), `grass_color` (at the root) and `grass_tip_color`. Only `forest.tres` sets a density for now. Adding grass to another biome is a content edit.
+- **Rules are plain classes** (unit-tested): `GrassRules` (falloff with distance, detail level per tile, the push of a dragon and the bend it gives a blade) and `WindField` (the wind for a seed at a time). The shader repeats their formulas; the tests check the GDScript copy, and a comment in each says to change both.
+
+## How it is drawn
+
+```
+seed ─► TerrainShape + BiomeSet ─► GrassMap (worker threads: 64 m blocks of 2 m texels)
+                                      │  height, density, blade height, root + tip colour
+                                      ▼
+                          three wrap-around textures (512 × 512 texels = 1024 m)
+                                      │
+camera ─► GrassLayer: 16 m tiles in 128 m sectors, one MultiMesh per sector and detail level
+dragons ─► pushers (position, radius, strength, flap) ─┐
+WindField ─► wind vector + time ───────────────────────┴─► grass.gdshader (vertex: place, thin out, bend)
+```
+
+### The grass map (`GrassMap`)
+
+- A texel every **2 m**; a map of **512 × 512** texels covers 1024 m, addressed **wrap-around** (texel = world position mod 1024 m, the textures repeat). When the camera moves only the new 64 m blocks are worked out; nothing is moved.
+- A block (32 × 32 texels, the same 64 m cell as the flora) is worked out on a worker thread: ground height (`TerrainShape.sample`), biome, slope (from the neighbouring texels), water, cave mouths, and the places plants never grow (castles, farm yards and fields, roads, ancient-tree feet; the same tests as `FloraScatter`). One sample costs ~4.5 µs, so a block takes ~5 ms of a worker and a full map ~1.2 s spread over the pool.
+- Dug ground: on the main thread, texels whose ground has been dug away get no grass (as flora: `EditLog.is_dug`), again for the blocks an edit touches.
+- Textures: data (RGBA float: height, density, blade height), root colour and tip colour (RGBA8). Blocks are copied in with `Image.blit_rect`; the textures are uploaded at most every few frames.
+
+### Blades and detail levels (`GrassLayer`, `grass.gdshader`)
+
+- A blade is **one triangle** (3 vertices): opaque, no texture, no alpha test, no shadow casting, both sides drawn. It turns its face to the camera round the vertical axis. The colour runs from root to tip in **three hard bands**, with a chunky world-space pixel tint (texels of 1/6 m), so it reads as low-res pixel grass, not smooth blades.
+- Full density is **12 blades per m²** (× the biome's `grass_density`, per blade against a random number, so density can fade across a biome edge).
+- **Constant blades on screen:** within `NEAR` (20 m) every blade is drawn; farther, a blade is kept when its rank is under `keep(d) = (NEAR / d)²` and drawn `1 / sqrt(keep)` times wider (up to 6×). The projected area of the ground falls with d², so the screen stays about as full and the number of blades grows only with log(distance): ~180 000 blades out to 300 m. Blades about to be dropped shrink first, so nothing pops. In the last 15 % of the range blades sink into the ground.
+- A **tile** (16 m) holds up to 3072 blades in a fixed shuffled order (the first n of them are an even spread). Five meshes hold the first 3072, 768, 192, 48 and 12; each tile is drawn with the smallest one that holds every blade its nearest point keeps. Tiles with no grass are not drawn at all, so a non-forest view costs nothing.
+- Tiles are put into **sectors of 128 m**, one `MultiMeshInstance3D` per sector and level that has tiles (each with its own bounding box, so Godot culls them off screen). The tile list is redone when the camera moves 6 m.
+- Draw range: 300 m × the view-distance option, at most 400 m (the map's reach).
+
+### Wind (`WindField`)
+
+There is no wind or weather system yet (only the ambient wind sound). `WindField` is a deterministic wind for the seed: the direction wanders slowly round a seed-picked prevailing one (a few minutes a swing), the strength rises and falls (0.15..0.65). In the shader, **gusts** travel across the grass along the wind (long waves, 40 and 17 m, moving at ~6 m/s) and each blade flutters a little at its own phase. The time is local, so two machines may see different gusts; that is fine for a look.
+
+### Bending away from dragons (`GrassRules.push`)
+
+Each frame the layer makes a **pusher** for every dragon within 120 m of the camera whose body is near the ground (at most 16, nearest first): its velocity from its position frame to frame (so remote dragons work too), its height over the ground and its size.
+- **Moving:** strength = `smoothstep(3, 14, speed)`, fading out from 0.6 to 1.5 body lengths above the ground; radius 1.3 body lengths. Blades bend outward from the dragon and a little along its path.
+- **Standing or walking slowly** on the grass: a small flattening under the body (0.3).
+- **Wing beats (downdraft):** while flapping, strength fades from 1 at the ground to 0 at 4 wingspans up, radius grows from 1 to 2.5 wingspans with height; the push is outward from the point under the dragon and pulses with the beat, as a ring that runs outward.
+- Pushers ease in and out (the grass springs back over ~0.4 s).
+- Bend of a blade = wind + the pushers' `dir × strength × (1 − d/r)²`, capped at 1.3 (a blade lies almost flat). The tip leans by the bend and drops so the blade keeps its length.
+
+## Debug and tests
+
+- Console `grass [on | off | stats | range <m>]` (stats: tiles, blades drawn, blocks ready, pushers).
+- Unit tests: `test_grass_rules` (falloff, levels, push strengths, bend), `test_wind_field` (deterministic, bounded, smooth, seed-dependent), `test_grass_map` (forest gets grass, the other biomes none, water and roads none).
+- Scenario `grass`: forest at seed 1's start has grass round the dragon, a desert or plains spot has none, a fast low pass and a flap make pushers, frame time with grass on and off (screenshots `grass_near`, `grass_far`, `grass_push`, `grass_flap`).
+
+## Frame cost
+
+Measured with the real renderer (`tools/screenshot.sh grass`, vsync off), seed 1 start (forest), looking over the forest from the dragon's camera:
+
+_(filled in after task 3: see "Measurements" below)_
+
+## Known limits
+
+- The grass height is bilinear from 2 m samples of the generated surface; far away the terrain mesh is coarser and blades may float or sink a few cm (they are sunk 0.1 m).
+- Right at the edge of a block still being worked out, the outermost metre may read the old block's height for a few frames.
+- No grass on dug ground; burnt ground, frost and ice patches do not touch the grass yet.
+- Blades are shared between machines only through the seed; the push uses the dragons each machine draws (so other animals and humans do not push it).
