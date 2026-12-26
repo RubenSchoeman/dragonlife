@@ -11,6 +11,8 @@ There are four species. They share the same body plan and controls but differ in
 | **Ice** | Glider with endurance | Pale blue-white, long neck, tall upright horns, spiked tail |
 | **Earth** | Heavy fighter and digger | Brown-grey, bulky, short wings, club tail |
 
+Every dragon wears rows of pointed scales down its back, flanks, neck, tail and shins, in its own colours (the scales down the middle of the back lean toward its wing colour, so a hybrid's carry a hint of the other parent). Far off they are left out, so many dragons on screen cost little.
+
 ## Body (adults)
 
 <!-- table:species_body -->

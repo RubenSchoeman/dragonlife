@@ -44,9 +44,31 @@ static func register(main: Main) -> void:
 		return DragonCommands.tune_streaks(a),
 		"streaks [ratio] | streaks speed <from> <full> | streaks turn <from> <full> | streaks length <s>: wing-tip streaks (until restart)")
 
+	DebugConsole.register("scales", func(a: PackedStringArray) -> String:
+		return DragonCommands.scales(main, a),
+		"scales [on|off]: the dragons' scales (rebuilds every dragon on this machine; until restart)")
+
 	DebugConsole.register("dragontypes", func(_a: PackedStringArray) -> String:
 		return DragonCommands.describe_types(),
 		"List every dragon species with its main numbers (play one: tools/run.sh -- --dragon=<id>)")
+
+
+## The `scales` command: turns scales on or off on every dragon drawn here,
+## or tells how many triangles they add.
+static func scales(main: Main, a: PackedStringArray) -> String:
+	if a.size() >= 1 and (a[0] == "on" or a[0] == "off"):
+		DragonMeshBuilder.scales_enabled = a[0] == "on"
+		for m in main.get_tree().get_nodes_in_group(DragonModel.GROUP):
+			(m as DragonModel).rebuild()
+	var models := main.get_tree().get_nodes_in_group(DragonModel.GROUP).size()
+	var def := main.dragon.def if main.dragon != null else DragonDef.new()
+	var parts := DragonMeshBuilder.build_parts(DragonRig.new(def), def, {}, true)
+	var plain: int = int(parts["plain_vertices"]) / 3
+	var near := DragonMeshBuilder.scale_triangles(parts)
+	var mid := DragonMeshBuilder.mid_scale_triangles(parts)
+	return "Scales %s on %d dragon(s). Your dragon: %d triangles near (%d of them small scales), %d at middle distance (%d bigger scales, from about %.0f m at 1920 px wide), %d far (from about %.0f m)" % [
+			"on" if DragonMeshBuilder.scales_enabled else "off", models, plain + near, near, plain + mid, mid,
+			DragonMeshBuilder.mid_lod_key(def) * 1920.0 / 1.5, plain, DragonMeshBuilder.scale_lod_key(def) * 1920.0 / 1.5]
 
 
 ## The `streaks` command: changes a StreakRules knob, then shows them all.
