@@ -6,12 +6,16 @@ extends RefCounted
 ## World / Session take the rest. See docs/design/menus.md, "Options".
 
 const PATH := "user://options.cfg"
-const VERSION := 1
+const VERSION := 2
 ## Audio buses, in order (made in code when missing; Phase 13 fills them).
 const BUSES: Array[String] = ["Master", "Music", "Effects"]
 const WINDOW_MODES: Array[String] = ["windowed", "fullscreen", "borderless"]
 const RESOLUTIONS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 const VIEW_DISTANCES: Array[float] = [0.5, 0.75, 1.0, 1.25, 1.5]
+## How far trees are drawn (m), the choices of the Tree distance option.
+const TREE_DISTANCES: Array[int] = [320, 480, 640, 960, 1280, 1600, 2048, 2560, 3072]
+## Tree distance (m) before the option existed (at view distance 100 %).
+const BASE_TREE_DISTANCE := 640
 const AUTOSAVE_MINUTES: Array[int] = [0, 1, 5, 10]
 ## What each quality level sets: sun shadows, 3D anti-aliasing (MSAA), and
 ## the distance (m) of the terrain's finest detail level.
@@ -42,6 +46,8 @@ var resolution := Vector2i(1280, 720)
 var vsync := true
 ## Terrain and plants are drawn this far, as a ratio of the default.
 var view_distance := 1.0
+## Trees are drawn this far (m), never past the terrain (tree_range).
+var tree_distance := BASE_TREE_DISTANCE
 var quality := "medium"
 ## The default name in New game and Join.
 var player_name := "Dragon"
@@ -85,6 +91,7 @@ func to_config() -> ConfigFile:
 	cfg.set_value("video", "resolution", resolution)
 	cfg.set_value("video", "vsync", vsync)
 	cfg.set_value("video", "view_distance", view_distance)
+	cfg.set_value("video", "tree_distance", tree_distance)
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("game", "player_name", player_name)
 	cfg.set_value("game", "autosave_minutes", autosave_minutes)
@@ -113,6 +120,9 @@ func from_config(cfg: ConfigFile) -> void:
 	var vd: Variant = cfg.get_value("video", "view_distance", view_distance)
 	if vd is int or vd is float:
 		view_distance = closest_view_distance(float(vd))
+	var td: Variant = cfg.get_value("video", "tree_distance", tree_distance)
+	if td is int or td is float:
+		tree_distance = closest_tree_distance(float(td))
 	var q: Variant = cfg.get_value("video", "quality", quality)
 	if q is String and QUALITY.has(q):
 		quality = q
@@ -131,9 +141,16 @@ func from_config(cfg: ConfigFile) -> void:
 	keys.read_from(cfg)
 
 
-## Brings an older file up to VERSION (there is only version 1 so far; a
-## file without a version is version 1).
+## Brings an older file up to VERSION (a file without a version is version 1).
+## Version 2 added the tree distance; in version 1 trees went as far as the
+## view distance ratio said, so an old file keeps the trees it had.
 static func migrate(cfg: ConfigFile) -> void:
+	var version: Variant = cfg.get_value("meta", "version", 1)
+	if not (version is int) or version < 2:
+		var vd: Variant = cfg.get_value("video", "view_distance", 1.0)
+		var ratio := float(vd) if (vd is int or vd is float) else 1.0
+		if not cfg.has_section_key("video", "tree_distance"):
+			cfg.set_value("video", "tree_distance", closest_tree_distance(BASE_TREE_DISTANCE * ratio))
 	cfg.set_value("meta", "version", VERSION)
 
 
@@ -173,6 +190,14 @@ static func closest_view_distance(ratio: float) -> float:
 	return best
 
 
+static func closest_tree_distance(metres: float) -> int:
+	var best := BASE_TREE_DISTANCE
+	for d in TREE_DISTANCES:
+		if absf(d - metres) < absf(best - metres):
+			best = d
+	return best
+
+
 ## Volume 0–100 % as dB on a bus (0 % is silent).
 static func db_for(percent: int) -> float:
 	if percent <= 0:
@@ -187,6 +212,11 @@ func autosave_ticks() -> int:
 ## Terrain view distance in metres.
 func terrain_distance() -> int:
 	return roundi(BASE_VIEW_DISTANCE * view_distance)
+
+
+## How far trees are drawn (m): the tree distance, but not past the terrain.
+func tree_range() -> int:
+	return mini(tree_distance, terrain_distance())
 
 
 func shadows() -> bool:

@@ -47,6 +47,20 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 		return "Moved to the %s of %s (%.0f %.0f %.0f)" % [place, site.id, pos.x, pos.y, pos.z],
 		"tptree [id|nearest] [crown|foot|above]: go to an ancient tree (default: the nearest one's crown)")
 
+	DebugConsole.register("trees", func(a: PackedStringArray) -> String:
+		var layer := world.flora_layer
+		if layer == null:
+			return "No plants are drawn here (headless)"
+		if a.size() >= 2 and a[0] == "range" and a[1].is_valid_float():
+			layer.set_tree_distance(clampf(a[1].to_float(), 64.0, 8192.0))
+		elif not a.is_empty() and a[0] != "stats":
+			return "usage: trees [stats | range <m>]"
+		var st := layer.tier_stats(1)
+		return "Trees to %.0f m: %d cells, %d multimeshes, %d trees (near plants: %d)%s" % [
+				layer.tree_distance(), st.cells, st.nodes, st.plants, layer.tier_stats(0).plants,
+				"" if layer.is_settled() else ", still loading"],
+		"trees [stats | range <m>]: how far trees are drawn and how many (range: this run only, not saved)")
+
 	DebugConsole.register("findbiome", func(a: PackedStringArray) -> String:
 		if a.size() < 1 or world.biomes.get_by_id(StringName(a[0])) == null:
 			var ids := PackedStringArray()
