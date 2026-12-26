@@ -106,12 +106,17 @@ An adult is about 9 m from nose to tail tip, wingspan about 14 m.
 | Triangles drawn, fire adult (near / middle / far) | 412 | 863 / 698 / 498 |
 | Triangles drawn, other adults (near / middle / far) | earth 418, ice 417, water 416 | earth 867 / 704 / 510, ice 871 / 706 / 506, water 882 / 713 / 502 |
 | `dragon_look` crowd, 24 animated adults 12–160 m (scales off / on), two quiet runs | 2.74 ms avg, 3.48 ms p99 | 2.75 / 2.75 and 2.88 / 2.85 ms avg; p99 3.47 / 3.52 and 3.77 / 3.57 ms; +5k triangles drawn (all passes), no extra draw calls |
-| `perf_full` nest (player, mother, herd) | 1.72 ms avg, 3.38 ms p99 | 1.86 ms avg, 3.60 ms p99 |
-| `perf_full` flight past a wild dragon | 1.77 ms avg, 3.85 ms p99 | 1.81 ms avg, 3.93 ms p99 |
+| `perf_full` nest (player, mother, herd) | 1.72 ms avg, 3.38 ms p99 | pointed scales 1.86 / 3.60; with small near scales, the new fold and its blend 1.79 ms avg, 3.44 ms p99 |
+| `perf_full` flight past a wild dragon | 1.77 ms avg, 3.85 ms p99 | pointed scales 1.81 / 3.93; with small near scales, the new fold and its blend 1.79 ms avg, 3.71 ms p99 |
+| `dragon_look` crowd with small near scales (scales off / on) | | 2.85 / 2.86 ms avg, 3.72 / 3.86 ms p99 |
+| `dragon_pose` (animator and skeleton, per dragon a frame; `perf_full` nest / flight) | 66.4 / 62.8 µs | 72.4 / 67.4 µs (the wing blends: six slerps a frame and the joint easing) |
 
 The differences are within run-to-run noise (the same build's `perf_full` nest ranged 1.72–1.86 ms over this branch's quiet runs; a run while the owner's game was open on the same machine gave 2.13 ms, and one crowd run 3.24 ms, both discarded): the dragons' triangles are a small share of a frame. The first version (shingles, 290 triangles, scales drawn out to 190 m) measured the same: crowd 2.77 / 2.77 ms, `perf_full` 1.78 / 1.72 ms. Checked by hand that the far level works (one fire dragon in front of the camera, triangles drawn with it shown minus hidden): with factor 1.5 an adult drew 790 a pass at 30 m and 498 from 100 m; with 0.8, 790 at 35 m and 498 from 45 m, a hatchling 498 from 20 m.
 
 ### Folded wings (same branch, owner play-test 2026-12-26)
+
+**Smooth fold and unfold.** A whole fold or unfold takes 0.7 s (`WingFold.FOLD_SECONDS`; was 0.36 s with every joint at once). Each joint moves over its own part of it, eased (`WingFold.joint_folds`): unfolding, the shoulder over the first 60 %, the elbow from 20 to 80 %, the finger over the last 60 %; folding plays it backwards, so the finger tucks first and the shoulder last. The same for take-off, landing, gliding down, the display and the stoop tuck. 0.5 s was tried first: the forearm turns about half a circle in its share, 0.25 rad in one 60 Hz frame at its fastest, which read as a snap; at 0.7 s the biggest turn of any wing bone in a frame is 0.18 rad. Scenario `dragon_look` steps take-off, landing, the display and its end at 60 fps and checks the time, the order of the joints and the biggest turn a frame; screenshots `fire_adult_unfold_150ms_fold_side`/`_top` and `_300ms_`.
+
 
 The old fold turned the spread wing down the flank, zig-zagged it and shrank it to 60 %: it looked half-open and stiff. Now `WingFold` (plain rules) gives each wing bone a folded direction and turns the membrane with it; the animator blends each bone from its spread rotation to its folded one (quaternion slerp).
 

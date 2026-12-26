@@ -20,6 +20,16 @@ const CHORD_DIR := Vector3(-0.68, -0.45, 0.58)
 ## The whole wing is drawn a little smaller folded (the arm bone's scale),
 ## so the draped membrane ends above the knees.
 const FOLDED_SCALE := 0.75
+## How long a whole fold or unfold takes (s). The forearm turns about half a
+## circle in its part of it, so much quicker looks like a snap.
+const FOLD_SECONDS := 0.7
+## Unfolding, each joint opens over its own part of the way (share of the
+## whole unfold): the shoulder first, then the elbow, then the finger, each
+## eased in and out. Folding runs the same backwards: the finger closes
+## first and the shoulder last.
+const ARM_SPAN := Vector2(0.0, 0.6)
+const FORE_SPAN := Vector2(0.2, 0.8)
+const HAND_SPAN := Vector2(0.4, 1.0)
 
 
 ## The folded local rotations [arm, forearm, finger] of one wing (`side` -1
@@ -39,6 +49,15 @@ static func folded_rotations(rig: DragonRig, side: float) -> Array[Quaternion]:
 	for i in 3:
 		globals.append(frame_rotation(rest[i], Vector3.BACK, target[i], chord))
 	return [globals[0], globals[0].inverse() * globals[1], globals[1].inverse() * globals[2]]
+
+
+## How folded each joint is (arm, forearm, finger; 1 = folded) when the
+## whole wing is `fold` of the way folded (1 = folded, 0 = spread).
+static func joint_folds(fold: float) -> Vector3:
+	var open := 1.0 - clampf(fold, 0.0, 1.0)
+	return Vector3(1.0 - smoothstep(ARM_SPAN.x, ARM_SPAN.y, open),
+			1.0 - smoothstep(FORE_SPAN.x, FORE_SPAN.y, open),
+			1.0 - smoothstep(HAND_SPAN.x, HAND_SPAN.y, open))
 
 
 ## The rotation that turns direction `d0` onto `d1` and, round it, the

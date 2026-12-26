@@ -89,8 +89,40 @@ func run() -> void:
 		check(widest < r * 2.0 and widest > r * 0.8, "%s: folded close along the flank (out %.2f m, body radius %.2f)" % [key, widest, r])
 		model.queue_free()
 	await wait_frames(2)
+
+	# Folding and unfolding blend over time, joint by joint: take-off
+	# (gliding off), landing and the display, at 60 frames a second.
+	var unfold_model := DragonModel.new(defs["fire_adult"])
+	world().add_child(unfold_model)
+	unfold_model.position = base + Vector3(0.0, 0.0, 30.0)
+	unfold_model.set_process(false)
+	_pose(unfold_model, {})
+	for change: Dictionary in [{"label": "takeoff", "mode": DragonMode.AIR}, {"label": "landing", "mode": DragonMode.GROUND},
+			{"label": "display", "displaying": true}, {"label": "display_end", "displaying": false}]:
+		var r := _blend_steps(unfold_model, change)
+		note("unfold_%s" % change["label"], r)
+		check(r["biggest_step"] < 0.22, "%s: no wing bone snaps (biggest turn in a frame %.3f rad)" % [change["label"], r["biggest_step"]])
+		check(r["seconds"] > 0.5 and r["seconds"] < 1.0, "%s: the wings take %.2f s to change" % [change["label"], r["seconds"]])
+		if change["label"] == "takeoff":
+			check(r["in_order"], "takeoff: the shoulder opens before the elbow, the elbow before the finger")
+		if change["label"] == "landing":
+			check(r["in_order"], "landing: the finger folds first, the shoulder last")
 	if is_headless():
+		unfold_model.queue_free()
 		return
+
+	# Mid-unfold, from the side and from above.
+	_pose(unfold_model, {})
+	unfold_model.animator.mode = DragonMode.AIR
+	var shot_at := [0.15, 0.3]
+	var t_now := 0.0
+	for at: float in shot_at:
+		while t_now < at:
+			unfold_model.animator.update(1.0 / 60.0)
+			t_now += 1.0 / 60.0
+		unfold_model.apply_pose()
+		await _fold_shots(unfold_model, "fire_adult_unfold_%dms" % int(at * 1000.0))
+	unfold_model.queue_free()
 
 	# Close shots of the legs, posed by hand so each shot is the same every run.
 	var poses := {
@@ -206,6 +238,38 @@ func _scale_shots(model: DragonModel, label: String) -> void:
 		cam.aim_at(shots[k][1])
 		await wait_frames(3)
 		await screenshot("%s_scales_%s" % [label, k])
+
+
+## Changes the animator's state (`change`: mode, displaying) on a still model
+## and steps it at 60 frames a second until every joint has reached its end:
+## the biggest turn of a wing bone in one frame (rad), how long it took (s),
+## and whether the joints kept in order all the way (the arm never more
+## folded than the forearm, nor the forearm than the finger: opening the
+## shoulder goes first, folding the finger).
+func _blend_steps(model: DragonModel, change: Dictionary) -> Dictionary:
+	var anim := model.animator
+	anim.mode = change.get("mode", anim.mode)
+	anim.displaying = change.get("displaying", anim.displaying)
+	var bones := ["wing_r_arm", "wing_r_fore", "wing_r_hand"]
+	var last := {}
+	for b: String in bones:
+		last[b] = anim.rotations[StringName(b)]
+	var target := Vector3.ONE if anim.wing_joint_folds().x < 0.5 else Vector3.ZERO
+	var biggest := 0.0
+	var seconds := 0.0
+	var in_order := true
+	while seconds < 3.0 and anim.wing_joint_folds() != target:
+		anim.update(1.0 / 60.0)
+		seconds += 1.0 / 60.0
+		var j := anim.wing_joint_folds()
+		if j.x > j.y + 0.001 or j.y > j.z + 0.001:
+			in_order = false
+		for b: String in bones:
+			var q: Quaternion = anim.rotations[StringName(b)]
+			biggest = maxf(biggest, (last[b] as Quaternion).angle_to(q))
+			last[b] = q
+	model.apply_pose()
+	return {"biggest_step": snappedf(biggest, 0.001), "seconds": snappedf(seconds, 0.01), "in_order": in_order}
 
 
 ## The right or left wing's joints and tip, and the hips, in the model's

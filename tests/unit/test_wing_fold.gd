@@ -69,3 +69,52 @@ func test_same_fold_for_every_species() -> void:
 		var tip: Vector3 = other.points[&"wing_r_tip"]
 		var finger := (tip - other.position_of(&"wing_r_hand")).normalized()
 		assert_almost_eq((g[2] * finger).dot(WingFold.HAND_DIR.normalized()), 1.0, 0.0001, "%s finger" % d.id)
+
+
+func test_joints_fold_fully_and_spread_fully() -> void:
+	assert_eq(WingFold.joint_folds(1.0), Vector3.ONE, "folded")
+	assert_eq(WingFold.joint_folds(0.0), Vector3.ZERO, "spread")
+
+
+func test_unfolding_opens_shoulder_then_elbow_then_finger() -> void:
+	# A quarter of the way open: the shoulder is well on, the finger not yet.
+	var j := WingFold.joint_folds(0.75)
+	assert_lt(j.x, j.y, "the shoulder opens before the elbow")
+	assert_lt(j.y, j.z, "the elbow before the finger")
+	assert_eq(j.z, 1.0, "the finger still folded")
+	# Three quarters open: the shoulder is done, the finger still going.
+	j = WingFold.joint_folds(0.25)
+	assert_eq(j.x, 0.0, "the shoulder fully open")
+	assert_gt(j.z, 0.0, "the finger still opening")
+
+
+func test_joints_move_smoothly() -> void:
+	# No jumps: over 100 steps no joint moves more than a small step, and
+	# each only ever opens as the wing opens.
+	var last := WingFold.joint_folds(1.0)
+	var biggest := 0.0
+	for i in range(1, 101):
+		var j := WingFold.joint_folds(1.0 - i / 100.0)
+		for k in 3:
+			assert_true(j[k] <= last[k] + 0.000001, "joint %d only opens" % k)
+			biggest = maxf(biggest, last[k] - j[k])
+		last = j
+	assert_lt(biggest, 0.03, "no joint jumps (biggest step %.3f)" % biggest)
+
+
+func test_animator_unfolds_over_time_in_order() -> void:
+	var anim := DragonAnimator.new(DragonDef.new())
+	anim.update(1.0)
+	anim.mode = DragonMode.AIR
+	var saw_order := false
+	var t := 0.0
+	while t < WingFold.FOLD_SECONDS + 0.1:
+		anim.update(1.0 / 60.0)
+		t += 1.0 / 60.0
+		var j := anim.wing_joint_folds()
+		if j.x < 0.5 and j.z > 0.9:
+			saw_order = true
+		if t < WingFold.FOLD_SECONDS * 0.5:
+			assert_gt(j.z, 0.0, "not open at once (%.2f s)" % t)
+	assert_true(saw_order, "the shoulder half open while the finger is still folded")
+	assert_eq(anim.wing_joint_folds(), Vector3.ZERO, "open after FOLD_SECONDS")

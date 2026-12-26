@@ -104,6 +104,8 @@ var _flap_phase := 0.0
 var _air := 0.0
 var _swim := 0.0
 var _fold := 1.0
+## Each wing joint's fold (arm, forearm, finger), from `_fold` and the tuck.
+var _joints := Vector3.ONE
 var _tuck := 0.0
 var _flap := 0.0
 var _gait := 0.0
@@ -158,6 +160,12 @@ func wing_fold() -> float:
 	return _fold
 
 
+## How folded each wing joint is now (arm, forearm, finger; 1 = folded):
+## they open in turn, shoulder first (WingFold.joint_folds).
+func wing_joint_folds() -> Vector3:
+	return _joints
+
+
 ## The yaw the neck and head currently add up to (rad, relative to the body).
 func head_yaw() -> float:
 	return _head_yaw
@@ -194,7 +202,7 @@ func update(delta: float) -> void:
 	var in_water := mode == DragonMode.SWIM
 	_air = move_toward(_air, 1.0 if in_air else 0.0, delta * 3.0)
 	_swim = move_toward(_swim, 1.0 if in_water else 0.0, delta * 2.5)
-	_fold = move_toward(_fold, 0.0 if in_air or (displaying and not dead) else 1.0, delta * 2.8)
+	_fold = move_toward(_fold, 0.0 if in_air or (displaying and not dead) else 1.0, delta / WingFold.FOLD_SECONDS)
 	_flap = move_toward(_flap, 1.0 if flapping and in_air else 0.0, delta * 4.0)
 	_tuck = move_toward(_tuck, 1.0 if tucked and in_air and not dead else 0.0, delta * 5.0)
 	_flap_phase = fmod(_flap_phase + delta * TAU * FLAP_RATE, TAU)
@@ -210,7 +218,7 @@ func update(delta: float) -> void:
 		# No more wing beats or strides.
 		_flap = move_toward(_flap, 0.0, delta * 4.0)
 		_gait = move_toward(_gait, 0.0, delta * 4.0)
-		_fold = move_toward(_fold, 1.0, delta * 2.8)
+		_fold = move_toward(_fold, 1.0, delta / WingFold.FOLD_SECONDS)
 
 	var gait_target := 0.0
 	var run_target := 0.0
@@ -472,17 +480,19 @@ func _wings() -> void:
 	var fore_up := beat * 0.55 * sin(_flap_phase - 0.8)
 	var hand_up := beat * 0.6 * sin(_flap_phase - 1.6)
 	# Folded (WingFold): the arm back, the forearm forward along the flank,
-	# the finger back and up over the hips, the membrane draped down the
+	# the finger back and up over the hips, the membrane tucked into the
 	# flank. Tucked in a stoop: most of the way to folded.
-	var f := smoothstep(0.0, 1.0, maxf(_fold, _tuck * 0.8))
-	wing_scale = lerpf(1.0, WingFold.FOLDED_SCALE, f)
+	# The joints open in turn (shoulder, elbow, finger) and close the other
+	# way round, each eased (WingFold.joint_folds).
+	_joints = WingFold.joint_folds(maxf(_fold, _tuck * 0.8))
+	wing_scale = lerpf(1.0, WingFold.FOLDED_SCALE, _joints.x)
 	for side: float in [-1.0, 1.0]:
 		var tag := "l" if side < 0.0 else "r"
 		var folded: Array = _folded[tag]
 		var spread := [_wing_rotation(side, arm_up, 0.0, 0.0), _wing_rotation(side, fore_up, 0.0, 0.0), _wing_rotation(side, hand_up, 0.0, 0.0)]
 		var bones := ["arm", "fore", "hand"]
 		for i in 3:
-			rotations[StringName("wing_%s_%s" % [tag, bones[i]])] = (spread[i] as Quaternion).slerp(folded[i], f)
+			rotations[StringName("wing_%s_%s" % [tag, bones[i]])] = (spread[i] as Quaternion).slerp(folded[i], _joints[i])
 
 
 ## Raise a wing bone by `up`, sweep it toward the tail by `back`, and turn its
