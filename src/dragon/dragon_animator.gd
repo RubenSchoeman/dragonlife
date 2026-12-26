@@ -13,7 +13,6 @@ const LOOK_YAW_MAX := 1.9
 const LOOK_PITCH_MAX := 0.8
 ## Looking further round than this gives up and faces forward again.
 const LOOK_GIVE_UP := 2.5
-const FOLDED_WING_SCALE := 0.6
 const DIG_RATE := 2.0  # claw rakes per second
 ## How far a dead dragon rolls onto its side (rad, +Z rolls the right side up).
 const DEAD_ROLL := 1.45
@@ -134,6 +133,8 @@ var _display := 0.0
 var _tail_swing := 0.0
 var _head_yaw := 0.0
 var _head_pitch := 0.0
+## Each wing's folded rotations (WingFold): tag -> [arm, forearm, finger].
+var _folded := {}
 
 
 func _init(def: DragonDef = null) -> void:
@@ -147,6 +148,8 @@ func _init(def: DragonDef = null) -> void:
 		var toe: Vector3 = rig.points[StringName("leg_%s_toe" % leg)]
 		at.append(Vector2(toe.y, toe.z))
 		_leg_rest[leg] = at
+	for side: float in [-1.0, 1.0]:
+		_folded["l" if side < 0.0 else "r"] = WingFold.folded_rotations(rig, side)
 	update(0.0)
 
 
@@ -468,16 +471,18 @@ func _wings() -> void:
 	arm_up = lerpf(arm_up, DISPLAY_WING_UP + sin(_time * 9.0) * 0.05, _display)
 	var fore_up := beat * 0.55 * sin(_flap_phase - 0.8)
 	var hand_up := beat * 0.6 * sin(_flap_phase - 1.6)
-	# Folded: the wing is turned so the membrane hangs down the flank, swept
-	# back, zig-zagged, and drawn in (smaller) so it sits against the body.
-	# Tucked in a stoop: swept back most of the way to folded.
+	# Folded (WingFold): the arm back, the forearm forward along the flank,
+	# the finger back and up over the hips, the membrane draped down the
+	# flank. Tucked in a stoop: most of the way to folded.
 	var f := smoothstep(0.0, 1.0, maxf(_fold, _tuck * 0.8))
-	wing_scale = lerpf(1.0, FOLDED_WING_SCALE, f)
+	wing_scale = lerpf(1.0, WingFold.FOLDED_SCALE, f)
 	for side: float in [-1.0, 1.0]:
 		var tag := "l" if side < 0.0 else "r"
-		rotations[StringName("wing_%s_arm" % tag)] = _wing_rotation(side, lerpf(arm_up, 0.3, f), 1.3 * f, 1.15 * f)
-		rotations[StringName("wing_%s_fore" % tag)] = _wing_rotation(side, fore_up * (1.0 - f), -1.1 * f, 0.0)
-		rotations[StringName("wing_%s_hand" % tag)] = _wing_rotation(side, hand_up * (1.0 - f), 1.7 * f, 0.0)
+		var folded: Array = _folded[tag]
+		var spread := [_wing_rotation(side, arm_up, 0.0, 0.0), _wing_rotation(side, fore_up, 0.0, 0.0), _wing_rotation(side, hand_up, 0.0, 0.0)]
+		var bones := ["arm", "fore", "hand"]
+		for i in 3:
+			rotations[StringName("wing_%s_%s" % [tag, bones[i]])] = (spread[i] as Quaternion).slerp(folded[i], f)
 
 
 ## Raise a wing bone by `up`, sweep it toward the tail by `back`, and turn its

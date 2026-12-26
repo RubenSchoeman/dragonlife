@@ -70,6 +70,25 @@ func run() -> void:
 	said = DebugConsole.execute("scales")
 	check(said.begins_with("Scales on"), "`scales` tells the state (%s)" % said)
 	note("scales_command", said)
+
+	# Folded wings on the ground, every species and stage: the arm back,
+	# the forearm forward, the tip back and up over the hips, close in.
+	for key: String in defs:
+		var def: DragonDef = defs[key]
+		var model := DragonModel.new(def)
+		world().add_child(model)
+		model.position = base + Vector3(0.0, 0.0, 30.0)
+		model.set_process(false)
+		_pose(model, {"speed": 3.0, "time": 2.0})
+		var w := _wing_points(model, "r")
+		var r := def.body_radius
+		note("fold_%s" % key, "tip %s over hips %s" % [(w["tip"] - w["hips"]).snappedf(0.01), w["hips"].snappedf(0.01)])
+		check(w["elbow"].z > w["shoulder"].z and w["wrist"].z < w["elbow"].z, "%s: folded arm back, forearm forward" % key)
+		check(w["tip"].z > w["hips"].z - r and w["tip"].y > w["hips"].y + r * 0.5, "%s: wingtip back and up over the hips" % key)
+		var widest := maxf(maxf(w["elbow"].x, w["wrist"].x), w["tip"].x)
+		check(widest < r * 2.0 and widest > r * 0.8, "%s: folded close along the flank (out %.2f m, body radius %.2f)" % [key, widest, r])
+		model.queue_free()
+	await wait_frames(2)
 	if is_headless():
 		return
 
@@ -92,8 +111,9 @@ func run() -> void:
 					continue
 				_pose(model, poses[label])
 				await _leg_shots(model, "%s_%s_%s" % [species.id, stage_id, label], label == "fly")
+			_pose(model, poses["stand"])
+			await _fold_shots(model, "%s_%s" % [species.id, stage_id])
 			if species.id in SCALE_SHOTS:
-				_pose(model, poses["stand"])
 				await _scale_shots(model, "%s_%s" % [species.id, stage_id])
 			model.queue_free()
 			await wait_frames(2)
@@ -152,6 +172,21 @@ func _leg_shots(model: DragonModel, label: String, flying: bool) -> void:
 	await screenshot(label + "_back")
 
 
+## The folded wings standing: from the side and from above.
+func _fold_shots(model: DragonModel, label: String) -> void:
+	var cam := camera()
+	var r := model.def.body_radius
+	var mid := _bone_at(model, &"hips").lerp(_bone_at(model, &"chest"), 0.5)
+	cam.position = mid + Vector3(r * 9.0, r * 1.0, r * 1.5)
+	cam.aim_at(mid)
+	await wait_frames(3)
+	await screenshot("%s_fold_side" % label)
+	cam.position = mid + Vector3(r * 0.5, r * 10.0, r * 3.0)
+	cam.aim_at(mid)
+	await wait_frames(3)
+	await screenshot("%s_fold_top" % label)
+
+
 ## Close shots of the scales standing: the back from above, the flank from
 ## the side, the tail from behind and above.
 func _scale_shots(model: DragonModel, label: String) -> void:
@@ -171,6 +206,21 @@ func _scale_shots(model: DragonModel, label: String) -> void:
 		cam.aim_at(shots[k][1])
 		await wait_frames(3)
 		await screenshot("%s_scales_%s" % [label, k])
+
+
+## The right or left wing's joints and tip, and the hips, in the model's
+## frame (posed).
+func _wing_points(model: DragonModel, tag: String) -> Dictionary:
+	var sk := model.skeleton
+	var out := {}
+	var names := {"shoulder": "wing_%s_arm", "elbow": "wing_%s_fore", "wrist": "wing_%s_hand"}
+	for k: String in names:
+		out[k] = sk.get_bone_global_pose(sk.find_bone(names[k] % tag)).origin
+	var hand := sk.get_bone_global_pose(sk.find_bone("wing_%s_hand" % tag))
+	var rig := model.rig
+	out["tip"] = hand * ((rig.points[StringName("wing_%s_tip" % tag)] as Vector3) - rig.position_of(StringName("wing_%s_hand" % tag)))
+	out["hips"] = sk.get_bone_global_pose(sk.find_bone("hips")).origin
+	return out
 
 
 func _bone_at(model: DragonModel, bone: StringName) -> Vector3:

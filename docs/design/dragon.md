@@ -111,7 +111,18 @@ An adult is about 9 m from nose to tail tip, wingspan about 14 m.
 
 The differences are within run-to-run noise (the same build's `perf_full` nest ranged 1.72–1.86 ms over this branch's quiet runs; a run while the owner's game was open on the same machine gave 2.13 ms, and one crowd run 3.24 ms, both discarded): the dragons' triangles are a small share of a frame. The first version (shingles, 290 triangles, scales drawn out to 190 m) measured the same: crowd 2.77 / 2.77 ms, `perf_full` 1.78 / 1.72 ms. Checked by hand that the far level works (one fire dragon in front of the camera, triangles drawn with it shown minus hidden): with factor 1.5 an adult drew 790 a pass at 30 m and 498 from 100 m; with 0.8, 790 at 35 m and 498 from 45 m, a hatchling 498 from 20 m.
 
-Tests: `test_dragon_mesh_builder` (legs and the whole skin closed, scales last and symmetric, far level without them), `test_dragon_types` (every species), `test_part_rules` (spikes now have a base); scenario `dragon_look` (every species at every stage and two hybrids closed and scaled; close shots of the legs standing, walking, running and flying, and of the scales on the back, flank and tail for fire and ice, adult and hatchling; a line-up; the crowd measurement).
+### Folded wings (same branch, owner play-test 2026-12-26)
+
+The old fold turned the spread wing down the flank, zig-zagged it and shrank it to 60 %: it looked half-open and stiff. Now `WingFold` (plain rules) gives each wing bone a folded direction and turns the membrane with it; the animator blends each bone from its spread rotation to its folded one (quaternion slerp).
+
+- The arm runs back from the shoulder, a little out and up; the forearm folds forward along the flank; the finger folds back again, its tip back and a little up over the hips. Right wing, model space: arm (0.2, 0.2, 0.96), forearm (0, −0.1, −1), finger (−0.02, 0.2, 0.98); the left is mirrored.
+- The membrane's chord (backward at rest) turns down, back and in (−0.68, −0.45, 0.58): one flat sheet cannot gather up like a bat's, so all but a strip along the upper flank lies inside the body, and the folded wing reads as a slim bundle on the back.
+- Each bone's folded rotation is solved from two directions (`WingFold.frame_rotation`: the bone's own and its chord), taken from the rig's rest pose, so it is the same for every species and stage. The wing is drawn at 0.75 of its size folded (was 0.6).
+- Spread poses (gliding, flapping, the display) are unchanged: at fold 0 the blend gives exactly the old rotations. The stoop tuck still blends 0.8 of the way to folded, now toward the new fold.
+
+Checked for every species at every stage and two hybrids (scenario `dragon_look`): the arm back and the forearm forward, the wingtip behind the hips' front and over them, nothing further out than two body radii. Screenshots `<species>_<stage>_fold_side` and `_fold_top`.
+
+Tests: `test_wing_fold` (bone and membrane directions, mirroring, every species), `test_dragon_animator`, `test_dragon_mesh_builder` (legs and the whole skin closed, scales last and symmetric, far level without them), `test_dragon_types` (every species), `test_part_rules` (spikes now have a base); scenario `dragon_look` (every species at every stage and two hybrids closed and scaled; close shots of the legs standing, walking, running and flying, and of the scales on the back, flank and tail for fire and ice, adult and hatchling; a line-up; the crowd measurement).
 
 ## Animation
 
@@ -120,7 +131,7 @@ Tests: `test_dragon_mesh_builder` (legs and the whole skin closed, scales last a
 | Part | Behaviour |
 |---|---|
 | Legs | Cat gaits (`DragonGait`, owner request 2026-11-26): a prowl when walking (one foot at a time: hind left, fore left, hind right, fore right; at least two feet down) and a mild house-cat rotary gallop when running (hind left, hind right, fore right, fore left; feet down 38 % of the stride, two short moments in the air), blended from walking to running speed. Walking (play-test 2026-11-26: the walk looked stiff; the feet slid ~3 m a step and floated at the ends of the swing): each foot has a path (planted on the ground while the body passes over it, rolling onto its toes, then lifted forward with its toes curled under) and the leg bends to reach it (two-bone IK in the leg's plane, `DragonAnimator._walk_leg`); the walking stride is ~2 leg lengths so a planted foot can stay put (~1.7 strides/s at 5 m/s). Galloping: the leg swings from the hip; the planted foot sweeps back evenly, the leg lifts, folds and reaches forward. Blended by the run amount. Stride length grows with speed and scales with leg length (a hatchling steps faster). Paddling in water; tucked in the air |
-| Wings | Folded on the ground and in water (turned down the flank, zig-zagged, and scaled to 60% so they sit against the body); spread to glide; flap cycle while flapping |
+| Wings | Folded on the ground and in water like a bat's or a bird's (`WingFold`, see "Folded wings" below); spread to glide; flap cycle while flapping |
 | Tail | Sways; swings out in turns; trails in flight |
 | Neck and head | Follow the camera direction within neck limits; neck stretches forward in flight |
 | Body | Pitches with climb/dive, banks into turns, bobs when walking and swimming. Walking: the shoulders swing round with the fore legs (chest yaw ±0.06 rad, the neck keeps the head on line) and the body leans onto the side bearing the weight (±0.03 rad). Galloping: the back bends a little (chest against hips, ±0.06 rad, arched as the legs gather), the body rocks nose up and down (±0.05 rad) and rises once a stride; the neck takes out the bend and most of the rock, the tail sways less and dips with the back |
