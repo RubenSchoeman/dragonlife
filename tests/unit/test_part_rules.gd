@@ -151,8 +151,8 @@ func test_a_stripped_body_is_drawn_without_its_parts() -> void:
 	var no_horns := (DragonMeshBuilder.build_arrays(rig, fire, {&"horn": 2})[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 	var no_claws := (DragonMeshBuilder.build_arrays(rig, fire, {&"claw": 4})[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 	var bare := (DragonMeshBuilder.build_arrays(rig, fire, {&"scale": 3})[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
-	assert_eq(whole - no_horns, 6, "two horns of three sides")
-	assert_eq(whole - no_claws, 12, "four claws")
+	assert_eq(whole - no_horns, 8, "two horns of three sides and a base")
+	assert_eq(whole - no_claws, 16, "four claws of three sides and a base")
 	assert_eq(bare - whole, 12, "three bare patches, two triangles seen from both sides")
 	for part_id in ContentRegistry.ids("parts"):
 		var mesh := PartMesh.build(PartDef.load_by_id(StringName(part_id)), fire)

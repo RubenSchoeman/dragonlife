@@ -29,6 +29,7 @@ func test_every_species_builds_a_sane_model() -> void:
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		assert_eq(verts.size() % 3, 0, id)
 		assert_lt(verts.size() / 3, 800, "%s triangle count" % id)
+		assert_eq(DragonMeshBuilder.open_edges(arrays, DragonMeshBuilder.leg_bones(rig)), 0, "%s legs closed" % id)
 		var box := AABB(verts[0], Vector3.ZERO)
 		for v in verts:
 			box = box.expand(v)

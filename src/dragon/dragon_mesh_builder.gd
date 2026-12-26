@@ -1,10 +1,13 @@
 class_name DragonMeshBuilder
 extends RefCounted
 ## Builds the dragon's skinned low-poly mesh for a DragonRig: one surface,
-## vertex colours, flat normals. Every vertex follows exactly one bone.
-## Use `build()` for a mesh or `build_arrays()` for the raw arrays.
+## vertex colours, flat normals. A vertex follows one bone, or two at a leg
+## joint. Use `build()` for a mesh or `build_arrays()` for the raw arrays.
+## See docs/design/dragon.md, "Scales and closed legs".
 
 const SIDES := 6
+## Sides of a leg's tube.
+const LEG_SIDES := 5
 
 var _rig: DragonRig
 var _def: DragonDef
@@ -47,6 +50,7 @@ static func build_arrays(rig: DragonRig, def: DragonDef, missing: Dictionary = {
 	arrays[Mesh.ARRAY_BONES] = b._bones
 	arrays[Mesh.ARRAY_WEIGHTS] = b._weights
 	return arrays
+
 
 
 ## Tube from tail tip to snout, with a ridge of spikes along the back.
@@ -169,6 +173,10 @@ func _bare_patches(count: int) -> void:
 		_tri2(at - along, at + along, at - up, bone, bone, bone, flesh.darkened(0.15))
 
 
+## One closed tube per leg: thigh, knee, shin, ankle, foot, toe. Rings are
+## shared between segments, and the knee and ankle rings follow both bones
+## by half, so the leg bends without a gap in every pose; both ends are
+## capped. (Separate open prisms let you see into the leg at the joints.)
 func _leg(leg: StringName, clawed: bool = true) -> void:
 	var upper := StringName("leg_%s_upper" % leg)
 	var lower := StringName("leg_%s_lower" % leg)
@@ -179,11 +187,64 @@ func _leg(leg: StringName, clawed: bool = true) -> void:
 	var toe: Vector3 = _rig.points[StringName("leg_%s_toe" % leg)]
 	var r := _def.body_radius
 	var k := _def.model_scale
-	_prism(top + Vector3(0.0, 0.25, 0.0) * k, knee, r * 0.46, r * 0.3, 5, upper, lower, _def.color_body)
-	_prism(knee, ankle, r * 0.3, r * 0.2, 5, lower, foot, _def.color_body)
-	_prism(ankle + Vector3(0.0, 0.05, 0.12) * k, toe, r * 0.26, r * 0.12, 4, foot, foot, _def.color_body.darkened(0.25))
+	var ball := ankle.lerp(toe, 0.62) + Vector3(0.0, 0.02, 0.0) * k
+	# Each station: [centre, half width, half height, bone spec].
+	var stations: Array = [
+		[top + Vector3(0.0, 0.25, 0.0) * k, r * 0.46, r * 0.42, upper],
+		[knee, r * 0.31, r * 0.3, [upper, lower, 0.5]],
+		[ankle, r * 0.23, r * 0.22, [lower, foot, 0.5]],
+		[ball, r * 0.25, r * 0.13, foot],
+	]
+	var rings: Array = []
+	var v_prev := Vector3.ZERO
+	for i in stations.size():
+		var prev: Vector3 = stations[maxi(i - 1, 0)][0]
+		var next: Vector3 = stations[mini(i + 1, stations.size() - 1)][0]
+		var ring := _leg_ring(stations[i][0], next - prev, stations[i][1] * signf(top.x), stations[i][2], v_prev)
+		v_prev = ring[1]
+		rings.append(ring[0])
+	var skin := _def.color_body
+	var colors := [skin, skin, skin.darkened(0.12), skin.darkened(0.25)]
+	for i in stations.size() - 1:
+		_band(rings[i], rings[i + 1], stations[i][0], stations[i + 1][0], stations[i][3], stations[i + 1][3], colors[i])
+	# Top cap: a point up inside the body. Toe cap: a blunt point.
+	_fan(rings[0], top + Vector3(0.0, 0.25, 0.0) * k + Vector3.UP * r * 0.3, stations[0][0], upper, skin)
+	_fan(rings[rings.size() - 1], toe + Vector3(0.0, 0.0, -0.06) * k, ball, foot, colors[3])
 	if clawed:
 		_spike(toe + Vector3(0.0, 0.06, 0.04) * k, toe + Vector3(0.0, -0.01, -r * 0.42), r * 0.1, foot, _def.color_horn)
+
+
+## A ring of LEG_SIDES points round `center` across `along`, and the up-ish
+## axis it used (a negative `half_width` mirrors it, for the left legs). `v_prev`: that axis on the ring before, so the rings never
+## flip round as the leg turns from down to forward at the foot.
+func _leg_ring(center: Vector3, along: Vector3, half_width: float, half_height: float, v_prev: Vector3) -> Array:
+	var u := Vector3.RIGHT
+	var v := along.normalized().cross(u).normalized()
+	if v_prev != Vector3.ZERO and v.dot(v_prev) < 0.0:
+		v = -v
+	var out := PackedVector3Array()
+	for i in LEG_SIDES:
+		var a := TAU * (i + 0.5) / LEG_SIDES
+		out.append(center + u * cos(a) * half_width + v * sin(a) * half_height)
+	return [out, v]
+
+
+## Joins two rings of any (equal) size; each side's corners follow its bone spec.
+func _band(a: PackedVector3Array, b: PackedVector3Array, ca: Vector3, cb: Vector3, bone_a: Variant, bone_b: Variant, color: Color) -> void:
+	var inside := ca.lerp(cb, 0.5)
+	var n := a.size()
+	for i in n:
+		var j := (i + 1) % n
+		var shade := color.darkened(0.07 * (i % 2))
+		_tri(a[i], a[j], b[j], bone_a, bone_a, bone_b, shade, inside)
+		_tri(a[i], b[j], b[i], bone_a, bone_b, bone_b, shade.darkened(0.03), inside)
+
+
+## Closes a ring to a point; `center` lies inside.
+func _fan(ring: PackedVector3Array, point: Vector3, center: Vector3, bone: Variant, color: Color) -> void:
+	var n := ring.size()
+	for i in n:
+		_tri(ring[i], ring[(i + 1) % n], point, bone, bone, bone, color.darkened(0.06 * (i % 2)), center.lerp(point, 0.3))
 
 
 func _wing(tag: StringName, side: float) -> void:
@@ -215,6 +276,9 @@ func _wing(tag: StringName, side: float) -> void:
 	_tri2(elbow, trail_wrist, trail_elbow, fore, fore, arm, c.darkened(0.14))
 	_tri2(wrist, tip, trail_finger, hand, hand, hand, c)
 	_tri2(wrist, trail_finger, trail_wrist, hand, hand, fore, c.darkened(0.1))
+
+
+
 
 
 ## Ring of SIDES points around `center`, across the direction `along`.
@@ -271,6 +335,16 @@ func _prism(from: Vector3, to: Vector3, r_from: float, r_to: float, sides: int, 
 		var shade := color.darkened(0.08 * (i % 2))
 		_tri(from + da * r_from, to + da * r_to, to + db * r_to, bone_from, bone_to, bone_to, shade, inside)
 		_tri(from + da * r_from, to + db * r_to, from + db * r_from, bone_from, bone_to, bone_from, shade, inside)
+	# Closed ends, so no prism can be seen into.
+	var end_from := from + (u * cos(0.0) + v * sin(0.0)) * r_from
+	var end_to := to + (u * cos(0.0) + v * sin(0.0)) * r_to
+	for i in range(1, sides - 1):
+		var a := TAU * i / sides
+		var b := TAU * (i + 1) / sides
+		_tri(end_from, from + (u * cos(a) + v * sin(a)) * r_from, from + (u * cos(b) + v * sin(b)) * r_from,
+				bone_from, bone_from, bone_from, color.darkened(0.1), inside)
+		_tri(end_to, to + (u * cos(a) + v * sin(a)) * r_to, to + (u * cos(b) + v * sin(b)) * r_to,
+				bone_to, bone_to, bone_to, color.darkened(0.1), inside)
 
 
 ## Three-sided spike from `base` to `tip`.
@@ -278,15 +352,18 @@ func _spike(base: Vector3, tip: Vector3, radius: float, bone: StringName, color:
 	var axis := (tip - base).normalized()
 	var u := axis.cross(Vector3.RIGHT if absf(axis.x) < 0.9 else Vector3.BACK).normalized()
 	var v := axis.cross(u)
+	var corners: Array[Vector3] = []
 	for i in 3:
-		var a := TAU * i / 3.0
-		var b := TAU * (i + 1) / 3.0
-		_tri(base + (u * cos(a) + v * sin(a)) * radius, base + (u * cos(b) + v * sin(b)) * radius, tip,
-				bone, bone, bone, color.darkened(0.1 * i), base)
+		corners.append(base + (u * cos(TAU * i / 3.0) + v * sin(TAU * i / 3.0)) * radius)
+	for i in 3:
+		_tri(corners[i], corners[(i + 1) % 3], tip, bone, bone, bone, color.darkened(0.1 * i), base)
+	# The base, so a spike is closed too.
+	_tri(corners[0], corners[1], corners[2], bone, bone, bone, color.darkened(0.2), tip)
 
 
 ## One triangle facing away from the point `inside`.
-func _tri(a: Vector3, b: Vector3, c: Vector3, bone_a: StringName, bone_b: StringName, bone_c: StringName, color: Color, inside: Vector3) -> void:
+## A bone spec is a bone name, or [bone a, bone b, weight of b].
+func _tri(a: Vector3, b: Vector3, c: Vector3, bone_a: Variant, bone_b: Variant, bone_c: Variant, color: Color, inside: Vector3) -> void:
 	# Godot front faces are clockwise; this normal points at the viewer of one.
 	var normal := (c - a).cross(b - a)
 	if normal.dot((a + b + c) / 3.0 - inside) < 0.0:
@@ -295,20 +372,78 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, bone_a: StringName, bone_b: String
 		_push(a, b, c, bone_a, bone_b, bone_c, color, normal)
 
 
+
 ## A thin triangle visible from both sides (wing membrane, back ridge).
-func _tri2(a: Vector3, b: Vector3, c: Vector3, bone_a: StringName, bone_b: StringName, bone_c: StringName, color: Color) -> void:
+func _tri2(a: Vector3, b: Vector3, c: Vector3, bone_a: Variant, bone_b: Variant, bone_c: Variant, color: Color) -> void:
 	var normal := (c - a).cross(b - a)
 	_push(a, b, c, bone_a, bone_b, bone_c, color, normal)
 	_push(a, c, b, bone_a, bone_c, bone_b, color.darkened(0.12), -normal)
 
 
-func _push(a: Vector3, b: Vector3, c: Vector3, bone_a: StringName, bone_b: StringName, bone_c: StringName, color: Color, normal: Vector3) -> void:
+func _push(a: Vector3, b: Vector3, c: Vector3, bone_a: Variant, bone_b: Variant, bone_c: Variant, color: Color, normal: Vector3, corner_colors: Array = []) -> void:
 	var n := normal.normalized()
 	var points: Array[Vector3] = [a, b, c]
-	var bones: Array[StringName] = [bone_a, bone_b, bone_c]
+	var bones: Array = [bone_a, bone_b, bone_c]
 	for i in 3:
 		_verts.append(points[i])
 		_normals.append(n)
-		_colors.append(color)
-		_bones.append_array(PackedInt32Array([_rig.index(bones[i]), 0, 0, 0]))
-		_weights.append_array(PackedFloat32Array([1.0, 0.0, 0.0, 0.0]))
+		_colors.append(color if corner_colors.is_empty() else corner_colors[i])
+		var spec: Variant = bones[i]
+		if spec is Array:
+			var w: float = spec[2]
+			if w <= 0.0 or spec[0] == spec[1]:
+				spec = spec[0]
+			elif w >= 1.0:
+				spec = spec[1]
+		if spec is Array:
+			_bones.append_array(PackedInt32Array([_rig.index(spec[0]), _rig.index(spec[1]), 0, 0]))
+			_weights.append_array(PackedFloat32Array([1.0 - float(spec[2]), float(spec[2]), 0.0, 0.0]))
+		else:
+			_bones.append_array(PackedInt32Array([_rig.index(spec), 0, 0, 0]))
+			_weights.append_array(PackedFloat32Array([1.0, 0.0, 0.0, 0.0]))
+
+
+## Indices of every leg bone of `rig`.
+static func leg_bones(rig: DragonRig) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for leg in DragonRig.LEGS:
+		for part: String in ["upper", "lower", "foot"]:
+			out.append(rig.index(StringName("leg_%s_%s" % [leg, part])))
+	return out
+
+
+
+## Edges of the triangles that follow only `bones` that border just one
+## triangle: holes you could see through. Corners count as the same only at
+## the same rest position with the same bones and weights, so a mesh with
+## none stays closed in every pose. `vertices`: look at only the first so
+## many.
+static func open_edges(arrays: Array, bones: PackedInt32Array, vertices: int = -1) -> int:
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	if vertices >= 0:
+		verts = verts.slice(0, vertices)
+	var vb: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var vw: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var count := {}
+	for t in range(0, verts.size(), 3):
+		var keys: Array[String] = []
+		var inside := true
+		for i in 3:
+			var v := t + i
+			if not bones.has(vb[v * 4]):
+				inside = false
+				break
+			var p := verts[v].snappedf(0.0001)
+			keys.append("%s|%d:%.3f|%d:%.3f" % [p, vb[v * 4], vw[v * 4], vb[v * 4 + 1], vw[v * 4 + 1]])
+		if not inside:
+			continue
+		for i in 3:
+			var a := keys[i]
+			var b := keys[(i + 1) % 3]
+			var edge := a + "~" + b if a < b else b + "~" + a
+			count[edge] = int(count.get(edge, 0)) + 1
+	var open := 0
+	for e: String in count:
+		if int(count[e]) % 2 == 1:
+			open += 1
+	return open

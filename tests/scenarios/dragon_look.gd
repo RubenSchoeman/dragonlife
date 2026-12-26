@@ -1,0 +1,206 @@
+extends Scenario
+## Side branch feature/dragon-scales: how the dragons look up close. Builds
+## every species at each grown stage (and two hybrids) in the air in front of
+## the free camera, poses them by hand and (with a renderer) takes close
+## shots of the legs standing, walking and flying (no see-through gaps), a
+## line-up of them all, and measures the frame cost of a crowd of animated
+## dragons with the scales on and off (console `scales`).
+## See docs/design/dragon.md, "Scales and closed legs".
+
+const STAGES: Array[StringName] = [&"hatchling", &"juvenile", &"adolescent", &"adult"]
+## Hybrids: [body species, elements].
+const HYBRIDS := [[&"fire", [&"fire", &"water"]], [&"earth", [&"earth", &"ice"]]]
+## The crowd: how many dragons, in rings this far out (m), and how long each
+## measurement runs.
+const CROWD := 24
+const CROWD_NEAR := 12.0
+const CROWD_FAR := 160.0
+const MEASURE_SECONDS := 6.0
+
+
+func timeout_seconds() -> float:
+	return 300.0
+
+
+func run() -> void:
+	var cam := camera()
+	DebugConsole.execute("time 11")
+	var base := cam.position
+	base.y = world().shape.height_at(base.x, base.z) + 120.0
+
+	# Every species at every stage, and the hybrids: the mesh is closed and
+	# sane at every size.
+	var defs := {}
+	for species: DragonDef in ContentRegistry.all("dragons"):
+		for stage_id in STAGES:
+			defs["%s_%s" % [species.id, stage_id]] = GrowthRules.grown_def(species, GrowthRules.by_id(stage_id))
+	for h: Array in HYBRIDS:
+		var d := GrowthRules.grown_def(DragonDef.load_by_id(h[0]), GrowthRules.by_id(&"adult"))
+		var elements: Array[StringName] = []
+		elements.assign(h[1])
+		HybridRules.tint(d, elements)
+		defs["hybrid_%s_%s" % [h[0], h[1][1]]] = d
+	for key: String in defs:
+		var def: DragonDef = defs[key]
+		var rig := DragonRig.new(def)
+		var arrays := DragonMeshBuilder.build_arrays(rig, def)
+		var tris: int = arrays[Mesh.ARRAY_VERTEX].size() / 3
+		note("tris_" + key, tris)
+		check(tris < 1400, "%s: under 1400 triangles (%d)" % [key, tris])
+		var open := DragonMeshBuilder.open_edges(arrays, DragonMeshBuilder.leg_bones(rig))
+		check(open == 0, "%s: the legs are closed (%d open edges)" % [key, open])
+	if is_headless():
+		return
+
+	# Close shots of the legs, posed by hand so each shot is the same every run.
+	var poses := {
+		"stand": {},
+		"walk": {"speed": 5.0, "time": 2.2},
+		"run": {"speed": 11.0, "time": 2.1},
+		"fly": {"mode": DragonMode.AIR, "flapping": true, "speed": 14.0, "vertical_speed": 4.0, "time": 2.6},
+	}
+	for species: DragonDef in ContentRegistry.all("dragons"):
+		for stage_id: StringName in [&"hatchling", &"adult"]:
+			var def: DragonDef = defs["%s_%s" % [species.id, stage_id]]
+			var model := DragonModel.new(def)
+			world().add_child(model)
+			model.position = base
+			model.set_process(false)
+			for label: String in poses:
+				if stage_id == &"hatchling" and label != "walk":
+					continue
+				_pose(model, poses[label])
+				await _leg_shots(model, "%s_%s_%s" % [species.id, stage_id, label], label == "fly")
+			model.queue_free()
+			await wait_frames(2)
+
+	# The line-up: every adult and the hybrids side by side.
+	var lineup: Array[DragonModel] = []
+	var x := 0.0
+	for key: String in defs:
+		if not key.ends_with("_adult") and not key.begins_with("hybrid_"):
+			continue
+		var model := DragonModel.new(defs[key])
+		world().add_child(model)
+		model.position = base + Vector3(x, 0.0, 0.0)
+		model.set_process(false)
+		_pose(model, poses["walk"])
+		lineup.append(model)
+		x += 6.0
+	cam.position = base + Vector3(x * 0.5 - 3.0, 4.0, -16.0)
+	cam.aim_at(base + Vector3(x * 0.5 - 3.0, 1.5, 0.0))
+	await wait_frames(4)
+	await screenshot("lineup")
+	for m in lineup:
+		m.queue_free()
+	await wait_frames(2)
+
+	await _crowd(base)
+
+
+## Applies a pose (DragonAnimator fields) to `model`'s skeleton.
+func _pose(model: DragonModel, pose: Dictionary) -> void:
+	var anim := DragonAnimator.new(model.def)
+	model.animator = anim
+	anim.mode = pose.get("mode", DragonMode.GROUND)
+	anim.speed = pose.get("speed", 0.0)
+	anim.vertical_speed = pose.get("vertical_speed", 0.0)
+	anim.flapping = pose.get("flapping", false)
+	for i in int(float(pose.get("time", 2.0)) * 60.0):
+		anim.update(1.0 / 60.0)
+	model.apply_pose()
+
+
+## Two close shots of the hind and fore legs: from the side, low, and from
+## behind (or from below when flying).
+func _leg_shots(model: DragonModel, label: String, flying: bool) -> void:
+	var cam := camera()
+	var r := model.def.body_radius
+	var hind := _bone_at(model, &"leg_hr_lower")
+	var fore := _bone_at(model, &"leg_fr_lower")
+	cam.position = hind.lerp(fore, 0.3) + Vector3(r * 3.2, r * (-1.6 if flying else 0.3), r * 1.2)
+	cam.aim_at(hind.lerp(fore, 0.3))
+	await wait_frames(3)
+	await screenshot(label + "_side")
+	cam.position = hind + Vector3(r * 1.4, r * (-2.6 if flying else 0.6), r * 3.2)
+	cam.aim_at(hind)
+	await wait_frames(3)
+	await screenshot(label + "_back")
+
+
+func _bone_at(model: DragonModel, bone: StringName) -> Vector3:
+	var i := model.skeleton.find_bone(bone)
+	return model.skeleton.global_transform * model.skeleton.get_bone_global_pose(i).origin
+
+
+## A crowd of animated adults round the camera: frame time with the scales
+## on and off.
+func _crowd(base: Vector3) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var cam := camera()
+	cam.position = base + Vector3(0.0, 3.0, 0.0)
+	cam.aim_at(base + Vector3(0.0, 0.0, -40.0))
+	var species := ContentRegistry.all("dragons")
+	var models: Array[DragonModel] = []
+	for i in CROWD:
+		var t := float(i) / (CROWD - 1)
+		var def := GrowthRules.grown_def(species[i % species.size()], GrowthRules.by_id(&"adult"))
+		var model := DragonModel.new(def)
+		world().add_child(model)
+		# A fan in front of the camera, near to far.
+		var dist := lerpf(CROWD_NEAR, CROWD_FAR, t * t)
+		var side := (float(i % 5) - 2.0) * 0.18
+		model.position = base + Vector3(sin(side) * dist, -1.5, -cos(side) * dist)
+		model.animator.speed = 5.0 if i % 2 == 0 else 0.0
+		model.animator.mode = DragonMode.AIR if i % 3 == 0 else DragonMode.GROUND
+		model.animator.flapping = i % 3 == 0
+		models.append(model)
+	await wait_frames(30)
+	await screenshot("crowd")
+	for scales: bool in [false, true, false, true]:
+		DebugConsole.execute("scales %s" % ("on" if scales else "off"))
+		await wait_frames(20)
+		var r := await _measure()
+		var key := "crowd_%s" % ("scales" if scales else "plain")
+		# Two runs each: keep the lower average (less noise from the world).
+		if not _notes.has(key + "_avg_ms") or r["avg"] < float(_notes[key + "_avg_ms"]):
+			note(key + "_avg_ms", r["avg"])
+			note(key + "_p99_ms", r["p99"])
+			note(key + "_primitives", r["primitives"])
+			note(key + "_draw_calls", r["draws"])
+	for m in models:
+		m.queue_free()
+	DebugConsole.execute("scales on")
+
+
+var _notes := {}
+
+
+func note(key: String, value: Variant) -> void:
+	_notes[key] = value
+	super.note(key, value)
+
+
+func _measure() -> Dictionary:
+	var frames := PackedFloat32Array()
+	var elapsed := 0.0
+	var last := Time.get_ticks_usec()
+	var prims := 0
+	var draws := 0
+	while elapsed < MEASURE_SECONDS:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		var dt := (now - last) / 1000000.0
+		last = now
+		elapsed += dt
+		frames.append(dt * 1000.0)
+		prims = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+		draws = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	var sorted := frames.duplicate()
+	sorted.sort()
+	var sum := 0.0
+	for f in frames:
+		sum += f
+	return {"avg": snappedf(sum / frames.size(), 0.01), "p99": snappedf(sorted[int(sorted.size() * 0.99)], 0.01),
+			"primitives": prims, "draws": draws}

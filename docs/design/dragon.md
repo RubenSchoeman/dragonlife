@@ -82,9 +82,32 @@ Three modes. All numbers are fields of `DragonDef`.
 
 `DragonRig` places about 30 bones from the `DragonDef` proportions: hips, chest, three neck bones, head, jaw, five tail bones, three bones per wing, three per leg. All bones rest with no rotation, so animating is plain "rotate around X/Y/Z of the model".
 
-`DragonMeshBuilder` makes one mesh with one surface (one draw call per dragon): a six-sided tube along tail–body–neck–head, prisms for legs and wing arms, two-sided triangles for the wing membranes, small spikes for horns and back ridge. Every vertex follows exactly one bone; a ring of the tube follows the bone at that point, which gives smooth bending. Colours are vertex colours from the `DragonDef`. Flat shading comes from per-triangle normals.
+`DragonMeshBuilder` makes one mesh with one surface (one draw call per dragon): a six-sided tube along tail–body–neck–head, a closed five-sided tube for each leg, capped prisms for the wing arms, two-sided triangles for the wing membranes, small closed spikes for horns and back ridge, and scales (below). A vertex follows one bone (two at the knee and ankle and under a scale); a ring of the tube follows the bone at that point, which gives smooth bending. Colours are vertex colours from the `DragonDef`. Flat shading comes from per-triangle normals.
 
 An adult is about 9 m from nose to tail tip, wingspan about 14 m.
+
+### Scales and closed legs (side branch `feature/dragon-scales`, 2026-12-26, owner request)
+
+**The problem.** Each leg was three separate open prisms (thigh, shin, foot) and the claws and horns open spikes. Prisms have no end caps, the shin's top ring was turned differently from the thigh's bottom ring, and the foot started 0.12 m off the ankle, so you could look into the leg at the knee, the ankle and the toe, and through it where back faces are culled (124 open edges on the legs of every dragon, `DragonMeshBuilder.open_edges`).
+
+**Closed legs.** Each leg is now one tube of five sides: rings at the top of the thigh (inside the body), the knee, the ankle and the ball of the foot, capped with a point at both ends. Rings are shared between segments and turned the same way (a fixed side axis; the up axis never flips as the leg turns from down to forward at the foot; mirrored for the left legs). The knee ring follows thigh and shin half each and the ankle ring shin and foot half each (two bone weights), so the leg bends smoothly. Since a corner shared by two triangles always has the same bones and weights, the skin stays closed in every pose. Every other prism (wing arms, jaw, club tail) got end caps and every spike a base, so the whole skin is closed: a unit test counts open edges over the far level and finds none.
+
+**Scales.** Low faceted plates laid like roof shingles, in the flat-shaded style (rule 8), no textures:
+
+- Over the back, flanks, neck and tail: on each spine segment from the neck back to the tail tip, one to three rows (rounded from the segment's length against a scale's width), five scales across the four upper faces of the tube, then four (staggered by half a scale). Their roots sit on the skin on the head side, their rear edge (narrower, 0.7) stands off the body by 0.12 of the radius there and reaches a quarter row over the next row. Round each shin, one row of five pointing to the foot. None on the head, belly or wings (the belly keeps its plain plates of colour).
+- Two flat triangles each. Colours come from the dragon's own: body colour, rows a little lighter and darker in turn, the scales down the middle of the back leaning 22 % toward the wing colour, the rear edge 32 % darker. So every species, stage and hybrid (whose wings take the other parent's tint) gets matching scales with no new content fields.
+- Each corner follows the two bones of its segment by how far along it lies, so scales stay on the skin as the body bends.
+
+**Cost and detail levels.** Scales add about 290 triangles to the about 500 of the skin (fire adult 790 in all, was 412) and no draw call: they are appended after the skin in the same surface, and the mesh has a second index array without them (Godot mesh LOD). Godot drops to it when a scale's lift is under about three pixels: an adult's scales go at about 45 m at 1280 px wide (70 m at 1920), a hatchling's nearer (the key scales with the body). Console `scales [on|off|stats]` rebuilds every dragon (for measuring). Measured on a GTX 1080 Ti at 1280×720 (`tools/screenshot.sh`):
+
+| Measure | Before | After |
+|---|---|---|
+| Triangles, fire adult (near / far) | 412 | 790 / 498 |
+| `dragon_look` crowd, 24 animated adults 12–160 m (scales off / on) | 2.74 ms avg, 3.48 ms p99 | 2.76 / 2.78 ms avg, 3.50 / 3.60 ms p99 |
+| `perf_full` nest (player, mother, herd) | 1.72 ms avg, 3.38 ms p99 | see below |
+| `perf_full` flight past a wild dragon | 1.77 ms avg, 3.85 ms p99 | see below |
+
+Tests: `test_dragon_mesh_builder` (legs and the whole skin closed, scales last and symmetric, far level without them), `test_dragon_types` (every species), `test_part_rules` (spikes now have a base); scenario `dragon_look` (every species at every stage and two hybrids closed and scaled; close shots of the legs standing, walking, running and flying; a line-up; the crowd measurement).
 
 ## Animation
 
