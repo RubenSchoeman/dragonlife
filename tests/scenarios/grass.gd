@@ -204,15 +204,22 @@ func _headless_map() -> void:
 	for i in 400:
 		var x := at.x + (i % 20 - 10) * 13.0
 		var z := at.z + (i / 20 - 10) * 13.0
-		# The biome where the texel holding the point samples it.
-		var biome := w.biome_at(floorf(x / GrassMap.TEXEL) * GrassMap.TEXEL + GrassMap.TEXEL * 0.5,
-				floorf(z / GrassMap.TEXEL) * GrassMap.TEXEL + GrassMap.TEXEL * 0.5)
 		var dens := map.density_at(x, z)
 		if dens > 0.0:
 			grassy += 1
-			if biome.grass_density <= 0.0:
+			# Grass is blended from the WorldMap's 32 m grid (as the ground
+			# colour), so one of the four grid points round it must be grassy.
+			var tx := floorf(x / GrassMap.TEXEL) * GrassMap.TEXEL + GrassMap.TEXEL * 0.5
+			var tz := floorf(z / GrassMap.TEXEL) * GrassMap.TEXEL + GrassMap.TEXEL * 0.5
+			var gx := floorf((tx - 16.0) / 32.0)
+			var gz := floorf((tz - 16.0) / 32.0)
+			var any := false
+			for o: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+				if w.biome_at((gx + o.x) * 32.0 + 16.0, (gz + o.y) * 32.0 + 16.0).grass_density > 0.0:
+					any = true
+			if not any:
 				wrong += 1
 	note("grassy_points", grassy)
 	check(grassy > 20, "Grass grows in the forest round the start (%d of 400 points)" % grassy)
-	check(wrong == 0, "No grass outside grassy biomes (%d)" % wrong)
+	check(wrong == 0, "No grass away from grassy biomes (%d)" % wrong)
 	map.shutdown()
