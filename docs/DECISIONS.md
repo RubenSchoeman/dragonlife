@@ -1091,3 +1091,12 @@ Owner request 2026-11-28 (design `docs/design/kin.md`).
 | staging → main | After a play-test on `staging` (a full check only when one is due, see below); merge commit, not squash | `main` stays playable; the branches keep one history |
 | Version numbers on parallel branches | Save format and network protocol numbers: the branch merged second takes the next number (with its migration) | Two branches can bump the same version |
 | Full check | Not routine for anyone: not per task, per pull request, end of phase or staging → main. The quick check is the default; a full check is asked for when a change is risky (core code, protocol, saves, world generation, many features on staging, a release). Claude suggests it with a reason and runs it on the owner's yes | Owner: "A full check should be asked for when you think it is required"; with more people a mandatory hour-long check per change would block everyone |
+
+## Owner request 2026-12-26: tree distance option
+
+| Decision | Choice | Why |
+|---|---|---|
+| A setting of its own | Video option *Tree distance* in metres (320, 480, 640, 960, 1280, 1600, 2048, 2560, 3072; default 640), for the far flora tier (trees, cacti). The view distance ratio now scales only the near plants (and terrain, castles, farms, roads) | Owner: a setting specifically for how far trees are seen |
+| Never past the terrain | Trees are kept to `min(tree distance, terrain distance)` (`GameOptions.tree_range`) | Trees past the land's edge would float over nothing |
+| Old options files | Options `version` 2; a version 1 file gets 640 m × its view distance ratio (nearest choice) | Trees stay as far as they were before the option |
+| How far it can go | Choices end at 3072 m, the terrain's furthest (view distance 150 %). Measured over inland forest (scenario `tree_distance`, real renderer, vsync off, 1280 × 720, GTX 1080 Ti, seed 1): 640 m: 2.4k trees, 445 MultiMeshes, 1.25 ms frame; 1280 m: 7.4k, 1.5k, 1.37 ms; 2048 m: 14.8k, 2.7k, 1.53 ms; 3072 m: 29.9k, 5.7k, 2.45 ms, 6.8 s to load from 640 m | Cheap enough to offer; the default stays 640 m so nothing changes unless a player asks. Not measured: flying fast at 3072 m (cells load at 2 a frame), memory, weaker GPUs. A far LOD (impostors or merged far cells) would be the next step if more is wanted |
