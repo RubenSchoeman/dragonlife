@@ -20,10 +20,10 @@ func _share(result: Dictionary) -> float:
 	return float(n) / (raw.size() / 4)
 
 
-func test_only_forest_sets_grass() -> void:
+func test_only_forest_and_plains_set_grass() -> void:
 	for def in biomes.all():
-		if def.id == &"forest":
-			assert_gt(def.grass_density, 0.0, "forest has grass")
+		if def.id in [&"forest", &"plains"]:
+			assert_gt(def.grass_density, 0.0, "%s has grass" % def.id)
 		else:
 			assert_eq(def.grass_density, 0.0, "%s has none yet" % def.id)
 
@@ -36,11 +36,20 @@ func _biome(x: float, z: float) -> StringName:
 ## How many of the four WorldMap grid points round (x, z) are forest (the
 ## grass is blended from them, as the terrain's ground colour).
 func _forest_corners(x: float, z: float) -> int:
+	return _corners_in(x, z, [&"forest"])
+
+
+## The same for every biome with grass.
+func _grassy_corners(x: float, z: float) -> int:
+	return _corners_in(x, z, [&"forest", &"plains"])
+
+
+func _corners_in(x: float, z: float, ids: Array) -> int:
 	var gx := floorf((x - 16.0) / 32.0)
 	var gz := floorf((z - 16.0) / 32.0)
 	var n := 0
 	for o: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
-		if _biome((gx + o.x) * 32.0 + 16.0, (gz + o.y) * 32.0 + 16.0) == &"forest":
+		if _biome((gx + o.x) * 32.0 + 16.0, (gz + o.y) * 32.0 + 16.0) in ids:
 			n += 1
 	return n
 
@@ -64,7 +73,7 @@ func _check_blocks(spot: Vector2) -> Array:
 				assert_almost_eq(raw[i], shape.height_at(x, z), 0.01, "the ground height at the texel centre")
 				var h := raw[i]
 				var corners := _forest_corners(x, z)
-				if corners == 0:
+				if _grassy_corners(x, z) == 0:
 					assert_eq(raw[i + 1], 0.0, "no grass in %s away from forest" % _biome(x, z))
 					other += 1
 				elif corners == 4 and h > 1.0 and shape.slope_at(x, z, h) < 0.3:
@@ -86,14 +95,14 @@ func test_grass_grows_in_forest_only() -> void:
 
 
 func test_other_biomes_grow_none() -> void:
-	for id in [&"desert", &"snow", &"plains"]:
+	for id in [&"desert", &"snow", &"coast"]:
 		var spot := biomes.find(shape, id, Vector2.ZERO)
 		assert_ne(spot, Vector2.INF, "a %s near the start" % id)
 		# Step into the biome, away from any forest edge.
 		var found := false
 		for step in 40:
 			var q := spot + Vector2(step * 32.0, 0.0)
-			if _biome(q.x, q.y) == id and _forest_corners(q.x, q.y) == 0:
+			if _biome(q.x, q.y) == id and _grassy_corners(q.x, q.y) == 0:
 				var b := GrassMap.block_of(q.x, q.y)
 				var raw: PackedFloat32Array = GrassMap.build_block(shape, biomes, b)["raw"]
 				var col := floori((q.x - b.x * GrassMap.BLOCK) / GrassMap.TEXEL)
@@ -134,3 +143,34 @@ func test_blade_mesh() -> void:
 	var small := GrassLayer.build_mesh(12).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
 	assert_eq(small[0], verts[0])
 	assert_eq(small[33], verts[33])
+
+
+func test_plains_grow_long_grass_in_patches() -> void:
+	# A plains spot away from forest: several blocks of it.
+	var spot := biomes.find(shape, &"plains", Vector2(1500, -1500))
+	assert_ne(spot, Vector2.INF)
+	var tall := 0
+	var short := 0
+	var bare := 0
+	var n := 0
+	for d in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 0)]:
+		var b: Vector2i = GrassMap.block_of(spot.x, spot.y) + d
+		var raw: PackedFloat32Array = GrassMap.build_block(shape, biomes, b)["raw"]
+		for row in 32:
+			for col in 32:
+				var i := (row * 32 + col) * 4
+				var x := b.x * GrassMap.BLOCK + (col + 0.5) * GrassMap.TEXEL
+				var z := b.y * GrassMap.BLOCK + (row + 0.5) * GrassMap.TEXEL
+				if _corners_in(x, z, [&"plains"]) < 4 or raw[i] < 1.0 or shape.slope_at(x, z, raw[i]) > 0.4:
+					continue
+				n += 1
+				if raw[i + 1] <= 0.0:
+					bare += 1
+				elif raw[i + 2] > 1.0:
+					tall += 1
+				elif raw[i + 2] < 0.6:
+					short += 1
+	assert_gt(n, 500, "flat plains texels checked")
+	assert_between(float(tall) / n, 0.2, 0.7, "long grass in patches (%d of %d)" % [tall, n])
+	assert_gt(float(short) / n, 0.15, "short grass between the patches (%d of %d)" % [short, n])
+	assert_lt(float(bare) / n, 0.1, "the between grass is sparse, not gone")

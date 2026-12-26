@@ -141,6 +141,12 @@ func height_at(x: float, z: float) -> float:
 	return NAN if i < 0 else float((_blocks[block_of(x, z)]["data"] as PackedFloat32Array)[i * 4])
 
 
+## Blade height (m) at the texel holding (x, z), or -1 when not ready.
+func blade_height_at(x: float, z: float) -> float:
+	var i := _texel_index(x, z)
+	return -1.0 if i < 0 else float((_blocks[block_of(x, z)]["data"] as PackedFloat32Array)[i * 4 + 2])
+
+
 func _texel_index(x: float, z: float) -> int:
 	var b := block_of(x, z)
 	if not _blocks.has(b):

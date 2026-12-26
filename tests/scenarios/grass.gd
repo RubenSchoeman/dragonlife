@@ -1,11 +1,11 @@
 extends Scenario
 ## Grass (feature/grass, docs/design/grass.md): forest grows grass round the
-## camera, a desert none; a dragon standing, flapping and flying low and fast
+## camera, the plains long grass in patches, a desert none; a dragon standing, flapping and flying low and fast
 ## pushes it; the frame time with grass on and off.
 ##
 ## With a real renderer (`tools/screenshot.sh grass`) it draws and measures
 ## the GrassLayer (screenshots grass_near, grass_far, grass_flap,
-## grass_push). Headless (no grass drawn) it builds a GrassMap of its own and
+## grass_push, grass_plains). Headless (no grass drawn) it builds a GrassMap of its own and
 ## checks where grass grows.
 
 const START_STAGE := &"adult"
@@ -115,6 +115,28 @@ func run() -> void:
 	note("far_blades", g.blade_estimate())
 	await screenshot("far")
 
+	# Long grass in patches on the plains.
+	DebugConsole.execute("findbiome plains")
+	await wait_seconds(1.0)
+	check(await _settle(g), "The grass map settles on the plains")
+	var long_spot := _long_grass_spot(g, cam.position)
+	check(long_spot != Vector3.INF, "Long grass grows on the plains")
+	if long_spot != Vector3.INF:
+		cam.position = long_spot + Vector3(-9.0, 2.5, -9.0)
+		cam.look_at(long_spot + Vector3(12.0, 0.5, 12.0))
+		await wait_seconds(2.0)
+		note("plains_blade_height", g.map.blade_height_at(long_spot.x, long_spot.z))
+		note("plains_stats", g.stats())
+		await screenshot("plains")
+		var turn := func(t: float) -> void: cam.rotation.y = t / MEASURE_SECONDS * TAU
+		var p_on := await _measure(g, true, turn)
+		var p_off := await _measure(g, false, turn)
+		g.set_enabled(true)
+		note("plains_frame_on", p_on)
+		note("plains_frame_off", p_off)
+		note("plains_grass_cost_ms", snappedf(float(p_on["avg_ms"]) - float(p_off["avg_ms"]), 0.01))
+		check(float(p_on["avg_ms"]) < 8.0, "Average frame on the plains under the 8 ms budget (%.2f)" % p_on["avg_ms"])
+
 	# No grass in the desert.
 	DebugConsole.execute("findbiome desert")
 	await wait_seconds(1.0)
@@ -151,9 +173,19 @@ func _grassy_spot(g: GrassLayer, from: Vector3) -> Vector3:
 	return Vector3.INF
 
 
+## A spot inside a patch of long grass within 300 m, or INF.
+func _long_grass_spot(g: GrassLayer, from: Vector3) -> Vector3:
+	for r in range(0, 300, 6):
+		for a in 24:
+			var q := Vector2(from.x, from.z) + Vector2.from_angle(a * TAU / 24.0) * r
+			if g.map.density_at(q.x, q.y) > 0.9 and g.map.blade_height_at(q.x, q.y) > 1.1:
+				return Vector3(q.x, g.map.height_at(q.x, q.y), q.y)
+	return Vector3.INF
+
+
 ## Frame times over MEASURE_SECONDS with the grass on or off while the
-## camera turns slowly round the dragon.
-func _measure(g: GrassLayer, on: bool) -> Dictionary:
+## camera turns slowly round the dragon (or `turn` turns another camera).
+func _measure(g: GrassLayer, on: bool, turn: Callable = Callable()) -> Dictionary:
 	g.set_enabled(on)
 	await wait_seconds(1.0)
 	var frames := PackedFloat32Array()
@@ -163,7 +195,10 @@ func _measure(g: GrassLayer, on: bool) -> Dictionary:
 	var yaw0 := cam.yaw
 	var draws := 0
 	while elapsed < MEASURE_SECONDS:
-		cam.yaw = yaw0 + elapsed / MEASURE_SECONDS * TAU
+		if turn.is_valid():
+			turn.call(elapsed)
+		else:
+			cam.yaw = yaw0 + elapsed / MEASURE_SECONDS * TAU
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		var dt := (now - last) / 1000000.0
@@ -222,4 +257,26 @@ func _headless_map() -> void:
 	note("grassy_points", grassy)
 	check(grassy > 20, "Grass grows in the forest round the start (%d of 400 points)" % grassy)
 	check(wrong == 0, "No grass away from grassy biomes (%d)" % wrong)
+	# Long grass in patches on the plains.
+	var spot := w.biomes.find(w.shape, &"plains", Vector2(at.x + 1500.0, at.z - 1500.0))
+	map.update(Vector3(spot.x, 0.0, spot.y))
+	t = 0.0
+	while t < 60.0 and not map.is_settled():
+		map.update(Vector3(spot.x, 0.0, spot.y))
+		await wait_frames(1)
+		t += get_process_delta_time()
+	var tall := 0
+	var short := 0
+	for i in 400:
+		var x := spot.x + (i % 20 - 10) * 7.0
+		var z := spot.y + (i / 20 - 10) * 7.0
+		var bh := map.blade_height_at(x, z)
+		if map.density_at(x, z) > 0.0:
+			if bh > 1.0:
+				tall += 1
+			elif bh < 0.6:
+				short += 1
+	note("plains_tall", tall)
+	note("plains_short", short)
+	check(tall > 20 and short > 20, "Plains: long grass in patches, short between (%d tall, %d short of 400)" % [tall, short])
 	map.shutdown()

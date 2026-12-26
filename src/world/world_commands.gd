@@ -79,7 +79,7 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 		var p: Vector3 = (get_subject.call() as Node3D).global_position
 		var dens := g.map.density_at(p.x, p.z)
 		return "%s; density here %s" % [g.stats(), "%.2f" % dens if dens >= 0.0 else "not ready"],
-		"grass [on | off | stats | range <m>]: the grass round the camera (forest only for now)")
+		"grass [on | off | stats | range <m>]: the grass round the camera (forest; long grass on the plains)")
 
 	DebugConsole.register("time", func(a: PackedStringArray) -> String:
 		if a.size() >= 1 and a[0].is_valid_float():

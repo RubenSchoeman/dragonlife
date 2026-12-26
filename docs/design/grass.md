@@ -5,7 +5,7 @@ Owner request 2026-12-26 (a side feature branch, not a phase): draw as much gras
 ## What it is
 
 - **Visual only, client only.** Nothing is networked or saved. Every machine works the grass out from the seed (where it grows) and from the dragons it already draws (what pushes it). A headless server makes no grass.
-- **Data-driven.** `BiomeDef` gets a "Grass" group: `grass_density` (0..1, the share of the full blade density; 0 = no grass), `grass_height` (m), `grass_color` (at the root) and `grass_tip_color`. Only `forest.tres` sets a density for now. Adding grass to another biome is a content edit.
+- **Data-driven.** `BiomeDef` gets a "Grass" group: `grass_density` (0..1, the share of the full blade density; 0 = no grass), `grass_height` (m), `grass_color` (at the root) and `grass_tip_color`, and for patchy grass `grass_patch_size`, `grass_patch_cover`, `grass_between_density`, `grass_between_height`. `forest.tres` has an even cover (0.6 m); `plains.tres` long grass in patches (owner follow-up, 2026-12-26, below). Adding grass to another biome is a content edit.
 - **Rules are plain classes** (unit-tested): `GrassRules` (falloff with distance, detail level per tile, the push of a dragon and the bend it gives a blade) and `WindField` (the wind for a seed at a time). The shader repeats their formulas; the tests check the GDScript copy, and a comment in each says to change both.
 
 ## How it is drawn
@@ -27,6 +27,13 @@ WindField ─► wind vector + time ──────────────�
 - A block (32 × 32 texels, the same 64 m cell as the flora) is worked out on a worker thread: ground height (`TerrainShape.sample`), biome, slope (from the neighbouring texels), water, cave mouths, and the places plants never grow (castles, farm yards and fields, roads, ancient-tree feet; the same tests as `FloraScatter`). The biome's grass (density, height, colours) is blended bilinearly from the biomes at the WorldMap's 32 m grid points, the grid the terrain's ground colour comes from, so grass thins out exactly where the ground turns from green to sand (with exact 2 m biome edges it grew on sand-coloured ground). One sample costs ~4.5 µs, so a block takes ~5 ms of a worker and a full map ~1.2 s spread over the pool.
 - Dug ground: on the main thread, texels whose ground has been dug away get no grass (as flora: `EditLog.is_dug`), again for the blocks an edit touches.
 - Textures: data (RGBA float: height, density, blade height), root colour and tip colour (RGBA8). Blocks are copied in with `Image.blit_rect`; the textures are uploaded at most every few frames.
+
+### Long grass in patches (plains)
+
+Owner follow-up (2026-12-26): long grass in patches, with bare or short ground between. The owner asked for a savanna; there is no savanna biome and adding one would change world generation (saves refused), so the owner chose the plains.
+- The patches are cut from a seeded noise (`GrassRules.patch_noise`: OpenSimplex, 3 octaves, sampled at position / `grass_patch_size`). `GrassRules.patch(n, cover)` turns a noise value into 0 (between) .. 1 (inside), with a soft edge; the cover maps onto the noise so the share covered is about `grass_patch_cover` (unit test). `GrassRules.patched` scales the density and height between the patches by `grass_between_density` / `grass_between_height`.
+- Each of the four 32 m grid corners applies its own biome's patches before they are blended, so a forest beside a plain keeps its even cover.
+- Plains: 1.3 m blades, straw tips, patches ~14 m across over 45 % of the ground, between them 30 % density at 30 % height (0.4 m). Same wind, same push and downdraft (the bend scales with blade height).
 
 ### Blades and detail levels (`GrassLayer`, `grass.gdshader`)
 
@@ -53,8 +60,8 @@ Each frame the layer makes a **pusher** for every dragon within 120 m of the cam
 ## Debug and tests
 
 - Console `grass [on | off | stats | range <m>]` (stats: tiles, blades drawn, blocks ready, pushers); start option `--nograss` (e.g. `tools/screenshot.sh perf_full --nograss`) starts with it off, for measuring.
-- Unit tests: `test_grass_rules` (falloff, levels, push strengths, bend), `test_wind_field` (deterministic, bounded, smooth, seed-dependent), `test_grass_map` (forest gets grass, the other biomes none, water and roads none).
-- Scenario `grass`: forest at seed 1's start has grass round the dragon, a desert or plains spot has none, a fast low pass and a flap make pushers, frame time with grass on and off (screenshots `grass_near`, `grass_far`, `grass_push`, `grass_flap`).
+- Unit tests: `test_grass_rules` (falloff, levels, push strengths, bend, patch cover), `test_wind_field` (deterministic, bounded, smooth, seed-dependent), `test_grass_map` (forest and plains get grass, the other biomes none, water none, plains in tall patches with short grass between).
+- Scenario `grass`: forest at seed 1's start has grass round the dragon, a desert or plains spot has none, a fast low pass and a flap make pushers, frame time with grass on and off (screenshots `grass_near`, `grass_far`, `grass_push`, `grass_flap`, `grass_plains`); the plains have long grass in patches and are measured on and off.
 
 ## Frame cost
 
@@ -65,6 +72,8 @@ Measured 2026-12-26 with the real renderer, vsync off, 1280 × 720, GTX 1080 Ti,
 | `grass` scenario: an adult dragon on flat forest, the camera turning a full circle (6 s) | 1.39 ms avg, 2.62 ms p99 | 1.78 ms avg, 3.38 ms p99 (+0.39 ms; ~218 000 blades, 810 tiles in 43 draws) |
 | `perf_full` nest stretch | 2.05 ms avg, 4.24 ms p99 | 2.06 ms avg, 3.91 ms p99 |
 | `perf_full` flight stretch (30 s low over forest and lair) | 1.95 ms avg, 4.49 ms p99 | 2.11 ms avg, 4.71 ms p99 |
+| After plains long grass (same day): `grass` scenario, forest | 1.29 ms avg, 2.33 ms p99 | 1.67 ms avg, 2.95 ms p99 (+0.38 ms; ~225 000 blades) |
+| `grass` scenario, plains: free camera 2.5 m up in long grass, turning a full circle | 1.16 ms avg, 1.72 ms p99 | 1.44 ms avg, 2.08 ms p99 (+0.28 ms; ~209 000 blades, 1048 tiles in 51 draws) |
 
 The CPU side (`PerfStats` part `grass`: the map's blocks, the tile lists and the pushers) is ~40 µs a frame on average (20 ms per second); its worst frame in flight was 2.6 ms, when the tile lists are redone (every 6 m) on a frame that also copies new blocks in. The terrain samples run on worker threads. Everything stays far inside the budgets (8 ms average, 16.6 ms p99).
 
