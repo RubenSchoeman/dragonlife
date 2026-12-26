@@ -72,7 +72,7 @@ func test_scales_come_last_and_leave_the_rest_alone() -> void:
 	assert_eq(plain, bare.size(), "the skin is the same with or without scales")
 	assert_eq(DragonMeshBuilder.scale_triangles(without), 0)
 	var scales := DragonMeshBuilder.scale_triangles(with)
-	assert_between(scales, 150, 350, "scales add a few hundred triangles")
+	assert_between(scales, 150, 260, "scales add about two hundred triangles (one each)")
 	var verts: PackedVector3Array = with["arrays"][Mesh.ARRAY_VERTEX]
 	assert_eq(verts.slice(0, plain), bare, "scales are appended after the skin")
 

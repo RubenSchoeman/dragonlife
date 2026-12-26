@@ -16,6 +16,8 @@ const CROWD := 24
 const CROWD_NEAR := 12.0
 const CROWD_FAR := 160.0
 const MEASURE_SECONDS := 6.0
+## Species with close shots of the scales (back, flank, tail).
+const SCALE_SHOTS: Array[StringName] = [&"fire", &"ice"]
 
 
 func timeout_seconds() -> float:
@@ -89,6 +91,9 @@ func run() -> void:
 					continue
 				_pose(model, poses[label])
 				await _leg_shots(model, "%s_%s_%s" % [species.id, stage_id, label], label == "fly")
+			if species.id in SCALE_SHOTS:
+				_pose(model, poses["stand"])
+				await _scale_shots(model, "%s_%s" % [species.id, stage_id])
 			model.queue_free()
 			await wait_frames(2)
 
@@ -144,6 +149,27 @@ func _leg_shots(model: DragonModel, label: String, flying: bool) -> void:
 	cam.aim_at(hind)
 	await wait_frames(3)
 	await screenshot(label + "_back")
+
+
+## Close shots of the scales standing: the back from above, the flank from
+## the side, the tail from behind and above.
+func _scale_shots(model: DragonModel, label: String) -> void:
+	var cam := camera()
+	var r := model.def.body_radius
+	var hips := _bone_at(model, &"hips")
+	var chest := _bone_at(model, &"chest")
+	var mid := hips.lerp(chest, 0.5)
+	var tail := _bone_at(model, &"tail2")
+	var shots := {
+		"back": [mid + Vector3(r * 2.0, r * 4.0, r * 2.5), mid],
+		"flank": [mid + Vector3(r * 4.5, r * 0.6, 0.0), mid],
+		"tail": [tail + Vector3(r * 2.2, r * 3.0, r * 3.0), tail],
+	}
+	for k: String in shots:
+		cam.position = shots[k][0]
+		cam.aim_at(shots[k][1])
+		await wait_frames(3)
+		await screenshot("%s_scales_%s" % [label, k])
 
 
 func _bone_at(model: DragonModel, bone: StringName) -> Vector3:
