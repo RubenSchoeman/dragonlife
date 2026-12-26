@@ -93,21 +93,29 @@ func run() -> void:
 				"%s: a Z: the arm back, the forearm forward, the hand back" % key)
 		check(w["elbow"].z > w["hips"].z - r, "%s: the elbow back by the hips" % key)
 		check(w["wrist"].z < w["chest"].z + r, "%s: the wrist at the front of the ribcage" % key)
-		check(w["tip"].z > w["hips"].z - r * 0.5 and absf(w["tip"].x) < r * 0.8, "%s: the tip over the lower back, by the spine" % key)
+		check(w["tip"].z > w["hips"].z - r * 0.5 and absf(w["tip"].x) < r * 1.3, "%s: the tip over the hips (out %.2f radii)" % [key, w["tip"].x / r])
 		for j: String in ["elbow", "wrist"]:
 			check(w[j].y > mid_y and w[j].y < mid_y + r * 1.0, "%s: the %s a little above the body's middle" % [key, j])
-			check(absf(w[j].x) > r * 1.0 and absf(w[j].x) < r * 1.7, "%s: the %s against the flank (out %.2f, radius %.2f)" % [key, j, w[j].x, r])
+			check(absf(w[j].x) > r * 0.85 and absf(w[j].x) < r * 1.7, "%s: the %s against the flank (out %.2f, radius %.2f)" % [key, j, w[j].x, r])
 		check(w["tip"].y < mid_y + r * 1.4, "%s: nothing sticks up (tip %.2f over the middle)" % [key, w["tip"].y - mid_y])
 		var pleat := 0.0
 		for t: String in ["trail_e", "trail_w", "trail_f"]:
 			pleat = maxf(pleat, _segment_distance(w[t], w))
 		check(pleat < r * 0.6, "%s: the membrane pleated (corners within %.2f of the bones)" % [key, pleat])
+		var layers := _layers(model)
+		note("fold_layers_%s" % key, layers)
 		var worst := {"legs": INF, "body": INF, "low": INF}
 		for gait: float in [3.0, 11.0]:
 			model.animator.speed = gait
 			for i in 90:
 				model.animator.update(1.0 / 60.0)
 				model.apply_pose()
+				var lay := _layers(model)
+				layers["gap"] = minf(layers["gap"], lay["gap"])
+				layers["membrane_gap"] = minf(layers["membrane_gap"], lay["membrane_gap"])
+				if lay["crossings"] > layers["crossings"]:
+					layers["crossings"] = lay["crossings"]
+					layers["where"] = lay["where"]
 				var c := _wing_clearance(model)
 				for k: String in ["legs", "body", "low"]:
 					if c[k] < worst[k]:
@@ -117,6 +125,9 @@ func run() -> void:
 		note("fold_clear_%s" % key, worst)
 		check(worst["legs"] > r * 0.3, "%s: the folded wing clear of the legs walking and galloping (%.2f m)" % [key, worst["legs"]])
 		check(worst["body"] > 0.85, "%s: the folded wing does not go into the body (%.2f)" % [key, worst["body"]])
+		check(layers["gap"] > r * 0.03, "%s: the folded bones lie in layers, apart (smallest gap %.3f m, standing, walking, galloping)" % [key, layers["gap"]])
+		check(layers["membrane_gap"] > r * 0.03, "%s: no bone touches a membrane pleat it does not border (smallest gap %.3f m)" % [key, layers["membrane_gap"]])
+		check(layers["crossings"] == 0, "%s: no bone or membrane pleat passes through another (%d crossings %s)" % [key, layers["crossings"], layers["where"]])
 		model.queue_free()
 	await wait_frames(2)
 
@@ -133,6 +144,9 @@ func run() -> void:
 		note("unfold_%s" % change["label"], r)
 		check(r["biggest_step"] < 0.22, "%s: no wing bone snaps (biggest turn in a frame %.3f rad)" % [change["label"], r["biggest_step"]])
 		check(r["seconds"] > 0.6 and r["seconds"] < 1.2, "%s: the wings take %.2f s to change" % [change["label"], r["seconds"]])
+		var r_fire: float = defs["fire_adult"].body_radius
+		check(r["gap"] > r_fire * 0.03 and r["membrane_gap"] > r_fire * 0.03 and r["crossings"] == 0,
+				"%s: no wing part passes through another on the way (bone gap %.3f m, membrane gap %.3f m, %d crossings %s)" % [change["label"], r["gap"], r["membrane_gap"], r["crossings"], r["where"]])
 		if change["label"] == "takeoff":
 			check(r["in_order"], "takeoff: the shoulder opens before the elbow, the elbow before the finger")
 		if change["label"] == "landing":
@@ -176,6 +190,12 @@ func run() -> void:
 				await _leg_shots(model, "%s_%s_%s" % [species.id, stage_id, label], label == "fly")
 			_pose(model, poses["stand"])
 			await _fold_shots(model, "%s_%s" % [species.id, stage_id])
+			if species.id == &"fire" and stage_id == &"adult":
+				# Mid-stride, walking and galloping.
+				_pose(model, poses["walk"])
+				await _fold_shots(model, "fire_adult_walking")
+				_pose(model, poses["run"])
+				await _fold_shots(model, "fire_adult_galloping")
 			if species.id in SCALE_SHOTS:
 				await _scale_shots(model, "%s_%s" % [species.id, stage_id])
 			model.queue_free()
@@ -235,23 +255,23 @@ func _leg_shots(model: DragonModel, label: String, flying: bool) -> void:
 	await screenshot(label + "_back")
 
 
-## The folded wings standing: from the side, from above and from behind.
+## The folded wings, near: from the side, above, behind and below.
 func _fold_shots(model: DragonModel, label: String) -> void:
 	var cam := camera()
 	var r := model.def.body_radius
-	var mid := _bone_at(model, &"hips").lerp(_bone_at(model, &"chest"), 0.5)
-	cam.position = mid + Vector3(r * 7.0, r * 1.2, r * 1.0)
-	cam.aim_at(mid)
-	await wait_frames(3)
-	await screenshot("%s_fold_side" % label)
-	cam.position = mid + Vector3(r * 0.5, r * 10.0, r * 3.0)
-	cam.aim_at(mid)
-	await wait_frames(3)
-	await screenshot("%s_fold_top" % label)
-	cam.position = mid + Vector3(r * 0.4, r * 2.5, r * 11.0)
-	cam.aim_at(mid + Vector3(0.0, r * 0.6, 0.0))
-	await wait_frames(3)
-	await screenshot("%s_fold_back" % label)
+	var mid := _bone_at(model, &"hips").lerp(_bone_at(model, &"chest"), 0.5) + Vector3(0.0, r * 0.4, 0.0)
+	# Near: the right wing from the side, both from above, behind and below.
+	var views := {
+		"side": Vector3(r * 4.5, r * 0.8, r * 0.5),
+		"top": Vector3(r * 0.3, r * 5.5, r * 1.5),
+		"back": Vector3(r * 1.2, r * 1.6, r * 6.5),
+		"below": Vector3(r * 2.6, r * -2.6, r * 1.0),
+	}
+	for v: String in views:
+		cam.position = mid + views[v]
+		cam.aim_at(mid)
+		await wait_frames(3)
+		await screenshot("%s_fold_%s" % [label, v])
 
 
 ## Close shots of the scales standing: the back from above, the flank from
@@ -293,6 +313,11 @@ func _blend_steps(model: DragonModel, change: Dictionary) -> Dictionary:
 	var biggest := 0.0
 	var seconds := 0.0
 	var in_order := true
+	var gap := INF
+	var gap_at := 0.0
+	var membrane := INF
+	var crossings := 0
+	var where := ""
 	while seconds < 3.0 and anim.wing_joint_folds() != target:
 		anim.update(1.0 / 60.0)
 		seconds += 1.0 / 60.0
@@ -303,8 +328,17 @@ func _blend_steps(model: DragonModel, change: Dictionary) -> Dictionary:
 			var q: Quaternion = anim.rotations[StringName(b)]
 			biggest = maxf(biggest, (last[b] as Quaternion).angle_to(q))
 			last[b] = q
-	model.apply_pose()
-	return {"biggest_step": snappedf(biggest, 0.001), "seconds": snappedf(seconds, 0.01), "in_order": in_order}
+		model.apply_pose()
+		var lay := _layers(model)
+		if lay["gap"] < gap:
+			gap = lay["gap"]
+			gap_at = seconds
+		membrane = minf(membrane, lay["membrane_gap"])
+		if lay["crossings"] > crossings:
+			crossings = lay["crossings"]
+			where = "%s at %.2f s" % [lay["where"], seconds]
+	return {"biggest_step": snappedf(biggest, 0.001), "seconds": snappedf(seconds, 0.01), "in_order": in_order,
+			"gap": snappedf(gap, 0.001), "gap_at_s": snappedf(gap_at, 0.01), "membrane_gap": snappedf(membrane, 0.001), "crossings": crossings, "where": where}
 
 
 ## The right or left wing's joints and tip, and the hips, in the model's
@@ -322,6 +356,31 @@ func _wing_points(model: DragonModel, tag: String) -> Dictionary:
 	out["chest"] = sk.get_bone_global_pose(sk.find_bone("chest")).origin
 	for t: String in ["trail_e", "trail_w", "trail_f"]:
 		out[t] = sk.get_bone_global_pose(sk.find_bone("wing_%s_%s" % [tag, t])).origin
+	return out
+
+
+## Both wings' layering as posed now (WingFold.clearance): the smaller gap
+## between bones and the larger number of crossings of the two wings.
+func _layers(model: DragonModel) -> Dictionary:
+	var sk := model.skeleton
+	var rig := model.rig
+	var r := model.def.body_radius
+	var radii: Array[float] = []
+	for k in WingFold.BONE_RADII:
+		radii.append(k * r * model.animator.wing_scale)
+	var out := {"gap": INF, "membrane_gap": INF, "crossings": 0, "where": ""}
+	for tag: String in ["l", "r"]:
+		var side := -1.0 if tag == "l" else 1.0
+		var w := _wing_points(model, tag)
+		var hips_pose := sk.get_bone_global_pose(sk.find_bone("hips"))
+		var hips_rest := rig.position_of(&"hips")
+		w["body_edge"] = hips_pose * (Vector3(side * r * 0.6, hips_rest.y + r * 0.5, hips_rest.z) - hips_rest)
+		var c := WingFold.clearance(w, radii)
+		out["gap"] = minf(out["gap"], c["gap"])
+		out["membrane_gap"] = minf(out["membrane_gap"], c["membrane_gap"])
+		if c["crossings"] > out["crossings"]:
+			out["crossings"] = c["crossings"]
+			out["where"] = str(c["where"])
 	return out
 
 

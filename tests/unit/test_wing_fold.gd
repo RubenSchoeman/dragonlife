@@ -40,18 +40,20 @@ func test_folds_in_a_z_along_the_flank() -> void:
 	assert_lt((p["wrist"] as Vector3).z, chest.z + r, "the wrist at the front of the ribcage")
 	for j: String in ["elbow", "wrist"]:
 		var q: Vector3 = p[j]
-		assert_between(q.x, r * 1.0, r * 1.7, "%s against the flank" % j)
+		assert_between(q.x, r * 0.85, r * 1.7, "%s against the flank" % j)
 		assert_between(q.y, def.leg_length, def.leg_length + r, "%s a little above the body's middle" % j)
-	assert_lt(absf((p["tip"] as Vector3).x), r * 0.8, "the tip over the back by the spine")
+	assert_lt(absf((p["tip"] as Vector3).x), r * 1.3, "the tip over the hips' outer edge")
 	assert_gt((p["tip"] as Vector3).z, hips.z, "the tip over the lower back")
 
 
-func test_membrane_turns_down_against_the_flank() -> void:
+func test_membrane_hangs_down_the_outer_layers_draping_outward() -> void:
 	var g := _globals(WingFold.folded_rotations(rig, def, 1.0))
+	var last_out := -INF
 	for i in 3:
 		var chord := g[i] * Vector3.BACK
 		assert_lt(chord.y, -0.8, "bone %d's membrane hangs down" % i)
-		assert_lt(chord.x, 0.0, "bone %d's membrane turns in to the body (right wing)" % i)
+		assert_gt(chord.x, last_out, "bone %d's membrane leans further out than the layer under it" % i)
+		last_out = chord.x
 
 
 func test_membrane_pleats_close_to_the_bones() -> void:
@@ -155,3 +157,43 @@ func test_animator_unfolds_over_time_in_order() -> void:
 	assert_true(saw_order, "the shoulder half open while the wrist is still folded")
 	assert_eq(anim.wing_joint_folds(), Vector3.ZERO, "open after FOLD_SECONDS")
 	assert_gt(anim.positions[&"wing_r_trail_w"].z, 1.5, "open: the membrane fanned out")
+
+
+func test_folded_layers_never_touch_on_any_species_or_stage() -> void:
+	for species: DragonDef in ContentRegistry.all("dragons"):
+		for stage in GrowthRules.stages():
+			if stage.id == &"egg":
+				continue
+			var d := GrowthRules.grown_def(species, stage)
+			var r := d.body_radius
+			for side: float in [-1.0, 1.0]:
+				var p := WingFold.folded_pose(DragonRig.new(d), d, side)
+				var c := WingFold.clearance(p, p["radii"])
+				var label := "%s %s %s" % [species.id, stage.id, "left" if side < 0.0 else "right"]
+				assert_gt(c["gap"], r * 0.03, "%s: bones in layers apart (%s)" % [label, c["gap_at"]])
+				assert_gt(c["membrane_gap"], r * 0.03, "%s: no bone on a pleat (%s)" % [label, c["membrane_at"]])
+				assert_eq(c["crossings"], 0, "%s: nothing passes through (%s)" % [label, c["where"]])
+
+
+func test_layers_stack_arm_forearm_hand_outwards() -> void:
+	var p := WingFold.folded_pose(rig, def, 1.0)
+	# Halfway along the folded wing, where all three lie side by side.
+	var z := ((p["elbow"] as Vector3).z + (p["wrist"] as Vector3).z) * 0.5
+	var at := func(a: String, b: String) -> Vector3:
+		var pa: Vector3 = p[a]
+		var pb: Vector3 = p[b]
+		return pa.lerp(pb, clampf((z - pa.z) / (pb.z - pa.z), 0.0, 1.0))
+	var arm: Vector3 = at.call("shoulder", "elbow")
+	var fore: Vector3 = at.call("elbow", "wrist")
+	var hand: Vector3 = at.call("wrist", "tip")
+	assert_lt(arm.x, fore.x, "the forearm outside the arm")
+	assert_lt(fore.x, hand.x, "the hand outside the forearm")
+	assert_lt(fore.y, hand.y, "the hand above the forearm")
+
+
+func test_clearance_finds_bones_through_each_other() -> void:
+	var p := WingFold.folded_pose(rig, def, 1.0)
+	# Swing the hand in through the arm: the old fold's fault.
+	p["tip"] = (p["shoulder"] as Vector3).lerp(p["elbow"], 0.5) * Vector3(0.6, 1.0, 1.0) + Vector3(0.0, 0.0, 1.5)
+	var c := WingFold.clearance(p, p["radii"])
+	assert_true(c["gap"] < 0.0 or c["crossings"] > 0, "found (gap %.3f, %d crossings)" % [c["gap"], c["crossings"]])

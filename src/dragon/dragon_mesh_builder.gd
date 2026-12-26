@@ -336,9 +336,10 @@ func _wing(tag: StringName, side: float) -> void:
 	var tip: Vector3 = _rig.points[StringName("wing_%s_tip" % tag)]
 	var r := _def.body_radius
 	var bone_color := _def.color_body.darkened(0.15)
-	_prism(shoulder, elbow, r * 0.26, r * 0.19, 4, arm, fore, bone_color)
-	_prism(elbow, wrist, r * 0.19, r * 0.13, 4, fore, hand, bone_color)
-	_prism(wrist, tip, r * 0.13, r * 0.03, 4, hand, hand, bone_color)
+	var radii := WingFold.BONE_RADII
+	_prism(shoulder, elbow, r * radii[0], r * radii[1], 4, arm, fore, bone_color)
+	_prism(elbow, wrist, r * radii[1], r * radii[2], 4, fore, hand, bone_color)
+	_prism(wrist, tip, r * radii[2], r * radii[3], 4, hand, hand, bone_color)
 	# The wrist claw points back along the forearm, a little to the leading
 	# edge: forward when the wing is folded, not up.
 	var claw := ((wrist - tip).normalized() * 0.8 + Vector3.FORWARD * 0.2).normalized()
