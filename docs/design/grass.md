@@ -58,9 +58,17 @@ Each frame the layer makes a **pusher** for every dragon within 120 m of the cam
 
 ## Frame cost
 
-Measured with the real renderer (`tools/screenshot.sh grass`, vsync off), seed 1 start (forest), looking over the forest from the dragon's camera:
+Measured 2026-12-26 with the real renderer, vsync off, 1280 × 720, GTX 1080 Ti, 16 threads, seed 1.
 
-_(filled in after task 3: see "Measurements" below)_
+| Measurement | Grass off | Grass on |
+|---|---|---|
+| `grass` scenario: an adult dragon on flat forest, the camera turning a full circle (6 s) | 1.39 ms avg, 2.62 ms p99 | 1.78 ms avg, 3.38 ms p99 (+0.39 ms; ~218 000 blades, 810 tiles in 43 draws) |
+| `perf_full` nest stretch | 2.05 ms avg, 4.24 ms p99 | 2.06 ms avg, 3.91 ms p99 |
+| `perf_full` flight stretch (30 s low over forest and lair) | 1.95 ms avg, 4.49 ms p99 | 2.11 ms avg, 4.71 ms p99 |
+
+The CPU side (`PerfStats` part `grass`: the map's blocks, the tile lists and the pushers) is ~40 µs a frame on average (20 ms per second); its worst frame in flight was 2.6 ms, when the tile lists are redone (every 6 m) on a frame that also copies new blocks in. The terrain samples run on worker threads. Everything stays far inside the budgets (8 ms average, 16.6 ms p99).
+
+How it was measured: `tools/screenshot.sh grass` (notes `frame_on`, `frame_off`, `grass_cost_ms`); `tools/screenshot.sh perf_full` and `tools/screenshot.sh perf_full --nograss`.
 
 ## Known limits
 

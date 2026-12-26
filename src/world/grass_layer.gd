@@ -259,6 +259,8 @@ func _update_pushers(cam: Vector3, delta: float) -> void:
 	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["cam"] < b["cam"])
 	if found.size() > GrassRules.MAX_PUSHERS:
 		found.resize(GrassRules.MAX_PUSHERS)
+	if found.is_empty() and _pushers.is_empty():
+		return  # nothing pushed last frame either
 	_pushers = found
 	var pa := PackedVector4Array()
 	var pb := PackedVector4Array()
