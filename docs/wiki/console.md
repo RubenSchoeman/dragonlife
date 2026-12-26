@@ -36,6 +36,7 @@ These are the most useful ones for playing and testing.
 | `speed [pause\|play\|faster\|slower\|1\|2\|4\|8]` | The time menu (single player) |
 | `timescale <x>` | The world's own time speed (shared, saved) |
 | `findbiome <id>` | Go to the nearest biome of a kind |
+| `grass [on\|off\|range <m>]` | The grass round you: blades drawn, density where you stand; turn it off or on; how far it reaches (400 m) |
 | `tree [id]` | The nearest ancient tree: its kind, where, its crown height, how far |
 | `tptree [id] [crown\|foot\|above]` | Go to an ancient tree (default: the nearest one's crown) |
 | `fire` | The fires burning, burnt plants and fire limits |

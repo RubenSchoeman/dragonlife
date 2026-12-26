@@ -25,6 +25,7 @@ var _window_mode: OptionButton
 var _resolution: OptionButton
 var _vsync: OptionButton
 var _view_distance: OptionButton
+var _tree_distance: OptionButton
 var _quality: OptionButton
 var _player_name: LineEdit
 var _autosave: OptionButton
@@ -104,8 +105,14 @@ func _build_general(col: VBoxContainer) -> void:
 	for r in GameOptions.VIEW_DISTANCES:
 		distances.append(["%d %%" % roundi(r * 100.0), r])
 	_view_distance = MenuKit.choice("ViewDistance", distances)
-	_view_distance.tooltip_text = "How far land and plants are drawn. Lower is faster."
+	_view_distance.tooltip_text = "How far land and small plants are drawn. Lower is faster."
 	MenuKit.field(col, "View distance", _view_distance)
+	var trees := []
+	for d in GameOptions.TREE_DISTANCES:
+		trees.append(["%d m" % d, d])
+	_tree_distance = MenuKit.choice("TreeDistance", trees)
+	_tree_distance.tooltip_text = "How far trees are drawn (never past the land). Lower is faster."
+	MenuKit.field(col, "Tree distance", _tree_distance)
 	var levels := []
 	for q in GameOptions.QUALITY_LEVELS:
 		levels.append([q.capitalize(), q])
@@ -318,6 +325,7 @@ func edited() -> GameOptions:
 	o.resolution = MenuKit.value_of(_resolution)
 	o.vsync = MenuKit.value_of(_vsync)
 	o.view_distance = MenuKit.value_of(_view_distance)
+	o.tree_distance = MenuKit.value_of(_tree_distance)
 	o.quality = MenuKit.value_of(_quality)
 	o.player_name = _player_name.text.strip_edges()
 	o.autosave_minutes = MenuKit.value_of(_autosave)
@@ -336,6 +344,7 @@ func fill(o: GameOptions) -> void:
 	_fill_resolutions(o.resolution)
 	MenuKit.select_value(_vsync, o.vsync)
 	MenuKit.select_value(_view_distance, o.view_distance)
+	MenuKit.select_value(_tree_distance, o.tree_distance)
 	MenuKit.select_value(_quality, o.quality)
 	_player_name.text = o.player_name
 	MenuKit.select_value(_autosave, o.autosave_minutes)

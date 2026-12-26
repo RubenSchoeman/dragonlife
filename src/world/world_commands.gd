@@ -47,6 +47,20 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 		return "Moved to the %s of %s (%.0f %.0f %.0f)" % [place, site.id, pos.x, pos.y, pos.z],
 		"tptree [id|nearest] [crown|foot|above]: go to an ancient tree (default: the nearest one's crown)")
 
+	DebugConsole.register("trees", func(a: PackedStringArray) -> String:
+		var layer := world.flora_layer
+		if layer == null:
+			return "No plants are drawn here (headless)"
+		if a.size() >= 2 and a[0] == "range" and a[1].is_valid_float():
+			layer.set_tree_distance(clampf(a[1].to_float(), 64.0, 8192.0))
+		elif not a.is_empty() and a[0] != "stats":
+			return "usage: trees [stats | range <m>]"
+		var st := layer.tier_stats(1)
+		return "Trees to %.0f m: %d cells, %d multimeshes, %d trees (near plants: %d)%s" % [
+				layer.tree_distance(), st.cells, st.nodes, st.plants, layer.tier_stats(0).plants,
+				"" if layer.is_settled() else ", still loading"],
+		"trees [stats | range <m>]: how far trees are drawn and how many (range: this run only, not saved)")
+
 	DebugConsole.register("findbiome", func(a: PackedStringArray) -> String:
 		if a.size() < 1 or world.biomes.get_by_id(StringName(a[0])) == null:
 			var ids := PackedStringArray()
@@ -59,6 +73,27 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 			return "No %s within 12 km" % a[0]
 		return DebugConsole.execute("tp %f %f" % [spot.x, spot.y]),
 		"findbiome <id>: move to the nearest place in that biome")
+
+	DebugConsole.register("grass", func(a: PackedStringArray) -> String:
+		var g := world.grass_layer
+		if g == null:
+			return "No grass here (no renderer)"
+		var cmd := a[0] if a.size() >= 1 else "stats"
+		match cmd:
+			"on", "off":
+				g.set_enabled(cmd == "on")
+			"range":
+				if a.size() < 2 or not a[1].is_valid_float():
+					return "usage: grass range <m> (at most %.0f)" % GrassLayer.MAX_RANGE
+				g.set_draw_range(a[1].to_float())
+			"stats":
+				pass
+			_:
+				return "usage: grass [on | off | stats | range <m>]"
+		var p: Vector3 = (get_subject.call() as Node3D).global_position
+		var dens := g.map.density_at(p.x, p.z)
+		return "%s; density here %s" % [g.stats(), "%.2f" % dens if dens >= 0.0 else "not ready"],
+		"grass [on | off | stats | range <m>]: the grass round the camera (forest; long grass on the plains)")
 
 	DebugConsole.register("time", func(a: PackedStringArray) -> String:
 		if a.size() >= 1 and a[0].is_valid_float():

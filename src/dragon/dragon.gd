@@ -256,6 +256,7 @@ func _ready() -> void:
 	_build_body()
 	if World.has_visuals():
 		ensure_sounds()
+		add_to_group(GrassLayer.PUSHER_GROUP)
 
 
 ## Adds its body sounds if it has none (made by itself with a screen;

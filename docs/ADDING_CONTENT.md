@@ -35,6 +35,7 @@ Edit the files in the Godot editor (`tools/run.sh --editor`) or as text.
 | `volcanic_min` | Volcanic value 0..1 must be at least this |
 | `ground_color`, `cliff_color`, `cliff_start` | Look of flat ground and steep faces |
 | `flora` | Flora id → plants per hectare |
+| `grass_density`, `grass_height`, `grass_color`, `grass_tip_color` | Grass (visual only, `docs/design/grass.md`): share of the full density (0 = none, 1 = 24 blades per m²), blade height in metres, root and tip colour (sRGB). Blended across biome edges on the terrain colour's 32 m grid, so pick a root colour close to `ground_color`. Patches (long grass in clumps, as on the plains): `grass_patch_size` (m, 0 = an even cover), `grass_patch_cover` (share of the ground in patches), `grass_between_density` and `grass_between_height` (the grass between them as shares; 0 density = bare ground). Check with `tools/screenshot.sh grass` and console `grass` |
 | `ancient_tree`, `ancient_tree_chance` | Its kind of ancient tree (`content/ancient_trees`, or empty) and the share of ~1 km cells that try for one (0.1–0.2 gives one per ~5 km² on gentle land; rough or wet land needs more, up to 0.7) |
 | `day_calls`, `day_call_rate` | Wildlife heard by day: sound id → weight, and calls a minute in full daylight (birds) |
 | `night_calls`, `night_call_rate` | The same at night (crickets, frogs, owls); dawn and dusk mix the two |
