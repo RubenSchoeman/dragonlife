@@ -28,8 +28,8 @@ func test_every_species_builds_a_sane_model() -> void:
 		var arrays := DragonMeshBuilder.build_arrays(rig, def)
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		assert_eq(verts.size() % 3, 0, id)
-		assert_lt(verts.size() / 3, 900, "%s triangle count" % id)
 		var parts := DragonMeshBuilder.build_parts(rig, def, {}, true)
+		assert_lt(int(parts["plain_vertices"]) / 3 + DragonMeshBuilder.scale_triangles(parts), 950, "%s triangles drawn near" % id)
 		assert_eq(DragonMeshBuilder.open_edges(arrays, DragonMeshBuilder.leg_bones(rig), parts["plain_vertices"]), 0, "%s legs closed" % id)
 		assert_gt(DragonMeshBuilder.scale_triangles(parts), 100, "%s has scales" % id)
 		var box := AABB(verts[0], Vector3.ZERO)

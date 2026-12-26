@@ -10,24 +10,30 @@ extends RefCounted
 const SIDES := 6
 ## Sides of a leg's tube.
 const LEG_SIDES := 5
-## Scales across the back and flanks (over the tube's four upper faces) in
-## one row, and across the next row (half a scale round, so they stagger).
-const SCALES_ACROSS := 6
-## How far a scale's tip stands off the body (share of the body's radius
-## there), how long a row is against a scale's width (rows per segment are
-## rounded from it, one to three), and how far a scale's tip reaches over
-## the row behind it (share of a row: past the next row's roots, between
-## its points).
-const SCALE_LIFT := 0.15
+## Two sets of scales, both built: small ones drawn near, bigger ones at
+## middle distance (the same surface; each detail level is an index array).
+## Per set: scales across the back and flanks (over the tube's four upper
+## faces) in one row (the next row has one fewer, half a scale round, so
+## they stagger); how far a scale's tip stands off the body (share of the
+## body's radius there); most rows on one spine segment (rows are rounded
+## from the segment's length against a scale's width × SCALE_ROW_LENGTH);
+## scales round a shin in one row, and rows on each shin.
+const SCALES_NEAR := {"across": 8, "lift": 0.1, "rows": 4, "shin_across": 6, "shin_rows": 3}
+const SCALES_MID := {"across": 6, "lift": 0.15, "rows": 3, "shin_across": 5, "shin_rows": 2}
+## How long a row is against a scale's width, and how far a scale's tip
+## reaches over the row behind it (share of a row: past the next row's
+## roots, between its points).
 const SCALE_ROW_LENGTH := 0.9
 const SCALE_OVERLAP := 0.45
-## The far detail level (no scales) is drawn from about the distance where
-## a scale's lift is 1 / SCALE_LOD_FACTOR pixels (key 0.096 × the body
-## radius): Godot switches at about
-## key × viewport width / 1.5 metres, the key being this many times the lift
-## (see `scale_lod_key`). Measured at 1280 px wide: an adult's scales go
-## between 35 and 45 m (about 60 m at 1920 px), a hatchling's within 20 m.
+## A set of scales is dropped from about the distance where its lift is
+## 1 / SCALE_LOD_FACTOR pixels: Godot switches at about key × viewport width
+## / 1.5 metres, the key being this many times the lift (`mid_lod_key`,
+## `scale_lod_key`). Measured at 1280 px wide (see docs/design/dragon.md).
 const SCALE_LOD_FACTOR := 0.64
+## The same for the near level's small scales: lower, so they give way to
+## the bigger ones nearer (an adult's at about 20 m at 1280 px) and the
+## middle level lasts (to about 40 m).
+const NEAR_LOD_FACTOR := 0.4
 ## Whether new dragon meshes get scales (console `scales on|off`).
 static var scales_enabled := true
 
@@ -54,15 +60,18 @@ static func build(rig: DragonRig, def: DragonDef, missing: Dictionary = {}, scal
 	var parts := build_parts(rig, def, missing, scales)
 	var arrays: Array = parts["arrays"]
 	var plain: int = parts["plain_vertices"]
+	var mid: int = parts["mid_vertices"]
 	var total: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	var lods := {}
 	if plain < total:
-		# Every vertex once, in order; the far level stops before the scales.
+		# Vertices: skin, middle scales, near scales. Near: skin and near
+		# scales; middle: skin and middle scales; far: the skin alone.
 		var all := PackedInt32Array()
 		all.resize(total)
 		for i in total:
 			all[i] = i
-		arrays[Mesh.ARRAY_INDEX] = all
+		arrays[Mesh.ARRAY_INDEX] = all.slice(0, plain) + all.slice(mid)
+		lods[mid_lod_key(def)] = all.slice(0, mid)
 		lods[scale_lod_key(def)] = all.slice(0, plain)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
@@ -75,7 +84,8 @@ static func build_arrays(rig: DragonRig, def: DragonDef, missing: Dictionary = {
 
 
 ## {"arrays": mesh arrays, "plain_vertices": how many vertices come before
-## the scales (all of them without scales)}.
+## the scales (all of them without scales), "mid_vertices": how many before
+## the near scales (the skin and the middle scales)}.
 static func build_parts(rig: DragonRig, def: DragonDef, missing: Dictionary = {}, scales: bool = scales_enabled) -> Dictionary:
 	var b := DragonMeshBuilder.new()
 	b._rig = rig
@@ -90,7 +100,10 @@ static func build_parts(rig: DragonRig, def: DragonDef, missing: Dictionary = {}
 	b._wing(&"r", 1.0)
 	var plain := b._verts.size()
 	if scales:
-		b._scales()
+		b._scales(SCALES_MID)
+	var mid := b._verts.size()
+	if scales:
+		b._scales(SCALES_NEAR)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = b._verts
@@ -98,15 +111,21 @@ static func build_parts(rig: DragonRig, def: DragonDef, missing: Dictionary = {}
 	arrays[Mesh.ARRAY_COLOR] = b._colors
 	arrays[Mesh.ARRAY_BONES] = b._bones
 	arrays[Mesh.ARRAY_WEIGHTS] = b._weights
-	return {"arrays": arrays, "plain_vertices": plain}
+	return {"arrays": arrays, "plain_vertices": plain, "mid_vertices": mid}
 
 
 ## The LOD key of the far level (Godot: the size in model units that, once
 ## under the LOD threshold of a pixel on screen, lets it drop the scales):
-## the scale lift on the body, times SCALE_LOD_FACTOR. Smaller dragons drop
-## them nearer.
+## the middle scales' lift on the body, times SCALE_LOD_FACTOR. Smaller
+## dragons drop them nearer.
 static func scale_lod_key(def: DragonDef) -> float:
-	return def.body_radius * SCALE_LIFT * SCALE_LOD_FACTOR
+	return def.body_radius * float(SCALES_MID["lift"]) * SCALE_LOD_FACTOR
+
+
+## The LOD key of the middle level (the small near scales give way to the
+## bigger middle ones).
+static func mid_lod_key(def: DragonDef) -> float:
+	return def.body_radius * float(SCALES_NEAR["lift"]) * NEAR_LOD_FACTOR
 
 
 ## Tube from tail tip to snout, with a ridge of spikes along the back.
@@ -341,8 +360,10 @@ func _wing(tag: StringName, side: float) -> void:
 ## neck and tail (points to the tail), and round each shin (points to the
 ## foot). One flat triangle each: the base on the skin, the point lifted off
 ## it and shaded, reaching between the points of the row behind. Built last
-## (the far detail level leaves them out).
-func _scales() -> void:
+## (the far detail level leaves them out). `set`: SCALES_NEAR or SCALES_MID.
+func _scales(set: Dictionary) -> void:
+	var across_n: int = set["across"]
+	var lift: float = set["lift"]
 	var head := _spine_stations.size() - 3  # the head station: no scales on the head
 	var row := 0
 	for i in range(head - 1, -1, -1):
@@ -354,18 +375,18 @@ func _scales() -> void:
 		var cb: Vector3 = _spine_stations[i][0]
 		var strip_a := PackedVector3Array([a[5], a[0], a[1], a[2], a[3]])
 		var strip_b := PackedVector3Array([b[5], b[0], b[1], b[2], b[3]])
-		var width := a[0].distance_to(a[1]) * 4.0 / SCALES_ACROSS
-		var rows := clampi(roundi(ca.distance_to(cb) / (width * SCALE_ROW_LENGTH)), 1, 3)
+		var width := a[0].distance_to(a[1]) * 4.0 / across_n
+		var rows := clampi(roundi(ca.distance_to(cb) / (width * SCALE_ROW_LENGTH)), 1, int(set["rows"]))
 		for j in rows:
-			var across := SCALES_ACROSS if row % 2 == 0 else SCALES_ACROSS - 1
+			var across := across_n if row % 2 == 0 else across_n - 1
 			var t0 := float(j) / rows
 			var t1 := minf(float(j + 1 + SCALE_OVERLAP) / rows, 1.0)
 			var shade := _def.color_body.darkened(0.08 if row % 2 == 0 else 0.0)
 			for n in across:
 				# Across the strip 0..4, centred on the back's middle (2).
-				var u := 2.0 + (float(n) - (across - 1) * 0.5) * 4.0 / SCALES_ACROSS
-				var color := shade.lerp(_def.color_wing, 0.22) if absf(u - 2.0) < 0.5 else shade
-				_scale(strip_a, strip_b, ca, cb, _spine_stations[i + 1][3], _spine_stations[i][3], u, 4.0 / SCALES_ACROSS, t0, t1, color)
+				var u := 2.0 + (float(n) - (across - 1) * 0.5) * 4.0 / across_n
+				var color := shade.lerp(_def.color_wing, 0.22) if absf(u - 2.0) < 3.0 / across_n else shade
+				_scale(strip_a, strip_b, ca, cb, _spine_stations[i + 1][3], _spine_stations[i][3], u, 4.0 / across_n, t0, t1, color, lift)
 			row += 1
 	for leg: StringName in _leg_tubes:
 		var rings: Array = _leg_tubes[leg][0]
@@ -377,24 +398,29 @@ func _scales() -> void:
 		closed_a.append_array([ring_a[0], ring_a[1]])
 		var closed_b := ring_b.duplicate()
 		closed_b.append_array([ring_b[0], ring_b[1]])
-		# Two staggered rows round the leg (the ring wraps round once more).
-		for r in 2:
-			for n in LEG_SIDES:
+		# Staggered rows round the leg (the ring wraps round once more).
+		var shin_rows: int = set["shin_rows"]
+		var w := float(LEG_SIDES) / int(set["shin_across"])
+		var row_len := 0.92 / shin_rows
+		for r in shin_rows:
+			var t0 := 0.04 + r * row_len
+			var t1 := minf(t0 + row_len * (1.0 + SCALE_OVERLAP), 0.98)
+			for n in int(set["shin_across"]):
 				_scale(closed_a, closed_b, stations[1][0], stations[2][0], stations[1][3], stations[2][3],
-						n + 0.5 + r * 0.5, 1.0, 0.04 + r * 0.42, 0.56 + r * 0.4, _def.color_body.darkened(0.04 + 0.06 * r))
+						(n + 0.5 + (r % 2) * 0.5) * w, w, t0, t1, _def.color_body.darkened(0.04 + 0.06 * (r % 2)), lift)
 
 
 ## One scale on the strip of faces between the point rows `a` (t = 0) and
 ## `b` (t = 1): centred `u` across (in faces), `w` faces wide, from `t0` to
 ## `t1`. Its corners blend the two rings' bones by how far along they lie.
 func _scale(a: PackedVector3Array, b: PackedVector3Array, ca: Vector3, cb: Vector3, bone_a: Variant, bone_b: Variant,
-		u: float, w: float, t0: float, t1: float, color: Color) -> void:
+		u: float, w: float, t0: float, t1: float, color: Color, lift_share: float) -> void:
 	var c0 := ca.lerp(cb, t0)
 	var c1 := ca.lerp(cb, t1)
 	var left := _strip_point(a, b, u - w * 0.5, t0)
 	var right := _strip_point(a, b, u + w * 0.5, t0)
 	var tip := _strip_point(a, b, u, t1)
-	var lift := _strip_point(a, b, u, t0).distance_to(c0) * SCALE_LIFT
+	var lift := _strip_point(a, b, u, t0).distance_to(c0) * lift_share
 	# The base just off the skin (no flicker), the point well up.
 	left += (left - c0).normalized() * lift * 0.1
 	right += (right - c0).normalized() * lift * 0.1
@@ -559,10 +585,15 @@ static func leg_bones(rig: DragonRig) -> PackedInt32Array:
 	return out
 
 
-## How many triangles of `build_parts`'s result are scales (drawn near only).
+## How many triangles of `build_parts`'s result are near scales (drawn near
+## only; `mid_scale_triangles` for the middle level's).
 static func scale_triangles(parts: Dictionary) -> int:
 	var total: int = (parts["arrays"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-	return (total - int(parts["plain_vertices"])) / 3
+	return (total - int(parts["mid_vertices"])) / 3
+
+
+static func mid_scale_triangles(parts: Dictionary) -> int:
+	return (int(parts["mid_vertices"]) - int(parts["plain_vertices"])) / 3
 
 
 ## Edges of the triangles that follow only `bones` that border just one

@@ -17,8 +17,10 @@ func test_arrays_are_complete_triangles() -> void:
 
 func test_stays_low_poly() -> void:
 	var parts := DragonMeshBuilder.build_parts(rig, def, {}, true)
-	assert_lt((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3, 900, "triangle count near (with scales)")
-	assert_lt(int(parts["plain_vertices"]) / 3, 560, "triangle count far (no scales)")
+	var plain := int(parts["plain_vertices"]) / 3
+	assert_lt(plain + DragonMeshBuilder.scale_triangles(parts), 950, "triangles drawn near (small scales)")
+	assert_lt(plain + DragonMeshBuilder.mid_scale_triangles(parts), 750, "triangles drawn at middle distance (bigger scales)")
+	assert_lt(plain, 560, "triangles drawn far (no scales)")
 
 
 func test_every_vertex_follows_one_or_two_valid_bones() -> void:
@@ -72,7 +74,9 @@ func test_scales_come_last_and_leave_the_rest_alone() -> void:
 	assert_eq(plain, bare.size(), "the skin is the same with or without scales")
 	assert_eq(DragonMeshBuilder.scale_triangles(without), 0)
 	var scales := DragonMeshBuilder.scale_triangles(with)
-	assert_between(scales, 150, 260, "scales add about two hundred triangles (one each)")
+	var mid := DragonMeshBuilder.mid_scale_triangles(with)
+	assert_between(mid, 150, 260, "bigger scales: about two hundred (one triangle each)")
+	assert_gt(scales, mid * 1.6, "the small near scales are many more")
 	var verts: PackedVector3Array = with["arrays"][Mesh.ARRAY_VERTEX]
 	assert_eq(verts.slice(0, plain), bare, "scales are appended after the skin")
 
@@ -98,14 +102,20 @@ func test_scales_are_symmetric_and_on_the_body() -> void:
 func test_far_level_drops_the_scales() -> void:
 	var mesh := DragonMeshBuilder.build(rig, def, {}, true)
 	var surface := RenderingServer.mesh_get_surface(mesh.get_rid(), 0)
-	assert_eq((surface["lods"] as Array).size(), 1, "one far level")
+	assert_eq((surface["lods"] as Array).size(), 2, "a middle and a far level")
 	var parts := DragonMeshBuilder.build_parts(rig, def, {}, true)
-	assert_eq(int(surface["lods"][0]["index_data"].size() / 2), int(parts["plain_vertices"]), "it draws only the skin (16-bit indices)")
-	assert_gt(DragonMeshBuilder.scale_lod_key(def), 0.0)
+	var total: int = (parts["arrays"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var plain: int = parts["plain_vertices"]
+	var mid: int = parts["mid_vertices"]
+	# 16-bit indices: two bytes each.
+	assert_eq(int(surface["index_data"].size() / 2), plain + total - mid, "near: the skin and the small scales")
+	assert_eq(int(surface["lods"][0]["index_data"].size() / 2), mid, "middle: the skin and the bigger scales")
+	assert_eq(int(surface["lods"][1]["index_data"].size() / 2), plain, "far: only the skin")
+	assert_between(DragonMeshBuilder.mid_lod_key(def), 0.0, DragonMeshBuilder.scale_lod_key(def), "the middle level comes first")
 	var young := GrowthRules.grown_def(def, GrowthRules.by_id(&"hatchling"))
 	assert_lt(DragonMeshBuilder.scale_lod_key(young), DragonMeshBuilder.scale_lod_key(def), "a young dragon drops them nearer")
-	var plain := DragonMeshBuilder.build(rig, def, {}, false)
-	assert_eq((RenderingServer.mesh_get_surface(plain.get_rid(), 0).get("lods", []) as Array).size(), 0, "no far level without scales")
+	var bare_mesh := DragonMeshBuilder.build(rig, def, {}, false)
+	assert_eq((RenderingServer.mesh_get_surface(bare_mesh.get_rid(), 0).get("lods", []) as Array).size(), 0, "no far level without scales")
 
 
 func test_normals_are_unit_length() -> void:

@@ -63,10 +63,12 @@ static func scales(main: Main, a: PackedStringArray) -> String:
 	var models := main.get_tree().get_nodes_in_group(DragonModel.GROUP).size()
 	var def := main.dragon.def if main.dragon != null else DragonDef.new()
 	var parts := DragonMeshBuilder.build_parts(DragonRig.new(def), def, {}, true)
-	var tris: int = (parts["arrays"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
-	return "Scales %s on %d dragon(s): %d of %d triangles near (none beyond about %.0f m at 1920 px wide)" % [
-			"on" if DragonMeshBuilder.scales_enabled else "off", models, DragonMeshBuilder.scale_triangles(parts), tris,
-			DragonMeshBuilder.scale_lod_key(def) * 1920.0 / 1.5]
+	var plain: int = int(parts["plain_vertices"]) / 3
+	var near := DragonMeshBuilder.scale_triangles(parts)
+	var mid := DragonMeshBuilder.mid_scale_triangles(parts)
+	return "Scales %s on %d dragon(s). Your dragon: %d triangles near (%d of them small scales), %d at middle distance (%d bigger scales, from about %.0f m at 1920 px wide), %d far (from about %.0f m)" % [
+			"on" if DragonMeshBuilder.scales_enabled else "off", models, plain + near, near, plain + mid, mid,
+			DragonMeshBuilder.mid_lod_key(def) * 1920.0 / 1.5, plain, DragonMeshBuilder.scale_lod_key(def) * 1920.0 / 1.5]
 
 
 ## The `streaks` command: changes a StreakRules knob, then shows them all.

@@ -49,6 +49,7 @@ func run() -> void:
 		var arrays: Array = parts["arrays"]
 		var tris: int = arrays[Mesh.ARRAY_VERTEX].size() / 3
 		var scales := DragonMeshBuilder.scale_triangles(parts)
+		note("mid_scale_tris_" + key, DragonMeshBuilder.mid_scale_triangles(parts))
 		note("tris_" + key, tris)
 		note("scale_tris_" + key, scales)
 		check(tris < 1400, "%s: under 1400 triangles (%d)" % [key, tris])
