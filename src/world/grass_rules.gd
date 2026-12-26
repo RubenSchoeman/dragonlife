@@ -6,16 +6,16 @@ extends RefCounted
 ## change both together. See docs/design/grass.md.
 
 ## Every blade is drawn within this distance (m).
-const NEAR := 20.0
+const NEAR := 24.0
 ## Full density, blades per m² (× the biome's grass_density).
-const DENSITY := 12.0
+const DENSITY := 24.0
 ## Side of a tile (m) and the blades a full tile holds.
 const TILE := 16.0
-const TILE_BLADES := 3072
+const TILE_BLADES := 6144
 ## Detail levels: level k holds the first TILE_BLADES / 4^k blades.
-const LEVELS := 5
+const LEVELS := 6
 ## Far blades are drawn at most this many times wider.
-const MAX_WIDEN := 6.0
+const MAX_WIDEN := 8.0
 ## The share of the range over which blades sink into the ground at its end.
 const FAR_FADE := 0.15
 ## A blade lies almost flat at this bend.

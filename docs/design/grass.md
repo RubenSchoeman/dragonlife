@@ -35,7 +35,7 @@ WindField ─► wind vector + time ──────────────�
 - **Constant blades on screen:** within `NEAR` (20 m) every blade is drawn; farther, a blade is kept when its rank is under `keep(d) = (NEAR / d)²` and drawn `1 / sqrt(keep)` times wider (up to 6×). The projected area of the ground falls with d², so the screen stays about as full and the number of blades grows only with log(distance): ~180 000 blades out to 300 m. Blades about to be dropped shrink first, so nothing pops. In the last 15 % of the range blades sink into the ground.
 - A **tile** (16 m) holds up to 3072 blades in a fixed shuffled order (the first n of them are an even spread). Five meshes hold the first 3072, 768, 192, 48 and 12; each tile is drawn with the smallest one that holds every blade its nearest point keeps. Tiles with no grass are not drawn at all, so a non-forest view costs nothing.
 - Tiles are put into **sectors of 128 m**, one `MultiMeshInstance3D` per sector and level that has tiles (each with its own bounding box, so Godot culls them off screen). The tile list is redone when the camera moves 6 m.
-- Draw range: 300 m × the view-distance option, at most 400 m (the map's reach).
+- Draw range: 400 m × the view-distance option, at most 416 m (the map's reach: 7 blocks less half a block).
 
 ### Wind (`WindField`)
 
@@ -52,7 +52,7 @@ Each frame the layer makes a **pusher** for every dragon within 120 m of the cam
 
 ## Debug and tests
 
-- Console `grass [on | off | stats | range <m>]` (stats: tiles, blades drawn, blocks ready, pushers).
+- Console `grass [on | off | stats | range <m>]` (stats: tiles, blades drawn, blocks ready, pushers); start option `--nograss` (e.g. `tools/screenshot.sh perf_full --nograss`) starts with it off, for measuring.
 - Unit tests: `test_grass_rules` (falloff, levels, push strengths, bend), `test_wind_field` (deterministic, bounded, smooth, seed-dependent), `test_grass_map` (forest gets grass, the other biomes none, water and roads none).
 - Scenario `grass`: forest at seed 1's start has grass round the dragon, a desert or plains spot has none, a fast low pass and a flap make pushers, frame time with grass on and off (screenshots `grass_near`, `grass_far`, `grass_push`, `grass_flap`).
 
@@ -67,4 +67,5 @@ _(filled in after task 3: see "Measurements" below)_
 - The grass height is bilinear from 2 m samples of the generated surface; far away the terrain mesh is coarser and blades may float or sink a few cm (they are sunk 0.1 m).
 - Right at the edge of a block still being worked out, the outermost metre may read the old block's height for a few frames.
 - No grass on dug ground; burnt ground, frost and ice patches do not touch the grass yet.
+- Seen from high above, blades are thinned by the 3D distance and seen end-on, so a forest from 30 m up reads mostly as ground colour with grass near the edges of view.
 - Blades are shared between machines only through the seed; the push uses the dragons each machine draws (so other animals and humans do not push it).

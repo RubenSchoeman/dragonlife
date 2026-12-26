@@ -19,7 +19,7 @@ flora = {
 &"boulder": 4.0
 }
 grass_density = 1.0
-grass_height = 0.5
+grass_height = 0.6
 grass_color = Color(0.15, 0.33, 0.11, 1)
 grass_tip_color = Color(0.4, 0.58, 0.2, 1)
 ancient_tree = &"elder_oak"

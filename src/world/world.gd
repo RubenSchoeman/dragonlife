@@ -26,6 +26,8 @@ var terrain: VoxelLodTerrain
 var map: WorldMap
 var water: MeshInstance3D
 var flora_layer: FloraLayer
+## Client only: grass round the camera (visual, nothing networked).
+var grass_layer: GrassLayer
 var sky: SkyRig
 ## The edit log and its application to the terrain (see TerrainEdits).
 var edits: TerrainEdits
@@ -139,6 +141,18 @@ func _ready() -> void:
 		add_child(road_layer)
 		flora_layer.name = "Flora"
 		add_child(flora_layer)
+		grass_layer = GrassLayer.new(shape, biomes)
+		grass_layer.set_range_scale(flora_scale)
+		grass_layer.map.edit_log = edits.edit_log
+		grass_layer.map.castles = castle_sites()
+		grass_layer.map.trees = ancient_trees()
+		grass_layer.map.farms = farm_sites()
+		grass_layer.map.roads = road_net()
+		edits.applied.connect(func(_i: int, op: DigOp, _live: bool) -> void: grass_layer.map.on_edit(op))
+		grass_layer.name = "Grass"
+		add_child(grass_layer)
+		if Cmdline.user_args().has("nograss"):
+			grass_layer.set_enabled(false)  # measuring without it
 		fauna_layer = FaunaLayer.new()
 		fauna_layer.name = "Fauna"
 		add_child(fauna_layer)
@@ -174,6 +188,8 @@ func use_options(o: GameOptions) -> void:
 		sky.light.shadow_enabled = shadows
 	if flora_layer != null:
 		flora_layer.set_range_scale(flora_scale)
+	if grass_layer != null:
+		grass_layer.set_range_scale(flora_scale)
 	if castle_layer != null:
 		castle_layer.max_draw = view_distance
 		castle_layer.range_scale = flora_scale
@@ -204,6 +220,8 @@ func _do_process(delta: float) -> void:
 	map.update_focus(focus)
 	if flora_layer != null:
 		flora_layer.update_focus(focus)
+	if grass_layer != null:
+		grass_layer.update_focus(focus, delta)
 	# Snap so the plane's vertices do not swim as the camera moves.
 	water.position = Vector3(snappedf(focus.x, 64.0), TerrainShape.SEA_LEVEL, snappedf(focus.z, 64.0))
 

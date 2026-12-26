@@ -164,6 +164,11 @@ func head_pitch() -> float:
 	return _head_pitch
 
 
+## How hard the wings are beating, 0..1 (eases in and out; grass).
+func flap_amount() -> float:
+	return _flap
+
+
 ## Wing-beat phase (rad): the down-stroke begins at PI / 2 (sounds).
 func flap_phase() -> float:
 	return _flap_phase

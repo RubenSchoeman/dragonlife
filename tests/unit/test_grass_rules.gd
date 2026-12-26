@@ -36,7 +36,7 @@ func test_levels_hold_every_kept_blade() -> void:
 		# Every blade a point of the tile keeps is in the mesh.
 		assert_true(GrassRules.level_blades(level) >= GrassRules.keep(float(d)) * GrassRules.TILE_BLADES,
 				"level %d holds the blades kept at %d m" % [level, d])
-	assert_eq(GrassRules.level_for(400.0), GrassRules.LEVELS - 1)
+	assert_eq(GrassRules.level_for(5000.0), GrassRules.LEVELS - 1)
 
 
 func test_far_fade() -> void:
