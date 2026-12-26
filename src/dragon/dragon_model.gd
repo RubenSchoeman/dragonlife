@@ -128,6 +128,10 @@ func apply_pose() -> void:
 		if not _bone_index.has(bone):
 			_bone_index[bone] = rig.index(bone)
 		skeleton.set_bone_pose_rotation(_bone_index[bone], animator.rotations[bone])
+	for bone: StringName in animator.positions:
+		if not _bone_index.has(bone):
+			_bone_index[bone] = rig.index(bone)
+		skeleton.set_bone_pose_position(_bone_index[bone], animator.positions[bone])
 	var wing_scale := Vector3.ONE * animator.wing_scale
 	skeleton.set_bone_pose_scale(_bone_index[&"wing_l_arm"], wing_scale)
 	skeleton.set_bone_pose_scale(_bone_index[&"wing_r_arm"], wing_scale)

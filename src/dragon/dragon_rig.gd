@@ -65,6 +65,16 @@ func _init(def: DragonDef) -> void:
 		_add(StringName("wing_%s_fore" % tag), StringName("wing_%s_arm" % tag), elbow)
 		_add(StringName("wing_%s_hand" % tag), StringName("wing_%s_fore" % tag), wrist)
 		points[StringName("wing_%s_tip" % tag)] = tip
+		# The membrane's trailing corners behind the elbow, wrist and finger:
+		# bones of their own (children of arm, forearm, hand), so a folding
+		# wing can draw them in towards its bones and the membrane pleats.
+		var chord := def.wing_length * 0.36
+		_add(StringName("wing_%s_trail_e" % tag), StringName("wing_%s_arm" % tag),
+				elbow + Vector3(-side * 0.1, -0.05, 0.0) * k + Vector3(0.0, 0.0, chord * 0.95))
+		_add(StringName("wing_%s_trail_w" % tag), StringName("wing_%s_fore" % tag),
+				wrist + Vector3(side * 0.1, -0.05, 0.0) * k + Vector3(0.0, 0.0, chord))
+		_add(StringName("wing_%s_trail_f" % tag), StringName("wing_%s_hand" % tag),
+				wrist.lerp(tip, 0.55) + Vector3(side * 0.2, -0.05, 0.0) * k + Vector3(0.0, 0.0, chord * 0.75))
 
 		# Legs: upper, lower, foot. Front elbows point back, hind knees forward.
 		for front: bool in [true, false]:

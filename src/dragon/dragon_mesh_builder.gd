@@ -339,22 +339,28 @@ func _wing(tag: StringName, side: float) -> void:
 	_prism(shoulder, elbow, r * 0.26, r * 0.19, 4, arm, fore, bone_color)
 	_prism(elbow, wrist, r * 0.19, r * 0.13, 4, fore, hand, bone_color)
 	_prism(wrist, tip, r * 0.13, r * 0.03, 4, hand, hand, bone_color)
-	_spike(wrist, wrist + Vector3(side * 0.1, 0.1, -0.5) * _def.model_scale, r * 0.1, hand, _def.color_horn)
+	# The wrist claw points back along the forearm, a little to the leading
+	# edge: forward when the wing is folded, not up.
+	var claw := ((wrist - tip).normalized() * 0.8 + Vector3.FORWARD * 0.2).normalized()
+	_spike(wrist, wrist + claw * 0.5 * _def.model_scale, r * 0.1, hand, _def.color_horn)
 
-	# Membrane: trailing points behind the body, elbow, wrist and finger.
-	var chord := _def.wing_length * 0.36
+	# Membrane: trailing points behind the body, elbow, wrist and finger
+	# (the last three on bones of their own, drawn in when the wing folds).
 	var hips := _rig.position_of(&"hips")
 	var body_edge := Vector3(side * r * 0.6, hips.y + r * 0.5, hips.z)
-	var trail_elbow := elbow + Vector3(-side * 0.1, -0.05, 0.0) * _def.model_scale + Vector3(0.0, 0.0, chord * 0.95)
-	var trail_wrist := wrist + Vector3(side * 0.1, -0.05, 0.0) * _def.model_scale + Vector3(0.0, 0.0, chord)
-	var trail_finger := wrist.lerp(tip, 0.55) + Vector3(side * 0.2, -0.05, 0.0) * _def.model_scale + Vector3(0.0, 0.0, chord * 0.75)
+	var te := StringName("wing_%s_trail_e" % tag)
+	var tw := StringName("wing_%s_trail_w" % tag)
+	var tf := StringName("wing_%s_trail_f" % tag)
+	var trail_elbow := _rig.position_of(te)
+	var trail_wrist := _rig.position_of(tw)
+	var trail_finger := _rig.position_of(tf)
 	var c := _def.color_wing
-	_tri2(shoulder, elbow, trail_elbow, arm, fore, arm, c)
-	_tri2(shoulder, trail_elbow, body_edge, arm, arm, &"hips", c.darkened(0.1))
-	_tri2(elbow, wrist, trail_wrist, fore, hand, fore, c.darkened(0.05))
-	_tri2(elbow, trail_wrist, trail_elbow, fore, fore, arm, c.darkened(0.14))
-	_tri2(wrist, tip, trail_finger, hand, hand, hand, c)
-	_tri2(wrist, trail_finger, trail_wrist, hand, hand, fore, c.darkened(0.1))
+	_tri2(shoulder, elbow, trail_elbow, arm, fore, te, c)
+	_tri2(shoulder, trail_elbow, body_edge, arm, te, &"hips", c.darkened(0.1))
+	_tri2(elbow, wrist, trail_wrist, fore, hand, tw, c.darkened(0.05))
+	_tri2(elbow, trail_wrist, trail_elbow, fore, tw, te, c.darkened(0.14))
+	_tri2(wrist, tip, trail_finger, hand, hand, tf, c)
+	_tri2(wrist, trail_finger, trail_wrist, hand, tf, tw, c.darkened(0.1))
 
 ## Scales: staggered rows of pointed reptile scales over the back, flanks,
 ## neck and tail (points to the tail), and round each shin (points to the

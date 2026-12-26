@@ -29,7 +29,7 @@ func test_wings_fold_on_the_ground_and_spread_in_the_air() -> void:
 	run_for(1.0)
 	assert_almost_eq(anim.wing_fold(), 1.0, 0.001)
 	assert_gt(angle_of(&"wing_l_fore"), 1.0, "folded forearm")
-	assert_lt(anim.wing_scale, 0.8, "folded wings are drawn in a little")
+	assert_almost_eq(anim.wing_scale, WingFold.FOLDED_SCALE, 0.001, "folded wings are drawn a little smaller")
 	anim.mode = DragonMode.AIR
 	run_for(1.0)
 	assert_almost_eq(anim.wing_fold(), 0.0, 0.001)

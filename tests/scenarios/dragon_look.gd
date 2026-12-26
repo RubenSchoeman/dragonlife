@@ -71,8 +71,12 @@ func run() -> void:
 	check(said.begins_with("Scales on"), "`scales` tells the state (%s)" % said)
 	note("scales_command", said)
 
-	# Folded wings on the ground, every species and stage: the arm back,
-	# the forearm forward, the tip back and up over the hips, close in.
+	# Folded wings on the ground, every species and stage, as a big bird
+	# folds: a flat Z along the flank (the arm back, the forearm forward to a
+	# wrist at the front of the ribcage, the hand back to a tip over the
+	# lower back), a little above the body's middle, nothing sticking out or
+	# up, the membrane pleated, clear of the body and of the legs through a
+	# walk and a gallop.
 	for key: String in defs:
 		var def: DragonDef = defs[key]
 		var model := DragonModel.new(def)
@@ -82,11 +86,37 @@ func run() -> void:
 		_pose(model, {"speed": 3.0, "time": 2.0})
 		var w := _wing_points(model, "r")
 		var r := def.body_radius
-		note("fold_%s" % key, "tip %s over hips %s" % [(w["tip"] - w["hips"]).snappedf(0.01), w["hips"].snappedf(0.01)])
-		check(w["elbow"].z > w["shoulder"].z and w["wrist"].z < w["elbow"].z, "%s: folded arm back, forearm forward" % key)
-		check(w["tip"].z > w["hips"].z - r and w["tip"].y > w["hips"].y + r * 0.5, "%s: wingtip back and up over the hips" % key)
-		var widest := maxf(maxf(w["elbow"].x, w["wrist"].x), w["tip"].x)
-		check(widest < r * 2.0 and widest > r * 0.8, "%s: folded close along the flank (out %.2f m, body radius %.2f)" % [key, widest, r])
+		var mid_y: float = w["hips"].y
+		note("fold_%s" % key, "elbow %s wrist %s tip %s (hips %s)" % [(w["elbow"] - w["hips"]).snappedf(0.01),
+				(w["wrist"] - w["hips"]).snappedf(0.01), (w["tip"] - w["hips"]).snappedf(0.01), w["hips"].snappedf(0.01)])
+		check(w["elbow"].z > w["shoulder"].z and w["wrist"].z < w["elbow"].z and w["tip"].z > w["wrist"].z,
+				"%s: a Z: the arm back, the forearm forward, the hand back" % key)
+		check(w["elbow"].z > w["hips"].z - r, "%s: the elbow back by the hips" % key)
+		check(w["wrist"].z < w["chest"].z + r, "%s: the wrist at the front of the ribcage" % key)
+		check(w["tip"].z > w["hips"].z - r * 0.5 and absf(w["tip"].x) < r * 0.8, "%s: the tip over the lower back, by the spine" % key)
+		for j: String in ["elbow", "wrist"]:
+			check(w[j].y > mid_y and w[j].y < mid_y + r * 1.0, "%s: the %s a little above the body's middle" % [key, j])
+			check(absf(w[j].x) > r * 1.0 and absf(w[j].x) < r * 1.7, "%s: the %s against the flank (out %.2f, radius %.2f)" % [key, j, w[j].x, r])
+		check(w["tip"].y < mid_y + r * 1.4, "%s: nothing sticks up (tip %.2f over the middle)" % [key, w["tip"].y - mid_y])
+		var pleat := 0.0
+		for t: String in ["trail_e", "trail_w", "trail_f"]:
+			pleat = maxf(pleat, _segment_distance(w[t], w))
+		check(pleat < r * 0.6, "%s: the membrane pleated (corners within %.2f of the bones)" % [key, pleat])
+		var worst := {"legs": INF, "body": INF, "low": INF}
+		for gait: float in [3.0, 11.0]:
+			model.animator.speed = gait
+			for i in 90:
+				model.animator.update(1.0 / 60.0)
+				model.apply_pose()
+				var c := _wing_clearance(model)
+				for k: String in ["legs", "body", "low"]:
+					if c[k] < worst[k]:
+						worst[k] = c[k]
+						if k == "body":
+							worst["body_at"] = c.get("body_at", "")
+		note("fold_clear_%s" % key, worst)
+		check(worst["legs"] > r * 0.3, "%s: the folded wing clear of the legs walking and galloping (%.2f m)" % [key, worst["legs"]])
+		check(worst["body"] > 0.85, "%s: the folded wing does not go into the body (%.2f)" % [key, worst["body"]])
 		model.queue_free()
 	await wait_frames(2)
 
@@ -102,7 +132,7 @@ func run() -> void:
 		var r := _blend_steps(unfold_model, change)
 		note("unfold_%s" % change["label"], r)
 		check(r["biggest_step"] < 0.22, "%s: no wing bone snaps (biggest turn in a frame %.3f rad)" % [change["label"], r["biggest_step"]])
-		check(r["seconds"] > 0.5 and r["seconds"] < 1.0, "%s: the wings take %.2f s to change" % [change["label"], r["seconds"]])
+		check(r["seconds"] > 0.6 and r["seconds"] < 1.2, "%s: the wings take %.2f s to change" % [change["label"], r["seconds"]])
 		if change["label"] == "takeoff":
 			check(r["in_order"], "takeoff: the shoulder opens before the elbow, the elbow before the finger")
 		if change["label"] == "landing":
@@ -111,17 +141,18 @@ func run() -> void:
 		unfold_model.queue_free()
 		return
 
-	# Mid-unfold, from the side and from above.
-	_pose(unfold_model, {})
-	unfold_model.animator.mode = DragonMode.AIR
-	var shot_at := [0.15, 0.3]
-	var t_now := 0.0
-	for at: float in shot_at:
-		while t_now < at:
-			unfold_model.animator.update(1.0 / 60.0)
-			t_now += 1.0 / 60.0
-		unfold_model.apply_pose()
-		await _fold_shots(unfold_model, "fire_adult_unfold_%dms" % int(at * 1000.0))
+	# Mid-unfold (taking off) and mid-fold (landed), from the side, above and
+	# behind.
+	for change: Array in [["unfold", DragonMode.AIR, [0.2, 0.45]], ["fold", DragonMode.GROUND, [0.45]]]:
+		_pose(unfold_model, {} if change[0] == "unfold" else {"mode": DragonMode.AIR, "time": 2.0})
+		unfold_model.animator.mode = change[1]
+		var t_now := 0.0
+		for at: float in change[2]:
+			while t_now < at:
+				unfold_model.animator.update(1.0 / 60.0)
+				t_now += 1.0 / 60.0
+			unfold_model.apply_pose()
+			await _fold_shots(unfold_model, "fire_adult_%s_%dms" % [change[0], int(at * 1000.0)])
 	unfold_model.queue_free()
 
 	# Close shots of the legs, posed by hand so each shot is the same every run.
@@ -204,12 +235,12 @@ func _leg_shots(model: DragonModel, label: String, flying: bool) -> void:
 	await screenshot(label + "_back")
 
 
-## The folded wings standing: from the side and from above.
+## The folded wings standing: from the side, from above and from behind.
 func _fold_shots(model: DragonModel, label: String) -> void:
 	var cam := camera()
 	var r := model.def.body_radius
 	var mid := _bone_at(model, &"hips").lerp(_bone_at(model, &"chest"), 0.5)
-	cam.position = mid + Vector3(r * 9.0, r * 1.0, r * 1.5)
+	cam.position = mid + Vector3(r * 7.0, r * 1.2, r * 1.0)
 	cam.aim_at(mid)
 	await wait_frames(3)
 	await screenshot("%s_fold_side" % label)
@@ -217,6 +248,10 @@ func _fold_shots(model: DragonModel, label: String) -> void:
 	cam.aim_at(mid)
 	await wait_frames(3)
 	await screenshot("%s_fold_top" % label)
+	cam.position = mid + Vector3(r * 0.4, r * 2.5, r * 11.0)
+	cam.aim_at(mid + Vector3(0.0, r * 0.6, 0.0))
+	await wait_frames(3)
+	await screenshot("%s_fold_back" % label)
 
 
 ## Close shots of the scales standing: the back from above, the flank from
@@ -284,6 +319,66 @@ func _wing_points(model: DragonModel, tag: String) -> Dictionary:
 	var rig := model.rig
 	out["tip"] = hand * ((rig.points[StringName("wing_%s_tip" % tag)] as Vector3) - rig.position_of(StringName("wing_%s_hand" % tag)))
 	out["hips"] = sk.get_bone_global_pose(sk.find_bone("hips")).origin
+	out["chest"] = sk.get_bone_global_pose(sk.find_bone("chest")).origin
+	for t: String in ["trail_e", "trail_w", "trail_f"]:
+		out[t] = sk.get_bone_global_pose(sk.find_bone("wing_%s_%s" % [tag, t])).origin
+	return out
+
+
+## How far `p` is from the nearest of the wing's three bones.
+func _segment_distance(p: Vector3, w: Dictionary) -> float:
+	var best := INF
+	for seg: Array in [["shoulder", "elbow"], ["elbow", "wrist"], ["wrist", "tip"]]:
+		var a: Vector3 = w[seg[0]]
+		var b: Vector3 = w[seg[1]]
+		var t := clampf((p - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
+		best = minf(best, p.distance_to(a.lerp(b, t)))
+	return best
+
+
+## For both folded wings as posed now: the nearest any point of a wing (along
+## its bones from the arm's middle out, and its membrane corners) comes to a
+## leg's thigh or shin less their thickness ("legs", m), the deepest its
+## bones reach into the body's cross-section ("body": 1 = on the skin, below
+## 1 inside; the membrane corners tuck in and do not count), and how low it
+## hangs under the body's middle ("low", m).
+func _wing_clearance(model: DragonModel) -> Dictionary:
+	var sk := model.skeleton
+	var r := model.def.body_radius
+	var out := {"legs": INF, "body": INF, "low": INF}
+	var legs: Array[Vector3] = []
+	for leg in DragonRig.LEGS:
+		var top := sk.get_bone_global_pose(sk.find_bone("leg_%s_upper" % leg)).origin
+		var knee := sk.get_bone_global_pose(sk.find_bone("leg_%s_lower" % leg)).origin
+		var ankle := sk.get_bone_global_pose(sk.find_bone("leg_%s_foot" % leg)).origin
+		for t: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+			legs.append(top.lerp(knee, t))
+			legs.append(knee.lerp(ankle, t))
+	for tag: String in ["l", "r"]:
+		var w := _wing_points(model, tag)
+		# The membrane's corners tuck into the flank (hidden): they count for
+		# the legs, not for the body.
+		var corners: Array[Vector3] = [w["trail_e"], w["trail_w"], w["trail_f"]]
+		var pts: Array[Vector3] = []
+		for t: float in [0.6, 0.8, 1.0]:
+			pts.append((w["shoulder"] as Vector3).lerp(w["elbow"], t))
+		for t: float in [0.25, 0.5, 0.75, 1.0]:
+			pts.append((w["elbow"] as Vector3).lerp(w["wrist"], t))
+			pts.append((w["wrist"] as Vector3).lerp(w["tip"], t))
+		var hips: Vector3 = w["hips"]
+		var chest: Vector3 = w["chest"]
+		for p in pts + corners:
+			for q in legs:
+				# Less the legs' own thickness (thigh 0.46, shin 0.3 body radii).
+				out["legs"] = minf(out["legs"], p.distance_to(q) - r * 0.4)
+			var along := clampf((p.z - chest.z) / (hips.z - chest.z), 0.0, 1.0)
+			var centre := chest.lerp(hips, along)
+			if p.z > chest.z - r and p.z < hips.z + r and not p in corners:
+				var e := Vector2(p.x / (r * 1.05), (p.y - centre.y) / r).length()
+				if e < out["body"]:
+					out["body"] = e
+					out["body_at"] = "%d of %d at %s" % [pts.find(p), pts.size(), ((p - centre) / r).snappedf(0.01)]
+			out["low"] = minf(out["low"], p.y - hips.y)
 	return out
 
 

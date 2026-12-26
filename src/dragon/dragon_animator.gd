@@ -90,6 +90,9 @@ var look_pitch := 0.0
 
 # --- Output ---
 var rotations := {}
+## Bone name -> local position, for the bones that move rather than turn
+## (the wing membrane's trailing corners, drawn in as it pleats).
+var positions := {}
 var body_pitch := 0.0
 var body_roll := 0.0
 ## Vertical offset of the body in metres.
@@ -135,8 +138,14 @@ var _display := 0.0
 var _tail_swing := 0.0
 var _head_yaw := 0.0
 var _head_pitch := 0.0
-## Each wing's folded rotations (WingFold): tag -> [arm, forearm, finger].
+## Each wing's folded rotations (WingFold): tag -> [arm, forearm, hand].
 var _folded := {}
+## Each wing's half-open rotations (WingFold.half_rotations).
+var _half := {}
+## Where each joint passes its half-open pose (WingFold.half_split).
+var _split := {}
+## Each membrane corner's [rest, pleated] local position (WingFold.pleats).
+var _pleats := {}
 
 
 func _init(def: DragonDef = null) -> void:
@@ -151,7 +160,16 @@ func _init(def: DragonDef = null) -> void:
 		at.append(Vector2(toe.y, toe.z))
 		_leg_rest[leg] = at
 	for side: float in [-1.0, 1.0]:
-		_folded["l" if side < 0.0 else "r"] = WingFold.folded_rotations(rig, side)
+		_folded["l" if side < 0.0 else "r"] = WingFold.folded_rotations(rig, _def, side)
+		var tag := "l" if side < 0.0 else "r"
+		_half[tag] = WingFold.half_rotations(rig, side)
+		var splits: Array[float] = []
+		for i in 3:
+			# From the gliding spread (arm a little up, the rest level).
+			var spread := _wing_rotation(side, 0.1 if i == 0 else 0.0, 0.0, 0.0)
+			splits.append(WingFold.half_split(spread, _half[tag][i], _folded[tag][i]))
+		_split[tag] = splits
+		_pleats.merge(WingFold.pleats(rig, side))
 	update(0.0)
 
 
@@ -479,9 +497,9 @@ func _wings() -> void:
 	arm_up = lerpf(arm_up, DISPLAY_WING_UP + sin(_time * 9.0) * 0.05, _display)
 	var fore_up := beat * 0.55 * sin(_flap_phase - 0.8)
 	var hand_up := beat * 0.6 * sin(_flap_phase - 1.6)
-	# Folded (WingFold): the arm back, the forearm forward along the flank,
-	# the finger back and up over the hips, the membrane tucked into the
-	# flank. Tucked in a stoop: most of the way to folded.
+	# Folded (WingFold), as a big bird folds: a flat Z along the flank, the
+	# arm back, the forearm forward, the hand back over the lower back, the
+	# membrane pleated under the bones. Tucked in a stoop: most of the way.
 	# The joints open in turn (shoulder, elbow, finger) and close the other
 	# way round, each eased (WingFold.joint_folds).
 	_joints = WingFold.joint_folds(maxf(_fold, _tuck * 0.8))
@@ -492,7 +510,10 @@ func _wings() -> void:
 		var spread := [_wing_rotation(side, arm_up, 0.0, 0.0), _wing_rotation(side, fore_up, 0.0, 0.0), _wing_rotation(side, hand_up, 0.0, 0.0)]
 		var bones := ["arm", "fore", "hand"]
 		for i in 3:
-			rotations[StringName("wing_%s_%s" % [tag, bones[i]])] = (spread[i] as Quaternion).slerp(folded[i], _joints[i])
+			rotations[StringName("wing_%s_%s" % [tag, bones[i]])] = WingFold.blend(spread[i], _half[tag][i], folded[i], _joints[i], _split[tag][i])
+	# The membrane fans out last and pleats first, with the hand.
+	for bone: StringName in _pleats:
+		positions[bone] = (_pleats[bone][0] as Vector3).lerp(_pleats[bone][1], _joints.z)
 
 
 ## Raise a wing bone by `up`, sweep it toward the tail by `back`, and turn its
