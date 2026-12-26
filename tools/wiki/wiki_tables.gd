@@ -307,9 +307,10 @@ func biomes() -> String:
 		for d: Resource in reg.all("dragons"):
 			if b.id in d.home_biomes:
 				home.append(d.display_name)
+		var grass := "%d %%, %.1f m tall" % [roundi(b.grass_density * 100.0), b.grass_height] if b.grass_density > 0.0 else "—"
 		rows.append(["**%s**" % b.display_name, ", ".join(plants), ", ".join(animals) if not animals.is_empty() else "—",
-				", ".join(home) if not home.is_empty() else "—"])
-	return _table(["Biome", "Plants (most first)", "Animals (most first)", "Home of"], rows)
+				", ".join(home) if not home.is_empty() else "—", grass])
+	return _table(["Biome", "Plants (most first)", "Animals (most first)", "Home of", "Grass"], rows)
 
 
 func flora() -> String:

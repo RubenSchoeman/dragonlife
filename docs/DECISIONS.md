@@ -1091,3 +1091,21 @@ Owner request 2026-11-28 (design `docs/design/kin.md`).
 | staging → main | After a play-test on `staging` (a full check only when one is due, see below); merge commit, not squash | `main` stays playable; the branches keep one history |
 | Version numbers on parallel branches | Save format and network protocol numbers: the branch merged second takes the next number (with its migration) | Two branches can bump the same version |
 | Full check | Not routine for anyone: not per task, per pull request, end of phase or staging → main. The quick check is the default; a full check is asked for when a change is risky (core code, protocol, saves, world generation, many features on staging, a release). Claude suggests it with a reason and runs it on the owner's yes | Owner: "A full check should be asked for when you think it is required"; with more people a mandatory hour-long check per change would block everyone |
+
+## Side branch `feature/grass` (2026-12-26): grass
+
+Design note `docs/design/grass.md` (frame cost measured there).
+
+| Decision | Choice | Why |
+|---|---|---|
+| Where the grass is decided | On every client from the seed: a 2 m grid of ground height, density and colour round the camera (`GrassMap`), worked out in 64 m blocks on worker threads into wrap-around textures; nothing networked or saved, nothing on a headless server | Owner: visual only, deterministic, nothing networked; a terrain sample costs ~4.5 µs, so a block is ~5 ms of a worker |
+| Placing blades | On the GPU: the vertex shader reads the textures; the CPU only lists 16 m tiles per detail level in 128 m sectors (one MultiMesh per sector and level, ~40 draws) | Per-blade CPU placement in GDScript cannot reach hundreds of thousands of blades |
+| How far and how many | Every blade within 24 m, then (24 / d)² of them, drawn 1/√ of that wider (up to 8×); 24 blades per m² at full density; 400 m range (× the view distance option, at most 416 m) | The screen stays about as full at every distance and the blade count grows only with log(distance): ~220 000 blades, +0.4 ms on a GTX 1080 Ti |
+| Look | One opaque triangle a blade turned to the camera, three hard colour bands, a world-space pixel tint; no texture, no alpha test, no shadow casting | Owner: low-res, pixelated, cheap; opaque triangles keep early depth testing |
+| Biome data | `BiomeDef.grass_density`, `grass_height`, `grass_color`, `grass_tip_color`; only the forest has grass for now | Data-driven content (architecture rule 3) |
+| Biome edges | The grass's density and colours are blended from the WorldMap's 32 m grid, the same grid the terrain's ground colour comes from | With exact 2 m biome edges grass grew on ground the terrain painted as sand |
+| Wind | `WindField`: a deterministic wind for the seed (direction wandering round a prevailing one, strength 0.15–0.65) plus gusts running along it in the shader; local time | There was no wind or weather system (only the wind sound); a look needs no shared clock |
+| Push from dragons | `GrassRules.push`: each client makes up to 16 pushers from the dragons it draws (velocity from their drawn positions): fast low passes part the grass round the body, standing flattens it a little, wing beats near the ground push it outward in pulsing rings; eased over 0.4 s | Owner: bend from dragons passing close and fast and from flaps, fed from what each machine already has |
+| Dug ground, castles, farms, roads, ancient trees | No grass there (the same tests as the flora; digs masked on the main thread) | As plants |
+| Off switch | Console `grass off`, start option `--nograss` | Measuring, and weak graphics cards (a menu option may follow) |
+

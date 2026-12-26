@@ -385,6 +385,10 @@ Part c — targeting, emotes and orders:
 
 New features follow the same loop: design note → new numbered phase here → content via `docs/ADDING_CONTENT.md`. Save formats carry a version and migrations so old worlds keep loading.
 
+### Side branches (not phases)
+
+- [x] **Grass** (`feature/grass`, 2026-12-26; design note `docs/design/grass.md`): forest grass drawn far out with GPU-placed blades, wind sway, bending from dragons and their wing beats; `BiomeDef` grass fields, `GrassRules`, `WindField`, `GrassMap`, `GrassLayer`, console `grass`; scenario `grass`. **Play-test:** walk, run, fly low and flap over forest grass; is it dense enough, does it read as pixel grass, is the bend visible? Not merged into `staging` yet.
+
 ### Backlog (unscheduled ideas)
 
 - Human economy, after Phase 29 (outline in `docs/design/economy.md`): trade at farm stores and castle markets (Phase 32), a human player building farms, walls and castles (33), barracks and recruiting soldiers (34)
