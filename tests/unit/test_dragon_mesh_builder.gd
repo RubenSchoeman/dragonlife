@@ -16,7 +16,9 @@ func test_arrays_are_complete_triangles() -> void:
 
 
 func test_stays_low_poly() -> void:
-	assert_lt((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3, 560, "triangle count")
+	var parts := DragonMeshBuilder.build_parts(rig, def, {}, true)
+	assert_lt((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3, 900, "triangle count near (with scales)")
+	assert_lt(int(parts["plain_vertices"]) / 3, 560, "triangle count far (no scales)")
 
 
 func test_every_vertex_follows_one_or_two_valid_bones() -> void:
@@ -34,7 +36,8 @@ func test_every_vertex_follows_one_or_two_valid_bones() -> void:
 
 func test_legs_are_closed_in_every_pose() -> void:
 	# Corners match only with the same bones and weights, so no pose opens a gap.
-	assert_eq(DragonMeshBuilder.open_edges(arrays, DragonMeshBuilder.leg_bones(rig)), 0)
+	var parts := DragonMeshBuilder.build_parts(rig, def, {}, true)
+	assert_eq(DragonMeshBuilder.open_edges(parts["arrays"], DragonMeshBuilder.leg_bones(rig), parts["plain_vertices"]), 0)
 
 
 func test_the_whole_skin_is_closed() -> void:
@@ -43,7 +46,8 @@ func test_the_whole_skin_is_closed() -> void:
 	var every := PackedInt32Array()
 	for i in rig.bone_count():
 		every.append(i)
-	assert_eq(DragonMeshBuilder.open_edges(arrays, every), 0)
+	var parts := DragonMeshBuilder.build_parts(rig, def, {}, true)
+	assert_eq(DragonMeshBuilder.open_edges(parts["arrays"], every, parts["plain_vertices"]), 0)
 
 
 func test_open_edges_finds_a_hole() -> void:
@@ -58,6 +62,58 @@ func test_open_edges_finds_a_hole() -> void:
 			break
 	cut[Mesh.ARRAY_VERTEX] = verts
 	assert_gt(DragonMeshBuilder.open_edges(cut, leg), 0)
+
+
+func test_scales_come_last_and_leave_the_rest_alone() -> void:
+	var with := DragonMeshBuilder.build_parts(rig, def, {}, true)
+	var without := DragonMeshBuilder.build_parts(rig, def, {}, false)
+	var plain: int = with["plain_vertices"]
+	var bare: PackedVector3Array = without["arrays"][Mesh.ARRAY_VERTEX]
+	assert_eq(plain, bare.size(), "the skin is the same with or without scales")
+	assert_eq(DragonMeshBuilder.scale_triangles(without), 0)
+	var scales := DragonMeshBuilder.scale_triangles(with)
+	assert_between(scales, 150, 350, "scales add a few hundred triangles")
+	var verts: PackedVector3Array = with["arrays"][Mesh.ARRAY_VERTEX]
+	assert_eq(verts.slice(0, plain), bare, "scales are appended after the skin")
+
+
+func test_scales_are_symmetric_and_on_the_body() -> void:
+	var parts := DragonMeshBuilder.build_parts(rig, def, {}, true)
+	var verts: PackedVector3Array = parts["arrays"][Mesh.ARRAY_VERTEX]
+	var box := AABB(verts[parts["plain_vertices"]], Vector3.ZERO)
+	var mirrored := 0
+	var points := {}
+	for i in range(parts["plain_vertices"], verts.size()):
+		box = box.expand(verts[i])
+		points[verts[i].snappedf(0.001)] = true
+	for p: Vector3 in points:
+		if points.has((p * Vector3(-1.0, 1.0, 1.0)).snappedf(0.001)):
+			mirrored += 1
+	assert_almost_eq(box.get_center().x, 0.0, 0.001, "symmetric")
+	assert_gt(mirrored, points.size() * 0.97, "every corner has its mirror image")
+	assert_lt(box.size.x, def.body_radius * 2.6, "no wider than the body")
+	assert_gt(box.position.y, 0.0, "above the ground")
+
+
+func test_far_level_drops_the_scales() -> void:
+	var mesh := DragonMeshBuilder.build(rig, def, {}, true)
+	var surface := RenderingServer.mesh_get_surface(mesh.get_rid(), 0)
+	assert_eq((surface["lods"] as Array).size(), 1, "one far level")
+	var parts := DragonMeshBuilder.build_parts(rig, def, {}, true)
+	assert_eq(int(surface["lods"][0]["index_data"].size() / 2), int(parts["plain_vertices"]), "it draws only the skin (16-bit indices)")
+	assert_gt(DragonMeshBuilder.scale_lod_key(def), 0.0)
+	var young := GrowthRules.grown_def(def, GrowthRules.by_id(&"hatchling"))
+	assert_lt(DragonMeshBuilder.scale_lod_key(young), DragonMeshBuilder.scale_lod_key(def), "a young dragon drops them nearer")
+	var plain := DragonMeshBuilder.build(rig, def, {}, false)
+	assert_eq((RenderingServer.mesh_get_surface(plain.get_rid(), 0).get("lods", []) as Array).size(), 0, "no far level without scales")
+
+
+func test_normals_are_unit_length() -> void:
+	var bad := 0
+	for n in arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array:
+		if absf(n.length() - 1.0) > 0.001:
+			bad += 1
+	assert_eq(bad, 0)
 
 
 func test_size_matches_the_design() -> void:

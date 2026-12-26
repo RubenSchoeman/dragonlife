@@ -43,12 +43,30 @@ func run() -> void:
 	for key: String in defs:
 		var def: DragonDef = defs[key]
 		var rig := DragonRig.new(def)
-		var arrays := DragonMeshBuilder.build_arrays(rig, def)
+		var parts := DragonMeshBuilder.build_parts(rig, def, {}, true)
+		var arrays: Array = parts["arrays"]
 		var tris: int = arrays[Mesh.ARRAY_VERTEX].size() / 3
+		var scales := DragonMeshBuilder.scale_triangles(parts)
 		note("tris_" + key, tris)
+		note("scale_tris_" + key, scales)
 		check(tris < 1400, "%s: under 1400 triangles (%d)" % [key, tris])
-		var open := DragonMeshBuilder.open_edges(arrays, DragonMeshBuilder.leg_bones(rig))
+		check(scales > 0, "%s: has scales (%d triangles)" % [key, scales])
+		var open := DragonMeshBuilder.open_edges(arrays, DragonMeshBuilder.leg_bones(rig), parts["plain_vertices"])
 		check(open == 0, "%s: the legs are closed (%d open edges)" % [key, open])
+	# The console switch rebuilds the dragons drawn here (the player's too).
+	var said := DebugConsole.execute("scales off")
+	check(said.begins_with("Scales off"), "`scales off` (%s)" % said)
+	var player_model := dragon().model
+	var plain := 0
+	if player_model != null:
+		plain = (player_model.mesh_instance.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	DebugConsole.execute("scales on")
+	if player_model != null:
+		var n := (player_model.mesh_instance.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		check(n > plain, "`scales on` gives the player's dragon its scales back (%d > %d vertices)" % [n, plain])
+	said = DebugConsole.execute("scales")
+	check(said.begins_with("Scales on"), "`scales` tells the state (%s)" % said)
+	note("scales_command", said)
 	if is_headless():
 		return
 

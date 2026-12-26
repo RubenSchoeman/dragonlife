@@ -25,6 +25,7 @@ These are the most useful ones for playing and testing.
 | `bloodline` | Your generation and who you would live on as |
 | `dragontypes` | Every species with its main numbers |
 | `dragon` | Your movement mode and speed (says `human` when you play one) |
+| `scales [on\|off]` | Scales on every dragon drawn on your machine (on by default; for measuring), and how many triangles they add |
 | `weapon`, `weapon next`, `weapon <sword\|spear\|bow\|crossbow\|lance>` | A human: what you hold and what it is doing; take up another weapon |
 | `ride`, `ride on`, `ride off`, `ride horse`, `ride hurt <n>` | A human: what you ride; get on the nearest tame horse or off it; put a tame horse beside you; the horse takes `n` damage (server) |
 

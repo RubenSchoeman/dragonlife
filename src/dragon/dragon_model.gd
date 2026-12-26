@@ -15,6 +15,11 @@ var animator: DragonAnimator
 var streaks: WingStreaks
 
 var _bone_index := {}
+## Parts torn off (a dead dragon), kept for a rebuild.
+var _missing := {}
+
+## Every DragonModel is in this group (console `scales` rebuilds them).
+const GROUP := &"dragon_models"
 
 
 func _init(p_def: DragonDef = null) -> void:
@@ -24,6 +29,7 @@ func _init(p_def: DragonDef = null) -> void:
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	pivot = Node3D.new()
 	pivot.name = "Pivot"
 	pivot.position = Vector3(0.0, def.leg_length, 0.0)
@@ -95,7 +101,13 @@ func eye_position() -> Vector3:
 ## Draws the body without the parts torn off it (a dead dragon): shape ->
 ## how many are gone (PartRules.missing).
 func show_missing(missing: Dictionary) -> void:
-	mesh_instance.mesh = DragonMeshBuilder.build(rig, def, missing)
+	_missing = missing
+	rebuild()
+
+
+## Builds the mesh again (after `DragonMeshBuilder.scales_enabled` changed).
+func rebuild() -> void:
+	mesh_instance.mesh = DragonMeshBuilder.build(rig, def, _missing)
 
 
 func _process(delta: float) -> void:

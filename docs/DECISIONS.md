@@ -1118,3 +1118,17 @@ Design note `docs/design/grass.md` (frame cost measured there).
 | Never past the terrain | Trees are kept to `min(tree distance, terrain distance)` (`GameOptions.tree_range`) | Trees past the land's edge would float over nothing |
 | Old options files | Options `version` 2; a version 1 file gets 640 m × its view distance ratio (nearest choice) | Trees stay as far as they were before the option |
 | How far it can go | Choices end at 3072 m, the terrain's furthest (view distance 150 %). Measured over inland forest (scenario `tree_distance`, real renderer, vsync off, 1280 × 720, GTX 1080 Ti, seed 1): 640 m: 2.4k trees, 445 MultiMeshes, 1.25 ms frame; 1280 m: 7.4k, 1.5k, 1.37 ms; 2048 m: 14.8k, 2.7k, 1.53 ms; 3072 m: 29.9k, 5.7k, 2.45 ms, 6.8 s to load from 640 m | Cheap enough to offer; the default stays 640 m so nothing changes unless a player asks. Not measured: flying fast at 3072 m (cells load at 2 a frame), memory, weaker GPUs. A far LOD (impostors or merged far cells) would be the next step if more is wanted |
+
+## Side branch `feature/dragon-scales` (2026-12-26): scales and closed legs
+
+Owner request. Design note `docs/design/dragon.md`, "Scales and closed legs" (frame cost measured there).
+
+| Decision | Choice | Why |
+|---|---|---|
+| See-through legs | One closed five-sided tube per leg (thigh, knee, shin, ankle, foot), rings shared, knee and ankle rings weighted half to each bone, both ends capped; every other prism capped, every spike given a base | The three open prisms per leg had mismatched rings and an offset foot: 124 open edges per dragon. Shared corners with the same bones and weights stay closed in every pose |
+| Closedness as a test | `DragonMeshBuilder.open_edges`: edges of only one triangle, corners matched by rest position, bones and weights; zero on the whole far-level skin of every species, stage and hybrid | A pose-independent check, no screenshots needed to keep it closed |
+| Scale look | Overlapping shingles (two flat triangles each, the rear edge narrower, standing off 0.12 of the body radius and 32 % darker), 5 and 4 across in staggered rows over the back, flanks, neck and tail, one row round each shin; none on the head, belly or wings | Fits the flat-shaded low-poly style (rule 8). A pointed kite shape was tried first and read as spines, not scales |
+| Scale colours | From the dragon's own colours: body colour, rows lighter and darker in turn, the middle of the back 22 % toward the wing colour | Works for every species and tint with no new content fields; a hybrid's wing tint shows on its back |
+| Cost | About 290 triangles on top of about 500 (fire adult 790 near, 498 far); the same surface and draw call; a second index array without the scales is the far level (Godot mesh LOD), key = 0.8 × the scale lift (an adult's go at 35–45 m at 1280 px, about 60 m at 1920; a hatchling's within 20 m) | Performance first: measured no change beyond noise even with the scales drawn out to 190 m (24 animated adults: 2.77 ms with and without; `perf_full` within noise). A second mesh or MeshInstance would add draw calls or swaps |
+| Off switch | Console `scales on\|off` (this machine, until restart); no menu option | For measuring; the cost is too small to need a setting |
+| The splinter dragon's high-detail model | Not used: ideas only (staggered rows, two-bone skinning along the spine) | About 12 300 triangles a dragon is far over budget for every dragon on screen |

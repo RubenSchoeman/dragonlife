@@ -2,12 +2,34 @@ class_name DragonMeshBuilder
 extends RefCounted
 ## Builds the dragon's skinned low-poly mesh for a DragonRig: one surface,
 ## vertex colours, flat normals. A vertex follows one bone, or two at a leg
-## joint. Use `build()` for a mesh or `build_arrays()` for the raw arrays.
+## joint and under a scale. Scales come last in the arrays, so a second index
+## array without them is the far detail level (one draw call either way).
+## Use `build()` for a mesh or `build_arrays()` for the raw arrays.
 ## See docs/design/dragon.md, "Scales and closed legs".
 
 const SIDES := 6
 ## Sides of a leg's tube.
 const LEG_SIDES := 5
+## Scales across the back and flanks (over the tube's four upper faces) in
+## one row, and across the next row (half a scale round, so they stagger).
+const SCALES_ACROSS := 5
+## How far a scale's rear edge stands off the body (share of the body's
+## radius there), how long a row is against a scale's width (rows per
+## segment are rounded from it, one to three), how far a scale reaches over
+## the row behind it (share of a row), and how wide its rear edge is against
+## its root.
+const SCALE_LIFT := 0.12
+const SCALE_ROW_LENGTH := 1.0
+const SCALE_OVERLAP := 0.25
+const SCALE_TAPER := 0.7
+## The far detail level (no scales) is drawn from about the distance where
+## a scale's lift is 1 / SCALE_LOD_FACTOR pixels: Godot switches at about
+## key × viewport width / 1.5 metres, the key being this many times the lift
+## (see `scale_lod_key`). Measured at 1280 px wide: an adult's scales go
+## between 35 and 45 m (about 60 m at 1920 px), a hatchling's within 20 m.
+const SCALE_LOD_FACTOR := 0.8
+## Whether new dragon meshes get scales (console `scales on|off`).
+static var scales_enabled := true
 
 var _rig: DragonRig
 var _def: DragonDef
@@ -18,19 +40,43 @@ var _normals := PackedVector3Array()
 var _colors := PackedColorArray()
 var _bones := PackedInt32Array()
 var _weights := PackedFloat32Array()
+## Spine rings and their stations, and each leg's rings, kept for the scales.
+var _spine_rings: Array = []
+var _spine_stations: Array = []
+## Leg -> [rings, stations] of its tube.
+var _leg_tubes := {}
 
 
 ## `missing`: parts torn off a dead dragon (shape -> how many, see
 ## PartRules.missing): horns and claws are left out, a lost scale is a bare
 ## patch on the flank.
-static func build(rig: DragonRig, def: DragonDef, missing: Dictionary = {}) -> ArrayMesh:
+static func build(rig: DragonRig, def: DragonDef, missing: Dictionary = {}, scales: bool = scales_enabled) -> ArrayMesh:
+	var parts := build_parts(rig, def, missing, scales)
+	var arrays: Array = parts["arrays"]
+	var plain: int = parts["plain_vertices"]
+	var total: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var lods := {}
+	if plain < total:
+		# Every vertex once, in order; the far level stops before the scales.
+		var all := PackedInt32Array()
+		all.resize(total)
+		for i in total:
+			all[i] = i
+		arrays[Mesh.ARRAY_INDEX] = all
+		lods[scale_lod_key(def)] = all.slice(0, plain)
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, build_arrays(rig, def, missing))
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
 	return mesh
 
 
 ## Mesh arrays (see Mesh.ArrayType): vertices, normals, colours, bones, weights.
-static func build_arrays(rig: DragonRig, def: DragonDef, missing: Dictionary = {}) -> Array:
+static func build_arrays(rig: DragonRig, def: DragonDef, missing: Dictionary = {}, scales: bool = scales_enabled) -> Array:
+	return build_parts(rig, def, missing, scales)["arrays"]
+
+
+## {"arrays": mesh arrays, "plain_vertices": how many vertices come before
+## the scales (all of them without scales)}.
+static func build_parts(rig: DragonRig, def: DragonDef, missing: Dictionary = {}, scales: bool = scales_enabled) -> Dictionary:
 	var b := DragonMeshBuilder.new()
 	b._rig = rig
 	b._def = def
@@ -42,6 +88,9 @@ static func build_arrays(rig: DragonRig, def: DragonDef, missing: Dictionary = {
 	b._bare_patches(int(missing.get(&"scale", 0)))
 	b._wing(&"l", -1.0)
 	b._wing(&"r", 1.0)
+	var plain := b._verts.size()
+	if scales:
+		b._scales()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = b._verts
@@ -49,8 +98,15 @@ static func build_arrays(rig: DragonRig, def: DragonDef, missing: Dictionary = {
 	arrays[Mesh.ARRAY_COLOR] = b._colors
 	arrays[Mesh.ARRAY_BONES] = b._bones
 	arrays[Mesh.ARRAY_WEIGHTS] = b._weights
-	return arrays
+	return {"arrays": arrays, "plain_vertices": plain}
 
+
+## The LOD key of the far level (Godot: the size in model units that, once
+## under the LOD threshold of a pixel on screen, lets it drop the scales):
+## the scale lift on the body, times SCALE_LOD_FACTOR. Smaller dragons drop
+## them nearer.
+static func scale_lod_key(def: DragonDef) -> float:
+	return def.body_radius * SCALE_LIFT * SCALE_LOD_FACTOR
 
 
 ## Tube from tail tip to snout, with a ridge of spikes along the back.
@@ -85,6 +141,8 @@ func _spine() -> void:
 		rings.append(_ring(stations[i][0], next - prev, stations[i][1], stations[i][2]))
 	for i in stations.size() - 1:
 		_tube(rings[i], rings[i + 1], stations[i][0], stations[i + 1][0], stations[i][3], stations[i + 1][3])
+	_spine_rings = rings
+	_spine_stations = stations
 	var first: Array = stations[0]
 	var last: Array = stations[stations.size() - 1]
 	_cap(rings[0], rig.points[&"tail_tip"], first[0], first[3])
@@ -210,6 +268,7 @@ func _leg(leg: StringName, clawed: bool = true) -> void:
 	# Top cap: a point up inside the body. Toe cap: a blunt point.
 	_fan(rings[0], top + Vector3(0.0, 0.25, 0.0) * k + Vector3.UP * r * 0.3, stations[0][0], upper, skin)
 	_fan(rings[rings.size() - 1], toe + Vector3(0.0, 0.0, -0.06) * k, ball, foot, colors[3])
+	_leg_tubes[leg] = [rings, stations]
 	if clawed:
 		_spike(toe + Vector3(0.0, 0.06, 0.04) * k, toe + Vector3(0.0, -0.01, -r * 0.42), r * 0.1, foot, _def.color_horn)
 
@@ -277,8 +336,90 @@ func _wing(tag: StringName, side: float) -> void:
 	_tri2(wrist, tip, trail_finger, hand, hand, hand, c)
 	_tri2(wrist, trail_finger, trail_wrist, hand, hand, fore, c.darkened(0.1))
 
+## Scales: staggered rows of overlapping plates (like roof shingles) over the
+## back, flanks, neck and tail (rear edge to the tail), and round each shin
+## (rear edge to the foot). Two flat triangles each: the root on the skin,
+## the narrower rear edge standing off it and shaded. Built last (the far
+## detail level leaves them out).
+func _scales() -> void:
+	var head := _spine_stations.size() - 3  # the head station: no scales on the head
+	var row := 0
+	for i in range(head - 1, -1, -1):
+		# From the neck back to the tail tip; a scale's root is on the
+		# head side of its segment (ring i + 1), its tip towards ring i.
+		var a: PackedVector3Array = _spine_rings[i + 1]
+		var b: PackedVector3Array = _spine_rings[i]
+		var ca: Vector3 = _spine_stations[i + 1][0]
+		var cb: Vector3 = _spine_stations[i][0]
+		var strip_a := PackedVector3Array([a[5], a[0], a[1], a[2], a[3]])
+		var strip_b := PackedVector3Array([b[5], b[0], b[1], b[2], b[3]])
+		var width := a[0].distance_to(a[1]) * 4.0 / SCALES_ACROSS
+		var rows := clampi(roundi(ca.distance_to(cb) / (width * SCALE_ROW_LENGTH)), 1, 3)
+		for j in rows:
+			var across := SCALES_ACROSS if row % 2 == 0 else SCALES_ACROSS - 1
+			var t0 := float(j) / rows
+			var t1 := minf(float(j + 1 + SCALE_OVERLAP) / rows, 1.0)
+			var shade := _def.color_body.darkened(0.08 if row % 2 == 0 else 0.0)
+			for n in across:
+				# Across the strip 0..4, centred on the back's middle (2).
+				var u := 2.0 + (float(n) - (across - 1) * 0.5) * 4.0 / SCALES_ACROSS
+				var color := shade.lerp(_def.color_wing, 0.22) if absf(u - 2.0) < 0.7 else shade
+				_scale(strip_a, strip_b, ca, cb, _spine_stations[i + 1][3], _spine_stations[i][3], u, 4.0 / SCALES_ACROSS, t0, t1, color)
+			row += 1
+	for leg: StringName in _leg_tubes:
+		var rings: Array = _leg_tubes[leg][0]
+		var stations: Array = _leg_tubes[leg][1]
+		# Shin: knee ring (1) to ankle ring (2), one row round the leg.
+		var ring_a: PackedVector3Array = rings[1]
+		var ring_b: PackedVector3Array = rings[2]
+		var closed_a := ring_a.duplicate()
+		closed_a.append(ring_a[0])
+		var closed_b := ring_b.duplicate()
+		closed_b.append(ring_b[0])
+		for n in LEG_SIDES:
+			_scale(closed_a, closed_b, stations[1][0], stations[2][0], stations[1][3], stations[2][3],
+					n + 0.5, 1.0, 0.05, 0.75, _def.color_body.darkened(0.06))
 
 
+## One scale on the strip of faces between the point rows `a` (t = 0) and
+## `b` (t = 1): centred `u` across (in faces), `w` faces wide, from `t0` to
+## `t1`. Its corners blend the two rings' bones by how far along they lie.
+func _scale(a: PackedVector3Array, b: PackedVector3Array, ca: Vector3, cb: Vector3, bone_a: Variant, bone_b: Variant,
+		u: float, w: float, t0: float, t1: float, color: Color) -> void:
+	var c0 := ca.lerp(cb, t0)
+	var c1 := ca.lerp(cb, t1)
+	var left := _strip_point(a, b, u - w * 0.5, t0)
+	var right := _strip_point(a, b, u + w * 0.5, t0)
+	var back_left := _strip_point(a, b, u - w * 0.5 * SCALE_TAPER, t1)
+	var back_right := _strip_point(a, b, u + w * 0.5 * SCALE_TAPER, t1)
+	var lift := _strip_point(a, b, u, t0).distance_to(c0) * SCALE_LIFT
+	# The root just off the skin (no flicker), the rear edge well up.
+	left += (left - c0).normalized() * lift * 0.1
+	right += (right - c0).normalized() * lift * 0.1
+	back_left += (back_left - c1).normalized() * lift
+	back_right += (back_right - c1).normalized() * lift
+	var spec0: Variant = _blend(bone_a, bone_b, t0)
+	var spec1: Variant = _blend(bone_a, bone_b, t1)
+	var inside := c0.lerp(c1, 0.5)
+	var dark := color.darkened(0.32)
+	_tri_colors(left, right, back_right, spec0, spec0, spec1, [color, color, dark], inside)
+	_tri_colors(left, back_right, back_left, spec0, spec1, spec1, [color, dark, dark], inside)
+
+
+## The point `u` faces across (0 = the first point of the rows) and `t` of
+## the way from row `a` to row `b`.
+func _strip_point(a: PackedVector3Array, b: PackedVector3Array, u: float, t: float) -> Vector3:
+	var f := clampi(floori(u), 0, a.size() - 2)
+	var s := u - f
+	return a[f].lerp(a[f + 1], s).lerp(b[f].lerp(b[f + 1], s), t)
+
+
+## The bone spec `t` of the way from spec `a` to spec `b` (two single bones,
+## or a single bone and a half-and-half joint: the nearer bones win).
+func _blend(a: Variant, b: Variant, t: float) -> Variant:
+	if a is StringName and b is StringName:
+		return a if a == b else [a, b, t]
+	return a if t < 0.5 else b
 
 
 ## Ring of SIDES points around `center`, across the direction `along`.
@@ -372,6 +513,14 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, bone_a: Variant, bone_b: Variant, 
 		_push(a, b, c, bone_a, bone_b, bone_c, color, normal)
 
 
+## Like `_tri`, with a colour for each corner (a scale's shaded rear edge).
+func _tri_colors(a: Vector3, b: Vector3, c: Vector3, bone_a: Variant, bone_b: Variant, bone_c: Variant, colors: Array, inside: Vector3) -> void:
+	var normal := (c - a).cross(b - a)
+	if normal.dot((a + b + c) / 3.0 - inside) < 0.0:
+		_push(a, c, b, bone_a, bone_c, bone_b, colors[0], -normal, [colors[0], colors[2], colors[1]])
+	else:
+		_push(a, b, c, bone_a, bone_b, bone_c, colors[0], normal, colors)
+
 
 ## A thin triangle visible from both sides (wing membrane, back ridge).
 func _tri2(a: Vector3, b: Vector3, c: Vector3, bone_a: Variant, bone_b: Variant, bone_c: Variant, color: Color) -> void:
@@ -412,12 +561,17 @@ static func leg_bones(rig: DragonRig) -> PackedInt32Array:
 	return out
 
 
+## How many triangles of `build_parts`'s result are scales (drawn near only).
+static func scale_triangles(parts: Dictionary) -> int:
+	var total: int = (parts["arrays"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	return (total - int(parts["plain_vertices"])) / 3
+
 
 ## Edges of the triangles that follow only `bones` that border just one
 ## triangle: holes you could see through. Corners count as the same only at
 ## the same rest position with the same bones and weights, so a mesh with
 ## none stays closed in every pose. `vertices`: look at only the first so
-## many.
+## many (the skin under the scales, which are open plates on top of it).
 static func open_edges(arrays: Array, bones: PackedInt32Array, vertices: int = -1) -> int:
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	if vertices >= 0:

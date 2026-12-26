@@ -98,14 +98,17 @@ An adult is about 9 m from nose to tail tip, wingspan about 14 m.
 - Two flat triangles each. Colours come from the dragon's own: body colour, rows a little lighter and darker in turn, the scales down the middle of the back leaning 22 % toward the wing colour, the rear edge 32 % darker. So every species, stage and hybrid (whose wings take the other parent's tint) gets matching scales with no new content fields.
 - Each corner follows the two bones of its segment by how far along it lies, so scales stay on the skin as the body bends.
 
-**Cost and detail levels.** Scales add about 290 triangles to the about 500 of the skin (fire adult 790 in all, was 412) and no draw call: they are appended after the skin in the same surface, and the mesh has a second index array without them (Godot mesh LOD). Godot drops to it when a scale's lift is under about three pixels: an adult's scales go at about 45 m at 1280 px wide (70 m at 1920), a hatchling's nearer (the key scales with the body). Console `scales [on|off|stats]` rebuilds every dragon (for measuring). Measured on a GTX 1080 Ti at 1280×720 (`tools/screenshot.sh`):
+**Cost and detail levels.** Scales add about 290 triangles to the about 500 of the skin (fire adult 790 in all, was 412) and no draw call: they are appended after the skin in the same surface, and the mesh has a second index array without them (Godot mesh LOD). Godot drops to it at about key × viewport width / 1.5 m, the key being 0.8 × the scale lift (`SCALE_LOD_FACTOR`; a scale's lift is then about a pixel): measured at 1280 px wide, an adult's scales go between 35 and 45 m (about 60 m at 1920), a hatchling's within 20 m (the key scales with the body). Console `scales [on|off]` rebuilds every dragon (for measuring). Measured on a GTX 1080 Ti at 1280×720 (`tools/screenshot.sh`); the "after" numbers were taken with a LOD key 3.75× today's (scales drawn out to about 190 m), so they are an upper bound:
 
 | Measure | Before | After |
 |---|---|---|
 | Triangles, fire adult (near / far) | 412 | 790 / 498 |
-| `dragon_look` crowd, 24 animated adults 12–160 m (scales off / on) | 2.74 ms avg, 3.48 ms p99 | 2.76 / 2.78 ms avg, 3.50 / 3.60 ms p99 |
-| `perf_full` nest (player, mother, herd) | 1.72 ms avg, 3.38 ms p99 | see below |
-| `perf_full` flight past a wild dragon | 1.77 ms avg, 3.85 ms p99 | see below |
+| Triangles, other adults (near / far) | earth 418, ice 417, water 416 | earth 766 / 510, ice 798 / 506, water 794 / 502 |
+| `dragon_look` crowd, 24 animated adults 12–160 m (scales off / on) | 2.74 ms avg, 3.48 ms p99 | 2.77 / 2.77 ms avg, 3.76 / 3.60 ms p99; +27k triangles drawn (all passes), no extra draw calls |
+| `perf_full` nest (player, mother, herd) | 1.72 ms avg, 3.38 ms p99 | 1.78 ms avg, 3.44 ms p99 |
+| `perf_full` flight past a wild dragon | 1.77 ms avg, 3.85 ms p99 | 1.72 ms avg, 3.51 ms p99 |
+
+The differences are within run-to-run noise: the dragons' triangles are a small share of a frame. Checked by hand that the far level works (one fire dragon in front of the camera, triangles drawn with it shown minus hidden): with factor 1.5 an adult drew 790 a pass at 30 m and 498 from 100 m; with 0.8, 790 at 35 m and 498 from 45 m, a hatchling 498 from 20 m.
 
 Tests: `test_dragon_mesh_builder` (legs and the whole skin closed, scales last and symmetric, far level without them), `test_dragon_types` (every species), `test_part_rules` (spikes now have a base); scenario `dragon_look` (every species at every stage and two hybrids closed and scaled; close shots of the legs standing, walking, running and flying; a line-up; the crowd measurement).
 
