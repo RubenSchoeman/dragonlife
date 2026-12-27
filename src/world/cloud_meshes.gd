@@ -34,6 +34,10 @@ static func build_arrays(s: CloudSpec) -> Array:
 	var top := maxf(1.0, s.top() - s.center.y)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = s.shape_seed + 17
+	# Each cloud its own: lumpier or smoother, and a base darker the thicker
+	# it is.
+	var lump := d.lumpiness * rng.randf_range(0.7, 1.4)
+	var base_col := d.color_base.darkened(rng.randf() * 0.08 + clampf(top / 1500.0, 0.0, 1.0) * 0.12)
 	var corner := PackedVector3Array()
 	corner.resize(_unit_verts.size())
 	var k := 0
@@ -41,7 +45,7 @@ static func build_arrays(s: CloudSpec) -> Array:
 		var c := s.blob_centers[b]
 		var r := s.blob_radii[b]
 		for i in _unit_verts.size():
-			var p := c + _unit_verts[i] * r * (1.0 + rng.randf_range(-d.lumpiness, d.lumpiness))
+			var p := c + _unit_verts[i] * r * (1.0 + rng.randf_range(-lump, lump))
 			p.y = maxf(p.y, 0.0)  # flat base
 			corner[i] = p
 		var blob_shade := rng.randf_range(-0.04, 0.03)
@@ -52,7 +56,7 @@ static func build_arrays(s: CloudSpec) -> Array:
 			var nrm := (pb - pa).cross(pc - pa)
 			nrm = nrm.normalized() if nrm.length_squared() > 0.000001 else Vector3.DOWN
 			var h := (pa.y + pb.y + pc.y) / 3.0 / top
-			var col := d.color_base.lerp(d.color_top, smoothstep(0.0, 0.65, h))
+			var col := base_col.lerp(d.color_top, smoothstep(0.0, 0.65, h))
 			col = col.darkened(blob_shade) if blob_shade >= 0.0 else col.lightened(-blob_shade)
 			col = col.darkened(rng.randf() * 0.04)
 			# Godot's front faces are clockwise seen from outside.

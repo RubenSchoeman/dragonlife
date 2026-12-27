@@ -150,6 +150,9 @@ func _validate() -> void:
 	for cloud: CloudDef in all_raw("clouds"):
 		if not CloudDef.SHAPES.has(cloud.shape):
 			_problems.append("cloud %s: unknown shape '%s'" % [cloud.id, cloud.shape])
+		for form in cloud.forms:
+			if not CloudShape.HEAP_FORMS.has(form):
+				_problems.append("cloud %s: unknown form '%s'" % [cloud.id, form])
 		if cloud.weight <= 0.0 or cloud.blobs.x < 1 or cloud.blobs.y < cloud.blobs.x:
 			_problems.append("cloud %s: weight over 0 and blobs min..max from 1" % cloud.id)
 	for w: WeatherDef in all_raw("weather"):

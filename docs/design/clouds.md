@@ -42,6 +42,13 @@ up into every kind.
   networked or saved.
 - `CloudShape` turns a cloud into blobs (local centre + radii) from the
   cloud's own seed; the mesh and the shadow both come from these blobs.
+- Heaps vary (owner play-test 2026-12-27: "most clouds look the same"): each
+  takes a form from its kind's `forms` (dome, twin towers, a ridge of domes,
+  lopsided over a low shelf, flat-topped with turrets, a cluster grown
+  together) and draws its own outline wobble, dome sharpness, blob size
+  (chunky or fine, with the blob count to match), squash, lumpiness and base
+  shade. Every crown gets a full column under it, so no top floats free.
+  Scenario `cloud_gallery` shows eight of each cumulus kind side by side.
 
 ## Drawing (`CloudLayer`, client only)
 

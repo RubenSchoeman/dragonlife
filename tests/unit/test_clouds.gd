@@ -110,7 +110,7 @@ func test_cumulus_is_impressive() -> void:
 func test_blobs_sit_on_the_base_and_inside_the_box() -> void:
 	for d: CloudDef in _defs():
 		var s := _spec(d.id)
-		assert_between(s.blob_centers.size(), d.blobs.x, d.blobs.y + 1, "%s blob count" % d.id)
+		assert_between(s.blob_centers.size(), d.blobs.x / 2, d.blobs.y * 2 + 6, "%s blob count" % d.id)
 		for i in s.blob_centers.size():
 			var c := s.blob_centers[i]
 			assert_gte(c.y, 0.0, "%s blob above the base" % d.id)
@@ -203,18 +203,28 @@ func test_content_registry_rejects_a_bad_shape() -> void:
 	assert_false(CloudDef.SHAPES.has(d.shape))
 
 
-func test_a_heap_can_have_several_crowns() -> void:
-	var most := 0
-	for seed_n in range(1, 30):
+func test_cumulus_come_in_many_forms() -> void:
+	var forms := {}
+	var ratios := PackedFloat32Array()
+	var offsets := PackedFloat32Array()
+	for seed_n in range(1, 61):
 		var s := _spec(&"cumulus", seed_n)
-		# Crown blobs come first; count blobs whose top is above 70 % of the
-		# height among the first three.
-		var crowns := 0
-		for i in mini(3, s.blob_centers.size()):
-			if s.blob_centers[i].y + s.blob_radii[i].y > s.tall * 0.5:
-				crowns += 1
-		most = maxi(most, crowns)
-	assert_gte(most, 2, "some cumulus have more than one dome")
+		forms[s.form] = true
+		ratios.append((s.top() - s.center.y) / s.reach())
+		# Where the tallest blob stands, as a share of the reach.
+		var best := 0
+		for i in s.blob_centers.size():
+			if s.blob_centers[i].y + s.blob_radii[i].y > s.blob_centers[best].y + s.blob_radii[best].y:
+				best = i
+		var c := s.blob_centers[best]
+		offsets.append(Vector2(c.x, c.z).length() / s.reach())
+	gut.p("forms %s" % [forms.keys()])
+	assert_eq(forms.size(), CloudShape.HEAP_FORMS.size(), "every form among 60 cumulus")
+	var sr := Array(ratios)
+	var so := Array(offsets)
+	assert_gt(sr.max() / sr.min(), 1.4, "forms alone: some tall and narrow, some low and wide (%.2f..%.2f)" % [sr.min(), sr.max()])
+	assert_gt(so.max(), 0.3, "some peaks well off the middle (%.2f)" % so.max())
+	assert_lt(so.min(), 0.15, "some peaks in the middle (%.2f)" % so.min())
 
 
 func test_tops_lean_downwind() -> void:

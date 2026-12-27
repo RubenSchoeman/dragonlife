@@ -15,6 +15,8 @@ var tall := 0.0
 ## Turn round y (rad) of the cloud's local x axis.
 var yaw := 0.0
 var shape_seed := 0
+## The form CloudShape built a heap in (CloudShape.HEAP_FORMS), else &"".
+var form: StringName = &""
 ## The direction the wind blows (rad, as Vector2.from_angle in x, z), for
 ## the lean.
 var wind_angle := 0.0
