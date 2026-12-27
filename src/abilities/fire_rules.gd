@@ -20,6 +20,10 @@ const SPREAD_EVERY := 1.0
 ## Chance a second that a burning plant lights a fully flammable neighbour
 ## right next to it (falls off to 0 at its reach).
 const SPREAD_PER_SECOND := 0.12
+## A plant whose foot stands this far inside burning ground's reach (m, plus
+## half its size) catches for sure once the ground is hot: nothing stands
+## unburnt in charred grass (owner play-test 2026-12-27).
+const GROUND_ENGULF := 0.4
 ## Chance a second that burning ground lights a fully flammable plant in reach.
 const GROUND_LIGHT_PER_SECOND := 0.35
 ## Chance per breath hit pass (10 a second) that a fully flammable plant in
@@ -31,7 +35,7 @@ const AFTER_BURN_DPS := 4.0
 const AFTER_BURN_SECONDS := 3.0
 ## Default limits (the `fire` console command changes them): plants one
 ## blaze may light over its life, fires burning at once, burnt plants kept.
-const MAX_BLAZE := 40
+const MAX_BLAZE := 150
 const MAX_FIRES := 300
 const MAX_BURNT := 4000
 ## In-game days a burnt plant takes to grow back, and a knocked-down one

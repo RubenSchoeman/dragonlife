@@ -125,6 +125,22 @@ func set_burnt(feet: PackedVector3Array) -> void:
 				_start(key)
 
 
+## Whether a plant standing at `foot` (within 0.1 m) is drawn now (tests).
+func is_drawn(foot: Vector3) -> bool:
+	var c := FloraScatter.cell_of(foot.x, foot.z)
+	for tier in 2:
+		for node: MultiMeshInstance3D in _cells.get(Vector3i(c.x, c.y, tier), []):
+			if not is_instance_valid(node) or node.is_queued_for_deletion():
+				continue
+			var buf := node.multimesh.buffer
+			for b in range(0, buf.size(), 12):
+				var dx := buf[b + 3] + node.position.x - foot.x
+				var dz := buf[b + 11] + node.position.z - foot.z
+				if dx * dx + dz * dz < 0.01:
+					return true
+	return false
+
+
 ## Burnt plants not drawn (for tests).
 func burnt_count() -> int:
 	var n := 0

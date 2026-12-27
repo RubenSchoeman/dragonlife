@@ -26,6 +26,10 @@ func run() -> void:
 	s.fauna.paused = true
 	DebugConsole.execute("weather clear now")
 	DebugConsole.execute("storm stop")
+	# A storm may drift over and rain on the test fires (it only dies away
+	# slowly): no rain on the fires until the rain check below.
+	var real_rain := field.rain_at
+	field.rain_at = func(_p: Vector3) -> float: return 0.0
 
 	# A forest tree with flammable neighbours.
 	var tree := _forest_tree()
@@ -131,6 +135,32 @@ func run() -> void:
 		await screenshot("charred_ground")
 		main().set_freecam(false)
 
+	# Bushes and reeds burn down too (owner play-test 2026-12-27).
+	var small := _small_plant(d.global_position)
+	check(not small.is_empty(), "There is a bush or reed near by")
+	if not small.is_empty():
+		note("small_plant", "%s at %s" % [(small["def"] as FloraDef).id, str((small["position"] as Vector3).snapped(Vector3.ONE * 0.1))])
+		if not is_headless():
+			var waited_show := 0.0
+			while not world().flora_layer.is_drawn(small["position"]) and waited_show < 5.0:
+				await wait_seconds(0.25)
+				waited_show += 0.25
+			check(world().flora_layer.is_drawn(small["position"]), "The bush is drawn before it burns")
+		var sb := field.new_blaze()
+		var sf := field.light_plant(small, s.server_seconds(), sb)
+		check(sf != null, "The bush catches")
+		if sf != null:
+			sf.ends = minf(sf.ends, s.server_seconds() + 1.0)
+		await wait_seconds(2.0)
+		check(field.burnt.has(small["key"]), "The bush burnt down (%s)" % field.describe())
+		if not is_headless():
+			var waited_draw := 0.0
+			while world().flora_layer.is_drawn(small["position"]) and waited_draw < 5.0:
+				await wait_seconds(0.25)
+				waited_draw += 0.25
+			note("small_hidden_after", waited_draw)
+			check(not world().flora_layer.is_drawn(small["position"]), "The burnt bush is no longer drawn")
+
 	# Water puts fire out: a water jet, and the console.
 	var wet := fires.light_at(ahead(6.0), false)
 	check(wet != null, "Burning ground to put out")
@@ -151,6 +181,7 @@ func run() -> void:
 	# Rain puts fires out.
 	var rained := fires.light_at(ahead(12.0), false)
 	check(rained != null, "Burning ground for the rain")
+	field.rain_at = real_rain
 	DebugConsole.execute("weather rain now")
 	var waited := 0.0
 	while rained != null and field.fires.has(rained.id) and waited < 30.0:
@@ -177,6 +208,21 @@ func run() -> void:
 	DebugConsole.execute("fire spread 1")
 	DebugConsole.execute("fire max %d" % FireRules.MAX_BLAZE)
 	s.fauna.paused = false
+
+
+## The nearest flammable plant that is not a tree within 60 m of `at`, or {}.
+func _small_plant(at: Vector3) -> Dictionary:
+	var best := {}
+	var best_d := INF
+	for p in session().fires.plants_near(at, 60.0):
+		var def: FloraDef = p["def"]
+		if def.climbable or session().fires.field.is_burning(p["key"]):
+			continue
+		var dd := (p["position"] as Vector3).distance_to(at)
+		if dd < best_d:
+			best_d = dd
+			best = p
+	return best
 
 
 ## A tree in the nearest forest with at least three flammable plants

@@ -485,3 +485,15 @@ func test_burnt_land_saves_and_loads() -> void:
 	assert_false(g.burnt.has("a"), "and does grow back after loading")
 	g.from_save({})
 	assert_true(g.burnt.is_empty() and g.scars.is_empty(), "an empty save clears it")
+
+
+func test_plants_standing_in_burning_grass_always_catch() -> void:
+	for seed in 5:
+		var f := FireField.new()
+		f.rng.seed = seed
+		var bush := _def(0.3, false, 10.0)  # barely flammable: by chance alone it would often survive
+		var plants := _row(f, 1, 1.0, bush)
+		plants[0]["position"] = Vector3(1.0, 0.0, 0.0)
+		f.light_ground(Vector3.ZERO, 0.0, f.new_blaze())
+		_run(f, 0.0, FireRules.CATCH_SECONDS + FireRules.SPREAD_EVERY + 0.5)
+		assert_true(f.is_burning("t0"), "seed %d: a bush inside the flames caught" % seed)

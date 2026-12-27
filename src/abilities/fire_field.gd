@@ -317,7 +317,8 @@ func _spread(s: FireSpot, now: float, dt: float, rain := 0.0) -> void:
 		var def: FloraDef = p["def"]
 		var dist := Vector2(s.position.x - p["position"].x, s.position.z - p["position"].z).length() \
 				- 0.5 * float(p["scale"])
-		if rng.randf() < FireRules.light_chance(per_second, def.flammability, dist, reach, dt, spread_ratio):
+		var engulfed := not s.is_plant() and dist <= s.radius + FireRules.GROUND_ENGULF and FireRules.is_hot(s, now)
+		if engulfed or rng.randf() < FireRules.light_chance(per_second, def.flammability, dist, reach, dt, spread_ratio):
 			light_plant(p, now, s.blaze, true)
 	s.neighbours = kept
 
