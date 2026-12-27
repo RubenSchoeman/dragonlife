@@ -84,8 +84,12 @@ A 7 × 12 km storm has about 80 clouds: 50 shelves, 20 towers and 10 scud
 built a frame). `CloudLayer`
 hangs them under a second root node, `Storm`, moved to the storm's middle
 and turned to its heading every frame (one transform, like the drift root),
-built two a frame nearest first, grown in from nothing over 25 s when they
-form in sight. They fade with distance like every cloud (3.8 to 5.8 km), so the storm
+built two a frame nearest first. As the storm builds up and dies away its
+clouds fade in and out into the sky behind them (`presence`, an instance
+uniform in `cloud.gdshader`: the far fade's sky colour, the last third
+dithered away; their shadows and the in-cloud fog fade with them). Owner
+play-test 2026-12-27: they first shrank, which looked as if they ran off
+every way. They fade with distance like every cloud (3.8 to 5.8 km), so the storm
 comes into view as a dark wall, not with a pop: its front clouds (2.2 km
 ahead of its middle) appear when the middle is about 7 km away, some three
 minutes before the rain reaches you. Shadows: copies of their specs at

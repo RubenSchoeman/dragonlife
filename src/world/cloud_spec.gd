@@ -20,6 +20,8 @@ var form: StringName = &""
 ## The direction the wind blows (rad, as Vector2.from_angle in x, z), for
 ## the lean.
 var wind_angle := 0.0
+## Multiplier on the kind's shadow (a storm's cloud fading in or out).
+var shadow_scale := 1.0
 ## Blob centres and radii in the cloud's local frame (base at y = 0, x along
 ## the width before the yaw). Filled by CloudShape.fill.
 var blob_centers := PackedVector3Array()

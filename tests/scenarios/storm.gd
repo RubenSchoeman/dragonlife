@@ -131,6 +131,33 @@ func run() -> void:
 	# Stop: it dies away.
 	check(DebugConsole.execute("storm stop").begins_with("The storm dies away"), "`storm stop` lets it die away")
 	check(s.end_time() <= w.clock.seconds + s.def.fade_seconds + 0.1, "It ends within the fade")
+	if not is_headless():
+		await _fade_out(w)
+
+
+## The clouds fade into the sky as it dies away (owner play-test: shrinking
+## clouds looked as if they ran off every way); none shrinks.
+func _fade_out(w: World) -> void:
+	var cl := w.cloud_layer
+	var cam := camera()
+	cam.aim_at(cam.position + Vector3(400.0, 120.0, 100.0))
+	await wait_seconds(1.0)
+	var before := cl.storm_presence()
+	DebugConsole.execute("timescale 10")
+	await wait_seconds(s_fade(w) * 0.5 / 10.0)
+	var mid := cl.storm_presence()
+	note("presence_before_mid", [snappedf(before, 0.01), snappedf(mid, 0.01)])
+	check(mid < before - 0.2 and mid > 0.05, "Half way the clouds are half faded (%.2f → %.2f)" % [before, mid])
+	var scales := cl.storm_node_scales()
+	check(not scales.is_empty() and scales.min() == 1.0 and scales.max() == 1.0, "No storm cloud shrinks (%d drawn)" % scales.size())
+	await screenshot("fading")
+	await wait_seconds(s_fade(w) * 0.6 / 10.0 + 1.0)
+	DebugConsole.execute("timescale 1")
+	check(not w.storm.is_on(w.clock.seconds) and cl.storm_drawn() == 0, "Gone when it is over")
+
+
+func s_fade(w: World) -> float:
+	return w.storm.def.fade_seconds if w.storm.def != null else 120.0
 
 
 ## Far: the storm's wall of cloud is built as it comes into range.

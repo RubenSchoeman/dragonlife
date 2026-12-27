@@ -603,6 +603,19 @@ func storm_drawn() -> int:
 	return _storm_nodes.size()
 
 
+## How far the storm's clouds are faded in (1) or out (0); -1: none.
+func storm_presence() -> float:
+	return _storm_scale
+
+
+## The drawn storm clouds' sizes (all 1: they fade, they do not shrink).
+func storm_node_scales() -> Array:
+	var out := []
+	for node: MeshInstance3D in _storm_nodes.values():
+		out.append(node.scale.x)
+	return out
+
+
 ## Storm clouds waiting for a mesh.
 func storm_waiting() -> int:
 	return _storm_queue.size() + (_storm_specs.size() - _storm_filled)
@@ -614,18 +627,16 @@ func storm_inside_at(p: Vector3) -> float:
 		return 0.0
 	var l := storm.to_local(Vector2(p.x, p.z), clock.seconds)
 	var q := Vector3(l.x, p.y, l.y)
-	var k := maxf(_storm_scale, 0.001)
 	var best := 0.0
 	for i in _storm_filled:
 		var s := _storm_specs[i]
-		if Vector2(q.x - s.center.x, q.z - s.center.z).length() > s.reach() * k:
+		if Vector2(q.x - s.center.x, q.z - s.center.z).length() > s.reach():
 			continue
-		# A shrunk cloud (growing in, dying away) is smaller round its base.
-		var scaled := s.center + (q - s.center) / k
-		if scaled.y < s.center.y - 5.0 or scaled.y > s.top() + 5.0:
+		if q.y < s.center.y - 5.0 or q.y > s.top() + 5.0:
 			continue
-		best = maxf(best, s.inside(scaled))
-	return best
+		best = maxf(best, s.inside(q))
+	# A cloud fading in or out is thinner inside.
+	return best * maxf(_storm_scale, 0.0)
 
 
 func _update_storm(cam: Vector3, delta: float) -> void:
@@ -653,12 +664,13 @@ func _update_storm(cam: Vector3, delta: float) -> void:
 		_storm_filled += 1
 		_shadow_dirty = true
 		_storm_look = INF
-	# Grown in at the start, dying away at the end.
+	# Fading in at the start and out at the end, into the sky behind (not
+	# shrinking: shrunk clouds looked as if they ran off every way).
 	var k := smoothstep(0.0, 1.0, storm.ramp(now))
 	if absf(k - _storm_scale) > 0.002:
 		_storm_scale = k
 		for node: MeshInstance3D in _storm_nodes.values():
-			node.scale = Vector3.ONE * maxf(k, 0.001)
+			node.set_instance_shader_parameter(&"presence", k)
 	var here := storm.to_local(Vector2(cam.x, cam.z), now)
 	_storm_look += delta
 	if _storm_look > 0.5:
@@ -689,7 +701,7 @@ func _update_storm(cam: Vector3, delta: float) -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.position = s.center
 		node.rotation.y = s.yaw
-		node.scale = Vector3.ONE * maxf(_storm_scale, 0.001)
+		node.set_instance_shader_parameter(&"presence", maxf(_storm_scale, 0.0))
 		node.set_meta(&"spec", s)
 		_storm_root.add_child(node)
 		_storm_nodes[i] = node
@@ -727,5 +739,7 @@ func _storm_casters() -> Array:
 	for i in _storm_filled:
 		var s := _storm_specs[i]
 		if s.def.casts_shadow():
-			out.append(s.moved(storm.to_world(s.center, now) - drift, s.yaw - storm.angle))
+			var m := s.moved(storm.to_world(s.center, now) - drift, s.yaw - storm.angle)
+			m.shadow_scale = maxf(_storm_scale, 0.0)
+			out.append(m)
 	return out

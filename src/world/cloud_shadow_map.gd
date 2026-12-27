@@ -33,7 +33,7 @@ static func paint(specs: Array, corner: Vector2, size: float = SIZE, res: int = 
 			var c := s.to_drift(s.blob_centers[b])
 			var rr := s.blob_radii[b]
 			var radius := (rr.x + rr.z) * 0.5
-			var strength := s.def.shadow
+			var strength := s.def.shadow * s.shadow_scale
 			var h := c.y
 			var cx := (c.x - corner.x) / texel
 			var cz := (c.z - corner.y) / texel
