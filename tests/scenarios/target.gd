@@ -87,6 +87,10 @@ func run() -> void:
 	await wait_physics_frames(Targeting.PREVIEW_EVERY + 2)
 	note("preview", "%s %d (wild2 %d)" % [t.preview_kind, t.preview_id, wild2.net_id])
 	check(t.preview_kind == Targeting.BODY and t.preview_id == wild2.net_id, "The marker is on the dragon the dot is near, before the press")
+	var hint := Hud.target_hint(session)
+	note("hint", hint)
+	check(hint.begins_with("Target ") or hint.begins_with("Next: "), "The HUD tells what pressing R would target (%s)" % hint)
+	check(hint.ends_with(t.name_of(Targeting.BODY, wild2.net_id)), "and names it")
 	if not is_headless():
 		await _look(w2)
 		aim_dot_at(pivot + off.rotated(Vector3.UP, 0.22))

@@ -7,7 +7,9 @@ extends CanvasLayer
 ## badge. Also the aiming dot, the target line, the nesting text, "Saved",
 ## the frame rate (an option), the home marker and the death message; for an
 ## egg, "Hatching in m:ss" instead. Only reads state; no game rules here
-## (HudLayout, StatusRow, ActionCooldowns hold the plain parts).
+## (HudLayout, StatusRow, ActionCooldowns hold the plain parts). Drawn in
+## a medieval style (HudStyle): oak, iron and brass, parchment key plaques,
+## and a scroll under the aim dot naming what R would target.
 
 const COLORS := {
 	"health": Color(0.85, 0.2, 0.18),
@@ -17,12 +19,9 @@ const COLORS := {
 	"energy": Color(0.65, 0.4, 0.95),
 }
 const XP_COLOR := Color(0.55, 0.9, 0.45)
-const BACK := Color(0.0, 0.0, 0.0, 0.45)
-const SLOT_BACK := Color(0.05, 0.05, 0.07, 0.6)
 const RIM := Color(1.0, 1.0, 1.0, 0.25)
-const LIT := Color(1.0, 0.85, 0.45, 0.9)
-const TEXT := Color(1.0, 1.0, 1.0, 0.9)
-const DIM := Color(1.0, 1.0, 1.0, 0.35)
+const TEXT := HudStyle.TEXT
+const DIM := HudStyle.TEXT_DIM
 const EXHAUSTED := Color(0.9, 0.3, 0.15)
 ## Health below this share pulses; food and water gauges below GAUGE_LOW blink.
 const HEALTH_LOW := 0.25
@@ -65,7 +64,7 @@ func _do_process(_delta: float) -> void:
 
 
 func _draw_hud() -> void:
-	var font := ThemeDB.fallback_font
+	var font := HudStyle.font()
 	if GameOptions.active().show_fps:
 		_draw_fps(font)
 	var v := session.local_vitals() if session != null else null
@@ -76,6 +75,7 @@ func _draw_hud() -> void:
 	_canvas.draw_circle(size * 0.5, 2.5, Color(1, 1, 1, 0.6))
 	_canvas.draw_arc(size * 0.5, 3.5, 0.0, TAU, 12, Color(0, 0, 0, 0.4), 1.0)
 
+	layout = HudLayout.compute(size)
 	_draw_target(font, size)
 	_draw_message(font, session.nesting.current_message())
 	_draw_saved(font, size)
@@ -87,8 +87,8 @@ func _draw_hud() -> void:
 	if d != null and not v.dead and GameOptions.active().home_marker:
 		_draw_home(font, size, d)
 
-	layout = HudLayout.compute(size)
 	var blink := int(Time.get_ticks_msec() / 250) % 2 == 0
+	_draw_backplate()
 	_draw_health(font, v)
 	_draw_stamina(font, v, blink)
 	_draw_gauge(layout.food, v.food.fraction(), COLORS["food"], &"meat", layout.food_icon, blink)
@@ -161,13 +161,22 @@ func _text(font: Font, at: Vector2, text: String, size: float, color: Color,
 	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
 		pos.x -= w
 	pos.y += px * 0.35
-	_canvas.draw_string(font, pos + Vector2(1.0, 1.0), text, align, w if w > 0.0 else -1.0, px, Color(0, 0, 0, 0.6 * color.a))
-	_canvas.draw_string(font, pos, text, align, w if w > 0.0 else -1.0, px, color)
+	HudStyle.text(_canvas, pos, text, align, w if w > 0.0 else -1.0, px, color)
 
 
 func _bar(rect: Rect2, fraction: float, color: Color) -> void:
-	_canvas.draw_rect(rect.grow(1.0), BACK)
-	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(fraction, 0.0, 1.0), rect.size.y)), color)
+	HudStyle.bar(_canvas, rect, fraction, color, layout.scale)
+
+
+## The oak board the whole block sits on: from the gauges to the level
+## badge, from over the health bar to under the XP bar.
+func _draw_backplate() -> void:
+	var s := layout.scale
+	var left := layout.food.position.x - 10.0 * s
+	var right := layout.badge_centre.x + layout.badge_radius + 8.0 * s
+	var top := layout.health.position.y - 9.0 * s
+	var bottom := layout.xp.end.y + 7.0 * s
+	HudStyle.panel(_canvas, Rect2(left, top, right - left, bottom - top), s)
 
 
 func _draw_health(font: Font, v: Vitals) -> void:
@@ -191,12 +200,10 @@ func _draw_stamina(font: Font, v: Vitals, blink: bool) -> void:
 
 ## An upright gauge filling from the bottom, its icon under it.
 func _draw_gauge(rect: Rect2, fraction: float, color: Color, icon: StringName, icon_at: Vector2, blink: bool) -> void:
-	_canvas.draw_rect(rect.grow(1.0), BACK)
-	var h := rect.size.y * clampf(fraction, 0.0, 1.0)
 	var fill := color
 	if fraction < GAUGE_LOW and blink:
 		fill = EXHAUSTED
-	_canvas.draw_rect(Rect2(rect.position.x, rect.end.y - h, rect.size.x, h), fill)
+	HudStyle.gauge(_canvas, rect, fraction, fill, layout.scale)
 	HudIcons.draw(_canvas, icon, icon_at, 7.0 * layout.scale, fill if fraction < GAUGE_LOW else color.lightened(0.2))
 
 
@@ -223,13 +230,12 @@ func _draw_action_bar(font: Font, d: Dragon, v: Vitals) -> void:
 				left = d.display_cooldown()
 				cool = left / (Dragon.DISPLAY_ANIM + Dragon.DISPLAY_REST)
 				key = HudKeys.of("target") + " hold"
-		_canvas.draw_rect(rect, SLOT_BACK)
-		_canvas.draw_rect(rect, LIT if lit else RIM, false, 2.0 if lit else 1.0)
+		HudStyle.slot(_canvas, rect, layout.scale, lit)
 		HudIcons.draw(_canvas, HudIcons.SLOT_ICONS[name], rect.get_center(), rect.size.x * 0.3, DIM if dead else TEXT)
 		HudIcons.sweep(_canvas, rect.get_center(), rect.size.x * 0.5, cool)
 		if left >= 1.0:
 			_text(font, rect.get_center(), "%d" % ceili(left), 14, TEXT)
-		_text(font, layout.keys[name], key, 11, Color(1, 1, 1, 0.7))
+		HudStyle.plaque(_canvas, layout.keys[name], key, _px(10), layout.scale)
 	_draw_ability(font, d, v)
 
 
@@ -238,9 +244,9 @@ func _draw_action_bar(font: Font, d: Dragon, v: Vitals) -> void:
 func _draw_ability(font: Font, d: Dragon, v: Vitals) -> void:
 	var c := layout.ability_centre
 	var r := layout.ability_radius
-	_canvas.draw_circle(c, r, SLOT_BACK)
-	var ab := d.ability
 	var s := layout.scale
+	HudStyle.medallion(_canvas, c, r, s, 8)
+	var ab := d.ability
 	if ab == null:
 		_canvas.draw_arc(c, r - 3.0 * s, 0.0, TAU, 48, RIM, 1.0, true)
 		HudIcons.draw(_canvas, &"", c, r * 0.4, DIM)
@@ -257,12 +263,7 @@ func _draw_ability(font: Font, d: Dragon, v: Vitals) -> void:
 		HudIcons.draw(_canvas, ab.icon, c, r * 0.5, icon_color)
 		if not ab.is_breath():
 			HudIcons.sweep(_canvas, c, r * 0.72, d.cooldowns.fraction(ActionCooldowns.ABILITY))
-	var key_at: Vector2 = layout.keys[&"ability"]
-	var key := HudKeys.of("ability")
-	var box := Rect2(key_at - Vector2(13.0, 8.0) * s, Vector2(26.0, 16.0) * s)
-	_canvas.draw_rect(box, Color(0.05, 0.05, 0.07, 0.85))
-	_canvas.draw_rect(box, RIM, false, 1.0)
-	_text(font, key_at, key, 11, TEXT)
+	HudStyle.plaque(_canvas, layout.keys[&"ability"], HudKeys.of("ability"), _px(11), s)
 
 
 ## A human: the weapon held (and the horse) where the action bar would be.
@@ -282,8 +283,8 @@ func _draw_xp(font: Font, xp: float) -> void:
 	var top := level >= LevelRules.def().max_level
 	_bar(layout.xp, 1.0 if top else LevelRules.progress(xp), XP_COLOR)
 	var c := layout.badge_centre
-	_canvas.draw_circle(c, layout.badge_radius, Color(0.05, 0.05, 0.07, 0.85))
-	_canvas.draw_arc(c, layout.badge_radius, 0.0, TAU, 24, Color(1.0, 0.82, 0.3) if top else XP_COLOR, 1.5, true)
+	HudStyle.medallion(_canvas, c, layout.badge_radius, layout.scale)
+	_canvas.draw_arc(c, layout.badge_radius - 1.0 * layout.scale, 0.0, TAU, 24, HudStyle.BRASS_LIT if top else XP_COLOR, 1.5, true)
 	_text(font, c, str(level), 11, TEXT)
 
 
@@ -296,22 +297,49 @@ func _draw_chips(font: Font) -> void:
 		var color: Color = HudIcons.STATUS_COLORS.get(id, TEXT)
 		if chip["dim"]:
 			color.a = 0.45
-		_canvas.draw_circle(c, r, SLOT_BACK)
+		HudStyle.medallion(_canvas, c, r, layout.scale * 0.6)
 		HudIcons.ring(_canvas, c, r - 1.5 * layout.scale, 2.5 * layout.scale, float(chip["ring"]), color, Color(0, 0, 0, 0.35))
 		HudIcons.draw(_canvas, HudIcons.STATUS_ICONS.get(id, &""), c, r * 0.55, color)
 		var text: String = chip["text"]
 		if text != "":
-			_text(font, c + Vector2(0.0, r + 7.0 * layout.scale), text, 11, Color(1, 1, 1, 0.45 if chip["dim"] else 0.85))
+			_text(font, c + Vector2(0.0, r + 7.0 * layout.scale), text, 11, Color(TEXT, 0.45 if chip["dim"] else 0.9))
 
 
 # --- Lines and markers kept from the old HUD -----------------------------------
 
-## The local dragon's target (R) under the aiming dot: "Deer, 23 m".
-func _draw_target(font: Font, size: Vector2) -> void:
-	var line := target_line(session)
-	if line.is_empty() or session.targeting.menu_open:
+## Under the aiming dot: a scroll with what a press of R would target
+## ("[R] Target Deer", or "Next: Wolf" while one is held), and the target
+## held: "Deer, 23 m".
+func _draw_target(_font: Font, size: Vector2) -> void:
+	if session.targeting == null or session.targeting.menu_open:
 		return
-	_canvas.draw_string(font, Vector2(0.0, size.y * 0.5 + 26.0), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color(1, 1, 1, 0.75))
+	var s := layout.scale
+	var y := size.y * 0.5 + 30.0 * s
+	var hint := target_hint(session)
+	if not hint.is_empty():
+		var r := HudStyle.scroll(_canvas, Vector2(size.x * 0.5 + 14.0 * s, y), hint, _px(13), s)
+		HudStyle.plaque(_canvas, Vector2(r.position.x - 14.0 * s, r.get_center().y), HudKeys.of("target"), _px(12), s)
+		y += r.size.y + 10.0 * s
+	var line := target_line(session)
+	if not line.is_empty():
+		var px := _px(13)
+		var w := HudStyle.font().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 16.0 * s
+		HudStyle.panel(_canvas, Rect2(size.x * 0.5 - w * 0.5, y - px * 0.5 - 3.0 * s, w, px + 6.0 * s), s, false)
+		HudStyle.text(_canvas, Vector2(0.0, y + px * 0.35), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, TEXT)
+
+
+## What a press of R would do to what the aim dot is on: "Target Deer",
+## "Next: Wolf" (a target is held and another is in the cone), or "".
+static func target_hint(s: Session) -> String:
+	var t := s.targeting if s != null else null
+	if t == null or s.local_dragon == null or t.preview_kind == &"":
+		return ""
+	if t.has_target() and t.preview_kind == t.kind and t.preview_id == t.id:
+		return ""
+	var name := t.name_of(t.preview_kind, t.preview_id)
+	if name.is_empty():
+		return ""
+	return ("Next: " if t.has_target() else "Target ") + name
 
 
 ## The target line's text, or "" when nothing is targeted.

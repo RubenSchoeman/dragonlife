@@ -146,6 +146,13 @@ part), counted down every tick. It lives on `StatusEffects` (`wet_left`)
 beside the burning it fights, on `NetPlayer.effects`; NPC dragons and
 animals do not get wet yet.
 
+## Medieval style (owner request 2026-12-27)
+
+Owner: "give the hud a medieval style. The hud should show what to press when hovering over a target to target the entity you are looking at."
+
+- **Look** (`HudStyle`, drawing helpers only; the layout is unchanged): the block sits on an oak board in an iron frame with a brass inner line and brass rivets at the corners. Bars are iron cases with brass rims and pointed brass end caps, the fill with a light band on top and notches every tenth. Slots are bevelled dark oak in brass frames (a gold glow when lit); the ability circle, level badge and status chips are brass-rimmed medallions (the ability's with rivets round it). Key names are on small parchment plaques in dark ink. Text is a serif system face (`SystemFont`: Cinzel, Garamond, Georgia, … DejaVu Serif, Liberation Serif, Times New Roman, then Godot's own), parchment white.
+- **Target hint:** under the aim dot, a parchment scroll with the R key on a plaque: "Target Deer" when R would target what the aim dot is near (`Targeting.preview_kind/preview_id`, the candidate the ring marks), "Next: Wolf" when a target is held and a tap would go on to another; nothing when the dot is on nothing or on the target held. The target held shows under it ("Deer, 23 m") on a small oak strip. `Hud.target_hint` (tested in the `target` scenario); names come from `Targeting.name_of`.
+
 ## Networking
 
 One new owner-only RPC: `Session.status_seen(bytes)`, sent with the vitals
