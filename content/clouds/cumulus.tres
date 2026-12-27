@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CloudDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/cloud_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cumulus"
+display_name = "Cumulus"
+weight = 3.0
+min_cover = 0.15
+base_height = Vector2(520, 650)
+width = Vector2(700, 1500)
+depth_ratio = 0.8
+tall = Vector2(380, 800)
+shape = &"heap"
+blobs = Vector2i(26, 40)
+blob_size = Vector2(0.13, 0.3)
+squash = 0.9
+lumpiness = 0.16
+color_top = Color(1, 1, 1, 1)
+color_base = Color(0.66, 0.7, 0.8, 1)
+shadow = 0.75

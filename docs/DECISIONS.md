@@ -1136,3 +1136,19 @@ Owner request. Design note `docs/design/dragon.md`, "Scales and closed legs" (fr
 | Fold and unfold | 0.9 s for the whole change, through a half-open pose (arm out and up, forearm forward and out, hand still folded); each joint's turn split at the half pose by angle so it turns evenly; overlapping eased spans (shoulder 0–65 %, elbow 18–83 %, wrist and membrane 35–100 %; folding the reverse) | Owner: shoulder lifts and spreads, elbow opens, wrist opens and the fingers fan; overlapping, not strictly in turn. A straight slerp swung the folded forearm down past the legs; through the half pose at 0.7 s a bone turned 0.31 rad a frame, now at most 0.15 |
 | Off switch | Console `scales on\|off` (this machine, until restart); no menu option | For measuring; the cost is too small to need a setting |
 | The splinter dragon's high-detail model | Not used: ideas only (staggered rows, two-bone skinning along the spine) | About 12 300 triangles a dragon is far over budget for every dragon on screen |
+
+## Side branch `feature/clouds` (2026-12-27): clouds
+
+Owner request. Design note `docs/design/clouds.md`.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Look | Opaque flat-shaded clusters of lumpy low-poly balls (icosahedron split once, 80 faces a ball), flat base, white tops to a grey-blue base, soft wrap lighting | Fits the low-poly world; opaque needs no sorting or transparent pass |
+| Kinds as content | `CloudDef` in `content/clouds/` (cumulus, cumulonimbus, stratocumulus, altocumulus, cirrus): weight, cover needed, heights, sizes, shape, colours, shadow | Rule 3; a new kind is a file |
+| Where | From the seed: 1600 m sky cells, at most one cloud each, kind by weight against a clear weight, cover from a slow noise (9 km features); the field drifts 4 m per in-game second along the prevailing wind (`WindField.prevailing`) | Deterministic and tied to the shared clock: every peer sees the same sky with nothing networked or saved (rule 2 spirit) |
+| How far | Cells within 6.4 km of the camera, one mesh built a frame, all under one node moved by the drift | One transform a frame; about 37 clouds, 73 k faces in view |
+| Flying into one | Clouds dither away within 35 to 160 m of the camera; inside one the world fog thickens to a white-out (`SkyRig.in_cloud`) | No inside faces seen, no transparent pass |
+| Cloud fog | Clouds use their own fog (36 % of the world's density, horizon colour) | The world's fog washed high clouds into the sky colour |
+| Shadows | Not the shadow map (350 m reach, too short): `CloudShadowMap` paints the shadow-casting clouds from above into a 256² RG8 map of 8 km (opacity, height) on a worker thread when the camera moved 1.5 km or clouds changed; `cloud_shadow.gdshaderinc` projects each ground point up along the sun (twice, to the height read there) and darkens the albedo, most on faces turned to the sun | Shadows seen across the land from the air, two texture taps a pixel, no extra pass |
+| Shadowed things | Terrain, grass, water and plants (flora moved from StandardMaterial3D to `flora_one_sided`/`flora_two_sided.gdshader`, same look). Not dragons, castles, farms | They cover nearly all of the ground seen; the rest are small next to a cloud shadow |
+| Switches | Shadows follow the *Shadows* video option and fade with a low sun and at night; console `clouds on\|off`, start option `--noclouds`; no menu option | Measured cost 0.13 ms a frame (scenario `clouds`, real renderer, 1280 × 720, GTX 1080 Ti: 0.99 ms on, 0.86 ms off) |

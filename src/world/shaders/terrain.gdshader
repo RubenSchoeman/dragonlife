@@ -19,6 +19,8 @@ global uniform sampler2D world_map_tree_info : filter_linear, repeat_disable, hi
 // xy = world x,z of the map corner, z = 1 / map size in metres.
 global uniform vec4 world_map_rect;
 
+#include "res://src/world/shaders/cloud_shadow.gdshaderinc"
+
 varying vec3 v_world_pos;
 
 // Moves border vertices so neighbouring LODs meet without gaps (Transvoxel).
@@ -75,7 +77,7 @@ void fragment() {
 		float moss = 0.65 * smoothstep(0.8, 0.97, world_n.y);
 		land = mix(land, mix(bark_rgb, leaf_rgb, moss), tree);
 	}
-	ALBEDO = land;
+	ALBEDO = land * cloud_shadow_factor(v_world_pos, world_n);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 }

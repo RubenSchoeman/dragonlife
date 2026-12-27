@@ -389,6 +389,8 @@ New features follow the same loop: design note → new numbered phase here → c
 
 - [x] **Grass** (`feature/grass`, 2026-12-26; design note `docs/design/grass.md`): forest grass drawn far out with GPU-placed blades, long grass in patches on the plains, wind sway, bending from dragons and their wing beats; `BiomeDef` grass fields, `GrassRules`, `WindField`, `GrassMap`, `GrassLayer`, console `grass`; scenario `grass`. **Play-test:** walk, run, fly low and flap over forest grass and the plains' long grass; is it dense enough, do the patches look natural, does it read as pixel grass, is the bend visible? Not merged into `staging` yet.
 
+- [x] **Clouds** (`feature/clouds`, 2026-12-27; design note `docs/design/clouds.md`): five kinds as content (huge cumulus, rare cumulonimbus towers, stratocumulus sheets, altocumulus puffs, cirrus streaks) placed from the seed and drifting with the wind, the same on every peer; the big ones cast shadows on terrain, grass, water and plants; a white-out inside a cloud; `CloudDef`, `CloudField`, `CloudShape`, `CloudMeshes`, `CloudShadowMap`, `CloudLayer`, console `clouds`; scenario `clouds`. **Play-test:** look up from the ground, fly up to and into a cumulus, watch the shadows move over the land from high up, at noon and at dusk; are the cumulus big enough, is there too much or too little cloud, are the shadows dark enough? Not merged into `staging` yet.
+
 ### Backlog (unscheduled ideas)
 
 - Human economy, after Phase 29 (outline in `docs/design/economy.md`): trade at farm stores and castle markets (Phase 32), a human player building farms, walls and castles (33), barracks and recruiting soldiers (34)

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CloudDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/cloud_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"altocumulus"
+display_name = "Altocumulus"
+weight = 1.0
+min_cover = 0.05
+base_height = Vector2(1500, 1900)
+width = Vector2(500, 1100)
+depth_ratio = 0.8
+tall = Vector2(40, 90)
+shape = &"puffs"
+blobs = Vector2i(14, 24)
+blob_size = Vector2(0.04, 0.07)
+squash = 0.55
+lumpiness = 0.15
+color_top = Color(1, 1, 1, 1)
+color_base = Color(0.78, 0.8, 0.86, 1)

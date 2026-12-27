@@ -31,6 +31,8 @@ var flora_layer: FloraLayer
 ## Client only: grass round the camera (visual, nothing networked).
 var grass_layer: GrassLayer
 var sky: SkyRig
+## Client only: the clouds round the camera and their shadows.
+var cloud_layer: CloudLayer
 ## The edit log and its application to the terrain (see TerrainEdits).
 var edits: TerrainEdits
 ## Food lying about (placeholder until Phase 6; the server decides).
@@ -169,6 +171,12 @@ func _ready() -> void:
 		sky = SkyRig.new(clock, shadows)
 		sky.name = "Sky"
 		add_child(sky)
+		cloud_layer = CloudLayer.new(CloudField.new(world_seed, ContentRegistry.all("clouds")), sky, clock)
+		cloud_layer.name = "Clouds"
+		cloud_layer.shadows = shadows
+		add_child(cloud_layer)
+		if Cmdline.user_args().has("noclouds"):
+			cloud_layer.set_enabled(false)  # measuring without them
 
 
 ## The video options that belong to the world: view distance (terrain and
@@ -190,6 +198,8 @@ func use_options(o: GameOptions) -> void:
 		(viewer as VoxelViewer).view_distance = view_distance
 	if sky != null:
 		sky.light.shadow_enabled = shadows
+	if cloud_layer != null:
+		cloud_layer.shadows = shadows
 	if flora_layer != null:
 		flora_layer.set_range_scale(flora_scale)
 		flora_layer.set_tree_distance(tree_distance)

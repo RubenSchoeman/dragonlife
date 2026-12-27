@@ -74,6 +74,33 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 		return DebugConsole.execute("tp %f %f" % [spot.x, spot.y]),
 		"findbiome <id>: move to the nearest place in that biome")
 
+	DebugConsole.register("clouds", func(a: PackedStringArray) -> String:
+		var c := world.cloud_layer
+		if c == null:
+			return "No clouds here (no renderer)"
+		var here: Vector3 = (get_subject.call() as Node3D).global_position
+		match a[0] if a.size() >= 1 else "stats":
+			"on", "off":
+				c.set_enabled(a[0] == "on")
+				return "Clouds " + a[0]
+			"cover":
+				if a.size() < 2 or not a[1].is_valid_float():
+					return "usage: clouds cover <x> (1 = normal, 0 = clear)"
+				c.field.cover_scale = maxf(0.0, a[1].to_float())
+				c.rebuild()
+				return "Cloud cover x%.2f" % c.field.cover_scale
+			"near":
+				var s := c.nearest(here, StringName(a[1]) if a.size() >= 2 else &"")
+				if s == null:
+					return "No such cloud in range"
+				var p := c.to_world(s.center)
+				return "%s at %.0f %.0f %.0f (base), %.0f m wide, top %.0f m, %.0f m away" % [s.def.id, p.x, p.y, p.z,
+						s.width, s.top(), Vector2(p.x - here.x, p.z - here.z).length()]
+			"stats":
+				return c.stats() + ("; inside a cloud %.2f" % c.inside_at(here))
+		return "usage: clouds [on | off | stats | cover <x> | near [kind]]",
+		"clouds [on | off | stats | cover <x> | near [kind]]: the clouds and their shadows")
+
 	DebugConsole.register("grass", func(a: PackedStringArray) -> String:
 		var g := world.grass_layer
 		if g == null:

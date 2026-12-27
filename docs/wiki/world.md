@@ -86,6 +86,18 @@ Humans have built stone castles on gentle ground in the plains, forests and alon
 
 A day lasts 20 real minutes. The sun rises and sets, and the sky, fog and light change with it. The clock is at the top right of the screen. Different animals call by day and by night: birds in the day, crickets and owls at night, frogs in the swamp.
 
+## Clouds
+
+Clouds drift over the land with the wind, the same for every player in a game. Five kinds:
+
+- **Cumulus**: huge white heaps, up to 1.5 km across and 800 m tall, their flat grey bases about 550 m up.
+- **Cumulonimbus**: rare towers over 2 km high with a flat anvil on top, where the sky is cloudiest.
+- **Stratocumulus**: wide, flat, lumpy sheets just above the mountains.
+- **Altocumulus**: fields of small puffs high up.
+- **Cirrus**: long thin streaks very high up, lying along the wind.
+
+Some parts of the sky are clear and some overcast. The big clouds (cumulus, cumulonimbus and, lighter, stratocumulus) cast shadows that move over the ground in daylight; the *Shadows* video option turns them off with the sun's shadows. You can fly up into any cloud: inside, everything turns white.
+
 ## Sound and music
 
 All sound in the game is made in code: wind that rises with flight speed, surf near the shore, animal calls, wing beats and footsteps. Quiet music plays now and then: calm by day, slower at night, and faster when you are in danger. Volumes are in **Options → Sound**.

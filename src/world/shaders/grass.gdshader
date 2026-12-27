@@ -6,6 +6,8 @@
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords, specular_disabled;
 
+#include "res://src/world/shaders/cloud_shadow.gdshaderinc"
+
 const int MAX_PUSHERS = 16;
 const float TAU_F = 6.28318530718;
 
@@ -129,7 +131,7 @@ void fragment() {
 	vec3 col = mix(v_root_col * 0.8, v_tip_col, band);
 	float px = hash12(floor(v_world.xz * 6.0) + floor(v_world.y * 6.0) * 7.31);
 	col *= 0.9 + 0.2 * px;
-	ALBEDO = col;
+	ALBEDO = col * cloud_shadow_factor(v_world, vec3(0.0, 1.0, 0.0));
 	ROUGHNESS = 1.0;
 	// Lit like the ground it stands on, whichever side is seen.
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
