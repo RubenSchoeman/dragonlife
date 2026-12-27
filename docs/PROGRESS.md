@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise start Phase 32 (trade): write its plan in docs/design/economy.md (outline there: a human player's goods and purse, a trade screen at a farm's store or a castle's market, NPC carters between castles; also look at the known issue of glutted castles in PROGRESS), add its tasks to docs/ROADMAP.md, then do task 1. Quick-test each task (tools/check.sh <scenarios>, add mp when networking changes), commit each task and update the docs. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. If I give feedback on the clouds and weather (branch feature/clouds, not merged), apply it on that branch first. If I have given new play-test feedback (docs/PLAYTEST.md), apply it first, one task per item. Otherwise start Phase 32 (trade): write its plan in docs/design/economy.md (outline there: a human player's goods and purse, a trade screen at a farm's store or a castle's market, NPC carters between castles; also look at the known issue of glutted castles in PROGRESS), add its tasks to docs/ROADMAP.md, then do task 1. Quick-test each task (tools/check.sh <scenarios>, add mp when networking changes), commit each task and update the docs. Tell me when to clear the context again.
 ```
 
 ## Current phase
