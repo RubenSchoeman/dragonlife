@@ -150,7 +150,7 @@ Also fixed on the way: a dragon frozen while terrain loads no longer reports its
 
 ## HUD and console
 
-- `Hud` (CanvasLayer, only where there is a screen and a local player): five thin bars bottom-left (health red, food brown, water blue, stamina yellow, energy violet); stamina flashes when exhausted; "Creative" tag; a death message with the respawn countdown. Reads `Session.local_vitals` (the copy); does no game logic.
+- `Hud` (CanvasLayer, only where there is a screen and a local player): since the RPG HUD branch, one block at the bottom centre: status chips, health, stamina (flashes when exhausted), the action bar with the ability circle, food and water gauges, XP with a level badge; "Creative" tag; a death message with the respawn countdown. See `docs/design/rpg_hud.md`. Reads `Session.local_vitals` (the copy) and `Session.local_status`; does no game logic.
 - **On-screen debug console** (known issue from Phase 1–4): `` ` `` (backquote, action `toggle_console`) opens a text line over the game; Enter runs the line through `DebugConsole`, output above. While open, the player controller ignores keys. Needed so play-testers can use `food`, `kill`, `creative`, `difficulty` in a normal run.
 
 ## Tests
