@@ -28,7 +28,7 @@ up into every kind.
 
 ## Where clouds are (`CloudField`, plain, unit-tested)
 
-- Deterministic from the seed: the sky is a grid of 1000 m cells in *drift
+- Deterministic from the seed: the sky is a grid of 1600 m cells in *drift
   space*; each cell holds at most one cloud, its kind picked by the kinds'
   weights against a "clear" weight. A slow noise over the cells (several km
   across) changes the cover, so some regions are clear and some overcast.
