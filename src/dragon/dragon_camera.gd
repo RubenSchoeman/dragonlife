@@ -119,9 +119,9 @@ func _first_person() -> void:
 	var backing := d.input.move.y < -0.3
 	yaw = FirstPersonRules.look_yaw(d.motion.yaw, yaw, backing)
 	var view := FirstPersonRules.view_yaw(d.motion.yaw, yaw)
-	# No model drawn (headless): the orbit point stands in for the eye.
+	# No model drawn (headless): the server's eye stands in (Dragon.aim_ray).
 	var eye := d.model.eye_position() if d.model != null \
-			else d.get_global_transform_interpolated().origin + Vector3.UP * height * clampf(d.size(), 0.2, 1.0)
+			else AimRules.eye(d.def, d.get_global_transform_interpolated().origin, view)
 	global_transform = Transform3D(Basis.from_euler(Vector3(pitch - REST_PITCH, view, 0.0)), eye)
 	# Back out to the closest orbit when leaving.
 	_current_distance = min_distance * clampf(d.size(), 0.2, 1.0)

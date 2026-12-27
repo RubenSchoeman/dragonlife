@@ -1180,3 +1180,26 @@ Owner request; built on `feature/clouds`. Design note `docs/design/storms.md`.
 | Rain in a storm | Slanted a steady 6 m/s the way the storm travels, not by the gusts | The rain shader moves drops by wind × time; a changing wind scattered them |
 | Lightning | Server: 24 strikes a minute where the storm is over half strength, 35 % aimed at something standing in it (0–12 m off), the rest at random; anything on the ground within 5 m + its radius dies (dragons not flying, eggs, human players, NPC humans, animals); a flier is passed through; 15 % light the ground or a tree (FireService.strike) | Owner: "in the air passes through dragons, on the ground it kills". Hitting humans and animals as well is our default: ask the owner |
 | Bolt and thunder | Strikes sent (point, bolt seed) to clients within 14 km; a jagged branching ribbon from 450 m flickering 0.35 s (unshaded white; no real light: its shader compile hitched the frame 86 ms), a sky and ambient flash; thunder after distance / 343 s, a crack within 1.2 km else a rolling rumble, quieter with distance (recipes `thunder_crack`, `thunder_rumble`) | Sound made in code (rule 8); the delay tells how far the storm is |
+
+## Owner play-test 2026-12-27: abilities land at the crosshair (`fix/aim-and-target`)
+
+Design note `docs/design/abilities.md`, "Aiming" (causes measured there).
+
+| Decision | Choice | Why |
+|---|---|---|
+| Where a player's breath and shots go | From the mouth toward the spot the crosshair shows: the crosshair's ray (camera orbit point, or the eye in first person) followed to the terrain or the first body (`AbilityService.crosshair_spot`); nothing met, 150 m along it (`AimRules`) | The crosshair's ray and a ray from the mouth only meet at one distance; the camera's 17° rest pitch was missing from the shot too. Rocks landed up to 130 m off; now within 0.2 m |
+| Heavy shots | The low arc onto the spot (out of reach: the farthest throw toward it), aimed off by the dragon's own velocity; straight along the ray at the sky | A player aims where the rock should land, not above it |
+| Head reach for players | 1.9 rad to the side (as the drawn head), 1.4 rad up or down; NPCs keep 1.3 / 0.9 | Aiming beside a standing dragon or down from the air hit the old limit. NPC fights were tuned with the old ones |
+| First person on the server | `DragonInput.first_person` in a third `DragonState` flags byte (31 → 32 bytes); the server's eye is a rule (`AimRules.eye`), and the headless camera uses the same | The server must build the same ray as the screen; the drawn eye exists only with a screen. Bites and R targeting in first person are right now too |
+| Stale aim on a client's press | `request_shoot` carries the look of the press | The server's copy of the look trails the client's by the network delay |
+
+## Owner play-test 2026-12-27: forgiving R targeting (`fix/aim-and-target`)
+
+Design note `docs/design/kin.md`, "Forgiving targeting".
+
+| Decision | Choice | Why |
+|---|---|---|
+| What a press picks | The best body in a 17° cone round the dot (size taken off) within 80 m, scored by angle and distance (`TargetRules.rank`); a dragon's score × 0.6 | The dot had to be within 6° of a body's edge, and a rabbit nearer the dot beat a dragon. R's orders are for dragons |
+| Tap on the target | Goes on to the next best near the dot (and round again); alone, it clears it. A press on it keeps it, so a hold still opens its menu | Cycling without a second key; to be confirmed by the owner |
+| Line of sight | None | Tried: a small rise the look grazed hid a deer in plain aim; the ring shows a hidden pick before the press |
+| R target's look | Drawn like the nest's marker: a small translucent filled circle locked on the target (on the screen's edge toward it when off screen) and a thin ring of the same size on what a tap of R would pick; no line from the head (`TargetLine` removed) | Owner play-test 2026-12-27, after corner brackets and the Phase 31 light line |

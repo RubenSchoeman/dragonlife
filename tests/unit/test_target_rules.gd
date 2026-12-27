@@ -1,6 +1,7 @@
 extends GutTest
-## TargetRules: R picks the body nearest the aim dot within reach; a target
-## is dropped far away or dead; tap or hold.
+## TargetRules: R picks the best body in a cone round the aim dot (angle,
+## distance, dragons first) within reach; a tap on the target goes to the
+## next; a target is dropped far away or dead; tap or hold.
 
 
 ## A ray from the origin looking along -Z (yaw 0), level.
@@ -28,10 +29,42 @@ func test_out_of_range_is_not_picked() -> void:
 
 
 func test_a_big_body_counts_its_size() -> void:
-	# 6 m off the line at 30 m is ~0.2 rad: too far for a small body, not for a 5 m one.
-	var centres := PackedVector3Array([Vector3(6, 0, -30)])
+	# 12 m off the line at 30 m is ~0.38 rad: outside the cone for a small body, not for a 5 m one.
+	var centres := PackedVector3Array([Vector3(12, 0, -30)])
 	assert_eq(TargetRules.pick(_ray(), Vector3.ZERO, centres, PackedFloat32Array([0.5])), -1)
 	assert_eq(TargetRules.pick(_ray(), Vector3.ZERO, centres, PackedFloat32Array([5.0])), 0)
+
+
+func test_near_the_dot_is_enough() -> void:
+	# 10 degrees off at 40 m: no exact aim needed.
+	var centres := PackedVector3Array([Vector3(40.0 * sin(0.17), 0, -40.0 * cos(0.17))])
+	assert_eq(TargetRules.pick(_ray(), Vector3.ZERO, centres, PackedFloat32Array([1.0])), 0)
+	var outside := PackedVector3Array([Vector3(40.0 * sin(TargetRules.CONE + 0.1), 0, -40.0 * cos(TargetRules.CONE + 0.1))])
+	assert_eq(TargetRules.pick(_ray(), Vector3.ZERO, outside, PackedFloat32Array([0.2])), -1, "outside the cone")
+
+
+func test_a_dragon_beats_an_animal_as_near_the_dot() -> void:
+	# A deer 0.05 rad off the dot, a big body 0.09 rad off.
+	var centres := PackedVector3Array([Vector3(1.5, 0, -20), Vector3(-4, 0, -22)])
+	var radii := PackedFloat32Array([0.5, 2.0])
+	assert_eq(TargetRules.pick(_ray(), Vector3.ZERO, centres, radii), 0, "without kinds: the deer nearer the dot")
+	assert_eq(TargetRules.pick(_ray(), Vector3.ZERO, centres, radii, PackedByteArray([0, 1])), 1, "the dragon a little further off")
+	assert_eq(TargetRules.pick(_ray(), Vector3.ZERO, PackedVector3Array([Vector3(0, 0, -20), Vector3(-9, 0, -22)]),
+			PackedFloat32Array([0.5, 2.0]), PackedByteArray([0, 1])), 0, "but not over an animal right on the dot")
+
+
+func test_ranked_best_first() -> void:
+	var centres := PackedVector3Array([Vector3(4, 0, -20), Vector3(0, 0, -25), Vector3(0, 0, 25), Vector3(-2, 0, -20)])
+	var radii := PackedFloat32Array([0.5, 0.5, 0.5, 0.5])
+	assert_eq(TargetRules.rank(_ray(), Vector3.ZERO, centres, radii), PackedInt32Array([1, 3, 0]), "the one behind is out")
+
+
+func test_tap_on_the_target_cycles() -> void:
+	var ranked := PackedInt32Array([4, 2, 7])
+	assert_eq(TargetRules.next(ranked, 4, PackedInt32Array([4])), 2, "from the best to the next")
+	assert_eq(TargetRules.next(ranked, 2, PackedInt32Array([4, 2])), 7)
+	assert_eq(TargetRules.next(ranked, 7, PackedInt32Array([4, 2, 7])), 4, "round again")
+	assert_eq(TargetRules.next(PackedInt32Array([4]), 4, PackedInt32Array([4])), -1, "alone: none (the tap clears)")
 
 
 func test_of_two_on_the_dot_the_nearer_wins() -> void:

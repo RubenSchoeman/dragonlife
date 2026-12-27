@@ -43,6 +43,7 @@ func _physics_process(_delta: float) -> void:
 		# The camera rests a little above the dragon looking down; that counts as level.
 		input.look_pitch = camera.pitch - DragonCamera.REST_PITCH
 		input.player_flight = true
+		input.first_person = camera.is_first_person()
 		if dragon != null:
 			# A banked turn turns the camera with the dragon.
 			camera.yaw = wrapf(camera.yaw + dragon.motion.bank_turn, -PI, PI)
