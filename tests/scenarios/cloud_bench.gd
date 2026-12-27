@@ -18,7 +18,10 @@ func run() -> void:
 	DebugConsole.execute("weather fair now")
 	var cam := camera()
 	if is_headless():
-		note("skipped", "needs the renderer")
+		# The spawn command still works without a renderer? No cloud layer:
+		# it says so.
+		check(world().cloud_layer == null, "A headless world has no clouds to measure")
+		check(DebugConsole.execute("clouds spawn 5").begins_with("No clouds"), "`clouds spawn` says there are none")
 		return
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
