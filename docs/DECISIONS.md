@@ -1148,3 +1148,14 @@ Design note `docs/design/abilities.md`, "Aiming" (causes measured there).
 | Head reach for players | 1.9 rad to the side (as the drawn head), 1.4 rad up or down; NPCs keep 1.3 / 0.9 | Aiming beside a standing dragon or down from the air hit the old limit. NPC fights were tuned with the old ones |
 | First person on the server | `DragonInput.first_person` in a third `DragonState` flags byte (31 → 32 bytes); the server's eye is a rule (`AimRules.eye`), and the headless camera uses the same | The server must build the same ray as the screen; the drawn eye exists only with a screen. Bites and R targeting in first person are right now too |
 | Stale aim on a client's press | `request_shoot` carries the look of the press | The server's copy of the look trails the client's by the network delay |
+
+## Owner play-test 2026-12-27: forgiving R targeting (`fix/aim-and-target`)
+
+Design note `docs/design/kin.md`, "Forgiving targeting".
+
+| Decision | Choice | Why |
+|---|---|---|
+| What a press picks | The best body in a 17° cone round the dot (size taken off) within 80 m, scored by angle and distance (`TargetRules.rank`); a dragon's score × 0.6 | The dot had to be within 6° of a body's edge, and a rabbit nearer the dot beat a dragon. R's orders are for dragons |
+| Tap on the target | Goes on to the next best near the dot (and round again); alone, it clears it. A press on it keeps it, so a hold still opens its menu | Cycling without a second key; to be confirmed by the owner |
+| Line of sight | None | Tried: a small rise the look grazed hid a deer in plain aim; the ring shows a hidden pick before the press |
+| R target's look | Drawn like the nest's marker: a small translucent filled circle locked on the target (on the screen's edge toward it when off screen) and a thin ring of the same size on what a tap of R would pick; no line from the head (`TargetLine` removed) | Owner play-test 2026-12-27, after corner brackets and the Phase 31 light line |

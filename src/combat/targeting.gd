@@ -4,10 +4,10 @@ extends Node
 ## best living thing in a cone round the aim dot (TargetRules: angle and
 ## distance, dragons first), a tap on the target goes
 ## on to the next best, a tap at nothing (or on the target with nothing
-## else near) clears it. Before the press a TargetMarker brackets what a
+## else near) clears it. Before the press a TargetMarker rings what a
 ## tap would pick (`preview_kind`, `preview_id`). The target is kept
-## until it dies, leaves this machine's knowledge or goes past TargetRules.KEEP_RANGE. With a screen a TargetLine joins the
-## head to it. Candidates: animals and NPC humans (the host's FaunaSim, a
+## until it dies, leaves this machine's knowledge or goes past TargetRules.KEEP_RANGE. With a screen the TargetMarker
+## puts a small circle on it. Candidates: animals and NPC humans (the host's FaunaSim, a
 ## client's FaunaService.last_states; not siege engines) and every other
 ## body (NPC dragons, players' dragons, human players). Holding R on a
 ## dragon opens the radial menu of emotes (EmoteRules.menu by the relation
@@ -28,8 +28,8 @@ var cleared_count := 0
 var dropped_count := 0
 ## Why the last target went ("tap", "dead", "far", "gone", "console").
 var last_drop := ""
-var line: TargetLine
-## With a screen: brackets on what a tap of R would target.
+## With a screen: the circle on the target and the ring on what a tap of R
+## would target.
 var marker: TargetMarker
 ## What a tap of R would target now (kind, id; &"" = none: a tap would
 ## clear the target or do nothing). Updated every PREVIEW_EVERY ticks.
@@ -79,8 +79,6 @@ func _init(p_session: Session = null) -> void:
 
 func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
-		line = TargetLine.new(self)
-		add_child(line)
 		menu = RadialMenu.new(self)
 		add_child(menu)
 		icons = EmoteIcons.new(self)

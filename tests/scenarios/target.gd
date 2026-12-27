@@ -1,11 +1,11 @@
 extends Scenario
-## Phase 31 task c1: targeting (R) and the light line. A tap aimed at a
+## Phase 31 task c1: targeting (R) and its marker (a circle on the target; the light line of c1 was replaced 2026-12-27). A tap aimed at a
 ## deer targets it (a wild dragon behind the player is not picked); a hold
 ## aimed at the sky keeps the target, a tap there clears it; aimed at a
 ## dragon, R targets it (a tap does not call it: see scenario emote); a target taken past 150 m or killed is dropped; the HUD names the
-## target; console `target nearest`. With a screen the line is drawn.
+## target; console `target nearest`. With a screen the circle is drawn.
 ## Forgiving targeting (owner play-test 2026-12-27): the dot ~13 degrees off a
-## dragon is enough, a marker brackets what a tap would pick before it, a
+## dragon is enough, a ring marks what a tap would pick before it, a
 ## tap on the target goes on to the next dragon near the dot and back, and
 ## alone a tap on it clears it.
 ## Screenshots: deer, dragon, preview.
@@ -51,7 +51,7 @@ func run() -> void:
 	note("hud", hud)
 	await _look(CombatRules.centre(deer))
 	if not is_headless():
-		check(t.line != null and t.line.drawn, "The light line is drawn")
+		check(t.marker != null and t.marker.drawn, "The circle is on the target")
 		await screenshot("deer")
 
 	# A hold at the sky keeps it; a tap there clears it.
@@ -91,7 +91,7 @@ func run() -> void:
 		await _look(w2)
 		aim_dot_at(pivot + off.rotated(Vector3.UP, 0.22))
 		await wait_frames(3)
-		check(t.marker != null and t.marker.drawn, "The marker is drawn")
+		check(t.marker != null and t.marker.preview_drawn, "The ring is drawn")
 		await screenshot("preview")
 	await _tap()
 	check(t.kind == Targeting.BODY and t.id == wild2.net_id, "A tap near (not on) the dragon targets it")
