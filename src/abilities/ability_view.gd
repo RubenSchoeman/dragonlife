@@ -95,7 +95,7 @@ func _emit_breath(d: Dragon, delta: float) -> void:
 	if count == 0:
 		return
 	var origin := mouth_of(d)
-	var dir := AbilityRules.aim(d.motion.yaw, d.input.look_yaw, d.input.look_pitch)
+	var dir: Vector3 = abilities.aim_of(d)[1]
 	var speed := ab.reach / BREATH_LIFE
 	# Puffs grow to about the width of the cone's outer half at the end.
 	var end_size := ab.particle_size + ab.reach * tan(ab.cone_angle) * 0.7

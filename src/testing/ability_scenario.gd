@@ -24,13 +24,10 @@ func ahead(dist: float) -> Vector3:
 	return Vector3(p.x, world().shape.height_at(p.x, p.z), p.z)
 
 
-## Turns the head (look direction) toward `target`.
+## Puts the crosshair on `target` (the breath and shots go to the spot it
+## shows, AimRules).
 func aim_at(target: Vector3) -> void:
-	var d := dragon()
-	var mouth := AbilityRules.mouth(d.def, d.global_position, d.motion.yaw)
-	var dir := (target - mouth).normalized()
-	d.input.look_yaw = atan2(-dir.x, -dir.z)
-	d.input.look_pitch = asin(clampf(dir.y, -1.0, 1.0))
+	aim_dot_at(target)
 
 
 ## Holds the ability key for `seconds`.

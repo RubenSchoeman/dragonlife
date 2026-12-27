@@ -1136,3 +1136,15 @@ Owner request. Design note `docs/design/dragon.md`, "Scales and closed legs" (fr
 | Fold and unfold | 0.9 s for the whole change, through a half-open pose (arm out and up, forearm forward and out, hand still folded); each joint's turn split at the half pose by angle so it turns evenly; overlapping eased spans (shoulder 0–65 %, elbow 18–83 %, wrist and membrane 35–100 %; folding the reverse) | Owner: shoulder lifts and spreads, elbow opens, wrist opens and the fingers fan; overlapping, not strictly in turn. A straight slerp swung the folded forearm down past the legs; through the half pose at 0.7 s a bone turned 0.31 rad a frame, now at most 0.15 |
 | Off switch | Console `scales on\|off` (this machine, until restart); no menu option | For measuring; the cost is too small to need a setting |
 | The splinter dragon's high-detail model | Not used: ideas only (staggered rows, two-bone skinning along the spine) | About 12 300 triangles a dragon is far over budget for every dragon on screen |
+
+## Owner play-test 2026-12-27: abilities land at the crosshair (`fix/aim-and-target`)
+
+Design note `docs/design/abilities.md`, "Aiming" (causes measured there).
+
+| Decision | Choice | Why |
+|---|---|---|
+| Where a player's breath and shots go | From the mouth toward the spot the crosshair shows: the crosshair's ray (camera orbit point, or the eye in first person) followed to the terrain or the first body (`AbilityService.crosshair_spot`); nothing met, 150 m along it (`AimRules`) | The crosshair's ray and a ray from the mouth only meet at one distance; the camera's 17° rest pitch was missing from the shot too. Rocks landed up to 130 m off; now within 0.2 m |
+| Heavy shots | The low arc onto the spot (out of reach: the farthest throw toward it), aimed off by the dragon's own velocity; straight along the ray at the sky | A player aims where the rock should land, not above it |
+| Head reach for players | 1.9 rad to the side (as the drawn head), 1.4 rad up or down; NPCs keep 1.3 / 0.9 | Aiming beside a standing dragon or down from the air hit the old limit. NPC fights were tuned with the old ones |
+| First person on the server | `DragonInput.first_person` in a third `DragonState` flags byte (31 → 32 bytes); the server's eye is a rule (`AimRules.eye`), and the headless camera uses the same | The server must build the same ray as the screen; the drawn eye exists only with a screen. Bites and R targeting in first person are right now too |
+| Stale aim on a client's press | `request_shoot` carries the look of the press | The server's copy of the look trails the client's by the network delay |

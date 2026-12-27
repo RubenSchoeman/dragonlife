@@ -475,6 +475,15 @@ func look_relative() -> Vector2:
 	return Vector2(angle_difference(motion.yaw, input.look_yaw), input.look_pitch)
 
 
+## The ray through its player's crosshair (CombatRules.aim_ray): from the
+## camera's orbit point, or from the eye in first person.
+func aim_ray() -> Array[Vector3]:
+	var eye := Vector3.INF
+	if input.first_person and not is_egg():
+		eye = AimRules.eye(def, global_position, FirstPersonRules.view_yaw(motion.yaw, input.look_yaw))
+	return CombatRules.aim_ray(global_position, size(), input.look_yaw, input.look_pitch, eye)
+
+
 ## True when the dragon stands on loaded ground.
 func is_grounded() -> bool:
 	return _ready_ticks >= READY_TICKS and motion.mode == DragonMode.GROUND and is_on_floor()

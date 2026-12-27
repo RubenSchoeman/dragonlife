@@ -19,6 +19,9 @@ var look_pitch := 0.0
 ## and down and A/D bank instead of turning (bots and NPCs aim their heads
 ## with the pitch and turn with A/D).
 var player_flight := false
+## The player looks from the dragon's head (DragonCamera first person): the
+## crosshair's ray starts at the eye (Dragon.aim_ray). Networked.
+var first_person := false
 ## Held (middle mouse): wings tucked in while gliding (a stoop).
 var tuck := false
 ## Held: dig at `dig_target` (a terrain surface point in reach, or INF).

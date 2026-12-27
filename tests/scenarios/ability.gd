@@ -69,7 +69,9 @@ func run() -> void:
 	check(DebugConsole.execute("ability rock_spit").contains("rock_spit"), "ability rock_spit switches the ability")
 	v.energy.fill()
 	d.input.look_yaw = d.motion.yaw
-	d.input.look_pitch = 0.5
+	# The crosshair on the sky (0.6 rad up): the rock goes toward the far
+	# point along it (AimRules), not into the rise ahead.
+	d.input.look_pitch = 0.6 - DragonCamera.REST_PITCH
 	note("mouth_height_above_ground", AbilityRules.mouth(d.def, d.global_position, d.motion.yaw).y - world().shape.height_at(d.global_position.x, d.global_position.z))
 	await _press(d)
 	check(player.last_shot == "shot", "Q shoots a rock (%s)" % player.last_shot)
