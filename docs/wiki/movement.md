@@ -70,9 +70,16 @@ Deep water makes you swim. Your body floats at the surface.
 - **C** swims down and **Space** swims up. At the surface, **Space** takes off.
 - Water dragons swim much faster than the others.
 
-## Clinging to trees
+## Climbing
 
-Press **Left mouse** near a tree trunk (on the ground or in the air) with nothing to bite. You hang on the tree with no drain beyond resting. Let go to drop off, or to glide away if you are high enough.
+Your dragon can climb anything too steep to walk up: cliffs, cave walls and roofs, the sides of a pit you dug, castle and farm walls, ancient trees and ordinary forest trees.
+
+- **Grab on:** walk or fly into the surface holding **W**. Pressing **Left mouse** next to a tree trunk with nothing to bite also grabs it.
+- **Move:** **W / S** climb up and down, **A / D** climb sideways (round a tree trunk). Hold **Shift** to climb faster. Under an overhang, **W** carries on the way you face.
+- **Reach the top:** keep holding **W** at the top of a cliff and your dragon pulls itself over the edge onto the ground. On a forest tree it stops where the wood ends, near the top, and perches there.
+- **Let go:** **Space** jumps off the wall into the air, so you can fly on straight away. **C** just lets go and drops.
+- **Stamina:** climbing costs stamina (a fast climb costs more). Hanging still costs a little. If stamina runs out, your dragon slips off. Rest on a ledge or fly to get it back.
+- A moment after letting go your dragon will not grab on again, so you can push off a wall without catching it again.
 
 ## The camera
 

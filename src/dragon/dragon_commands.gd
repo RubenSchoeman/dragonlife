@@ -28,6 +28,10 @@ static func register(main: Main) -> void:
 				p.y - main.world.shape.height_at(p.x, p.z)],
 		"Show the dragon's type, movement mode and speed")
 
+	DebugConsole.register("climb", func(a: PackedStringArray) -> String:
+		return DragonCommands.climb(main, a),
+		"climb | climb pit [depth]: the dragon's climbing state; dig a steep shaft round it to climb out of (server; default 10 m)")
+
 	DebugConsole.register("circle", func(a: PackedStringArray) -> String:
 		return DragonCommands.circle(main, a),
 		"circle [speed] [radius] [height] | circle off: fly round the nearest castle by itself (default 12 m/s, 110 m, 25 m up; a test autopilot)")
@@ -119,3 +123,28 @@ static func circle(main: Main, a: PackedStringArray) -> String:
 	d.autopilot = flight
 	return "Circling %s at %.0f m/s, %.0f m out, %.0f m up (`circle off` to stop)" % [
 			site.id if site != null else "here", flight.speed, flight.radius, flight.height]
+
+
+## The `climb` command: what the dragon is climbing (docs/design/climbing.md),
+## or `climb pit [depth]`: a round shaft with steep walls dug under it.
+static func climb(main: Main, a: PackedStringArray) -> String:
+	var d := main.dragon
+	if d == null:
+		return "No dragon"
+	if a.size() >= 1 and a[0] == "pit":
+		if not main.session.is_server():
+			return "Only the server can dig by command"
+		var depth := a[1].to_float() if a.size() >= 2 and a[1].is_valid_float() else 10.0
+		var r := maxf(3.0, d.def.body_length * 0.9)
+		var p := d.global_position
+		var y := 1.0
+		while y > -depth:
+			main.session.dig_at(DigOp.remove_sphere(p + Vector3.UP * y, r))
+			y -= r * 0.5
+		return "Dug a shaft %.0f m deep, %.0f m across: walk into its wall to climb out" % [depth, r * 2.0]
+	var m := d.motion
+	var s := m.surface
+	var held := "nothing" if s.is_empty() else "gap %.2f m, normal %s%s" % [float(s["gap"]), str((s["normal"] as Vector3).snapped(Vector3.ONE * 0.01)),
+			", a trunk" if float(s.get("top", INF)) != INF else ""]
+	return "mode %s  climbs %s  allowed %s  speed %.1f m/s (climb speed %.1f)  surface: %s  stamina %.0f" % [
+			DragonMode.NAMES[m.mode], str(d.climbs), str(m.climb_allowed), m.velocity.length(), d.def.climb_speed, held, d.vitals.stamina.value]

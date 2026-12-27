@@ -1,7 +1,7 @@
 extends Scenario
 ## Phase 6: Mouse 1 bites (a rabbit dies and is carried), grips a living
 ## deer until it dies, carries the corpse in flight (a heavy load climbs
-## slower), drops it on release; with nothing to bite it clings to a tree.
+## slower), drops it on release; with nothing to bite it grabs a tree and climbs it (docs/design/climbing.md).
 
 
 func timeout_seconds() -> float:
@@ -99,13 +99,17 @@ func run() -> void:
 	check(d.motion.mode == DragonMode.CLING, "The dragon clings to the trunk (%s)" % DragonMode.NAMES[d.motion.mode])
 	var held_at := d.global_position
 	await wait_seconds(1.5)
-	check(d.global_position.distance_to(held_at) < 0.2, "It hangs on without falling")
+	check(absf(d.global_position.y - held_at.y) < 0.2, "It hangs on without falling (pulled in to the bark: %.1f m)" % d.global_position.distance_to(held_at))
 	main().dragon_camera.yaw = yaw + 1.2
 	await wait_frames(10)
 	await screenshot("cling")
 	d.input.bite = false
 	await wait_physics_frames(3)
-	check(d.motion.mode != DragonMode.CLING, "Letting go drops it from the tree")
+	check(d.motion.mode == DragonMode.CLING, "It holds on with the bite let go (a climb)")
+	d.input.descend = true
+	await wait_physics_frames(3)
+	d.input.descend = false
+	check(d.motion.mode != DragonMode.CLING, "Descend drops it from the tree")
 	check(await wait_for_landing(30.0), "...and it lands")
 	fauna.paused = false
 

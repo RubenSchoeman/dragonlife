@@ -25,6 +25,10 @@ human's `ClimbRules` uses. `gap` is metres past the body capsule's radius.
 `top` is set for a plain trunk: the height its wood ends at, so the dragon
 perches there instead of climbing into the leaves.
 
+The body also counts the wall it was pressed against in its last move
+(`CharacterBody3D.get_wall_normal`, gap 0). Walking into the curved foot of
+a dug wall, the capsule touches it below where the centre's rays reach.
+
 Rays only run while they can matter: every tick while climbing (toward the
 held surface, a little above and below it, and forward), and one forward ray
 while walking or flying with forward held (`DragonClimb.wants_probe`). A
@@ -39,7 +43,7 @@ in `CLING`, only to pose its body.
 | Holds | 0.15 m off the surface, pulled toward that gap at 4/s (at most 3 m/s). No gravity |
 | Crawl | Forward/back go up and down the surface ("up" is the world's up laid on it; under a roof it is the way the dragon faces), and A/D go across. The speed is `climb_speed` (DragonDef, 3.5 m/s for an adult, scaled by growth like the other speeds), with sprint × 1.6 |
 | Faces | Into the surface: the yaw turns toward −normal (flat) at the ground turn rate, so the dragon goes round a trunk as it moves sideways |
-| Tops out | The surface under it becomes a floor (normal.y > 0.64) → `GROUND`. Pressing up with no surface left within reach (the lip of a cliff) → a mantle hop: 4 m/s up, 3 m/s into where the wall was, mode `AIR` |
+| Tops out | The surface under it becomes a floor (normal.y > 0.64) → `GROUND`. Pressing up at a ledge, a mantle hop. A ray looks down just past the wall's face from the top of the capsule, and finds a floor within two half-heights of the feet (not on a plain trunk). The hop goes 3 m/s in and up fast enough to lift the feet 0.3 m over the ledge, pushing in again each tick (the wall stops it while it rises), for at most 0.8 s, still in `CLING`, then `GROUND` |
 | Perches | On a plain trunk, it climbs no higher than `top` − 0.5 m |
 | Lets go | Flap pushes off (3 m/s out, 3 m/s up, mode `AIR`; keep flapping to fly). Descend drops (1 m/s out). The surface is lost (gap > 1.8 m) → `AIR`. Exhausted or limp → it slips off |
 | Bite near a trunk | Still grabs it (as before, so an old habit works), now as a climb that needs no held key |
@@ -76,11 +80,18 @@ tail hangs and sways. The old cling pose (pitch 1.0, fore legs raised) is gone.
   across, under a roof, tops out on a floor, mantle hop at a lip, perch at a
   trunk's top, push off, drop, slip off when exhausted, trunk surface maths,
   stamina activity.
-- Scenario `dragon_climb`: a dragon walks into a dug wall and climbs it to the
-  top, climbs a forest tree to its top, flies into a cliff and grabs it, then
-  pushes off and flies.
+- Scenario `dragon_climb`: a dragon digs a 10 m shaft round itself (`climb
+  pit`), walks into its wall and climbs out over the lip in one go (about
+  3.5 s). Rested, it climbs a 17 m pine to its perch, pushes off with flap and
+  lands. Teleported into the shaft in the air, it flies into the wall, grabs it
+  and drops with descend. The move check refuses nothing. Screenshots `wall`,
+  `top`, `tree`.
+- Scenario `hunt`: a bite near a trunk still grabs it; descend lets go.
+- Console: `climb` (state, surface), `climb pit [depth]`.
 
 ## Later (not this branch)
 
-- NPC dragons do not climb (their pilot never holds forward into a wall).
+- NPC dragons do not climb: `Dragon.climbs` is set only for the player's own
+  dragon (`CombatService.attach`), so NPC pilots walking into walls behave as
+  before.
 - Big cats and humans keep their own climbing (`cat_climb.gd`, `ClimbRules`).

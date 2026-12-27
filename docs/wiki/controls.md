@@ -68,9 +68,21 @@ Flying works like a glider with wings. The short version:
 | Dive | Hold **C**, or look down with W held |
 | Stoop (very fast dive) | Hold **Middle mouse** while gliding: the wings tuck in |
 | Brake and land | Hold **S** for a slow, steep descent |
-| Cling to a tree | **Left mouse** near a trunk |
+| Climb a cliff, wall or tree | Fly into it holding **W** (see below) |
 
 See [Movement and flight](movement.md) for the details.
+
+## Climbing
+
+Walk or fly into anything too steep to walk up (a cliff, a cave wall, a castle wall, a tree trunk) while holding **W**, and your dragon grabs on.
+
+| Do | How |
+|---|---|
+| Climb up / down | **W / S** |
+| Climb sideways (round a trunk) | **A / D** |
+| Climb faster | Hold **Shift** (costs more stamina) |
+| Jump off and fly | **Space** |
+| Let go and drop | **C** |
 
 ## In water
 

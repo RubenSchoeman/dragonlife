@@ -1,5 +1,5 @@
 extends GutTest
-## CombatRules: bite reach, claw arc, carrying; DragonMotion cling and load.
+## CombatRules: bite reach, claw arc, carrying; DragonMotion load (and a climb with nothing to hold).
 
 
 func _def() -> DragonDef:
@@ -42,22 +42,17 @@ func test_corpse_mass_follows_its_animal() -> void:
 	assert_almost_eq(item.mass(), 40.0, 0.01, "half eaten weighs half")
 
 
-func test_cling_holds_until_bite_released() -> void:
+func test_cling_without_a_surface_lets_go() -> void:
+	# The bite near a trunk starts a climb; with no surface beside it the
+	# dragon lets go at once (climbing: tests/unit/test_dragon_climb.gd).
 	var m := DragonMotion.new(_def())
 	m.mode = DragonMode.AIR
-	m.velocity = Vector3(5, -3, 0)
 	m.start_cling()
-	var input := DragonInput.new()
-	input.bite = true
-	input.flap = true
-	m.step(input, false, -10.0, 1.0 / 60.0)
-	assert_eq(m.mode, DragonMode.CLING)
-	assert_eq(m.velocity, Vector3.ZERO, "holds still")
-	input.bite = false
-	m.step(input, false, -10.0, 1.0 / 60.0)
+	m.step(DragonInput.new(), false, -10.0, 1.0 / 60.0)
 	assert_eq(m.mode, DragonMode.AIR, "lets go into the air")
 	m.start_cling()
-	m.step(input, true, -10.0, 1.0 / 60.0)
+	m._climb_cooldown = 0.0
+	m.step(DragonInput.new(), true, -10.0, 1.0 / 60.0)
 	assert_eq(m.mode, DragonMode.GROUND, "lets go onto the ground")
 
 

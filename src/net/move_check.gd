@@ -97,6 +97,18 @@ static func flap_ok(def: DragonDef, exhausted_seconds: float, from: DragonState,
 	return climb <= limit
 
 
+## Climbing a surface (CLING before and after): once the server has known
+## for FLAP_GRACE that the dragon is exhausted, it may not still be rising
+## faster than EXHAUSTED_CLIMB (smoothed m/s). See docs/design/climbing.md.
+const EXHAUSTED_CLIMB := 0.5
+
+
+static func climb_ok(exhausted_seconds: float, from: DragonState, to: DragonState, climb: float) -> bool:
+	if exhausted_seconds < FLAP_GRACE or from.mode != DragonMode.CLING or to.mode != DragonMode.CLING:
+		return true
+	return climb <= EXHAUSTED_CLIMB
+
+
 ## Next smoothed climb rate after a move rising at `climb` m/s; flight or
 ## climbing (CLING), the same mode before and after (anything else resets it).
 static func smooth_climb(previous: float, from: DragonState, to: DragonState, climb: float) -> float:
