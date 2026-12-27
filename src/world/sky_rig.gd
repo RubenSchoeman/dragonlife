@@ -114,3 +114,13 @@ func to_sun() -> Vector3:
 ## The sky's horizon colour now (the world's fog colour outside clouds).
 func horizon_color() -> Color:
 	return _horizon
+
+
+## The sky's colour straight up now.
+func top_color() -> Color:
+	return _sky_material.sky_top_color
+
+
+## The sky material's horizon-to-top curve (cloud.gdshader copies the gradient).
+func sky_curve() -> float:
+	return _sky_material.sky_curve

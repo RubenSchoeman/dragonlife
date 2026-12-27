@@ -33,7 +33,8 @@ up into every kind.
   weights against a "clear" weight. A slow noise over the cells (several km
   across) changes the cover, so some regions are clear and some overcast.
 - The whole field drifts with the prevailing wind (`WindField.prevailing()`),
-  `DRIFT_SPEED` m/s of in-game time (`WorldClock.seconds`). The clock is
+  `DRIFT_SPEED` (15) m/s of in-game time (owner play-test 2026-12-27: 4 m/s
+  could not be seen moving) (`WorldClock.seconds`). The clock is
   shared, so every peer sees the same clouds in the same place. Nothing is
   networked or saved.
 - `CloudShape` turns a cloud into blobs (local centre + radii) from the
@@ -41,11 +42,20 @@ up into every kind.
 
 ## Drawing (`CloudLayer`, client only)
 
-- Clouds within `RANGE` (6 km) of the camera, built one per frame, freed when
-  out of range. All live clouds hang under one node moved by the drift, so a
+- Clouds are known within `RANGE` (8.8 km) of the camera (shadows, inside
+  tests) and get a mesh when a blob comes within `DRAW_RANGE` (6.2 km); built
+  one a frame, nearest first, freed beyond. Worked out again every 400 m the
+  camera moves in drift space.
+- No pop-in (owner play-test 2026-12-27): from 3.8 to 5.8 km a cloud fades
+  wholly into the sky colour behind it (the shader copies the
+  ProceduralSkyMaterial gradient; below the horizon the horizon colour), so
+  it is invisible before the camera's far plane (6 km) and when it is built.
+  The `clouds` scenario flies 6 km and checks no cloud is built nearer than
+  the end of the fade. All live clouds hang under one node moved by the drift, so a
   frame costs one transform. No shadow casting into the shadow map (cloud
   shadows have their own path below).
-- Godot fog applies, so far clouds fade into the horizon colour.
+- Their own haze (36 % of the world's fog density) runs towards the same
+  sky colour.
 - `clouds [on|off|stats|cover <x>]` console command.
 
 ## Shadows

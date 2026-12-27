@@ -10,7 +10,7 @@ extends RefCounted
 
 const CELL_SIZE := 1600.0
 ## Speed of the drift along the prevailing wind (m per in-game second).
-const DRIFT_SPEED := 4.0
+const DRIFT_SPEED := 15.0
 ## Width (m) of the cover noise's features.
 const COVER_SCALE := 9000.0
 ## Chance of an empty cell at full cover, as a weight against the kinds'.

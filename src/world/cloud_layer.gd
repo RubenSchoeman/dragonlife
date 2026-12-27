@@ -3,13 +3,26 @@ extends Node3D
 ## Draws the CloudField's clouds round the camera and feeds their shadows to
 ## the ground shaders (client only; nothing networked or saved). Every live
 ## cloud hangs under one node moved by the drift, so a frame costs one
-## transform. Meshes are built one a frame, nearest first. The shadow map is
+## transform. Meshes are built one a frame, nearest first, well before they
+## can be seen: far clouds fade into the sky colour behind them (cloud.gdshader)
+## and are gone before the camera's far plane, so none pops in. The shadow map is
 ## repainted on a worker thread when the camera has moved far enough in
 ## drift space or clouds came or went. See docs/design/clouds.md.
 
 const CLOUD_SHADER := preload("res://src/world/shaders/cloud.gdshader")
-## Clouds whose cell middle is this near the camera (m, horizontally) are drawn.
-const RANGE := 6400.0
+## Clouds whose cell middle is this near the camera (m, horizontally) are
+## known (shadows, inside tests). Must reach DRAW_RANGE + a cloud's offset in
+## its cell and its reach (about 2.2 km) + REFRESH_STEP.
+const RANGE := 8800.0
+## Clouds with a blob this near the camera (m, horizontally) have a mesh.
+const DRAW_RANGE := 6200.0
+## Clouds fade into the sky between these distances (m from the camera);
+## the camera's far plane is at 6000 m.
+const FADE_START := 3800.0
+const FADE_END := 5800.0
+## The known and drawn clouds are worked out again when the camera has moved
+## this far in drift space (m).
+const REFRESH_STEP := 400.0
 ## Repaint the shadow map when its middle is this far from the camera's
 ## drift-space spot (m).
 const SHADOW_REPAINT := 1500.0
@@ -29,7 +42,11 @@ var _material := ShaderMaterial.new()
 var _specs := {}  # Vector2i cell -> CloudSpec (filled), wanted cells only
 var _nodes := {}  # Vector2i cell -> MeshInstance3D
 var _queue: Array[Vector2i] = []
-var _focus_cell := Vector2i(1 << 30, 0)
+var _focus := Vector3.INF
+var _drawable := 0
+## Horizontal distance (m) from the camera to the nearest blob of the
+## nearest cloud built since reset_nearest_built (tests: none pop in near).
+var nearest_built := INF
 var _shadow_tex: ImageTexture
 var _shadow_corner := Vector2.INF
 var _shadow_task := -1
@@ -38,6 +55,7 @@ var _shadow_pending_corner := Vector2.ZERO
 var _shadow_dirty := true
 var _faces := 0
 var _shadow_strength := 0.0
+var _here := Vector3.ZERO
 
 
 func _init(p_field: CloudField, p_sky: SkyRig, p_clock: WorldClock) -> void:
@@ -45,6 +63,7 @@ func _init(p_field: CloudField, p_sky: SkyRig, p_clock: WorldClock) -> void:
 	sky = p_sky
 	clock = p_clock
 	_material.shader = CLOUD_SHADER
+	_material.set_shader_parameter(&"far_fade", Vector2(FADE_START, FADE_END))
 	_root.name = "Drift"
 	add_child(_root)
 
@@ -70,9 +89,8 @@ func _do_process() -> void:
 	var drift := Vector3(d2.x, 0.0, d2.y)
 	_root.position = drift
 	var here := cam.global_position - drift
-	var cell := CloudField.cell_of(here.x, here.z)
-	if cell != _focus_cell:
-		_focus_cell = cell
+	if _focus == Vector3.INF or Vector2(here.x - _focus.x, here.z - _focus.z).length() > REFRESH_STEP:
+		_focus = here
 		_refresh(here)
 	_build_some(here)
 	_update_fog(here)
@@ -95,7 +113,8 @@ func rebuild() -> void:
 	_nodes.clear()
 	_specs.clear()
 	_queue.clear()
-	_focus_cell = Vector2i(1 << 30, 0)
+	_focus = Vector3.INF
+	_drawable = 0
 	_shadow_dirty = true
 
 
@@ -103,8 +122,9 @@ func cloud_count() -> int:
 	return _nodes.size()
 
 
+## Clouds near enough to have a mesh (all built once the queue is empty).
 func wanted_count() -> int:
-	return _specs.size()
+	return _drawable
 
 
 func face_count() -> int:
@@ -181,11 +201,7 @@ func _refresh(here: Vector3) -> void:
 		if not wanted.has(c):
 			_specs.erase(c)
 			_shadow_dirty = true
-			if _nodes.has(c):
-				_faces -= CloudMeshes.face_count(_nodes[c].get_meta(&"spec"))
-				(_nodes[c] as Node).queue_free()
-				_nodes.erase(c)
-	_queue.clear()
+			_free_node(c)
 	for c: Vector2i in wanted:
 		if _specs.has(c):
 			continue
@@ -195,22 +211,41 @@ func _refresh(here: Vector3) -> void:
 		CloudShape.fill(s)
 		_specs[c] = s
 		_shadow_dirty = true
+	_queue.clear()
+	_drawable = 0
 	for c: Vector2i in _specs:
-		if not _nodes.has(c):
-			_queue.append(c)
-	var h := Vector2(here.x, here.z)
+		var s: CloudSpec = _specs[c]
+		if _flat_distance(s, here) - s.reach() < DRAW_RANGE:
+			_drawable += 1
+			if not _nodes.has(c):
+				_queue.append(c)
+		else:
+			_free_node(c)
 	_queue.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-		return (_specs[a] as CloudSpec).center.distance_squared_to(Vector3(h.x, 0, h.y)) \
-				< (_specs[b] as CloudSpec).center.distance_squared_to(Vector3(h.x, 0, h.y)))
+		return _flat_distance(_specs[a], here) < _flat_distance(_specs[b], here))
 
 
-func _build_some(_here: Vector3) -> void:
+static func _flat_distance(s: CloudSpec, p: Vector3) -> float:
+	return Vector2(p.x - s.center.x, p.z - s.center.z).length()
+
+
+func _free_node(c: Vector2i) -> void:
+	if not _nodes.has(c):
+		return
+	_faces -= CloudMeshes.face_count(_nodes[c].get_meta(&"spec"))
+	(_nodes[c] as Node).queue_free()
+	_nodes.erase(c)
+
+
+func _build_some(here: Vector3) -> void:
+	_here = here
 	if _queue.is_empty():
 		return
 	var c: Vector2i = _queue.pop_front()
 	if not _specs.has(c) or _nodes.has(c):
 		return
 	var s: CloudSpec = _specs[c]
+	nearest_built = minf(nearest_built, _flat_distance(s, _here) - s.reach())
 	var node := MeshInstance3D.new()
 	node.mesh = CloudMeshes.build(s)
 	node.material_override = _material
@@ -233,6 +268,9 @@ func _update_fog(here: Vector3) -> void:
 	sky.in_cloud = inside
 	var fog := sky.horizon_color()
 	_material.set_shader_parameter(&"fog_color", Color(fog.r, fog.g, fog.b))
+	var top := sky.top_color()
+	_material.set_shader_parameter(&"sky_top", Color(top.r, top.g, top.b))
+	_material.set_shader_parameter(&"sky_curve", sky.sky_curve())
 	_material.set_shader_parameter(&"fog_density", sky.environment.fog_density * FOG_SHARE)
 
 

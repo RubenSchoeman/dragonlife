@@ -88,7 +88,7 @@ A day lasts 20 real minutes. The sun rises and sets, and the sky, fog and light 
 
 ## Clouds
 
-Clouds drift over the land with the wind, the same for every player in a game. Five kinds:
+Clouds drift over the land with the wind, about 50 km/h, the same for every player in a game. Far away they fade into the sky. Five kinds:
 
 - **Cumulus**: huge white heaps, up to 1.5 km across and 800 m tall, their flat grey bases about 550 m up.
 - **Cumulonimbus**: rare towers over 2 km high with a flat anvil on top, where the sky is cloudiest.

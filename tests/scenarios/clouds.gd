@@ -4,7 +4,7 @@ extends Scenario
 ## a cloud, the frame cost with clouds on and off.
 ##
 ## With a real renderer (`tools/screenshot.sh clouds`): screenshots
-## clouds_ground, clouds_cumulus, clouds_tower, clouds_shadows (and _off), clouds_inside,
+## clouds_ground, clouds_fade, clouds_cumulus, clouds_tower, clouds_shadows (and _off), clouds_inside,
 ## clouds_dusk. Headless (no clouds drawn) it checks the CloudField itself.
 
 const MEASURE_SECONDS := 6.0
@@ -44,6 +44,27 @@ func run() -> void:
 	check(cl.cloud_count() > 5, "Clouds round the camera (%d)" % cl.cloud_count())
 	await wait_seconds(2.0)
 	await screenshot("ground")
+
+	# Flying on, new clouds are built only where they are still wholly faded
+	# into the sky (none pops in).
+	cam.position = Vector3(start.x, 300.0, start.z)
+	cam.aim_at(cam.position + Vector3(1.0, 0.05, 0.0))
+	await wait_seconds(0.5)
+	cl.nearest_built = INF
+	var flown := 0.0
+	var frame_shot := false
+	while flown < 6000.0:
+		await wait_frames(1)
+		var step := 150.0 * get_process_delta_time() * 8.0
+		cam.position.x += step
+		flown += step
+		if not frame_shot and flown > 3000.0:
+			frame_shot = true
+			await screenshot("fade")
+	note("nearest_built", snappedf(cl.nearest_built, 1.0))
+	check(cl.nearest_built > CloudLayer.FADE_END, "New clouds are built only past the fade (%.0f m)" % cl.nearest_built)
+	cam.position = Vector3(start.x, maxf(ground, 0.0) + 30.0, start.z)
+	check(await _settle(cl), "Clouds built again round the start")
 
 	var cu := cl.nearest(cam.position, &"cumulus")
 	check(cu != null, "A cumulus within range")
