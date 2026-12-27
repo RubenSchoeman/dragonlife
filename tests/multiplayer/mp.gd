@@ -78,6 +78,15 @@ func _run_server() -> void:
 	check(_near(view_a, id_b, pb.dragon.global_position, NEAR), "BotA should see BotB where the server has it: %s" % _miss(view_a, id_b, pb.dragon.global_position))
 	check(_near(view_a, id_a, pa.dragon.global_position, NEAR), "The server's copy of BotA should match BotA's own dragon")
 
+	# Weather set on the server reaches both clients at once.
+	world().weather.set_override(&"rain", world().clock.seconds, 2.0)
+	await wait_seconds(1.0)
+	var wa := await ask(a, "view")
+	var wb := await ask(b, "view")
+	check(wa.get("weather") == world().weather.to_dict() and wb.get("weather") == world().weather.to_dict(),
+			"Both bots should be told the weather set on the server (%s, %s)" % [wa.get("weather"), wb.get("weather")])
+	world().weather.clear_override(world().clock.seconds)
+
 	# BotA flies; BotB watches it go.
 	var start := pa.dragon.global_position
 	var flight := ask_later(a, "fly", {"seconds": 4.0})
@@ -1431,6 +1440,7 @@ func _run_bot() -> void:
 		match c["command"]:
 			"view":
 				result["time"] = world().clock.seconds
+				result["weather"] = world().weather.to_dict()
 				for id: int in main().session.dragons:
 					result[id] = (main().session.dragons[id] as Dragon).global_position
 				for id: int in main().session.bodies:

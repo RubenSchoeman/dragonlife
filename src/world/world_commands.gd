@@ -74,6 +74,42 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 		return DebugConsole.execute("tp %f %f" % [spot.x, spot.y]),
 		"findbiome <id>: move to the nearest place in that biome")
 
+	DebugConsole.register("weather", func(a: PackedStringArray) -> String:
+		var w := world.weather
+		var now := world.clock.seconds
+		var args := Array(a)
+		var first: String = args[0] if not args.is_empty() else ""
+		match first:
+			"":
+				var m := w.mix_at(now)
+				var here := "; " + world.weather_layer.stats() if world.weather_layer != null else ""
+				return "Weather %s%s: cover x%.2f, overcast %.2f, rain %.2f, sun x%.2f%s" % [w.current_id(now),
+						" (set from the console)" if w.is_overridden(now) else " (on its own)", m.cover, m.overcast, m.rain, m.sun, here]
+			"list":
+				var names := PackedStringArray()
+				for d in w.defs():
+					names.append(String(d.id))
+				return "Weather kinds: " + ", ".join(names)
+			"auto":
+				w.clear_override(now)
+				return "The weather runs on its own again (now %s)" % w.spell_def(w.spell_index(now)).id
+		var id := StringName(first)
+		if w.get_def(id) == null:
+			return "Unknown weather '%s' (weather list)" % first
+		var for_hours := INF
+		var blend := -1.0
+		for extra: String in args.slice(1):
+			if extra == "now":
+				blend = 0.0
+			elif extra.is_valid_float():
+				for_hours = maxf(extra.to_float(), 0.1)
+			else:
+				return "usage: weather <kind> [hours] [now]"
+		w.set_override(id, now, for_hours, blend)
+		return "Weather %s%s%s" % [id, " for %.1f h" % for_hours if for_hours != INF else " until `weather auto`",
+				", at once" if blend == 0.0 else ""],
+		"weather [<kind> [hours] [now] | auto | list]: show or set the weather (clear, fair, cloudy, overcast, rain)")
+
 	DebugConsole.register("clouds", func(a: PackedStringArray) -> String:
 		var c := world.cloud_layer
 		if c == null:

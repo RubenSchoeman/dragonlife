@@ -23,6 +23,11 @@ const FADE_END := 5800.0
 ## The known and drawn clouds are worked out again when the camera has moved
 ## this far in drift space (m).
 const REFRESH_STEP := 400.0
+## A cloud that forms or melts away in sight (the weather changed) grows or
+## shrinks over this many seconds.
+const GROW_SECONDS := 25.0
+## How often the weather is looked at (s).
+const WEATHER_EVERY := 1.0
 ## Repaint the shadow map when its middle is this far from the camera's
 ## drift-space spot (m).
 const SHADOW_REPAINT := 1500.0
@@ -36,6 +41,9 @@ var clock: WorldClock
 ## Cloud shadows on the ground (the shadows option).
 var shadows := true
 var enabled := true
+## The weather (null: none); WeatherLayer sets shadow_scale (overcast: weak).
+var weather: WeatherState
+var shadow_scale := 1.0
 
 var _root := Node3D.new()
 var _material := ShaderMaterial.new()
@@ -56,6 +64,10 @@ var _shadow_dirty := true
 var _faces := 0
 var _shadow_strength := 0.0
 var _here := Vector3.ZERO
+var _applied: WeatherMix
+var _since_weather := INF
+var _grow_cells := {}  # cells whose cloud forms in sight: built small
+var _changing := {}  # MeshInstance3D -> Vector2(+1 growing / -1 shrinking, size 0..1)
 
 
 func _init(p_field: CloudField, p_sky: SkyRig, p_clock: WorldClock) -> void:
@@ -75,13 +87,13 @@ func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set(&"cloud_shadow_sun", Vector4(0.0, 0.0, 0.0, CloudShadowMap.GUESS_HEIGHT))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var t := Time.get_ticks_usec()
-	_do_process()
+	_do_process(delta)
 	PerfStats.since(&"clouds", t)
 
 
-func _do_process() -> void:
+func _do_process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or not enabled:
 		return
@@ -89,10 +101,20 @@ func _do_process() -> void:
 	var drift := Vector3(d2.x, 0.0, d2.y)
 	_root.position = drift
 	var here := cam.global_position - drift
-	if _focus == Vector3.INF or Vector2(here.x - _focus.x, here.z - _focus.z).length() > REFRESH_STEP:
+	_since_weather += delta
+	var weather_moved := false
+	if weather != null and _since_weather >= WEATHER_EVERY:
+		_since_weather = 0.0
+		var m := weather.mix_at(clock.seconds)
+		if _applied == null or _differs(m, _applied):
+			_applied = m
+			field.weather = m
+			weather_moved = _focus != Vector3.INF
+	if weather_moved or _focus == Vector3.INF or Vector2(here.x - _focus.x, here.z - _focus.z).length() > REFRESH_STEP:
 		_focus = here
-		_refresh(here)
+		_refresh(here, weather_moved)
 	_build_some(here)
+	_animate(delta)
 	_update_fog(here)
 	_update_shadow(here, drift)
 
@@ -110,11 +132,17 @@ func set_enabled(on: bool) -> void:
 func rebuild() -> void:
 	for node: Node in _nodes.values():
 		node.queue_free()
+	for node: Node in _changing:
+		if is_instance_valid(node):
+			node.queue_free()
+	_changing.clear()
+	_grow_cells.clear()
 	_nodes.clear()
 	_specs.clear()
 	_queue.clear()
 	_focus = Vector3.INF
 	_drawable = 0
+	_faces = 0
 	_shadow_dirty = true
 
 
@@ -176,8 +204,12 @@ func to_world(drift_point: Vector3) -> Vector3:
 
 
 func stats() -> String:
-	return "%d clouds drawn (%d wanted), %d faces, cover x%.2f, shadows %s" % [
-			_nodes.size(), _specs.size(), _faces, field.cover_scale, "on" if shadows else "off"]
+	var missing := 0
+	for c: Vector2i in _specs:
+		if not _nodes.has(c) and _flat_distance(_specs[c], _focus) - (_specs[c] as CloudSpec).reach() < DRAW_RANGE:
+			missing += 1
+	return "%d clouds drawn (%d wanted, %d known, %d queued, %d missing, %d changing), %d faces, cover x%.2f, shadows %s" % [
+			_nodes.size(), _drawable, _specs.size(), _queue.size(), missing, _changing.size(), _faces, field.cover_scale, "on" if shadows else "off"]
 
 
 ## Shadow state for tests and `clouds stats`: strength now, whether a map is
@@ -193,7 +225,10 @@ func shadow_info(p: Vector3 = Vector3.INF) -> Dictionary:
 	return info
 
 
-func _refresh(here: Vector3) -> void:
+## Works out the known and drawn clouds round `here`. With `weather` (the
+## weather changed) every known cell is looked at again: a cloud that went
+## or changed kind melts away, a new one forms, slowly where it is in sight.
+func _refresh(here: Vector3, weather_changed: bool = false) -> void:
 	var wanted := {}
 	for c in field.cells_near(here.x, here.z, RANGE):
 		wanted[c] = true
@@ -203,14 +238,23 @@ func _refresh(here: Vector3) -> void:
 			_shadow_dirty = true
 			_free_node(c)
 	for c: Vector2i in wanted:
-		if _specs.has(c):
+		if _specs.has(c) and not weather_changed:
 			continue
 		var s := field.spec_at(c)
+		var old: CloudSpec = _specs.get(c)
+		if old != null and s != null and old.def == s.def:
+			continue
+		if old != null:
+			_specs.erase(c)
+			_free_node(c, _in_sight(old, here))
+			_shadow_dirty = true
 		if s == null:
 			continue
 		CloudShape.fill(s)
 		_specs[c] = s
 		_shadow_dirty = true
+		if weather_changed and _in_sight(s, here):
+			_grow_cells[c] = true
 	_queue.clear()
 	_drawable = 0
 	for c: Vector2i in _specs:
@@ -229,12 +273,55 @@ static func _flat_distance(s: CloudSpec, p: Vector3) -> float:
 	return Vector2(p.x - s.center.x, p.z - s.center.z).length()
 
 
-func _free_node(c: Vector2i) -> void:
+## Frees cell `c`'s mesh, or with `shrink` lets it melt away first.
+func _free_node(c: Vector2i, shrink: bool = false) -> void:
+	_grow_cells.erase(c)
 	if not _nodes.has(c):
 		return
-	_faces -= CloudMeshes.face_count(_nodes[c].get_meta(&"spec"))
-	(_nodes[c] as Node).queue_free()
+	var node: MeshInstance3D = _nodes[c]
 	_nodes.erase(c)
+	if shrink:
+		var size: float = (_changing[node] as Vector2).y if _changing.has(node) else 1.0
+		_changing[node] = Vector2(-1.0, size)
+		return
+	_changing.erase(node)
+	_faces -= CloudMeshes.face_count(node.get_meta(&"spec"))
+	node.queue_free()
+
+
+func _in_sight(s: CloudSpec, here: Vector3) -> bool:
+	return _flat_distance(s, here) - s.reach() < FADE_END
+
+
+func _animate(delta: float) -> void:
+	if _changing.is_empty():
+		return
+	var step := delta / GROW_SECONDS
+	for node: MeshInstance3D in _changing.keys():
+		var state: Vector2 = _changing[node]
+		var dir := state.x
+		var k := clampf(state.y + dir * step, 0.0, 1.0)
+		_changing[node] = Vector2(dir, k)
+		node.scale = Vector3.ONE * maxf(k, 0.001)
+		if dir > 0.0 and k >= 1.0:
+			_changing.erase(node)
+		elif dir < 0.0 and k <= 0.0:
+			_changing.erase(node)
+			_faces -= CloudMeshes.face_count(node.get_meta(&"spec"))
+			node.queue_free()
+
+
+## Whether the weather moved enough to look at the clouds again.
+static func _differs(a: WeatherMix, b: WeatherMix) -> bool:
+	if absf(a.cover - b.cover) > 0.03:
+		return true
+	for k: StringName in a.kinds:
+		if absf(a.kind(k) - b.kind(k)) > 0.05:
+			return true
+	for k: StringName in b.kinds:
+		if absf(a.kind(k) - b.kind(k)) > 0.05:
+			return true
+	return false
 
 
 func _build_some(here: Vector3) -> void:
@@ -245,7 +332,6 @@ func _build_some(here: Vector3) -> void:
 	if not _specs.has(c) or _nodes.has(c):
 		return
 	var s: CloudSpec = _specs[c]
-	nearest_built = minf(nearest_built, _flat_distance(s, _here) - s.reach())
 	var node := MeshInstance3D.new()
 	node.mesh = CloudMeshes.build(s)
 	node.material_override = _material
@@ -253,6 +339,12 @@ func _build_some(here: Vector3) -> void:
 	node.position = s.center
 	node.rotation.y = s.yaw
 	node.set_meta(&"spec", s)
+	if _grow_cells.has(c):
+		_grow_cells.erase(c)
+		node.scale = Vector3.ONE * 0.001
+		_changing[node] = Vector2(1.0, 0.0)
+	else:
+		nearest_built = minf(nearest_built, _flat_distance(s, _here) - s.reach())
 	_root.add_child(node)
 	_nodes[c] = node
 	_faces += CloudMeshes.face_count(s)
@@ -266,12 +358,18 @@ func _update_fog(here: Vector3) -> void:
 			continue
 		inside = maxf(inside, s.inside(here))
 	sky.in_cloud = inside
+	copy_sky_params(_material)
+
+
+## Sets a cloud_common.gdshaderinc material's sky, haze and fade uniforms.
+func copy_sky_params(m: ShaderMaterial) -> void:
 	var fog := sky.horizon_color()
-	_material.set_shader_parameter(&"fog_color", Color(fog.r, fog.g, fog.b))
+	m.set_shader_parameter(&"fog_color", Color(fog.r, fog.g, fog.b))
 	var top := sky.top_color()
-	_material.set_shader_parameter(&"sky_top", Color(top.r, top.g, top.b))
-	_material.set_shader_parameter(&"sky_curve", sky.sky_curve())
-	_material.set_shader_parameter(&"fog_density", sky.environment.fog_density * FOG_SHARE)
+	m.set_shader_parameter(&"sky_top", Color(top.r, top.g, top.b))
+	m.set_shader_parameter(&"sky_curve", sky.sky_curve())
+	m.set_shader_parameter(&"fog_density", sky.environment.fog_density * FOG_SHARE)
+	m.set_shader_parameter(&"far_fade", Vector2(FADE_START, FADE_END))
 
 
 func _update_shadow(here: Vector3, drift: Vector3) -> void:
@@ -296,6 +394,7 @@ func _update_shadow(here: Vector3, drift: Vector3) -> void:
 	if _shadow_task < 0 and (_shadow_dirty or _shadow_corner == Vector2.INF or mid.distance_to(want) > SHADOW_REPAINT):
 		_shadow_dirty = false
 		_start_paint(want - Vector2.ONE * CloudShadowMap.SIZE * 0.5)
+	strength *= shadow_scale
 	if _shadow_tex == null:
 		strength = 0.0
 	_shadow_strength = strength

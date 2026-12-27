@@ -15,6 +15,8 @@ var generator := TerrainShape.GENERATOR_VERSION
 var settings := WorldSettings.new().to_dict()
 var world_seconds := 0.0
 var time_scale := 1.0
+## WeatherState.to_dict(): the weather set from the console ({} = none).
+var weather := {}
 ## Player name -> {"dragon": String, "position": Vector3, "yaw": float,
 ## "vitals": Vitals.to_dict() (empty = full)}.
 var players := {}
@@ -76,6 +78,7 @@ func write() -> Error:
 			"settings": settings,
 			"world_seconds": world_seconds,
 			"time_scale": time_scale,
+			"weather": weather,
 			"saved_at": saved_at,
 			"player": player,
 			"start_stage": start_stage,
@@ -109,6 +112,8 @@ static func read(p_dir: String) -> Dictionary:
 	s.settings.merge(w.get("settings", {}), true)
 	s.world_seconds = float(w.get("world_seconds", 0.0))
 	s.time_scale = float(w.get("time_scale", 1.0))
+	var weather: Variant = w.get("weather", {})
+	s.weather = weather if weather is Dictionary else {}
 	s.saved_at = str(w.get("saved_at", ""))
 	s.player = str(w.get("player", ""))
 	s.start_stage = str(w.get("start_stage", "egg"))

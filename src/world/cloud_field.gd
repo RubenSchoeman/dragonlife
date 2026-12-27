@@ -19,6 +19,8 @@ const CLEAR_WEIGHT := 1.5
 var world_seed := 1
 ## Multiplier on the cover (debug `clouds cover <x>`): 0 = clear sky.
 var cover_scale := 1.0
+## The weather's cover and kind weights (null: none).
+var weather: WeatherMix
 var _defs: Array[CloudDef] = []
 var _wind_angle := 0.0
 var _noise := FastNoiseLite.new()
@@ -54,6 +56,10 @@ func cover_at(x: float, z: float) -> float:
 	return clampf(0.55 + 0.75 * _noise.get_noise_2d(x, z), 0.0, 1.0)
 
 
+func _weight(d: CloudDef) -> float:
+	return d.weight * (weather.kind(d.id) if weather != null else 1.0)
+
+
 static func cell_of(x: float, z: float) -> Vector2i:
 	return Vector2i(floori(x / CELL_SIZE), floori(z / CELL_SIZE))
 
@@ -76,7 +82,7 @@ func cells_near(x: float, z: float, radius: float) -> Array[Vector2i]:
 ## The cloud of a cell, or null when the cell is clear. Blobs not filled.
 func spec_at(cell: Vector2i) -> CloudSpec:
 	var mid := (Vector2(cell) + Vector2(0.5, 0.5)) * CELL_SIZE
-	var cover := cover_at(mid.x, mid.y) * cover_scale
+	var cover := cover_at(mid.x, mid.y) * cover_scale * (weather.cover if weather != null else 1.0)
 	if cover <= 0.0 or _defs.is_empty():
 		return null
 	var rng := RandomNumberGenerator.new()
@@ -84,13 +90,13 @@ func spec_at(cell: Vector2i) -> CloudSpec:
 	var total := 0.0
 	for d in _defs:
 		if cover >= d.min_cover:
-			total += d.weight * cover
+			total += _weight(d) * cover
 	var pick := rng.randf() * (total + CLEAR_WEIGHT)
 	var def: CloudDef = null
 	for d in _defs:
 		if cover < d.min_cover:
 			continue
-		pick -= d.weight * cover
+		pick -= _weight(d) * cover
 		if pick < 0.0:
 			def = d
 			break

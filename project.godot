@@ -65,6 +65,10 @@ cloud_shadow_rect={
 "type": "vec4",
 "value": Vector4(0, 0, 0.0001, 4000)
 }
+weather_wet={
+"type": "float",
+"value": 0.0
+}
 cloud_shadow_sun={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 700)

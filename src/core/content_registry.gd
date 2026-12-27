@@ -34,6 +34,7 @@ const KINDS := {
 	"players": preload("res://src/humans/human_player_def.gd"),
 	"weapons": preload("res://src/humans/weapon_def.gd"),
 	"clouds": preload("res://src/world/cloud_def.gd"),
+	"weather": preload("res://src/world/weather_def.gd"),
 }
 
 ## kind -> {id -> Resource}
@@ -151,6 +152,11 @@ func _validate() -> void:
 			_problems.append("cloud %s: unknown shape '%s'" % [cloud.id, cloud.shape])
 		if cloud.weight <= 0.0 or cloud.blobs.x < 1 or cloud.blobs.y < cloud.blobs.x:
 			_problems.append("cloud %s: weight over 0 and blobs min..max from 1" % cloud.id)
+	for w: WeatherDef in all_raw("weather"):
+		for kind: Variant in w.kinds:
+			_need("clouds", StringName(str(kind)), "weather %s" % w.id)
+		if w.weight < 0.0 or w.cover < 0.0:
+			_problems.append("weather %s: weight and cover from 0" % w.id)
 	for flora: FloraDef in all_raw("flora"):
 		if flora.get("food") != null and flora.get("food") != &"":
 			_need("foods", flora.get("food"), "flora %s" % flora.id)

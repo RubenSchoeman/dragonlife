@@ -15,6 +15,9 @@ var shape: TerrainShape
 var biomes: BiomeSet
 var flora: FloraSet
 var clock := WorldClock.new()
+## The weather (every machine works it out from the seed and the clock; the
+## server sends and saves what the console sets). See docs/design/clouds.md.
+var weather: WeatherState
 ## Sun and moon shadows (client setting; set before adding to the tree).
 var shadows := true
 ## Distance (m) of the terrain's finest detail level (the quality option).
@@ -33,6 +36,8 @@ var grass_layer: GrassLayer
 var sky: SkyRig
 ## Client only: the clouds round the camera and their shadows.
 var cloud_layer: CloudLayer
+## Client only: the overcast deck, rain, grey sky and wet ground.
+var weather_layer: WeatherLayer
 ## The edit log and its application to the terrain (see TerrainEdits).
 var edits: TerrainEdits
 ## Food lying about (placeholder until Phase 6; the server decides).
@@ -68,6 +73,7 @@ var _voxel_tool: VoxelTool
 func _init(p_seed: int = 1) -> void:
 	world_seed = p_seed
 	shape = TerrainShape.new(world_seed)
+	weather = WeatherState.new(world_seed, ContentRegistry.all("weather"), clock.day_length)
 	biomes = BiomeSet.load_content()
 	flora = FloraSet.load_content(biomes)
 	nests = NestSites.new(shape, biomes)
@@ -174,7 +180,11 @@ func _ready() -> void:
 		cloud_layer = CloudLayer.new(CloudField.new(world_seed, ContentRegistry.all("clouds")), sky, clock)
 		cloud_layer.name = "Clouds"
 		cloud_layer.shadows = shadows
+		cloud_layer.weather = weather
 		add_child(cloud_layer)
+		weather_layer = WeatherLayer.new(self)
+		weather_layer.name = "Weather"
+		add_child(weather_layer)
 		if Cmdline.user_args().has("noclouds"):
 			cloud_layer.set_enabled(false)  # measuring without them
 

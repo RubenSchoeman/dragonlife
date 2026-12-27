@@ -9,6 +9,7 @@ extends RefCounted
 ## Loop sounds (content/sounds/).
 const WIND := &"wind"
 const WATER := &"surf"
+const RAIN := &"rain"
 
 ## Wind: a breath of it everywhere, more higher up, most at speed.
 const WIND_CALM := 0.15
@@ -83,6 +84,13 @@ static func water_nearness(water_depth: Callable, pos: Vector3, sea_level: float
 
 static func water(nearness: float, cave: float) -> float:
 	return clampf(nearness, 0.0, 1.0) * (1.0 - cave)
+
+
+## Rain's loudness from how hard it falls where the listener is (0..1;
+## WeatherLayer.rain_level, already none above the deck) and the cave:
+## muffled, not silent, just inside.
+static func rain(level: float, cave: float) -> float:
+	return clampf(level, 0.0, 1.0) * (1.0 - 0.85 * cave)
 
 
 ## How far in a cave the listener is, from its depth below the land's

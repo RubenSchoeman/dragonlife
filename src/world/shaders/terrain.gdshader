@@ -21,6 +21,9 @@ global uniform vec4 world_map_rect;
 
 #include "res://src/world/shaders/cloud_shadow.gdshaderinc"
 
+// 0 dry .. 1 soaked (WeatherLayer): darker, a little shiny.
+global uniform float weather_wet;
+
 varying vec3 v_world_pos;
 
 // Moves border vertices so neighbouring LODs meet without gaps (Transvoxel).
@@ -77,7 +80,7 @@ void fragment() {
 		float moss = 0.65 * smoothstep(0.8, 0.97, world_n.y);
 		land = mix(land, mix(bark_rgb, leaf_rgb, moss), tree);
 	}
-	ALBEDO = land * cloud_shadow_factor(v_world_pos, world_n);
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.1;
+	ALBEDO = land * cloud_shadow_factor(v_world_pos, world_n) * (1.0 - 0.3 * weather_wet);
+	ROUGHNESS = 1.0 - 0.45 * weather_wet;
+	SPECULAR = 0.1 + 0.25 * weather_wet;
 }

@@ -17,7 +17,10 @@ a white-out.
 
 | Kind | Base (m) | Width (m) | Tall (m) | Shadow |
 |---|---|---|---|---|
-| Cumulus | 520–650 | 700–1500 | 380–800 | yes, dark |
+| Cumulus | 520–650 | 700–1500 | 380–800, one to three domes | yes, dark |
+| Cumulus humilis | 560–680 | 260–560 | 90–200, small fair-weather heaps | yes, light |
+| Cumulus congestus | 500–620 | 800–1300 | 900–1500, towers | yes, dark |
+| Cumulus fractus | 380–480 | 300–700 | 40–110, ragged scraps (mostly in rain) | yes, light |
 | Cumulonimbus (rare) | 480–560 | 1400–2200 | 1800–2600, flat anvil on top | yes, darkest |
 | Stratocumulus | 420–520 | 900–1800 | 70–140, flat lumpy sheet | yes, light |
 | Altocumulus | 1500–1900 | 500–1100 | 40–90, a field of small puffs | no |
@@ -84,3 +87,45 @@ shadows should be seen across the land from the air. Instead:
 About 30 clouds in view, 1–4 k triangles each, one draw call each. Shadow
 lookup: two texture taps per pixel on the ground. Measured in the `clouds`
 scenario (frame time with clouds on and off).
+
+## Weather (added 2026-12-27, owner request)
+
+Kinds as data: `content/weather/*.tres` (`WeatherDef`): clear, fair, cloudy,
+overcast, rain. Each sets a cloud cover multiplier, multipliers on the cloud
+kinds' weights (rain: no cumulus, fractus and stratocumulus), the overcast
+deck (0..1), rain (0..1), the sun's light, how grey the sky turns and the fog.
+
+- `WeatherState` (plain, unit-tested; every machine): spells of 8 in-game
+  hours, each picked by weight from the seed, blending into the next over
+  one hour. Fair is the most common, rain the rarest. Nothing networked.
+- The console sets an override: `weather <kind> [hours] [now]` (blends in
+  over half an hour, or at once with `now`; until `weather auto` without
+  hours), `weather auto` blends back to the spells over an hour. The server
+  sends the override with every time sync and at once when it changes, and
+  saves it (world format 5).
+- `WeatherMix` is the blended numbers at a moment.
+
+Drawing (`WeatherLayer`, client only):
+
+- Clouds follow the weather (`CloudField.weather`): every second the layer
+  looks; when cover or a kind's weight moved, every known cell is looked at
+  again. A cloud that goes or changes kind where it can be seen shrinks away
+  over 25 s and the new one grows in; out of sight they just swap.
+- The overcast deck: one grid (64 × 200 m cells) of two lumpy layers (the
+  underside hangs down, the top bulges up) round the camera at 700 m, shaped
+  in its shader by noise in drift space so it moves with the clouds; holes
+  open as overcast falls below 1. Faded and hazed like the clouds. Above it
+  the sun shines (no dimming, no grey, no rain); inside it, the white-out.
+- Under the deck: the sky turns grey, the sun dims (overcast 0.25, rain
+  0.18), ambient light rises a little and sun shadows soften
+  (`shadow_opacity`), the fog thickens, cloud shadows fade out.
+- Rain: 6000 thin streaks, one quad each turned to the camera, in a 50 m box
+  wrapped round the camera in world space (moving does not drag them); a
+  streak is dropped when its random number is over the rain level or it is
+  under the ground (world map height). None above the deck or underground.
+  Cost 0.02 ms a frame (scenario `weather`).
+- Wet ground: the terrain darkens and shines a little (`weather_wet` global);
+  wet in 20 s, dry over 150 s.
+- Sound: a `rain` noise loop in the ambience, muffled in caves.
+
+Not yet: rain putting out wildfires, puddles, snow in cold biomes, thunder.

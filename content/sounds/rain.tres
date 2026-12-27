@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rain"
+layers = [{
+"wave": "noise",
+"cutoff": 3200.0,
+"tremolo_rate": 0.25,
+"tremolo_depth": 0.2
+}, {
+"wave": "noise",
+"cutoff": 900.0,
+"tremolo_rate": 0.4,
+"tremolo_depth": 0.3,
+"volume": 0.6
+}, {
+"wave": "noise",
+"cutoff": 6000.0,
+"tremolo_rate": 7.0,
+"tremolo_depth": 0.7,
+"volume": 0.25
+}]
+length = 4.0
+volume_db = -9.0
+variants = 1
+loop = true
+pitch_jitter = 0.0
+size_pitch = false

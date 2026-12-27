@@ -404,7 +404,7 @@ func _physics_process(_delta: float) -> void:
 		if tick % VITALS_EVERY == 0:
 			_send_vitals()
 		if tick % TIME_SYNC_EVERY == 0 and config.mode != NetConfig.Mode.SINGLEPLAYER:
-			sync_time.rpc(world.clock.seconds, world.clock.rate())
+			sync_time.rpc(world.clock.seconds, world.clock.rate(), world.weather.to_dict())
 		t = _lap(&"entities", t)
 	elif local_body != null and _is_connected():
 		_age_local(1.0 / Engine.physics_ticks_per_second)
@@ -1315,6 +1315,7 @@ func _apply_save() -> void:
 	settings.from_dict(world_save.settings)
 	world.clock.seconds = world_save.world_seconds
 	world.clock.time_scale = world_save.time_scale
+	world.weather.from_dict(world_save.weather)
 	world.edits.add_many(EditLog.unpack_all(world_save.edits))
 	for e: Variant in world_save.entities:
 		var item := FoodItem.from_dict(e) if e is Dictionary else null
@@ -1344,6 +1345,7 @@ func save_world(auto: bool = false) -> String:
 	world_save.settings = settings.to_dict()
 	world_save.world_seconds = world.clock.seconds
 	world_save.time_scale = world.clock.time_scale
+	world_save.weather = world.weather.to_dict()
 	world_save.player = config.player_name if config.has_local_player() else ""
 	world_save.start_stage = String(config.start_stage)
 	world_save.players = _saved_players.duplicate(true)
@@ -1416,6 +1418,10 @@ func _create_world(world_seed: int) -> void:
 	dragon_parent.add_child(world)
 	world.items.find_dragon = func(id: int) -> Dragon: return dragons.get(id)
 	if is_server():
+		# Weather set from the console reaches the clients at once.
+		world.weather.changed.connect(func() -> void:
+			if config.mode != NetConfig.Mode.SINGLEPLAYER and _is_connected():
+				sync_time.rpc(world.clock.seconds, world.clock.rate(), world.weather.to_dict()))
 		plants = FloraFinder.edible(world.shape, world.biomes, world.flora, world.edits.edit_log)
 		plants.castles = world.castle_sites()
 		plants.trees = world.ancient_trees()
@@ -2103,10 +2109,12 @@ func snapshot(server_tick: int, bytes: PackedByteArray) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func sync_time(seconds: float, time_scale: float) -> void:
+func sync_time(seconds: float, time_scale: float, weather: Dictionary) -> void:
 	if world != null:
 		world.clock.seconds = seconds
 		world.clock.time_scale = time_scale
+		if weather != world.weather.to_dict():
+			world.weather.from_dict(weather)
 
 
 @rpc("authority", "call_remote", "reliable")
