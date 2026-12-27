@@ -59,7 +59,7 @@ in-game seconds at 16 m/s). The console starts one the same way
 30 s).
 
 **How often** (decision; ask the owner): on average one storm every two
-in-game days (`StormDef.per_day` 0.5, `storm_ratio` in the world settings
+in-game days (`StormDef.per_day` 0.5, the world ratio `storms`
 multiplies it, 0 = no storms on their own), only while players are on, not
 within one day of the last one. Checked by the server once an in-game hour,
 the storm kind picked by weight.
@@ -79,13 +79,16 @@ footprint, each with
 - ragged **scud** (`cumulus_fractus` look, darker) under the shelf along the
   front edge.
 
-A 7 × 12 km storm has about 70 shelves, 25 towers and 10 scud (some 300 k
-faces; only those within the clouds' draw range get a mesh). `CloudLayer`
+A 7 × 12 km storm has about 80 clouds: 50 shelves, 20 towers and 10 scud
+(only those within the clouds' draw range get a mesh; three filled and two
+built a frame). `CloudLayer`
 hangs them under a second root node, `Storm`, moved to the storm's middle
 and turned to its heading every frame (one transform, like the drift root),
 built two a frame nearest first, grown in from nothing over 25 s when they
-form in sight. They fade with distance like every cloud, so the storm comes
-into view as a dark wall, not with a pop. Shadows: copies of their specs at
+form in sight. They fade with distance like every cloud (3.8 to 5.8 km), so the storm
+comes into view as a dark wall, not with a pop: its front clouds (2.2 km
+ahead of its middle) appear when the middle is about 7 km away, some three
+minutes before the rain reaches you. Shadows: copies of their specs at
 their drift-space spot go into the cloud shadow map, repainted every 2 s
 while a storm is in range (the storm and the drift move apart). Inside one,
 the white-out fog (dark grey here, as the storm darkens the sky).
@@ -96,7 +99,10 @@ The storm's look is on its `StormDef` (rain 1, sun 0.12, grey 0.92, fog
 2.4). `WeatherLayer` blends the weather towards it by the storm's strength
 at the camera (rain and greyness take the larger, overcast stays the
 weather's), less above 1.5 km (over the shelf, among the towers). The rain
-slants with the storm's wind. The ambience's rain and wind loops follow; a
+slants the way the storm blows (a steady 6 m/s: the rain shader moves each
+drop by wind × time, so the gusts themselves would scatter the drops). Deep
+in the storm the sky's colour and the ambient light fall to half
+(`SkyRig.storm_dark`), and inside a cloud the white-out turns grey. The ambience's rain and wind loops follow; a
 wind howl rises with the storm wind.
 
 ## Wind and turbulence (`StormWind`, plain, unit-tested)
@@ -119,7 +125,7 @@ normal; 0 = no push).
 **Client prediction:** the player's client works out the same wind from
 the same state and clock (synced every 10 s; a fraction of a second of clock
 difference moves a gust by a few cm). The server's move check
-(`MoveCheck`) allows `StormWind.max_speed` (push + gust × √2 + updraft) on
+(`MoveCheck`) allows `StormWind.max_speed` (push + gust + updraft: the gust is clamped to its size, so the wind never blows harder) on
 top of the dragon's own top speed while the player is in a storm, and the
 updraft on top of the climb a dragon out of stamina may show.
 
@@ -144,9 +150,11 @@ updraft on top of the climb a dragon out of stamina may show.
   `hear_range` (14 km); a host draws its own.
 - **Clients** draw the bolt at once: a jagged, branching ribbon from the
   cloud base (450 m) to the point (`LightningBolt.points`, from the bolt
-  seed; camera-facing quads, unshaded, additive), flickering for 0.35 s, a
-  short bright light at the point, and a flash of the sky and ambient light
-  (`SkyRig.flash`, stronger the nearer). **Thunder** comes after
+  seed; camera-facing quads, unshaded opaque white, wider with distance),
+  flickering for 0.35 s (always drawn its first two frames, so a slow frame
+  cannot hide it), and a flash of the sky and ambient light (`SkyRig.flash`,
+  stronger the nearer). No real light at the point: the first one hitched
+  the frame by 86 ms while its shaders compiled. **Thunder** comes after
   distance / 343 s: a sharp crack within 1.2 km, a long rolling rumble
   farther, quieter with distance, none beyond the hear range. Sounds are
   recipes (`thunder_crack`, `thunder_rumble`).
@@ -186,3 +194,10 @@ you, else at random in the storm); the wind where you are.
   frame cost.
 - Multiplayer: the server starts a storm; both bots are told the same storm;
   a strike reaches them.
+
+## Measured (2026-12-27, GTX 1080 Ti, 1280 × 720, scenario `storm`)
+
+- Frame: 1.8 ms without the storm, 2.1 ms with it drawn round the camera
+  (0.14–0.47 ms over a few runs: run-to-run noise is about as large).
+- A strike: about 1 ms (bolt mesh of some 300 faces).
+- Hovering 3 s in the storm: blown 27–33 m downwind; gusts 3–20 m/s.

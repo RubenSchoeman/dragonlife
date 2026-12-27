@@ -107,6 +107,18 @@ The weather changes on its own every few in-game hours, the same for every playe
 
 Players can set the weather from the console (`weather rain`, `weather auto`).
 
+## Storms
+
+Now and then (about once every two in-game days) a **thunderstorm** sweeps across the land: a huge mass of dark cloud, about 7 km deep and 12 km wide, moving in one direction at about 60 km/h. It is the same storm for every player.
+
+- **Seeing it come**: a storm starts about 10 km away and heads your way, give or take. Its dark wall of towering clouds rises over the horizon a few minutes before it arrives, and you hear its thunder rumble from far off. You can try to fly round it, outrun it, or find shelter.
+- **Inside**: it is dark, it pours with rain, and low clouds hang just above the hills.
+- **Wind**: the storm's wind pushes anything flying the way the storm travels and throws it about with gusts, bumps and drops. Flying in it is hard work; on the ground the wind does not move you.
+- **Lightning**: bolts strike all over the storm, and they are drawn to things standing on the ground. A bolt that hits a dragon **on the ground** (standing, walking, swimming or clinging), an egg, a human or an animal **kills it**. A dragon **in the air** is not hurt: the bolt passes through it. A cave or overhang keeps you safe. A bolt sometimes sets a tree or the ground alight.
+- **Thunder**: count the seconds between the flash and the thunder: every three seconds is about a kilometre. Near bolts crack, far ones rumble.
+
+The world settings `storms` (how often they come; 0 = never on their own) and `storm_wind` (how hard the wind pushes) change them (see [Survival](survival.md)). From the console: `storm start` (one heading your way), `storm here` (on top of you), `storm stop`.
+
 ## Sound and music
 
 All sound in the game is made in code: wind that rises with flight speed, surf near the shore, animal calls, wing beats and footsteps. Quiet music plays now and then: calm by day, slower at night, and faster when you are in danger. Volumes are in **Options → Sound**.
