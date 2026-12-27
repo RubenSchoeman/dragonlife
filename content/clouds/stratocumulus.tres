@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CloudDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/cloud_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stratocumulus"
+display_name = "Stratocumulus"
+weight = 1.2
+min_cover = 0.45
+base_height = Vector2(420, 520)
+width = Vector2(900, 1800)
+depth_ratio = 0.7
+tall = Vector2(70, 140)
+shape = &"sheet"
+blobs = Vector2i(22, 34)
+blob_size = Vector2(0.08, 0.16)
+squash = 0.4
+lumpiness = 0.2
+color_top = Color(0.94, 0.95, 0.97, 1)
+color_base = Color(0.6, 0.63, 0.7, 1)
+shadow = 0.5

@@ -22,6 +22,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	DebugConsole.posted.connect(print_line)
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)

@@ -18,12 +18,32 @@ const SUN_ENERGY := 1.25
 const MOON_ENERGY := 0.12
 ## The sky colours are only re-sent this often (seconds); the light moves every frame.
 const COLOR_UPDATE_INTERVAL := 0.2
+const FOG_DENSITY := 0.0005
+## Fog density and colour (lit by the daylight) inside a cloud.
+const CLOUD_FOG_DENSITY := 0.035
+const CLOUD_FOG_COLOR := Color(0.86, 0.88, 0.92)
+## A fully grey (overcast) sky by day.
+const GREY_TOP := Color(0.4, 0.43, 0.48)
+const GREY_HORIZON := Color(0.6, 0.62, 0.66)
 
 var clock: WorldClock
 var light: DirectionalLight3D
 var environment: Environment
 
+## How deep the camera is inside a cloud, 0..1 (set by CloudLayer): thickens
+## the fog to a white-out.
+var in_cloud := 0.0
+## The same for the overcast deck (set by WeatherLayer).
+var in_deck := 0.0
+## The weather where the camera is (WeatherLayer): multipliers on the sun's
+## light and the fog, and how grey the sky is (0..1).
+var weather_sun := 1.0
+var weather_fog := 1.0
+var weather_grey := 0.0
+
 var _sky_material: ProceduralSkyMaterial
+var _horizon := DAY_HORIZON
+var _to_sun := Vector3.UP
 var _since_colors := INF
 
 
@@ -43,7 +63,7 @@ func _init(p_clock: WorldClock, shadows: bool = true) -> void:
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
-	environment.fog_density = 0.0005
+	environment.fog_density = FOG_DENSITY
 	environment.fog_sky_affect = 0.0
 	var world_env := WorldEnvironment.new()
 	world_env.environment = environment
@@ -67,8 +87,12 @@ func _do_process(delta: float) -> void:
 	var angle := (clock.hour() - 6.0) / 24.0 * TAU
 	# Tilted so the sun never passes straight overhead.
 	var to_sun := Vector3(cos(angle), sin(angle), 0.35).normalized()
+	_to_sun = to_sun
 	var is_moon := sun_height < -0.03
 	light.look_at_from_position(Vector3.ZERO, to_sun if is_moon else -to_sun)
+	var cloud_fog := smoothstep(0.0, 0.25, maxf(in_cloud, in_deck))
+	environment.fog_density = lerpf(FOG_DENSITY * weather_fog, CLOUD_FOG_DENSITY, cloud_fog)
+	environment.fog_light_color = _horizon.lerp(CLOUD_FOG_COLOR * lerpf(0.08, 1.0, clock.daylight()), cloud_fog)
 
 	_since_colors += delta
 	if _since_colors < COLOR_UPDATE_INTERVAL:
@@ -78,15 +102,40 @@ func _do_process(delta: float) -> void:
 	var dusk := clampf(1.0 - absf(sun_height) / 0.3, 0.0, 1.0)
 	var horizon := NIGHT_HORIZON.lerp(DAY_HORIZON, day).lerp(DUSK_HORIZON, dusk * 0.6)
 	var top := NIGHT_TOP.lerp(DAY_TOP, day)
+	horizon = horizon.lerp(NIGHT_HORIZON.lerp(GREY_HORIZON, day), weather_grey)
+	top = top.lerp(NIGHT_TOP.lerp(GREY_TOP, day), weather_grey)
 	_sky_material.sky_top_color = top
 	_sky_material.sky_horizon_color = horizon
 	_sky_material.ground_horizon_color = horizon
 	_sky_material.ground_bottom_color = horizon.darkened(0.3)
-	environment.fog_light_color = horizon
-	environment.ambient_light_color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, day)
+	_horizon = horizon
+	# Under a grey sky the light comes from all of it: brighter ambient,
+	# soft sun shadows.
+	environment.ambient_light_color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, day) * (1.0 + 0.25 * weather_grey)
+	light.shadow_opacity = 1.0 - 0.75 * weather_grey
 	if is_moon:
 		light.light_color = MOON_COLOR
-		light.light_energy = MOON_ENERGY * smoothstep(0.03, 0.2, -sun_height)
+		light.light_energy = MOON_ENERGY * smoothstep(0.03, 0.2, -sun_height) * weather_sun
 	else:
 		light.light_color = SUN_LOW_COLOR.lerp(SUN_COLOR, smoothstep(0.0, 0.35, sun_height))
-		light.light_energy = SUN_ENERGY * smoothstep(-0.03, 0.15, sun_height)
+		light.light_energy = SUN_ENERGY * smoothstep(-0.03, 0.15, sun_height) * weather_sun
+
+
+## Unit vector towards the sun (below the horizon at night).
+func to_sun() -> Vector3:
+	return _to_sun
+
+
+## The sky's horizon colour now (the world's fog colour outside clouds).
+func horizon_color() -> Color:
+	return _horizon
+
+
+## The sky's colour straight up now.
+func top_color() -> Color:
+	return _sky_material.sky_top_color
+
+
+## The sky material's horizon-to-top curve (cloud.gdshader copies the gradient).
+func sky_curve() -> float:
+	return _sky_material.sky_curve

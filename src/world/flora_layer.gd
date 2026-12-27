@@ -5,6 +5,8 @@ extends Node3D
 ## Two tiers: far types (trees) are kept out to FAR_RADIUS, near types to
 ## NEAR_RADIUS. See docs/design/world.md, "Flora".
 
+const FLORA_ONE_SIDED := preload("res://src/world/shaders/flora_one_sided.gdshader")
+const FLORA_TWO_SIDED := preload("res://src/world/shaders/flora_two_sided.gdshader")
 const FAR_RADIUS := 640.0
 const NEAR_RADIUS := 192.0
 const MAX_TASKS := 8
@@ -27,7 +29,7 @@ var farms: FarmSites
 var roads: RoadNet
 
 var _meshes := {}  # flora id -> ArrayMesh
-var _materials: Array[StandardMaterial3D] = []  # [one-sided, two-sided]
+var _materials: Array[ShaderMaterial] = []  # [one-sided, two-sided]
 var _tiers: Array = []  # [near defs, far defs]
 var _radius_cells: Array[int] = []
 var _cells := {}  # Vector3i(cell x, cell z, tier) -> Array of MultiMeshInstance3D
@@ -54,11 +56,9 @@ func _init(p_shape: TerrainShape, p_biomes: BiomeSet, p_flora: FloraSet) -> void
 	_tiers = [flora.tier(false), flora.tier(true)]
 	_set_radii()
 	for two_sided in [false, true]:
-		var material := StandardMaterial3D.new()
-		material.vertex_color_use_as_albedo = true
-		material.vertex_color_is_srgb = true
-		material.roughness = 1.0
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED if two_sided else BaseMaterial3D.CULL_BACK
+		# Vertex colours as albedo, darkened in cloud shadows (cloud_shadow.gdshaderinc).
+		var material := ShaderMaterial.new()
+		material.shader = FLORA_TWO_SIDED if two_sided else FLORA_ONE_SIDED
 		_materials.append(material)
 	for def in flora.all():
 		_meshes[def.id] = FloraMeshes.build(def)

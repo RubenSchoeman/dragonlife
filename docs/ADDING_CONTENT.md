@@ -287,6 +287,14 @@ What a player who plays a human is (`docs/design/human_player.md`, Phase 22). `h
 
 A weapon a human player carries (Phase 22 part C). `held` is the mesh in the hand (`HumanDef.WEAPONS`: `sword`, `spear`, `axe`, `bow`, `crossbow`, `lance`), `shield` a round shield on the left arm. "Attack": `damage` (a melee hit, or a missile's at a full draw), `reach` (m, chest to the target's body) and `arc` (degrees each side) for melee, `swing_time` (s between attacks, at least 0.2), `stamina` per attack. "Block" (melee only): `block_share` (0..0.95; 0 = cannot block), `block_arc`, `block_stamina` per blocked hit. "Missile": `missile` (an ability with `shooter` `human`, e.g. `arrow`, `bolt`), `missile_speed` (m/s at a full draw), `draw_time` (a bow: seconds to a full draw while held; with `reload`: seconds to load again after a shot), `min_draw` (a bow: a shorter draw shoots nothing). The registry reports bad numbers, a ranged weapon that blocks and an unknown missile. "Used": `use_on` `both`, `foot` (e.g. the crossbow) or `horse` (the lance); the switch key skips a weapon not usable now. "Lance": `couch` (hold the attack key to couch it; at `charge_min_speed` m/s or more the first body the tip meets is struck once for `damage` × speed / the horse's gallop); `held` `lance` needs `couch` and `use_on` `horse`. A player carries at most 8 weapons. Add its id to a player's `weapons` to carry it. Check with `tools/test.sh -gselect=test_weapon` and `tools/run_scenario.sh human_weapons`.
 
+## Cloud kind — `content/clouds/<id>.tres` (`CloudDef`)
+
+How often it appears (`weight` against `CloudField.CLEAR_WEIGHT`, `min_cover`), base height, width, depth ratio and height ranges, `shape` (one of `CloudDef.SHAPES`: heap, tower, sheet, puffs, streaks), blob count and size, squash and lumpiness, `forms` (heaps: which of `CloudShape.HEAP_FORMS` a cloud may take), top and base colours, and `shadow` (0 = casts none). Changing a kind changes the sky of every world, which is fine: clouds are not saved. See `docs/design/clouds.md`.
+
+## Weather kind — `content/weather/<id>.tres` (`WeatherDef`)
+
+`weight` (chance of an 8-hour spell; 0 = console only), `cover` (cloud cover multiplier), `kinds` (cloud kind id → multiplier on its weight; the registry checks the ids), `overcast` (0..1, the grey deck), `rain` (0..1), `sun` (light multiplier), `grey` (how grey the sky turns, 0..1), `fog` (fog density multiplier). Changing weights changes every world's weather, which is fine: only the console's setting is saved. See `docs/design/clouds.md`, "Weather".
+
 ## The player wiki
 
 `docs/wiki/` shows most content in tables made from these files. After adding or changing content, run `tools/wiki.sh`; the unit test `test_wiki` fails until you do. A new kind of content, or a new field players should see, needs a table in `tools/wiki/wiki_tables.gd` and its marker on a page.

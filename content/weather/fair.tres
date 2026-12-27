@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeatherDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/weather_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fair"
+display_name = "Fair"
+weight = 5.0
+cover = 1.0
+kinds = {
+"cumulus_fractus": 0.2
+}
+overcast = 0.0
+rain = 0.0
+sun = 1.0
+grey = 0.0
+fog = 1.0

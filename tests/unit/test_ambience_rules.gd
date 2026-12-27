@@ -128,3 +128,9 @@ func test_content() -> void:
 	# The registry catches an unknown call.
 	var bad := _biome({&"nope": 1.0}, 1.0, {}, 0.0)
 	assert_false(SoundDef.exists(bad.day_calls.keys()[0]))
+
+
+func test_rain_is_muffled_in_a_cave() -> void:
+	assert_eq(AmbienceRules.rain(0.0, 0.0), 0.0)
+	assert_almost_eq(AmbienceRules.rain(1.0, 0.0), 1.0, 0.001)
+	assert_between(AmbienceRules.rain(1.0, 1.0), 0.05, 0.3, "muffled, not silent")
