@@ -33,7 +33,7 @@ func run() -> void:
 	await wait_seconds(0.5)
 	check(DebugConsole.execute("fire max 6").contains("6"), "The console sets the blaze limit")
 
-	# Breathing at the tree lights it and the ground where the breath lands.
+	# Breathing at the tree lights it.
 	aim_at(base + Vector3.UP * 3.0)
 	var tries := 0
 	while not field.is_burning(tree["key"]) and tries < 6:
@@ -41,7 +41,17 @@ func run() -> void:
 		tries += 1
 	note("breath_seconds_to_light", tries)
 	check(field.is_burning(tree["key"]), "The tree catches fire (%s)" % field.describe())
-	check(int(field.stats.get("ground", 0)) > 0, "The ground where the breath hit burns")
+	# Breathing at the ground lights it where the breath lands. (Aimed up
+	# the trunk the breath goes there since abilities land at the crosshair,
+	# and on a slope the ground may be out of the cone.)
+	var mid := d.global_position.lerp(base, 0.5)
+	aim_at(Vector3(mid.x, world().shape.height_at(mid.x, mid.z), mid.z))
+	tries = 0
+	while int(field.stats.get("ground", 0)) == 0 and tries < 4:
+		await breathe(0.5)
+		tries += 1
+	check(int(field.stats.get("ground", 0)) > 0, "The ground where the breath hit burns (%s)" % field.describe())
+	aim_at(base + Vector3.UP * 3.0)
 	var blaze_id := (field.fires.values().filter(func(f: FireSpot) -> bool: return f.plant_key == tree["key"])[0] as FireSpot).blaze
 
 	# The fire spreads (faster here) but no further than the blaze limit.
