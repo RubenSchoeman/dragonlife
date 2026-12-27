@@ -97,6 +97,11 @@ func _phase_one() -> void:
 	var farm := w.farm_sites().nearest(saved_pos, FarmCommands.LOOK)
 	var kind := farm.layout().pens[0].kind
 	session.fauna.farm_animals.herds_of(farm).died(kind)
+	# Burnt land (feature/wildfire-char): a scar and a burnt plant are saved.
+	var fire_field := session.fires.field
+	fire_field.add_scar(saved_pos + Vector3(6.0, 0.0, 6.0), 2.2)
+	fire_field.burnt["save_test_plant"] = [saved_pos + Vector3(8.0, 0.0, 0.0), 1.0, &"pine", w.clock.seconds + 3000.0, false]
+	var scar_count := fire_field.scars.size()
 	var msg := session.save_world()
 	note("save", msg)
 	check(msg.begins_with("Saved"), "Saving should work: %s" % msg)
@@ -113,7 +118,8 @@ func _phase_one() -> void:
 			"edits": log.size(), "probes": probes, "values": before, "plant": plant, "far": far,
 			"item": [berries.position, berries.left],
 			"corpse": [carcass.position, carcass.left, carcass.scale, carcass.portions, carcass.rot_at],
-			"farm": [String(farm.id), String(kind), session.fauna.farm_animals.herds_of(farm).count(kind)]}))
+			"farm": [String(farm.id), String(kind), session.fauna.farm_animals.herds_of(farm).count(kind)],
+			"scars": scar_count}))
 	expect.close()
 	var args := PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://"), "--",
 			"--scenario=save_reload", "--phase=2", "--save=" + SAVE, "--out=" + out])
@@ -148,6 +154,10 @@ func _phase_two() -> void:
 	check(grown.stage.id == &"adolescent" and grown.age_days >= 5.5 and grown.age_days < 5.7, "The dragon's age should come from the save (%s, day %.3f)" % [grown.stage.id, grown.age_days])
 	check(v.food.value < 41.0 and v.food.value > 35.0, "The dragon should be as hungry as when saved (%.1f)" % v.food.value)
 	check(v.water.value < 100.0, "Water should not be refilled by loading")
+	var fire_field := session.fires.field
+	check(fire_field.scars.size() == int(expect["scars"]), "The charred ground should come from the save (%d, saved %d)" % [fire_field.scars.size(), expect["scars"]])
+	check(fire_field.burnt.has("save_test_plant"), "A burnt plant should stay burnt after loading")
+	check(fire_field.is_scorched(expect["pos"] + Vector3(6.0, 0.0, 6.0)), "and the grass there should still be burnt")
 	var farm_expect: Array = expect["farm"]
 	var farm := w.farm_sites().by_id(StringName(farm_expect[0]))
 	var heads := session.fauna.farm_animals.herds_of(farm).count(StringName(farm_expect[1])) if farm != null else -1

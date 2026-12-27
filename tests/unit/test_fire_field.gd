@@ -1,6 +1,7 @@
 extends GutTest
 ## Wildfire: FireRules and FireField (lighting, spreading, the blaze limit,
-## going out, burnt plants growing back, douse, the touch lookup).
+## going out, burnt plants growing back, douse, the touch lookup), grass
+## fire, rain and charred ground.
 
 
 func _def(flam := 1.0, climbable := true, burn := 40.0) -> FloraDef:
@@ -107,7 +108,9 @@ func test_tree_burns_down_and_grows_back() -> void:
 	assert_false(f.is_burning("a"))
 	assert_true(f.burnt.has("a"), "burnt down")
 	assert_null(f.light_plant(_plant("a", Vector3.ZERO, def, 2.0), t, f.new_blaze()), "nothing left to burn")
-	_run(f, t, FireRules.BURNT_REGROW)
+	_run(f, t, FireRules.BURNT_DAYS * f.day_length - 2.0, 1.0)
+	assert_true(f.burnt.has("a"), "still gone just before %d in-game days" % FireRules.BURNT_DAYS)
+	_run(f, t + FireRules.BURNT_DAYS * f.day_length - 2.0, 3.0, 1.0)
 	assert_false(f.burnt.has("a"), "grown back")
 
 
@@ -244,16 +247,17 @@ func test_knock_fells_a_plant_until_it_grows_back() -> void:
 	var f := FireField.new()
 	var def := _def()
 	var v := f.version
+	f.game_now = 10.0
 	assert_true(f.knock(_plant("a", Vector3(1, 2, 3), def, 1.5), 10.0), "knocked down")
 	assert_gt(f.version, v, "a change clients draw")
 	var rec: Array = f.burnt["a"]
 	assert_eq(rec[0], Vector3(1, 2, 3))
-	assert_eq(rec[3], 10.0 + FireRules.BURNT_REGROW, "gone as long as a burnt plant")
+	assert_eq(rec[3], 10.0 + FireRules.KNOCKED_DAYS * f.day_length, "gone %.1f in-game days" % FireRules.KNOCKED_DAYS)
 	assert_true(rec[4], "marked knocked, not burnt")
 	assert_false(f.knock(_plant("a", Vector3(1, 2, 3), def, 1.5), 11.0), "down already")
 	assert_null(f.light_plant(_plant("a", Vector3(1, 2, 3), def, 1.5), 11.0, f.new_blaze()), "a fallen plant does not catch")
 	assert_eq(int(f.stats.get("knocked", 0)), 1)
-	_run(f, 10.0, FireRules.BURNT_REGROW + 1.0)
+	_run(f, 10.0, FireRules.KNOCKED_DAYS * f.day_length + 1.0, 1.0)
 	assert_false(f.burnt.has("a"), "grown back")
 
 
@@ -287,3 +291,209 @@ func test_content_base_world_effects() -> void:
 	assert_eq(frost.patch, &"frost", "frost breath frosts the land")
 	assert_eq(frost.water_patch, &"ice", "and freezes water")
 	assert_eq(rock.plant_effect, &"knock", "rock spit knocks plants down")
+
+
+# --- Grass fire, rain, charred ground (owner request 2026-12-27) --------------
+
+## A flat field: ground everywhere at y 0, grass `fuel` where x < `edge`.
+func _meadow(f: FireField, fuel := 1.0, edge := INF) -> void:
+	f.ground_at = func(x: float, z: float) -> Vector3: return Vector3(x, 0.0, z)
+	f.grass_fuel = func(p: Vector3) -> float: return fuel if p.x < edge else 0.0
+
+
+func test_grass_chance() -> void:
+	assert_eq(FireRules.grass_chance(0.0, 0.0, 0.0, 1.0, 1.0), 0.0, "no grass, no spread")
+	var full := FireRules.grass_chance(1.0, 0.0, 0.0, 1.0, 1.0)
+	assert_almost_eq(full, FireRules.GRASS_SPREAD_PER_SECOND, 0.0001)
+	assert_lt(FireRules.grass_chance(1.0, 0.5, 0.0, 1.0, 1.0), full, "rain slows it")
+	assert_eq(FireRules.grass_chance(1.0, 1.0, 0.0, 1.0, 1.0), 0.0, "full rain stops it")
+	assert_gt(FireRules.grass_chance(1.0, 0.0, 1.0, 1.0, 1.0), full, "faster with the wind")
+	assert_lt(FireRules.grass_chance(1.0, 0.0, -1.0, 1.0, 1.0), full, "slower against it")
+
+
+func test_scar_curves() -> void:
+	assert_eq(FireRules.scar_char(0.0, 100.0), 1.0, "black when fresh")
+	assert_eq(FireRules.scar_char(40.0, 100.0), 1.0, "still black before half its life")
+	assert_eq(FireRules.scar_char(100.0, 100.0), 0.0, "gone at the end")
+	assert_eq(FireRules.scar_bare(10.0, 100.0), 1.0, "no grass at first")
+	assert_eq(FireRules.scar_bare(100.0, 100.0), 0.0, "grass back at the end")
+	assert_lt(FireRules.scar_bare(60.0, 100.0), 1.0, "growing back by then")
+
+
+func test_ground_fire_creeps_through_grass() -> void:
+	var f := FireField.new()
+	f.rng.seed = 5
+	_meadow(f)
+	var s := f.light_ground(Vector3.ZERO, 0.0, f.new_blaze())
+	assert_almost_eq(s.fuel, 1.0, 0.001, "burning ground knows its grass")
+	_run(f, 0.0, 30.0)
+	assert_gt(int(f.stats.get("grass", 0)), 5, "the grass caught round it (%s)" % str(f.stats))
+	var far := 0.0
+	for sc: Array in f.scars.values():
+		far = maxf(far, Vector2(sc[0], sc[1]).length())
+	assert_gt(far, 6.0, "it crept away from where it started (%.1f m)" % far)
+
+
+func test_grass_fire_stops_where_the_grass_ends() -> void:
+	var f := FireField.new()
+	f.rng.seed = 6
+	_meadow(f)
+	f.grass_fuel = func(p: Vector3) -> float: return 1.0 if absf(p.x) < 10.0 and absf(p.z) < 10.0 else 0.0
+	f.light_ground(Vector3.ZERO, 0.0, f.new_blaze())
+	_run(f, 0.0, 80.0)
+	for sc: Array in f.scars.values():
+		assert_lt(maxf(absf(sc[0]), absf(sc[1])), 10.0, "no grass fire past the edge")
+	assert_true(f.fires.is_empty(), "it burnt out (%s)" % f.describe())
+
+
+func test_grass_does_not_burn_twice() -> void:
+	var f := FireField.new()
+	_meadow(f)
+	f.light_ground(Vector3.ZERO, 0.0, f.new_blaze())
+	assert_true(f.is_scorched(Vector3(0.5, 0.0, 0.0)), "charred where it burns")
+	assert_false(f.is_scorched(Vector3(6.0, 0.0, 0.0)), "not further out")
+	var s := FireSpot.new()
+	s.position = Vector3(3.0, 0.0, 0.0)
+	s.blaze = f.new_blaze()
+	assert_null(f._light_grass_at(s, Vector2(0.3, 0.0), 1.0), "burnt grass does not catch again")
+	f.game_now = f.scar_life() * 0.97
+	assert_false(f.is_scorched(Vector3(0.5, 0.0, 0.0)), "the grass has grown back by the end")
+
+
+func test_grass_limit_per_blaze() -> void:
+	var f := FireField.new()
+	f.rng.seed = 7
+	_meadow(f)
+	f.max_grass = 4
+	f.max_fires = 1000
+	var b := f.new_blaze()
+	f.light_ground(Vector3.ZERO, 0.0, b)
+	_run(f, 0.0, 60.0)
+	assert_eq(int(f.stats.get("grass", 0)), 4, "no more grass than the limit")
+
+
+func test_burning_tree_lights_the_grass_under_it() -> void:
+	var f := FireField.new()
+	_meadow(f)
+	f.light_plant(_plant("a", Vector3.ZERO, _def(1.0, true, 40.0)), 0.0, f.new_blaze())
+	_run(f, 0.0, FireRules.PLANT_LIGHTS_GRASS + 1.5)
+	assert_eq(int(f.stats.get("grass", 0)), 1, "the grass at its foot caught (%s)" % str(f.stats))
+
+
+func test_grass_fire_lights_trees() -> void:
+	var f := FireField.new()
+	f.rng.seed = 8
+	_meadow(f)
+	var def := _def(1.0, true, 40.0)
+	var plants := _row(f, 1, 1.0, def)
+	plants[0]["position"] = Vector3(12.0, 0.0, 0.0)
+	f.light_ground(Vector3.ZERO, 0.0, f.new_blaze())
+	_run(f, 0.0, 90.0)
+	assert_true(f.is_burning("t0") or f.burnt.has("t0"), "the grass fire reached the tree (%s)" % str(f.stats))
+
+
+func test_rain_puts_fires_out() -> void:
+	var f := FireField.new()
+	f.rng.seed = 9
+	f.rain_at = func(_p: Vector3) -> float: return 1.0
+	var def := _def(1.0, true, 1000.0)
+	f.light_plant(_plant("a", Vector3.ZERO, def), 0.0, f.new_blaze())
+	_run(f, 0.0, 20.0)
+	assert_true(f.fires.is_empty(), "the rain put it out")
+	assert_eq(int(f.stats.get("rained_out", 0)), 1)
+	assert_false(f.burnt.has("a"), "put out, not burnt down")
+
+
+func test_no_rain_no_douse() -> void:
+	var f := FireField.new()
+	f.rain_at = func(_p: Vector3) -> float: return 0.0
+	f.light_plant(_plant("a", Vector3.ZERO, _def(1.0, true, 1000.0)), 0.0, f.new_blaze())
+	_run(f, 0.0, 20.0)
+	assert_eq(f.fires.size(), 1)
+
+
+func test_scars_merge_fade_and_clear() -> void:
+	var f := FireField.new()
+	f.add_scar(Vector3.ZERO, 2.0)
+	f.add_scar(Vector3(0.5, 0.0, 0.0), 1.5)
+	assert_eq(f.scars.size(), 1, "a smaller scar next to a bigger one only refreshes it")
+	f.add_scar(Vector3(10.0, 0.0, 0.0), 2.0)
+	assert_eq(f.scars.size(), 2)
+	var rec := f.scar_records()
+	assert_eq(rec.size(), 8, "four floats a scar")
+	assert_eq(f.scar_records(Vector3(10.0, 0.0, 0.0), 3.0).size(), 4, "only the near ones")
+	_run(f, 0.0, f.scar_life() + 2.0, 5.0)
+	assert_true(f.scars.is_empty(), "faded away after %d in-game days" % FireRules.SCAR_DAYS)
+	f.add_scar(Vector3.ZERO, 2.0)
+	var v := f.scar_version
+	f.clear()
+	assert_true(f.scars.is_empty() and f.scar_version > v, "clear takes the char away")
+
+
+func test_tree_burning_down_chars_its_foot() -> void:
+	var f := FireField.new()
+	f.light_plant(_plant("a", Vector3(5.0, 0.0, 5.0), _def(1.0, true, 10.0), 2.0), 0.0, f.new_blaze())
+	_run(f, 0.0, 11.0)
+	assert_true(f.burnt.has("a"))
+	assert_true(f.is_scorched(Vector3(5.0, 0.0, 6.0)), "charred round the trunk")
+
+
+func test_grass_point_density() -> void:
+	var b := BiomeDef.new()
+	assert_eq(GrassRules.point_density(b, null, 0.0, 0.0, 10.0), 0.0, "no grass in the biome")
+	b.grass_density = 0.6
+	assert_almost_eq(GrassRules.point_density(b, null, 0.0, 0.0, 10.0), 0.6, 0.001)
+	assert_eq(GrassRules.point_density(b, null, 0.0, 0.0, TerrainShape.SEA_LEVEL), 0.0, "none at the water's edge")
+
+
+func test_scorch_map_paints_and_ages() -> void:
+	var m := ScorchMap.new()
+	m.update(Vector3.ZERO, 0.0)
+	m.set_scars(PackedFloat32Array([4.0, 4.0, 3.0, 50.0]), 100.0)
+	var at := m.sample(4.0, 4.0)
+	assert_almost_eq(at.x, 1.0, 0.001, "covered in the middle")
+	assert_almost_eq(at.y, 50.0, 0.001, "with its burn time")
+	assert_eq(m.sample(40.0, 40.0).x, 0.0, "nothing far off")
+	m.set_scars(PackedFloat32Array([4.0, 4.0, 3.0, 80.0]), 100.0)
+	assert_almost_eq(m.sample(4.0, 4.0).y, 80.0, 0.001, "burnt again: the newer time")
+	var n := m.repaints
+	m.update(Vector3(1000.0, 0.0, 0.0), 0.0)
+	assert_eq(m.repaints, n + 1, "moved far: repainted round the camera")
+	assert_eq(m.sample(4.0, 4.0).x, 0.0, "the old place is off the map now")
+
+
+func test_burnt_land_saves_and_loads() -> void:
+	var f := FireField.new()
+	f.game_now = 100.0
+	f.light_plant(_plant("a", Vector3(1, 2, 3), _def(1.0, true, 10.0), 1.5), 0.0, f.new_blaze())
+	_run(f, 0.0, 11.0)
+	f.game_now = 120.0
+	f.knock(_plant("k", Vector3(9, 0, 9), _def()), 0.0)
+	f.add_scar(Vector3(40.0, 0.0, 40.0), 2.0)
+	var data := JSON.parse_string(JSON.stringify(f.to_save())) as Dictionary
+	var g := FireField.new()
+	var hidden := g.burnt
+	g.from_save(data)
+	assert_same(g.burnt, hidden, "the finders' hidden set is the same dictionary")
+	assert_eq(g.burnt.keys().size(), 2)
+	assert_eq(g.burnt["a"][0], Vector3(1, 2, 3))
+	assert_eq(g.burnt["a"][3], f.burnt["a"][3], "grows back at the same game time")
+	assert_true(g.burnt["k"][4], "still knocked, not burnt")
+	assert_eq(g.scars.size(), f.scars.size())
+	assert_true(g.is_scorched(Vector3(40.0, 0.0, 40.0)), "the charred ground is back")
+	g.step(0.0, 0.25, f.burnt["a"][3] + 1.0)
+	assert_false(g.burnt.has("a"), "and does grow back after loading")
+	g.from_save({})
+	assert_true(g.burnt.is_empty() and g.scars.is_empty(), "an empty save clears it")
+
+
+func test_plants_standing_in_burning_grass_always_catch() -> void:
+	for seed in 5:
+		var f := FireField.new()
+		f.rng.seed = seed
+		var bush := _def(0.3, false, 10.0)  # barely flammable: by chance alone it would often survive
+		var plants := _row(f, 1, 1.0, bush)
+		plants[0]["position"] = Vector3(1.0, 0.0, 0.0)
+		f.light_ground(Vector3.ZERO, 0.0, f.new_blaze())
+		_run(f, 0.0, FireRules.CATCH_SECONDS + FireRules.SPREAD_EVERY + 0.5)
+		assert_true(f.is_burning("t0"), "seed %d: a bush inside the flames caught" % seed)

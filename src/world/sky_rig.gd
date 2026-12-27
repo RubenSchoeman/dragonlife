@@ -2,7 +2,8 @@ class_name SkyRig
 extends Node3D
 ## Sky, sun/moon light, ambient light and fog, driven by a WorldClock.
 ## Client only. One shadow-casting light serves as the sun by day and as the
-## moon by night.
+## moon by night. The sky itself is sky.gdshader: the gradient, a big sun, a
+## big moon with phases and stars (owner request 2026-12-27).
 
 const DAY_TOP := Color(0.22, 0.42, 0.85)
 const DAY_HORIZON := Color(0.62, 0.77, 0.93)
@@ -25,6 +26,21 @@ const CLOUD_FOG_COLOR := Color(0.86, 0.88, 0.92)
 ## A fully grey (overcast) sky by day.
 const GREY_TOP := Color(0.4, 0.43, 0.48)
 const GREY_HORIZON := Color(0.6, 0.62, 0.66)
+
+## The sun's and the moon's angular radius (rad; the real ones are ~0.0047:
+## drawn big so they read in a low-poly world).
+const SUN_SIZE := 0.065
+const MOON_SIZE := 0.055
+## The sky colour of the sun disc and glow (HDR-ish: the tonemapper whitens it).
+const SUN_DISC := Color(1.0, 0.93, 0.75)
+const SUN_DISC_LOW := Color(1.0, 0.55, 0.25)
+const MOON_DISC := Color(0.86, 0.89, 1.0)
+## Days in a lunar cycle, and how far (rad) the moon swings from opposite the sun.
+const MOON_CYCLE_DAYS := 8.0
+const MOON_SWING := 1.1
+## The sky curve (as ProceduralSkyMaterial's default; cloud.gdshader copies it).
+const SKY_CURVE := 0.15
+const SKY_SHADER := preload("res://src/world/shaders/sky.gdshader")
 
 ## How much brighter the ambient light and the sky get at a full flash.
 const FLASH_AMBIENT := 2.5
@@ -54,7 +70,8 @@ var flash := 0.0
 ## ambient light darken.
 var storm_dark := 0.0
 
-var _sky_material: ProceduralSkyMaterial
+var _sky_material: ShaderMaterial
+var _top := DAY_TOP
 var _horizon := DAY_HORIZON
 var _to_sun := Vector3.UP
 var _since_colors := INF
@@ -62,8 +79,12 @@ var _since_colors := INF
 
 func _init(p_clock: WorldClock, shadows: bool = true) -> void:
 	clock = p_clock
-	_sky_material = ProceduralSkyMaterial.new()
-	_sky_material.sun_angle_max = 4.0
+	_sky_material = ShaderMaterial.new()
+	_sky_material.shader = SKY_SHADER
+	_sky_material.set_shader_parameter(&"sky_curve", SKY_CURVE)
+	_sky_material.set_shader_parameter(&"sun_size", SUN_SIZE)
+	_sky_material.set_shader_parameter(&"moon_size", MOON_SIZE)
+	_sky_material.set_shader_parameter(&"moon_color", MOON_DISC)
 	var sky := Sky.new()
 	sky.sky_material = _sky_material
 
@@ -103,6 +124,8 @@ func _do_process(delta: float) -> void:
 	_to_sun = to_sun
 	var is_moon := sun_height < -0.03
 	light.look_at_from_position(Vector3.ZERO, to_sun if is_moon else -to_sun)
+	_sky_material.set_shader_parameter(&"sun_dir", to_sun)
+	_sky_material.set_shader_parameter(&"moon_dir", moon_dir())
 	var cloud_fog := smoothstep(0.0, 0.25, maxf(in_cloud, in_deck))
 	environment.fog_density = lerpf(FOG_DENSITY * weather_fog, CLOUD_FOG_DENSITY, cloud_fog)
 	# Inside a cloud under a grey sky (a storm) the white-out is grey.
@@ -122,11 +145,18 @@ func _do_process(delta: float) -> void:
 	top = top.lerp(NIGHT_TOP.lerp(GREY_TOP, day), weather_grey)
 	horizon = horizon.lerp(horizon * STORM_SKY, storm_dark)
 	top = top.lerp(top * STORM_SKY, storm_dark)
-	_sky_material.sky_top_color = top
-	_sky_material.sky_horizon_color = horizon
-	_sky_material.ground_horizon_color = horizon
-	_sky_material.ground_bottom_color = horizon.darkened(0.3)
+	_sky_material.set_shader_parameter(&"top_color", top)
+	_sky_material.set_shader_parameter(&"horizon_color", horizon)
+	_sky_material.set_shader_parameter(&"ground_horizon_color", horizon)
+	_sky_material.set_shader_parameter(&"ground_bottom_color", horizon.darkened(0.3))
 	_horizon = horizon
+	_top = top
+	# Clouds and storms hide the sun, the moon and the stars.
+	var clear := (1.0 - weather_grey) * (1.0 - storm_dark) * (1.0 - smoothstep(0.0, 0.25, maxf(in_cloud, in_deck)))
+	_sky_material.set_shader_parameter(&"sun_vis", smoothstep(-0.12, 0.02, sun_height) * clear)
+	_sky_material.set_shader_parameter(&"sun_color", SUN_DISC_LOW.lerp(SUN_DISC, smoothstep(0.0, 0.4, sun_height)))
+	_sky_material.set_shader_parameter(&"moon_vis", lerpf(1.0, 0.35, day) * clear)
+	_sky_material.set_shader_parameter(&"stars", (1.0 - smoothstep(0.0, 0.5, day)) * clear)
 	# Under a grey sky the light comes from all of it: brighter ambient,
 	# soft sun shadows.
 	environment.ambient_light_color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, day) * (1.0 + 0.25 * weather_grey) * lerpf(1.0, STORM_AMBIENT, storm_dark)
@@ -151,9 +181,23 @@ func horizon_color() -> Color:
 
 ## The sky's colour straight up now.
 func top_color() -> Color:
-	return _sky_material.sky_top_color
+	return _top
 
 
 ## The sky material's horizon-to-top curve (cloud.gdshader copies the gradient).
 func sky_curve() -> float:
-	return _sky_material.sky_curve
+	return SKY_CURVE
+
+
+## Unit vector towards the moon: opposite the sun, swinging ahead of and
+## behind it over a MOON_CYCLE_DAYS cycle, so its lit part (phase) changes
+## from night to night.
+func moon_dir() -> Vector3:
+	return SkyRig.moon_dir_at(clock.hour(), float(clock.day()))
+
+
+## The moon direction at `hour` of day `day` (plain; unit-tested).
+static func moon_dir_at(hour: float, day: float) -> Vector3:
+	var swing := MOON_SWING * sin((day + hour / 24.0) / MOON_CYCLE_DAYS * TAU)
+	var angle := (hour - 6.0) / 24.0 * TAU + PI + swing
+	return Vector3(cos(angle), sin(angle), -0.35).normalized()

@@ -17,6 +17,10 @@ const WOOD_EVERY := 4
 ## between full resends (a player who moved into range of a fire).
 const SEND_EVERY := 30
 const RESEND_EVERY := 300
+## Physics ticks between scar sends (when the scars changed) and full scar
+## resends (a player who moved).
+const SCAR_SEND_EVERY := 120
+const SCAR_RESEND_EVERY := 1800
 ## Fires and burnt plants within this of a player are sent (m).
 const SEND_RANGE := 800.0
 ## A falling rock's plant search reaches this past its radius (m).
@@ -32,10 +36,15 @@ var view: FireView
 var _finder: FloraFinder
 var _world: World
 var _wood: AbilityDef
+var _wind: WindField
+var _patch_noise: ZN_FastNoiseLite
+var _scar_view_version := -1
 var _steps := 0
 var _view_version := -1
 ## Server: peer -> field version it was last sent.
 var _sent := {}
+## Server: peer -> scar version it was last sent.
+var _scars_sent := {}
 
 
 func _init(p_session: Session = null) -> void:
@@ -56,6 +65,12 @@ func start(world: World) -> void:
 		_finder.roads = world.road_net()
 		_finder.hidden = field.burnt
 		field.find_plants = _finder.within
+		field.day_length = world.clock.day_length
+		field.ground_at = _ground_at
+		field.grass_fuel = _grass_fuel
+		field.rain_at = func(p: Vector3) -> float: return WetRules.rain_at(_world, p)
+		_wind = WindField.new(world.world_seed)
+		_patch_noise = GrassRules.patch_noise(world.world_seed)
 		# Burnt plants are gone for eating, climbing and knocking sticks off.
 		for f: FloraFinder in [session.plants, session.combat.trees, session.combat.givers]:
 			if f != null:
@@ -78,15 +93,21 @@ func tick() -> void:
 	if t % STEP_EVERY == 0:
 		var dt := float(STEP_EVERY) / Engine.physics_ticks_per_second
 		var now := session.server_seconds()
-		field.step(now, dt)
+		field.wind = _wind.at(now)
+		field.step(now, dt, _world.clock.seconds)
 		_steps += 1
 		if not field.fires.is_empty():
 			_hurt(now, dt, _steps % WOOD_EVERY == 0)
 		if view != null and field.version != _view_version:
 			_view_version = field.version
 			view.set_state(_records(Vector3.INF, now), _burnt_records(Vector3.INF))
+		if view != null and field.scar_version != _scar_view_version:
+			_scar_view_version = field.scar_version
+			view.set_scars(field.scar_records(), field.scar_life())
 	if t % SEND_EVERY == 0:
 		_send(t % RESEND_EVERY == 0)
+	if t % SCAR_SEND_EVERY == 0:
+		_send_scars(t % SCAR_RESEND_EVERY == 0)
 
 
 # --- Server -------------------------------------------------------------------
@@ -243,6 +264,22 @@ func _count_strike(lit: int) -> void:
 	field.stats["struck_fires"] = int(field.stats.get("struck_fires", 0)) + lit
 
 
+## The ground at (x, z) (the formula's surface), INF on water: where grass
+## fire may creep (server).
+func _ground_at(x: float, z: float) -> Vector3:
+	if _world.shape.water_depth_at(x, z) > 0.0:
+		return Vector3.INF
+	return Vector3(x, _world.shape.height_at(x, z), z)
+
+
+## The grass at `p` (0..1; server): its biome's cover, none on dug ground.
+func _grass_fuel(p: Vector3) -> float:
+	var d := GrassRules.point_density(_world.biome_at(p.x, p.z), _patch_noise, p.x, p.z, p.y)
+	if d > 0.0 and _world.edits != null and _world.edits.edit_log.is_dug(p + Vector3.UP * 0.5):
+		return 0.0
+	return d
+
+
 ## Flammable plants within `radius` of `at` (server; tests, console).
 func plants_near(at: Vector3, radius: float) -> Array[Dictionary]:
 	return _finder.within(at, radius) if _finder != null else []
@@ -360,9 +397,25 @@ func _send(full: bool) -> void:
 		fire_sync.rpc_id(player.peer_id, _records(at, now), _burnt_records(at))
 
 
+## Sends each remote player the scars near it when they changed (or on a
+## full resend, when there are any).
+func _send_scars(full: bool) -> void:
+	if session.config.mode == NetConfig.Mode.SINGLEPLAYER or not _connected():
+		return
+	for player: NetPlayer in session.players.values():
+		if player.body.simulated:
+			continue
+		var last: int = _scars_sent.get(player.peer_id, -1)
+		if last == field.scar_version and not (full and not field.scars.is_empty()):
+			continue
+		_scars_sent[player.peer_id] = field.scar_version
+		scar_sync.rpc_id(player.peer_id, field.scar_records(player.body.global_position, SEND_RANGE), field.scar_life())
+
+
 ## Server: forget a player who left.
 func forget_peer(peer: int) -> void:
 	_sent.erase(peer)
+	_scars_sent.erase(peer)
 
 
 func _connected() -> bool:
@@ -375,3 +428,11 @@ func _connected() -> bool:
 func fire_sync(records: Array, burnt: Array) -> void:
 	if view != null:
 		view.set_state(records, burnt)
+
+
+## Client: the charred ground near this player (x, z, radius, game seconds
+## it burnt; four floats each) and how long a scar lasts (game seconds).
+@rpc("authority", "call_remote", "reliable")
+func scar_sync(records: PackedFloat32Array, life: float) -> void:
+	if view != null:
+		view.set_scars(records, life)

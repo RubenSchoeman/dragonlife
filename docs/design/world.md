@@ -82,6 +82,15 @@ Huge rare trees built into the terrain itself (voxel modifiers baked from a mesh
 
 `WorldClock` (plain class): total seconds, day length 20 min (from the decision log), time scale. `SkyRig` (node) turns the sun, and blends sky, fog, ambient and sun colours by sun height. The clock will be owned by the server and synced in Phase 3.
 
+### Sky
+
+Owner request 2026-12-27: a better looking, bigger and more visible sun and moon. The sky is `sky.gdshader` (it replaced `ProceduralSkyMaterial`; the horizon-to-top gradient is the same formula, curve 0.15, which `cloud.gdshader` copies):
+- **Sun:** a flat 10-sided disc, 0.065 rad round (about 14 times the real sun), very bright (the tonemapper whitens it), warm orange when low, with a wide soft glow. Hidden below the horizon.
+- **Moon:** a flat 12-sided disc, 0.055 rad round, pale blue-white with four flat darker craters and a faint glow, lit from the sun's side so it shows phases: it sits opposite the sun but swings up to 1.1 rad ahead of and behind it over an 8-day cycle (`SkyRig.moon_dir_at`). The dark side hides the stars behind it. Brighter at night, faint by day. The light at night still comes from opposite the sun.
+- **Stars:** one in a few hundred direction cells, fixed, at night only, fading near the horizon.
+- Overcast, a storm or being inside a cloud hide all three (`weather_grey`, `storm_dark`, `in_cloud`, `in_deck`). No `TIME` in the shader, so the sky costs nothing extra while still.
+- Scenario `sky` (screenshots `sky_sun`, `sky_moon`, `sky_sun_overcast` with `tools/screenshot.sh sky`).
+
 ## Time menu (singleplayer)
 
 Owner request after a play-test. Top right of the screen (`TimeMenu`, a node that keeps running while the game is paused): the day and hour, and in singleplayer five buttons: play (x1), pause, x2, x4, x8; the current one is orange. Keys (InputMap): `time_pause` P (pause / play again at the same speed), `time_faster` `]`, `time_slower` `[`. Console: `speed [pause|play|faster|slower|1|2|4|8]`.

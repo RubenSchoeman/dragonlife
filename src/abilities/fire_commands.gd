@@ -2,14 +2,14 @@ class_name FireCommands
 extends RefCounted
 ## Debug console commands for wildfire (docs/design/abilities.md, "Wildfire").
 
-const USAGE := "fire [ground|tree [m ahead]] | [max <plants a blaze>] | [limit <fires at once>] | [spread <ratio>] | [burn <ratio>] | [douse [radius]] | [knock [m ahead]] | [clear]"
+const USAGE := "fire [ground|tree [m ahead]] | [max <plants a blaze>] | [grass <patches a blaze>] | [limit <fires at once>] | [spread <ratio>] | [burn <ratio>] | [douse [radius]] | [knock [m ahead]] | [clear]"
 
 
 static func register(session: Session) -> void:
 	DebugConsole.register("fire", func(a: PackedStringArray) -> String:
 		return FireCommands.run(session, a),
-		"%s: show the fires; light burning ground or the nearest flammable plant in front of you; set how many plants one blaze may light (default %d), how many fires may burn at once (%d), how readily fire spreads and how long it burns (ratios, 1 = normal); put out fires round you; knock the plants down where a rock would land (gone 30 min); put out all and grow burnt plants back (server)" % [
-				USAGE, FireRules.MAX_BLAZE, FireRules.MAX_FIRES])
+		"%s: show the fires; light burning ground or the nearest flammable plant in front of you; set how many plants one blaze may light (default %d), how many patches of grass it may burn (%d), how many fires may burn at once (%d), how readily fire spreads and how long it burns (ratios, 1 = normal); put out fires round you; knock the plants down where a rock would land (gone %.1f in-game days); put out all, grow burnt plants back and clear the charred ground (server)" % [
+				USAGE, FireRules.MAX_BLAZE, FireRules.MAX_BLAZE_GRASS, FireRules.MAX_FIRES, FireRules.KNOCKED_DAYS])
 
 
 static func run(session: Session, a: PackedStringArray) -> String:
@@ -42,6 +42,11 @@ static func run(session: Session, a: PackedStringArray) -> String:
 				return "usage: fire max <plants one blaze may light> (now %d)" % field.max_blaze
 			field.max_blaze = clampi(int(num), 0, 100000)
 			return "One blaze may light %d plants" % field.max_blaze
+		"grass":
+			if is_nan(num):
+				return "usage: fire grass <patches of grass one blaze may burn> (now %d)" % field.max_grass
+			field.max_grass = clampi(int(num), 0, 100000)
+			return "One blaze may burn %d patches of grass" % field.max_grass
 		"limit":
 			if is_nan(num):
 				return "usage: fire limit <fires burning at once> (now %d)" % field.max_fires
@@ -73,5 +78,5 @@ static func run(session: Session, a: PackedStringArray) -> String:
 		"clear":
 			var n := field.fires.size()
 			field.clear()
-			return "Put out %d fires; burnt plants grow back" % n
+			return "Put out %d fires; burnt plants grow back, the charred ground is gone" % n
 	return "usage: " + USAGE

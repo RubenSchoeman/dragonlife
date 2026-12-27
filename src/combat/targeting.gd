@@ -448,17 +448,24 @@ func centre_of(p_kind: StringName, p_id: int, drawn: bool = false) -> Vector3:
 
 ## What the HUD calls the target ("Deer", a dragon's name or species), or "".
 func target_name() -> String:
-	if kind == BODY:
-		var b := target_body()
+	return name_of(kind, id)
+
+
+## What the HUD calls a candidate (kind, id), or "".
+func name_of(p_kind: StringName, p_id: int) -> String:
+	if p_kind == BODY:
+		var b: PlayerBody = session.bodies.get(p_id)
+		if not is_instance_valid(b):
+			return ""
 		if b is Dragon:
 			var dr := b as Dragon
 			var what := HybridRules.name_of(dr.species, dr.elements)
 			return "%s (%s)" % [dr.player_name, what] if dr.owner_peer != 0 else what
 		return b.player_name if b != null else ""
-	if kind == CREATURE and session.fauna != null:
-		var def: FaunaDef = session.fauna.known.get(id)
-		if def == null and session.fauna.sim != null and session.fauna.sim.creatures.has(id):
-			def = (session.fauna.sim.creatures[id] as Creature).def
+	if p_kind == CREATURE and session.fauna != null:
+		var def: FaunaDef = session.fauna.known.get(p_id)
+		if def == null and session.fauna.sim != null and session.fauna.sim.creatures.has(p_id):
+			def = (session.fauna.sim.creatures[p_id] as Creature).def
 		if def != null:
 			return def.display_name if not def.display_name.is_empty() else String(def.id).capitalize()
 	return ""

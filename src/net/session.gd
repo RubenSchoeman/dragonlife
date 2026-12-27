@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 38
+const PROTOCOL_VERSION := 39
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -1387,6 +1387,8 @@ func _apply_save() -> void:
 	world.clock.time_scale = world_save.time_scale
 	world.weather.from_dict(world_save.weather)
 	world.storm.from_dict(world_save.storm)
+	if fires.field != null:
+		fires.field.from_save(world_save.fire)
 	world.edits.add_many(EditLog.unpack_all(world_save.edits))
 	for e: Variant in world_save.entities:
 		var item := FoodItem.from_dict(e) if e is Dictionary else null
@@ -1418,6 +1420,7 @@ func save_world(auto: bool = false) -> String:
 	world_save.time_scale = world.clock.time_scale
 	world_save.weather = world.weather.to_dict()
 	world_save.storm = world.storm.to_dict()
+	world_save.fire = fires.field.to_save() if fires.field != null else {}
 	world_save.player = config.player_name if config.has_local_player() else ""
 	world_save.start_stage = String(config.start_stage)
 	world_save.players = _saved_players.duplicate(true)

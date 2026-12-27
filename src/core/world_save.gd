@@ -19,6 +19,8 @@ var time_scale := 1.0
 var weather := {}
 ## StormState.to_dict(): the storm, and when the last one ended ({} = none).
 var storm := {}
+## FireField.to_save(): burnt plants and charred ground ({} = none).
+var fire := {}
 ## Player name -> {"dragon": String, "position": Vector3, "yaw": float,
 ## "vitals": Vitals.to_dict() (empty = full)}.
 var players := {}
@@ -82,6 +84,7 @@ func write() -> Error:
 			"time_scale": time_scale,
 			"weather": weather,
 			"storm": storm,
+			"fire": fire,
 			"saved_at": saved_at,
 			"player": player,
 			"start_stage": start_stage,
@@ -119,6 +122,8 @@ static func read(p_dir: String) -> Dictionary:
 	s.weather = weather if weather is Dictionary else {}
 	var storm_d: Variant = w.get("storm", {})
 	s.storm = storm_d if storm_d is Dictionary else {}
+	var fire_d: Variant = w.get("fire", {})
+	s.fire = fire_d if fire_d is Dictionary else {}
 	s.saved_at = str(w.get("saved_at", ""))
 	s.player = str(w.get("player", ""))
 	s.start_stage = str(w.get("start_stage", "egg"))

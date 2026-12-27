@@ -20,6 +20,10 @@ const SPREAD_EVERY := 1.0
 ## Chance a second that a burning plant lights a fully flammable neighbour
 ## right next to it (falls off to 0 at its reach).
 const SPREAD_PER_SECOND := 0.12
+## A plant whose foot stands this far inside burning ground's reach (m, plus
+## half its size) catches for sure once the ground is hot: nothing stands
+## unburnt in charred grass (owner play-test 2026-12-27).
+const GROUND_ENGULF := 0.4
 ## Chance a second that burning ground lights a fully flammable plant in reach.
 const GROUND_LIGHT_PER_SECOND := 0.35
 ## Chance per breath hit pass (10 a second) that a fully flammable plant in
@@ -31,11 +35,51 @@ const AFTER_BURN_DPS := 4.0
 const AFTER_BURN_SECONDS := 3.0
 ## Default limits (the `fire` console command changes them): plants one
 ## blaze may light over its life, fires burning at once, burnt plants kept.
-const MAX_BLAZE := 40
+const MAX_BLAZE := 150
 const MAX_FIRES := 300
 const MAX_BURNT := 4000
-## Seconds a burnt plant takes to grow back.
-const BURNT_REGROW := 1800.0
+## In-game days a burnt plant takes to grow back, and a knocked-down one
+## (a rock spit) to stand again. Game time (WorldClock seconds): the time
+## menu and `time` skip it too.
+const BURNT_DAYS := 3.0
+const KNOCKED_DAYS := 1.5
+
+## Grass fires (owner request 2026-12-27): burning ground creeps through
+## grass. A patch of burning grass burns this long (s) and has this reach (m).
+const GRASS_SECONDS := 9.0
+const GRASS_HEIGHT := 1.1
+## How far apart grass fires catch (m), and the steepest step between them (m).
+const GRASS_STEP := 2.6
+const GRASS_MAX_RISE := 2.5
+## Burning grass passes the fire on only after this long (s).
+const GRASS_SPREAD_DELAY := 2.0
+## Chance a second that burning ground lights the grass a step away, in full
+## grass (times the grass there).
+const GRASS_SPREAD_PER_SECOND := 0.6
+## Grass with less than this share of the full cover does not carry fire.
+const GRASS_MIN_FUEL := 0.08
+## How much the wind tilts the spread: chance x (1 + this x wind along the step).
+const GRASS_WIND := 0.8
+## Patches of grass one blaze may burn over its life (console `fire grass`).
+const MAX_BLAZE_GRASS := 300
+## A burning plant sets the grass at its foot alight after this long (s).
+const PLANT_LIGHTS_GRASS := 3.0
+
+## Rain: chance a second that a fire in full rain goes out (times the rain);
+## lighter rain than this does nothing. Spreading falls with the rain too.
+const RAIN_DOUSE_PER_SECOND := 0.6
+const RAIN_MIN := 0.05
+
+## Charred ground: where a fire burnt (ground fires, and round the foot of a
+## plant that burnt down). It stays black, then fades and the grass grows
+## back over SCAR_DAYS in-game days. Scars closer than SCAR_MERGE (m) to a
+## bigger one only refresh it; at most MAX_SCARS are kept (oldest go first).
+const SCAR_DAYS := 3.0
+const SCAR_MERGE := 1.0
+const MAX_SCARS := 8000
+const SCAR_CELL := 4.0
+## Scar reach round a ground fire's foot (m).
+const SCAR_GROUND := 2.2
 ## Spatial hash cell (m), and the widest thing that can touch a fire (m).
 const HASH_CELL := 8.0
 const TARGET_SLACK := 4.0
@@ -110,6 +154,39 @@ static func flames(spot: FireSpot) -> Array[Vector4]:
 			var a := turn + TAU * i / 3.0
 			out.append(Vector4(cos(a) * spot.radius * 0.4, h * 0.15, sin(a) * spot.radius * 0.4, 1.0 * spot.scale))
 	return out
+
+
+## Chance in `dt` s that burning ground lights the grass a step away:
+## `fuel` grass there (0..1), `rain` 0..1, `wind_along` the wind along the
+## step (-1..1), `ratio` the spread setting.
+static func grass_chance(fuel: float, rain: float, wind_along: float, dt: float, ratio: float) -> float:
+	if fuel < GRASS_MIN_FUEL:
+		return 0.0
+	var wind := maxf(1.0 + GRASS_WIND * clampf(wind_along, -1.0, 1.0), 0.0)
+	return clampf(GRASS_SPREAD_PER_SECOND * fuel * (1.0 - clampf(rain, 0.0, 1.0)) * wind * ratio * dt, 0.0, 1.0)
+
+
+## Chance in `dt` s that rain `rain` (0..1) puts a fire out.
+static func rain_douse_chance(rain: float, dt: float) -> float:
+	if rain < RAIN_MIN:
+		return 0.0
+	return clampf(RAIN_DOUSE_PER_SECOND * rain * dt, 0.0, 1.0)
+
+
+## How black a scar is (1 .. 0) at `age` of its `life` (game seconds): black
+## for the first half, then fading. scorch.gdshaderinc reads the painted value.
+static func scar_char(age: float, life: float) -> float:
+	return 1.0 - smoothstep(0.5, 1.0, age / maxf(life, 0.001))
+
+
+## How bare of grass a scar is (1 .. 0): the grass starts growing back after
+## a quarter of its life and is full a little before the end.
+static func scar_bare(age: float, life: float) -> float:
+	return 1.0 - smoothstep(0.25, 0.95, age / maxf(life, 0.001))
+
+
+## Grass on a scar this bare or more cannot burn again (no fuel left).
+const SCAR_BURNT_OUT := 0.5
 
 
 ## Hash cell of a point.

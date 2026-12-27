@@ -11,6 +11,7 @@ render_mode cull_disabled, world_vertex_coords, specular_disabled;
 const int MAX_PUSHERS = 16;
 const float TAU_F = 6.28318530718;
 
+#include "res://src/world/shaders/scorch.gdshaderinc"
 uniform sampler2D grass_data : filter_linear, repeat_enable;
 uniform sampler2D grass_root : source_color, filter_linear, repeat_enable;
 uniform sampler2D grass_tip : source_color, filter_linear, repeat_enable;
@@ -87,7 +88,8 @@ void vertex() {
 	float kept = clamp((k - rank) / max(k * 0.25, 0.00001), 0.0, 1.0);
 	float dense = clamp((d.y * 1.15 - here) / 0.15, 0.0, 1.0);
 	float fade = clamp((draw_range - dist) / (draw_range * far_fade), 0.0, 1.0);
-	float grow = kept * dense * fade;
+	vec2 scorch = scorch_at(root.xz);
+	float grow = kept * dense * fade * (1.0 - scorch.y);
 	float height = d.z * (0.6 + 0.8 * fract(rnd + here)) * grow;
 	float width = blade_width * min(1.0 / sqrt(k), max_widen) * (0.7 + 0.6 * rnd) * grow;
 
@@ -121,6 +123,9 @@ void vertex() {
 	v_t = UV.y;
 	v_root_col = textureLod(grass_root, uv, 0.0).rgb * (0.85 + 0.3 * rnd);
 	v_tip_col = textureLod(grass_tip, uv, 0.0).rgb * (0.85 + 0.3 * fract(rnd * 7.13));
+	// Blades growing back on charred ground start out sooty.
+	v_root_col *= 1.0 - 0.85 * scorch.x;
+	v_tip_col *= 1.0 - 0.6 * scorch.x;
 	v_world = p;
 }
 

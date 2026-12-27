@@ -41,6 +41,8 @@ var _focus_cell := Vector2i(1 << 30, 0)
 ## Burnt plants, not drawn until they grow back: scatter cell ->
 ## PackedVector3Array of their feet (set_burnt).
 var _burnt := {}
+## Cells where burnt plants grew back, waiting to be scattered again.
+var _regrow: Array[Vector2i] = []
 var _plant_count := 0
 ## How far near plants are kept and drawn, as a ratio (the view distance option).
 var _range_scale := 1.0
@@ -81,6 +83,8 @@ func update_focus(pos: Vector3) -> void:
 		if _wanted(key) and not _cells.has(key) and not _tasks.has(key):
 			if not _start(key):
 				_held.append(key)
+	if not _regrow.is_empty() and Engine.get_process_frames() % 8 == 0:
+		_rescatter_regrown()
 	for i in mini(_done.size(), MAX_CELLS_SHOWN_PER_FRAME):
 		var item: Array = _done.pop_front()
 		_show(item[0], item[1])
@@ -100,9 +104,10 @@ func _start(key: Vector3i) -> bool:
 	return true
 
 
-## The plants burnt down right now (their feet; FireView). Cells whose burnt
-## plants changed are scattered again (the old plants stay drawn until the
-## new ones are ready).
+## The plants burnt down right now (their feet; FireView). Plants newly
+## burnt are taken out of the drawn buffers at once (as dug-away ones, no
+## re-scatter, so nothing can miss them); a cell where a plant grew back is
+## scattered again (retried until its roads are routed).
 func set_burnt(feet: PackedVector3Array) -> void:
 	var by_cell := {}
 	for p in feet:
@@ -110,19 +115,72 @@ func set_burnt(feet: PackedVector3Array) -> void:
 		var arr: PackedVector3Array = by_cell.get(c, PackedVector3Array())
 		arr.append(p)
 		by_cell[c] = arr  # packed arrays are copied: put it back
-	var changed: Array[Vector2i] = []
+	var grew: Array[Vector2i] = []
+	var burnt_more: Array[Vector2i] = []
 	for c: Vector2i in by_cell:
-		if not _burnt.has(c) or _burnt[c] != by_cell[c]:
-			changed.append(c)
+		var old: PackedVector3Array = _burnt.get(c, PackedVector3Array())
+		if old == by_cell[c]:
+			continue
+		burnt_more.append(c)
+		for p in old:
+			if not by_cell[c].has(p):
+				grew.append(c)
+				break
 	for c: Vector2i in _burnt:
 		if not by_cell.has(c):
-			changed.append(c)
+			grew.append(c)
 	_burnt = by_cell
-	for c in changed:
+	for c in burnt_more:
+		_filter_cell(c)
+	for c in grew:
+		if not _regrow.has(c):
+			_regrow.append(c)
+	_rescatter_regrown()
+
+
+## Takes the burnt (and dug) plants out of cell `c`'s drawn buffers.
+func _filter_cell(c: Vector2i) -> void:
+	var origin := Vector2(c) * FloraScatter.CELL
+	for tier in 2:
+		for node: MultiMeshInstance3D in _cells.get(Vector3i(c.x, c.y, tier), []):
+			var mm := node.multimesh
+			var kept := _without_dug(mm.buffer, origin)
+			if kept.size() != mm.buffer.size():
+				_plant_count -= mm.instance_count - kept.size() / 12
+				mm.instance_count = kept.size() / 12
+				if not kept.is_empty():
+					mm.buffer = kept
+
+
+## Scatters again the cells where burnt plants grew back (drawn ones only;
+## a cell not drawn is scattered fresh when it comes into range).
+func _rescatter_regrown() -> void:
+	var left: Array[Vector2i] = []
+	for c in _regrow:
 		for tier in 2:
 			var key := Vector3i(c.x, c.y, tier)
-			if _cells.has(key) and not _tasks.has(key):
-				_start(key)
+			if not _cells.has(key) or _tasks.has(key):
+				continue  # not drawn, or being scattered (shown with the burnt list of then)
+			if not _start(key):
+				if not left.has(c):
+					left.append(c)
+	_regrow = left
+
+
+## Whether a plant standing at `foot` (within 0.1 m) is drawn now (tests).
+func is_drawn(foot: Vector3) -> bool:
+	var c := FloraScatter.cell_of(foot.x, foot.z)
+	for tier in 2:
+		for node: MultiMeshInstance3D in _cells.get(Vector3i(c.x, c.y, tier), []):
+			if not is_instance_valid(node) or node.is_queued_for_deletion():
+				continue
+			var buf := node.multimesh.buffer
+			for b in range(0, buf.size(), 12):
+				var dx := buf[b + 3] + node.position.x - foot.x
+				var dz := buf[b + 11] + node.position.z - foot.z
+				if dx * dx + dz * dz < 0.01:
+					return true
+	return false
 
 
 ## Burnt plants not drawn (for tests).

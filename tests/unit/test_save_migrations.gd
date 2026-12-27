@@ -217,3 +217,10 @@ func test_world_4_to_5_adds_no_weather() -> void:
 	assert_eq(d["weather"], {})
 	var kept := SaveMigrations.upgrade("world", {"format": 4, "weather": {"id": "rain"}})
 	assert_eq(kept["data"]["weather"]["id"], "rain", "a value already there is kept")
+
+
+func test_world_6_to_7_adds_fire() -> void:
+	var r := SaveMigrations.upgrade("world", {"format": 6, "seed": 5})
+	var d: Dictionary = r["data"]
+	assert_eq(d["format"], SaveMigrations.current("world"))
+	assert_eq(d["fire"], {"burnt": [], "scars": []}, "older worlds have no burnt land")

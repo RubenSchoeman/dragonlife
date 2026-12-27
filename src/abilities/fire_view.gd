@@ -72,6 +72,8 @@ var _since_pick := INF
 var _lights_dirty := true
 ## Darkness used for the lights (0 day .. 1 night); tests may set it.
 var darkness_override := -1.0
+## The charred ground (terrain and grass shaders read it).
+var scorch := ScorchMap.new()
 
 
 func _init(p_session: Session = null) -> void:
@@ -106,6 +108,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	var cam := get_viewport().get_camera_3d()
+	var world := session.world if session != null else null
+	if cam != null and world != null:
+		scorch.update(cam.global_position, world.clock.seconds)
 	_flame_material.set_shader_parameter("now", _clock)
 	_smoke_material.set_shader_parameter("now", _clock)
 	_update_lights(delta)
@@ -200,6 +206,12 @@ func set_state(records: Array, burnt: Array) -> void:
 
 
 ## Flames drawn right now (for tests).
+## The charred ground from the server: x, z, radius, game seconds it burnt
+## (four floats each), and game seconds a scar lasts.
+func set_scars(records: PackedFloat32Array, life: float) -> void:
+	scorch.set_scars(records, life)
+
+
 func flame_count() -> int:
 	return _flames.multimesh.instance_count if _flames != null else 0
 
