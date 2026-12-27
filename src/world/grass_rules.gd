@@ -171,3 +171,17 @@ static func texel_density(biome_density: float, slope: float, h: float) -> float
 		return 0.0
 	var dry := smoothstep(0.2, 0.8, h - TerrainShape.SEA_LEVEL)
 	return biome_density * (1.0 - smoothstep(0.55, 0.9, slope)) * dry
+
+
+## The grass at one point (0..1 of a full cover) from its biome alone, with
+## the biome's patches and the water's edge (no slope, no blend across
+## biome edges): what the server's wildfire burns (FireService). `noise` is
+## patch_noise for the seed; `h` the ground height.
+static func point_density(biome: BiomeDef, noise: ZN_FastNoiseLite, x: float, z: float, h: float) -> float:
+	if biome == null or biome.grass_density <= 0.0:
+		return 0.0
+	var d := biome.grass_density
+	if biome.grass_patch_size > 0.0 and noise != null:
+		var inside := patch(noise.get_noise_2d(x / biome.grass_patch_size, z / biome.grass_patch_size), biome.grass_patch_cover)
+		d = patched(d, 1.0, inside, biome.grass_between_density, 1.0).x
+	return texel_density(d, 0.0, h)

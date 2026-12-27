@@ -47,9 +47,9 @@ These are the most useful ones for playing and testing.
 | `tptree [id] [crown\|foot\|above]` | Go to an ancient tree (default: the nearest one's crown) |
 | `fire` | The fires burning, burnt plants and fire limits |
 | `fire ground [m]`, `fire tree [m]` | Set the ground, or the nearest flammable plant, alight that far ahead (8 m) |
-| `fire max <n>`, `fire limit <n>` | Plants one fire may burn in all (40), fires burning at once (300) |
+| `fire max <n>`, `fire grass <n>`, `fire limit <n>` | Plants one fire may burn in all (40), patches of grass it may burn (300), fires burning at once (300) |
 | `fire spread <x>`, `fire burn <x>` | How readily fire spreads (0 = never) and how long new fires burn (1 = normal) |
-| `fire douse [radius]`, `fire clear` | Put out fires round you (30 m); put out all and grow burnt plants back |
+| `fire douse [radius]`, `fire clear` | Put out fires round you (30 m); put out all, grow burnt plants back and clear the charred ground |
 | `patch` | The ground patches (frost, ice, …) and the one you stand in |
 | `patch list` | The kinds of patch |
 | `patch <kind> [m]` | Lay a patch on the land or water that far ahead (6 m); ice only on water |

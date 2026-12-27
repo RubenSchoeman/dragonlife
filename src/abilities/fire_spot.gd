@@ -26,6 +26,11 @@ var scale := 1.0
 ## Plants it may pass the fire on to, found once when it was lit:
 ## [{"key", "def", "position", "scale"}] (FloraFinder.within), nearest first.
 var neighbours: Array[Dictionary] = []
+## Burning ground: the grass there (0..1, FireField.grass_fuel); 0 = it
+## does not creep through grass.
+var fuel := 0.0
+## A plant: it has set the grass at its foot alight (once).
+var lit_grass := false
 ## Hash cells it is filed under (FireField).
 var cells: Array[Vector2i] = []
 

@@ -5,6 +5,9 @@ extends AbilityScenario
 ## with the console); burnt trees are gone (not climbable) until they grow
 ## back. A deer standing in burning ground is hurt and set burning; a fire
 ## dragon standing in it takes a fifth of the damage. Water puts it out.
+## Owner request 2026-12-27: burning ground creeps through the forest's
+## grass and leaves charred ground, which (with the burnt trees) comes back
+## after a few in-game days; rain puts fires out.
 ## With a renderer: pictures of the burning forest (by day and lit up at
 ## night) and of charred trunks.
 
@@ -21,6 +24,8 @@ func run() -> void:
 	check(await wait_for_landing(60.0), "The dragon should land after spawning")
 	check(d.ability.id == &"fire_breath", "A fire dragon breathes fire")
 	s.fauna.paused = true
+	DebugConsole.execute("weather clear now")
+	DebugConsole.execute("storm stop")
 
 	# A forest tree with flammable neighbours.
 	var tree := _forest_tree()
@@ -61,6 +66,8 @@ func run() -> void:
 	note("blaze_lit", lit)
 	note("fire", field.describe())
 	check(int(field.stats.get("spread", 0)) > 0, "Fire spreads to other plants")
+	check(int(field.stats.get("grass", 0)) > 0, "Fire creeps through the forest's grass (%s)" % str(field.stats))
+	check(not field.scars.is_empty(), "and chars the ground (%d scars)" % field.scars.size())
 	check(lit <= 6, "No more plants than the blaze limit (%d)" % lit)
 	if not is_headless():
 		await wait_seconds(1.0)
@@ -113,7 +120,16 @@ func run() -> void:
 		await wait_seconds(1.0)
 		check(fires.view.char_count() > 0, "Charred trunks are drawn (%d)" % fires.view.char_count())
 		check(world().flora_layer.burnt_count() >= 1, "The burnt tree is no longer drawn")
+		var sc: Array = field.scars.values()[0]
+		var painted := fires.view.scorch.sample(float(sc[0]), float(sc[1]))
+		check(painted.x > 0.5, "The charred ground is painted for the terrain and grass (%s)" % str(painted))
 		await screenshot("burnt_forest")
+		var cam := camera()
+		cam.global_position = Vector3(float(sc[0]), world().shape.height_at(float(sc[0]), float(sc[1])) + 14.0, float(sc[1]) + 10.0)
+		cam.look_at(Vector3(float(sc[0]), world().shape.height_at(float(sc[0]), float(sc[1])), float(sc[1])))
+		await wait_seconds(1.0)
+		await screenshot("charred_ground")
+		main().set_freecam(false)
 
 	# Water puts fire out: a water jet, and the console.
 	var wet := fires.light_at(ahead(6.0), false)
@@ -131,6 +147,31 @@ func run() -> void:
 	s.patches.field.clear()
 	check(fires.light_at(ahead(6.0), false) != null, "Dry again, it can be lit")
 	check(DebugConsole.execute("fire douse 20").begins_with("Put out 1"), "The console puts it out")
+
+	# Rain puts fires out.
+	var rained := fires.light_at(ahead(12.0), false)
+	check(rained != null, "Burning ground for the rain")
+	DebugConsole.execute("weather rain now")
+	var waited := 0.0
+	while rained != null and field.fires.has(rained.id) and waited < 30.0:
+		await wait_seconds(0.5)
+		waited += 0.5
+	note("rain_out_seconds", waited)
+	check(rained == null or not field.fires.has(rained.id), "Rain puts the fire out (%s)" % str(field.stats))
+	DebugConsole.execute("weather clear now")
+	for f: FireSpot in field.fires.values():
+		field.put_out(f)
+
+	# A few in-game days later the charred ground and the burnt trees are back.
+	var burnt_before := field.burnt.size()
+	check(burnt_before > 0 and not field.scars.is_empty(), "Burnt trees and charred ground before the days pass")
+	world().clock.seconds += field.scar_life() * 0.5
+	await wait_seconds(0.5)
+	check(field.burnt.size() == burnt_before, "Still burnt after %.1f in-game days" % (FireRules.SCAR_DAYS * 0.5))
+	world().clock.seconds += field.scar_life() * 0.55
+	await wait_seconds(0.5)
+	check(field.burnt.is_empty(), "Burnt trees grew back after %d in-game days (%d left)" % [FireRules.BURNT_DAYS, field.burnt.size()])
+	check(field.scars.is_empty(), "The charred ground is gone (%d scars left)" % field.scars.size())
 	DebugConsole.execute("fire clear")
 	check(field.burnt.is_empty() and field.fires.is_empty(), "fire clear: all out, burnt trees back")
 	DebugConsole.execute("fire spread 1")

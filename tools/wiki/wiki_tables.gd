@@ -167,7 +167,7 @@ func abilities() -> String:
 		if a.kind == &"projectile":
 			match a.plant_effect:
 				&"water": extra.append("puts out fires where it lands")
-				&"knock": extra.append("knocks down the plants it lands on (back in %s min)" % _n(FireRules.BURNT_REGROW / 60.0, 0))
+				&"knock": extra.append("knocks down the plants it lands on (back in %s in-game days)" % _n(FireRules.KNOCKED_DAYS))
 		else:
 			match a.plant_effect:
 				&"burn": extra.append("burns edible plants bare")

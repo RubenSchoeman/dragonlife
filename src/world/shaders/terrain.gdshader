@@ -20,6 +20,7 @@ global uniform sampler2D world_map_tree_info : filter_linear, repeat_disable, hi
 global uniform vec4 world_map_rect;
 
 #include "res://src/world/shaders/cloud_shadow.gdshaderinc"
+#include "res://src/world/shaders/scorch.gdshaderinc"
 
 // 0 dry .. 1 soaked (WeatherLayer): darker, a little shiny.
 global uniform float weather_wet;
@@ -79,6 +80,15 @@ void fragment() {
 		// Moss on the tops of limbs and on the crown floor, bark elsewhere.
 		float moss = 0.65 * smoothstep(0.8, 0.97, world_n.y);
 		land = mix(land, mix(bark_rgb, leaf_rgb, moss), tree);
+	}
+	// Charred ground (wildfire): black ash on open ground, blotchy, fading
+	// back over days. Not on cliffs or underground.
+	float burnt = scorch_at(v_world_pos.xz).x * smoothstep(0.35, 0.7, world_n.y) * (1.0 - buried);
+	if (burnt > 0.003) {
+		vec2 cell = floor(v_world_pos.xz * 1.5);
+		float n = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+		vec3 ash = mix(vec3(0.008, 0.007, 0.006), vec3(0.05, 0.045, 0.04), n * n * n);
+		land = mix(land, ash, clamp(burnt * 1.15, 0.0, 1.0));
 	}
 	ALBEDO = land * cloud_shadow_factor(v_world_pos, world_n) * (1.0 - 0.3 * weather_wet);
 	ROUGHNESS = 1.0 - 0.45 * weather_wet;
