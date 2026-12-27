@@ -1,9 +1,12 @@
 class_name Targeting
 extends Node
 ## The local dragon's target (R), on this machine only: a press picks the
-## living thing nearest the aim dot (TargetRules), a tap at nothing clears
-## it, and it is dropped when it dies, leaves this machine's knowledge or
-## goes past TargetRules.KEEP_RANGE. With a screen a TargetLine joins the
+## best living thing in a cone round the aim dot (TargetRules: angle and
+## distance, dragons first), a tap on the target goes
+## on to the next best, a tap at nothing (or on the target with nothing
+## else near) clears it. Before the press a TargetMarker brackets what a
+## tap would pick (`preview_kind`, `preview_id`). The target is kept
+## until it dies, leaves this machine's knowledge or goes past TargetRules.KEEP_RANGE. With a screen a TargetLine joins the
 ## head to it. Candidates: animals and NPC humans (the host's FaunaSim, a
 ## client's FaunaService.last_states; not siege engines) and every other
 ## body (NPC dragons, players' dragons, human players). Holding R on a
@@ -26,6 +29,14 @@ var dropped_count := 0
 ## Why the last target went ("tap", "dead", "far", "gone", "console").
 var last_drop := ""
 var line: TargetLine
+## With a screen: brackets on what a tap of R would target.
+var marker: TargetMarker
+## What a tap of R would target now (kind, id; &"" = none: a tap would
+## clear the target or do nothing). Updated every PREVIEW_EVERY ticks.
+var preview_kind: StringName = &""
+var preview_id := 0
+## Taps that went on to the next candidate (tests).
+var cycled_count := 0
 ## With a screen: the menu drawn and the icons over emoting dragons.
 var menu: RadialMenu
 var icons: EmoteIcons
@@ -40,6 +51,15 @@ var emotes_sent := 0
 var calls_failed := 0
 
 var _was_pressed := false
+## The press was on the target already held: a tap goes on to the next.
+var _cycle_on_tap := false
+## The candidates and their ranking at the press.
+var _press := {}
+## "kind:id" of the targets taps went through since the last fresh pick.
+var _round: Array[String] = []
+var _ticks := 0
+## Physics ticks between updates of the preview.
+const PREVIEW_EVERY := 6
 var _held := 0.0
 var _found_on_press := false
 ## A mating call waiting for its display to start: the emote, the target's
@@ -65,6 +85,8 @@ func _ready() -> void:
 		add_child(menu)
 		icons = EmoteIcons.new(self)
 		add_child(icons)
+		marker = TargetMarker.new(self)
+		add_child(marker)
 
 
 func has_target() -> bool:
@@ -99,7 +121,7 @@ func _physics_process(delta: float) -> void:
 	var pressed := d.input.target
 	if pressed and not _was_pressed:
 		_held = 0.0
-		_found_on_press = pick(d)
+		_found_on_press = _on_press(d)
 	elif pressed:
 		_held += delta
 		if not menu_open and TargetRules.is_hold(_held):
@@ -111,10 +133,16 @@ func _physics_process(delta: float) -> void:
 			close_menu()
 			if chosen != &"":
 				emote(chosen)
-		elif not _found_on_press and not TargetRules.is_hold(_held):
-			clear("tap")
+		elif not TargetRules.is_hold(_held):
+			if _cycle_on_tap:
+				_cycle()
+			elif not _found_on_press:
+				clear("tap")
 	_was_pressed = pressed
 	_check(d)
+	_ticks += 1
+	if not pressed and _ticks % PREVIEW_EVERY == 0:
+		_update_preview(d)
 	if menu_open and not is_dragon_target():
 		close_menu()
 	_wait_call(d)
@@ -122,7 +150,9 @@ func _physics_process(delta: float) -> void:
 
 ## Opens the radial menu on the target when it is a dragon with emotes for it.
 func open_menu() -> bool:
-	var items := EmoteRules.menu(session.emotes.relation_to(target_body())) if is_dragon_target() else []
+	if not is_dragon_target():
+		return false
+	var items := EmoteRules.menu(session.emotes.relation_to(target_body()))
 	if items.is_empty():
 		return false
 	menu_items.assign(items)
@@ -190,16 +220,118 @@ func _end_call(d: Dragon) -> void:
 	_call = &""
 
 
-## Aims from `d`'s look and targets what the dot is on. Returns whether it found something.
+## Targets the best candidate round `d`'s aim dot (TargetRules.rank).
+## Returns whether it found something.
 func pick(d: Dragon) -> bool:
-	var ray := CombatRules.aim_ray(d.global_position, d.size(), d.input.look_yaw, d.input.look_pitch)
-	var c := candidates(d)
-	var i := TargetRules.pick(ray, ray[0], c["centres"], c["radii"])
-	if i < 0:
+	return _pick_from(ranked(d))
+
+
+func _pick_from(r: Dictionary) -> bool:
+	var order: PackedInt32Array = r["ranked"]
+	if order.is_empty():
 		return false
+	_take(r["c"], order[0])
+	_round = [_key(kind, id)]
+	return true
+
+
+## A press of R: on the target already held (in the cone) it stays, so a
+## hold opens its menu and a tap goes on to the next; else the best
+## candidate is targeted. Returns whether there was anything.
+func _on_press(d: Dragon) -> bool:
+	_press = ranked(d)
+	var order: PackedInt32Array = _press["ranked"]
+	var current := index_of(_press["c"], kind, id)
+	_cycle_on_tap = has_target() and current >= 0 and order.has(current)
+	if _cycle_on_tap:
+		return true
+	return _pick_from(_press)
+
+
+## A tap on the target held: the next candidate of the press (TargetRules.next),
+## or none left (it clears).
+func _cycle() -> void:
+	_cycle_on_tap = false
+	var c: Dictionary = _press["c"]
+	var order: PackedInt32Array = _press["ranked"]
+	var n := TargetRules.next(order, index_of(c, kind, id), _visited(c))
+	if n < 0:
+		clear("tap")
+		return
+	var key_n := _key(c["kinds"][n], c["ids"][n])
+	if _round.has(key_n):
+		_round = [_key(kind, id)]  # round again
+	_take(c, n)
+	_round.append(key_n)
+	cycled_count += 1
+
+
+func _take(c: Dictionary, i: int) -> void:
 	set_target(c["kinds"][i], c["ids"][i])
 	picked_count += 1
-	return true
+
+
+## What a tap of R would target now: the best candidate, or the next one
+## when the dot is near the target held.
+func _update_preview(d: Dragon) -> void:
+	preview_kind = &""
+	preview_id = 0
+	var r := ranked(d)
+	var c: Dictionary = r["c"]
+	var order: PackedInt32Array = r["ranked"]
+	if order.is_empty():
+		return
+	var n := order[0]
+	var current := index_of(c, kind, id)
+	if has_target() and current >= 0 and order.has(current):
+		n = TargetRules.next(order, current, _visited(c))
+		if n < 0:
+			return
+	preview_kind = c["kinds"][n]
+	preview_id = c["ids"][n]
+
+
+## The candidates round `d`'s aim dot: {"c": candidates, "ranked": their
+## indices in the cone, best first}. No line-of-sight test: the marker
+## shows what a tap would pick, and a small rise grazed by the look must
+## not hide what the player sees.
+func ranked(d: Dragon) -> Dictionary:
+	var ray := d.aim_ray()
+	var c := candidates(d)
+	var kinds: Array = c["kinds"]
+	var ids: PackedInt32Array = c["ids"]
+	var dragons := PackedByteArray()
+	dragons.resize(kinds.size())
+	for i in kinds.size():
+		dragons[i] = 1 if kinds[i] == BODY and session.bodies.get(ids[i]) is Dragon else 0
+	return {"c": c, "ranked": TargetRules.rank(ray, ray[0], c["centres"], c["radii"], dragons)}
+
+
+## The index of (kind, id) among candidates `c`, or -1.
+static func index_of(c: Dictionary, p_kind: StringName, p_id: int) -> int:
+	if p_kind == &"":
+		return -1
+	var kinds: Array = c["kinds"]
+	var ids: PackedInt32Array = c["ids"]
+	for i in kinds.size():
+		if kinds[i] == p_kind and ids[i] == p_id:
+			return i
+	return -1
+
+
+## The indices among candidates `c` of the targets this round went through.
+func _visited(c: Dictionary) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for key in _round:
+		var parts := key.split(":")
+		var i := index_of(c, StringName(parts[0]), int(parts[1]))
+		if i >= 0:
+			out.append(i)
+	return out
+
+
+static func _key(p_kind: StringName, p_id: int) -> String:
+	return "%s:%d" % [p_kind, p_id]
 
 
 ## Targets the nearest living thing within TargetRules.PICK_RANGE (console).
@@ -287,28 +419,33 @@ func target_alive() -> bool:
 ## The middle of the target's body, or INF when it is gone. `drawn`: where
 ## this machine draws it (smoothed, for the line), else where it is.
 func target_centre(drawn: bool = false) -> Vector3:
-	if kind == BODY:
-		var b := target_body()
-		return body_centre(b) if b != null else Vector3.INF
-	if kind != CREATURE:
+	return centre_of(kind, id, drawn)
+
+
+## The middle of the body (kind, id) as `target_centre`.
+func centre_of(p_kind: StringName, p_id: int, drawn: bool = false) -> Vector3:
+	if p_kind == BODY:
+		var b: PlayerBody = session.bodies.get(p_id)
+		return body_centre(b) if is_instance_valid(b) else Vector3.INF
+	if p_kind != CREATURE:
 		return Vector3.INF
 	var fauna := session.fauna
 	if fauna == null:
 		return Vector3.INF
-	var view := _view(id) if drawn else null
+	var view := _view(p_id) if drawn else null
 	if fauna.sim != null:
-		var c: Creature = fauna.sim.creatures.get(id)
+		var c: Creature = fauna.sim.creatures.get(p_id)
 		if c == null:
 			return Vector3.INF
 		if view != null:
 			return view.global_position + (CombatRules.centre(c) - c.position)
 		return CombatRules.centre(c)
-	var def: FaunaDef = fauna.known.get(id)
-	if def == null or not fauna.last_states.has(id):
+	var def: FaunaDef = fauna.known.get(p_id)
+	if def == null or not fauna.last_states.has(p_id):
 		return Vector3.INF
 	if view != null:
 		return view.global_position + Vector3.UP * _lift(def, view.creature_scale)
-	return _state_centre(id, def)
+	return _state_centre(p_id, def)
 
 
 ## What the HUD calls the target ("Deer", a dragon's name or species), or "".

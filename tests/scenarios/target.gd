@@ -4,7 +4,11 @@ extends Scenario
 ## aimed at the sky keeps the target, a tap there clears it; aimed at a
 ## dragon, R targets it (a tap does not call it: see scenario emote); a target taken past 150 m or killed is dropped; the HUD names the
 ## target; console `target nearest`. With a screen the line is drawn.
-## Screenshots: deer, dragon.
+## Forgiving targeting (owner play-test 2026-12-27): the dot ~13 degrees off a
+## dragon is enough, a marker brackets what a tap would pick before it, a
+## tap on the target goes on to the next dragon near the dot and back, and
+## alone a tap on it clears it.
+## Screenshots: deer, dragon, preview.
 ## See docs/design/kin.md, "Part c — plan".
 
 const DRAGON_TYPE := &"fire"
@@ -69,6 +73,45 @@ func run() -> void:
 	if not is_headless():
 		await _look(Targeting.body_centre(wild))
 		await screenshot("dragon")
+
+	# Forgiving: with the dot about 13 degrees off the middle of a second dragon (more than
+	# the old rule allowed), the marker
+	# is on it before the press and a tap targets it.
+	var wild2 := session.add_npc_dragon(DragonDef.load_by_id(&"earth"), WildDragonService.NAME,
+			_ground(at + side * 30.0 + fwd * 5.0) + Vector3.UP, 0.0, GrowthRules.by_id(&"adult"), NpcDragon.KIND_STILL)
+	await wait_seconds(0.5)
+	var w2 := Targeting.body_centre(wild2)
+	var pivot: Vector3 = CombatRules.aim_ray(d.global_position, d.size(), 0.0, 0.0)[0]
+	var off := w2 - pivot
+	aim_dot_at(pivot + off.rotated(Vector3.UP, 0.22))
+	await wait_physics_frames(Targeting.PREVIEW_EVERY + 2)
+	note("preview", "%s %d (wild2 %d)" % [t.preview_kind, t.preview_id, wild2.net_id])
+	check(t.preview_kind == Targeting.BODY and t.preview_id == wild2.net_id, "The marker is on the dragon the dot is near, before the press")
+	if not is_headless():
+		await _look(w2)
+		aim_dot_at(pivot + off.rotated(Vector3.UP, 0.22))
+		await wait_frames(3)
+		check(t.marker != null and t.marker.drawn, "The marker is drawn")
+		await screenshot("preview")
+	await _tap()
+	check(t.kind == Targeting.BODY and t.id == wild2.net_id, "A tap near (not on) the dragon targets it")
+
+	# Another dragon near it: a tap on the target goes on to it, and back.
+	wild.teleport(_ground(at + side * 30.0 - fwd * 3.0) + Vector3.UP)
+	await wait_seconds(0.3)
+	aim_dot_at(w2.lerp(Targeting.body_centre(wild), 0.4))
+	await _tap()
+	check(t.id == wild.net_id and t.cycled_count == 1, "A tap on the target goes to the next dragon (%d)" % t.id)
+	await _tap()
+	check(t.id == wild2.net_id and t.cycled_count == 2, "and back (%d)" % t.id)
+	# Alone near the dot: a tap on it clears it.
+	wild.teleport(_ground(at - fwd * 25.0) + Vector3.UP)
+	await wait_seconds(0.3)
+	aim_dot_at(Targeting.body_centre(wild2))
+	await _tap()
+	check(not t.has_target() and t.cleared_count == 2, "Alone, a tap on the target clears it")
+	session.remove_npc_dragon(wild2.net_id)
+	await wait_physics_frames(2)
 
 	# Taken past 150 m: dropped.
 	aim_dot_at(CombatRules.centre(deer2))
