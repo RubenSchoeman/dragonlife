@@ -66,7 +66,14 @@ up into every kind.
   shadows have their own path below).
 - Their own haze (36 % of the world's fog density) runs towards the same
   sky colour.
-- `clouds [on|off|stats|cover <x>]` console command.
+- `clouds [on|off|stats|cover <x>|near [kind]|spawn [n] [kind] [radius]|clear|bench [s]]`
+  console command. `spawn` adds clouds at random round the player (drifting,
+  shadowed, two built a frame), `clear` removes them, `bench` measures the
+  frame with clouds on and then off and posts the result to the console.
+  Scenario `cloud_bench` (real renderer, GTX 1080 Ti, 1280 × 720, noon, fair):
+  the normal sky (46 clouds, 140 k faces) costs 0.33 ms; +50 cumulus 0.31 ms,
+  +100 0.55 ms, +200 0.83 ms, +400 (1.2 M faces) 1.00 ms; the frame never
+  went over 3 ms on average or 6.2 ms at the 99th percentile.
 
 ## Shadows
 

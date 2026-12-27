@@ -67,6 +67,18 @@ var _here := Vector3.ZERO
 var _applied: WeatherMix
 var _since_weather := INF
 var _grow_cells := {}  # cells whose cloud forms in sight: built small
+## Clouds spawned from the console (`clouds spawn`), not from the field.
+var _extra_specs: Array[CloudSpec] = []
+var _extra_nodes: Array[MeshInstance3D] = []
+var _extra_queue: Array[CloudSpec] = []
+## `clouds bench`: phase (0 idle, 1 settle on, 2 measure on, 3 settle off,
+## 4 measure off), time in the phase, seconds to measure each way, frames.
+var _bench_phase := 0
+var _bench_t := 0.0
+var _bench_seconds := 5.0
+var _bench_on := PackedFloat32Array()
+var _bench_off := PackedFloat32Array()
+var _bench_draws := 0
 var _changing := {}  # MeshInstance3D -> Vector2(+1 growing / -1 shrinking, size 0..1)
 
 
@@ -88,6 +100,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	_bench_step(delta)
 	var t := Time.get_ticks_usec()
 	_do_process(delta)
 	PerfStats.since(&"clouds", t)
@@ -114,6 +127,7 @@ func _do_process(delta: float) -> void:
 		_focus = here
 		_refresh(here, weather_moved)
 	_build_some(here)
+	_build_extra()
 	_animate(delta)
 	_update_fog(here)
 	_update_shadow(here, drift)
@@ -208,7 +222,7 @@ func stats() -> String:
 	for c: Vector2i in _specs:
 		if not _nodes.has(c) and _flat_distance(_specs[c], _focus) - (_specs[c] as CloudSpec).reach() < DRAW_RANGE:
 			missing += 1
-	return "%d clouds drawn (%d wanted, %d known, %d queued, %d missing, %d changing), %d faces, cover x%.2f, shadows %s" % [
+	return "%d spawned, " % _extra_nodes.size() + "%d clouds drawn (%d wanted, %d known, %d queued, %d missing, %d changing), %d faces, cover x%.2f, shadows %s" % [
 			_nodes.size(), _drawable, _specs.size(), _queue.size(), missing, _changing.size(), _faces, field.cover_scale, "on" if shadows else "off"]
 
 
@@ -352,7 +366,7 @@ func _build_some(here: Vector3) -> void:
 
 func _update_fog(here: Vector3) -> void:
 	var inside := 0.0
-	for s: CloudSpec in _specs.values():
+	for s: CloudSpec in _specs.values() + _extra_specs:
 		var flat := Vector2(here.x - s.center.x, here.z - s.center.z).length()
 		if flat > s.reach() or here.y < s.center.y - 5.0 or here.y > s.top() + 5.0:
 			continue
@@ -408,9 +422,146 @@ func _update_shadow(here: Vector3, drift: Vector3) -> void:
 
 func _start_paint(corner: Vector2) -> void:
 	var casters: Array = []
-	for s: CloudSpec in _specs.values():
+	for s: CloudSpec in _specs.values() + _extra_specs:
 		if s.def.casts_shadow():
 			casters.append(s)
 	_shadow_pending_corner = corner
 	_shadow_task = WorkerThreadPool.add_task(func() -> void:
 		_shadow_result = CloudShadowMap.paint(casters, corner), false, "cloud shadow")
+
+
+## Spawns `count` clouds of kind `id` at random spots up to `radius` m round
+## world point `around` (console `clouds spawn`, for measuring). They drift
+## with the others; built two a frame. Returns how many were queued.
+func spawn(count: int, id: StringName, around: Vector3, radius: float) -> int:
+	var def := ContentRegistry.get_def("clouds", id) as CloudDef
+	if def == null:
+		return 0
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var at := to_drift(around)
+	for i in count:
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf_range(0.02, 1.0)) * radius
+		var s := CloudSpec.new()
+		s.def = def
+		s.width = rng.randf_range(def.width.x, def.width.y)
+		s.depth = s.width * def.depth_ratio * rng.randf_range(0.85, 1.15)
+		s.tall = rng.randf_range(def.tall.x, def.tall.y)
+		s.center = Vector3(at.x + cos(a) * r, rng.randf_range(def.base_height.x, def.base_height.y), at.z + sin(a) * r)
+		s.yaw = rng.randf() * TAU
+		s.shape_seed = rng.randi()
+		s.wind_angle = field.wind_angle()
+		CloudShape.fill(s)
+		_extra_specs.append(s)
+		_extra_queue.append(s)
+	_shadow_dirty = true
+	return count
+
+
+## Removes the spawned clouds. Returns how many there were.
+func clear_extra() -> int:
+	var n := _extra_specs.size()
+	for node in _extra_nodes:
+		_faces -= CloudMeshes.face_count(node.get_meta(&"spec"))
+		node.queue_free()
+	_extra_nodes.clear()
+	_extra_specs.clear()
+	_extra_queue.clear()
+	_shadow_dirty = true
+	return n
+
+
+func extra_count() -> int:
+	return _extra_specs.size()
+
+
+## Spawned clouds still waiting for their mesh.
+func extra_waiting() -> int:
+	return _extra_queue.size()
+
+
+func _build_extra() -> void:
+	for i in mini(2, _extra_queue.size()):
+		var s: CloudSpec = _extra_queue.pop_front()
+		var node := MeshInstance3D.new()
+		node.mesh = CloudMeshes.build(s)
+		node.material_override = _material
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.position = s.center
+		node.rotation.y = s.yaw
+		node.set_meta(&"spec", s)
+		_root.add_child(node)
+		_extra_nodes.append(node)
+		_faces += CloudMeshes.face_count(s)
+
+
+## Starts `clouds bench`: the frame time with clouds on, then off, each for
+## `seconds`; the result is posted to the console. Waits for spawned clouds
+## to be built first. False when one is already running.
+func start_bench(seconds: float) -> bool:
+	if _bench_phase != 0:
+		return false
+	_bench_seconds = clampf(seconds, 1.0, 60.0)
+	_bench_on.clear()
+	_bench_off.clear()
+	_bench_draws = 0
+	_bench_phase = 1
+	_bench_t = 0.0
+	return true
+
+
+func is_benching() -> bool:
+	return _bench_phase != 0
+
+
+func _bench_step(delta: float) -> void:
+	if _bench_phase == 0:
+		return
+	_bench_t += delta
+	match _bench_phase:
+		1:
+			if not _extra_queue.is_empty() or not _queue.is_empty():
+				_bench_t = 0.0
+			elif _bench_t > 1.0:
+				_bench_phase = 2
+				_bench_t = 0.0
+		2:
+			_bench_on.append(delta * 1000.0)
+			_bench_draws = maxi(_bench_draws, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+			if _bench_t >= _bench_seconds:
+				set_enabled(false)
+				_bench_phase = 3
+				_bench_t = 0.0
+		3:
+			if _bench_t > 1.0:
+				_bench_phase = 4
+				_bench_t = 0.0
+		4:
+			_bench_off.append(delta * 1000.0)
+			if _bench_t >= _bench_seconds:
+				set_enabled(true)
+				_bench_phase = 0
+				DebugConsole.post(bench_report())
+
+
+## The last bench's numbers as text.
+func bench_report() -> String:
+	var on := _frame_stats(_bench_on)
+	var off := _frame_stats(_bench_off)
+	if on.is_empty() or off.is_empty():
+		return "No bench yet (clouds bench [seconds])"
+	return "Clouds bench (%d drawn + %d spawned, %d faces): with clouds %.2f ms (%d fps, 99%% %.2f ms), without %.2f ms (%d fps, 99%% %.2f ms): clouds cost %.2f ms a frame" % [
+			_nodes.size(), _extra_nodes.size(), _faces, on["avg"], roundi(1000.0 / on["avg"]), on["p99"],
+			off["avg"], roundi(1000.0 / off["avg"]), off["p99"], on["avg"] - off["avg"]]
+
+
+static func _frame_stats(frames: PackedFloat32Array) -> Dictionary:
+	if frames.is_empty():
+		return {}
+	var sorted := frames.duplicate()
+	sorted.sort()
+	var total := 0.0
+	for f in frames:
+		total += f
+	return {"avg": total / frames.size(), "p99": sorted[mini(sorted.size() - 1, int(sorted.size() * 0.99))]}

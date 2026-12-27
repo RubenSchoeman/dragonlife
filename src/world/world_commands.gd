@@ -134,8 +134,26 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 						s.width, s.top(), Vector2(p.x - here.x, p.z - here.z).length()]
 			"stats":
 				return c.stats() + ("; inside a cloud %.2f" % c.inside_at(here))
-		return "usage: clouds [on | off | stats | cover <x> | near [kind]]",
-		"clouds [on | off | stats | cover <x> | near [kind]]: the clouds and their shadows")
+			"spawn":
+				var count := int(a[1]) if a.size() >= 2 and a[1].is_valid_int() else 20
+				var kind := StringName(a[2]) if a.size() >= 3 else &"cumulus"
+				var radius := a[3].to_float() if a.size() >= 4 and a[3].is_valid_float() else 5000.0
+				if count < 1 or count > 2000:
+					return "usage: clouds spawn [count 1..2000] [kind] [radius m]"
+				if c.spawn(count, kind, here, radius) == 0:
+					return "Unknown cloud kind '%s'" % kind
+				return "Spawning %d %s within %.0f m (%d spawned in all); `clouds bench` to measure" % [
+						count, kind, radius, c.extra_count()]
+			"clear":
+				return "Removed %d spawned clouds" % c.clear_extra()
+			"bench":
+				var secs := a[1].to_float() if a.size() >= 2 and a[1].is_valid_float() else 5.0
+				if not c.start_bench(secs):
+					return "A bench is already running"
+				return "Measuring %.0f s with clouds, then %.0f s without (keep the camera still)%s" % [secs, secs,
+						"; waiting for %d spawned clouds to be built first" % c.extra_waiting() if c.extra_waiting() > 0 else ""]
+		return "usage: clouds [on | off | stats | cover <x> | near [kind] | spawn [n] [kind] [radius] | clear | bench [s]]",
+		"clouds [on | off | stats | cover <x> | near [kind] | spawn [n] [kind] [radius] | clear | bench [s]]: the clouds and their shadows; spawn extra ones round you and measure the frame cost")
 
 	DebugConsole.register("grass", func(a: PackedStringArray) -> String:
 		var g := world.grass_layer
