@@ -136,4 +136,4 @@ func apply_pose() -> void:
 	skeleton.set_bone_pose_scale(_bone_index[&"wing_l_arm"], wing_scale)
 	skeleton.set_bone_pose_scale(_bone_index[&"wing_r_arm"], wing_scale)
 	pivot.rotation = Vector3(animator.body_pitch, 0.0, animator.body_roll)
-	pivot.position.y = def.leg_length + animator.body_bob
+	pivot.position = Vector3(animator.body_shift.x, def.leg_length + animator.body_bob + animator.body_shift.y, animator.body_shift.z)

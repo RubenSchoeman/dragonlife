@@ -95,6 +95,8 @@ var _client_fields := {}
 var fauna: FaunaService
 ## Bites, claws, gripping and carrying.
 var combat: CombatService
+## Every machine: shows melee impacts (lunge, hit-stop, flinch, shake).
+var impacts: ImpactFx
 ## A human player's weapons (Phase 22 Part C).
 var weapons: WeaponService
 ## Human players on horses (Phase 22 Part D).
@@ -175,6 +177,9 @@ func _init(p_config: NetConfig = null) -> void:
 	farm_buildings = FarmBuildingService.new(self)
 	combat.name = "Combat"
 	add_child(combat)
+	impacts = ImpactFx.new(self)
+	impacts.name = "Impacts"
+	add_child(impacts)
 	abilities = AbilityService.new(self)
 	abilities.name = "Abilities"
 	add_child(abilities)
@@ -1057,6 +1062,40 @@ func _show_blood(at: Vector3, lost: float, size: float) -> void:
 @rpc("authority", "call_remote", "unreliable")
 func blood_burst(at: Vector3, lost: float, size: float) -> void:
 	_show_blood(at, lost, size)
+
+
+## A melee blow by `attacker` (a dragon's bite or claw, `strike` an
+## AttackPose.Kind) took `lost` health from `target` (a PlayerBody or a
+## Creature) (server): the peers in blood range see its impact
+## (docs/design/attack_anims.md).
+func impact(attacker: PlayerBody, target: Object, lost: float, strike: int) -> void:
+	if not is_server() or lost <= 0.0 or attacker == null or target == null:
+		return
+	var kind := ImpactFx.Target.BODY
+	var id := 0
+	var at := Vector3.ZERO
+	if target is PlayerBody:
+		id = (target as PlayerBody).net_id
+		at = (target as PlayerBody).global_position
+	elif target is Creature:
+		kind = ImpactFx.Target.CREATURE
+		id = (target as Creature).id
+		at = (target as Creature).position
+	else:
+		return
+	var here := false
+	for player: NetPlayer in players.values():
+		if player.body.simulated:
+			here = here or BloodRules.sees(at, player.body.global_position)
+		elif BloodRules.sees(at, player.body.global_position):
+			impact_seen.rpc_id(player.peer_id, attacker.net_id, kind, id, lost, strike)
+	if here:
+		impacts.add(attacker.net_id, kind, id, lost, strike)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func impact_seen(attacker_id: int, kind: int, id: int, lost: float, strike: int) -> void:
+	impacts.add(attacker_id, kind, id, lost, strike)
 
 
 # --- Levelling (server) ------------------------------------------------------

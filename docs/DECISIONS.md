@@ -1216,3 +1216,17 @@ Design note `docs/design/climbing.md`.
 | Letting go | Flap pushes off into the air, descend drops, lost surface → air, a lip pressed up → mantle hop | One key to leave and fly on, as a jump off a wall |
 | Cost | New activities appended to `VitalsActivity`: CLIMB 7/s, CLIMB_SPRINT 12/s, HANG 1.5/s; exhausted → slips off; server refuses an exhausted climb over 0.5 m/s | Owner: "climbing slowly uses stamina"; appended so old indices hold |
 | Look | Body pitched to the surface around the hips (`climb_pitch`, at most 2.0 rad), walk gait crawl, wings folded | Belly on the wall; overhangs past 2 rad would turn the body against its heading |
+
+## Side branch `feature/attack-anims` (2026-12-27): attack animations and impact
+
+Design note `docs/design/attack_anims.md`.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Strike timing | Each strike runs its own clock (bite 0.42 s, claw 0.5 s) from the moment the animator sees the networked flag go on; wind-up 0.07 / 0.1 s, contact 0.12 / 0.17 s (`AttackPose`) | The flag is a bool on for 0.3 s; the hit is decided at the press, so the wind-up must be short or the blow lands before the strike shows |
+| Lunges | Move the drawn body (`DragonAnimator.body_shift` on the model's pivot), not the dragon | Movement is client-predicted and checked by the server; a look must not change it |
+| Hit-stop | The attacker's and target dragon's animators run at 5% for 0.05–0.11 s; never `Engine.time_scale` | Singleplayer runs the server in-process and multiplayer shares the world: slowing time would slow the game |
+| Impact event | One unreliable RPC per melee blow that took health (`Session.impact` → `ImpactFx`), to peers in blood range; shown at the strike's contact time | Breath, burning and falls are steady damage, not blows; holding to contact puts the flinch on the snap |
+| Claw sides | Flip on every swipe, decided by each peer's animator, not networked | A look; a stray mismatch between peers does not matter |
+| Who flinches | Dragons (animator) and animals (their view); a held animal does not; human players only get the camera shake | A human's pose is drawn by the human body; held prey is drawn in the jaws |
+| StringName keys sorted by name | Farm stores, crop picks (`FieldRules`) and castle start stock sort their keys with `str(a) < str(b)`, not `Array.sort()` | Found on this branch: `sort()` put StringNames in memory order, so adding unrelated script names changed which crops farms picked (`test_economy_balance` went from 0.63 to 0.73 fed); now 0.61 whatever is loaded |

@@ -102,6 +102,12 @@ var body_roll := 0.0
 var body_bob := 0.0
 ## Size of the whole wing (applied to the arm bones); below 1 when folded.
 var wing_scale := 1.0
+## Where the drawn body is moved to from its place (model space, m): the
+## strikes' lunges and a flinch. Only the look; the dragon stays put.
+var body_shift := Vector3.ZERO
+## The fore leg the next claw swipe uses: +1 right, -1 left (it flips with
+## every swipe; the first is the right).
+var claw_side := -1.0
 
 var _def: DragonDef
 var _time := 0.0
@@ -133,9 +139,20 @@ var _leg_rest := {}
 var _dig := 0.0
 var _eat := 0.0
 var _dead := 0.0
-var _bite := 0.0
-var _claw := 0.0
-var _claw_phase := 0.0
+## Seconds into the running bite / claw strike (AttackPose), -1 when none.
+var _bite_t := -1.0
+var _claw_t := -1.0
+var _was_biting := false
+var _was_clawing := false
+## Hit-stop: real seconds left with the clock nearly stopped.
+var _hold := 0.0
+## The impact lunge (m) and its age (s); the flinch's push direction
+## (model space, away from the blow), amount (0..1) and age.
+var _lunge := 0.0
+var _lunge_age := INF
+var _flinch_dir := Vector3.BACK
+var _flinch := 0.0
+var _flinch_age := INF
 var _cling := 0.0
 var _display := 0.0
 var _tail_swing := 0.0
@@ -217,7 +234,46 @@ func run_amount() -> float:
 	return _run
 
 
+## A blow landed (docs/design/attack_anims.md): an extra forward lunge of
+## `metres` (model space) easing out.
+func impact_lunge(metres: float) -> void:
+	_lunge = metres
+	_lunge_age = 0.0
+
+
+## Hit-stop: for `seconds` (real time) the clock runs at
+## ImpactRules.STOP_RATE, so the pose hangs at the moment of impact.
+func hold(seconds: float) -> void:
+	_hold = maxf(_hold, seconds)
+
+
+## Struck: the body jolts toward `away` (model space, away from the blow)
+## by `amount` (0..1), and the head is thrown back.
+func flinch(away: Vector3, amount: float) -> void:
+	var flat := Vector3(away.x, 0.0, away.z)
+	_flinch_dir = flat.normalized() if flat.length() > 0.01 else Vector3.BACK
+	_flinch = clampf(amount, 0.0, 1.0)
+	_flinch_age = 0.0
+
+
+## True while the hit-stop holds.
+func is_held() -> bool:
+	return _hold > 0.0
+
+
+## Seconds into the running bite / claw strike, or -1.
+func bite_time() -> float:
+	return _bite_t
+
+
+func claw_time() -> float:
+	return _claw_t
+
+
 func update(delta: float) -> void:
+	if _hold > 0.0:
+		_hold = maxf(_hold - delta, 0.0)
+		delta *= ImpactRules.STOP_RATE
 	_time += delta
 	var in_air := mode == DragonMode.AIR
 	var in_water := mode == DragonMode.SWIM
@@ -230,9 +286,18 @@ func update(delta: float) -> void:
 	_dig = move_toward(_dig, 1.0 if digging and not in_air else 0.0, delta * 6.0)
 	_eat = move_toward(_eat, 1.0 if eating and not in_air else 0.0, delta * 3.0)
 	_dead = move_toward(_dead, 1.0 if dead else 0.0, delta * 1.5)
-	_bite = move_toward(_bite, 1.0 if biting else 0.0, delta * 12.0)
-	_claw = move_toward(_claw, 1.0 if clawing else 0.0, delta * 10.0)
-	_claw_phase = _claw_phase + delta / 0.35 if clawing else 0.0
+	# Each strike runs its whole course from the moment it is seen to start.
+	if biting and not _was_biting:
+		_bite_t = 0.0
+	if clawing and not _was_clawing:
+		_claw_t = 0.0
+		claw_side = -claw_side
+	_was_biting = biting
+	_was_clawing = clawing
+	_bite_t = _advance(_bite_t, delta, AttackPose.BITE_SECONDS)
+	_claw_t = _advance(_claw_t, delta, AttackPose.CLAW_SECONDS)
+	_lunge_age += delta
+	_flinch_age += delta
 	_cling = move_toward(_cling, 1.0 if mode == DragonMode.CLING else 0.0, delta * 4.0)
 	_display = move_toward(_display, 1.0 if displaying and not in_air and not dead else 0.0, delta * 4.0)
 	if dead:
@@ -314,20 +379,64 @@ func _body(delta: float, in_air: bool) -> void:
 	rotations[&"chest"] = Quaternion(Vector3.UP, _shoulder) * Quaternion(Vector3.RIGHT, _spine)
 
 
-## Bite (jaw open, head snaps down), grip (jaw shut, head low), claw
-## (right fore leg swipes forward and down).
+## A strike clock `t` moved on by `delta`; -1 once past `seconds` (or idle).
+static func _advance(t: float, delta: float, seconds: float) -> float:
+	if t < 0.0:
+		return -1.0
+	t += delta
+	return t if t < seconds else -1.0
+
+
+## Bite (wind-up: head back, jaw wide; snap: the body lunges, the head
+## drives down, the jaw shuts; follow-through), grip (jaw shut, head low),
+## claw (a fore leg, left and right in turn, cocked high and out, then
+## swept down and across with the chest turning into it), the impact
+## lunge and the flinch. See docs/design/attack_anims.md.
 func _strike() -> void:
-	var snap := sin(_bite * PI * 0.5)
-	var open := snap * (0.0 if gripping and not biting else 1.0)
+	body_shift = Vector3.ZERO
+	var live := _dead <= 0.0
+	var bw := AttackPose.weights(AttackPose.Kind.BITE, _bite_t) if live else Vector2.ZERO
+	var open := AttackPose.bite_jaw(_bite_t) if live else 0.0
 	if breathing:
 		open = maxf(open, 0.85)
 	rotations[&"jaw"] = Quaternion(Vector3.RIGHT, -0.7 * open)
 	var head: Quaternion = rotations.get(&"head", Quaternion.IDENTITY)
-	rotations[&"head"] = head * Quaternion(Vector3.RIGHT, -0.45 * _bite - 0.25 * (1.0 if gripping else 0.0))
-	if _claw > 0.0:
-		var swing := sin(clampf(_claw_phase, 0.0, 1.0) * PI)
-		rotations[&"leg_fr_upper"] = Quaternion(Vector3.RIGHT, (1.5 * swing) * _claw) * Quaternion(Vector3.BACK, 0.3 * swing * _claw)
-		rotations[&"leg_fr_lower"] = Quaternion(Vector3.RIGHT, -0.6 * swing * _claw)
+	rotations[&"head"] = head * Quaternion(Vector3.RIGHT, AttackPose.mix(AttackPose.BITE_HEAD, bw) - 0.25 * (1.0 if gripping else 0.0))
+	if bw != Vector2.ZERO:
+		var neck := Quaternion(Vector3.RIGHT, AttackPose.mix(AttackPose.BITE_NECK, bw))
+		for i in DragonRig.NECK_BONES:
+			var bone := StringName("neck%d" % (i + 1))
+			rotations[bone] = (rotations.get(bone, Quaternion.IDENTITY) as Quaternion) * neck
+		body_shift.z -= AttackPose.mix(AttackPose.BITE_LUNGE, bw)
+		body_pitch += AttackPose.mix(AttackPose.BITE_PITCH, bw)
+	var cw := AttackPose.weights(AttackPose.Kind.CLAW, _claw_t) if live else Vector2.ZERO
+	var reach := cw.x + cw.y
+	if reach > 0.001:
+		var side := claw_side
+		var leg := &"fr" if side > 0.0 else &"fl"
+		var upper := StringName("leg_%s_upper" % leg)
+		var lower := StringName("leg_%s_lower" % leg)
+		# The pose between cocked and through, faded in from the walk's.
+		var swing := AttackPose.mix(AttackPose.CLAW_SWING, cw) / reach
+		var out := AttackPose.mix(AttackPose.CLAW_OUT, cw) / reach
+		var bend := AttackPose.mix(AttackPose.CLAW_BEND, cw) / reach
+		var fade := clampf(reach, 0.0, 1.0)
+		rotations[upper] = (rotations.get(upper, Quaternion.IDENTITY) as Quaternion).slerp(
+				Quaternion(Vector3.RIGHT, swing) * Quaternion(Vector3.BACK, side * out), fade)
+		rotations[lower] = (rotations.get(lower, Quaternion.IDENTITY) as Quaternion).slerp(
+				Quaternion(Vector3.RIGHT, bend), fade)
+		rotations[&"chest"] = (rotations.get(&"chest", Quaternion.IDENTITY) as Quaternion) \
+				* Quaternion(Vector3.UP, side * AttackPose.mix(AttackPose.CLAW_CHEST, cw))
+		body_roll += side * AttackPose.mix(AttackPose.CLAW_ROLL, cw)
+		body_shift.z -= AttackPose.mix(AttackPose.CLAW_LUNGE, cw)
+	body_shift.z -= _lunge * ImpactRules.jolt(_lunge_age, ImpactRules.LUNGE_SECONDS)
+	var jolt := _flinch * ImpactRules.jolt(_flinch_age, ImpactRules.FLINCH_SECONDS)
+	if jolt > 0.0:
+		body_shift += _flinch_dir * ImpactRules.FLINCH_SHOVE * jolt
+		# Struck from the front the nose goes up; from a side it leans away.
+		body_pitch += ImpactRules.FLINCH_TURN * jolt * _flinch_dir.z
+		body_roll -= ImpactRules.FLINCH_TURN * jolt * _flinch_dir.x
+		rotations[&"head"] = (rotations[&"head"] as Quaternion) * Quaternion(Vector3.RIGHT, 0.4 * jolt)
 	if _display > 0.0:
 		# Displaying: the jaw opens wide in a call, the head is thrown up,
 		# the fore legs lift off the ground.
