@@ -227,7 +227,8 @@ static func pick_crop(weights: Dictionary, roll: float) -> StringName:
 	var left := roll * total
 	var last := &""
 	var keys := weights.keys()
-	keys.sort()
+	# By name: StringNames sort by where they sit in memory, not by name.
+	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
 	for k: Variant in keys:
 		var w := maxf(float(weights[k]), 0.0)
 		if w <= 0.0:

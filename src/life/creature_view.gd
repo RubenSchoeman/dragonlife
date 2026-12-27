@@ -45,6 +45,11 @@ var _arm: Node3D
 var _arm_angle := SiegeBrain.ARM_REST
 var _shoulders: Array[Vector3] = []
 var _attack_t := 0.0
+## Struck (ImpactFx): the push's direction (world, away from the blow), how
+## hard (0..1) and how long ago (s).
+var _flinch_dir := Vector3.ZERO
+var _flinch := 0.0
+var _flinch_age := INF
 var _tail: Node3D
 ## Height of the torso's middle: the body turns about it (lying down).
 var _centre_y := 0.0
@@ -223,6 +228,19 @@ func lying() -> bool:
 
 
 ## Draws `m` over every part (the hunt sense's glow; null = none).
+## Struck by a melee blow: a jolt toward `away` (world, flat), easing out
+## (docs/design/attack_anims.md). Looks only.
+func flinch(away: Vector3, amount: float) -> void:
+	_flinch_dir = Vector3(away.x, 0.0, away.z).normalized()
+	_flinch = clampf(amount, 0.0, 1.0)
+	_flinch_age = 0.0
+
+
+## How far into its flinch it is shoved now (0..1).
+func flinch_now() -> float:
+	return _flinch * ImpactRules.jolt(_flinch_age, ImpactRules.FLINCH_SECONDS)
+
+
 func set_overlay(m: Material) -> void:
 	for part in _parts:
 		part.material_overlay = m
@@ -260,6 +278,12 @@ func _do_process(delta: float) -> void:
 		# The whole frame, not just the turn: a jaw's tilt from being held
 		# must not stay on after it is let go.
 		basis = Basis(Vector3.UP, lerp_angle(_s0.yaw, _s1.yaw, t)) * Basis.from_scale(Vector3.ONE * creature_scale)
+		_flinch_age += delta
+		var jolt := flinch_now()
+		if jolt > 0.0 and _flinch_dir != Vector3.ZERO:
+			# Shoved away from the blow and tipped over away from it.
+			position += _flinch_dir * ImpactRules.FLINCH_SHOVE * jolt * creature_scale * maxf(def.length, 0.5)
+			basis = Basis(Vector3.UP.cross(_flinch_dir).normalized(), ImpactRules.FLINCH_TURN * jolt) * basis
 	var speed := lerpf(_s0.speed, _s1.speed, t)
 	if def.body == FaunaDef.BIPED:
 		_biped(delta, speed, lying)

@@ -32,6 +32,8 @@ var mouse_sensitivity := 0.003
 var first_person := false
 
 var _current_distance := 14.0
+## Shake from melee blows (ImpactRules): 0..1, decaying.
+var trauma := 0.0
 
 
 func _init(p_target: Node3D = null) -> void:
@@ -77,8 +79,11 @@ func _can_first_person() -> bool:
 func _process(delta: float) -> void:
 	if target == null or not current:
 		return
+	trauma = maxf(trauma - delta * ImpactRules.SHAKE_DECAY, 0.0)
 	if is_first_person():
 		_first_person()
+		# Less from the head: the view is close.
+		global_position += ImpactRules.shake_offset(trauma, Time.get_ticks_msec() / 1000.0) * 0.3
 		return
 	# A young dragon is small: the camera comes in closer and lower.
 	var view_scale := clampf((target as Dragon).size(), 0.2, 1.0) if target is Dragon else 1.0
@@ -99,7 +104,13 @@ func _process(delta: float) -> void:
 	if not hit.is_empty():
 		free = clampf(pivot.distance_to(hit["position"]) - 1.0, minf(1.5, dist), dist)
 	_current_distance = free if free < _current_distance else move_toward(_current_distance, free, delta * 20.0)
-	global_transform = Transform3D(basis_now, pivot + back * _current_distance + _storm_shake(view_scale))
+	var hit_shake := ImpactRules.shake_offset(trauma, Time.get_ticks_msec() / 1000.0) * view_scale
+	global_transform = Transform3D(basis_now, pivot + back * _current_distance + _storm_shake(view_scale) + hit_shake)
+
+
+## A melee blow landed on or by the dragon seen: shake (ImpactFx).
+func add_trauma(amount: float) -> void:
+	trauma = clampf(trauma + amount, 0.0, 1.0)
 
 
 ## A small shake while a storm's wind buffets the dragon in the air
