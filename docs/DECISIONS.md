@@ -1216,3 +1216,19 @@ Design note `docs/design/climbing.md`.
 | Letting go | Flap pushes off into the air, descend drops, lost surface → air, a lip pressed up → mantle hop | One key to leave and fly on, as a jump off a wall |
 | Cost | New activities appended to `VitalsActivity`: CLIMB 7/s, CLIMB_SPRINT 12/s, HANG 1.5/s; exhausted → slips off; server refuses an exhausted climb over 0.5 m/s | Owner: "climbing slowly uses stamina"; appended so old indices hold |
 | Look | Body pitched to the surface around the hips (`climb_pitch`, at most 2.0 rad), walk gait crawl, wings folded | Belly on the wall; overhangs past 2 rad would turn the body against its heading |
+
+## Side branch `feature/rpg-hud` (2026-12-27): RPG HUD
+
+Design note `docs/design/rpg_hud.md`.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Layout | One block at the bottom centre: status row, health, stamina, action bar with food and water gauges at its ends, XP with a level badge; scaled by screen height (1080 = 1, 0.75–1.5) | Owner's picks; the eye stays near the middle |
+| Ability | The middle slot of the action bar, a circle: energy as a draining ring in the ability's colour, the element icon drawn in code, the key from the InputMap | Owner request |
+| Element icon | `AbilityDef.icon`, one of a fixed set of code-drawn shapes (registry-checked) | Data-driven: new abilities pick an icon, no core change |
+| Fifth slot | The courtship display (R held at a dragon) stands for "roar/display" | The game has no roar; the display is the dragon's call |
+| Cooldown sweeps | Predicted on the owner's machine from the press and the def's cooldowns (`ActionCooldowns`), nothing networked | The vitals copy comes 10×/s, too slowly for a 0.4 s sweep |
+| Frozen | A slow from a `chills` ability or patch (frost, hail); moves as slowed | Owner's list needs it; no new movement rule |
+| Wet | New on players' bodies (server): swimming, a dousing patch, rain ≥ 0.3, a watering ability; lasts 30 s; puts out burning, halves new burns; lava dries | A status that shows must mean something; fire against water is the obvious meaning |
+| Status networking | One owner-only RPC `status_seen` (burn and wet seconds, 2 bytes) with the vitals copy while either is on | Only burning and wet live only on the server |
+| Hunt sense | Becomes a status chip | The old hunt line had no place in the new layout |
