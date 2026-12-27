@@ -123,7 +123,8 @@ func run() -> void:
 	if not is_headless():
 		await wait_seconds(1.0)
 		check(fires.view.char_count() > 0, "Charred trunks are drawn (%d)" % fires.view.char_count())
-		check(world().flora_layer.burnt_count() >= 1, "The burnt tree is no longer drawn")
+		check(world().flora_layer.burnt_count() >= 1, "The burnt tree is listed as burnt")
+		check(not world().flora_layer.is_drawn(base), "The burnt tree is no longer drawn (only its charred trunk)")
 		var sc: Array = field.scars.values()[0]
 		var painted := fires.view.scorch.sample(float(sc[0]), float(sc[1]))
 		check(painted.x > 0.5, "The charred ground is painted for the terrain and grass (%s)" % str(painted))
@@ -154,12 +155,8 @@ func run() -> void:
 		await wait_seconds(2.0)
 		check(field.burnt.has(small["key"]), "The bush burnt down (%s)" % field.describe())
 		if not is_headless():
-			var waited_draw := 0.0
-			while world().flora_layer.is_drawn(small["position"]) and waited_draw < 5.0:
-				await wait_seconds(0.25)
-				waited_draw += 0.25
-			note("small_hidden_after", waited_draw)
-			check(not world().flora_layer.is_drawn(small["position"]), "The burnt bush is no longer drawn")
+			await wait_seconds(0.5)
+			check(not world().flora_layer.is_drawn(small["position"]), "The burnt bush is no longer drawn, at once")
 
 	# Water puts fire out: a water jet, and the console.
 	var wet := fires.light_at(ahead(6.0), false)
@@ -203,6 +200,12 @@ func run() -> void:
 	await wait_seconds(0.5)
 	check(field.burnt.is_empty(), "Burnt trees grew back after %d in-game days (%d left)" % [FireRules.BURNT_DAYS, field.burnt.size()])
 	check(field.scars.is_empty(), "The charred ground is gone (%d scars left)" % field.scars.size())
+	if not is_headless():
+		var waited_back := 0.0
+		while not world().flora_layer.is_drawn(base) and waited_back < 8.0:
+			await wait_seconds(0.25)
+			waited_back += 0.25
+		check(world().flora_layer.is_drawn(base), "The tree is drawn again once it grew back")
 	DebugConsole.execute("fire clear")
 	check(field.burnt.is_empty() and field.fires.is_empty(), "fire clear: all out, burnt trees back")
 	DebugConsole.execute("fire spread 1")
