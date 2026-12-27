@@ -14,6 +14,8 @@ const REST_PITCH := -0.3
 ## Height of the orbit point above an adult dragon's origin (CombatRules.aim_ray
 ## rebuilds the aim dot's ray from it on the server).
 const DRAGON_HEIGHT := 3.0
+## Metres the view shakes at most in a storm's strongest gusts.
+const SHAKE := 0.35
 
 var target: Node3D
 ## Radians. Yaw 0 looks along -Z; positive yaw turns left; positive pitch looks up.
@@ -97,7 +99,18 @@ func _process(delta: float) -> void:
 	if not hit.is_empty():
 		free = clampf(pivot.distance_to(hit["position"]) - 1.0, minf(1.5, dist), dist)
 	_current_distance = free if free < _current_distance else move_toward(_current_distance, free, delta * 20.0)
-	global_transform = Transform3D(basis_now, pivot + back * _current_distance)
+	global_transform = Transform3D(basis_now, pivot + back * _current_distance + _storm_shake(view_scale))
+
+
+## A small shake while a storm's wind buffets the dragon in the air
+## (docs/design/storms.md). Only the view: the dragon flies as it is pushed.
+func _storm_shake(view_scale: float) -> Vector3:
+	var d := target as Dragon
+	if d == null or d.storm_gust == Vector3.ZERO:
+		return Vector3.ZERO
+	var amp := clampf(d.storm_gust.length() / 25.0, 0.0, 1.0) * SHAKE * view_scale
+	var t := Time.get_ticks_msec() / 1000.0
+	return Vector3(sin(t * 13.7) + sin(t * 23.1) * 0.5, sin(t * 17.3 + 1.0) + sin(t * 29.9) * 0.4, sin(t * 11.9 + 2.0)) * amp
 
 
 ## On the head, looking where the dragon looks (level at rest pitch).

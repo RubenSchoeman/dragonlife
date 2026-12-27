@@ -20,6 +20,8 @@ var form: StringName = &""
 ## The direction the wind blows (rad, as Vector2.from_angle in x, z), for
 ## the lean.
 var wind_angle := 0.0
+## Multiplier on the kind's shadow (a storm's cloud fading in or out).
+var shadow_scale := 1.0
 ## Blob centres and radii in the cloud's local frame (base at y = 0, x along
 ## the width before the yaw). Filled by CloudShape.fill.
 var blob_centers := PackedVector3Array()
@@ -63,3 +65,24 @@ func inside(p: Vector3) -> float:
 		var d := ((local - blob_centers[i]) / r).length()
 		best = maxf(best, 1.0 - d)
 	return clampf(best, 0.0, 1.0)
+
+
+## A copy at another place and turn (blobs shared, not copied): a storm's
+## cloud at its drift-space spot now, for the shadow map.
+func moved(p_center: Vector3, p_yaw: float) -> CloudSpec:
+	var s := CloudSpec.new()
+	s.cell = cell
+	s.def = def
+	s.center = p_center
+	s.width = width
+	s.depth = depth
+	s.tall = tall
+	s.yaw = p_yaw
+	s.shape_seed = shape_seed
+	s.form = form
+	s.wind_angle = wind_angle + yaw - p_yaw
+	s.blob_centers = blob_centers
+	s.blob_radii = blob_radii
+	s._top = _top - center.y + p_center.y
+	s._reach = _reach
+	return s

@@ -34,6 +34,8 @@ const SHADOW_REPAINT := 1500.0
 ## Cloud fog density as a share of the world's (thinner: high clouds would
 ## wash out).
 const FOG_SHARE := 0.36
+## Seconds between repaints of the shadow map while a storm is in range.
+const STORM_SHADOW_EVERY := 2.0
 
 var field: CloudField
 var sky: SkyRig
@@ -80,6 +82,18 @@ var _bench_on := PackedFloat32Array()
 var _bench_off := PackedFloat32Array()
 var _bench_draws := 0
 var _changing := {}  # MeshInstance3D -> Vector2(+1 growing / -1 shrinking, size 0..1)
+## The storm (World.storm; null: none drawn). Its clouds hang under
+## `_storm_root`, moved to its middle and turned to its heading every frame.
+var storm: StormState
+var _storm_root := Node3D.new()
+var _storm_key := -1
+var _storm_specs: Array[CloudSpec] = []  # storm space, filled ones first
+var _storm_filled := 0
+var _storm_nodes := {}  # index in _storm_specs -> MeshInstance3D
+var _storm_queue: Array[int] = []
+var _storm_look := INF
+var _storm_scale := -1.0
+var _storm_shadow_t := 0.0
 
 
 func _init(p_field: CloudField, p_sky: SkyRig, p_clock: WorldClock) -> void:
@@ -90,6 +104,8 @@ func _init(p_field: CloudField, p_sky: SkyRig, p_clock: WorldClock) -> void:
 	_material.set_shader_parameter(&"far_fade", Vector2(FADE_START, FADE_END))
 	_root.name = "Drift"
 	add_child(_root)
+	_storm_root.name = "Storm"
+	add_child(_storm_root)
 
 
 func _exit_tree() -> void:
@@ -128,6 +144,7 @@ func _do_process(delta: float) -> void:
 		_refresh(here, weather_moved)
 	_build_some(here)
 	_build_extra()
+	_update_storm(cam.global_position, delta)
 	_animate(delta)
 	_update_fog(here)
 	_update_shadow(here, drift)
@@ -217,12 +234,18 @@ func to_world(drift_point: Vector3) -> Vector3:
 	return drift_point + Vector3(d.x, 0.0, d.y)
 
 
+## The drift now (x, 0, z): world = drift space + this.
+func drift_offset() -> Vector3:
+	var d := field.drift(clock.seconds)
+	return Vector3(d.x, 0.0, d.y)
+
+
 func stats() -> String:
 	var missing := 0
 	for c: Vector2i in _specs:
 		if not _nodes.has(c) and _flat_distance(_specs[c], _focus) - (_specs[c] as CloudSpec).reach() < DRAW_RANGE:
 			missing += 1
-	return "%d spawned, " % _extra_nodes.size() + "%d clouds drawn (%d wanted, %d known, %d queued, %d missing, %d changing), %d faces, cover x%.2f, shadows %s" % [
+	return "%d storm clouds drawn (%d known, %d queued), " % [_storm_nodes.size(), _storm_filled, _storm_queue.size()] + "%d spawned, " % _extra_nodes.size() + "%d clouds drawn (%d wanted, %d known, %d queued, %d missing, %d changing), %d faces, cover x%.2f, shadows %s" % [
 			_nodes.size(), _drawable, _specs.size(), _queue.size(), missing, _changing.size(), _faces, field.cover_scale, "on" if shadows else "off"]
 
 
@@ -371,6 +394,7 @@ func _update_fog(here: Vector3) -> void:
 		if flat > s.reach() or here.y < s.center.y - 5.0 or here.y > s.top() + 5.0:
 			continue
 		inside = maxf(inside, s.inside(here))
+	inside = maxf(inside, storm_inside_at(here + drift_offset()))
 	sky.in_cloud = inside
 	copy_sky_params(_material)
 
@@ -425,6 +449,7 @@ func _start_paint(corner: Vector2) -> void:
 	for s: CloudSpec in _specs.values() + _extra_specs:
 		if s.def.casts_shadow():
 			casters.append(s)
+	casters.append_array(_storm_casters())
 	_shadow_pending_corner = corner
 	_shadow_task = WorkerThreadPool.add_task(func() -> void:
 		_shadow_result = CloudShadowMap.paint(casters, corner), false, "cloud shadow")
@@ -565,3 +590,156 @@ static func _frame_stats(frames: PackedFloat32Array) -> Dictionary:
 	for f in frames:
 		total += f
 	return {"avg": total / frames.size(), "p99": sorted[mini(sorted.size() - 1, int(sorted.size() * 0.99))]}
+
+
+# --- The storm's clouds (docs/design/storms.md, "Clouds") ----------------------
+
+## Storm clouds made so far (blobs filled), and with a mesh.
+func storm_known() -> int:
+	return _storm_filled
+
+
+func storm_drawn() -> int:
+	return _storm_nodes.size()
+
+
+## How far the storm's clouds are faded in (1) or out (0); -1: none.
+func storm_presence() -> float:
+	return _storm_scale
+
+
+## The drawn storm clouds' sizes (all 1: they fade, they do not shrink).
+func storm_node_scales() -> Array:
+	var out := []
+	for node: MeshInstance3D in _storm_nodes.values():
+		out.append(node.scale.x)
+	return out
+
+
+## Storm clouds waiting for a mesh.
+func storm_waiting() -> int:
+	return _storm_queue.size() + (_storm_specs.size() - _storm_filled)
+
+
+## How deep world point `p` is inside a storm cloud (0..1).
+func storm_inside_at(p: Vector3) -> float:
+	if storm == null or _storm_filled == 0 or not storm.is_on(clock.seconds):
+		return 0.0
+	var l := storm.to_local(Vector2(p.x, p.z), clock.seconds)
+	var q := Vector3(l.x, p.y, l.y)
+	var best := 0.0
+	for i in _storm_filled:
+		var s := _storm_specs[i]
+		if Vector2(q.x - s.center.x, q.z - s.center.z).length() > s.reach():
+			continue
+		if q.y < s.center.y - 5.0 or q.y > s.top() + 5.0:
+			continue
+		best = maxf(best, s.inside(q))
+	# A cloud fading in or out is thinner inside.
+	return best * maxf(_storm_scale, 0.0)
+
+
+func _update_storm(cam: Vector3, delta: float) -> void:
+	var now := clock.seconds
+	var on := storm != null and storm.is_on(now)
+	var key := hash([storm.storm_seed, storm.start, storm.def.id]) if on else -1
+	if key != _storm_key:
+		_clear_storm()
+		_storm_key = key
+		if on:
+			_storm_specs = StormClouds.specs(storm)
+			# Nearest the camera first, so what is seen is made first.
+			var here := storm.to_local(Vector2(cam.x, cam.z), now)
+			_storm_specs.sort_custom(func(a: CloudSpec, b: CloudSpec) -> bool:
+				return Vector2(a.center.x, a.center.z).distance_squared_to(here) < Vector2(b.center.x, b.center.z).distance_squared_to(here))
+	if not on:
+		return
+	var c := storm.centre_at(now)
+	_storm_root.position = Vector3(c.x, 0.0, c.y)
+	_storm_root.rotation.y = -storm.angle
+	# Fill a few a frame (a tower takes a moment).
+	var fill_until := mini(_storm_filled + 3, _storm_specs.size())
+	while _storm_filled < fill_until:
+		CloudShape.fill(_storm_specs[_storm_filled])
+		_storm_filled += 1
+		_shadow_dirty = true
+		_storm_look = INF
+	# Fading in at the start and out at the end, into the sky behind (not
+	# shrinking: shrunk clouds looked as if they ran off every way).
+	var k := smoothstep(0.0, 1.0, storm.ramp(now))
+	if absf(k - _storm_scale) > 0.002:
+		_storm_scale = k
+		for node: MeshInstance3D in _storm_nodes.values():
+			node.set_instance_shader_parameter(&"presence", k)
+	var here := storm.to_local(Vector2(cam.x, cam.z), now)
+	_storm_look += delta
+	if _storm_look > 0.5:
+		_storm_look = 0.0
+		_storm_queue.clear()
+		for i in _storm_filled:
+			var s := _storm_specs[i]
+			var dist := Vector2(here.x - s.center.x, here.y - s.center.z).length() - s.reach()
+			if dist < DRAW_RANGE:
+				if not _storm_nodes.has(i):
+					_storm_queue.append(i)
+			elif dist > DRAW_RANGE + REFRESH_STEP and _storm_nodes.has(i):
+				var node: MeshInstance3D = _storm_nodes[i]
+				_storm_nodes.erase(i)
+				_faces -= CloudMeshes.face_count(s)
+				node.queue_free()
+		_storm_queue.sort_custom(func(a: int, b: int) -> bool:
+			return Vector2(_storm_specs[a].center.x, _storm_specs[a].center.z).distance_squared_to(here) \
+					< Vector2(_storm_specs[b].center.x, _storm_specs[b].center.z).distance_squared_to(here))
+	for n in mini(2, _storm_queue.size()):
+		var i: int = _storm_queue.pop_front()
+		if _storm_nodes.has(i):
+			continue
+		var s := _storm_specs[i]
+		var node := MeshInstance3D.new()
+		node.mesh = CloudMeshes.build(s)
+		node.material_override = _material
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.position = s.center
+		node.rotation.y = s.yaw
+		node.set_instance_shader_parameter(&"presence", maxf(_storm_scale, 0.0))
+		node.set_meta(&"spec", s)
+		_storm_root.add_child(node)
+		_storm_nodes[i] = node
+		_faces += CloudMeshes.face_count(s)
+	# The storm and the drift move apart: repaint its shadows now and then
+	# while it is in range.
+	_storm_shadow_t += delta
+	if _storm_shadow_t > STORM_SHADOW_EVERY and storm.distance_to(Vector2(cam.x, cam.z), now) < RANGE:
+		_storm_shadow_t = 0.0
+		_shadow_dirty = true
+
+
+func _clear_storm() -> void:
+	for i: int in _storm_nodes:
+		var node: MeshInstance3D = _storm_nodes[i]
+		_faces -= CloudMeshes.face_count(node.get_meta(&"spec"))
+		node.queue_free()
+	if not _storm_specs.is_empty():
+		_shadow_dirty = true
+	_storm_nodes.clear()
+	_storm_queue.clear()
+	_storm_specs.clear()
+	_storm_filled = 0
+	_storm_scale = -1.0
+	_storm_look = INF
+
+
+## The storm's shadow-casting clouds at their drift-space spot now.
+func _storm_casters() -> Array:
+	var out := []
+	if storm == null or _storm_filled == 0 or not storm.is_on(clock.seconds):
+		return out
+	var now := clock.seconds
+	var drift := drift_offset()
+	for i in _storm_filled:
+		var s := _storm_specs[i]
+		if s.def.casts_shadow():
+			var m := s.moved(storm.to_world(s.center, now) - drift, s.yaw - storm.angle)
+			m.shadow_scale = maxf(_storm_scale, 0.0)
+			out.append(m)
+	return out

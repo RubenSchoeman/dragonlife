@@ -38,6 +38,7 @@ These are the most useful ones for playing and testing.
 | `timescale <x>` | The world's own time speed (shared, saved) |
 | `findbiome <id>` | Go to the nearest biome of a kind |
 | `weather [<kind> [hours] [now]\|auto\|list]` | Show the weather; set it (clear, fair, cloudy, overcast, rain) for some in-game hours or until `weather auto`, blending in, or at once with `now`; hand it back to the weather's own changes |
+| `storm [start [kind]\|here [kind]\|stop\|strike [here]\|wind\|list]` | The storm: where it is, how far, how strong here, how long it lasts, strikes so far; start one about 10 km away heading near you, or on top of you (`here`); let it die away; strike lightning (in the storm, or `here` on you); the storm's wind where you are (server) |
 | `clouds [on\|off\|stats\|cover <x>\|near [kind]\|spawn [n] [kind] [radius]\|clear\|bench [s]]` | The clouds: turn them (and their shadows) off or on; how many are drawn; more or fewer (`cover 0` is a clear sky, 1 normal); where the nearest one (of a kind) is; spawn extra clouds round you (default 20 cumulus within 5 km) and remove them; measure the frame with clouds on and off (stand still; the result shows in the console after twice the seconds) |
 | `grass [on\|off\|range <m>]` | The grass round you: blades drawn, density where you stand; turn it off or on; how far it reaches (400 m) |
 | `tree [id]` | The nearest ancient tree: its kind, where, its crown height, how far |
@@ -77,7 +78,7 @@ These are the most useful ones for playing and testing.
 | `road walk <role> [run] [id]` | (Host) send a human along a road |
 | `difficulty <easy\|normal\|hard>` | Difficulty preset |
 | `creative [on\|off]` | Creative mode |
-| `settings`, `setting <name> <value>` | List or change one ratio: `hunger`, `thirst`, `stamina_cost`, `damage_taken`, `damage_dealt`, `dig_power`, `ability_cost`, `growth_speed`, `pvp`, `xp_gain`, `raids` |
+| `settings`, `setting <name> <value>` | List or change one ratio: `hunger`, `thirst`, `stamina_cost`, `damage_taken`, `damage_dealt`, `dig_power`, `ability_cost`, `growth_speed`, `pvp`, `xp_gain`, `raids`, `storms`, `storm_wind` |
 | `save`, `saveinfo` | Save now; where the save is |
 | `freecam [on\|off]` | The free-flying camera (also **F3**) |
 

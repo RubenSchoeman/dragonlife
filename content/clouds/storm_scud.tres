@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CloudDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/cloud_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"storm_scud"
+display_name = "Storm scud"
+weight = 0.0
+base_height = Vector2(220, 300)
+width = Vector2(400, 800)
+depth_ratio = 0.6
+tall = Vector2(50, 120)
+shape = &"puffs"
+blobs = Vector2i(8, 14)
+blob_size = Vector2(0.07, 0.14)
+squash = 0.45
+lumpiness = 0.34
+color_top = Color(0.42, 0.44, 0.48, 1)
+color_base = Color(0.22, 0.23, 0.26, 1)
+shadow = 0.4

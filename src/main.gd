@@ -155,6 +155,7 @@ func start_game(c: NetConfig) -> Error:
 	RaidCommands.register(session)
 	AbilityCommands.register(session)
 	FireCommands.register(session)
+	StormCommands.register(session)
 	PatchCommands.register(session)
 	LifeCommands.register(session)
 	NpcCommands.register(session)

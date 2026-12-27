@@ -5,7 +5,7 @@ extends RefCounted
 ## See docs/design/vitals.md.
 
 ## Ratio names, in the order they are listed.
-const RATIOS: Array[String] = ["hunger", "thirst", "stamina_cost", "damage_taken", "damage_dealt", "dig_power", "ability_cost", "growth_speed", "pvp", "xp_gain", "raids"]
+const RATIOS: Array[String] = ["hunger", "thirst", "stamina_cost", "damage_taken", "damage_dealt", "dig_power", "ability_cost", "growth_speed", "pvp", "xp_gain", "raids", "storms", "storm_wind"]
 const PRESETS := {
 	"easy": {"hunger": 0.5, "thirst": 0.5, "stamina_cost": 0.7, "damage_taken": 0.5, "damage_dealt": 1.0, "raids": 0.5},
 	"normal": {"hunger": 1.0, "thirst": 1.0, "stamina_cost": 1.0, "damage_taken": 1.0, "damage_dealt": 1.0, "raids": 1.0},
@@ -29,6 +29,11 @@ var pvp := 1.0
 var xp_gain := 1.0
 ## Size of castle raids on nests (0 = no raids; docs/design/raids.md).
 var raids := 1.0
+## How often storms come on their own (0 = only from the console;
+## docs/design/storms.md).
+var storms := 1.0
+## How hard a storm's wind pushes fliers (0 = not at all).
+var storm_wind := 1.0
 ## No drain and no damage (the ratios read as 0 through `effective()`).
 var creative := false
 

@@ -14,6 +14,9 @@ const BURIED_SDF := -1.5
 const CLOCK_SLACK := 1.0
 
 var max_speed := 0.0
+## A storm's wind (m/s) allowed on top while the player is in one
+## (StormWind.max_speed; Session sets it before each check).
+var wind_slack := 0.0
 
 
 func _init(def: DragonDef = null) -> void:
@@ -52,7 +55,7 @@ static func move_seconds(client_ticks: int, server_ticks: int, ticks_per_second:
 
 
 func allowed_distance(seconds: float) -> float:
-	return max_speed * SPEED_MARGIN * seconds + SLACK
+	return (max_speed * SPEED_MARGIN + wind_slack) * seconds + SLACK
 
 
 func move_ok(from: Vector3, to: Vector3, seconds: float) -> bool:

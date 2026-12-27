@@ -87,6 +87,16 @@ func _run_server() -> void:
 			"Both bots should be told the weather set on the server (%s, %s)" % [wa.get("weather"), wb.get("weather")])
 	world().weather.clear_override(world().clock.seconds)
 
+	# A storm started on the server reaches both clients at once (then is
+	# forgotten again, so its wind does not move the bots below).
+	main().session.storms.start_storm(pa.dragon.global_position)
+	await wait_seconds(1.0)
+	var sa := await ask(a, "view")
+	var sb := await ask(b, "view")
+	check(not world().storm.to_dict().is_empty() and sa.get("storm") == world().storm.to_dict() and sb.get("storm") == world().storm.to_dict(),
+			"Both bots should be told the storm started on the server (%s, %s)" % [sa.get("storm"), sb.get("storm")])
+	world().storm.clear()
+
 	# BotA flies; BotB watches it go.
 	var start := pa.dragon.global_position
 	var flight := ask_later(a, "fly", {"seconds": 4.0})
@@ -1441,6 +1451,7 @@ func _run_bot() -> void:
 			"view":
 				result["time"] = world().clock.seconds
 				result["weather"] = world().weather.to_dict()
+				result["storm"] = world().storm.to_dict()
 				for id: int in main().session.dragons:
 					result[id] = (main().session.dragons[id] as Dragon).global_position
 				for id: int in main().session.bodies:

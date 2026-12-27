@@ -295,6 +295,10 @@ How often it appears (`weight` against `CloudField.CLEAR_WEIGHT`, `min_cover`), 
 
 `weight` (chance of an 8-hour spell; 0 = console only), `cover` (cloud cover multiplier), `kinds` (cloud kind id → multiplier on its weight; the registry checks the ids), `overcast` (0..1, the grey deck), `rain` (0..1), `sun` (light multiplier), `grey` (how grey the sky turns, 0..1), `fog` (fog density multiplier). Changing weights changes every world's weather, which is fine: only the console's setting is saved. See `docs/design/clouds.md`, "Weather".
 
+## Storm kind — `content/storms/<id>.tres` (`StormDef`)
+
+`weight` (chance among storm kinds), `per_day` (storms a day on average, times the world ratio `storms`), size and path (`length`, `width`, `edge`, `speed`, `spawn_distance`, `aim_spread`, `grow_seconds`, `fade_seconds`), clouds (`cell`, the cloud kinds `shelf`, `tower`, `scud` — kinds with `weight` 0 so the normal sky never picks them — and `tower_front`, `tower_back`), look (`rain`, `sun`, `grey`, `fog`), wind (`push`, `gust`, `updraft`, `gust_scale`, `gust_rate`) and lightning (`strikes_per_minute`, `target_share`, `aim_miss`, `hit_radius`, `fire_chance`). The registry checks the cloud ids and the sizes. The storm on now is saved with its kind's id. See `docs/design/storms.md`.
+
 ## The player wiki
 
 `docs/wiki/` shows most content in tables made from these files. After adding or changing content, run `tools/wiki.sh`; the unit test `test_wiki` fails until you do. A new kind of content, or a new field players should see, needs a table in `tools/wiki/wiki_tables.gd` and its marker on a page.
