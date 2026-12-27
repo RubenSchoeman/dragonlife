@@ -108,4 +108,5 @@ func spec_at(cell: Vector2i) -> CloudSpec:
 	# Streaks lie along the wind; other kinds any way round.
 	s.yaw = -_wind_angle + rng.randf_range(-0.2, 0.2) if def.shape == &"streaks" else rng.randf() * TAU
 	s.shape_seed = rng.randi()
+	s.wind_angle = _wind_angle
 	return s

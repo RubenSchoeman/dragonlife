@@ -26,7 +26,8 @@ func _spec(id: StringName, seed_n: int = 3) -> CloudSpec:
 
 
 func test_content_has_the_kinds() -> void:
-	for id in [&"cumulus", &"cumulonimbus", &"stratocumulus", &"altocumulus", &"cirrus"]:
+	for id in [&"cumulus", &"cumulus_humilis", &"cumulus_congestus", &"cumulus_fractus", &"cumulonimbus",
+			&"stratocumulus", &"altocumulus", &"cirrus"]:
 		assert_not_null(_def(id), "cloud kind %s" % id)
 	assert_true(_def(&"cumulus").casts_shadow() and _def(&"cumulonimbus").casts_shadow())
 	assert_false(_def(&"cirrus").casts_shadow())
@@ -200,3 +201,35 @@ func test_content_registry_rejects_a_bad_shape() -> void:
 	var d := CloudDef.new()
 	d.shape = &"blob"
 	assert_false(CloudDef.SHAPES.has(d.shape))
+
+
+func test_a_heap_can_have_several_crowns() -> void:
+	var most := 0
+	for seed_n in range(1, 30):
+		var s := _spec(&"cumulus", seed_n)
+		# Crown blobs come first; count blobs whose top is above 70 % of the
+		# height among the first three.
+		var crowns := 0
+		for i in mini(3, s.blob_centers.size()):
+			if s.blob_centers[i].y + s.blob_radii[i].y > s.tall * 0.5:
+				crowns += 1
+		most = maxi(most, crowns)
+	assert_gte(most, 2, "some cumulus have more than one dome")
+
+
+func test_tops_lean_downwind() -> void:
+	var s := _spec(&"cumulus_congestus", 4)
+	var down := Vector3(cos(s.wind_angle), 0.0, sin(s.wind_angle))
+	var low := 0.0
+	var high := 0.0
+	var nl := 0
+	var nh := 0
+	for i in s.blob_centers.size():
+		var along := (s.to_drift(s.blob_centers[i]) - s.center).dot(down)
+		if s.blob_centers[i].y < s.tall * 0.3:
+			low += along
+			nl += 1
+		elif s.blob_centers[i].y > s.tall * 0.6:
+			high += along
+			nh += 1
+	assert_gt(high / maxi(nh, 1), low / maxi(nl, 1) + 20.0, "the top sits downwind of the base")

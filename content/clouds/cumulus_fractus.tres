@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CloudDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/cloud_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cumulus_fractus"
+display_name = "Cumulus fractus"
+weight = 0.5
+min_cover = 0.3
+base_height = Vector2(380, 480)
+width = Vector2(300, 700)
+depth_ratio = 0.6
+tall = Vector2(40, 110)
+shape = &"puffs"
+blobs = Vector2i(8, 14)
+blob_size = Vector2(0.06, 0.13)
+squash = 0.45
+lumpiness = 0.32
+color_top = Color(0.86, 0.87, 0.9, 1)
+color_base = Color(0.55, 0.57, 0.62, 1)
+shadow = 0.3

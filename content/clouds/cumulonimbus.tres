@@ -19,4 +19,5 @@ squash = 0.9
 lumpiness = 0.14
 color_top = Color(0.98, 0.98, 1, 1)
 color_base = Color(0.42, 0.45, 0.53, 1)
+lean = 0.08
 shadow = 0.9

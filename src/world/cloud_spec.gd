@@ -15,6 +15,9 @@ var tall := 0.0
 ## Turn round y (rad) of the cloud's local x axis.
 var yaw := 0.0
 var shape_seed := 0
+## The direction the wind blows (rad, as Vector2.from_angle in x, z), for
+## the lean.
+var wind_angle := 0.0
 ## Blob centres and radii in the cloud's local frame (base at y = 0, x along
 ## the width before the yaw). Filled by CloudShape.fill.
 var blob_centers := PackedVector3Array()

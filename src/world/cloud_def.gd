@@ -38,6 +38,10 @@ const SHAPES: Array[StringName] = [&"heap", &"tower", &"sheet", &"puffs", &"stre
 @export var squash := 1.0
 ## Random push of each vertex as a share of its blob's radius (lumpiness).
 @export var lumpiness := 0.18
+## Heaps: how many domes (min, max); the first is the tallest.
+@export var crowns := Vector2i(1, 1)
+## Tops pushed downwind by this share of their height (wind shear).
+@export var lean := 0.0
 
 @export_group("Look")
 @export var color_top := Color(1.0, 1.0, 1.0)

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CloudDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/cloud_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cumulus_humilis"
+display_name = "Cumulus humilis"
+weight = 2.0
+min_cover = 0.0
+base_height = Vector2(560, 680)
+width = Vector2(260, 560)
+depth_ratio = 0.75
+tall = Vector2(90, 200)
+shape = &"heap"
+blobs = Vector2i(10, 16)
+blob_size = Vector2(0.14, 0.28)
+squash = 0.75
+lumpiness = 0.15
+crowns = Vector2i(1, 2)
+lean = 0.1
+color_top = Color(1, 1, 1, 1)
+color_base = Color(0.74, 0.78, 0.86, 1)
+shadow = 0.5

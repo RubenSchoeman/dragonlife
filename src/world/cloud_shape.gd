@@ -26,7 +26,19 @@ static func fill(s: CloudSpec) -> void:
 			_streaks(s, rng, n)
 		_:
 			_heap(s, rng, n, 1.0)
+	_lean(s)
 	s.measure()
+
+
+## Tops pushed downwind (shear): each blob moves along the wind by
+## `lean` times its height.
+static func _lean(s: CloudSpec) -> void:
+	if is_zero_approx(s.def.lean):
+		return
+	var down := Vector3(cos(s.wind_angle), 0.0, sin(s.wind_angle)).rotated(Vector3.UP, -s.yaw)
+	for i in s.blob_centers.size():
+		var c := s.blob_centers[i]
+		s.blob_centers[i] = c + down * s.def.lean * c.y
 
 
 static func _add(s: CloudSpec, c: Vector3, r: Vector3) -> void:
@@ -42,16 +54,34 @@ static func _spot(s: CloudSpec, rng: RandomNumberGenerator, spread: float) -> Ve
 	return Vector3(cos(a) * r * s.width * 0.5, sin(a) * r * s.depth * 0.5, r)
 
 
-## Cauliflower heap: columns of blobs, tallest in the middle (a dome), each
+## Cauliflower heap: columns of blobs under one or more domes (crowns), each
 ## column smaller as it rises; a ring of wide low blobs makes the flat base.
 static func _heap(s: CloudSpec, rng: RandomNumberGenerator, n: int, height_share: float) -> void:
 	var d := s.def
 	var tall := s.tall * height_share
 	var big := s.width * d.blob_size.y
 	var small := s.width * d.blob_size.x
-	# The crown: one big blob at the top middle so every heap has a peak.
-	var crown_r := big * 0.85
-	_add(s, Vector3(0.0, tall - crown_r * d.squash, 0.0), Vector3(crown_r, crown_r * d.squash, crown_r))
+	# Crowns: the first in the middle at full height, others off to the side
+	# and lower. Each gets a big blob at its top so every dome has a peak.
+	var crowns := rng.randi_range(d.crowns.x, d.crowns.y)
+	var spread := 1.0 if crowns == 1 else 0.7
+	var crown_at: Array[Vector2] = [Vector2.ZERO]
+	var crown_h: Array[float] = [tall]
+	var a0 := rng.randf() * TAU
+	for k in range(1, crowns):
+		var a := a0 + TAU * k / crowns + rng.randf_range(-0.4, 0.4)
+		var rr := rng.randf_range(0.3, 0.45)
+		crown_at.append(Vector2(cos(a) * rr * s.width * 0.5, sin(a) * rr * s.depth * 0.5))
+		crown_h.append(tall * rng.randf_range(0.55, 0.85))
+	for k in crowns:
+		var cr := big * (0.85 if k == 0 else 0.7)
+		_add(s, Vector3(crown_at[k].x, crown_h[k] - cr * d.squash, crown_at[k].y), Vector3(cr, cr * d.squash, cr))
+	var dome := func(x: float, z: float) -> float:
+		var most := 0.0
+		for k in crowns:
+			var q := Vector2((x - crown_at[k].x) / (s.width * 0.5 * spread), (z - crown_at[k].y) / (s.depth * 0.5 * spread))
+			most = maxf(most, crown_h[k] * pow(maxf(0.0, 1.0 - q.length_squared()), 0.7))
+		return most
 	# Base ring.
 	var ring := maxi(3, n / 4)
 	for i in ring:
@@ -60,11 +90,11 @@ static func _heap(s: CloudSpec, rng: RandomNumberGenerator, n: int, height_share
 		var r := lerpf(small, big, rng.randf_range(0.4, 0.8))
 		_add(s, Vector3(cos(a) * rr * s.width * 0.5, r * d.squash * 0.35, sin(a) * rr * s.depth * 0.5),
 				Vector3(r, r * d.squash * 0.7, r))
-	# Columns.
-	var left := n - 1 - ring
+	var left := n - crowns - ring
 	while left > 0:
 		var p := _spot(s, rng, 0.85)
-		var top := tall * pow(maxf(0.0, 1.0 - p.z * p.z), 0.7) * rng.randf_range(0.65, 1.0)
+		var top: float = dome.call(p.x, p.y) * rng.randf_range(0.65, 1.0)
+	# Columns.
 		var r := lerpf(big, small, p.z) * rng.randf_range(0.8, 1.1)
 		var y := r * d.squash * 0.4
 		while left > 0:
