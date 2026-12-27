@@ -21,4 +21,4 @@ forms = Array[StringName]([&"dome", &"twin", &"lopsided", &"flat", &"ridge"])
 lean = 0.1
 color_top = Color(1, 1, 1, 1)
 color_base = Color(0.74, 0.78, 0.86, 1)
-shadow = 0.5
+shadow = 0.65

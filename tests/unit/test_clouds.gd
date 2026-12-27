@@ -243,3 +243,18 @@ func test_tops_lean_downwind() -> void:
 			high += along
 			nh += 1
 	assert_gt(high / maxi(nh, 1), low / maxi(nl, 1) + 20.0, "the top sits downwind of the base")
+
+
+func test_shadow_paint_time() -> void:
+	var f := CloudField.new(1, _defs())
+	var specs: Array = []
+	for c in f.cells_near(0.0, 0.0, CloudLayer.RANGE):
+		var s := f.spec_at(c)
+		if s != null:
+			CloudShape.fill(s)
+			specs.append(s)
+	var t := Time.get_ticks_msec()
+	CloudShadowMap.paint(specs, Vector2.ONE * -CloudShadowMap.SIZE * 0.5)
+	var ms := Time.get_ticks_msec() - t
+	gut.p("shadow map of %d clouds painted in %d ms (worker thread)" % [specs.size(), ms])
+	assert_lt(ms, 1000, "painted well within the repaint interval")

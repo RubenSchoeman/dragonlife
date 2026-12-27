@@ -37,5 +37,5 @@ float cloud_shadow_factor(vec3 p, vec3 n) {
 	}
 	vec3 to_sun = normalize(vec3(cloud_shadow_sun.x, 1.0, cloud_shadow_sun.y));
 	float facing = clamp(dot(n, to_sun) * 1.5, 0.0, 1.0);
-	return 1.0 - s * facing * 0.8;
+	return 1.0 - s * facing * 0.7;
 }

@@ -6,14 +6,14 @@ extends RefCounted
 ## to that height and samples R. Plain; `paint` reads only its arguments, so
 ## it runs on a worker thread. See docs/design/clouds.md, "Shadows".
 
-const RESOLUTION := 256
+const RESOLUTION := 512
 ## Side (m) of the square painted round the camera.
 const SIZE := 8192.0
 const HEIGHT_SCALE := 4000.0
 ## Height (m) the shader first projects to, and the G of texels with no cloud.
 const GUESS_HEIGHT := 700.0
 ## A blob's shadow is full out to this share of its radius, then fades.
-const SOFT_FROM := 0.45
+const SOFT_FROM := 0.7
 
 
 ## Paints `specs` (only kinds that cast a shadow) into an image whose corner
