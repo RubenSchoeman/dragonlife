@@ -137,7 +137,8 @@ func store_of(id: StringName) -> FarmStore:
 			var stock := CastleFood.start_stock(CastleFood.need_of(site.def.garrison),
 					site.def.start_food_days, CastleFood.stock_weights(styles))
 			var keys := stock.keys()
-			keys.sort()
+			# By name: StringNames sort by where they sit in memory, not by name.
+			keys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
 			for g: StringName in keys:
 				st.add(g, float(stock[g]))
 		st.touched = false

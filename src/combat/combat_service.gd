@@ -321,19 +321,19 @@ func _bite_something(player: NetPlayer, ratios: WorldSettings) -> String:
 	if best is HumanBody:
 		var man := best as HumanBody
 		# A human player is not held.
-		hurt_body(man, d.def.bite_damage, d.global_position, d)
+		session.impact(d, man, hurt_body(man, d.def.bite_damage, d.global_position, d), AttackPose.Kind.BITE)
 		player.human_hits += 1
 		return "%s %s" % ["killed" if man.vitals.dead else "bit", man.player_name]
 	if best is Dragon:
 		var foe := best as Dragon
 		# Another dragon is not held.
-		hurt_dragon(foe, d.def.bite_damage, d)
+		session.impact(d, foe, hurt_dragon(foe, d.def.bite_damage, d), AttackPose.Kind.BITE)
 		player.dragon_hits += 1
 		return "%s %s" % ["killed" if foe.vitals.dead else "bit", foe.player_name]
 	var target := best as Creature
 	if target != null:
 		var fauna := session.fauna
-		var killed := fauna.damage(target.id, d.def.bite_damage * ratios.damage_dealt, -d.net_id, false, d.global_position)
+		var killed := _hit_animal(d, target, d.def.bite_damage * ratios.damage_dealt, AttackPose.Kind.BITE)
 		if killed:
 			var corpse := fauna.last_corpse
 			if corpse != null and _grab_item(player, corpse):
@@ -379,6 +379,15 @@ func _tear_part(player: NetPlayer, body: FoodItem, mouth: Vector3) -> String:
 	_grab_item(player, loose)
 	player.parts_torn += 1
 	return "tore off %s" % loose.label()
+
+
+## `d` bites or claws (`strike`, AttackPose.Kind) the animal `c` for
+## `amount` (server); its impact is shown. Returns whether it was killed.
+func _hit_animal(d: Dragon, c: Creature, amount: float, strike: int) -> bool:
+	var before := c.health
+	var killed := session.fauna.damage(c.id, amount, -d.net_id, false, d.global_position)
+	session.impact(d, c, before - maxf(c.health, 0.0), strike)
+	return killed
 
 
 ## A player's dragon strikes with its claw (server).
@@ -464,14 +473,14 @@ func _claw_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector4i:
 		if c.state == Creature.State.HELD or not CombatRules.claw_hits(d.def, chest, d.motion.yaw, CombatRules.centre(c), CombatRules.radius(c), slack):
 			continue
 		hits += 1
-		if session.fauna.damage(c.id, d.def.claw_damage * animal_ratio, -d.net_id, false, d.global_position):
+		if _hit_animal(d, c, d.def.claw_damage * animal_ratio, AttackPose.Kind.CLAW):
 			kills += 1
 	for other in dragon_targets(d):
 		if not CombatRules.claw_hits(d.def, chest, d.motion.yaw, CombatRules.dragon_centre(other.def, other.global_position), CombatRules.dragon_radius(other.def), slack):
 			continue
 		hits += 1
 		dragon_hits += 1
-		hurt_dragon(other, d.def.claw_damage, d)
+		session.impact(d, other, hurt_dragon(other, d.def.claw_damage, d), AttackPose.Kind.CLAW)
 		if other.vitals.dead:
 			kills += 1
 	var human_hits := 0
@@ -480,7 +489,7 @@ func _claw_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector4i:
 			continue
 		hits += 1
 		human_hits += 1
-		hurt_body(h, d.def.claw_damage, d.global_position, d)
+		session.impact(d, h, hurt_body(h, d.def.claw_damage, d.global_position, d), AttackPose.Kind.CLAW)
 		if h.vitals.dead:
 			kills += 1
 	return Vector4i(hits, kills, dragon_hits, human_hits)
@@ -523,14 +532,14 @@ func npc_bite(npc: NpcDragon) -> String:
 	var to_animal := INF if target == null else mouth.distance_to(CombatRules.centre(target)) - CombatRules.radius(target)
 	var to_foe := INF if foe == null else _bite_gap(d, mouth, foe)
 	if man != null and _human_gap(d, mouth, man) < minf(to_animal, to_foe):
-		hurt_body(man, d.def.bite_damage, d.global_position, d)
+		session.impact(d, man, hurt_body(man, d.def.bite_damage, d.global_position, d), AttackPose.Kind.BITE)
 		return "%s %s" % ["killed" if man.vitals.dead else "bit", man.player_name]
 	if foe != null and to_foe < to_animal:
-		hurt_dragon(foe, d.def.bite_damage, d)
+		session.impact(d, foe, hurt_dragon(foe, d.def.bite_damage, d), AttackPose.Kind.BITE)
 		return "%s %s" % ["killed" if foe.vitals.dead else "bit", foe.player_name]
 	if target == null:
 		return "nothing"
-	if session.fauna.damage(target.id, d.def.bite_damage, -d.net_id, false, d.global_position):
+	if _hit_animal(d, target, d.def.bite_damage, AttackPose.Kind.BITE):
 		npc.kills += 1
 		return "killed %s" % target.def.id
 	return "bit %s" % target.def.id

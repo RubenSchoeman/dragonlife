@@ -87,6 +87,8 @@ Animals appear around players as they move through the world. An area hunted out
 
 Bites, claws and grips cost stamina, and each has a short cooldown.
 
+**How a blow looks.** A bite rears the head back with the jaws wide, then the whole body lunges and the jaws snap shut. Claw swipes take turns with the right and left paw: the paw goes up and out, then sweeps down and across while the chest turns into it. When a bite or claw lands, your dragon lunges a little further, both bodies freeze for a split second, what you hit jolts away from the blow, and the camera shakes (more when you are the one hit). Breath, shots and falls do not do this.
+
 ## The hunt sense
 
 Press **H**. For 6 seconds:

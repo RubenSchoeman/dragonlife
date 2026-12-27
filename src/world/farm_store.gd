@@ -170,7 +170,8 @@ func from_save(data: Variant) -> void:
 		return
 	touched = true
 	var keys: Array = (data as Dictionary).keys()
-	keys.sort()
+	# By name: StringNames sort by where they sit in memory, not by name.
+	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
 	for key: Variant in keys:
 		var v: Variant = data[key]
 		var g := StringName(str(key))
@@ -181,7 +182,8 @@ func from_save(data: Variant) -> void:
 ## "milk 4, eggs 2.5 (6.5/120)".
 func describe() -> String:
 	var keys := goods.keys()
-	keys.sort()
+	# By name: StringNames sort by where they sit in memory, not by name.
+	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
 	var parts := PackedStringArray()
 	for g: StringName in keys:
 		parts.append("%s %s" % [g, _n(float(goods[g]))])
