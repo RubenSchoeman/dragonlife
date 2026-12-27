@@ -84,7 +84,7 @@ Humans have built stone castles on gentle ground in the plains, forests and alon
 
 ## Day and night
 
-A day lasts 20 real minutes. The sun rises and sets, and the sky, fog and light change with it. The clock is at the top right of the screen. Different animals call by day and by night: birds in the day, crickets and owls at night, frogs in the swamp.
+A day lasts 20 real minutes. The sun rises and sets, and the sky, fog and light change with it. The sun and the moon are big in the sky; the moon shows phases over an 8-day cycle, and on a clear night the stars come out. Clouds and an overcast sky hide them. The clock is at the top right of the screen. Different animals call by day and by night: birds in the day, crickets and owls at night, frogs in the swamp.
 
 ## Clouds
 
