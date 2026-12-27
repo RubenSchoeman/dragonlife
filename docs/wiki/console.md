@@ -54,6 +54,7 @@ These are the most useful ones for playing and testing.
 | `patch list` | The kinds of patch |
 | `patch <kind> [m]` | Lay a patch on the land or water that far ahead (6 m); ice only on water |
 | `patch clear`, `patch limit <n>` | Take every patch away; patches at once (400) |
+| `effect <burn\|wet\|frozen\|slowed\|clear> [s]` | Put a status on yourself for that long (5 s), or clear them all |
 | `castles [radius]`, `castle info [id]` | The castles near you; one castle's details |
 | `castle walls [id]`, `castle hit <piece> <amount>`, `castle break <piece\|all>` | Each piece's health; damage or break a piece of the nearest castle (see [Castles](castles.md)) |
 | `castle clear` | You kill every human of the nearest castle (come within 600 m first): it is cleared, with the XP |

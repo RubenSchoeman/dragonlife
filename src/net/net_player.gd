@@ -92,6 +92,8 @@ var boosted_digs := 0
 ## Server: burning on this player's body (the burn damage is the
 ## server's; slow and push are the owner's, Dragon.effects).
 var effects := StatusEffects.new()
+## A status copy that was not all clear went to its client last.
+var status_sent := false
 ## What it carries in its mouth: a food item or corpse id, or a living
 ## animal id (0 = nothing).
 var carried_item := 0

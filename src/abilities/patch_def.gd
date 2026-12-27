@@ -31,6 +31,8 @@ const LOOKS: Array[StringName] = [&"disc", &"ice", &"cloud", &"shards"]
 @export var blocks_fire := false
 ## Puts out the fires where it is laid.
 @export var douses := false
+## Its slow is frost: a body in it is shown frozen.
+@export var chills := false
 ## Patch ids it takes away where it is laid (lava melts ice).
 @export var clears: Array[StringName] = []
 ## A solid floor at sea level that bodies walk on (ice). Only on water.

@@ -37,6 +37,10 @@ var motion: DragonMotion
 ## the dragon, so it keeps these (the server sends them hits it decides);
 ## burning is the server's (NetPlayer.effects).
 var effects := StatusEffects.new()
+## The slow of the ground patch it stands in (1 = none) and whether that
+## patch chills (frozen on the HUD), as of its last tick.
+var patch_slow := 1.0
+var patch_cold := false
 ## Null on a headless server, and while it is an egg.
 var model: DragonModel
 ## Drawn instead of `model` while it is an egg (null on a headless server).
@@ -354,9 +358,17 @@ func _do_physics_process(delta: float) -> void:
 ## The slow of the ground patches its feet are in (this machine's copy of
 ## them; not while flying). 1 = none.
 func _patch_slow() -> float:
+	patch_cold = false
 	if world == null or world.patches == null or motion.mode == DragonMode.AIR or world.patches.patches.is_empty():
+		patch_slow = 1.0
 		return 1.0
-	return world.patches.slow_at(global_position + Vector3.UP * 0.3, minf(CombatRules.dragon_radius(def), PatchField.SLACK))
+	var f := 1.0
+	for spot: PatchSpot in world.patches.at(global_position + Vector3.UP * 0.3, minf(CombatRules.dragon_radius(def), PatchField.SLACK)):
+		if spot.def.slow < f:
+			f = spot.def.slow
+			patch_cold = spot.def.chills
+	patch_slow = f
+	return f
 
 
 func _process(_delta: float) -> void:
