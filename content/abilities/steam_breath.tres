@@ -19,6 +19,7 @@ corpse_effect = &"cook"
 patch = &"steam"
 water_patch = &"steam"
 color = Color(0.92, 0.94, 0.97, 1)
+icon = &"steam"
 particle_size = 0.75
 sound = &"breath_water"
 stone_ratio = 0.6

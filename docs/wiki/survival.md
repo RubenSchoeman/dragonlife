@@ -52,6 +52,14 @@ An adult can flap for about 12 seconds from full, or sprint-flap for 7 to 8. Hat
 
 Your ability (fire breath, water jet, frost breath or rock spit) uses the violet bar. It barely refills by itself (empty to full takes about 8 minutes). The real way to refill it is to eat your species' foods (see [Dragon species](dragon-species.md)). An egg and a hatchling have no ability yet.
 
+## Burning, wet and frozen
+
+The status icons over your health bar show what is on you:
+
+- **Burning:** fire breath, magma, lava and wildfire set you burning; you keep taking damage until it runs out.
+- **Wet:** swimming, standing on wet ground (a water dragon's jet leaves it), rain, or being hit by a water jet, steam or mud makes you wet for 30 seconds after the last of it. **Getting wet puts burning out at once**, and while wet a new burn lasts only half as long. Lava dries you at once.
+- **Frozen:** slowed by something cold: frost breath, hail breath or frost on the ground. It slows you just as being **slowed** does (mud, crystal); the icon tells you which.
+
 ## Death
 
 At zero health you die and lie where you fell. After 5 seconds:

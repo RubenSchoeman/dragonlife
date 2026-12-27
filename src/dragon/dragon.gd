@@ -37,6 +37,13 @@ var motion: DragonMotion
 ## the dragon, so it keeps these (the server sends them hits it decides);
 ## burning is the server's (NetPlayer.effects).
 var effects := StatusEffects.new()
+## The slow of the ground patch it stands in (1 = none) and whether that
+## patch chills (frozen on the HUD), as of its last tick.
+var patch_slow := 1.0
+var patch_cold := false
+## The HUD's predicted cooldown sweeps for bite, claw and a projectile
+## ability (owner's machine; docs/design/rpg_hud.md).
+var cooldowns := ActionCooldowns.new()
 ## Null on a headless server, and while it is an egg.
 var model: DragonModel
 ## Drawn instead of `model` while it is an egg (null on a headless server).
@@ -316,11 +323,16 @@ func _do_physics_process(delta: float) -> void:
 	_claw_was = input.claw
 	_update_ability(inert)
 	_update_display(inert or tired, delta)
+	cooldowns.step(delta)
 	if bite_pressed:
 		bite_anim = BITE_ANIM
+		cooldowns.press(ActionCooldowns.BITE, def.bite_cooldown)
 		_try_cling()
 	if claw_pressed:
 		claw_anim = CLAW_ANIM
+		cooldowns.press(ActionCooldowns.CLAW, def.claw_cooldown)
+	if ability_pressed and not ability.is_breath() and vitals.energy.value >= ability.energy_per_use:
+		cooldowns.press(ActionCooldowns.ABILITY, ability.cooldown)
 	if not is_terrain_ready():
 		# Frozen while terrain loads: no wing beats (reports must not say so).
 		motion.flapping = false
@@ -354,9 +366,17 @@ func _do_physics_process(delta: float) -> void:
 ## The slow of the ground patches its feet are in (this machine's copy of
 ## them; not while flying). 1 = none.
 func _patch_slow() -> float:
+	patch_cold = false
 	if world == null or world.patches == null or motion.mode == DragonMode.AIR or world.patches.patches.is_empty():
+		patch_slow = 1.0
 		return 1.0
-	return world.patches.slow_at(global_position + Vector3.UP * 0.3, minf(CombatRules.dragon_radius(def), PatchField.SLACK))
+	var f := 1.0
+	for spot: PatchSpot in world.patches.at(global_position + Vector3.UP * 0.3, minf(CombatRules.dragon_radius(def), PatchField.SLACK)):
+		if spot.def.slow < f:
+			f = spot.def.slow
+			patch_cold = spot.def.chills
+	patch_slow = f
+	return f
 
 
 func _process(_delta: float) -> void:
@@ -448,6 +468,23 @@ func _update_ability(dead: bool) -> void:
 		fizzles += 1
 	else:
 		bite_anim = BITE_ANIM
+
+
+## Seconds until a display may start again: the one going on and its rest
+## (the HUD's sweep).
+func display_cooldown() -> float:
+	return display_anim + DISPLAY_REST if display_anim > 0.0 else _display_rest
+
+
+## The ability can be used now as far as the bar goes (the HUD dims its
+## icon otherwise): a breath needs a little and the key let go after it ran
+## dry, a shot its cost.
+func ability_usable() -> bool:
+	if ability == null or vitals.dead:
+		return false
+	if ability.is_breath():
+		return vitals.energy.value >= AbilityRules.BREATH_MIN and not (_breath_spent and input.ability)
+	return vitals.energy.value >= ability.energy_per_use
 
 
 ## The display key: a press on the ground, rested and not displaying

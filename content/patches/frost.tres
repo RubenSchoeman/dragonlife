@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"frost"
+chills = true
 display_name = "Frost"
 radius = 2.5
 height = 1.2

@@ -1230,3 +1230,19 @@ Design note `docs/design/attack_anims.md`.
 | Claw sides | Flip on every swipe, decided by each peer's animator, not networked | A look; a stray mismatch between peers does not matter |
 | Who flinches | Dragons (animator) and animals (their view); a held animal does not; human players only get the camera shake | A human's pose is drawn by the human body; held prey is drawn in the jaws |
 | StringName keys sorted by name | Farm stores, crop picks (`FieldRules`) and castle start stock sort their keys with `str(a) < str(b)`, not `Array.sort()` | Found on this branch: `sort()` put StringNames in memory order, so adding unrelated script names changed which crops farms picked (`test_economy_balance` went from 0.63 to 0.73 fed); now 0.61 whatever is loaded |
+
+## Side branch `feature/rpg-hud` (2026-12-27): RPG HUD
+
+Design note `docs/design/rpg_hud.md`.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Layout | One block at the bottom centre: status row, health, stamina, action bar with food and water gauges at its ends, XP with a level badge; scaled by screen height (1080 = 1, 0.75–1.5) | Owner's picks; the eye stays near the middle |
+| Ability | The middle slot of the action bar, a circle: energy as a draining ring in the ability's colour, the element icon drawn in code, the key from the InputMap | Owner request |
+| Element icon | `AbilityDef.icon`, one of a fixed set of code-drawn shapes (registry-checked) | Data-driven: new abilities pick an icon, no core change |
+| Fifth slot | The courtship display (R held at a dragon) stands for "roar/display" | The game has no roar; the display is the dragon's call |
+| Cooldown sweeps | Predicted on the owner's machine from the press and the def's cooldowns (`ActionCooldowns`), nothing networked | The vitals copy comes 10×/s, too slowly for a 0.4 s sweep |
+| Frozen | A slow from a `chills` ability or patch (frost, hail); moves as slowed | Owner's list needs it; no new movement rule |
+| Wet | New on players' bodies (server): swimming, a dousing patch, rain ≥ 0.3, a watering ability; lasts 30 s; puts out burning, halves new burns; lava dries | A status that shows must mean something; fire against water is the obvious meaning |
+| Status networking | One owner-only RPC `status_seen` (burn and wet seconds, 2 bytes) with the vitals copy while either is on | Only burning and wet live only on the server |
+| Hunt sense | Becomes a status chip | The old hunt line had no place in the new layout |

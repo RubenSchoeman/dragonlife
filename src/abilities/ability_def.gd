@@ -13,6 +13,8 @@ const CORPSE_EFFECTS: Array[StringName] = [&"none", &"cook", &"freeze"]
 const SHOOTERS: Array[StringName] = [&"dragon", &"human", &"siege"]
 ## How a projectile is drawn.
 const SHAPES: Array[StringName] = [&"rock", &"arrow"]
+## Element icons the HUD can draw (HudIcons; `icon`, empty = a plain orb).
+const ICONS: Array[StringName] = [&"flame", &"snowflake", &"drop", &"rock", &"bolt", &"crystal", &"steam", &"magma", &"hail", &"mud"]
 
 @export var id: StringName
 @export var display_name := ""
@@ -77,6 +79,8 @@ const SHAPES: Array[StringName] = [&"rock", &"arrow"]
 ## "Part b".
 @export var patch := &""
 @export var water_patch := &""
+## Its slow is frost: a body it slows is shown frozen (StatusEffects.slow_cold).
+@export var chills := false
 ## Projectile: where it comes down on land the ground catches fire and the
 ## nearest flammable plant (a tree first) within this (m) is struck alight
 ## (0 = none; lightning).
@@ -84,6 +88,9 @@ const SHAPES: Array[StringName] = [&"rock", &"arrow"]
 
 @export_group("Look")
 @export var color := Color(1.0, 0.55, 0.15)
+## The element icon on the HUD's ability circle: one of HudIcons.ELEMENTS
+## (ICONS; empty: a plain orb). See docs/design/rpg_hud.md.
+@export var icon := &""
 ## Size (m) of one breath puff at the mouth (it grows on the way), or of the
 ## projectile.
 @export var particle_size := 0.5
