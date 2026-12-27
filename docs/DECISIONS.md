@@ -1246,3 +1246,20 @@ Design note `docs/design/rpg_hud.md`.
 | Wet | New on players' bodies (server): swimming, a dousing patch, rain ≥ 0.3, a watering ability; lasts 30 s; puts out burning, halves new burns; lava dries | A status that shows must mean something; fire against water is the obvious meaning |
 | Status networking | One owner-only RPC `status_seen` (burn and wet seconds, 2 bytes) with the vitals copy while either is on | Only burning and wet live only on the server |
 | Hunt sense | Becomes a status chip | The old hunt line had no place in the new layout |
+
+## Side branch feature/wildfire-char (owner request 2026-12-27): grass fire, rain, charred ground, sun and moon, medieval HUD
+
+| Decision | Choice | Why |
+|---|---|---|
+| Grass as fuel | The server works out grass from the biome alone (`GrassRules.point_density`: density, patches, water's edge, dug ground), not the client's grass map | Grass is drawn on clients only (no server texture); the biome formula is deterministic and cheap, close enough to where blades stand |
+| How grass fire moves | Burning ground in grass lights one spot 2.6 m away a second (random way, wind-weighted, × grass × (1 − rain)); patches burn 9 s; burnt grass cannot burn again | A front that runs and dies out by itself, with no grid to keep; reuses the fire list, damage and drawing as they are |
+| Grass limit | 300 grass patches a blaze (`fire grass`), besides 40 plants; the 300 fires at once still apply | Keeps one dragon from burning a whole plain; settable for testing like the others |
+| Rain | Every fire may go out once a second (0.6 × rain); spreading × (1 − rain); doused by rain = not burnt | "Rain should put out fires"; uses `WetRules.rain_at`, so storms, cover and the cloud deck count as they do for wet bodies |
+| Charred ground | Scars (x, z, radius, game time) in `FireField`; black for half of 3 in-game days then fading; grass gone a quarter, back by 95 % | "Black where it burned ... a few days in game to become normal again" |
+| Regrowth time | Burnt plants and scars in game time (WorldClock seconds): 3 days; knocked plants 1.5 days (was 30 real minutes, the same at normal speed) | The owner asked for in-game days; the time menu and `time` now speed it up |
+| Drawing the char | Float texture (cover, cover × burn time) round the camera; shaders fade by age | Painted once per scar, never repainted as it fades; one texture lookup in the terrain and grass shaders |
+| Not saved | Scars and burnt plants are still not saved | As before (rule 7 unchanged, no save migration); a reload brings the land back. Open question for the owner |
+| Protocol | 39 (`scar_sync` RPC) | New RPC |
+| Sun and moon | `sky.gdshader` replaces `ProceduralSkyMaterial`: 10-sided sun 0.065 rad, 12-sided moon 0.055 rad with craters and phases (8-day cycle, swings ±1.1 rad off opposite the sun), stars | "Bigger and more visible"; flat polygons match the low-poly look; no TIME so the sky is not redrawn every frame |
+| HUD style | `HudStyle`: oak, iron, brass, parchment plaques, serif system font; layout unchanged | Medieval look without art files (rule 8) and without moving anything the tests and players know |
+| Target hint | A scroll under the aim dot: "[R] Target <name>" / "Next: <name>" from the targeting preview | Shows what to press for the entity looked at, using the same candidate the ring marks |
