@@ -74,7 +74,9 @@ The real shadow map reaches 350 m, too short for clouds 600 m up whose
 shadows should be seen across the land from the air. Instead:
 
 - `CloudShadowMap` (plain) paints the shadow-casting clouds' blobs, seen from
-  above, into a 256² image covering 8 km of drift space round the camera:
+  above, into a 512² image covering 8 km of drift space round the camera
+  (16 m a texel; owner play-test 2026-12-27 found 256² too faint and soft;
+  painted in about 60 ms on a worker thread):
   R = opacity, G = the blobs' height. Painted on a worker thread only when
   the camera has moved 1.5 km in drift space or clouds came or went;
   uploaded once.
