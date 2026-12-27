@@ -41,6 +41,9 @@ var effects := StatusEffects.new()
 ## patch chills (frozen on the HUD), as of its last tick.
 var patch_slow := 1.0
 var patch_cold := false
+## The HUD's predicted cooldown sweeps for bite, claw and a projectile
+## ability (owner's machine; docs/design/rpg_hud.md).
+var cooldowns := ActionCooldowns.new()
 ## Null on a headless server, and while it is an egg.
 var model: DragonModel
 ## Drawn instead of `model` while it is an egg (null on a headless server).
@@ -320,11 +323,16 @@ func _do_physics_process(delta: float) -> void:
 	_claw_was = input.claw
 	_update_ability(inert)
 	_update_display(inert or tired, delta)
+	cooldowns.step(delta)
 	if bite_pressed:
 		bite_anim = BITE_ANIM
+		cooldowns.press(ActionCooldowns.BITE, def.bite_cooldown)
 		_try_cling()
 	if claw_pressed:
 		claw_anim = CLAW_ANIM
+		cooldowns.press(ActionCooldowns.CLAW, def.claw_cooldown)
+	if ability_pressed and not ability.is_breath() and vitals.energy.value >= ability.energy_per_use:
+		cooldowns.press(ActionCooldowns.ABILITY, ability.cooldown)
 	if not is_terrain_ready():
 		# Frozen while terrain loads: no wing beats (reports must not say so).
 		motion.flapping = false
@@ -460,6 +468,23 @@ func _update_ability(dead: bool) -> void:
 		fizzles += 1
 	else:
 		bite_anim = BITE_ANIM
+
+
+## Seconds until a display may start again: the one going on and its rest
+## (the HUD's sweep).
+func display_cooldown() -> float:
+	return display_anim + DISPLAY_REST if display_anim > 0.0 else _display_rest
+
+
+## The ability can be used now as far as the bar goes (the HUD dims its
+## icon otherwise): a breath needs a little and the key let go after it ran
+## dry, a shot its cost.
+func ability_usable() -> bool:
+	if ability == null or vitals.dead:
+		return false
+	if ability.is_breath():
+		return vitals.energy.value >= AbilityRules.BREATH_MIN and not (_breath_spent and input.ability)
+	return vitals.energy.value >= ability.energy_per_use
 
 
 ## The display key: a press on the ground, rested and not displaying

@@ -1,13 +1,14 @@
 class_name Hud
 extends CanvasLayer
-## On-screen bars for the local player's vitals (health, food, water,
-## stamina, the ability bar), the level and XP bar, a death message, a "Creative" tag and a small aiming
-## dot at the screen centre, the frame rate at the top left (an option); for an egg, "Hatching in m:ss" instead of the bars. Only reads state; no game rules here.
-## See docs/design/vitals.md.
+## The RPG HUD (docs/design/rpg_hud.md): one block at the bottom centre with
+## the status chips, health and stamina, the action bar (bite, claw, the
+## ability circle draining with the bar, dig, display; keys and cooldown
+## sweeps), the food and water gauges at its ends, the XP bar and level
+## badge. Also the aiming dot, the target line, the nesting text, "Saved",
+## the frame rate (an option), the home marker and the death message; for an
+## egg, "Hatching in m:ss" instead. Only reads state; no game rules here
+## (HudLayout, StatusRow, ActionCooldowns hold the plain parts).
 
-const BAR_SIZE := Vector2(190.0, 9.0)
-const GAP := 6.0
-const MARGIN := Vector2(18.0, 18.0)
 const COLORS := {
 	"health": Color(0.85, 0.2, 0.18),
 	"food": Color(0.72, 0.45, 0.2),
@@ -16,18 +17,27 @@ const COLORS := {
 	"energy": Color(0.65, 0.4, 0.95),
 }
 const XP_COLOR := Color(0.55, 0.9, 0.45)
-const XP_BAR_HEIGHT := 5.0
-## Room for a human's weapon line under the XP bar (px).
-const WEAPON_LINE := 18.0
-const LABELS := {"health": "Health", "food": "Food", "water": "Water", "stamina": "Stamina", "energy": "Ability"}
 const BACK := Color(0.0, 0.0, 0.0, 0.45)
+const SLOT_BACK := Color(0.05, 0.05, 0.07, 0.6)
+const RIM := Color(1.0, 1.0, 1.0, 0.25)
+const LIT := Color(1.0, 0.85, 0.45, 0.9)
 const TEXT := Color(1.0, 1.0, 1.0, 0.9)
+const DIM := Color(1.0, 1.0, 1.0, 0.35)
 const EXHAUSTED := Color(0.9, 0.3, 0.15)
+## Health below this share pulses; food and water gauges below GAUGE_LOW blink.
+const HEALTH_LOW := 0.25
+const GAUGE_LOW := 0.15
+## Top-left texts (frame rate, nesting) keep this margin.
+const MARGIN := Vector2(18.0, 18.0)
 ## Seconds the quiet "Saved" line stays after a save (the last half fades).
 const SAVED_SECONDS := 2.5
 
 var session: Session
 var _canvas: Control
+var _status := StatusRow.new()
+## What the HUD drew last frame, for scenarios: the layout and the chips.
+var layout: HudLayout
+var chips: Array[Dictionary] = []
 
 
 func _init(p_session: Session = null) -> void:
@@ -77,43 +87,224 @@ func _draw_hud() -> void:
 	if d != null and not v.dead and GameOptions.active().home_marker:
 		_draw_home(font, size, d)
 
-	var bars := Vitals.STATS.size() if d != null else Vitals.STATS.size() - 1
-	var y := size.y - MARGIN.y - bars * (BAR_SIZE.y + GAP) - (XP_BAR_HEIGHT + GAP)
-	if d == null:
-		y -= WEAPON_LINE  # a human's weapon line under the XP bar
-	if session.settings.creative:
-		_canvas.draw_string(font, Vector2(MARGIN.x, y - 6.0), "Creative", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT)
+	layout = HudLayout.compute(size)
 	var blink := int(Time.get_ticks_msec() / 250) % 2 == 0
-	for stat_name in Vitals.STATS:
-		if stat_name == "energy" and d == null:
-			continue  # a human has no ability bar
-		var s := v.stat(stat_name)
-		var color: Color = COLORS[stat_name]
-		if stat_name == "stamina" and v.exhausted:
-			color = EXHAUSTED if blink else color.darkened(0.4)
-		var rect := Rect2(Vector2(MARGIN.x, y), BAR_SIZE)
-		_canvas.draw_rect(rect.grow(1.0), BACK)
-		_canvas.draw_rect(Rect2(rect.position, Vector2(BAR_SIZE.x * s.fraction(), BAR_SIZE.y)), color)
-		var label: String = LABELS[stat_name]
-		if stat_name == "stamina" and v.exhausted:
-			label = "Exhausted"
-		_canvas.draw_string(font, Vector2(rect.end.x + 8.0, rect.end.y + 1.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)
-		y += BAR_SIZE.y + GAP
-	_draw_xp(font, y, session.local_body.experience.xp)
+	_draw_health(font, v)
+	_draw_stamina(font, v, blink)
+	_draw_gauge(layout.food, v.food.fraction(), COLORS["food"], &"meat", layout.food_icon, blink)
+	_draw_gauge(layout.water, v.water.fraction(), COLORS["water"], &"drop", layout.water_icon, blink)
 	if d != null:
-		_draw_hunt(font, y + XP_BAR_HEIGHT + GAP + 2.0)
-	var h := session.local_body as HumanBody
-	if h != null and not v.dead:
-		# The weapon held and what it is doing (a human), under the XP bar.
-		var line := weapon_line(h)
-		if h.is_mounted():
-			line += "      " + ride_line(h)
-		_canvas.draw_string(font, Vector2(MARGIN.x, y + XP_BAR_HEIGHT + GAP + WEAPON_LINE - 4.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT)
+		_draw_action_bar(font, d, v)
+	else:
+		_draw_human_line(font)
+	_draw_xp(font, session.local_body.experience.xp)
+	chips = _status.update(status_state(session))
+	_draw_chips(font)
+	if session.settings.creative:
+		_text(font, layout.creative_at, "Creative", 14, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 200.0)
 
 	if v.dead:
 		var msg := "You died" if v.respawn_in <= 0.0 else "You died. Back in %d s" % ceili(v.respawn_in)
 		_canvas.draw_string(font, Vector2(0.0, size.y * 0.4), msg, HORIZONTAL_ALIGNMENT_CENTER, size.x, 36, Color(1, 0.85, 0.8))
 
+
+# --- What the status row shows -------------------------------------------------
+
+## The local player's statuses for StatusRow.update (see its doc): burning
+## and wet from the server's copy, frozen or slowed from the dragon's own
+## effects and the ground it stands in, carrying, exhausted, the hunt sense.
+static func status_state(s: Session) -> Dictionary:
+	var st := {}
+	if s == null or s.local_body == null:
+		return st
+	var v := s.local_vitals()
+	if v.dead:
+		return st
+	var server := s.local_status()
+	if server.burn_left > 0.0:
+		st[StatusRow.BURNING] = server.burn_left
+	if server.wet_left > 0.0:
+		st[StatusRow.WET] = server.wet_left
+	if v.exhausted:
+		st[StatusRow.EXHAUSTED] = clampf(v.stamina.fraction() / maxf(v.def.exhaustion_recover, 0.01), 0.0, 1.0)
+	var d := s.local_dragon
+	if d == null:
+		return st
+	var fx := d.effects
+	var in_patch := d.patch_slow < 1.0
+	if fx.is_slowed() or in_patch:
+		var cold := fx.is_frozen() or (in_patch and d.patch_cold)
+		st[StatusRow.FROZEN if cold else StatusRow.SLOWED] = INF if in_patch else fx.slow_left
+	if d.motion.load > 0.0:
+		st[StatusRow.CARRYING] = d.motion.load
+	if s.hunting != null:
+		var left: Array = s.hunting.local_left()
+		st[StatusRow.HUNTING] = left[0]
+		st[&"hunt_wait"] = left[1]
+	return st
+
+
+# --- Drawing -------------------------------------------------------------------
+
+func _px(size: float) -> int:
+	return maxi(roundi(size * layout.scale), 8)
+
+
+func _text(font: Font, at: Vector2, text: String, size: float, color: Color,
+		align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER, width: float = 0.0) -> void:
+	var px := _px(size)
+	var w := width * layout.scale
+	var pos := at
+	if align == HORIZONTAL_ALIGNMENT_CENTER:
+		w = maxf(w, 400.0)
+		pos.x -= w * 0.5
+	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
+		pos.x -= w
+	pos.y += px * 0.35
+	_canvas.draw_string(font, pos + Vector2(1.0, 1.0), text, align, w if w > 0.0 else -1.0, px, Color(0, 0, 0, 0.6 * color.a))
+	_canvas.draw_string(font, pos, text, align, w if w > 0.0 else -1.0, px, color)
+
+
+func _bar(rect: Rect2, fraction: float, color: Color) -> void:
+	_canvas.draw_rect(rect.grow(1.0), BACK)
+	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(fraction, 0.0, 1.0), rect.size.y)), color)
+
+
+func _draw_health(font: Font, v: Vitals) -> void:
+	var f := v.health.fraction()
+	var color: Color = COLORS["health"]
+	if f < HEALTH_LOW and not v.dead:
+		color = color.lerp(Color(1.0, 0.55, 0.5), 0.5 + 0.5 * sin(Time.get_ticks_msec() / 120.0))
+	_bar(layout.health, f, color)
+	var r := layout.health
+	_text(font, Vector2(r.get_center().x, r.get_center().y), "%d / %d" % [ceili(v.health.value), roundi(v.health.max_value)], 11, TEXT)
+
+
+func _draw_stamina(font: Font, v: Vitals, blink: bool) -> void:
+	var color: Color = COLORS["stamina"]
+	if v.exhausted:
+		color = EXHAUSTED if blink else color.darkened(0.4)
+	_bar(layout.stamina, v.stamina.fraction(), color)
+	if v.exhausted:
+		_text(font, layout.stamina.get_center(), "Exhausted", 11, TEXT)
+
+
+## An upright gauge filling from the bottom, its icon under it.
+func _draw_gauge(rect: Rect2, fraction: float, color: Color, icon: StringName, icon_at: Vector2, blink: bool) -> void:
+	_canvas.draw_rect(rect.grow(1.0), BACK)
+	var h := rect.size.y * clampf(fraction, 0.0, 1.0)
+	var fill := color
+	if fraction < GAUGE_LOW and blink:
+		fill = EXHAUSTED
+	_canvas.draw_rect(Rect2(rect.position.x, rect.end.y - h, rect.size.x, h), fill)
+	HudIcons.draw(_canvas, icon, icon_at, 7.0 * layout.scale, fill if fraction < GAUGE_LOW else color.lightened(0.2))
+
+
+func _draw_action_bar(font: Font, d: Dragon, v: Vitals) -> void:
+	var dead := v.dead
+	for name: StringName in [&"bite", &"claw", &"dig", &"display"]:
+		var rect: Rect2 = layout.slots[name]
+		var lit := false
+		var cool := 0.0
+		var left := 0.0
+		var key := HudKeys.of(String(name))
+		match name:
+			&"bite":
+				lit = d.motion.load > 0.0
+				cool = d.cooldowns.fraction(ActionCooldowns.BITE)
+				left = d.cooldowns.left(ActionCooldowns.BITE)
+			&"claw":
+				cool = d.cooldowns.fraction(ActionCooldowns.CLAW)
+				left = d.cooldowns.left(ActionCooldowns.CLAW)
+			&"dig":
+				lit = d.digging
+			&"display":
+				lit = d.display_anim > 0.0
+				left = d.display_cooldown()
+				cool = left / (Dragon.DISPLAY_ANIM + Dragon.DISPLAY_REST)
+				key = HudKeys.of("target") + " hold"
+		_canvas.draw_rect(rect, SLOT_BACK)
+		_canvas.draw_rect(rect, LIT if lit else RIM, false, 2.0 if lit else 1.0)
+		HudIcons.draw(_canvas, HudIcons.SLOT_ICONS[name], rect.get_center(), rect.size.x * 0.3, DIM if dead else TEXT)
+		HudIcons.sweep(_canvas, rect.get_center(), rect.size.x * 0.5, cool)
+		if left >= 1.0:
+			_text(font, rect.get_center(), "%d" % ceili(left), 14, TEXT)
+		_text(font, layout.keys[name], key, 11, Color(1, 1, 1, 0.7))
+	_draw_ability(font, d, v)
+
+
+## The ability circle: the bar as a draining ring in the ability's colour,
+## its element icon, the projectile's cooldown, its key.
+func _draw_ability(font: Font, d: Dragon, v: Vitals) -> void:
+	var c := layout.ability_centre
+	var r := layout.ability_radius
+	_canvas.draw_circle(c, r, SLOT_BACK)
+	var ab := d.ability
+	var s := layout.scale
+	if ab == null:
+		_canvas.draw_arc(c, r - 3.0 * s, 0.0, TAU, 48, RIM, 1.0, true)
+		HudIcons.draw(_canvas, &"", c, r * 0.4, DIM)
+	else:
+		var color := ab.color
+		color.a = 1.0
+		if d.breathing:
+			var glow := color
+			glow.a = 0.25 + 0.1 * sin(Time.get_ticks_msec() / 80.0)
+			_canvas.draw_circle(c, r * 0.85, glow)
+		HudIcons.ring(_canvas, c, r - 4.0 * s, 6.0 * s, v.energy.fraction(), color)
+		var usable := d.ability_usable()
+		var icon_color := color if usable else Color(color.darkened(0.5), 0.55)
+		HudIcons.draw(_canvas, ab.icon, c, r * 0.5, icon_color)
+		if not ab.is_breath():
+			HudIcons.sweep(_canvas, c, r * 0.72, d.cooldowns.fraction(ActionCooldowns.ABILITY))
+	var key_at: Vector2 = layout.keys[&"ability"]
+	var key := HudKeys.of("ability")
+	var box := Rect2(key_at - Vector2(13.0, 8.0) * s, Vector2(26.0, 16.0) * s)
+	_canvas.draw_rect(box, Color(0.05, 0.05, 0.07, 0.85))
+	_canvas.draw_rect(box, RIM, false, 1.0)
+	_text(font, key_at, key, 11, TEXT)
+
+
+## A human: the weapon held (and the horse) where the action bar would be.
+func _draw_human_line(font: Font) -> void:
+	var h := session.local_body as HumanBody
+	if h == null or h.vitals.dead:
+		return
+	var line := weapon_line(h)
+	if h.is_mounted():
+		line += "      " + ride_line(h)
+	_text(font, Vector2(layout.bar.get_center().x, layout.ability_centre.y), line, 14, TEXT)
+
+
+## The level badge at the right end of a thin bar of the way to the next.
+func _draw_xp(font: Font, xp: float) -> void:
+	var level := LevelRules.level_for(xp)
+	var top := level >= LevelRules.def().max_level
+	_bar(layout.xp, 1.0 if top else LevelRules.progress(xp), XP_COLOR)
+	var c := layout.badge_centre
+	_canvas.draw_circle(c, layout.badge_radius, Color(0.05, 0.05, 0.07, 0.85))
+	_canvas.draw_arc(c, layout.badge_radius, 0.0, TAU, 24, Color(1.0, 0.82, 0.3) if top else XP_COLOR, 1.5, true)
+	_text(font, c, str(level), 11, TEXT)
+
+
+func _draw_chips(font: Font) -> void:
+	var r := layout.chip_radius
+	for i in chips.size():
+		var chip: Dictionary = chips[i]
+		var id: StringName = chip["id"]
+		var c := layout.chip_at(i, chips.size())
+		var color: Color = HudIcons.STATUS_COLORS.get(id, TEXT)
+		if chip["dim"]:
+			color.a = 0.45
+		_canvas.draw_circle(c, r, SLOT_BACK)
+		HudIcons.ring(_canvas, c, r - 1.5 * layout.scale, 2.5 * layout.scale, float(chip["ring"]), color, Color(0, 0, 0, 0.35))
+		HudIcons.draw(_canvas, HudIcons.STATUS_ICONS.get(id, &""), c, r * 0.55, color)
+		var text: String = chip["text"]
+		if text != "":
+			_text(font, c + Vector2(0.0, r + 7.0 * layout.scale), text, 11, Color(1, 1, 1, 0.45 if chip["dim"] else 0.85))
+
+
+# --- Lines and markers kept from the old HUD -----------------------------------
 
 ## The local dragon's target (R) under the aiming dot: "Deer, 23 m".
 func _draw_target(font: Font, size: Vector2) -> void:
@@ -176,43 +367,6 @@ func _draw_home(_font: Font, size: Vector2, d: Dragon) -> void:
 	rim.a = alpha
 	_canvas.draw_circle(at, HomeMarker.RADIUS, fill)
 	_canvas.draw_arc(at, HomeMarker.RADIUS, 0.0, TAU, 24, rim, 1.5, true)
-
-
-## The hunt sense under the XP bar: "Hunting" with a bar emptying while
-## it lasts; after it, a dim bar charging back (and "in 12 s" until it may
-## start again); nothing when full.
-func _draw_hunt(font: Font, y: float) -> void:
-	var hunting := session.hunting
-	if hunting == null:
-		return
-	var left: Array = hunting.local_left()
-	var rect := Rect2(Vector2(MARGIN.x, y), Vector2(BAR_SIZE.x, 3.0))
-	if left[0] > 0.0:
-		_canvas.draw_rect(rect.grow(1.0), BACK)
-		_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * hunting.local_charge(), rect.size.y)), HuntService.ANIMAL_TINT)
-		_canvas.draw_string(font, Vector2(rect.end.x + 8.0, rect.end.y + 3.0), "Hunting (%s: stop)" % InputDefaults.key_name("hunt"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)
-		return
-	var charge := hunting.local_charge()
-	if charge >= 0.999:
-		return
-	var dim := HuntService.ANIMAL_TINT
-	dim.a = 0.45
-	_canvas.draw_rect(rect.grow(1.0), BACK)
-	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * charge, rect.size.y)), dim)
-	var label := "Hunt sense in %d s" % ceili(left[1]) if left[1] > 0.0 else "Hunt sense"
-	_canvas.draw_string(font, Vector2(rect.end.x + 8.0, rect.end.y + 3.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.45))
-
-
-## The level and a thin bar of the way to the next one, under the vitals.
-func _draw_xp(font: Font, y: float, xp: float) -> void:
-	var level := LevelRules.level_for(xp)
-	var rect := Rect2(Vector2(MARGIN.x, y), Vector2(BAR_SIZE.x, XP_BAR_HEIGHT))
-	_canvas.draw_rect(rect.grow(1.0), BACK)
-	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * LevelRules.progress(xp), rect.size.y)), XP_COLOR)
-	var label := "Level %d" % level
-	if level >= LevelRules.def().max_level:
-		label += " (max)"
-	_canvas.draw_string(font, Vector2(rect.end.x + 8.0, rect.end.y + 3.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)
 
 
 ## "Saved" at the bottom right for a moment after a save (autosave too).
