@@ -116,7 +116,7 @@ Press Mouse 1 → **bite** (client asks the server; the host calls directly). Th
 
 Releasing Mouse 1 drops what is carried from the mouth (see **Dropping** below). Carried things follow the carrier's mouth on every machine (the carrier's net id is in the item or creature state; clients place them from the carrier's interpolated dragon). Load slows flight: `DragonMotion.load` = carried mass / `carry_capacity` lowers flap climb and flap speed by up to 50 %.
 
-**Cling to a tree**: pressing Mouse 1 in the air or on the ground with nothing to bite and a tree trunk (flora with `climbable`, i.e. trees) within 3 m of the chest → the dragon clings: new `DragonMode.CLING`, held in place (no gravity, no drain beyond resting), wings folded, body pitched up. Release Mouse 1 → it drops into AIR mode (can glide off) or GROUND. Decided by the client for its own dragon (deterministic flora; own movement is client-predicted, rule 1); the server's move check sees a dragon that does not move.
+**Cling to a tree** (replaced 2026-12-27 by climbing, `docs/design/climbing.md`: a bite near a trunk now starts a climb; nothing needs holding): pressing Mouse 1 in the air or on the ground with nothing to bite and a tree trunk (flora with `climbable`, i.e. trees) within 3 m of the chest → the dragon clings: new `DragonMode.CLING`, held in place (no gravity, no drain beyond resting), wings folded, body pitched up. Release Mouse 1 → it drops into AIR mode (can glide off) or GROUND. Decided by the client for its own dragon (deterministic flora; own movement is client-predicted, rule 1); the server's move check sees a dragon that does not move.
 
 ### Dropping (owner request 2026-11-25)
 

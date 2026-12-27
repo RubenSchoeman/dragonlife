@@ -54,8 +54,9 @@ func start(world: World) -> void:
 
 ## The player's own dragon: give it the means to decide on clinging.
 func attach(d: Dragon) -> void:
-	d.find_trunk = func(point: Vector3, reach: float) -> bool: return not trees.nearest_trunk(point, reach).is_empty()
+	d.find_trunk = func(point: Vector3, reach: float) -> Dictionary: return trees.nearest_trunk(point, reach)
 	d.has_bite_target = func() -> bool: return _something_to_bite(d)
+	d.climbs = true
 
 
 ## Every physics tick, after the dragons moved (all machines).

@@ -31,6 +31,10 @@ extends Resource
 @export var swim_sprint_stamina := 6.0
 @export var flap_stamina := 8.0
 @export var flap_sprint_stamina := 14.0
+## Climbing (a dragon): crawling, sprinting up, hanging still.
+@export var climb_stamina := 7.0
+@export var climb_sprint_stamina := 12.0
+@export var hang_stamina := 1.5
 ## Stamina regained per second at rest / while gliding, after this delay (s).
 @export var stamina_regen := 20.0
 @export var glide_stamina_regen := 8.0

@@ -65,6 +65,9 @@ var vertical_speed := 0.0
 ## Slope of the ground along the heading under the legs (rad, + uphill),
 ## while standing or walking.
 var ground_pitch := 0.0
+## Climbing: how steeply the body lies on the surface it holds (rad; π/2 on
+## a wall). See docs/design/climbing.md.
+var climb_pitch := PI * 0.5
 var flapping := false
 ## Scratching at the ground with the front claws.
 var digging := false
@@ -282,8 +285,8 @@ func _body(delta: float, in_air: bool) -> void:
 	var stride := _walk_phase / TAU
 	var ground := 1.0 - _air - _swim
 	var bound := _run * _gait * ground
-	# Clinging to a trunk: reared up against it.
-	pitch = lerpf(pitch, 1.0, _cling)
+	# Climbing: the belly on the surface it holds.
+	pitch = lerpf(pitch, climb_pitch, _cling)
 	# Displaying: reared up on the hind legs.
 	pitch = lerpf(pitch, DISPLAY_REAR, _display)
 	var blend := 1.0 - exp(-delta * 5.0)
@@ -312,7 +315,7 @@ func _body(delta: float, in_air: bool) -> void:
 
 
 ## Bite (jaw open, head snaps down), grip (jaw shut, head low), claw
-## (right fore leg swipes forward and down), cling (fore legs up the trunk).
+## (right fore leg swipes forward and down).
 func _strike() -> void:
 	var snap := sin(_bite * PI * 0.5)
 	var open := snap * (0.0 if gripping and not biting else 1.0)
@@ -336,10 +339,6 @@ func _strike() -> void:
 			var lower := StringName("leg_%s_lower" % leg)
 			rotations[upper] = (rotations.get(upper, Quaternion.IDENTITY) as Quaternion).slerp(Quaternion(Vector3.RIGHT, 0.9), _display)
 			rotations[lower] = (rotations.get(lower, Quaternion.IDENTITY) as Quaternion).slerp(Quaternion(Vector3.RIGHT, 1.1), _display)
-	if _cling > 0.0:
-		for leg: StringName in [&"fl", &"fr"]:
-			var upper := StringName("leg_%s_upper" % leg)
-			rotations[upper] = (rotations.get(upper, Quaternion.IDENTITY) as Quaternion).slerp(Quaternion(Vector3.RIGHT, 1.3), _cling)
 
 
 ## Straight into the dead pose, no blending (a dead dragon's corpse).

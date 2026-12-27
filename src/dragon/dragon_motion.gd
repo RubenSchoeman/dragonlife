@@ -40,6 +40,19 @@ var roll := 0.0
 ## player's camera turns with the dragon; PlayerController).
 var bank_turn := 0.0
 var _off_ground_time := 0.0
+## Climbing (docs/design/climbing.md): false forbids it (out of stamina, an
+## egg); the surface the body is beside this tick (Dragon._climb_surface;
+## empty: none looked for or found); how high (m) the feet must rise to top
+## out over a ledge.
+var climb_allowed := true
+var surface: Dictionary = {}
+var mantle_rise := 1.5
+## The normal of the surface held (zero when not climbing).
+var climb_normal := Vector3.ZERO
+var _climb_cooldown := 0.0
+var _mantle := 0.0
+var _mantle_in := Vector3.ZERO
+var _flap_was := false
 
 ## Every dragon's air_drift times this (console `drift`, for tuning).
 static var drift_scale := 1.0
@@ -108,6 +121,13 @@ func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -
 	var sprint := input.sprint and sprint_allowed
 	flapping = false
 	tucked = false
+	var flap_pressed := input.flap and not _flap_was
+	_flap_was = input.flap
+	_climb_cooldown = maxf(_climb_cooldown - delta, 0.0)
+	if (mode == DragonMode.GROUND or mode == DragonMode.AIR) and climb_allowed and not limp \
+			and _climb_cooldown == 0.0 and DragonClimb.grabs(surface, forward(), input.move):
+		start_cling()
+		flap_pressed = false  # a flap held while flying in does not push off
 	# Deep enough to float: start swimming (but not while leaping out).
 	if mode != DragonMode.SWIM and submersion > def.float_depth and velocity.y <= 0.0:
 		mode = DragonMode.SWIM
@@ -142,11 +162,10 @@ func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -
 			else:
 				_step_air(input, wants_flap, sprint, delta)
 		DragonMode.CLING:
-			if not input.bite or limp:
-				# Let go: drop off the trunk (and glide away if in the air).
-				mode = DragonMode.GROUND if on_floor else DragonMode.AIR
-				_off_ground_time = 0.0 if on_floor else def.fall_grace + 1.0
-			velocity = Vector3.ZERO
+			_step_climb(input, sprint, flap_pressed, on_floor, delta)
+	if mode != DragonMode.CLING:
+		climb_normal = Vector3.ZERO
+		_mantle = 0.0
 	if mode != DragonMode.AIR:
 		roll = 0.0
 	turn_rate = angle_difference(old_yaw, yaw) / delta if delta > 0.0 else 0.0
@@ -200,11 +219,67 @@ func _step_swim(input: DragonInput, sprint: bool, submersion: float, delta: floa
 	velocity.y = move_toward(velocity.y, climb, def.swim_accel * 2.0 * delta)
 
 
-## Holds on to a tree trunk: no movement until the bite key is let go.
+## Grabs the surface (`surface`) and starts climbing it.
 func start_cling() -> void:
 	mode = DragonMode.CLING
 	velocity = Vector3.ZERO
 	flapping = false
+	_mantle = 0.0
+
+
+## Climbing: crawls over the surface; tops out over a ledge, stands up where
+## it becomes a floor, lets go with flap or descend, or when the surface is
+## lost or the dragon can no longer hold on. See docs/design/climbing.md.
+func _step_climb(input: DragonInput, sprint: bool, flap_pressed: bool, on_floor: bool, delta: float) -> void:
+	_off_ground_time = 0.0
+	if _mantle > 0.0:
+		# Hopping over a ledge: a short ballistic arc onto the top.
+		_mantle -= delta
+		velocity.y -= def.gravity * delta
+		# The wall stops it moving in while it rises: keep pushing in.
+		velocity.x = _mantle_in.x
+		velocity.z = _mantle_in.z
+		if (on_floor and velocity.y <= 0.0) or _mantle <= 0.0:
+			_leave_climb(on_floor)
+		return
+	if limp or not climb_allowed:
+		_leave_climb(on_floor)  # slips off
+		return
+	if bool(surface.get("ledge", false)) and input.move.y > DragonClimb.FORWARD and climb_normal != Vector3.ZERO:
+		velocity = DragonClimb.mantle(climb_normal, mantle_rise, def.gravity)
+		_mantle_in = Vector3(velocity.x, 0.0, velocity.z)
+		_mantle = DragonClimb.MANTLE_TIME
+		return
+	if DragonClimb.lost(surface):
+		_leave_climb(on_floor)
+		return
+	var n: Vector3 = surface["normal"]
+	if DragonClimb.is_floor(surface) or (on_floor and input.move.y < 0.0):
+		_leave_climb(true)
+		return
+	if flap_pressed:
+		velocity = DragonClimb.push_off(n)
+		_leave_climb(false)
+		return
+	if input.descend:
+		velocity = DragonClimb.drop(n)
+		_leave_climb(false)
+		return
+	climb_normal = n
+	_turn_toward(DragonClimb.facing_of(n, forward()), def.ground_turn_rate, delta)
+	var speed := def.climb_speed * speed_factor * (DragonClimb.SPRINT if sprint else 1.0)
+	velocity = DragonClimb.velocity(surface, forward(), input.move, speed)
+
+
+## Stops climbing: stands (`on_floor`) or falls/flies (keeping `velocity`);
+## no grabbing again for a moment.
+func _leave_climb(on_floor: bool) -> void:
+	mode = DragonMode.GROUND if on_floor else DragonMode.AIR
+	_off_ground_time = 0.0 if on_floor else def.fall_grace + 1.0
+	if on_floor:
+		velocity.y = minf(velocity.y, 0.0)
+	_climb_cooldown = DragonClimb.COOLDOWN
+	_mantle = 0.0
 
 
 ## Simple "arcade" flight: forward speed and vertical speed each go toward a

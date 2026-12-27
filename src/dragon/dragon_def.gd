@@ -93,6 +93,9 @@ extends BodyDef
 @export_group("Ground")
 @export var walk_speed := 5.0
 @export var run_speed := 11.0
+## Crawling over a steep surface (m/s); sprint × DragonClimb.SPRINT.
+## See docs/design/climbing.md.
+@export var climb_speed := 3.5
 @export var ground_accel := 25.0
 @export var ground_turn_rate := 4.0
 @export var gravity := 22.0

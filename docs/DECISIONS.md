@@ -1203,3 +1203,16 @@ Design note `docs/design/kin.md`, "Forgiving targeting".
 | Tap on the target | Goes on to the next best near the dot (and round again); alone, it clears it. A press on it keeps it, so a hold still opens its menu | Cycling without a second key; to be confirmed by the owner |
 | Line of sight | None | Tried: a small rise the look grazed hid a deer in plain aim; the ring shows a hidden pick before the press |
 | R target's look | Drawn like the nest's marker: a small translucent filled circle locked on the target (on the screen's edge toward it when off screen) and a thin ring of the same size on what a tap of R would pick; no line from the head (`TargetLine` removed) | Owner play-test 2026-12-27, after corner brackets and the Phase 31 light line |
+
+## Side branch `feature/climbing` (2026-12-27): dragons climb any surface
+
+Design note `docs/design/climbing.md`.
+
+| Decision | Choice | Why |
+|---|---|---|
+| How a climb starts | Automatic: forward held into a surface steeper than the walkable 55° within 0.8 m, facing it; 0.6 s after letting go it will not grab again | Owner's pick (2026-12-27) over a climb key or the old bite-hold |
+| Which surfaces | Anything on the terrain collision layer (voxels, ancient trees, castle and farm buildings, ice) by rays from the body's centre, plus plain forest trunks as cylinders from `FloraFinder` | "Any surface, trees included"; forest trunks have no collision |
+| Mode | The old `DragonMode.CLING`, now meaning climbing; the bite-hold cling is gone, a bite near a trunk grabs it as a climb | No network or save change; the move check already smooths CLING climbs |
+| Letting go | Flap pushes off into the air, descend drops, lost surface → air, a lip pressed up → mantle hop | One key to leave and fly on, as a jump off a wall |
+| Cost | New activities appended to `VitalsActivity`: CLIMB 7/s, CLIMB_SPRINT 12/s, HANG 1.5/s; exhausted → slips off; server refuses an exhausted climb over 0.5 m/s | Owner: "climbing slowly uses stamina"; appended so old indices hold |
+| Look | Body pitched to the surface around the hips (`climb_pitch`, at most 2.0 rad), walk gait crawl, wings folded | Belly on the wall; overhangs past 2 rad would turn the body against its heading |

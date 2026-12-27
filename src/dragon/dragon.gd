@@ -77,10 +77,18 @@ var ability_pressed := false
 ## Times the key was pressed with too little in the bar (the owner's screen
 ## shows a puff).
 var fizzles := 0
-## Whether there is an animal or food in reach to bite, and a tree trunk
-## to cling to (set by the Session; plain functions of this dragon).
+## Whether there is an animal or food in reach to bite, and the plain tree
+## trunk nearest a point within a reach (FloraFinder.nearest_trunk's record;
+## empty: none), to climb (set by the Session; plain functions of this dragon).
 var has_bite_target: Callable
 var find_trunk: Callable
+## Climbs steep surfaces when walked or flown into (a player's dragon; NPC
+## pilots do not climb yet). See docs/design/climbing.md.
+var climbs := false
+## The wall the body was pressed against in the last move (zero: none).
+var _wall_normal := Vector3.ZERO
+## Puppets: the normal of the surface it is seen climbing (posing only).
+var _puppet_climb_normal := Vector3.ZERO
 
 ## Puppets only: the last network state said this dragon is dead.
 var _puppet_dead := false
@@ -292,6 +300,7 @@ func _do_physics_process(delta: float) -> void:
 	var tired := vitals.exhausted or dead
 	motion.flap_allowed = not tired and stage.can_fly
 	motion.sprint_allowed = not tired
+	motion.climb_allowed = climbs and not tired and not egg
 	motion.limp = dead
 	if dead:
 		effects.clear()
@@ -328,7 +337,9 @@ func _do_physics_process(delta: float) -> void:
 		motion.velocity = autopilot.velocity_at(global_position, world.shape.height_at(global_position.x, global_position.z) if world != null else 0.0)
 		motion.yaw = CircleFlight.yaw_of(motion.velocity, motion.yaw)
 	else:
-		motion.step(_no_input if still else input, is_on_floor(), submersion(), delta)
+		var step_input := _no_input if still else input
+		motion.surface = _climb_surface(step_input.move) if climbs and DragonClimb.wants_probe(motion.mode, step_input.move) and not inert else {}
+		motion.step(step_input, is_on_floor(), submersion(), delta)
 	rotation.y = motion.yaw
 	var knock := effects.knock_velocity()
 	# A storm's wind shoves a flier about (the same on client and server).
@@ -336,6 +347,7 @@ func _do_physics_process(delta: float) -> void:
 	velocity = motion.velocity + knock + storm_gust
 	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND and knock == Vector3.ZERO else 0.0
 	move_and_slide()
+	_wall_normal = get_wall_normal() if is_on_wall() else Vector3.ZERO
 	motion.velocity = velocity - knock - storm_gust
 
 
@@ -367,9 +379,11 @@ func _do_process(_delta: float) -> void:
 		return
 	var anim := model.animator
 	anim.mode = motion.mode
-	anim.speed = motion.horizontal_speed()
+	# Climbing is mostly up and down: the legs crawl at the whole speed.
+	anim.speed = motion.velocity.length() if motion.mode == DragonMode.CLING else motion.horizontal_speed()
 	anim.vertical_speed = motion.velocity.y
 	anim.ground_pitch = _ground_pitch() if motion.mode == DragonMode.GROUND else 0.0
+	anim.climb_pitch = _climb_pitch()
 	anim.turn_rate = motion.turn_rate
 	anim.flapping = motion.flapping
 	anim.tucked = motion.tucked
@@ -453,16 +467,104 @@ func _update_display(unable: bool, delta: float) -> void:
 		display_anim = DISPLAY_ANIM
 
 
-## Bite pressed with nothing to bite in reach: hold on to a tree trunk
-## near the chest, if there is one. Decided here for the player's own
-## dragon (trees are the same on every machine).
+## Bite pressed with nothing to bite in reach: climb a tree trunk near the
+## chest, if there is one. Decided here for the player's own dragon (trees
+## are the same on every machine).
 func _try_cling() -> void:
-	if is_egg() or motion.mode == DragonMode.SWIM or not find_trunk.is_valid():
+	if is_egg() or motion.mode == DragonMode.SWIM or motion.mode == DragonMode.CLING or not find_trunk.is_valid():
+		return
+	if not motion.climb_allowed:
 		return
 	if has_bite_target.is_valid() and has_bite_target.call():
 		return
-	if find_trunk.call(chest(), def.cling_reach):
+	if not (find_trunk.call(chest(), def.cling_reach) as Dictionary).is_empty():
 		motion.start_cling()
+
+
+## The body capsule's radius and half its height (m).
+func _capsule() -> Vector2:
+	var shape := get_node_or_null("Body") as CollisionShape3D
+	var capsule := shape.shape as CapsuleShape3D if shape != null else null
+	if capsule == null:
+		return Vector2(def.body_radius * 1.4, (def.leg_length + def.body_radius * 1.6) * 0.5)
+	return Vector2(capsule.radius, capsule.height * 0.5)
+
+
+## The surface to climb beside the body (DragonClimb's dictionary; empty:
+## none). Rays from the capsule's centre at the terrain layer (voxels,
+## ancient trees, buildings): forward, and while climbing toward the held
+## surface and a little above and below it; plain trunks from `find_trunk`.
+## Climbing up, `ledge` says a floor lies just over the top within reach.
+## See docs/design/climbing.md.
+func _climb_surface(move: Vector2) -> Dictionary:
+	var cap := _capsule()
+	var centre := global_position + Vector3.UP * cap.y
+	var climbing := motion.mode == DragonMode.CLING
+	var reach := cap.x + (DragonClimb.LOSE if climbing else DragonClimb.GRAB) + 0.2
+	var space := get_world_3d().direct_space_state
+	var fwd := motion.forward()
+	var best := {}
+	var n := motion.climb_normal
+	var rays: Array[Vector3] = [fwd]
+	var lower := Vector3.ZERO
+	if climbing and n != Vector3.ZERO:
+		var u := DragonClimb.up_along(n, fwd)
+		lower = (-n - u * 0.6).normalized()
+		rays = [-n, (-n + u * 0.6).normalized(), lower, fwd]
+	for dir in rays:
+		var hit := _terrain_ray(space, centre, centre + dir * reach)
+		if hit.is_empty():
+			continue
+		var s := DragonClimb.ray_surface(centre, hit["position"], hit["normal"], cap.x)
+		if dir == lower and DragonClimb.is_floor(s):
+			continue  # the ground at the foot of the wall, not a way on
+		best = DragonClimb.nearer(best, s)
+	if _wall_normal != Vector3.ZERO:
+		# Pressed against it: the body touches it (where the rays may miss,
+		# as at the curved foot of a wall).
+		best = DragonClimb.nearer(best, {"gap": 0.0, "normal": _wall_normal, "at_y": centre.y, "top": INF})
+	if find_trunk.is_valid():
+		var t: Dictionary = find_trunk.call(centre, reach)
+		if not t.is_empty():
+			var scale := float(t["scale"])
+			best = DragonClimb.nearer(best, DragonClimb.trunk_surface(centre, t["position"], scale,
+					(t["def"] as FloraDef).trunk_height * scale, cap.x))
+	if climbing and n != Vector3.ZERO and move.y > DragonClimb.FORWARD and float(best.get("top", INF)) == INF:
+		# A ledge: looking down just past the wall's face from above the head.
+		var into := Vector3(-n.x, 0.0, -n.z)
+		if into.length() > 0.2:
+			var start := centre + into.normalized() * (cap.x + DragonClimb.HOLD + 0.6) + Vector3.UP * cap.y
+			var hit := _terrain_ray(space, start, start + Vector3.DOWN * cap.y * 2.0)
+			if not hit.is_empty() and (hit["normal"] as Vector3).y > DragonClimb.FLOOR_Y:
+				var rise := (hit["position"] as Vector3).y - global_position.y
+				if rise > -0.2 and rise < cap.y * 2.0:
+					if best.is_empty():
+						best = {"gap": DragonClimb.LOSE, "normal": n, "at_y": centre.y, "top": INF}
+					best["ledge"] = true
+					motion.mantle_rise = maxf(rise, 0.0)
+	return best
+
+
+func _terrain_ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, LAYER_TERRAIN)
+	query.hit_back_faces = false
+	query.hit_from_inside = false
+	return space.intersect_ray(query)
+
+
+## How steeply the body lies on what it climbs (rad, for the animator): the
+## held surface's; a puppet looks for it with one ray forward.
+func _climb_pitch() -> float:
+	if motion.mode != DragonMode.CLING:
+		return 0.0
+	var n := motion.climb_normal
+	if not simulated:
+		var cap := _capsule()
+		var centre := global_position + Vector3.UP * cap.y
+		var hit := _terrain_ray(get_world_3d().direct_space_state, centre, centre + motion.forward() * (cap.x + DragonClimb.LOSE))
+		_puppet_climb_normal = hit["normal"] if not hit.is_empty() else Vector3.ZERO
+		n = _puppet_climb_normal
+	return DragonClimb.pitch_of(n) if n != Vector3.ZERO else PI * 0.5
 
 
 ## Lying dead: the vitals say so (the server's real ones, or the owner's
@@ -585,6 +687,8 @@ func buried_point(at: Vector3) -> Vector3:
 func move_refusal(exhausted_seconds: float, from: DragonState, to: DragonState, climb: float) -> String:
 	if not MoveCheck.flap_ok(def, exhausted_seconds, from, to, climb):
 		return "flapping while exhausted"
+	if not MoveCheck.climb_ok(exhausted_seconds, from, to, climb):
+		return "climbing while exhausted"
 	return ""
 
 

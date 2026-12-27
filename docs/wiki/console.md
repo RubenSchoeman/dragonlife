@@ -13,6 +13,8 @@ These are the most useful ones for playing and testing.
 | `where` | Your position, height and biome |
 | `tp <x> <z>` | Teleport (a dragon 30 m up; a human on the ground) |
 | `vitals` | Your bars as numbers |
+| `climb` | What your dragon is climbing (surface, speed, stamina) |
+| `climb pit [depth]` | Dig a steep shaft round your dragon to practise climbing out (default 10 m) |
 | `setvital <bar> <value>` | Set a bar (`health`, `food`, `water`, `stamina`, `energy`) |
 | `hurt <n>` / `kill` / `respawn` | Take damage, die, start the next life now |
 | `age` | Your age, stage and when you grow next |
