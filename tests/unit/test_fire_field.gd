@@ -460,3 +460,28 @@ func test_scorch_map_paints_and_ages() -> void:
 	m.update(Vector3(1000.0, 0.0, 0.0), 0.0)
 	assert_eq(m.repaints, n + 1, "moved far: repainted round the camera")
 	assert_eq(m.sample(4.0, 4.0).x, 0.0, "the old place is off the map now")
+
+
+func test_burnt_land_saves_and_loads() -> void:
+	var f := FireField.new()
+	f.game_now = 100.0
+	f.light_plant(_plant("a", Vector3(1, 2, 3), _def(1.0, true, 10.0), 1.5), 0.0, f.new_blaze())
+	_run(f, 0.0, 11.0)
+	f.game_now = 120.0
+	f.knock(_plant("k", Vector3(9, 0, 9), _def()), 0.0)
+	f.add_scar(Vector3(40.0, 0.0, 40.0), 2.0)
+	var data := JSON.parse_string(JSON.stringify(f.to_save())) as Dictionary
+	var g := FireField.new()
+	var hidden := g.burnt
+	g.from_save(data)
+	assert_same(g.burnt, hidden, "the finders' hidden set is the same dictionary")
+	assert_eq(g.burnt.keys().size(), 2)
+	assert_eq(g.burnt["a"][0], Vector3(1, 2, 3))
+	assert_eq(g.burnt["a"][3], f.burnt["a"][3], "grows back at the same game time")
+	assert_true(g.burnt["k"][4], "still knocked, not burnt")
+	assert_eq(g.scars.size(), f.scars.size())
+	assert_true(g.is_scorched(Vector3(40.0, 0.0, 40.0)), "the charred ground is back")
+	g.step(0.0, 0.25, f.burnt["a"][3] + 1.0)
+	assert_false(g.burnt.has("a"), "and does grow back after loading")
+	g.from_save({})
+	assert_true(g.burnt.is_empty() and g.scars.is_empty(), "an empty save clears it")

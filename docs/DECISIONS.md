@@ -1258,7 +1258,7 @@ Design note `docs/design/rpg_hud.md`.
 | Charred ground | Scars (x, z, radius, game time) in `FireField`; black for half of 3 in-game days then fading; grass gone a quarter, back by 95 % | "Black where it burned ... a few days in game to become normal again" |
 | Regrowth time | Burnt plants and scars in game time (WorldClock seconds): 3 days; knocked plants 1.5 days (was 30 real minutes, the same at normal speed) | The owner asked for in-game days; the time menu and `time` now speed it up |
 | Drawing the char | Float texture (cover, cover × burn time) round the camera; shaders fade by age | Painted once per scar, never repainted as it fades; one texture lookup in the terrain and grass shaders |
-| Not saved | Scars and burnt plants are still not saved | As before (rule 7 unchanged, no save migration); a reload brings the land back. Open question for the owner |
+| Saved | Burnt plants, knocked plants and scars in world.json `fire`, world format 7 (migration adds an empty one); burning fires are not saved | Owner: yes, save them (2026-12-27); three game days outlast a play session, so without saving a reload would undo the fire |
 | Protocol | 39 (`scar_sync` RPC) | New RPC |
 | Sun and moon | `sky.gdshader` replaces `ProceduralSkyMaterial`: 10-sided sun 0.065 rad, 12-sided moon 0.055 rad with craters and phases (8-day cycle, swings ±1.1 rad off opposite the sun), stars | "Bigger and more visible"; flat polygons match the low-poly look; no TIME so the sky is not redrawn every frame |
 | HUD style | `HudStyle`: oak, iron, brass, parchment plaques, serif system font; layout unchanged | Medieval look without art files (rule 8) and without moving anything the tests and players know |

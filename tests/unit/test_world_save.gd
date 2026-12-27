@@ -37,6 +37,7 @@ func _sample() -> WorldSave:
 
 func test_round_trip() -> void:
 	var s := _sample()
+	s.fire = {"burnt": [["p1", 1.0, 2.0, 3.0, 1.5, "pine", 5000.0, false]], "scars": [[4.0, 5.0, 2.2, 4000.0]]}
 	assert_false(s.exists())
 	assert_eq(s.write(), OK)
 	assert_true(s.exists())
@@ -72,6 +73,8 @@ func test_round_trip() -> void:
 	assert_almost_eq(plot.at, 40.5, 0.0001)
 	assert_eq(int(back.farms["4_-2/1"]["farmers"]), 2)
 	assert_almost_eq(float(back.farms["4_-2/1"]["store"]["milk"]), 2.5, 0.0001, "the store comes back")
+	assert_eq((back.fire["scars"] as Array).size(), 1, "charred ground comes back")
+	assert_eq(str((back.fire["burnt"] as Array)[0][0]), "p1", "burnt plants come back")
 
 
 func test_a_format_1_farms_file_loads() -> void:

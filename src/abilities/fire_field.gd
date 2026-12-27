@@ -432,6 +432,48 @@ func _light_grass_at(s: FireSpot, at: Vector2, now: float) -> FireSpot:
 	return light_ground(g, now, s.blaze, true)
 
 
+# --- Saving -------------------------------------------------------------------
+
+## What the world save keeps (world.json "fire"): the burnt and knocked-down
+## plants and the charred ground, with their game times. Burning fires are
+## not kept (a save in the middle of a fire comes back put out).
+func to_save() -> Dictionary:
+	var plants := []
+	for key: String in burnt:
+		var b: Array = burnt[key]
+		var foot: Vector3 = b[0]
+		plants.append([key, foot.x, foot.y, foot.z, float(b[1]), String(b[2]), float(b[3]), bool(b[4]) if b.size() > 4 else false])
+	var marks := []
+	for sc: Array in scars.values():
+		marks.append([float(sc[0]), float(sc[1]), float(sc[2]), float(sc[3])])
+	return {"burnt": plants, "scars": marks}
+
+
+## Puts back what to_save kept (the burnt dictionary stays the same object:
+## the plant finders hold it as their hidden set).
+func from_save(d: Dictionary) -> void:
+	burnt.clear()
+	_next_regrow = INF
+	for r: Variant in d.get("burnt", []):
+		if not r is Array or (r as Array).size() < 8:
+			continue
+		var at := float(r[6])
+		burnt[str(r[0])] = [Vector3(float(r[1]), float(r[2]), float(r[3])), float(r[4]), StringName(str(r[5])), at, bool(r[7])]
+		_next_regrow = minf(_next_regrow, at)
+	scars.clear()
+	_scar_cells.clear()
+	_next_fade = INF
+	var keep_now := game_now
+	for r: Variant in d.get("scars", []):
+		if not r is Array or (r as Array).size() < 4:
+			continue
+		game_now = float(r[3])
+		add_scar(Vector3(float(r[0]), 0.0, float(r[1])), float(r[2]))
+	game_now = keep_now
+	scar_version += 1
+	version += 1
+
+
 # --- Scars --------------------------------------------------------------------
 
 ## Game seconds a scar lasts (SCAR_DAYS in-game days).

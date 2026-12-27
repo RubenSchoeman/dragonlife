@@ -55,8 +55,8 @@ Each world is a folder:
 Options are kept in `options.cfg` in the folder above `saves`.
 
 - The game saves every minute by default, when you leave through the menu, and when you close the window. Killing the game (Ctrl+C) can lose up to a minute.
-- A save keeps the seed, the difficulty, the time, every player's dragon (species, age, vitals, XP, upgrades, generation), dug holes, nests with their mates, eggs and young, and items and bodies lying about.
-- Not saved: animals, wild dragons and eaten plants. They are made fresh from the seed.
+- A save keeps the seed, the difficulty, the time, every player's dragon (species, age, vitals, XP, upgrades, generation), dug holes, nests with their mates, eggs and young, items and bodies lying about, and burnt land (charred ground and burnt or felled trees, still recovering).
+- Not saved: animals, wild dragons, eaten plants and fires still burning. They are made fresh from the seed.
 - **Load game** shows each save with its species, day and when it was saved. **Delete** asks first and cannot be undone.
 - Saves from older versions of the game are upgraded when loaded.
 
