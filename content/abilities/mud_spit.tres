@@ -21,6 +21,7 @@ plant_effect = &"water"
 crater_radius = 0.6
 patch = &"mud"
 color = Color(0.35, 0.25, 0.15, 1)
+icon = &"mud"
 particle_size = 0.45
 sound = &"rock_spit"
 hit_sound = &"splash"

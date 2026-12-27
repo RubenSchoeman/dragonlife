@@ -95,6 +95,8 @@ var _client_fields := {}
 var fauna: FaunaService
 ## Bites, claws, gripping and carrying.
 var combat: CombatService
+## Every machine: shows melee impacts (lunge, hit-stop, flinch, shake).
+var impacts: ImpactFx
 ## A human player's weapons (Phase 22 Part C).
 var weapons: WeaponService
 ## Human players on horses (Phase 22 Part D).
@@ -175,6 +177,9 @@ func _init(p_config: NetConfig = null) -> void:
 	farm_buildings = FarmBuildingService.new(self)
 	combat.name = "Combat"
 	add_child(combat)
+	impacts = ImpactFx.new(self)
+	impacts.name = "Impacts"
+	add_child(impacts)
 	abilities = AbilityService.new(self)
 	abilities.name = "Abilities"
 	add_child(abilities)
@@ -460,6 +465,9 @@ func _update_local_dig() -> void:
 		try_dig(multiplayer.get_unique_id(), d.input.dig_target, boost > 1.0)
 	elif _is_connected():
 		request_dig.rpc_id(1, d.input.dig_target, boost > 1.0)
+
+
+var _remote_status := PlayerStatusPack.new()
 
 
 ## The local player's vitals (the real ones on a server, the copy sent by
@@ -1059,6 +1067,40 @@ func blood_burst(at: Vector3, lost: float, size: float) -> void:
 	_show_blood(at, lost, size)
 
 
+## A melee blow by `attacker` (a dragon's bite or claw, `strike` an
+## AttackPose.Kind) took `lost` health from `target` (a PlayerBody or a
+## Creature) (server): the peers in blood range see its impact
+## (docs/design/attack_anims.md).
+func impact(attacker: PlayerBody, target: Object, lost: float, strike: int) -> void:
+	if not is_server() or lost <= 0.0 or attacker == null or target == null:
+		return
+	var kind := ImpactFx.Target.BODY
+	var id := 0
+	var at := Vector3.ZERO
+	if target is PlayerBody:
+		id = (target as PlayerBody).net_id
+		at = (target as PlayerBody).global_position
+	elif target is Creature:
+		kind = ImpactFx.Target.CREATURE
+		id = (target as Creature).id
+		at = (target as Creature).position
+	else:
+		return
+	var here := false
+	for player: NetPlayer in players.values():
+		if player.body.simulated:
+			here = here or BloodRules.sees(at, player.body.global_position)
+		elif BloodRules.sees(at, player.body.global_position):
+			impact_seen.rpc_id(player.peer_id, attacker.net_id, kind, id, lost, strike)
+	if here:
+		impacts.add(attacker.net_id, kind, id, lost, strike)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func impact_seen(attacker_id: int, kind: int, id: int, lost: float, strike: int) -> void:
+	impacts.add(attacker_id, kind, id, lost, strike)
+
+
 # --- Levelling (server) ------------------------------------------------------
 
 ## Gives a player's body `amount` XP times the world's `xp_gain`, telling
@@ -1269,6 +1311,10 @@ func _send_vitals() -> void:
 	for player: NetPlayer in players.values():
 		if not player.body.simulated:
 			vitals.rpc_id(player.peer_id, player.body.vitals.pack())
+			var status := PlayerStatusPack.of(player.effects)
+			if not status.is_clear() or player.status_sent:
+				status_seen.rpc_id(player.peer_id, status.pack())
+				player.status_sent = not status.is_clear()
 			if player.dragon != null and player.upgrades_dirty:
 				_send_upgrades(player)
 			var xp := player.body.experience.xp
@@ -1282,6 +1328,22 @@ func _send_vitals() -> void:
 func vitals(bytes: PackedByteArray) -> void:
 	if local_body != null:
 		local_body.vitals.apply_packed(bytes)
+
+
+## The server's statuses of this client's body (burning, wet), for the HUD.
+## Reliable: the last one (all clear) must not be lost.
+@rpc("authority", "call_remote", "reliable")
+func status_seen(bytes: PackedByteArray) -> void:
+	_remote_status.apply_packed(bytes)
+
+
+## Burning and wet seconds left on the local player's body: the server's
+## own record on a server, the copy it sent on a client.
+func local_status() -> PlayerStatusPack:
+	if is_server():
+		var player: NetPlayer = players.get(multiplayer.get_unique_id())
+		return PlayerStatusPack.of(player.effects if player != null else null)
+	return _remote_status
 
 
 # --- Saves (server) ----------------------------------------------------------

@@ -22,6 +22,7 @@ crater_radius = 1.0
 patch = &"lava"
 water_patch = &"steam"
 color = Color(1, 0.35, 0.05, 1)
+icon = &"magma"
 particle_size = 0.5
 sound = &"rock_spit"
 hit_sound = &"rock_crash"

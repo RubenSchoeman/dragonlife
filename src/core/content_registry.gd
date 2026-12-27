@@ -250,6 +250,8 @@ func _validate() -> void:
 				_problems.append("%s: unknown %s '%s'" % [what, pair[2], pair[1]])
 		# Every elemental attack hurts every building (docs/design/farms.md,
 		# decision 3): a dragon's or a siege engine's.
+		if ability.icon != &"" and not AbilityDef.ICONS.has(ability.icon):
+			_problems.append("%s: unknown icon '%s'" % [what, ability.icon])
 		if ability.shooter != &"human" and ability.does_damage() and (ability.stone_ratio <= 0.0 or ability.wood_ratio <= 0.0):
 			_problems.append("%s: hurts nothing built (stone_ratio and wood_ratio must be over 0)" % what)
 		for sound_id: StringName in [ability.sound, ability.hit_sound]:

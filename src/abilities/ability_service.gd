@@ -218,6 +218,10 @@ func _affect_creature(c: Creature, ab: AbilityDef, from: Vector3, dir: Vector3, 
 ## of it here (its record). A player's: burning stays here; slow and push
 ## go to the machine that moves it.
 func _affect_dragon(d: Dragon, ab: AbilityDef, from: Vector3, dir: Vector3, attacker: Dragon) -> void:
+	if WetRules.ability_wets(ab):
+		var wetted: NetPlayer = session.players.get(d.owner_peer)
+		if wetted != null and wetted.dragon == d:
+			wetted.effects.soak(WetRules.WET_SECONDS)
 	if ab.effect == &"none":
 		return
 	var power := session.combat.dealt_ratio(attacker, d)
@@ -239,9 +243,11 @@ func _affect_dragon(d: Dragon, ab: AbilityDef, from: Vector3, dir: Vector3, atta
 ## An ability's effect on a human player (server): burning only (slow and
 ## push are not applied to a human body yet).
 func _affect_human(h: HumanBody, ab: AbilityDef, from: Vector3, dir: Vector3, attacker: Dragon) -> void:
+	var target: NetPlayer = session.players.get(h.owner_peer)
+	if target != null and WetRules.ability_wets(ab):
+		target.effects.soak(WetRules.WET_SECONDS)
 	if ab.effect != &"burn":
 		return
-	var target: NetPlayer = session.players.get(h.owner_peer)
 	if target != null:
 		target.effects.apply(ab, from, dir, -attacker.net_id,
 				CombatRules.dealt_ratio(attacker.owner_peer != 0, true, session.settings.effective()))
@@ -253,9 +259,35 @@ func _burn(player: NetPlayer, ratios: WorldSettings, dt: float) -> void:
 	if b.vitals.dead:
 		player.effects.clear()
 		return
+	if (session.tick + player.peer_id) % WetRules.CHECK_TICKS == 0:
+		_wet(player)
 	var burnt := player.effects.step(dt)
 	if burnt > 0.0:
 		b.vitals.damage(burnt, ratios)
+
+
+## Looks at what wets or dries a player's body (server, every
+## WetRules.CHECK_TICKS): swimming, a dousing or burning patch, rain.
+func _wet(player: NetPlayer) -> void:
+	var b := player.body
+	var at := b.global_position + Vector3.UP * 0.3
+	var douse := false
+	var burning := false
+	var world := session.world
+	if world != null and world.patches != null and not world.patches.patches.is_empty():
+		for spot: PatchSpot in world.patches.at(at, PatchField.SLACK):
+			douse = douse or spot.def.douses
+			burning = burning or spot.def.burns
+	var swimming := false
+	var motion: Variant = b.get("motion")
+	if motion != null:
+		swimming = motion.mode == DragonMode.SWIM
+	var rain := 0.0 if swimming or douse or burning else WetRules.rain_at(world, at)
+	match WetRules.source(swimming, douse, burning, rain):
+		1:
+			player.effects.soak(WetRules.WET_SECONDS)
+		-1:
+			player.effects.dry()
 
 
 func _count(what: String) -> void:

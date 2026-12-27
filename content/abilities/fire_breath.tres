@@ -17,6 +17,7 @@ effect_seconds = 4.0
 plant_effect = &"burn"
 corpse_effect = &"cook"
 color = Color(1, 0.5, 0.12, 1)
+icon = &"flame"
 particle_size = 0.5
 sound = &"breath_fire"
 stone_ratio = 1.0

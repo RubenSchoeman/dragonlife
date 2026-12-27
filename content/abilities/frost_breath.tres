@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"frost_breath"
+chills = true
 display_name = "Frost breath"
 kind = &"breath"
 energy_per_second = 12.0
@@ -18,6 +19,7 @@ corpse_effect = &"freeze"
 patch = &"frost"
 water_patch = &"ice"
 color = Color(0.82, 0.93, 1, 1)
+icon = &"snowflake"
 particle_size = 0.55
 sound = &"breath_frost"
 stone_ratio = 0.6

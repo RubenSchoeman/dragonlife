@@ -87,6 +87,8 @@ Animals appear around players as they move through the world. An area hunted out
 
 Bites, claws and grips cost stamina, and each has a short cooldown.
 
+**How a blow looks.** A bite rears the head back with the jaws wide, then the whole body lunges and the jaws snap shut. Claw swipes take turns with the right and left paw: the paw goes up and out, then sweeps down and across while the chest turns into it. When a bite or claw lands, your dragon lunges a little further, both bodies freeze for a split second, what you hit jolts away from the blow, and the camera shakes (more when you are the one hit). Breath, shots and falls do not do this.
+
 ## The hunt sense
 
 Press **H**. For 6 seconds:
@@ -94,7 +96,7 @@ Press **H**. For 6 seconds:
 - every animal within 70 m glows amber, visible through hills and trees;
 - wild dragons glow red (your mate, young and mother do not).
 
-The HUD shows "Hunting" with a bar that empties. **Press H again to stop it early**: what is left is kept and the bar charges back slowly (a full sense takes 20 seconds to come back). You can use it again once a quarter of it is back; it then lasts as long as it has charged. The sense costs no stamina.
+The HUD shows an eye among the status icons, its ring emptying with the time left. **Press H again to stop it early**: what is left is kept and the sense charges back slowly (the eye stays, dim, with the seconds until you can use it again) (a full sense takes 20 seconds to come back). You can use it again once a quarter of it is back; it then lasts as long as it has charged. The sense costs no stamina.
 
 **Hunting pays.** An animal that glowed, killed by you within 2 minutes after the sense ended, gives **double XP** ("hunted a deer").
 

@@ -60,9 +60,48 @@ static func register(session: Session) -> void:
 		return "A %s shot at you from %.0f m, %.0f m up (shot %d)" % [ab.id, dist, height, p.id],
 		"missile <ability> [distance] [height]: a shot at your dragon from that far in front and that high over the ground (8 m, a wall top), on the low arc (server; humans' and catapults' missiles hurt only dragons)")
 
+	DebugConsole.register("effect", func(a: PackedStringArray) -> String:
+		return AbilityCommands.effect(session, a),
+		"effect <burn|wet|frozen|slowed|clear> [seconds]: puts a status on your own body (burn and wet are the server's; frozen and slowed your dragon's)")
+
 	DebugConsole.register("abilities", func(_a: PackedStringArray) -> String:
 		return AbilityCommands.describe_all(),
 		"List every ability with its cost and reach")
+
+
+## The `effect` command: a status on the local player's body.
+static func effect(session: Session, a: PackedStringArray) -> String:
+	if session == null or session.local_body == null:
+		return "No body"
+	var what := a[0] if a.size() > 0 else ""
+	var seconds := float(a[1]) if a.size() > 1 else 5.0
+	var d := session.local_dragon
+	var player: NetPlayer = session.players.get(session.multiplayer.get_unique_id())
+	match what:
+		"burn", "wet":
+			if player == null:
+				return "Burning and wet are the server's"
+			if what == "burn":
+				player.effects.ignite(1.0, seconds)
+			else:
+				player.effects.soak(seconds)
+		"frozen", "slowed":
+			if d == null:
+				return "Only a dragon is slowed"
+			d.effects.slow(0.5, seconds, what == "frozen")
+		"clear":
+			if player != null:
+				player.effects.clear()
+			if d != null:
+				d.effects.clear()
+		_:
+			return "effect <burn|wet|frozen|slowed|clear> [seconds]"
+	var parts := PackedStringArray()
+	if player != null and not player.effects.describe().is_empty():
+		parts.append(player.effects.describe())
+	if d != null and not d.effects.describe().is_empty():
+		parts.append(d.effects.describe())
+	return "; ".join(parts) if not parts.is_empty() else "No effects"
 
 
 static func describe_local(session: Session) -> String:
