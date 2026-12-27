@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"thunder_crack"
+layers = [{
+"wave": "noise",
+"cutoff": 6000.0,
+"cutoff_end": 900.0,
+"attack": 0.001,
+"decay": 0.35,
+"volume": 1.0
+}, {
+"wave": "noise",
+"cutoff": 700.0,
+"cutoff_end": 120.0,
+"attack": 0.01,
+"decay": 2.6,
+"delay": 0.05,
+"volume": 0.9,
+"tremolo_rate": 5.0,
+"tremolo_depth": 0.45
+}, {
+"wave": "sine",
+"freq": 55.0,
+"freq_end": 28.0,
+"attack": 0.01,
+"decay": 1.6,
+"volume": 0.7
+}]
+length = 3.2
+volume_db = 2.0
+variants = 4
+variant_spread = 0.1
+size_pitch = false
+max_distance = 14000.0

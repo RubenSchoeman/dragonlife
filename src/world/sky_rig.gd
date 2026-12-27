@@ -26,6 +26,13 @@ const CLOUD_FOG_COLOR := Color(0.86, 0.88, 0.92)
 const GREY_TOP := Color(0.4, 0.43, 0.48)
 const GREY_HORIZON := Color(0.6, 0.62, 0.66)
 
+## How much brighter the ambient light and the sky get at a full flash.
+const FLASH_AMBIENT := 2.5
+const FLASH_SKY := 1.2
+## Share of the sky's colour and of the ambient light left deep in a storm.
+const STORM_SKY := 0.5
+const STORM_AMBIENT := 0.5
+
 var clock: WorldClock
 var light: DirectionalLight3D
 var environment: Environment
@@ -40,6 +47,12 @@ var in_deck := 0.0
 var weather_sun := 1.0
 var weather_fog := 1.0
 var weather_grey := 0.0
+## A lightning flash (0..1, LightningView sets it and lets it fall): the
+## sky and the ambient light brighten for a moment.
+var flash := 0.0
+## How deep in a storm the camera is (0..1, WeatherLayer): the sky and the
+## ambient light darken.
+var storm_dark := 0.0
 
 var _sky_material: ProceduralSkyMaterial
 var _horizon := DAY_HORIZON
@@ -92,7 +105,10 @@ func _do_process(delta: float) -> void:
 	light.look_at_from_position(Vector3.ZERO, to_sun if is_moon else -to_sun)
 	var cloud_fog := smoothstep(0.0, 0.25, maxf(in_cloud, in_deck))
 	environment.fog_density = lerpf(FOG_DENSITY * weather_fog, CLOUD_FOG_DENSITY, cloud_fog)
-	environment.fog_light_color = _horizon.lerp(CLOUD_FOG_COLOR * lerpf(0.08, 1.0, clock.daylight()), cloud_fog)
+	# Inside a cloud under a grey sky (a storm) the white-out is grey.
+	environment.fog_light_color = _horizon.lerp(CLOUD_FOG_COLOR * lerpf(0.08, 1.0, clock.daylight()) * (1.0 - 0.55 * weather_grey), cloud_fog)
+	environment.ambient_light_energy = 1.0 + flash * FLASH_AMBIENT
+	environment.background_energy_multiplier = 1.0 + flash * FLASH_SKY
 
 	_since_colors += delta
 	if _since_colors < COLOR_UPDATE_INTERVAL:
@@ -104,6 +120,8 @@ func _do_process(delta: float) -> void:
 	var top := NIGHT_TOP.lerp(DAY_TOP, day)
 	horizon = horizon.lerp(NIGHT_HORIZON.lerp(GREY_HORIZON, day), weather_grey)
 	top = top.lerp(NIGHT_TOP.lerp(GREY_TOP, day), weather_grey)
+	horizon = horizon.lerp(horizon * STORM_SKY, storm_dark)
+	top = top.lerp(top * STORM_SKY, storm_dark)
 	_sky_material.sky_top_color = top
 	_sky_material.sky_horizon_color = horizon
 	_sky_material.ground_horizon_color = horizon
@@ -111,7 +129,7 @@ func _do_process(delta: float) -> void:
 	_horizon = horizon
 	# Under a grey sky the light comes from all of it: brighter ambient,
 	# soft sun shadows.
-	environment.ambient_light_color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, day) * (1.0 + 0.25 * weather_grey)
+	environment.ambient_light_color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, day) * (1.0 + 0.25 * weather_grey) * lerpf(1.0, STORM_AMBIENT, storm_dark)
 	light.shadow_opacity = 1.0 - 0.75 * weather_grey
 	if is_moon:
 		light.light_color = MOON_COLOR

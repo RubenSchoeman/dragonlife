@@ -18,6 +18,9 @@ var clock := WorldClock.new()
 ## The weather (every machine works it out from the seed and the clock; the
 ## server sends and saves what the console sets). See docs/design/clouds.md.
 var weather: WeatherState
+## The storm (at most one; the server decides and sends it, every machine
+## works out its clouds, rain and wind). See docs/design/storms.md.
+var storm := StormState.new()
 ## Sun and moon shadows (client setting; set before adding to the tree).
 var shadows := true
 ## Distance (m) of the terrain's finest detail level (the quality option).
@@ -181,6 +184,7 @@ func _ready() -> void:
 		cloud_layer.name = "Clouds"
 		cloud_layer.shadows = shadows
 		cloud_layer.weather = weather
+		cloud_layer.storm = storm
 		add_child(cloud_layer)
 		weather_layer = WeatherLayer.new(self)
 		weather_layer.name = "Weather"

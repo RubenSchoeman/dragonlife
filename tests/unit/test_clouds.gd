@@ -66,7 +66,10 @@ func test_every_kind_appears_and_some_cells_are_clear() -> void:
 				seen[s.def.id] = int(seen.get(s.def.id, 0)) + 1
 	gut.p("kinds over 6400 cells: %s, clear %d" % [seen, clear])
 	for d: CloudDef in _defs():
-		assert_true(seen.has(d.id), "%s appears somewhere" % d.id)
+		if d.weight > 0.0:
+			assert_true(seen.has(d.id), "%s appears somewhere" % d.id)
+		else:
+			assert_false(seen.has(d.id), "%s (weight 0: storms only) never appears in the sky" % d.id)
 	assert_gt(int(seen[&"cumulus"]), int(seen.get(&"cumulonimbus", 0)), "cumulonimbus is rarer than cumulus")
 	assert_between(clear, 6400 / 5, 6400 * 4 / 5, "a mix of clear and cloudy")
 

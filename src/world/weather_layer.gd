@@ -21,6 +21,10 @@ const LOOK_EVERY := 0.25
 ## Seconds for the ground to get wet, and to dry.
 const WET_SECONDS := 20.0
 const DRY_SECONDS := 150.0
+## A storm's rain and darkness thin out between these heights (m).
+const STORM_TOP := Vector2(1500.0, 2600.0)
+## Sideways speed (m/s) of the rain in a storm.
+const STORM_SLANT := 6.0
 
 var world: World
 ## The weather now (looked at every LOOK_EVERY).
@@ -32,6 +36,9 @@ var rain_level := 0.0
 var wet := 0.0
 ## 1 under the deck, 0 above it.
 var below := 1.0
+## How much the storm rules the weather where the camera is (0..1): its
+## strength there, less high above its shelf.
+var storm_level := 0.0
 
 var _deck := MeshInstance3D.new()
 var _rain := MeshInstance3D.new()
@@ -84,12 +91,25 @@ func _do_process(delta: float) -> void:
 		mix = world.weather.mix_at(world.clock.seconds)
 	var sky := world.sky
 	below = 1.0 - smoothstep(DECK_BASE, DECK_BASE + DECK_THICKNESS * 0.5 + DECK_LUMP, at.y) * mix.overcast
-	sky.weather_sun = lerpf(1.0, mix.sun, below)
-	sky.weather_grey = mix.grey * below
-	sky.weather_fog = lerpf(1.0, mix.fog, below)
+	var storm := world.storm
+	var k := 0.0
+	if storm.is_on(world.clock.seconds):
+		k = storm.strength_at(Vector2(at.x, at.z), world.clock.seconds) * (1.0 - smoothstep(STORM_TOP.x, STORM_TOP.y, at.y))
+	storm_level = k
+	var sun := lerpf(1.0, mix.sun, below)
+	var grey := mix.grey * below
+	var fog := lerpf(1.0, mix.fog, below)
+	if k > 0.0:
+		sun = lerpf(sun, minf(sun, storm.def.sun), k)
+		grey = lerpf(grey, maxf(grey, storm.def.grey), k)
+		fog = lerpf(fog, maxf(fog, storm.def.fog), k)
+	sky.weather_sun = sun
+	sky.weather_grey = grey
+	sky.weather_fog = fog
+	sky.storm_dark = k
 	var clouds := world.cloud_layer
 	if clouds != null:
-		clouds.shadow_scale = 1.0 - mix.overcast * 0.9
+		clouds.shadow_scale = (1.0 - mix.overcast * 0.9) * (1.0 - 0.8 * k)
 	_update_deck(at, clouds)
 	_update_rain(at, delta)
 
@@ -111,8 +131,8 @@ func rain_visible() -> bool:
 
 
 func stats() -> String:
-	return "overcast %.2f (deck %s), rain %.2f here (weather %.2f), wet %.2f, %s the deck" % [
-			mix.overcast, "on" if _deck.visible else "off", rain_level, mix.rain, wet, "under" if below > 0.5 else "above"]
+	return "overcast %.2f (deck %s), rain %.2f here (weather %.2f), wet %.2f, %s the deck, storm %.2f" % [
+			mix.overcast, "on" if _deck.visible else "off", rain_level, mix.rain, wet, "under" if below > 0.5 else "above", storm_level]
 
 
 func _update_deck(at: Vector3, clouds: CloudLayer) -> void:
@@ -131,10 +151,12 @@ func _update_deck(at: Vector3, clouds: CloudLayer) -> void:
 func _update_rain(at: Vector3, delta: float) -> void:
 	var shape := world.shape
 	var covered := smoothstep(1.0, 4.0, shape.height_at(at.x, at.z) - at.y)
-	var target := mix.rain * below * (1.0 - covered)
+	var storm_rain := storm_level * world.storm.def.rain if storm_level > 0.0 else 0.0
+	var target := maxf(mix.rain * below, storm_rain) * (1.0 - covered)
 	rain_level = move_toward(rain_level, target, delta / 3.0)
 	_rain.visible = rain_level > 0.01
-	wet = move_toward(wet, mix.rain, delta / (WET_SECONDS if mix.rain > wet else DRY_SECONDS))
+	var wet_to := maxf(mix.rain, storm_rain)
+	wet = move_toward(wet, wet_to, delta / (WET_SECONDS if wet_to > wet else DRY_SECONDS))
 	RenderingServer.global_shader_parameter_set(&"weather_wet", wet)
 	if not _rain.visible:
 		return
@@ -143,7 +165,12 @@ func _update_rain(at: Vector3, delta: float) -> void:
 	_rain_mat.set_shader_parameter(&"rain_color", Color(0.72 * light, 0.76 * light, 0.84 * light, 0.3))
 	var clouds := world.cloud_layer
 	var a := clouds.field.wind_angle() if clouds != null else 0.0
-	_rain_mat.set_shader_parameter(&"wind", Vector2.from_angle(a) * 2.5)
+	var slant := Vector2.from_angle(a) * 2.5
+	if storm_level > 0.5:
+		# Slanted the way the storm blows. Kept steady: the shader moves
+		# each drop by wind × time, so a changing wind would scatter them.
+		slant = world.storm.direction() * STORM_SLANT
+	_rain_mat.set_shader_parameter(&"wind", slant)
 
 
 ## Two grids (underside UV.x = 0, top UV.x = 1) centred on the node.

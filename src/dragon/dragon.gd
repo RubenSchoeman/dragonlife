@@ -98,6 +98,11 @@ var _breath_spent := false
 var _egg_broken := false
 
 
+## The storm's wind on it this tick (m/s; zero on the ground or outside a
+## storm). See docs/design/storms.md, "Wind and turbulence".
+var storm_gust := Vector3.ZERO
+
+
 func _init(p_def: DragonDef = null, p_world: World = null, p_stage: GrowthStageDef = null) -> void:
 	species = p_def if p_def != null else DragonDef.new()
 	elements = [species.element_id()]
@@ -326,10 +331,12 @@ func _do_physics_process(delta: float) -> void:
 		motion.step(_no_input if still else input, is_on_floor(), submersion(), delta)
 	rotation.y = motion.yaw
 	var knock := effects.knock_velocity()
-	velocity = motion.velocity + knock
+	# A storm's wind shoves a flier about (the same on client and server).
+	storm_gust = world.storm.wind_at(global_position, world.clock.seconds) if world != null and motion.mode == DragonMode.AIR else Vector3.ZERO
+	velocity = motion.velocity + knock + storm_gust
 	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND and knock == Vector3.ZERO else 0.0
 	move_and_slide()
-	motion.velocity = velocity - knock
+	motion.velocity = velocity - knock - storm_gust
 
 
 ## The slow of the ground patches its feet are in (this machine's copy of

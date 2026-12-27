@@ -184,7 +184,8 @@ func _measure(at: Vector3, dt: float) -> void:
 	daylight = world.clock.daylight()
 	var b := world.biome_at(at.x, at.z)
 	biome = b.id if b != null else &""
-	targets[AmbienceRules.WIND] = AmbienceRules.wind(speed, height, in_cave)
+	var storm := world.weather_layer.storm_level if world.weather_layer != null else 0.0
+	targets[AmbienceRules.WIND] = AmbienceRules.wind(speed, height, in_cave, storm)
 	var rain := 0.0
 	if world.weather_layer != null:
 		rain = world.weather_layer.rain_level
@@ -192,7 +193,7 @@ func _measure(at: Vector3, dt: float) -> void:
 		rain = world.weather.mix_at(world.clock.seconds).rain
 	# The deck's rain covers a cave mouth too: use the weather, muffled by the cave.
 	if world.weather_layer != null and in_cave > 0.0:
-		rain = world.weather_layer.mix.rain * world.weather_layer.below
+		rain = maxf(world.weather_layer.mix.rain * world.weather_layer.below, storm * world.storm.def.rain if storm > 0.0 else 0.0)
 	targets[AmbienceRules.RAIN] = AmbienceRules.rain(rain, in_cave)
 	targets[AmbienceRules.WATER] = AmbienceRules.water(AmbienceRules.water_nearness(shape.water_depth_at, at, TerrainShape.SEA_LEVEL), in_cave)
 	var old := rates

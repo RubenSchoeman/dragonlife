@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 37
+const PROTOCOL_VERSION := 38
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -109,6 +109,8 @@ var abilities: AbilityService
 var fires: FireService
 ## Ground patches abilities leave (frost, ice, …; docs/design/kin.md, "Part b").
 var patches: PatchService
+## The storm and its lightning (docs/design/storms.md).
+var storms: StormService
 ## Server: edible plants near a mouth, and how much is left on eaten ones.
 var plants: FloraFinder
 var harvest := PlantHarvest.new()
@@ -182,6 +184,9 @@ func _init(p_config: NetConfig = null) -> void:
 	patches = PatchService.new(self)
 	patches.name = "Patches"
 	add_child(patches)
+	storms = StormService.new(self)
+	storms.name = "Storms"
+	add_child(storms)
 	weapons = WeaponService.new(self)
 	weapons.name = "Weapons"
 	add_child(weapons)
@@ -362,6 +367,8 @@ func _exit_tree() -> void:
 func _physics_process(_delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	tick += 1
+	if world != null:
+		world.storm.wind_ratio = settings.storm_wind
 	_update_puppets()
 	_update_local_dig()
 	var t := Time.get_ticks_usec()
@@ -400,11 +407,12 @@ func _physics_process(_delta: float) -> void:
 		fauna.server_tick(tick)
 		t = _lap(&"fauna", t)
 		raids.server_tick(tick)
+		storms.server_tick(tick)
 		entities.server_tick(tick)
 		if tick % VITALS_EVERY == 0:
 			_send_vitals()
 		if tick % TIME_SYNC_EVERY == 0 and config.mode != NetConfig.Mode.SINGLEPLAYER:
-			sync_time.rpc(world.clock.seconds, world.clock.rate(), world.weather.to_dict())
+			sync_time.rpc(world.clock.seconds, world.clock.rate(), world.weather.to_dict(), world.storm.to_dict())
 		t = _lap(&"entities", t)
 	elif local_body != null and _is_connected():
 		_age_local(1.0 / Engine.physics_ticks_per_second)
@@ -1316,6 +1324,7 @@ func _apply_save() -> void:
 	world.clock.seconds = world_save.world_seconds
 	world.clock.time_scale = world_save.time_scale
 	world.weather.from_dict(world_save.weather)
+	world.storm.from_dict(world_save.storm)
 	world.edits.add_many(EditLog.unpack_all(world_save.edits))
 	for e: Variant in world_save.entities:
 		var item := FoodItem.from_dict(e) if e is Dictionary else null
@@ -1346,6 +1355,7 @@ func save_world(auto: bool = false) -> String:
 	world_save.world_seconds = world.clock.seconds
 	world_save.time_scale = world.clock.time_scale
 	world_save.weather = world.weather.to_dict()
+	world_save.storm = world.storm.to_dict()
 	world_save.player = config.player_name if config.has_local_player() else ""
 	world_save.start_stage = String(config.start_stage)
 	world_save.players = _saved_players.duplicate(true)
@@ -1421,7 +1431,11 @@ func _create_world(world_seed: int) -> void:
 		# Weather set from the console reaches the clients at once.
 		world.weather.changed.connect(func() -> void:
 			if config.mode != NetConfig.Mode.SINGLEPLAYER and _is_connected():
-				sync_time.rpc(world.clock.seconds, world.clock.rate(), world.weather.to_dict()))
+				sync_time.rpc(world.clock.seconds, world.clock.rate(), world.weather.to_dict(), world.storm.to_dict()))
+		# So does a storm starting or stopping.
+		world.storm.changed.connect(func() -> void:
+			if config.mode != NetConfig.Mode.SINGLEPLAYER and _is_connected():
+				sync_time.rpc(world.clock.seconds, world.clock.rate(), world.weather.to_dict(), world.storm.to_dict()))
 		plants = FloraFinder.edible(world.shape, world.biomes, world.flora, world.edits.edit_log)
 		plants.castles = world.castle_sites()
 		plants.trees = world.ancient_trees()
@@ -1866,12 +1880,16 @@ func report_move(client_tick: int, seq: int, bytes: PackedByteArray) -> void:
 	var seconds := MoveCheck.move_seconds(client_ticks, server_ticks, rate)
 	var reason := ""
 	var climb := MoveCheck.smooth_climb(player.air_climb, player.last_state, s, _climb_rate(player.last_state, s, seconds))
+	# A storm's wind moves a flier on top of its own speed, and lifts it.
+	var in_storm := _in_storm(player.last_state.position) or _in_storm(s.position)
+	player.move_check.wind_slack = StormWind.max_speed(world.storm.def, settings.storm_wind) if in_storm else 0.0
+	var lift := StormWind.max_updraft(world.storm.def, settings.storm_wind) if in_storm else 0.0
 	if not player.move_check.move_ok(player.last_state.position, s.position, seconds):
 		reason = "%.1f m in %.2f s" % [player.last_state.position.distance_to(s.position), seconds]
 	elif MoveCheck.is_buried(world.terrain_sdf(b.buried_point(s.position))) and not b.may_be_inside(s):
 		reason = "inside the ground"
 	else:
-		reason = b.move_refusal(_exhausted_seconds(player), player.last_state, s, climb)
+		reason = b.move_refusal(_exhausted_seconds(player), player.last_state, s, climb - lift)
 	if not reason.is_empty():
 		player.rejected_moves += 1
 		player.last_rejection = reason
@@ -1887,6 +1905,11 @@ func report_move(client_tick: int, seq: int, bytes: PackedByteArray) -> void:
 	player.last_server_tick = tick
 	player.clock.observe(client_tick, tick)
 	b.net_buffer.push(player.clock.to_local(client_tick), s)
+
+
+## Whether world point `p` is under the storm now (its wind may blow there).
+func _in_storm(p: Vector3) -> bool:
+	return world.storm.strength_at(Vector2(p.x, p.z), world.clock.seconds) > 0.0
 
 
 ## Metres per second risen between two reported states.
@@ -2109,12 +2132,14 @@ func snapshot(server_tick: int, bytes: PackedByteArray) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func sync_time(seconds: float, time_scale: float, weather: Dictionary) -> void:
+func sync_time(seconds: float, time_scale: float, weather: Dictionary, storm: Dictionary) -> void:
 	if world != null:
 		world.clock.seconds = seconds
 		world.clock.time_scale = time_scale
 		if weather != world.weather.to_dict():
 			world.weather.from_dict(weather)
+		if storm != world.storm.to_dict():
+			world.storm.from_dict(storm)
 
 
 @rpc("authority", "call_remote", "reliable")
