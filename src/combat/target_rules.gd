@@ -1,40 +1,81 @@
 class_name TargetRules
 extends RefCounted
 ## Which living thing a press of R targets, and when a target is dropped
-## (plain; Targeting runs it on the player's own machine). The pick is the
-## body nearest the aim dot by angle (CombatRules.aim_gap, its size taken
-## off) within PICK_RANGE; it is kept to KEEP_RANGE while it lives.
-## See docs/design/kin.md, decision 7 and "Part c — plan".
+## (plain; Targeting runs it on the player's own machine). A press picks
+## from the bodies in a cone round the crosshair (CombatRules.aim_ray), not
+## only the one under it: each is scored by how far off the crosshair it is
+## (CombatRules.aim_gap, its size taken off) and how far away, dragons
+## preferred; the best scores lowest. Tapping R on the target already held
+## goes on to the next best (and round again). A target is kept to
+## KEEP_RANGE while it lives. Owner play-test 2026-12-27: picking a dragon
+## needed near pixel-perfect aim. See docs/design/kin.md, decision 7 and
+## "Forgiving targeting".
 
 ## Farthest a press picks a target (m).
 const PICK_RANGE := 80.0
 ## A target farther than this is dropped (m).
 const KEEP_RANGE := 150.0
-## How far off the aim dot (rad, the body's size taken off) still counts.
-const MAX_GAP := 0.1
+## Half-angle (rad, about 17°) of the cone round the crosshair a press picks
+## in, the body's size taken off.
+const CONE := 0.3
+## How much distance counts against angle: a body at PICK_RANGE scores as
+## if it were this many cones off the crosshair.
+const DIST_WEIGHT := 0.4
+## A dragon's score is multiplied by this: of a dragon and an animal about
+## as near the crosshair, the dragon is picked (R's orders are for dragons).
+const DRAGON_WEIGHT := 0.6
 ## A press released before this (s) is a tap; held longer, a hold.
 const HOLD := 0.25
 
 
-## The index of the candidate (`centres`, `radii`) nearest the aim `ray`
-## (CombatRules.aim_ray) within PICK_RANGE of `from` and MAX_GAP of the dot,
-## or -1. Of two the dot is on as much, the nearer wins.
-static func pick(ray: Array[Vector3], from: Vector3, centres: PackedVector3Array, radii: PackedFloat32Array) -> int:
-	var best := -1
-	var best_gap := INF
-	var best_dist := INF
+## A candidate's score (lower is better): `gap` rad off the crosshair (size
+## taken off), `dist` m away, a dragon or not.
+static func score(gap: float, dist: float, dragon: bool) -> float:
+	var s := gap / CONE + DIST_WEIGHT * dist / PICK_RANGE
+	return s * (DRAGON_WEIGHT if dragon else 1.0)
+
+
+## The indices of the candidates (`centres`, `radii`; `dragons`: which are
+## dragons, may be empty) in the cone round the crosshair `ray` and within
+## PICK_RANGE of `from`, best first.
+static func rank(ray: Array[Vector3], from: Vector3, centres: PackedVector3Array, radii: PackedFloat32Array,
+		dragons: PackedByteArray = PackedByteArray()) -> PackedInt32Array:
+	var found: Array[Vector2] = []  # (score, index)
 	for i in centres.size():
 		var dist := from.distance_to(centres[i])
 		if dist > PICK_RANGE + radii[i]:
 			continue
 		var gap := CombatRules.aim_gap(ray, centres[i], radii[i])
-		if gap > MAX_GAP:
+		if gap > CONE:
 			continue
-		if gap < best_gap - 0.0001 or (absf(gap - best_gap) <= 0.0001 and dist < best_dist):
-			best = i
-			best_gap = gap
-			best_dist = dist
-	return best
+		var dragon := i < dragons.size() and dragons[i] != 0
+		found.append(Vector2(score(gap, dist, dragon), i))
+	found.sort()
+	var out := PackedInt32Array()
+	for f in found:
+		out.append(int(f.y))
+	return out
+
+
+## The best candidate (as `rank`), or -1.
+static func pick(ray: Array[Vector3], from: Vector3, centres: PackedVector3Array, radii: PackedFloat32Array,
+		dragons: PackedByteArray = PackedByteArray()) -> int:
+	var ranked := rank(ray, from, centres, radii, dragons)
+	return ranked[0] if not ranked.is_empty() else -1
+
+
+## What a tap of R on the target already held (index `current` in `ranked`)
+## goes to: the best-ranked one not yet `visited` in this round; when all
+## were, round again from the best that is not the current one; -1 when
+## there is no other (the tap clears the target).
+static func next(ranked: PackedInt32Array, current: int, visited: PackedInt32Array) -> int:
+	for i in ranked:
+		if i != current and not visited.has(i):
+			return i
+	for i in ranked:
+		if i != current:
+			return i
+	return -1
 
 
 ## Whether a target at `at`, seen from `from`, is kept.

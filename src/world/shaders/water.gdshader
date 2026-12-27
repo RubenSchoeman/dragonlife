@@ -10,6 +10,8 @@ uniform vec3 u_deep_color : source_color = vec3(0.05, 0.20, 0.38);
 // Land this far above sea level hides the plane (it would show inside caves).
 uniform float u_hide_above = 8.0;
 
+#include "res://src/world/shaders/cloud_shadow.gdshaderinc"
+
 varying vec3 v_world_pos;
 
 void vertex() {
@@ -30,7 +32,7 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
-	ALBEDO = mix(u_shallow_color, u_deep_color, depth);
+	ALBEDO = mix(u_shallow_color, u_deep_color, depth) * cloud_shadow_factor(v_world_pos, vec3(0.0, 1.0, 0.0));
 	ALPHA = mix(0.55, 0.93, depth);
 	ROUGHNESS = 0.12;
 	SPECULAR = 0.6;

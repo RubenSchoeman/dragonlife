@@ -63,7 +63,7 @@ func _ready() -> void:
 	GameOptions.ensure_buses()
 	_rng.randomize()
 	current = self
-	for id: StringName in [AmbienceRules.WIND, AmbienceRules.WATER]:
+	for id: StringName in [AmbienceRules.WIND, AmbienceRules.WATER, AmbienceRules.RAIN]:
 		var p := AudioStreamPlayer.new()
 		p.name = String(id).capitalize().replace(" ", "")
 		p.bus = &"Effects"
@@ -132,7 +132,7 @@ func _do_process(delta: float) -> void:
 ## Every sound the ambience plays: its loops and every biome's calls.
 ## Baked on worker threads when it starts, not at game start.
 static func sound_ids() -> Array[StringName]:
-	var out: Array[StringName] = [AmbienceRules.WIND, AmbienceRules.WATER]
+	var out: Array[StringName] = [AmbienceRules.WIND, AmbienceRules.WATER, AmbienceRules.RAIN]
 	for b: BiomeDef in ContentRegistry.all("biomes"):
 		for calls: Dictionary in [b.day_calls, b.night_calls]:
 			for id: Variant in calls:
@@ -184,7 +184,17 @@ func _measure(at: Vector3, dt: float) -> void:
 	daylight = world.clock.daylight()
 	var b := world.biome_at(at.x, at.z)
 	biome = b.id if b != null else &""
-	targets[AmbienceRules.WIND] = AmbienceRules.wind(speed, height, in_cave)
+	var storm := world.weather_layer.storm_level if world.weather_layer != null else 0.0
+	targets[AmbienceRules.WIND] = AmbienceRules.wind(speed, height, in_cave, storm)
+	var rain := 0.0
+	if world.weather_layer != null:
+		rain = world.weather_layer.rain_level
+	elif world.weather != null:
+		rain = world.weather.mix_at(world.clock.seconds).rain
+	# The deck's rain covers a cave mouth too: use the weather, muffled by the cave.
+	if world.weather_layer != null and in_cave > 0.0:
+		rain = maxf(world.weather_layer.mix.rain * world.weather_layer.below, storm * world.storm.def.rain if storm > 0.0 else 0.0)
+	targets[AmbienceRules.RAIN] = AmbienceRules.rain(rain, in_cave)
 	targets[AmbienceRules.WATER] = AmbienceRules.water(AmbienceRules.water_nearness(shape.water_depth_at, at, TerrainShape.SEA_LEVEL), in_cave)
 	var old := rates
 	rates = AmbienceRules.call_rates(b, daylight, in_cave, height)

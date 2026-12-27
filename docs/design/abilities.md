@@ -77,6 +77,24 @@ These are first guesses for play-test.
 
 **PvP.** Abilities hit other dragons (damage, push, slow) through `Vitals.damage` and movement effects on `DragonMotion` (slow = speed limit; push = velocity added on the server, sent back as a correction). Damage between players is gated by the world setting `damage_dealt` like claws; since Phase 9 the world ratio `pvp` is applied on top (0 = abilities do nothing to other players), and abilities reach NPC dragons too (`docs/design/npc_dragons.md`).
 
+## Aiming (owner play-test 2026-12-27)
+
+The owner: "the dragons do not always fire their abilities where the crosshair is aiming". Measured first (scenario `aim_crosshair`, which turns the real camera so the crosshair is on a ground spot, takes the spot the camera's centre ray meets, spits a rock and compares): rocks aimed 8–10 m away landed up to 130 m off, at the side 19 m off, from the air 22 m off; at 25–70 m they landed within 1.5–4 m only because the drop happened to cancel the error.
+
+**Causes.**
+1. *Pitch.* The crosshair's ray is the camera's: pitched `look_pitch + DragonCamera.REST_PITCH` (the camera at rest looks 0.3 rad, 17°, down at the dragon), while the breath and shots went at `look_pitch` (`AbilityRules.aim`), so always 17° higher than the crosshair.
+2. *Parallax.* The crosshair's ray starts at the camera's orbit point 3 m over the dragon's origin (`CombatRules.aim_ray`); the breath leaves the mouth, metres ahead and lower. Two parallel lines from different starts never meet at the spot.
+3. *Drop and own speed.* A heavy shot (rock spit 35 m/s, gravity 12) falls metres over its flight, and it carries the dragon's own velocity.
+4. *Head reach.* Shots were held to 1.3 rad (75°) to the side and 0.9 rad (52°) up or down: aiming beside a standing dragon or steeply down from the air went to the limit, not to the crosshair.
+5. *First person.* The first-person view starts at the eye and is level at rest pitch, but the server's ray was still the third-person one, so bites and targets in first person used a ray 17° lower from the wrong place.
+6. *Stale aim.* A client's shot used the server's copy of its look, which trails the client by the network delay; a quick turn and press shot where it looked a moment before. (Half-precision angles, about 0.002 rad, are not a cause.)
+
+**Fix.** `AimRules` (plain, `test_aim_rules`): a player's breath and shots go **from the mouth toward the spot the crosshair shows**. `AbilityService.crosshair_spot` follows the crosshair's ray (`Dragon.aim_ray`: the camera's orbit point, or in first person the eye `AimRules.eye`, level at rest) to the terrain (physics ray, up to `AimRules.FAR` 150 m), the sea's surface (`AimRules.water_hit`; not from under water) or the first body it passes through (the `Targeting` candidates as balls, `AimRules.ball_hit`; not its own body, not what it carries, not a body round the ray's start); meeting nothing, the spot is 150 m along the ray. A breath's axis is `AimRules.toward` that spot; a shot's is `AimRules.shot_direction`: the low ballistic arc onto the spot (out of reach, the throw that goes farthest toward it), aimed off by the dragon's own velocity times the time in flight (three rounds), straight along the ray when the crosshair is on the sky. The head now reaches `AimRules.YAW_MAX` 1.9 rad (as far as the drawn head turns) and `PITCH_MAX` 1.4 rad. `DragonInput.first_person` travels in a third `DragonState` flags byte (32 bytes now); the shot request carries the look of the press (`request_shoot(look_yaw, look_pitch, first_person)`). Clients draw every player's breath along the same `AbilityService.aim_of`. NPC dragons aim with their heads as before (`AbilityRules.aim`; their brains aim at the mouth). Scenario helper `AbilityScenario.aim_at` now puts the crosshair on the point.
+
+**Measured after** (`aim_crosshair`): rocks land 0.0–0.2 m from the crosshair's spot at 8–80 m, zoomed in (6 m) and out (40 m), in first person and from 20 m up while climbing; 1.3 m at the edge of the head's reach (1.8 rad to the side); the breath's axis passes within 0.2 m of the spot.
+
+**Limits.** A hill the camera sees over but the mouth does not still takes a straight breath or a low arc (the scenario picks spots in plain view of both). Moving targets are not led. The drawn head still looks along `look_pitch`, so it points a little over a near spot while the breath goes to it. The breath's server copy of a client's look still trails by the network delay (a held breath, not one press).
+
 ## Recharge (task 4–5)
 
 - `FoodDef` gets nothing new; instead `DragonDef.energy_foods` maps a food id to energy per whole portion. Eating (hold F) that food fills food/water as before **and** the bar. Other species get only food from it.

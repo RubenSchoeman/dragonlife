@@ -50,7 +50,7 @@ The mouse turns the camera. Standing still, the dragon looks where the camera lo
 | Dig | Hold **E**; you dig where the middle of the screen points (see [Digging](digging.md)) |
 | Ability | **Q** (hold to breathe; one shot per press for rock spit) |
 | Nest | Tap **N** to check the spot, hold **N** to build or lay an egg (see [Nests and family](nests-and-family.md)) |
-| Target | Tap **R** with the aiming dot on an animal, a human or a dragon (within 80 m): a thin light line joins your head to it and its name and distance show under the dot. Tap **R** at nothing to clear it; it is also dropped past 150 m or when it dies. |
+| Target | Look toward an animal, a human or a dragon (within 80 m): a thin ring shows what **R** would pick, the best one near the aiming dot (it need not be exactly on it; dragons come first). Tap **R** to target it: a small filled circle stays on it (like the nest's marker, on the screen's edge when it is out of view) and its name and distance show under the dot. With the dot near your target, a tap of **R** goes on to the next one near the dot (and round again); with nothing else near it, the tap clears the target. Tap **R** at nothing to clear it; it is also dropped past 150 m or when it dies. |
 | Emotes | **Hold R** on a dragon: a radial menu opens. Move the mouse toward an emote and let go of **R** to send it (let go in the middle to send nothing). A strange dragon gets the **mating call**; your family gets orders (see [Nests and family](nests-and-family.md#emotes-and-orders)) |
 | Hunt sense | **H** |
 | Upgrades | **U** |

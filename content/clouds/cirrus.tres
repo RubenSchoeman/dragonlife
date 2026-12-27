@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CloudDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/cloud_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cirrus"
+display_name = "Cirrus"
+weight = 1.4
+min_cover = 0.0
+base_height = Vector2(2600, 3200)
+width = Vector2(1200, 2600)
+depth_ratio = 0.5
+tall = Vector2(20, 40)
+shape = &"streaks"
+blobs = Vector2i(3, 6)
+blob_size = Vector2(0.03, 0.06)
+squash = 0.25
+lumpiness = 0.1
+color_top = Color(1, 1, 1, 1)
+color_base = Color(0.88, 0.9, 0.95, 1)

@@ -86,6 +86,39 @@ Humans have built stone castles on gentle ground in the plains, forests and alon
 
 A day lasts 20 real minutes. The sun rises and sets, and the sky, fog and light change with it. The clock is at the top right of the screen. Different animals call by day and by night: birds in the day, crickets and owls at night, frogs in the swamp.
 
+## Clouds
+
+Clouds drift over the land with the wind, about 50 km/h, the same for every player in a game. Far away they fade into the sky. The kinds:
+
+- **Cumulus**: huge white heaps, up to 1.5 km across and 800 m tall, with one to three domes leaning with the wind, their flat grey bases about 550 m up. Smaller fair-weather heaps (**humilis**), tall towers (**congestus**) and ragged low scraps in the rain (**fractus**).
+- **Cumulonimbus**: rare towers over 2 km high with a flat anvil on top, where the sky is cloudiest.
+- **Stratocumulus**: wide, flat, lumpy sheets just above the mountains.
+- **Altocumulus**: fields of small puffs high up.
+- **Cirrus**: long thin streaks very high up, lying along the wind.
+
+Some parts of the sky are clear and some overcast. The big clouds (cumulus, cumulonimbus and, lighter, stratocumulus) cast shadows that move over the ground in daylight; the *Shadows* video option turns them off with the sun's shadows. You can fly up into any cloud: inside, everything turns white.
+
+## Weather
+
+The weather changes on its own every few in-game hours, the same for every player: **clear**, **fair** (the most common), **cloudy**, **overcast** and **rain**. Clouds grow and melt away as it turns.
+
+- **Overcast**: a grey cloud layer closes over the sky about 700 m up; the light turns soft and grey. Fly up through it and you come out above a sea of cloud in the sunshine.
+- **Rain**: under the grey layer rain falls and the ground darkens with wet. It is quieter in a cave, and above the clouds it does not rain at all.
+
+Players can set the weather from the console (`weather rain`, `weather auto`).
+
+## Storms
+
+Now and then (about once every two in-game days) a **thunderstorm** sweeps across the land: a huge mass of dark cloud, about 7 km deep and 12 km wide, moving in one direction at about 60 km/h. It is the same storm for every player.
+
+- **Seeing it come**: a storm starts about 10 km away and heads your way, give or take. Its dark wall of towering clouds rises over the horizon a few minutes before it arrives, and you hear its thunder rumble from far off. You can try to fly round it, outrun it, or find shelter.
+- **Inside**: it is dark, it pours with rain, and low clouds hang just above the hills.
+- **Wind**: the storm's wind pushes anything flying the way the storm travels and throws it about with gusts, bumps and drops. Flying in it is hard work; on the ground the wind does not move you.
+- **Lightning**: bolts strike all over the storm, and they are drawn to things standing on the ground. A bolt that hits a dragon **on the ground** (standing, walking, swimming or clinging), an egg, a human or an animal **kills it**. A dragon **in the air** is not hurt: the bolt passes through it. A cave or overhang keeps you safe. A bolt sometimes sets a tree or the ground alight.
+- **Thunder**: count the seconds between the flash and the thunder: every three seconds is about a kilometre. Near bolts crack, far ones rumble.
+
+The world settings `storms` (how often they come; 0 = never on their own) and `storm_wind` (how hard the wind pushes) change them (see [Survival](survival.md)). From the console: `storm start` (one heading your way), `storm here` (on top of you), `storm stop`.
+
 ## Sound and music
 
 All sound in the game is made in code: wind that rises with flight speed, surf near the shore, animal calls, wing beats and footsteps. Quiet music plays now and then: calm by day, slower at night, and faster when you are in danger. Volumes are in **Options → Sound**.

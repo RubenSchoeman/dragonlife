@@ -45,8 +45,12 @@ static func bite_point(def: DragonDef, pos: Vector3, mouth: Vector3, target: Vec
 ## the dragon camera orbits: the camera sits on this line behind it, so
 ## whatever the dot shows lies along it. `pos`: the dragon's origin; `size`:
 ## Dragon.size(); look yaw and pitch as DragonInput's (pitch 0 = the camera
-## at rest). Returns [origin, unit direction].
-static func aim_ray(pos: Vector3, size: float, look_yaw: float, look_pitch: float) -> Array[Vector3]:
+## at rest). Returns [origin, unit direction]. `eye` (first person, from
+## AimRules.eye): the view starts there instead and is level at pitch 0, as
+## DragonCamera's first-person view.
+static func aim_ray(pos: Vector3, size: float, look_yaw: float, look_pitch: float, eye: Vector3 = Vector3.INF) -> Array[Vector3]:
+	if eye.is_finite():
+		return [eye, -Basis.from_euler(Vector3(look_pitch, look_yaw, 0.0)).z]
 	var view_scale := clampf(size, 0.2, 1.0)
 	var origin := pos + Vector3.UP * DragonCamera.DRAGON_HEIGHT * view_scale
 	var dir := -Basis.from_euler(Vector3(look_pitch + DragonCamera.REST_PITCH, look_yaw, 0.0)).z

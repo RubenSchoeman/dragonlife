@@ -57,7 +57,9 @@ func tick() -> void:
 		if session.is_server():
 			shoot(session.multiplayer.get_unique_id())
 		elif _connected():
-			request_shoot.rpc_id(1)
+			# The aim of the press goes along: the server's copy of the look
+			# trails the client's by the network delay.
+			request_shoot.rpc_id(1, d.input.look_yaw, d.input.look_pitch, d.input.first_person)
 	if session.is_server():
 		var ratios := session.settings.effective()
 		var hit_pass := session.tick % HIT_EVERY == 0
@@ -108,8 +110,9 @@ func _breath_hits(d: Dragon, dealt: float, dt: float) -> PackedStringArray:
 	var ab := d.ability
 	if ab == null or not ab.is_breath() or not d.breathing or d.vitals.dead:
 		return hit
-	var origin := AbilityRules.mouth(d.def, d.global_position, d.motion.yaw)
-	var dir := AbilityRules.aim(d.motion.yaw, d.input.look_yaw, d.input.look_pitch)
+	var aim := aim_of(d)
+	var origin := aim[0]
+	var dir := aim[1]
 	var dmg := AbilityRules.breath_damage(ab, dt, dealt)
 	var creatures: Array = session.fauna.sim.creatures.values() if session.fauna.sim != null else []
 	for c: Creature in creatures:
@@ -260,8 +263,9 @@ func _count(what: String) -> void:
 
 
 ## A player's dragon shoots its projectile ability (server). Returns what
-## happened, for tests.
-func shoot(peer: int) -> String:
+## happened, for tests. `aim`: the look of the press (yaw, pitch, first
+## person 0/1), from a client; INF: the dragon's own.
+func shoot(peer: int, aim: Vector3 = Vector3.INF) -> String:
 	var player: NetPlayer = session.players.get(peer)
 	if player == null:
 		return "no such player"
@@ -281,6 +285,10 @@ func shoot(peer: int) -> String:
 		player.ability_ready_tick = session.tick + AbilityRules.cooldown_ticks(ab, Engine.physics_ticks_per_second)
 		d.vitals.energy.add(-ab.energy_per_use * ratio)
 		player.shots += 1
+		if aim.is_finite():
+			d.input.look_yaw = aim.x
+			d.input.look_pitch = aim.y
+			d.input.first_person = aim.z > 0.5
 		_fire(d)
 		result = "shot"
 	player.last_shot = result
@@ -306,11 +314,16 @@ func npc_shoot(npc: NpcDragon) -> String:
 	return "shot"
 
 
-## Launches `d`'s projectile from its mouth along its aim, and tells clients.
+## Launches `d`'s projectile from its mouth, and tells clients: a player's
+## to come down on the spot its crosshair shows (AimRules.shot_direction),
+## an NPC's where its head points.
 func _fire(d: Dragon) -> Projectile:
 	var ab := d.ability
 	var origin := AbilityRules.mouth(d.def, d.global_position, d.motion.yaw)
 	var dir := AbilityRules.aim(d.motion.yaw, d.input.look_yaw, d.input.look_pitch)
+	if d.owner_peer != 0:
+		var spot := crosshair_spot(d)
+		dir = AimRules.shot_direction(ab, d.motion.yaw, origin, spot[0], d.motion.velocity, spot[1] as bool)
 	var p := _launch(_next_projectile, ab, d.net_id, 0, origin, AbilityRules.launch_velocity(ab, dir, d.motion.velocity))
 	_next_projectile += 1
 	_send_fired(p)
@@ -355,6 +368,44 @@ func _peers_for(p: Projectile) -> Array[int]:
 
 
 # --- Any machine --------------------------------------------------------------
+
+## Where `d`'s breath leaves and goes: [mouth, unit direction]. A player's
+## goes toward the spot its crosshair shows (crosshair_spot), held to the
+## head's reach; an NPC's where its head points.
+func aim_of(d: Dragon) -> Array[Vector3]:
+	var origin := AbilityRules.mouth(d.def, d.global_position, d.motion.yaw)
+	if d.owner_peer == 0:
+		return [origin, AbilityRules.aim(d.motion.yaw, d.input.look_yaw, d.input.look_pitch)]
+	var spot := crosshair_spot(d)
+	return [origin, AimRules.toward(d.motion.yaw, origin, spot[0])]
+
+
+## What a player's crosshair shows: [point, whether it is on something (the
+## ground or a body; false: AimRules.FAR along the ray into the sky)]. The
+## ray (Dragon.aim_ray) meets the terrain, the sea or the first body it passes
+## through; the dragon itself, what it carries, and a body round the ray's
+## start (one pressed against it) do not count.
+func crosshair_spot(d: Dragon) -> Array:
+	var ray := d.aim_ray()
+	var hit := INF
+	if d.is_inside_tree():
+		var query := PhysicsRayQueryParameters3D.create(ray[0], ray[0] + ray[1] * AimRules.FAR, 1 << (Dragon.LAYER_TERRAIN - 1))
+		var found := d.get_world_3d().direct_space_state.intersect_ray(query)
+		if not found.is_empty():
+			hit = ray[0].distance_to(found["position"])
+	# The sea's surface stops it too (frost on the water, not the seabed).
+	hit = minf(hit, AimRules.water_hit(ray, TerrainShape.SEA_LEVEL))
+	var c := session.targeting.candidates(d)
+	var centres: PackedVector3Array = c["centres"]
+	var radii: PackedFloat32Array = c["radii"]
+	var carry := d.carry_point()
+	for i in centres.size():
+		if centres[i].distance_to(carry) < radii[i] + 0.5 and c["kinds"][i] == Targeting.CREATURE:
+			continue  # in its mouth
+		if centres[i].distance_to(ray[0]) <= radii[i]:
+			continue
+		hit = minf(hit, AimRules.ball_hit(ray, centres[i], radii[i]))
+	return [AimRules.point(ray, hit), hit < INF]
 
 func _launch(id: int, ab: AbilityDef, owner_id: int, creature_id: int, pos: Vector3, vel: Vector3) -> Projectile:
 	var p := Projectile.new()
@@ -548,9 +599,9 @@ func _connected() -> bool:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func request_shoot() -> void:
+func request_shoot(look_yaw: float, look_pitch: float, first_person: bool) -> void:
 	if session.is_server():
-		shoot(multiplayer.get_remote_sender_id())
+		shoot(multiplayer.get_remote_sender_id(), Vector3(look_yaw, look_pitch, 1.0 if first_person else 0.0))
 
 
 ## Client: the server shot a projectile; fly the same arc for the picture.

@@ -8,7 +8,7 @@ extends RefCounted
 ## File kind -> steps; steps[i] upgrades format i + 1 to i + 2.
 ## Format 1 is the first.
 static var STEPS := {
-	"world": [_world_1_to_2, _world_2_to_3, _world_3_to_4],
+	"world": [_world_1_to_2, _world_2_to_3, _world_3_to_4, _world_4_to_5, _world_5_to_6],
 	"players": [_players_1_to_2, _players_2_to_3, _players_3_to_4, _players_4_to_5, _players_5_to_6, _players_6_to_7],
 	"entities": [_entities_1_to_2, _entities_2_to_3],
 	"edits": [],
@@ -96,6 +96,22 @@ static func _world_3_to_4(d: Dictionary) -> Dictionary:
 				raids = value
 		settings["raids"] = raids
 	d["settings"] = settings
+	return d
+
+
+## World 5 (side branch feature/clouds): the weather set from the console
+## (WeatherState.to_dict); older worlds: none, the weather runs on its own.
+static func _world_4_to_5(d: Dictionary) -> Dictionary:
+	if not d.get("weather") is Dictionary:
+		d["weather"] = {}
+	return d
+
+
+## World 6 (side branch feature/storms): the storm (StormState.to_dict);
+## older worlds: none.
+static func _world_5_to_6(d: Dictionary) -> Dictionary:
+	if not d.get("storm") is Dictionary:
+		d["storm"] = {}
 	return d
 
 

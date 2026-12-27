@@ -98,6 +98,11 @@ var _breath_spent := false
 var _egg_broken := false
 
 
+## The storm's wind on it this tick (m/s; zero on the ground or outside a
+## storm). See docs/design/storms.md, "Wind and turbulence".
+var storm_gust := Vector3.ZERO
+
+
 func _init(p_def: DragonDef = null, p_world: World = null, p_stage: GrowthStageDef = null) -> void:
 	species = p_def if p_def != null else DragonDef.new()
 	elements = [species.element_id()]
@@ -326,10 +331,12 @@ func _do_physics_process(delta: float) -> void:
 		motion.step(_no_input if still else input, is_on_floor(), submersion(), delta)
 	rotation.y = motion.yaw
 	var knock := effects.knock_velocity()
-	velocity = motion.velocity + knock
+	# A storm's wind shoves a flier about (the same on client and server).
+	storm_gust = world.storm.wind_at(global_position, world.clock.seconds) if world != null and motion.mode == DragonMode.AIR else Vector3.ZERO
+	velocity = motion.velocity + knock + storm_gust
 	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND and knock == Vector3.ZERO else 0.0
 	move_and_slide()
-	motion.velocity = velocity - knock
+	motion.velocity = velocity - knock - storm_gust
 
 
 ## The slow of the ground patches its feet are in (this machine's copy of
@@ -473,6 +480,15 @@ func set_puppet_dead(value: bool) -> void:
 ## y = pitch (positive up), radians. The body itself only turns to move.
 func look_relative() -> Vector2:
 	return Vector2(angle_difference(motion.yaw, input.look_yaw), input.look_pitch)
+
+
+## The ray through its player's crosshair (CombatRules.aim_ray): from the
+## camera's orbit point, or from the eye in first person.
+func aim_ray() -> Array[Vector3]:
+	var eye := Vector3.INF
+	if input.first_person and not is_egg():
+		eye = AimRules.eye(def, global_position, FirstPersonRules.view_yaw(motion.yaw, input.look_yaw))
+	return CombatRules.aim_ray(global_position, size(), input.look_yaw, input.look_pitch, eye)
 
 
 ## True when the dragon stands on loaded ground.

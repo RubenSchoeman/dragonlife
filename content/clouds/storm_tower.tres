@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CloudDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/cloud_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"storm_tower"
+display_name = "Storm tower"
+weight = 0.0
+base_height = Vector2(420, 520)
+width = Vector2(1500, 2300)
+depth_ratio = 0.85
+tall = Vector2(2000, 2800)
+shape = &"tower"
+blobs = Vector2i(44, 56)
+blob_size = Vector2(0.11, 0.25)
+squash = 0.9
+lumpiness = 0.16
+color_top = Color(0.78, 0.8, 0.85, 1)
+color_base = Color(0.2, 0.22, 0.27, 1)
+lean = 0.1
+shadow = 1.0

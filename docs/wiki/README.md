@@ -20,7 +20,7 @@ This wiki is for players. The numbers in its tables come straight from the game'
 
 **The world**
 
-- [The world](world.md): biomes, plants, water, caves, day and night
+- [The world](world.md): biomes, plants, water, caves, clouds, weather, storms, day and night
 - [Food and hunting](food-and-hunting.md): what to eat, animals, biting, carrying, the hunt sense
 - [Digging](digging.md): tunnels, caves and burrows
 - [Wild dragons and fighting](wild-dragons.md): territories, who attacks whom, dragon parts

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CloudDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/cloud_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cumulonimbus"
+display_name = "Cumulonimbus"
+weight = 0.35
+min_cover = 0.6
+base_height = Vector2(480, 560)
+width = Vector2(1400, 2200)
+depth_ratio = 0.85
+tall = Vector2(1800, 2600)
+shape = &"tower"
+blobs = Vector2i(50, 64)
+blob_size = Vector2(0.1, 0.24)
+squash = 0.9
+lumpiness = 0.14
+color_top = Color(0.98, 0.98, 1, 1)
+color_base = Color(0.42, 0.45, 0.53, 1)
+lean = 0.08
+shadow = 0.9

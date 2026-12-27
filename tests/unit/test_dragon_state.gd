@@ -125,3 +125,11 @@ func test_weapon_index_round_trip() -> void:
 		assert_true(b.tucked, "beside the other second-byte flags")
 		assert_eq(b.duplicate_state().weapon, i)
 		assert_eq(b.duplicate_state().ride, i % 4)
+
+
+func test_first_person_travels() -> void:
+	var a := _state(5, Vector3.ZERO, 0.0)
+	assert_false(DragonState.unpack(a.pack()).first_person)
+	a.first_person = true
+	assert_true(DragonState.unpack(a.pack()).first_person, "the crosshair's ray starts at the eye (Dragon.aim_ray)")
+	assert_true(a.duplicate_state().first_person)

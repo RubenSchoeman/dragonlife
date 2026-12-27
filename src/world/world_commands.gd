@@ -74,6 +74,87 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 		return DebugConsole.execute("tp %f %f" % [spot.x, spot.y]),
 		"findbiome <id>: move to the nearest place in that biome")
 
+	DebugConsole.register("weather", func(a: PackedStringArray) -> String:
+		var w := world.weather
+		var now := world.clock.seconds
+		var args := Array(a)
+		var first: String = args[0] if not args.is_empty() else ""
+		match first:
+			"":
+				var m := w.mix_at(now)
+				var here := "; " + world.weather_layer.stats() if world.weather_layer != null else ""
+				return "Weather %s%s: cover x%.2f, overcast %.2f, rain %.2f, sun x%.2f%s" % [w.current_id(now),
+						" (set from the console)" if w.is_overridden(now) else " (on its own)", m.cover, m.overcast, m.rain, m.sun, here]
+			"list":
+				var names := PackedStringArray()
+				for d in w.defs():
+					names.append(String(d.id))
+				return "Weather kinds: " + ", ".join(names)
+			"auto":
+				w.clear_override(now)
+				return "The weather runs on its own again (now %s)" % w.spell_def(w.spell_index(now)).id
+		var id := StringName(first)
+		if w.get_def(id) == null:
+			return "Unknown weather '%s' (weather list)" % first
+		var for_hours := INF
+		var blend := -1.0
+		for extra: String in args.slice(1):
+			if extra == "now":
+				blend = 0.0
+			elif extra.is_valid_float():
+				for_hours = maxf(extra.to_float(), 0.1)
+			else:
+				return "usage: weather <kind> [hours] [now]"
+		w.set_override(id, now, for_hours, blend)
+		return "Weather %s%s%s" % [id, " for %.1f h" % for_hours if for_hours != INF else " until `weather auto`",
+				", at once" if blend == 0.0 else ""],
+		"weather [<kind> [hours] [now] | auto | list]: show or set the weather (clear, fair, cloudy, overcast, rain)")
+
+	DebugConsole.register("clouds", func(a: PackedStringArray) -> String:
+		var c := world.cloud_layer
+		if c == null:
+			return "No clouds here (no renderer)"
+		var here: Vector3 = (get_subject.call() as Node3D).global_position
+		match a[0] if a.size() >= 1 else "stats":
+			"on", "off":
+				c.set_enabled(a[0] == "on")
+				return "Clouds " + a[0]
+			"cover":
+				if a.size() < 2 or not a[1].is_valid_float():
+					return "usage: clouds cover <x> (1 = normal, 0 = clear)"
+				c.field.cover_scale = maxf(0.0, a[1].to_float())
+				c.rebuild()
+				return "Cloud cover x%.2f" % c.field.cover_scale
+			"near":
+				var s := c.nearest(here, StringName(a[1]) if a.size() >= 2 else &"")
+				if s == null:
+					return "No such cloud in range"
+				var p := c.to_world(s.center)
+				return "%s at %.0f %.0f %.0f (base), %.0f m wide, top %.0f m, %.0f m away" % [s.def.id, p.x, p.y, p.z,
+						s.width, s.top(), Vector2(p.x - here.x, p.z - here.z).length()]
+			"stats":
+				return c.stats() + ("; inside a cloud %.2f" % c.inside_at(here))
+			"spawn":
+				var count := int(a[1]) if a.size() >= 2 and a[1].is_valid_int() else 20
+				var kind := StringName(a[2]) if a.size() >= 3 else &"cumulus"
+				var radius := a[3].to_float() if a.size() >= 4 and a[3].is_valid_float() else 5000.0
+				if count < 1 or count > 2000:
+					return "usage: clouds spawn [count 1..2000] [kind] [radius m]"
+				if c.spawn(count, kind, here, radius) == 0:
+					return "Unknown cloud kind '%s'" % kind
+				return "Spawning %d %s within %.0f m (%d spawned in all); `clouds bench` to measure" % [
+						count, kind, radius, c.extra_count()]
+			"clear":
+				return "Removed %d spawned clouds" % c.clear_extra()
+			"bench":
+				var secs := a[1].to_float() if a.size() >= 2 and a[1].is_valid_float() else 5.0
+				if not c.start_bench(secs):
+					return "A bench is already running"
+				return "Measuring %.0f s with clouds, then %.0f s without (keep the camera still)%s" % [secs, secs,
+						"; waiting for %d spawned clouds to be built first" % c.extra_waiting() if c.extra_waiting() > 0 else ""]
+		return "usage: clouds [on | off | stats | cover <x> | near [kind] | spawn [n] [kind] [radius] | clear | bench [s]]",
+		"clouds [on | off | stats | cover <x> | near [kind] | spawn [n] [kind] [radius] | clear | bench [s]]: the clouds and their shadows; spawn extra ones round you and measure the frame cost")
+
 	DebugConsole.register("grass", func(a: PackedStringArray) -> String:
 		var g := world.grass_layer
 		if g == null:

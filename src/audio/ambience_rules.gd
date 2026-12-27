@@ -9,6 +9,7 @@ extends RefCounted
 ## Loop sounds (content/sounds/).
 const WIND := &"wind"
 const WATER := &"surf"
+const RAIN := &"rain"
 
 ## Wind: a breath of it everywhere, more higher up, most at speed.
 const WIND_CALM := 0.15
@@ -47,12 +48,16 @@ const CALLS_HIGH_TO := 120.0
 const CALL_NEAR := 12.0
 const CALL_FAR := 45.0
 
+## Wind loop level deep in a storm.
+const STORM_WIND := 0.85
 
 ## Wind level by the listener's speed (m/s), height above the ground or
 ## water (m) and how far in a cave it is (0..1).
-static func wind(speed: float, height: float, cave: float) -> float:
+## `storm`: how deep in a storm (WeatherLayer.storm_level): its wind howls.
+static func wind(speed: float, height: float, cave: float, storm: float = 0.0) -> float:
 	var level := WIND_CALM + WIND_HEIGHT * smoothstep(0.0, WIND_HIGH, height) \
 			+ WIND_SPEED * smoothstep(3.0, WIND_FAST, speed)
+	level = maxf(level, STORM_WIND * storm)
 	return clampf(level, 0.0, 1.0) * (1.0 - cave)
 
 
@@ -83,6 +88,13 @@ static func water_nearness(water_depth: Callable, pos: Vector3, sea_level: float
 
 static func water(nearness: float, cave: float) -> float:
 	return clampf(nearness, 0.0, 1.0) * (1.0 - cave)
+
+
+## Rain's loudness from how hard it falls where the listener is (0..1;
+## WeatherLayer.rain_level, already none above the deck) and the cave:
+## muffled, not silent, just inside.
+static func rain(level: float, cave: float) -> float:
+	return clampf(level, 0.0, 1.0) * (1.0 - 0.85 * cave)
 
 
 ## How far in a cave the listener is, from its depth below the land's

@@ -4,6 +4,10 @@ extends Node
 
 var registry := CommandRegistry.new()
 
+## A line for the on-screen console from something that finished later
+## (a command that measures over time). ConsoleOverlay shows it.
+signal posted(text: String)
+
 
 func _ready() -> void:
 	registry.register("help", func(_a: PackedStringArray) -> String: return registry.help_text(), "List commands")
@@ -18,6 +22,12 @@ func register(command_name: String, callable: Callable, help: String = "") -> vo
 
 func execute(line: String) -> String:
 	return registry.execute(line)
+
+
+## Shows `text` in the console (and the log) later than its command.
+func post(text: String) -> void:
+	print("[console] " + text)
+	posted.emit(text)
 
 
 func _cmd_quit(_args: PackedStringArray) -> String:

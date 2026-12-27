@@ -66,7 +66,7 @@ func test_world_3_to_4_adds_raids_by_preset() -> void:
 	for preset: String in cases:
 		var r := SaveMigrations.upgrade("world", {"format": 3, "seed": 5, "settings": cases[preset]})
 		var d: Dictionary = r["data"]
-		assert_eq(d["format"], 4)
+		assert_eq(d["format"], SaveMigrations.current("world"))
 		var s := WorldSettings.new()
 		s.from_dict(d["settings"])
 		assert_eq(s.preset_name(), preset, "a %s world stays %s" % [preset, preset])
@@ -208,3 +208,12 @@ func test_castles_2_to_3_gives_every_castle_no_raids() -> void:
 	assert_eq(int(d["format"]), SaveMigrations.current("castles"))
 	assert_eq(d["castles"]["4_-2"]["raids"], {})
 	assert_eq(float(d["castles"]["4_-2"]["walls"]["3"]), 50.0)
+
+
+func test_world_4_to_5_adds_no_weather() -> void:
+	var r := SaveMigrations.upgrade("world", {"format": 4, "seed": 5, "settings": {}})
+	var d: Dictionary = r["data"]
+	assert_eq(d["format"], SaveMigrations.current("world"))
+	assert_eq(d["weather"], {})
+	var kept := SaveMigrations.upgrade("world", {"format": 4, "weather": {"id": "rain"}})
+	assert_eq(kept["data"]["weather"]["id"], "rain", "a value already there is kept")

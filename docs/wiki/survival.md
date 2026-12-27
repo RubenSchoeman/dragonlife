@@ -75,7 +75,7 @@ Difficulty is chosen for each world when you create it. Each setting multiplies 
 
 **Creative mode** sets hunger, thirst, stamina costs and damage taken to zero. Nothing can kill you.
 
-The console can change each setting separately, along with dig power, growth speed, XP gain, PvP damage and raids (`raids 0` turns castle raids off; see [Raids on your nest](raids.md)) (see [Console commands](console.md)).
+The console can change each setting separately, along with dig power, growth speed, XP gain, PvP damage, raids (`raids 0` turns castle raids off; see [Raids on your nest](raids.md)), storms (`storms 0`: no storms on their own) and storm wind (`storm_wind 0`: storms do not push fliers; see [Storms](world.md#storms)) (see [Console commands](console.md)).
 
 ## Time
 

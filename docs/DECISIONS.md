@@ -1136,3 +1136,70 @@ Owner request. Design note `docs/design/dragon.md`, "Scales and closed legs" (fr
 | Fold and unfold | 0.9 s for the whole change, through a half-open pose (arm out and up, forearm forward and out, hand still folded); each joint's turn split at the half pose by angle so it turns evenly; overlapping eased spans (shoulder 0–65 %, elbow 18–83 %, wrist and membrane 35–100 %; folding the reverse) | Owner: shoulder lifts and spreads, elbow opens, wrist opens and the fingers fan; overlapping, not strictly in turn. A straight slerp swung the folded forearm down past the legs; through the half pose at 0.7 s a bone turned 0.31 rad a frame, now at most 0.15 |
 | Off switch | Console `scales on\|off` (this machine, until restart); no menu option | For measuring; the cost is too small to need a setting |
 | The splinter dragon's high-detail model | Not used: ideas only (staggered rows, two-bone skinning along the spine) | About 12 300 triangles a dragon is far over budget for every dragon on screen |
+
+## Side branch `feature/clouds` (2026-12-27): clouds
+
+Owner request. Design note `docs/design/clouds.md`.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Look | Opaque flat-shaded clusters of lumpy low-poly balls (icosahedron split once, 80 faces a ball), flat base, white tops to a grey-blue base, soft wrap lighting | Fits the low-poly world; opaque needs no sorting or transparent pass |
+| Kinds as content | `CloudDef` in `content/clouds/` (cumulus, cumulonimbus, stratocumulus, altocumulus, cirrus): weight, cover needed, heights, sizes, shape, colours, shadow | Rule 3; a new kind is a file |
+| Where | From the seed: 1600 m sky cells, at most one cloud each, kind by weight against a clear weight, cover from a slow noise (9 km features); the field drifts 15 m per in-game second along the prevailing wind (owner play-test 2026-12-27; 4 m/s looked still) (`WindField.prevailing`) | Deterministic and tied to the shared clock: every peer sees the same sky with nothing networked or saved (rule 2 spirit) |
+| How far | Known within 8.8 km, a mesh once a blob is within 6.2 km, worked out again every 400 m; one mesh built a frame, all under one node moved by the drift | One transform a frame; about 40 clouds, 80 k faces in view |
+| No pop-in | Owner play-test 2026-12-27: clouds popped in at the edge. Now they fade wholly into the sky colour behind them (the ProceduralSkyMaterial gradient copied in `cloud.gdshader`) from 3.8 to 5.8 km, before the far plane (6 km) and before any can be built | Fading into the horizon colour alone would leave pale ghosts against the bluer sky higher up |
+| Flying into one | Clouds dither away within 35 to 160 m of the camera; inside one the world fog thickens to a white-out (`SkyRig.in_cloud`) | No inside faces seen, no transparent pass |
+| Cloud fog | Clouds use their own fog (36 % of the world's density, towards the sky colour behind them) | The world's fog washed high clouds into the sky colour |
+| Shadows | Not the shadow map (350 m reach, too short): `CloudShadowMap` paints the shadow-casting clouds from above into a 256² RG8 map of 8 km (opacity, height) on a worker thread when the camera moved 1.5 km or clouds changed; `cloud_shadow.gdshaderinc` projects each ground point up along the sun (twice, to the height read there) and darkens the albedo, most on faces turned to the sun | Shadows seen across the land from the air, two texture taps a pixel, no extra pass |
+| Shadowed things | Terrain, grass, water and plants (flora moved from StandardMaterial3D to `flora_one_sided`/`flora_two_sided.gdshader`, same look). Not dragons, castles, farms | They cover nearly all of the ground seen; the rest are small next to a cloud shadow |
+| Switches | Shadows follow the *Shadows* video option and fade with a low sun and at night; console `clouds on\|off`, start option `--noclouds`; no menu option | Measured cost 0.13 ms a frame (scenario `clouds`, real renderer, 1280 × 720, GTX 1080 Ti: 0.99 ms on, 0.86 ms off) |
+| More cumulus | Owner request 2026-12-27: cumulus humilis, congestus, fractus as kinds; heaps get one to three domes (`crowns`) and lean downwind (`lean`) | More variety with no new code paths |
+| Weather | `WeatherDef` content (clear, fair, cloudy, overcast, rain) and a plain `WeatherState`: 8-hour spells from the seed and the clock, one-hour blends; console override synced with the time sync and saved (world format 5) | Same on every peer with nothing sent but the override (rule 1: the server owns it) |
+| Weather changes in sight | Clouds that come or go with the weather grow or shrink over 25 s where they can be seen | No pop when the weather turns |
+| Overcast | A two-layer lumpy grid deck at 700 m round the camera, shaped in the shader by drift-space noise, holes as overcast falls; sun 0.25, soft shadows, grey sky, under it only | A closed grey sky for two draw calls; flying above it is sunny |
+| Rain | 6000 camera-facing streak quads wrapped in a 50 m box in world space, masked by the world map height, none above the deck or underground; terrain wet darkening; a rain loop in the ambience | 0.02 ms a frame; no particles system, no sorting problems |
+| Cumulus variety | Owner play-test 2026-12-27. Heap forms (`CloudDef.forms`: dome, twin, ridge, lopsided, flat, cluster; replaces `crowns`) plus per-cloud outline, dome sharpness, blob size, squash, lumpiness and base shade; scenario `cloud_gallery` | Every cumulus was one dome of similar blobs; same cost, no new content files needed |
+| Clearer cloud shadows | Owner play-test 2026-12-27 ("I still do not see cloud shadows"): shadow map 512² (16 m texels), blob shadows full to 70 % of the radius, cumulus and congestus opacity 0.9, darkening up to 0.7 of the sunlit albedo | Same two texture taps a pixel, no frame cost; repainting takes about 60 ms on a worker thread |
+| Measuring clouds | Console `clouds spawn [n] [kind] [radius]`, `clouds clear`, `clouds bench [s]` (on vs off, posted to the console through `DebugConsole.post`); scenario `cloud_bench`: 400 extra cumulus cost 1.0 ms a frame on a GTX 1080 Ti | Owner request: see what more clouds would cost before choosing how many |
+
+## Side branch `feature/storms` (2026-12-27): storms
+
+Owner request; built on `feature/clouds`. Design note `docs/design/storms.md`.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Server owns the storm | One storm at a time, a few numbers (`StormState`: kind, origin, heading, speed, start, life, size, seed); the server decides, sends it with every time sync and at once on change (protocol 38), saves it (world format 6); every peer works out clouds, rain, wind from it and the shared clock | Rule 1 (it changes flight and kills), and one small dictionary on the wire instead of cloud data (rule 2 spirit) |
+| Where a storm starts | Its middle 10 km from a player on a random bearing, heading toward that player's spot ± up to 35°; front edge comes into view at the clouds' far fade as a wall | The owner's "random direction away from a player … so players can try to avoid them": it mostly crosses near them, with about 5 minutes to get out of the way. Ask the owner whether storms should rather travel any random way |
+| How often | On average one every two in-game days (`StormDef.per_day` 0.5 × world ratio `storms`; 0 = only from the console), only with players on, at least one day apart; checked once an in-game hour | "Now and then": an event, not the usual weather. Ask the owner |
+| Size and speed | 7 km along × 12 km across, 1.5 km soft rim, 16 m/s; a life of 2 × 10 km / 16 m/s (about 21 minutes) | Big enough to fill the view, slow enough to fly round (a dragon flaps at well over 16 m/s) |
+| Clouds | From the storm's seed in storm space, 1.1 km cells: a dark low shelf in every cell (thick ceiling), dark cumulonimbus towers mostly at the front third (the wall), scud under the front; content kinds `storm_shelf`, `storm_tower`, `storm_scud` with weight 0 (the normal sky never picks them); one extra root node moved and turned with the storm | Thick layers with one transform a frame; the existing cloud meshes, fade and shadows |
+| Turbulence | `StormWind`: strength × (push 11 m/s along the travel + 9 m/s noise gusts + 6 m/s up/down bumps), noise from the storm seed over ~250 m and ~1.5 s, a pure function of state, point and clock; added to a flying dragon's velocity like a knock-back (players and NPC dragons), not on the ground or in water; ratio `storm_wind` | Same on client and server so prediction holds (rule 1); rules in a plain class (rule 4); tunable (rule 5) |
+| Move check | `MoveCheck.wind_slack` = `StormWind.max_speed` (push + gust + updraft) while the player is in a storm, and the updraft on top of an exhausted dragon's allowed climb | A buffeted client must not be pulled back |
+| Darkness | The storm blends the weather to its look by its strength at the camera (sun ×0.12, grey 0.92, fog ×2.4, rain 1), less above 1.5 km; the sky colour and ambient light fall to half deep inside; the in-cloud white-out turns grey under a grey sky | The first try was too bright: the ambient light lit the ground as on a grey day |
+| Storm clouds coming and going | Fade into the sky colour behind them (instance uniform `presence` in `cloud.gdshader`, the last third dithered away), shadows and in-cloud fog with them, over the storm's grow and fade (120 s at the end) | Owner play-test 2026-12-27: shrinking them looked comical, the clouds seemed to run off every way |
+| Rain in a storm | Slanted a steady 6 m/s the way the storm travels, not by the gusts | The rain shader moves drops by wind × time; a changing wind scattered them |
+| Lightning | Server: 24 strikes a minute where the storm is over half strength, 35 % aimed at something standing in it (0–12 m off), the rest at random; anything on the ground within 5 m + its radius dies (dragons not flying, eggs, human players, NPC humans, animals); a flier is passed through; 15 % light the ground or a tree (FireService.strike) | Owner: "in the air passes through dragons, on the ground it kills". Hitting humans and animals as well is our default: ask the owner |
+| Bolt and thunder | Strikes sent (point, bolt seed) to clients within 14 km; a jagged branching ribbon from 450 m flickering 0.35 s (unshaded white; no real light: its shader compile hitched the frame 86 ms), a sky and ambient flash; thunder after distance / 343 s, a crack within 1.2 km else a rolling rumble, quieter with distance (recipes `thunder_crack`, `thunder_rumble`) | Sound made in code (rule 8); the delay tells how far the storm is |
+
+## Owner play-test 2026-12-27: abilities land at the crosshair (`fix/aim-and-target`)
+
+Design note `docs/design/abilities.md`, "Aiming" (causes measured there).
+
+| Decision | Choice | Why |
+|---|---|---|
+| Where a player's breath and shots go | From the mouth toward the spot the crosshair shows: the crosshair's ray (camera orbit point, or the eye in first person) followed to the terrain or the first body (`AbilityService.crosshair_spot`); nothing met, 150 m along it (`AimRules`) | The crosshair's ray and a ray from the mouth only meet at one distance; the camera's 17° rest pitch was missing from the shot too. Rocks landed up to 130 m off; now within 0.2 m |
+| Heavy shots | The low arc onto the spot (out of reach: the farthest throw toward it), aimed off by the dragon's own velocity; straight along the ray at the sky | A player aims where the rock should land, not above it |
+| Head reach for players | 1.9 rad to the side (as the drawn head), 1.4 rad up or down; NPCs keep 1.3 / 0.9 | Aiming beside a standing dragon or down from the air hit the old limit. NPC fights were tuned with the old ones |
+| First person on the server | `DragonInput.first_person` in a third `DragonState` flags byte (31 → 32 bytes); the server's eye is a rule (`AimRules.eye`), and the headless camera uses the same | The server must build the same ray as the screen; the drawn eye exists only with a screen. Bites and R targeting in first person are right now too |
+| Stale aim on a client's press | `request_shoot` carries the look of the press | The server's copy of the look trails the client's by the network delay |
+
+## Owner play-test 2026-12-27: forgiving R targeting (`fix/aim-and-target`)
+
+Design note `docs/design/kin.md`, "Forgiving targeting".
+
+| Decision | Choice | Why |
+|---|---|---|
+| What a press picks | The best body in a 17° cone round the dot (size taken off) within 80 m, scored by angle and distance (`TargetRules.rank`); a dragon's score × 0.6 | The dot had to be within 6° of a body's edge, and a rabbit nearer the dot beat a dragon. R's orders are for dragons |
+| Tap on the target | Goes on to the next best near the dot (and round again); alone, it clears it. A press on it keeps it, so a hold still opens its menu | Cycling without a second key; to be confirmed by the owner |
+| Line of sight | None | Tried: a small rise the look grazed hid a deer in plain aim; the ring shows a hidden pick before the press |
+| R target's look | Drawn like the nest's marker: a small translucent filled circle locked on the target (on the screen's edge toward it when off screen) and a thin ring of the same size on what a tap of R would pick; no line from the head (`TargetLine` removed) | Owner play-test 2026-12-27, after corner brackets and the Phase 31 light line |

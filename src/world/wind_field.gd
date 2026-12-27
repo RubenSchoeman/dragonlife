@@ -26,6 +26,11 @@ func _init(p_seed: int = 1) -> void:
 	_phase = rng.randf() * 1000.0
 
 
+## The direction (rad) the wind blows round on average.
+func prevailing() -> float:
+	return _prevailing
+
+
 ## Wind direction at time `t` (s): an angle (rad) round the prevailing one.
 func angle(t: float) -> float:
 	var u := t + _phase

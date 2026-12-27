@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeatherDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/weather_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"overcast"
+display_name = "Overcast"
+weight = 1.2
+cover = 1.2
+kinds = {
+"cumulus": 0.2,
+"cumulus_humilis": 0.0,
+"cumulus_congestus": 0.0,
+"cumulonimbus": 0.0,
+"altocumulus": 0.0,
+"cirrus": 0.0,
+"stratocumulus": 2.0,
+"cumulus_fractus": 1.5
+}
+overcast = 1.0
+rain = 0.0
+sun = 0.25
+grey = 0.75
+fog = 1.6

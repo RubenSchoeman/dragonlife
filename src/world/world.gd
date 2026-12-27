@@ -15,6 +15,12 @@ var shape: TerrainShape
 var biomes: BiomeSet
 var flora: FloraSet
 var clock := WorldClock.new()
+## The weather (every machine works it out from the seed and the clock; the
+## server sends and saves what the console sets). See docs/design/clouds.md.
+var weather: WeatherState
+## The storm (at most one; the server decides and sends it, every machine
+## works out its clouds, rain and wind). See docs/design/storms.md.
+var storm := StormState.new()
 ## Sun and moon shadows (client setting; set before adding to the tree).
 var shadows := true
 ## Distance (m) of the terrain's finest detail level (the quality option).
@@ -31,6 +37,10 @@ var flora_layer: FloraLayer
 ## Client only: grass round the camera (visual, nothing networked).
 var grass_layer: GrassLayer
 var sky: SkyRig
+## Client only: the clouds round the camera and their shadows.
+var cloud_layer: CloudLayer
+## Client only: the overcast deck, rain, grey sky and wet ground.
+var weather_layer: WeatherLayer
 ## The edit log and its application to the terrain (see TerrainEdits).
 var edits: TerrainEdits
 ## Food lying about (placeholder until Phase 6; the server decides).
@@ -66,6 +76,7 @@ var _voxel_tool: VoxelTool
 func _init(p_seed: int = 1) -> void:
 	world_seed = p_seed
 	shape = TerrainShape.new(world_seed)
+	weather = WeatherState.new(world_seed, ContentRegistry.all("weather"), clock.day_length)
 	biomes = BiomeSet.load_content()
 	flora = FloraSet.load_content(biomes)
 	nests = NestSites.new(shape, biomes)
@@ -169,6 +180,17 @@ func _ready() -> void:
 		sky = SkyRig.new(clock, shadows)
 		sky.name = "Sky"
 		add_child(sky)
+		cloud_layer = CloudLayer.new(CloudField.new(world_seed, ContentRegistry.all("clouds")), sky, clock)
+		cloud_layer.name = "Clouds"
+		cloud_layer.shadows = shadows
+		cloud_layer.weather = weather
+		cloud_layer.storm = storm
+		add_child(cloud_layer)
+		weather_layer = WeatherLayer.new(self)
+		weather_layer.name = "Weather"
+		add_child(weather_layer)
+		if Cmdline.user_args().has("noclouds"):
+			cloud_layer.set_enabled(false)  # measuring without them
 
 
 ## The video options that belong to the world: view distance (terrain and
@@ -190,6 +212,8 @@ func use_options(o: GameOptions) -> void:
 		(viewer as VoxelViewer).view_distance = view_distance
 	if sky != null:
 		sky.light.shadow_enabled = shadows
+	if cloud_layer != null:
+		cloud_layer.shadows = shadows
 	if flora_layer != null:
 		flora_layer.set_range_scale(flora_scale)
 		flora_layer.set_tree_distance(tree_distance)

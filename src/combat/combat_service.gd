@@ -292,7 +292,7 @@ func _bite_something(player: NetPlayer, ratios: WorldSettings) -> String:
 	var mouth := d.mouth()
 	var slack := 0.0 if d.simulated else CombatRules.REMOTE_SLACK
 	# Of everything in reach of the teeth, what lies nearest the aim dot.
-	var ray := CombatRules.aim_ray(d.global_position, d.size(), d.input.look_yaw, d.input.look_pitch)
+	var ray := d.aim_ray()
 	var best: Object = null
 	var best_gap := INF
 	for c in _creatures_in_reach(d, mouth, slack):
