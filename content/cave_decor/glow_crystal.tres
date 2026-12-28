@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CaveDecorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/cave_decor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"glow_crystal"
+display_name = "Glowing crystals"
+place = &"floor"
+look = &"crystal"
+length_min = 0.6
+length_max = 1.8
+thickness = 0.14
+lean = 0.5
+chance = 0.05
+depth_min = 30.0
+clearance = 2.0
+color = Color(0.35, 0.75, 0.95, 1)
+glow_energy = 2.0
+glow_color = Color(0.4, 0.8, 1, 1)

@@ -53,19 +53,32 @@ func _build(s: TerrainShape) -> void:
 	var basin := _mul(_mul(_ss(_noise2(s.lake, x, z), 0.35, 0.55), inland), _sub(1.0, _ss(h, 30.0, 70.0)))
 	h = _mix(h, TerrainShape.LAKE_BED, basin)
 
-	# --- 3D part: caves (mirrors TerrainShape.sdf_with_height) ---------------
+	# --- 3D part: caves (mirrors TerrainShape.cave_value) --------------------
 	var depth := _sub(h, y)
-	var mask := _mul(_ss(h, 4.0, 20.0), _sub(1.0, _ss(depth, 120.0, 180.0)))
-	var open := _mix(_ss(depth, 3.0, 12.0), 1.0, _ss(hill, 0.25, 0.45))
+	var mask := _mul(_ss(h, TerrainShape.CAVE_LAND_FROM, TerrainShape.CAVE_LAND_TO),
+			_sub(1.0, _ss(depth, TerrainShape.CAVE_DEEP_FROM, TerrainShape.CAVE_DEEP_TO)))
+	var mouth := _ss(hill, 0.25, 0.45)
 	var yq := _mul(y, TerrainShape.CAVE_Y_SQUASH)
+	# Spaghetti tunnels.
+	var open := _mix(_ss(depth, 3.0, 12.0), 1.0, mouth)
 	var a := _noise3(s.cave_a, x, yq, z)
 	var b := _noise3(s.cave_b, x, yq, z)
 	var dist := _n(VoxelGraphFunction.NODE_SQRT, [_add(_mul(a, a), _mul(b, b))])
-	var tunnel := _mul(_sub(_mul(_mul(mask, open), TerrainShape.TUNNEL_RADIUS), dist), TerrainShape.TUNNEL_SCALE)
-	var chamber := _sub(
-			_mul(_sub(_noise3(s.cavern, x, yq, z), TerrainShape.CAVERN_THRESHOLD), TerrainShape.CAVERN_SCALE),
-			_mul(_sub(1.0, _ss(depth, 6.0, 18.0)), 30.0))
-	var cave := _sub(_max(tunnel, chamber), _mul(_sub(1.0, mask), TerrainShape.CAVE_OFF))
+	var radius := _mix(TerrainShape.TUNNEL_RADIUS_MIN, TerrainShape.TUNNEL_RADIUS_MAX,
+			_add(_mul(_noise2(s.cave_width, x, z), 0.5), 0.5))
+	var tunnel := _mul(_sub(_mul(_mul(mask, open), radius), dist), TerrainShape.TUNNEL_SCALE)
+	# Noodle passages.
+	var nopen := _mix(_ss(depth, TerrainShape.NOODLE_FROM, TerrainShape.NOODLE_TO), 1.0, mouth)
+	var na := _noise3(s.noodle_a, x, yq, z)
+	var nb := _noise3(s.noodle_b, x, yq, z)
+	var ndist := _n(VoxelGraphFunction.NODE_SQRT, [_add(_mul(na, na), _mul(nb, nb))])
+	var noodle := _mul(_sub(_mul(_mul(mask, nopen), TerrainShape.NOODLE_RADIUS), ndist), TerrainShape.NOODLE_SCALE)
+	# Cheese caverns with pillars, kept off the surface.
+	var room := _sub(
+			_mul(_sub(_noise3(s.cheese, x, _mul(y, TerrainShape.CHEESE_Y_SQUASH), z), TerrainShape.CHEESE_THRESHOLD), TerrainShape.CHEESE_SCALE),
+			_mul(_sub(1.0, _ss(depth, TerrainShape.CHEESE_GUARD_FROM, TerrainShape.CHEESE_GUARD_TO)), TerrainShape.CHEESE_GUARD))
+	room = _min(room, _mul(_sub(TerrainShape.PILLAR_THRESHOLD, _noise2(s.pillar, x, z)), TerrainShape.PILLAR_SCALE))
+	var cave := _sub(_max(_max(tunnel, noodle), room), _mul(_sub(1.0, mask), TerrainShape.CAVE_OFF))
 	_n(VoxelGraphFunction.NODE_OUTPUT_SDF, [_max(_sub(y, h), cave)])
 
 
@@ -96,6 +109,10 @@ func _mul(a: Variant, b: Variant) -> int:
 
 func _max(a: Variant, b: Variant) -> int:
 	return _n(VoxelGraphFunction.NODE_MAX, [a, b])
+
+
+func _min(a: Variant, b: Variant) -> int:
+	return _n(VoxelGraphFunction.NODE_MIN, [a, b])
 
 
 func _mix(a: Variant, b: Variant, ratio: Variant) -> int:

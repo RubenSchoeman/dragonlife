@@ -41,6 +41,10 @@ var sky: SkyRig
 var cloud_layer: CloudLayer
 ## Client only: the overcast deck, rain, grey sky and wet ground.
 var weather_layer: WeatherLayer
+## How far in a cave the camera is (dark fog, dim light, the glow, sound).
+var cave_sense: CaveSense
+## Stalactites, stalagmites and crystals round the camera underground.
+var cave_decor: CaveDecorLayer
 ## The edit log and its application to the terrain (see TerrainEdits).
 var edits: TerrainEdits
 ## Food lying about (placeholder until Phase 6; the server decides).
@@ -155,6 +159,10 @@ func _ready() -> void:
 		add_child(road_layer)
 		flora_layer.name = "Flora"
 		add_child(flora_layer)
+		cave_decor = CaveDecorLayer.new(shape, world_seed, ContentRegistry.all("cave_decor"), edits.edit_log)
+		cave_decor.name = "CaveDecor"
+		edits.applied.connect(func(_i: int, op: DigOp, _live: bool) -> void: cave_decor.on_edit(op))
+		add_child(cave_decor)
 		grass_layer = GrassLayer.new(shape, biomes)
 		grass_layer.set_range_scale(flora_scale)
 		grass_layer.map.edit_log = edits.edit_log
@@ -191,6 +199,9 @@ func _ready() -> void:
 		add_child(weather_layer)
 		if Cmdline.user_args().has("noclouds"):
 			cloud_layer.set_enabled(false)  # measuring without them
+	cave_sense = CaveSense.new(self)
+	cave_sense.name = "CaveSense"
+	add_child(cave_sense)
 
 
 ## The video options that belong to the world: view distance (terrain and
@@ -251,6 +262,8 @@ func _do_process(delta: float) -> void:
 		flora_layer.update_focus(focus)
 	if grass_layer != null:
 		grass_layer.update_focus(focus, delta)
+	if cave_decor != null:
+		cave_decor.update_focus(focus, delta)
 	# Snap so the plane's vertices do not swim as the camera moves.
 	water.position = Vector3(snappedf(focus.x, 64.0), TerrainShape.SEA_LEVEL, snappedf(focus.z, 64.0))
 

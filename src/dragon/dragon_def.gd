@@ -11,6 +11,8 @@ extends BodyDef
 @export var color_wing := Color(0.78, 0.36, 0.18)
 @export var color_horn := Color(0.9, 0.86, 0.74)
 @export var color_eye := Color(1.0, 0.85, 0.2)
+## The soft light it carries in caves (docs/design/caves.md, "Glow").
+@export var glow_color := Color(1.0, 0.62, 0.32)
 
 @export_group("Look")
 ## Length of the two head horns (m).

@@ -179,8 +179,15 @@ func _measure(at: Vector3, dt: float) -> void:
 	var ground := shape.height_at(at.x, at.z)
 	height = maxf(at.y - maxf(ground, TerrainShape.SEA_LEVEL), 0.0)
 	depth = maxf(ground - at.y, 0.0)
-	enclosure = NestSurvey.enclosure_at(world.terrain_sdf, at) if depth >= AmbienceRules.CAVE_DEPTH else 0.0
-	in_cave = AmbienceRules.cave(depth, enclosure)
+	# The camera's cave measure when the ear is there (CaveSense), so a cavern
+	# too big for the enclosure's reach still counts; else measured here.
+	var sense := world.cave_sense
+	if sense != null and sense.at != Vector3.INF and sense.at.distance_to(at) < 2.0:
+		enclosure = sense.enclosure
+		in_cave = sense.target
+	else:
+		enclosure = NestSurvey.enclosure_at(world.terrain_sdf, at) if depth >= AmbienceRules.CAVE_DEPTH else 0.0
+		in_cave = CaveRules.level(depth, enclosure, CaveRules.sky_open(world.terrain_sdf, shape.height_at, at) if depth >= CaveRules.DEEP_FROM else 1.0)
 	daylight = world.clock.daylight()
 	var b := world.biome_at(at.x, at.z)
 	biome = b.id if b != null else &""

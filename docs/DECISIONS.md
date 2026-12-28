@@ -1276,3 +1276,21 @@ Design note `docs/design/rpg_hud.md`.
 | Spine wave | Chest 0.14 rad side to side once a stride, hips the other way | The lizard look; cheap (two bone turns) |
 | Tail | Hangs under gravity worked out in body space, never into the surface | It drooped into the wall |
 | Network | None: `climb_move` comes from the velocity a puppet already has | No protocol change |
+
+## Side branch `feature/big-caves` (owner request 2026-12-28): big caves and cave visuals
+
+| Decision | Choice | Why |
+|---|---|---|
+| Old saves | Refused: `GENERATOR_VERSION` 1 → 2, no migration | Owner's pick; edits made on the old ground would land in the wrong places |
+| Kinds | Cheese caverns (noise period 170 m, y squashed 2.4, threshold 0.33) with 2D pillars (period 30 m); spaghetti tunnels (period 120 m, radius wandering 0.10–0.20 by a 2D noise); noodles (period 45 m, 1 octave, radius 0.07, from 8 m down) | Minecraft's three kinds. Measured on seed 1 (spike `spikes/cave_stats.gd`): caverns about 18 × 60 m, 29 m tall (p50), tunnels 13 m wide, 17 m tall, noodles 3 m; about 18 % of the underground is air |
+| Surface | Only tunnels and noodles open, in cave-mouth zones; caverns pushed 12–30 m down | No sinkholes over the land; mouths stay where they were |
+| Depth | Caves fade out 160–220 m below the surface (was 120–180) | Room for the caverns under the tunnels; masked rock still resolves without noise sampling |
+| Cost | Voxel generation 2.0 ms per 16³ block (was 1.7 ms, +18 %) on the generator's worker threads; GDScript `sdf_at` 2.6 µs | 8 octave evaluations a voxel instead of 6; acceptable off the main thread |
+| Finding caves | `CaveFinder` (plain), `TerrainShape.cave_parts` (each kind on its own) | One formula; the console, tests and scenarios share it |
+| Cave darkness | Terrain shader's own light function: no sun and 4 % ambient (AO) on faces 8–20 m under the map's surface height; other lights in full | Dark however it is lit outside, also seen through a mouth; the glow and fires still light it |
+| In a cave | `CaveRules.level`: the old near-surface measure, or deeper than 8–22 m with none of 5 sky rays getting out | A cavern's walls are past the enclosure's 14 m reach; the old measure called a cavern outside (no echo, bright fog) |
+| Cave fog and light | Fog density 0.03, near black; ambient 30 %, sun 15 %, blended by `CaveSense.level` | Far cave walls fogged to the bright horizon colour; a dragon inside stayed sunlit |
+| Glow | `DragonGlow`: an OmniLight over the back, no shadows, species colour, 1.6 energy, 16 m reach × size, only while the camera is in a cave and within 40 m | Players need to see in the dark; cheap and off outside |
+| Cave decor placement | Columns (8 × 8 a 32 m cell) scanned down the GDScript SDF for floors and ceilings; one piece a spot, rarest kind first; worker threads, only while the camera is underground, within 96 m | Deterministic from the seed with nothing sent; 14 ms a cell off the main thread; no cost above ground |
+| Cave decor light | Own shader lit as cave walls (no sun, 4 % sky); 8 pooled lights at the nearest crystals | With standard lighting stalactites showed lit against a black ceiling |
+| Walls and collision | No wall decor, no collision | Kept simple; revisit after play-testing |
