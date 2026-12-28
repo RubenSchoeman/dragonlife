@@ -82,6 +82,20 @@ func _glow(at: Vector3) -> void:
 		return
 	check(d.glow != null and d.glow.visible and d.glow.light_energy > 1.0, "The dragon glows in the cavern")
 	await screenshot("glow")
+	var decor := world().cave_decor
+	var t := 0.0
+	while not decor.is_settled() or decor.cell_count() < 9:
+		await wait_seconds(0.25)
+		t += 0.25
+		if t > 20.0:
+			break
+	note("decor", "%d cells, %d pieces, %d lights" % [decor.cell_count(), decor.piece_count(), decor.lit_count()])
+	check(decor.piece_count() > 20, "Stalactites, stalagmites and crystals round the cavern (%d)" % decor.piece_count())
+	# Up at the cavern's ceiling, where the stalactites hang.
+	cam.position = at + Vector3.UP * 1.5
+	cam.aim_at(at + dir * 10.0 + Vector3.UP * 9.0)
+	await wait_seconds(2.0)
+	await screenshot("decor")
 
 
 ## Of the voxels within 2 m of `p` the formula says are clear air (sdf > 0.5),

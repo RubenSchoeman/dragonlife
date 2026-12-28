@@ -54,15 +54,17 @@ Underground faces get no sky light and no sun: the terrain shader has its own li
 
 ### Decor
 
-`CaveDecorDef` (content `content/cave_decor/`): stalactites (from ceilings), stalagmites (on floors), glowing crystals (on walls and floors, rare, a light every few). Fields: where (floor, ceiling, wall), size range, colour, glow colour and energy, how many per 100 m² of surface, depth range.
+`CaveDecorDef` (content `content/cave_decor/`, kind `cave_decor` in the registry): `stalactite` (ceilings, 0.8–5 m), `stalagmite` (floors, 0.6–3.5 m), `glow_crystal` (floors from 30 m down, rare, a cluster of pointed prisms that glows blue). Fields: place (floor or ceiling), look (spike or crystal), length range, thickness, lean, chance, depth range, clearance (the cave must be at least this tall over the spot), colour, glow colour and energy.
 
-`CaveDecor` (plain): for a 32 m cell, from the seed, it casts a few vertical rays (up and down) through the GDScript SDF and places pieces where a ray meets a floor or a ceiling inside a cave; walls from horizontal rays. The same on every machine; nothing networked or saved. Placed only near the camera (cells within 96 m, built on a worker thread), drawn as one MultiMesh per kind; crystals' lights are pooled (at most 8 OmniLights, the nearest). A piece whose spot was dug away is hidden (checked against the edit boxes when the edit log changes).
+`CaveDecor` (plain, worker threads): a 32 m cell is crossed by 8 × 8 jittered columns scanned down through the GDScript SDF (1.5 m steps, edges halved 5 times) from 8 m to the caves' end; rock to air is a ceiling, air to rock a floor, with the clear height between (pockets under 1 m skipped). Each spot gets at most one piece, kinds tried rarest first, from the seed (the same on every machine; nothing networked or saved). About 14 ms a cell.
 
-Decor does not collide (stalagmites are thin; a dragon walks through them). Revisit if play-testing asks for it.
+`CaveDecorLayer` (visuals only): while the camera is more than 2 m under the land's surface, cells within 96 m are placed (2 tasks at a time) and drawn as one MultiMesh per kind and cell (no shadows); dropped past 128 m. Pieces whose base was dug away are hidden (on each edit). The 8 nearest glowing pieces within 45 m get a light (9 m reach). Decor uses its own shader lit as cave walls are (no sun, 4 % sky light, other lights in full), so a stalactite never shows lit against a black ceiling.
+
+Walls get no decor (the column scan finds only floors and ceilings), and decor does not collide (a dragon walks through a stalagmite). Revisit both if play-testing asks.
 
 ## Console and tests
 
-- Console `cave [find | go | stats | decor on|off]`: `find` names the nearest cave of each kind, `go` puts the dragon in the nearest cavern.
+- Console `cave [find | go [cavern|tunnel|noodle] | decor [on|off]]`: `find` names the nearest cave of each kind and the camera's cave measure, `go` puts the dragon in one, `decor` shows or hides the decor and counts it.
 - Unit: `test_terrain_graph` (parity, more samples in caves), `test_terrain_shape` (caverns, tunnels and noodles exist at their sizes; the surface guard; none under the sea), `test_cave_sense`, `test_cave_decor`.
 - Scenario `caves` (renderer): finds each kind near the start, checks it is hollow in the voxels, an adult fits a spaghetti tunnel and a cavern, screenshots inside each (dark, the glow, fog, decor), from outside into a mouth.
 

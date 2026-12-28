@@ -84,7 +84,7 @@ Three kinds of cave run under the land, down to about 200 m:
 
 Caves break through to the surface only in some places, so look for cave mouths: tunnels and passages open there, caverns never reach the surface.
 
-Caves are **dark**: no sunlight reaches in, and a dark mist hides what is far. Every dragon carries a soft glow in its own colour (fire orange, ice pale blue, water teal, earth amber; a hybrid mixes its parents'), which lights the rock round it. The rock shows its layers: dusty brown floors, banded walls, darker ceilings, and deep down it turns darker and redder. Inside a cave every sound echoes, and deep in, the world outside goes quiet. A cave makes good shelter for an ice or earth dragon's nest (see [Nests and family](nests-and-family.md)). You can also dig your own (see [Digging](digging.md)).
+Caves are **dark**: no sunlight reaches in, and a dark mist hides what is far. Every dragon carries a soft glow in its own colour (fire orange, ice pale blue, water teal, earth amber; a hybrid mixes its parents'), which lights the rock round it. The rock shows its layers: dusty brown floors, banded walls, darker ceilings, and deep down it turns darker and redder. Stalactites hang from the ceilings and stalagmites rise from the floors (you pass through them), and deeper than about 30 m you may find **glowing blue crystals** that light the cave round them. Inside a cave every sound echoes, and deep in, the world outside goes quiet. A cave makes good shelter for an ice or earth dragon's nest (see [Nests and family](nests-and-family.md)). You can also dig your own (see [Digging](digging.md)).
 
 ## Castles
 

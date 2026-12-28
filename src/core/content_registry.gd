@@ -36,6 +36,7 @@ const KINDS := {
 	"clouds": preload("res://src/world/cloud_def.gd"),
 	"weather": preload("res://src/world/weather_def.gd"),
 	"storms": preload("res://src/world/storm_def.gd"),
+	"cave_decor": preload("res://src/world/cave_decor_def.gd"),
 }
 
 ## kind -> {id -> Resource}
@@ -270,6 +271,8 @@ func _validate() -> void:
 			_need("patches", cleared, "patch %s" % patch.id)
 	for sound: SoundDef in all_raw("sounds"):
 		_problems.append_array(sound.problems())
+	for decor: CaveDecorDef in all_raw("cave_decor"):
+		_problems.append_array(decor.problems())
 	for human: HumanDef in all_raw("humans"):
 		for problem in human.problems():
 			_problems.append(problem)

@@ -45,8 +45,16 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 				return "No %s within 1500 m" % CaveFinder.NAMES[kind]
 			teleport.call(p)
 			return "Moved into a %s at %.0f %.0f %.0f" % [CaveFinder.NAMES[kind], p.x, p.y, p.z]
-		return "usage: cave [find | go [cavern|tunnel|noodle]]",
-		"cave [find | go [cavern|tunnel|noodle]]: the nearest cave of each kind, or go into one")
+		if sub == "decor":
+			var layer := world.cave_decor
+			if layer == null:
+				return "No cave decor is drawn here (headless)"
+			if a.size() >= 2 and a[1] in ["on", "off"]:
+				layer.enabled = a[1] == "on"
+			return "Cave decor %s: %d cells, %d pieces, %d crystal lights" % [
+					"on" if layer.enabled else "off", layer.cell_count(), layer.piece_count(), layer.lit_count()]
+		return "usage: cave [find | go [cavern|tunnel|noodle] | decor [on|off]]",
+		"cave [find | go [cavern|tunnel|noodle] | decor [on|off]]: the nearest cave of each kind, go into one, or the stalactites and crystals")
 
 	DebugConsole.register("tree", func(a: PackedStringArray) -> String:
 		var here: Vector3 = (get_subject.call() as Node3D).global_position

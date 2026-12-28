@@ -1291,3 +1291,6 @@ Design note `docs/design/rpg_hud.md`.
 | In a cave | `CaveRules.level`: the old near-surface measure, or deeper than 8–22 m with none of 5 sky rays getting out | A cavern's walls are past the enclosure's 14 m reach; the old measure called a cavern outside (no echo, bright fog) |
 | Cave fog and light | Fog density 0.03, near black; ambient 30 %, sun 15 %, blended by `CaveSense.level` | Far cave walls fogged to the bright horizon colour; a dragon inside stayed sunlit |
 | Glow | `DragonGlow`: an OmniLight over the back, no shadows, species colour, 1.6 energy, 16 m reach × size, only while the camera is in a cave and within 40 m | Players need to see in the dark; cheap and off outside |
+| Cave decor placement | Columns (8 × 8 a 32 m cell) scanned down the GDScript SDF for floors and ceilings; one piece a spot, rarest kind first; worker threads, only while the camera is underground, within 96 m | Deterministic from the seed with nothing sent; 14 ms a cell off the main thread; no cost above ground |
+| Cave decor light | Own shader lit as cave walls (no sun, 4 % sky); 8 pooled lights at the nearest crystals | With standard lighting stalactites showed lit against a black ceiling |
+| Walls and collision | No wall decor, no collision | Kept simple; revisit after play-testing |

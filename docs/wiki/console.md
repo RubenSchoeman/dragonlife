@@ -14,6 +14,7 @@ These are the most useful ones for playing and testing.
 | `tp <x> <z>` | Teleport (a dragon 30 m up; a human on the ground) |
 | `cave [find]` | The nearest cavern, tunnel and passage, and which kind you are in |
 | `cave go [cavern\|tunnel\|noodle]` | Go into the nearest cave of that kind |
+| `cave decor [on\|off]` | Show or hide stalactites, stalagmites and crystals, and count them |
 | `vitals` | Your bars as numbers |
 | `climb` | What your dragon is climbing (surface, speed, stamina) |
 | `climb pit [depth]` | Dig a steep shaft round your dragon to practise climbing out (default 10 m) |
