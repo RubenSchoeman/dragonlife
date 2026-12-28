@@ -1310,3 +1310,11 @@ Task 3 (knockback):
 - **Size is the radius blows are aimed at** (`CombatRules.radius` for animals, `dragon_radius` for dragons): knock = `tail_knock` × clamp(attacker / target, 0.25, 1.5), for 0.35 s, fading.
 - **One push at a time:** `StatusEffects.push` replaces a push already on the body (as the water jet always did).
 - **Animals** keep to the ground when knocked (`CreatureMotion._knock` moves them flat); the "little lift" only shows on dragons. A killed animal is not pushed.
+
+Task 4 (levelling):
+
+- **Per-voxel writes** for a level op (`TerrainEdits._level`): spike `spikes/level_write.gd` showed `set_voxel_f` on the LOD terrain gives exact floors in voxels and collision and survives unloading; `VoxelTool.paste` of a buffer took ~40 ms against ~4 ms. Only voxels that change are written (a second sweep on flat ground writes almost nothing).
+- **Ordered edits only once a level exists:** `EditLog.earlier_pending` returns -1 while the log has no level ops, so worlds of digs only pay nothing; with levels, an op waits for (or pulls in) every earlier pending op whose box overlaps it.
+- **`covers` takes the whole band** (cut and fill): plants on the floor and ones the fill buries are both cleared.
+- **No castle / farm / tree check:** the design note asked for digging's checks, but digging has none (only the world floor); levelling matches digging. Revisit with the owner if pads are cut under castle walls.
+- **Protocol 40, edits format 2** (a format-1 file reads as is; an older game refuses a format-2 file instead of dropping level ops).

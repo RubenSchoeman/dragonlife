@@ -526,8 +526,24 @@ func tail(peer: int) -> String:
 		player.dragon_hits += hit.z
 		player.human_hits += hit.w
 		result = "hit %d, killed %d" % [hit.x, hit.y]
+		if _level(d):
+			player.levels += 1
+			result += ", levelled"
 	player.last_tail = result
 	return result
+
+
+## A sweep on the ground levels a disc round the dragon at its feet' height
+## (server; docs/design/tail_sweep.md, "Levelling"). Not flying, swimming
+## or climbing. Returns whether it levelled.
+func _level(d: Dragon) -> bool:
+	if d.motion.mode != DragonMode.GROUND or session.world == null:
+		return false
+	var op := TailRules.level_op(d.def, d.global_position)
+	if not DigRules.above_floor(op):
+		return false
+	session.dig_at(op)
+	return true
 
 
 ## One tail sweep of `d` (server): every animal, dragon and human it may

@@ -25,6 +25,8 @@ Today there is one kind of op, **remove sphere** (`VoxelTool.do_sphere`, remove 
 
 `DigOp`: centre (3×f32), kind (u8, 0 = remove sphere), radius (u8, decimetres). 14 bytes packed. The log numbers ops from 0.
 
+Since `feature/tail-sweep` there is a second kind, `LEVEL` (a tail sweep on the ground): the same 14 bytes, a disc of `radius` round `center` set to a flat floor at `center.y` by cut and fill (`DigOp.apply_sdf`, docs/design/tail_sweep.md "Levelling"). With levels in the log, overlapping ops are applied in index order (`EditLog.earlier_pending`); `is_dug` became `DigOp.covers`. `edits.bin` format 2.
+
 ## Digging (rules)
 
 `DigRules` (plain class) holds the rules; `DragonDef` holds the numbers per dragon type:

@@ -71,3 +71,39 @@ func test_carve_digs_spheres_out_of_any_value() -> void:
 	assert_eq(log.carve(Vector3(10, 0, 18), -5.0), -5.0, "further out the ground is untouched")
 	assert_eq(log.carve(Vector3(10, 0, 10), 7.0), 7.0, "air stays air")
 	assert_eq(log.carve(Vector3(500, 0, 500), -1.0), -1.0)
+
+
+func test_order_dig_level_dig() -> void:
+	var log := EditLog.new()
+	var ground := func(p: Vector3) -> float: return p.y - 10.0
+	log.add(DigOp.remove_sphere(Vector3(0, 10, 0), 2.0))
+	var dug := log.carve(Vector3(0, 9, 0), ground.call(Vector3(0, 9, 0)))
+	assert_gt(dug, 0.0, "the dig makes a hole")
+	log.add(DigOp.level(Vector3(0, 10, 0), 3.0))
+	var filled := log.carve(Vector3(0, 9, 0), ground.call(Vector3(0, 9, 0)))
+	assert_almost_eq(filled, -1.0, 0.0001, "a level after it fills the hole to the floor")
+	log.add(DigOp.remove_sphere(Vector3(0, 10, 0), 2.0))
+	assert_gt(log.carve(Vector3(0, 9, 0), ground.call(Vector3(0, 9, 0))), 0.0, "a dig after the level digs it again")
+
+
+func test_earlier_pending_only_with_levels() -> void:
+	var log := EditLog.new()
+	log.add(DigOp.remove_sphere(Vector3(0, 10, 0), 2.0))
+	log.add(DigOp.remove_sphere(Vector3(1, 10, 0), 2.0))
+	assert_eq(log.earlier_pending(1), -1, "digs alone go in any order")
+	log.add(DigOp.level(Vector3(0, 10, 0), 3.0))
+	log.add(DigOp.remove_sphere(Vector3(200, 10, 0), 2.0))
+	assert_eq(log.earlier_pending(2), 0, "a level waits for the dig before it")
+	assert_eq(log.earlier_pending(3), -1, "an op far away does not")
+	log.mark_applied(0)
+	assert_eq(log.earlier_pending(2), 1)
+	log.mark_applied(1)
+	assert_eq(log.earlier_pending(2), -1, "free once those are applied")
+	assert_true(log.has_pending_near(Vector3(0, 12.5, 0), 0.0), "a level is pending over its floor")
+
+
+func test_is_dug_covers_a_level() -> void:
+	var log := EditLog.new()
+	log.add(DigOp.level(Vector3(0, 10, 0), 3.0))
+	assert_true(log.is_dug(Vector3(1, 10.2, 0)), "plants on a levelled floor are cleared")
+	assert_false(log.is_dug(Vector3(10, 10.2, 0)))

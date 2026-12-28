@@ -75,6 +75,8 @@ var last_claw := ""
 var tail_ready_tick := 0
 var tails := 0
 var last_tail := ""
+## Sweeps of its that levelled the ground.
+var levels := 0
 ## Bites and claw strikes of its that reached another dragon.
 var dragon_hits := 0
 ## Server: bites, claws, breath passes and shots of its dragon that hit a

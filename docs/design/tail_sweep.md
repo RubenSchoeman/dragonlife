@@ -34,6 +34,8 @@ A sweep **on the ground** (not flying, swimming or climbing) also levels a disc 
 - **Server checks:** as digging (`DigRules`: not in castles, farms or ancient trees), and the dragon stands on the ground. No extra stamina (the sweep paid). A sweep that hit something still levels.
 - **Saves:** `edits.bin` format 1 → 2 (`_edits_1_to_2`, nothing to change in the bytes; an old game refuses a save with level ops instead of dropping them). **Protocol** 39 → 40 (a new op kind and the RPCs).
 
+**Spike result (task 4, `spikes/level_write.gd`):** per-voxel `get_voxel_f`/`set_voxel_f` on the `VoxelLodTerrain` in full load mode levels the ground exactly (voxels and collision within 0.001 m of the floor; still level after a trip away). Cost about 15–25 µs a voxel, ~3–5 ms for a full-size level (~200 voxels; `TerrainEdits._level` writes only voxels that change). `VoxelTool.copy` + `paste` of a buffer was much slower (paste ~40 ms). Digging has no castle, farm or tree check today (only the world floor), so levelling has none either.
+
 ## Nest flatness
 
 `NestSurvey.flatness`: the highest minus the lowest floor (`floor_height` on `terrain_sdf`, so edits count) on a 3 × 3 grid across 6 m round the spot, like the seed nest sites' bump rule. `NestDef.flatness_max` (default 1.5 m; content per species) and a **Flatness** line in `NestRules.report` ("Flat", "A little uneven", "Too uneven: sweep it with your tail [Z]"), margin 1 m. A spot too uneven can no longer be built on, so the sweep has a use.

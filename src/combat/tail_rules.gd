@@ -37,6 +37,21 @@ static func hits(def: DragonDef, hips_at: Vector3, yaw: float, target: Vector3, 
 	return absf(backward.angle_to(flat)) <= def.tail_arc
 
 
+## The levelled disc's share of the tail's reach.
+const LEVEL_SHARE := 0.8
+
+
+## The radius of the disc a sweep on the ground levels.
+static func level_radius(def: DragonDef) -> float:
+	return minf(def.tail_reach * LEVEL_SHARE, DigOp.MAX_RADIUS)
+
+
+## The level op of a sweep by a dragon standing at `feet` (its origin, on
+## the ground): a disc round it, flat at the height of its feet.
+static func level_op(def: DragonDef, feet: Vector3) -> DigOp:
+	return DigOp.level(feet, level_radius(def))
+
+
 ## Knock speed (m/s) of a sweep of `tail_knock` from an attacker of
 ## `attacker_size` on a target of `target_size` (any one measure of size,
 ## e.g. the radii blows are aimed at): full on its own size, more on

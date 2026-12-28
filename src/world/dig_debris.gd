@@ -53,7 +53,12 @@ func _ready() -> void:
 
 
 func _on_applied(_index: int, op: DigOp, live: bool) -> void:
-	if live:
+	if not live:
+		return
+	if op.kind == DigOp.Kind.LEVEL:
+		# Dirt thrown up off the levelled floor, not from over it.
+		burst(op.center + Vector3.UP * (0.4 - op.radius * 0.7), op.radius)
+	else:
 		burst(op.center, op.radius)
 
 

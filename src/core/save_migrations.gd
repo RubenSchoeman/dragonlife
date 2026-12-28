@@ -11,7 +11,9 @@ static var STEPS := {
 	"world": [_world_1_to_2, _world_2_to_3, _world_3_to_4, _world_4_to_5, _world_5_to_6, _world_6_to_7],
 	"players": [_players_1_to_2, _players_2_to_3, _players_3_to_4, _players_4_to_5, _players_5_to_6, _players_6_to_7],
 	"entities": [_entities_1_to_2, _entities_2_to_3],
-	"edits": [],
+	# edits.bin (binary; WorldSave._read_edits): format 2 (tail sweep) may
+	# hold level ops, which an older game must refuse rather than drop.
+	"edits": [_edits_1_to_2],
 	# nests.json (Phase 10): the nests players built. Format 1 is the first.
 	"nests": [_nests_1_to_2, _nests_2_to_3, _nests_3_to_4, _nests_4_to_5, _nests_5_to_6],
 	# castles.json (Phase 16): castles that differ from the seed. Format 1 is the first.
@@ -49,6 +51,12 @@ static func run_steps(data: Dictionary, steps: Array, kind: String = "file") -> 
 
 
 # --- Steps (never edit a released one) ---------------------------------------
+
+## Edits 2 (feature/tail-sweep): DigOp.Kind.LEVEL may appear. The bytes of a
+## format-1 file are the same (only digs); nothing to change.
+static func _edits_1_to_2(d: Dictionary) -> Dictionary:
+	return d
+
 
 ## World 2 (Phase 5): `settings` holds every difficulty ratio and creative
 ## mode, not only dig_power. Format-1 worlds get the defaults.

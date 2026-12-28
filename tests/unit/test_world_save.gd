@@ -137,6 +137,29 @@ func test_damaged_edits() -> void:
 	assert_string_contains(str(WorldSave.read(DIR).get("error", "")), "damaged")
 
 
+func test_edits_format() -> void:
+	assert_eq(SaveMigrations.current("edits"), 2, "format 2 may hold level ops")
+	var s := _sample()
+	var log := EditLog.new()
+	log.add(DigOp.level(Vector3(1, 2, 3), 3.0))
+	s.edits = log.pack_range(0, 1)
+	s.write()
+	var back: WorldSave = WorldSave.read(DIR)["save"]
+	assert_eq(EditLog.unpack_all(back.edits)[0].kind, DigOp.Kind.LEVEL, "a level op comes back")
+	var path := DIR.path_join("edits.bin")
+	var bytes := FileAccess.get_file_as_bytes(path)
+	bytes.encode_u16(4, 1)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_buffer(bytes)
+	f.close()
+	assert_false(WorldSave.read(DIR).has("error"), "a format-1 file still reads (same bytes)")
+	bytes.encode_u16(4, 3)
+	f = FileAccess.open(path, FileAccess.WRITE)
+	f.store_buffer(bytes)
+	f.close()
+	assert_string_contains(str(WorldSave.read(DIR).get("error", "")), "newer", "a newer one is refused, not dropped")
+
+
 func test_missing_folder() -> void:
 	assert_true(WorldSave.read("user://test_saves/nothing_here").has("error"))
 
