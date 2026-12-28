@@ -399,11 +399,14 @@ func _do_process(_delta: float) -> void:
 		return
 	var anim := model.animator
 	anim.mode = motion.mode
-	# Climbing is mostly up and down: the legs crawl at the whole speed.
-	anim.speed = motion.velocity.length() if motion.mode == DragonMode.CLING else motion.horizontal_speed()
+	# Climbing: the legs crawl the way it moves over the surface.
+	var held := _climb_normal()
+	anim.climb_move = ClimbPose.motion_on(motion.velocity, held, motion.forward())
+	anim.climb_reach = _capsule().x + DragonClimb.HOLD
+	anim.speed = anim.climb_move.length() if motion.mode == DragonMode.CLING else motion.horizontal_speed()
 	anim.vertical_speed = motion.velocity.y
 	anim.ground_pitch = _ground_pitch() if motion.mode == DragonMode.GROUND else 0.0
-	anim.climb_pitch = _climb_pitch()
+	anim.climb_pitch = DragonClimb.pitch_of(held) if held != Vector3.ZERO else (PI * 0.5 if motion.mode == DragonMode.CLING else 0.0)
 	anim.turn_rate = motion.turn_rate
 	anim.flapping = motion.flapping
 	anim.tucked = motion.tucked
@@ -589,19 +592,20 @@ func _terrain_ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) 
 	return space.intersect_ray(query)
 
 
-## How steeply the body lies on what it climbs (rad, for the animator): the
-## held surface's; a puppet looks for it with one ray forward.
-func _climb_pitch() -> float:
+## The normal of the surface it climbs (for the animator; zero when not
+## climbing): the held surface's; a puppet looks for it with one ray
+## forward.
+func _climb_normal() -> Vector3:
 	if motion.mode != DragonMode.CLING:
-		return 0.0
-	var n := motion.climb_normal
-	if not simulated:
-		var cap := _capsule()
-		var centre := global_position + Vector3.UP * cap.y
-		var hit := _terrain_ray(get_world_3d().direct_space_state, centre, centre + motion.forward() * (cap.x + DragonClimb.LOSE))
-		_puppet_climb_normal = hit["normal"] if not hit.is_empty() else Vector3.ZERO
-		n = _puppet_climb_normal
-	return DragonClimb.pitch_of(n) if n != Vector3.ZERO else PI * 0.5
+		return Vector3.ZERO
+	if simulated:
+		return motion.climb_normal
+	var cap := _capsule()
+	var centre := global_position + Vector3.UP * cap.y
+	var hit := _terrain_ray(get_world_3d().direct_space_state, centre, centre + motion.forward() * (cap.x + DragonClimb.LOSE))
+	# A plain trunk has no collision: it faces into it.
+	_puppet_climb_normal = hit["normal"] if not hit.is_empty() else -motion.forward()
+	return _puppet_climb_normal
 
 
 ## Lying dead: the vitals say so (the server's real ones, or the owner's

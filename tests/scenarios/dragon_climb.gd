@@ -4,7 +4,8 @@ extends Scenario
 ## the wall and climbs out over the lip; it walks into a forest tree, climbs
 ## to its top and perches there, then pushes off with flap; it flies into the
 ## shaft's wall and grabs it from the air. See docs/design/climbing.md.
-## Screenshots: `wall`, `top`, `tree`.
+## Screenshots: `wall`, `top`, `tree`, `wall_down`, `wall_across`,
+## `wall_hang`, `wall_side`, `tree_side` (the climbing pose, side branch feature/climb-anims).
 
 const START_STAGE := &"adult"
 
@@ -95,6 +96,7 @@ func run() -> void:
 		check(absf(d.motion.velocity.y) < 0.3, "It climbs no higher than the wood")
 		var side := Vector3(cos(d.motion.yaw), 0.0, -sin(d.motion.yaw))
 		await _shot("tree", d.global_position + Vector3.UP * 3.0 + side * 9.0 - d.motion.forward() * 4.0, Vector3(0.0, 1.0, 0.0))
+		await _shot("tree_side", d.global_position + Vector3.UP * 1.5 + side * 7.0, Vector3(0.0, 1.0, 0.0))
 		d.input.move = Vector2.ZERO
 		d.input.flap = true
 		await wait_physics_frames(2)
@@ -110,7 +112,25 @@ func run() -> void:
 	d.input.look_yaw = yaw
 	d.input.move = Vector2(0.0, 1.0)
 	check(await _wait_mode(DragonMode.CLING, 4.0), "Flying into the shaft's wall it grabs on")
+	# Crawling down and across (the legs step the way it moves).
+	var high := d.global_position
+	d.input.move = Vector2(0.0, -1.0)
+	await wait_seconds(0.8)
+	check(d.motion.mode == DragonMode.CLING and d.global_position.y < high.y - 1.0,
+			"S crawls it down the wall (%.1f m)" % (high.y - d.global_position.y))
+	await _shot("wall_down", Vector3(start.x, d.global_position.y + 0.5, start.z), Vector3(0.0, 1.0, 0.0))
+	var low := d.global_position
+	d.input.move = Vector2(1.0, 0.0)
+	await wait_seconds(0.8)
+	var across := Vector3(d.global_position.x - low.x, 0.0, d.global_position.z - low.z).length()
+	check(d.motion.mode == DragonMode.CLING and across > 1.0, "D crawls it across the wall (%.1f m)" % across)
+	await _shot("wall_across", Vector3(start.x, d.global_position.y + 1.0, start.z), Vector3(0.0, 1.0, 0.0))
 	d.input.move = Vector2.ZERO
+	await wait_seconds(0.6)
+	await _shot("wall_hang", Vector3(start.x, d.global_position.y - 0.5, start.z), Vector3(0.0, 1.5, 0.0))
+	# Side on, along the wall from the shaft's middle.
+	var along := Vector3(cos(d.motion.yaw), 0.0, -sin(d.motion.yaw))
+	await _shot("wall_side", Vector3(start.x, d.global_position.y + 1.2, start.z) + along * 2.6, Vector3(0.0, 1.2, 0.0))
 	d.input.descend = true
 	await wait_physics_frames(2)
 	check(d.motion.mode != DragonMode.CLING, "Descend lets go")
