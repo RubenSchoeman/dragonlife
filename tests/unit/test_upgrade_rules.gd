@@ -281,3 +281,22 @@ func test_lowering_groups_keep_falling_without_the_floor() -> void:
 	var b: float = UpgradeRules.factors({"lean": 100}, list)[&"hunger"]
 	assert_lt(b, a, "more ranks, less drain")
 	assert_gt(b, UpgradeRules.MIN_FACTOR * 0.5, "but never near nothing (%.3f)" % b)
+
+
+func test_heavy_tail_and_long_sweep() -> void:
+	var heavy := UpgradeRules.by_id(&"heavy_tail")
+	var long := UpgradeRules.by_id(&"long_sweep")
+	assert_not_null(heavy, "content has a tail damage upgrade")
+	assert_not_null(long, "content has a tail reach upgrade")
+	assert_eq(UpgradeRules.group_of(heavy), &"tail")
+	assert_eq(UpgradeRules.group_of(long), &"sweep")
+	var grown := DragonDef.new()
+	var d := UpgradeRules.apply(grown, {"heavy_tail": 2, "long_sweep": 3})
+	assert_almost_eq(d.tail_damage, grown.tail_damage * (1.0 + 2.0 * heavy.tail), 0.0001, "harder")
+	assert_almost_eq(d.tail_knock, grown.tail_knock * (1.0 + 2.0 * heavy.tail), 0.0001, "knocks further")
+	assert_almost_eq(d.tail_reach, grown.tail_reach * (1.0 + 3.0 * long.sweep), 0.0001, "reaches further")
+	assert_gt(TailRules.level_radius(d), TailRules.level_radius(grown), "and levels a wider disc")
+	assert_eq(d.claw_damage, grown.claw_damage, "the claws are left alone")
+	assert_eq(d.tail_arc, grown.tail_arc, "and the arc")
+	assert_eq(UpgradeRules.shown(&"tail", d, null), ["Tail sweep damage", d.tail_damage])
+	assert_eq(UpgradeRules.shown(&"sweep", d, null), ["Tail sweep reach (m)", d.tail_reach])

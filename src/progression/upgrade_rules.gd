@@ -14,6 +14,8 @@ const FIELDS := {
 	&"climb": [&"flap_climb"],
 	&"senses": [&"hunt_seconds", &"hunt_range"],
 	&"zoom": [&"zoom_drag"],
+	&"tail": [&"tail_damage", &"tail_knock"],
+	&"sweep": [&"tail_reach"],
 }
 ## No group's first-tier sum goes below this ratio, whatever the content
 ## says (later tiers still lower it, toward 0).
@@ -200,6 +202,8 @@ static func shown(group: StringName, d: DragonDef, ability: AbilityDef) -> Array
 		&"climb": return ["Climb speed (m/s)", d.flap_climb]
 		&"senses": return ["Hunt sense reach (m)", d.hunt_range]
 		&"zoom": return ["Zoom climb drag (%)", d.zoom_drag * 100.0]
+		&"tail": return ["Tail sweep damage", d.tail_damage]
+		&"sweep": return ["Tail sweep reach (m)", d.tail_reach]
 		&"ability":
 			if ability == null:
 				return ["Ability", 0.0]

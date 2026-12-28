@@ -130,7 +130,10 @@ func _level_a_slope(d: Dragon, p: NetPlayer) -> void:
 	await screenshot("slope")
 	var levels := p.levels
 	await wait_seconds(d.def.tail_cooldown)
+	var waited := d.waiting_ticks
 	await _press(d)
+	await wait_seconds(0.5)
+	note("level_wait_ticks", d.waiting_ticks - waited)
 	note("tail_slope", p.last_tail)
 	check(p.levels == levels + 1 and p.last_tail.ends_with("levelled"), "A sweep on the ground levels (%s)" % p.last_tail)
 	var log := w.edits.edit_log

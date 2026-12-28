@@ -18,6 +18,8 @@ These are the most useful ones for playing and testing.
 | `vitals` | Your bars as numbers |
 | `climb` | What your dragon is climbing (surface, speed, stamina) |
 | `climb pit [depth]` | Dig a steep shaft round your dragon to practise climbing out (default 10 m) |
+| `tail` | Sweep the tail now, as a press of **Z** |
+| `level [radius]` | Level the ground round your dragon to a flat floor at its feet (host; default as a tail sweep) |
 | `setvital <bar> <value>` | Set a bar (`health`, `food`, `water`, `stamina`, `energy`) |
 | `hurt <n>` / `kill` / `respawn` | Take damage, die, start the next life now |
 | `age` | Your age, stage and when you grow next |

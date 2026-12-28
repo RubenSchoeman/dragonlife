@@ -19,6 +19,8 @@ const NEAR := 1.0
 var _replies := {}
 var _commands: Array[Dictionary] = []
 var _next_command := 1
+## Command id -> its name (for a missing reply's message).
+var _asked := {}
 ## Server: bot name -> peer id, filled by `bot_ready`.
 var _bots := {}
 
@@ -247,6 +249,7 @@ func _run_server() -> void:
 	check(pb.dragon.vitals.health.value >= b_health and pa.dragon_hits == dragon_hits + 1, "With PvP off the claw should not reach BotB (%s)" % pa.last_claw)
 	session.settings.pvp = 1.0
 	pb.dragon.vitals.reset()
+	await _tail_sweep(a, b, pa, pb)
 	session.teleport_player(b, b_home)
 	await ask(b, "settle")
 	await wait_seconds(0.5)
@@ -396,7 +399,8 @@ func _run_server() -> void:
 	# applied on the server now that terrain is loaded round the players.
 	var early_values := await _probe_all(a, b, early)
 	note("early_edit_values", early_values)
-	_check_probes(early_values, 3, "early edits")
+	# (The tail sweep test's level op came after them: all edits so far.)
+	_check_probes(early_values, world().edits.edit_log.size(), "early edits")
 	# BotA digs live; BotB and the server see the same holes. (BotA comes
 	# near BotB first: a client loads full detail only round itself.)
 	session.teleport_player(a, _ground_point(pb.dragon.global_position + Vector3(40.0, 0.0, 0.0)))
@@ -1351,6 +1355,50 @@ func _family(a: int, b: int, pa: NetPlayer, pb: NetPlayer, home: Vector3) -> voi
 ## Terrain values at `points` on the server (worked out from the formula and
 ## the edit log: a dedicated server loads no voxels) and voxel values on
 ## both bots, plus each bot's log size: {"server": [...], "a": {...}, "b": {...}}.
+## feature/tail-sweep: BotA sweeps its tail at BotB standing behind it.
+## BotB is hurt and knocked back (on its own machine: `tail_hit`), sees the
+## swing on BotA's puppet (FLAG3_TAIL), and the level op reaches both bots.
+func _tail_sweep(a: int, b: int, pa: NetPlayer, pb: NetPlayer) -> void:
+	var session := main().session
+	var da := pa.dragon
+	var hips := TailRules.hips(da.def, da.global_position, da.motion.yaw)
+	# Clear of BotA's body (so it lands), well in the tail's reach.
+	var gap := CombatRules.dragon_radius(pb.dragon.def) + 1.2
+	session.teleport_player(b, _ground_point(hips - da.motion.forward() * gap))
+	# As for the claw test: a second to arrive (a `settle` here waited for
+	# a landing that did not come within its 30 s).
+	await wait_seconds(1.0)
+	pb.effects.clear()
+	pb.dragon.vitals.reset()
+	hips = TailRules.hips(da.def, da.global_position, da.motion.yaw)
+	var from_hips := Vector2(pb.dragon.global_position.x - hips.x, pb.dragon.global_position.z - hips.z).length()
+	var b_health := pb.dragon.vitals.health.value
+	var log_size := world().edits.edit_log.size()
+	var watch := ask_later(b, "watch_tail", {"id": da.net_id, "seconds": 4.0})
+	await wait_seconds(0.3)
+	await ask(a, "tail")
+	await wait_seconds(0.3)
+	note("bot_tail", [pa.last_tail, b_health - pb.dragon.vitals.health.value])
+	check(pa.last_tail.begins_with("hit 1"), "BotA's tail sweep should hit BotB behind it (%s)" % pa.last_tail)
+	check(absf(b_health - pb.dragon.vitals.health.value - da.def.tail_damage) < 0.5,
+			"BotB should lose the tail's damage (%.1f of %.1f)" % [b_health - pb.dragon.vitals.health.value, da.def.tail_damage])
+	var seen := await _reply(watch, 10.0)
+	note("bot_tail_watch", seen)
+	check(bool(seen.get("seen", false)), "BotB should see BotA's tail swing (FLAG3_TAIL)")
+	check(float(seen.get("knock", 0.0)) > 1.0, "BotB's own machine should be told of the knock (tail_hit, %.1f m/s)" % float(seen.get("knock", 0.0)))
+	var moved := Vector2(pb.dragon.global_position.x - hips.x, pb.dragon.global_position.z - hips.z).length() - from_hips
+	note("bot_tail_knock_m", moved)
+	check(moved > 0.5, "and the server should see it knocked back (%.2f m)" % moved)
+	check(pa.last_tail.ends_with("levelled") and world().edits.edit_log.size() == log_size + 1, "The sweep on the ground should level (%s)" % pa.last_tail)
+	var op := world().edits.edit_log.ops[world().edits.edit_log.size() - 1]
+	check(op.kind == DigOp.Kind.LEVEL, "The new op is a level")
+	var points: Array[Vector3] = [op.center + Vector3(1.5, 0.8, 0.5), op.center + Vector3(-1.5, 0.8, -0.5)]
+	var values := await _probe_all(a, b, points)
+	note("tail_level_values", values)
+	_check_probes(values, world().edits.edit_log.size(), "BotA's tail level")
+	pb.dragon.vitals.reset()
+
+
 func _probe_all(a: int, b: int, points: Array[Vector3]) -> Dictionary:
 	var server := []
 	for p in points:
@@ -1380,13 +1428,14 @@ func ask(peer: int, command: String, args: Dictionary = {}) -> Dictionary:
 func ask_later(peer: int, command: String, args: Dictionary = {}) -> int:
 	var id := _next_command
 	_next_command += 1
+	_asked[id] = command
 	bot_command.rpc_id(peer, id, command, args)
 	return id
 
 
 func _reply(id: int, timeout: float) -> Dictionary:
 	if not await _wait_until(func() -> bool: return _replies.has(id), timeout):
-		check(false, "Bot command %d got no reply" % id)
+		check(false, "Bot command %d (%s) got no reply" % [id, _asked.get(id, "?")])
 		return {}
 	return _replies[id]
 
@@ -1574,6 +1623,22 @@ func _run_bot() -> void:
 				d.input.claw = true
 				await wait_physics_frames(3)
 				d.input.claw = false
+			"tail":
+				d.input.tail = true
+				await wait_physics_frames(3)
+				d.input.tail = false
+			"watch_tail":
+				# Whether the dragon `id` is seen sweeping (its puppet's flag).
+				var other: Dragon = main().session.dragons.get(int(c["args"]["id"]))
+				var until := Time.get_ticks_msec() + int(float(c["args"]["seconds"]) * 1000.0)
+				result["seen"] = false
+				result["knock"] = 0.0
+				var start := d.global_position
+				while other != null and Time.get_ticks_msec() < until:
+					await get_tree().physics_frame
+					result["seen"] = result["seen"] or other.tail_anim > 0.0
+					result["knock"] = maxf(result["knock"], d.effects.knock_velocity().length())
+				result["moved"] = d.global_position.distance_to(start)
 			"bite":
 				d.input.bite = true
 				await wait_seconds(float(c["args"]["hold"]))

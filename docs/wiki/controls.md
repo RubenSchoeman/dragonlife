@@ -47,6 +47,7 @@ The mouse turns the camera. Standing still, the dragon looks where the camera lo
 | Take off | **Space** |
 | Bite | **Left mouse** (hold to grip and carry; see [Food and hunting](food-and-hunting.md)) |
 | Claw strike | **Right mouse** (at a plant with nothing to hit, it knocks off dry grass or a stick) |
+| Tail sweep | **Z**: whips the tail round behind you, hitting and knocking back what is behind and beside you (not in front). On the ground it also levels the ground round you to a flat floor (see [Digging](digging.md#levelling-with-the-tail)). Costs stamina; 1.2 s between sweeps |
 | Eat or drink | Hold **F** with your mouth at food or water |
 | Dig | Hold **E**; you dig where the middle of the screen points (see [Digging](digging.md)) |
 | Ability | **Q** (hold to breathe; one shot per press for rock spit) |

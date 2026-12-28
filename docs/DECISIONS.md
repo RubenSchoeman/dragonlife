@@ -1324,3 +1324,8 @@ Task 5 (nest flatness):
 - **Ring, not grid:** flatness is measured at the spot and 8 points 2.5 m round it (inside the fully flat part of a grown dragon's 3.6 m levelled disc), not on a 6 m square grid: the grid's corners lay outside the disc, so one sweep could never pass the rule. A young dragon's smaller disc needs a few sweeps.
 - **Walls left out, drops counted:** a ring point inside rock (a cave wall) is skipped, so narrow caves are not "uneven"; a point over a drop deeper than `FLOOR_DROP` (4 m) counts as that drop.
 - **`flatness_max` 1.5 m for every species** (the `NestDef` default; no species file overrides it yet), margin 1 m: a spot up to 2 m uneven can still be built on (score ≥ 0.5). 100 or more asks nothing.
+
+Task 6 (upgrades, mp test):
+
+- **Two new upgrade groups, `tail` and `sweep`** (one stat line each, as `group_of` wants): `heavy_tail` +12 % damage and knock, `long_sweep` +8 % reach (so the levelled disc too). Bite and claw's `strength` does not touch the tail.
+- **A ready body rides out short terrain gaps** (`PlayerBody.GAP_TICKS` = 8): found by the mp test, a dragon on ground being re-meshed after an edit under it froze for ~11 ticks (1 not-ready tick, then `READY_TICKS` 10), which swallowed a sweep's knock and stalled the sweeper after every level. The old collision stays while a block re-meshes, so moving on is safe; a teleport still resets readiness, and a longer gap (real loading) still freezes.
