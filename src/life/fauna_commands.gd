@@ -26,6 +26,21 @@ static func register(session: Session) -> void:
 		return "%d %s %.0f m in front of you" % [count, def.display_name, dist],
 		"spawn <fauna> [count] [distance]: put animals in front of you (server)")
 
+	DebugConsole.register("down", func(a: PackedStringArray) -> String:
+		var fauna := session.fauna
+		if fauna.sim == null:
+			return "Only the server runs animals"
+		if a.is_empty() or not a[0].is_valid_int():
+			return "usage: down <id> [seconds]"
+		var c := fauna.sim.get_creature(a[0].to_int())
+		if c == null:
+			return "No creature #%s" % a[0]
+		var seconds := a[1].to_float() if a.size() >= 2 and a[1].is_valid_float() else 2.0
+		if not fauna.sim.throw_rider(c, seconds):
+			c.effects.knock_down(seconds)
+		return "#%d knocked down for %.1f s" % [c.id, seconds],
+		"down <id> [seconds]: knock a creature down (a rider is thrown off), as a wing gust does (server; default 2 s)")
+
 	DebugConsole.register("creatures", func(_a: PackedStringArray) -> String:
 		var fauna := session.fauna
 		if fauna.sim == null:

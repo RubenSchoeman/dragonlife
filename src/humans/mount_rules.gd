@@ -106,6 +106,17 @@ static func horse_speed(rider: Creature, horse: Creature, dist: float = INF) -> 
 	return gallop
 
 
+## A thrown rider loses this share of its full health, more at a gallop:
+## THROWN_HURT at a stand, twice it at THROWN_FAST m/s or more.
+const THROWN_HURT := 0.1
+const THROWN_FAST := 10.0
+
+
+## Health (points) a rider thrown off a horse going `speed` m/s loses.
+static func thrown_damage(rider: Creature, speed: float) -> float:
+	return rider.def.health_for(rider.scale) * THROWN_HURT * (1.0 + clampf(speed / THROWN_FAST, 0.0, 1.0))
+
+
 ## Breaks the link of `c` (dead, held in a dragon's mouth or gone) with
 ## its partner `other`: a riderless horse goes wild and bolts on; an
 ## unhorsed rider drops to the ground (`ground`: the height under it).

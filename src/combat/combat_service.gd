@@ -660,12 +660,24 @@ func _gust_strike(d: Dragon, slack: float) -> Vector4i:
 
 
 ## Blows one creature (server): pushed, and knocked down when it is small
-## enough. Returns whether it was knocked down.
+## enough; a rider (or the rider of a horse in the gust) is thrown off and
+## knocked down. Returns whether it (or its rider) was knocked down.
 func _gust_creature(d: Dragon, c: Creature, chest: Vector3, gap: float, size: float, r: float) -> bool:
+	var sim := session.fauna.sim
+	var seconds := GustRules.down_seconds(d.def, gap)
+	if MountRules.is_rider(c):
+		sim.throw_rider(c, seconds, -d.net_id)
+		c.effects.push(GustRules.away(chest, d.motion.yaw, c.position, true), GustRules.knock(d.def, gap, size, r), GustRules.KNOCK_SECONDS)
+		return true
+	var thrown := false
+	if MountRules.is_ridden(c):
+		thrown = sim.throw_rider(sim.creatures.get(c.mount_id), seconds, -d.net_id)
 	var down := GustRules.knocks_down(size, r)
 	var speed := GustRules.knock(d.def, gap, size, r)
 	c.effects.push(GustRules.away(chest, d.motion.yaw, c.position, down), speed, GustRules.KNOCK_SECONDS)
-	return down
+	if down:
+		c.effects.knock_down(seconds)
+	return down or thrown
 
 
 ## Knocks a dragon at `velocity` for TailRules.KNOCK_SECONDS (server): an

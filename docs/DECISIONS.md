@@ -1335,7 +1335,7 @@ Task 6 (upgrades, mp test):
 Design note `docs/design/wing_gust.md`. Task 1 (design):
 
 - **No damage:** the gust is crowd control. It pushes and knocks down; only a thrown rider is hurt (its fall, `RideRules.throw_damage`).
-- **Knocked down only under 0.6 of the attacker's size; dragons never:** a hatchling cannot floor a knight, an adult floors men, deer and wolves; dragons are pushed only (a downed player dragon would need its own motion state and pose for little gain).
+- **Knocked down only under 0.75 of the attacker's size; dragons never:** an adult floors men, wolves, deer and cows, not most horses (task 3: 0.6 left deer standing; animal radii are length × 0.4, too coarse to tell a deer from a small horse); dragons are pushed only (a downed player dragon would need its own motion state and pose for little gain).
 - **Riders thrown:** a gust that reaches a rider unhorses it (the horse bolts as a wild animal), then knocks it down. Human players riding are thrown the same way, without the horse dying.
 - **Human players' push on the owner's machine** (they are client-predicted), sent by a `gust_hit` RPC like the tail's `tail_hit`; the server keeps the knocked-down time (weapons refused) and allows the push in the move check. The tail sweep uses it too, so human players are now pushed by it.
 - **Two upgrade groups, `gust` (`storm_wings`: knock and down time) and `tempest` (reach)**, one stat line each as `UpgradeRules.group_of` wants (the ROADMAP had one `gust` group for both).

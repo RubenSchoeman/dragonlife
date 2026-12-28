@@ -56,10 +56,11 @@ func test_push_falls_off_with_distance_and_size() -> void:
 
 
 func test_only_small_ones_are_knocked_down() -> void:
-	assert_true(GustRules.knocks_down(1.5, 0.3), "a man")
-	assert_true(GustRules.knocks_down(1.5, 0.64), "a deer")
-	assert_false(GustRules.knocks_down(1.5, 1.0), "not a cow")
-	assert_false(GustRules.knocks_down(0.5, 0.45), "a hatchling cannot floor a man")
+	assert_true(GustRules.knocks_down(1.2, 0.18), "a man")
+	assert_true(GustRules.knocks_down(1.2, 0.83), "a big deer")
+	assert_true(GustRules.knocks_down(1.2, 0.8), "a cow")
+	assert_false(GustRules.knocks_down(1.2, 0.96), "not a horse")
+	assert_false(GustRules.knocks_down(0.2, 0.18), "a newly hatched dragon cannot floor a man")
 
 
 func test_down_time_falls_off_but_has_a_floor() -> void:

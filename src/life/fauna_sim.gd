@@ -88,6 +88,27 @@ func mount(rider: Creature, horse: Creature) -> void:
 	MountRules.mount(rider, horse)
 
 
+## Throws a rider off its horse (a wing gust; server): the horse goes wild
+## and bolts, the rider lands beside it, hurt by the fall
+## (MountRules.thrown_damage) and knocked down for `down` seconds. Returns
+## whether it was a rider and was thrown (it may die of the fall).
+func throw_rider(rider: Creature, down: float, killer: int = 0) -> bool:
+	if not MountRules.is_rider(rider):
+		return false
+	var horse: Creature = creatures.get(rider.mount_id)
+	var speed := horse.speed if horse != null else 0.0
+	_unmount(rider)
+	if horse != null:
+		var side := Vector3(-horse.forward().z, 0.0, horse.forward().x)
+		var at := horse.position + side * (horse.def.length * 0.3 * horse.scale + 0.3)
+		rider.position = Vector3(at.x, terrain.sample(at.x, at.z).x, at.z)
+	rider.speed = 0.0
+	rider.charge = 0
+	rider.effects.knock_down(down)
+	damage(rider.id, MountRules.thrown_damage(rider, speed), killer)
+	return true
+
+
 ## Breaks the link of `c` with its partner (MountRules.unlink).
 func _unmount(c: Creature) -> void:
 	var other: Creature = creatures.get(c.mount_id)
@@ -164,7 +185,11 @@ func step(dt: float, viewers: Array[Vector3], dragons: Array[Dictionary], corpse
 		c.attack_cooldown = maxf(c.attack_cooldown - t, 0.0)
 		var partner: Creature = _partner(c)
 		c.think_in -= t
-		if c.think_in <= 0.0:
+		var down := c.effects.is_down()
+		if c.think_in <= 0.0 and down:
+			# Knocked down: no thinking until it is up again.
+			c.think_in += CreatureBrain.THINK_INTERVAL
+		elif c.think_in <= 0.0:
 			var thought := CreatureBrain.THINK_INTERVAL - c.think_in
 			c.think_in += CreatureBrain.THINK_INTERVAL
 			if partner != null and not MountRules.is_rider(c):
@@ -189,6 +214,8 @@ func step(dt: float, viewers: Array[Vector3], dragons: Array[Dictionary], corpse
 				MountRules.seat(partner, c)
 		var burnt := c.effects.step(t)
 		if burnt > 0.0 and damage(c.id, burnt, c.effects.burn_source, true):
+			continue
+		if down:
 			continue
 		if c.charge == KnightCharge.CHARGE and partner != null:
 			_lance(c, partner, dragons)

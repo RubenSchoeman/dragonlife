@@ -21,7 +21,7 @@ const KNOCK_MIN := 0.25
 const KNOCK_MAX := 1.5
 ## A target under this share of the attacker's size is knocked down (and
 ## lifted a little as it goes).
-const DOWN_SHARE := 0.6
+const DOWN_SHARE := 0.75
 const LIFT := 0.3
 ## Seconds a push lasts (it fades to nothing over them).
 const KNOCK_SECONDS := 0.5

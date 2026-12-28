@@ -9,9 +9,9 @@ It is a crowd-control move, not a damage move: it does **no damage** (a thrown r
 - **Input:** action `gust` (default V; `InputDefaults.KEYS`, a `KeyBindings.LABELS` row), `DragonInput.gust`, read by `PlayerController` like the tail. A press starts `Dragon.gust_anim` and the predicted cooldown (`ActionCooldowns.GUST`) when the cooldown accepts it.
 - **Network:** `CombatService.request_gust()` (reliable) → `gust(peer)` on the server. Puppets see it through `DragonState.FLAG3_GUST` (third flag byte, bit 2; the state stays 32 bytes).
 - **Server rules** (`CombatService.gust`, gated as `tail`: dead, egg, `NetPlayer.gust_ready_tick`, stamina). On the ground, in the air or swimming at the surface; not climbing (the wings hold on).
-- **The cone** (`GustRules`, plain): from the chest, along the facing, pitched down `GustRules.PITCH` (0.25 rad on the ground, 0.7 rad in the air, so a flier blows what is under and ahead of it), half-angle `gust_arc`, reach `gust_reach` (to the target's near side), anything within 1 m of the chest counts.
+- **The cone** (`GustRules`, plain): from the chest, along the facing, pitched down `PITCH_GROUND` 0.25 rad (`PITCH_AIR` 0.7 rad in the air, so a flier blows what is under and ahead of it). A target is in it when its flat bearing is within `gust_arc` of the facing and its height within `VERTICAL` (0.7 rad) of the axis' pitch, both widened by its own size, and its near side within `gust_reach`; anything within 1 m of the chest counts. (Task 2: a plain round cone missed a big dragon standing close, its middle well over the chest's line.)
 - **Strength by distance and size:** knock speed `gust_knock × falloff × size`. `falloff` = 1 at the chest down to `FAR` (0.5) at the reach; `size` = `clamp(attacker / target, 0.25, 1.5)` as `TailRules.knock`. Direction: away from the chest, flat, with `LIFT` (0.3) up for targets under half the attacker's size. Push lasts `GustRules.KNOCK_SECONDS` (0.5 s).
-- **Knocked down:** a target under `DOWN_SHARE` (0.6) of the attacker's size (the radii blows aim at) is also knocked down for `gust_down` seconds × falloff (at least 0.8 s). Bigger ones are only pushed. A hatchling's gust cannot floor a knight; an adult's floors men, deer and wolves. Dragons are never knocked down, only pushed (see below).
+- **Knocked down:** a target under `DOWN_SHARE` (0.75) of the attacker's size (the radii blows aim at) is also knocked down for `gust_down` seconds × falloff (at least 0.8 s). Bigger ones are only pushed. An adult (radius 1.2) floors men, wolves, deer and cows, not most horses (0.92; a small one may go down); a newly hatched dragon floors nothing but rabbits and chickens. Dragons are never knocked down, only pushed (see below). (Task 3: 0.6 left a deer standing: animal radii are length × 0.4, so a deer is 0.72 and a cow 0.8.)
 - **Numbers** (`DragonDef`, adult; `gust_reach` grows with the stage like `tail_reach`, `GrowthRules.LENGTHS`): `gust_reach` 9 m, `gust_arc` 0.55 rad, `gust_knock` 12 m/s, `gust_down` 2.0 s, `gust_stamina` 15, `gust_cooldown` 5 s. Species: none differ for now (no air dragon yet); ice's slight build changes nothing.
 
 ## Who it moves
@@ -20,7 +20,7 @@ It is a crowd-control move, not a damage move: it does **no damage** (a thrown r
 |---|---|---|
 | Animals (`Creature`, not fish, not held) | `effects.push` (exists) | yes if small enough |
 | NPC humans on foot (creatures with `FaunaDef.HUMAN`) | `effects.push` | yes if small enough (always for an adult) |
-| NPC riders | — | **thrown**: `MountRules.unlink` (the horse goes wild and bolts), rider dropped beside it, takes `RideRules.throw_damage` at the horse's speed, then knocked down; the horse is pushed |
+| NPC riders (the rider or its horse in the gust) | — | **thrown**: `FaunaSim.throw_rider` (`MountRules.unlink`: the horse goes wild and bolts), the rider dropped beside the horse, hurt by `MountRules.thrown_damage` (10 % of its health, 20 % at a gallop; armour takes its share), pushed, knocked down |
 | NPC dragons, players' dragons | yes, as the tail (`_knock_dragon`) | never (they are pushed only) |
 | Human players on foot | **new**: pushed on the owner's machine | yes (new) |
 | Human players riding | **thrown** (`RideService.throw` with no dead horse: `unhorse`, the horse goes back as a wild creature that bolts), then pushed and knocked down | yes |
@@ -28,7 +28,7 @@ It is a crowd-control move, not a damage move: it does **no damage** (a thrown r
 ### Knocked down: animals and NPC humans
 
 - `StatusEffects.knock_down(seconds)` (the longer of this and one already on), `down_left`, flag `DOWN` (4) in `flags()`, so it reaches every client in `CreatureState.effects` with no format change.
-- While down: the brain does not think, the creature does not walk (`CreatureMotion` moves it by the push only), it does not attack or shoot (`FaunaSim` skips its brain and strike timers). When it gets up the brain carries on (a prey animal then flees).
+- While down: the brain does not think, the creature does not walk (`CreatureMotion` moves it by the push only), it does not attack, shoot or charge (`FaunaSim` skips its brain and strikes). When it gets up the brain carries on (a prey animal then flees). `StatusEffects.TINT` keeps DOWN out of the tint.
 - Look: `CreatureView.lying()` also when the DOWN flag is set (the dead pose: on its side for animals, on its back for humans), blending up again as the flag clears.
 
 ### Pushed and knocked down: human players
@@ -69,7 +69,7 @@ NPC dragons do not gust. The gust does not blow out fires, bend grass or move lo
 
 ## Console and tests
 
-- Console `gust` (gust now), `effect down [s]` (knock the player's body down), `down <id> [s]` for a creature.
+- Console `gust` (gust now), `effect down [s]` (knock the player's body down), `down <id> [s]` for a creature (a rider is thrown).
 - Unit: `test_gust_rules` (cone, reach, falloff, knock and down by size, pitch in the air), `test_status_effects` (down timer and flag), `test_human_motion` (push, no input while down), `test_dragon_state` (new flags), `test_upgrade_rules`, `test_hud_layout` (7 slots).
 - Scenario `wing_gust`: a deer and a wolf in front knocked back and down (lying, not moving, up again later), one behind untouched, a big NPC dragon only pushed, a mounted knight thrown and its horse bolting, an NPC archer knocked down not shooting; cooldown and stamina; screenshots `gust_windup`, `gust_contact`, `gust_down`.
 - mp test: BotA gusts BotB's human player: knocked down on BotB's machine (pushed, no attacks), FLAG3_DOWN seen by the server; the tail sweep pushes it.

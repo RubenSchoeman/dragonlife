@@ -9,6 +9,10 @@ extends RefCounted
 
 const BURNING := 1
 const SLOWED := 2
+## Knocked down (a wing gust): lies there, does nothing, for a while.
+const DOWN := 4
+## The flags that tint a body (DOWN changes its pose instead).
+const TINT := BURNING | SLOWED
 ## A new burn on a wet body lasts this share of its time.
 const WET_BURN := 0.5
 
@@ -28,6 +32,8 @@ var wet_left := 0.0
 ## `knock_seconds` (`knock_left` of them left).
 var knock := Vector3.ZERO
 var knock_left := 0.0
+## Knocked down: seconds left lying there (docs/design/wing_gust.md).
+var down_left := 0.0
 var knock_seconds := 0.0
 ## Where the last hit came from (an animal hit runs away from here).
 var hit_from := Vector3.INF
@@ -107,6 +113,8 @@ func step(dt: float) -> float:
 			slow_cold = false
 	if knock_left > 0.0:
 		knock_left = maxf(knock_left - dt, 0.0)
+	if down_left > 0.0:
+		down_left = maxf(down_left - dt, 0.0)
 	return burnt
 
 
@@ -115,6 +123,15 @@ func knock_velocity() -> Vector3:
 	if knock_left <= 0.0:
 		return Vector3.ZERO
 	return knock * (knock_left / knock_seconds)
+
+
+## Knocks it down for at least `seconds` (the longer of this and one on it).
+func knock_down(seconds: float) -> void:
+	down_left = maxf(down_left, seconds)
+
+
+func is_down() -> bool:
+	return down_left > 0.0
 
 
 func speed_factor() -> float:
@@ -138,9 +155,9 @@ func is_wet() -> bool:
 	return wet_left > 0.0
 
 
-## BURNING | SLOWED, for drawing a tint.
+## BURNING | SLOWED (a tint) | DOWN (a pose), for drawing.
 func flags() -> int:
-	return (BURNING if is_burning() else 0) | (SLOWED if is_slowed() else 0)
+	return (BURNING if is_burning() else 0) | (SLOWED if is_slowed() else 0) | (DOWN if is_down() else 0)
 
 
 func clear() -> void:
@@ -150,6 +167,7 @@ func clear() -> void:
 	slow_cold = false
 	wet_left = 0.0
 	knock_left = 0.0
+	down_left = 0.0
 	hit_from = Vector3.INF
 
 
@@ -163,4 +181,6 @@ func describe() -> String:
 		parts.append("wet %.1f s" % wet_left)
 	if knock_left > 0.0:
 		parts.append("pushed %.1f m/s" % knock_velocity().length())
+	if is_down():
+		parts.append("knocked down %.1f s" % down_left)
 	return ", ".join(parts)

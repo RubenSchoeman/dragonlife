@@ -227,6 +227,11 @@ func lying() -> bool:
 	return _s1 != null and (_s1.state == Creature.State.HELD or _s1.health <= 0.0)
 
 
+## Knocked down by a wing gust: drawn lying until it gets up.
+func knocked_down() -> bool:
+	return _s1 != null and (_s1.effects & StatusEffects.DOWN) != 0
+
+
 ## Draws `m` over every part (the hunt sense's glow; null = none).
 ## Struck by a melee blow: a jolt toward `away` (world, flat), easing out
 ## (docs/design/attack_anims.md). Looks only.
@@ -257,9 +262,9 @@ func _do_process(delta: float) -> void:
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	var t := clampf((now - DELAY - _t0) / maxf(_t1 - _t0, 0.001), 0.0, 1.0)
-	var lying := _s1.state == Creature.State.HELD or _s1.health <= 0.0
-	if _s1.effects != _tint:
-		_tint = _s1.effects
+	var lying := _s1.state == Creature.State.HELD or _s1.health <= 0.0 or knocked_down()
+	if _s1.effects & StatusEffects.TINT != _tint:
+		_tint = _s1.effects & StatusEffects.TINT
 		var m := FaunaLayer.tinted_material(_tint)
 		for part in _parts:
 			part.material_override = m

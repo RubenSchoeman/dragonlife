@@ -29,6 +29,10 @@ static func step(c: Creature, terrain: CreatureTerrain, dt: float) -> void:
 		_climb(c, terrain, dt)
 		return
 	_knock(c, terrain, dt)
+	if c.effects.is_down():
+		# Knocked down: it lies where the gust left it.
+		c.speed = 0.0
+		return
 	# Turn toward the wanted direction.
 	if c.want_dir != Vector3.ZERO:
 		var want_yaw := atan2(-c.want_dir.x, -c.want_dir.z)

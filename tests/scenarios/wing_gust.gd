@@ -4,6 +4,9 @@ extends AbilityScenario
 ## back (a deer, a wolf), what is behind is not; a big NPC dragon in front is
 ## pushed back; it costs stamina, has a cooldown, runs on the action bar's
 ## gust slot and shows dust. No damage.
+## Task 3: the small ones are knocked down: they lie still, do nothing and
+## get up again (a deer, a cow, an archer); a mounted knight is thrown off
+## (its horse bolts) and knocked down; a riderless horse is only pushed.
 ## Screenshots (renderer only): wind-up, contact, follow-through.
 
 
@@ -70,7 +73,64 @@ func run() -> void:
 	note("npc_pushed_m", moved)
 	check(moved > 0.8, "It is pushed back (%.2f m)" % moved)
 	DebugConsole.execute("npc clear")
+	await _knocked_down(d, s, p)
 	s.fauna.paused = false
+
+
+## Task 3: knocked down, thrown off.
+func _knocked_down(d: Dragon, s: Session, p: NetPlayer) -> void:
+	var deer := s.fauna.spawn(fauna_def(&"deer"), 1.0, ahead(4.0))
+	var cow := s.fauna.spawn(fauna_def(&"cow"), 1.0, ahead(6.5))
+	var lone := s.fauna.spawn(fauna_def(&"horse"), 1.0, ahead(5.0) + Vector3(-d.motion.forward().z, 0.0, d.motion.forward().x) * 2.0)
+	DebugConsole.execute("rider knight 1 6")
+	DebugConsole.execute("human archer 1 5")
+	await wait_physics_frames(3)
+	var knight: Creature = null
+	var horse: Creature = null
+	var archer: Creature = null
+	for c: Creature in s.fauna.sim.creatures.values():
+		if c.def.id == &"knight":
+			knight = c
+		elif c.def.id == &"horse":
+			horse = c
+		elif c.def.id == &"archer":
+			archer = c
+	check(knight != null and horse != null and MountRules.is_rider(knight), "A mounted knight in front")
+	check(archer != null, "An archer in front")
+	if knight == null or archer == null:
+		return
+	var knight_health := knight.health
+	await wait_seconds(d.def.gust_cooldown)
+	await _press(d)
+	note("gust_down", p.last_gust)
+	check(deer.effects.is_down(), "The deer is knocked down (%s)" % deer.effects.describe())
+	check(archer.effects.is_down(), "The archer is knocked down")
+	check(cow.effects.is_down(), "So is the cow")
+	check(not lone.effects.is_down() and lone.effects.knock_velocity() != Vector3.ZERO, "A riderless horse is pushed, not knocked down")
+	check(not MountRules.is_rider(knight) and horse.mount_id == 0, "The knight is thrown off its horse")
+	check(knight.effects.is_down(), "and knocked down")
+	check(knight.health < knight_health and knight.health > 0.0, "The fall hurts it (%.0f → %.0f)" % [knight_health, knight.health])
+	check(horse.state == Creature.State.FLEE, "The horse bolts (%s)" % horse.state_name())
+	check(absf(knight.position.y - world().shape.height_at(knight.position.x, knight.position.z)) < 1.0, "The knight lies on the ground")
+	if not is_headless():
+		await screenshot("gust_down")
+	# Let them live: they lie still while down, then get up.
+	s.fauna.paused = false
+	await wait_seconds(GustRules.KNOCK_SECONDS + 0.1)
+	var lay := archer.position
+	var deer_lay := deer.position
+	var view: CreatureView = world().fauna_layer.views.get(deer.id) if world().fauna_layer != null else null
+	if view != null:
+		check(view.knocked_down(), "The deer is drawn knocked down")
+	await wait_seconds(0.5)
+	check(archer.effects.is_down() and archer.position.distance_to(lay) < 0.05, "The archer lies still while down")
+	check(deer.position.distance_to(deer_lay) < 0.05, "So does the deer")
+	await wait_seconds(d.def.gust_down)
+	check(not deer.effects.is_down() and not archer.effects.is_down() and not knight.effects.is_down(), "They get up again")
+	s.fauna.paused = true
+	for c: Creature in [deer, cow, lone, knight, horse, archer]:
+		if s.fauna.sim.get_creature(c.id) != null:
+			s.fauna.remove(c.id)
 
 
 func _flat_distance(a: Vector3, b: Vector3) -> float:
