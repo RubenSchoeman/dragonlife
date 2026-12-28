@@ -1,0 +1,242 @@
+# Gecko climbing (side branch `feature/gecko-climb`, owner request 2026-12-28)
+
+Owner request: "The climbing feels better. But I want to go even more
+realistic with the climbing. Currently the dragon is not aligning with all
+the curvatures of the world and it looks bad. The dragon must be able to hang
+on the top of caves and act like geckos. I want the player's view to follow
+the perspective of the dragon and it should work for 3rd person and 1st
+person view. I also want to give the dragon's head way more range. I want the
+dragon to also rest while not moving and clinging to the wall or ceiling."
+
+Owner's answers (2026-12-28):
+
+| Question | Answer |
+|---|---|
+| Camera roll | **Fully**, upside down on a ceiling, 3rd and 1st person |
+| Head range | **Follows the camera's aim everywhere** (ground, air, climbing), far |
+| Rest | Relaxed pose + stamina regained; **Z while resting = sleep**, time ×8 until Z again; food and water drain less asleep |
+| Steering on a surface | **Look steers**: W crawls where the camera looks along the surface and the body turns that way (sideways head-first, down head-first, any way on a ceiling); A/D strafe |
+| Sleep in multiplayer | **×8 only while every player is asleep** |
+| What wakes it | **Z, or being hurt** (time back to normal); the move keys do nothing asleep |
+| How much sleep helps | **Food and water drain × 0.5, stamina and health recover × 2** (health still only when fed and watered) |
+
+This builds on `docs/design/climbing.md` (grab, hold, crawl, stamina, the
+legs' gait). What is not said here stays as there.
+
+## What is wrong today
+
+- **One normal.** The body lies on the normal of one ray from the capsule's
+  centre and the feet aim at a flat plane through it. On a curved wall, a
+  bulge or a dug pit the feet float or sink and the body cuts through.
+- **Pitch only.** The model's pose is the node's flat yaw, then a pitch and
+  a roll on the pivot. The body can lie on a wall facing into it and on an
+  overhang up to 2.0 rad, but not twist on a wall or lie flat under a roof.
+- **No roofs.** `DragonClimb.grabs` refuses a roof ("reached only by climbing
+  onto it"), nothing carries a climber from a wall onto the roof above it,
+  and the gap is measured from the capsule's side, so a roof over the
+  capsule's top reads as far away.
+- **The camera** orbits in world space, and in first person it never rolls.
+- **The head** gets the look as world yaw and pitch against the flat heading.
+  Climbing, with the body pitched up the wall, those angles mean little, and
+  the pitch limit is only 0.8 rad (`LOOK_PITCH_MAX`). Looking back past 2.5
+  rad snaps the head forward.
+- **Hanging still** costs 1.5 stamina/s for ever (`HANG`). There is no rest
+  and no sleep.
+
+## 1. The body follows the surface (task 2)
+
+### The surface frame
+
+While climbing, the dragon has a **surface frame**: `normal` (out of the
+surface, smoothed) and `heading` (the body's forward, lying on the surface).
+`DragonMotion` gets `climb_heading: Vector3` beside `climb_normal`.
+`motion.yaw` stays the flat heading for every system that uses it (eye,
+mouth, aim, AI): the yaw of the heading laid flat, or of −normal when the
+heading is nearly vertical.
+
+`ClimbPose.body_basis(normal, heading) -> Basis` (plain): Y = normal, −Z =
+heading. The model's pivot takes this basis (relative to the node's yaw)
+while clinging, slerped in by `_cling`, instead of `climb_pitch`. On the
+ground and in the air nothing changes. `climb_pitch` stays as a number for
+the tail and the neck.
+
+### Look steers
+
+`DragonClimb.velocity` takes the look direction instead of "world up laid on
+the surface":
+
+- **W/S:** along `forward_on(normal, look)`, the look direction laid on the
+  surface. When the look is nearly along the normal (looking straight at
+  the surface), the camera's up laid on it, so there is never a dead spot.
+- **A/D:** across, `normal × forward`.
+- **Heading:** turns toward the way it crawls at the ground turn rate. Still,
+  it keeps its heading, so looking round does not spin a resting dragon.
+  Backing with S does not turn it round (as on the ground).
+
+The look reaches the server as now, `input.look_yaw` and `input.look_pitch`.
+**`look_pitch` may run past ±π/2** (over the top, yaw kept steady) so that a
+look straight up a wall or along a ceiling has a steady yaw. `CombatRules.aim_ray`
+and `AimRules` build the direction with the same formula, which holds for
+any pitch. The client predicts its own crawl with the same rule, so the
+move check sees the same path.
+
+### Curves
+
+- **Feet.** The animator casts a ray for each foot (4 rays, terrain layer,
+  visual only, on every machine) from over the foot's place along −normal,
+  and the leg's IK aims the foot at the hit, not at the flat plane. A miss
+  falls back to the plane. Plain trunks use the trunk's cylinder in maths.
+- **Body.** The body's normal is the average of the four foot normals
+  (smoothed, about 0.15 s). Chest and hips pitch apart by the difference
+  between the front pair's and the hind pair's normals, shared out over the
+  spine bones, so the body bends over a bulge and into a hollow.
+- **Server.** The held normal is the average of the hits of the rays it
+  already casts (toward the surface, above, below, forward), weighted by
+  nearness, so the crawl's way and the hold follow the curve too.
+
+### Corners and roofs
+
+- **Gap from the capsule's surface.** `gap` is measured from the capsule's
+  surface along the ray (`DragonClimb.capsule_extent(dir, radius, half_height)`),
+  so a roof over the capsule's top counts like a wall at its side. The
+  capsule stays upright (it is what collides with the terrain); under a roof
+  the model is drawn at the roof, up the capsule.
+- **Inside corners** (wall to roof, floor to wall, wall to wall): a ray along
+  the heading finds the next surface within reach, and the frame turns onto
+  it over about 0.3 s.
+- **Outside corners** (round a pillar, over a lip that is not a floor): when
+  the surface ahead is lost, a ray from just past the edge back under it
+  finds the face round the corner, and the frame turns onto it.
+- **Tops out** onto a floor (`normal.y > FLOOR_Y`) and **mantles** as now.
+- **Grabbing a roof.** Flying or jumping up into a roof with forward held
+  grabs it when the way it moves points into the roof (cosine ≥ `FACE`).
+- **Letting go of a roof.** Flap pushes off along the normal, so down from a
+  roof, not up into it. Descend drops.
+
+### Network
+
+`DragonState` gets the climb normal (2 bytes, octahedral) and the heading's
+twist about it (half float, against `up_along`), 4 bytes, so a puppet lies
+and steers like the owner without guessing from a forward ray (which no
+longer points into the surface). `SIZE` 32 → 36, `PROTOCOL_VERSION` bump.
+
+## 2. The camera follows the dragon (task 3)
+
+`CameraFrame` (plain) keeps a **view up**: world up, or while climbing the
+body's normal. It turns toward its target at about 4/s (slerp), so a curve
+rolls the view smoothly and a corner in about half a second. Letting go, it
+eases back to world up.
+
+- **3rd person:** the orbit's yaw and pitch are kept *in the view frame*. The
+  mouse turns them as now; the orbit point sits along view up over the back.
+  On a ceiling the camera hangs below the dragon and the world is upside
+  down. The terrain pull-in ray is unchanged.
+- **1st person:** the eye on the head, looking along the view frame's look,
+  rolled with it. The head limits come from the body frame (below).
+- **The look sent to the server** is the world direction of the camera's look
+  turned into `look_yaw`/`look_pitch` (pitch over the top where needed). The
+  view frame itself is camera-only: the server never needs it.
+- When the view up turns, the orbit angles are turned with it so the
+  camera's look stays put in the world. Nothing jumps.
+- No "keep the horizon level" option: the owner asked for full roll. Add one
+  only if asked.
+
+## 3. The head follows the aim (task 4)
+
+The look is turned into the **chest's frame** (the node's yaw, the pivot's
+pose, the spine's bend) before the limits, so a dragon on a wall, under a roof
+or banking in the air turns its head toward where the player looks.
+
+| Limit | Now | New |
+|---|---|---|
+| Yaw (each side) | 1.9 rad | **2.1 rad** (120°) |
+| Pitch up | 0.8 rad | **1.3 rad** |
+| Pitch down | 0.8 rad | **1.0 rad** |
+| Gives up and faces forward | past 2.5 rad | past **2.8 rad** |
+
+The neck takes more of the turn (0.25 per neck bone, 0.25 for the head) so a
+far look bends the whole neck, not the skull alone. `FirstPersonRules` uses
+the same limits and frame, so the first-person view still shows what the
+head can see. Eating and biting still override the look as now.
+
+## 4. Rest and sleep (task 5)
+
+### Resting
+
+Clinging and still (`speed < HANG_SPEED`) for `REST_DELAY` 1.0 s, not
+exhausted, the dragon **rests**: new `VitalsActivity.CLING_REST`, no stamina
+cost, stamina recovers at the normal rate, food and water drain × 1.0.
+Moving again ends it at once. Before the second is up it is `HANG` as now.
+On the ground standing still is already `REST`.
+
+Pose: the belly settles onto the surface (gap 0.1 m), the legs draw in, the
+head lowers onto the surface, the tail hangs and curls under gravity, slow
+breathing.
+
+### Sleeping
+
+- **Z while resting** sleeps (the HUD shows "[Z] sleep" while resting). Z
+  anywhere else is still the tail sweep. The server decides: the `tail` press
+  goes to `DragonSleep` first; if it toggles sleep, no sweep.
+- **Asleep:** new `VitalsActivity.SLEEP`: food and water drain × 0.5,
+  stamina recovers × 2, health heals × 2 (only when fed and watered, as
+  now). Move keys, abilities and flap do nothing. The mouse still turns the
+  camera. Pose: head tucked along the body, eyes shut (the eye mesh scaled
+  flat), very slow breathing.
+- **Wakes** on Z, on being hurt (any damage), when it stops clinging (the
+  surface is dug away) and on death. Saves do not keep sleep: a loaded dragon
+  is awake.
+- `DragonSleep` (plain, unit-tested): `can_sleep(mode, resting, egg, dead)`,
+  `press(asleep, resting) -> asleep`, `wakes(damage, mode, dead)`.
+
+### Time ×8
+
+`SleepTime.speed(players, menu_speed) -> float` (plain): **8** when there is
+at least one player and every player's body is a sleeping dragon; otherwise
+the time menu's speed in singleplayer, 1 otherwise. A human player cannot
+sleep, so a game with one never speeds up. The session works this out on the
+server each tick, puts it in `clock.speed` and sends `sync_time` when it
+changes (as the time menu does). Waking anyone returns time at once.
+
+Only the clock runs ×8: day and night, weather, growth and ageing. Food,
+water and stamina are per real second, so a sleep costs far less food per
+game hour. The animals and the AI run at normal speed.
+
+HUD while asleep: "Sleeping: time ×8 · [Z] wake", or in multiplayer
+"Sleeping: time ×8 when everyone sleeps (1 of 3)".
+
+### Network
+
+Third flags byte: `FLAG_RESTING`, `FLAG_SLEEPING`, so a puppet shows the pose
+(same protocol bump as above).
+
+## Tests
+
+- Unit: `body_basis`, the look laid on a surface (and its fallback),
+  averaged normals, `capsule_extent`, roof grab and push off, corner
+  transitions in maths (`test_dragon_climb.gd`, `test_climb_pose.gd`);
+  `CameraFrame` (turns, keeps the look); the look in the chest frame and the
+  new limits; `look_pitch` over the top in `aim_ray`; `DragonSleep`,
+  `SleepTime`, the new activities' drain and recovery; the state's
+  normal and heading round trip.
+- Scenario `gecko_climb` (test level, `roof_wall` + `roof`): climb the back
+  wall, round the inside corner onto the roof's underside, crawl along it
+  upside down steered by the look, rest (stamina rises), Z sleeps (clock rate
+  × 8), a hit wakes it (× 1), sleep again and Z wakes it, then flap drops it
+  down. Crawls round the pillar's corners. Screenshots in 3rd and 1st person,
+  upside down. The move check refuses nothing. Then in the real world in a
+  cave (`dragon_climb` stays as it is).
+- Quick check: `tools/check.sh gecko_climb test_level_climb dragon_climb mp`.
+
+## Console
+
+`climb` shows the frame (normal, heading, resting, asleep). `sleep` toggles
+sleep where it is allowed (for scenarios and play-testers).
+
+## Not in this branch
+
+- The ground pose does not roll with the slope across the body (only pitch,
+  as now). Not asked.
+- NPC dragons still do not climb, rest or sleep on walls.
+- Sleeping on the ground or in the nest. The owner asked for sleep while
+  hanging. A later branch could allow it.
