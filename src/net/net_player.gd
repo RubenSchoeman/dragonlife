@@ -75,6 +75,10 @@ var last_claw := ""
 var tail_ready_tick := 0
 var tails := 0
 var last_tail := ""
+## Wing gusts: tick when the next is allowed, count, last result.
+var gust_ready_tick := 0
+var gusts := 0
+var last_gust := ""
 ## Sweeps of its that levelled the ground.
 var levels := 0
 ## Bites and claw strikes of its that reached another dragon.

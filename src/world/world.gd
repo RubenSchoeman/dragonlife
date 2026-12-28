@@ -51,6 +51,8 @@ var edits: TerrainEdits
 var items: FoodItems
 ## Client only: dirt thrown out of fresh holes.
 var debris: DigDebris
+## Wing gust dust (null on a headless server).
+var gust_fx: GustFx
 var blood: BloodSpatter
 ## Client only: the animals this machine knows about.
 var fauna_layer: FaunaLayer
@@ -181,6 +183,9 @@ func _ready() -> void:
 		debris = DigDebris.new(self)
 		debris.name = "Debris"
 		add_child(debris)
+		gust_fx = GustFx.new(self)
+		gust_fx.name = "GustFx"
+		add_child(gust_fx)
 		blood = BloodSpatter.new()
 		blood.name = "Blood"
 		add_child(blood)

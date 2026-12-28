@@ -412,7 +412,7 @@ New features follow the same loop: design note → new numbered phase here → c
   - [x] Upgrades `heavy_tail`, `long_sweep`, wiki, mp test (task 6); full check skipped by the owner (2026-12-28), merged into `staging` by pull request
 - [ ] **Wing gust** (`feature/wing-gust`, after the tail sweep is merged; owner request 2026-12-28; design note `docs/design/wing_gust.md`): key V; one big wing downstroke knocking smaller creatures, humans and riders back and down (a new knocked-down state) in a cone; push for human players too; upgrades `storm_wings` (group `gust`) and `tempest` (group `tempest`); HUD slot. Scenario `wing_gust`. Protocol 41. Tasks:
   - [x] Design note (task 1)
-  - [ ] The gust: input, `GustRules`, server cone and pushes, state flag, pose, `GustFx`, HUD slot (task 2)
+  - [x] The gust: input, `GustRules`, server cone and pushes, state flag, pose, `GustFx`, HUD slot (task 2)
   - [ ] Knocked down for creatures; NPC riders thrown (task 3)
   - [ ] Human players pushed and knocked down, mounted players thrown, tail sweep pushes humans; protocol 41 (task 4)
   - [ ] Upgrades `storm_wings`, `tempest`, wiki, mp test (task 5)

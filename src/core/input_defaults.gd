@@ -21,6 +21,8 @@ const KEYS := {
 	"eat": KEY_F,
 	# Dragon: tail sweep (hits behind and beside; levels the ground).
 	"tail": KEY_Z,
+	# Dragon: wing gust (blows back and knocks down what is in front).
+	"gust": KEY_V,
 	# Dragon: hold to use the species' ability (breath; a shot per press).
 	"ability": KEY_Q,
 	# Dragon: tap to look at the spot as a nesting place, hold to build a nest.

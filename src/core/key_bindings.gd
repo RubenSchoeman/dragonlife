@@ -24,6 +24,7 @@ const LABELS := {
 	"bite": "Bite / grip; human: attack",
 	"claw": "Claw; human: block",
 	"tail": "Tail sweep",
+	"gust": "Wing gust",
 	"ability": "Ability (breath)",
 	"dig": "Dig; human: get on / off a horse",
 	"eat": "Eat / drink",

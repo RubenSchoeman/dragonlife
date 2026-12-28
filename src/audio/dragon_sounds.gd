@@ -110,6 +110,7 @@ func _feed_state() -> void:
 	cues.biting = d.bite_anim > 0.0
 	cues.clawing = d.claw_anim > 0.0
 	cues.tailing = d.tail_anim > 0.0
+	cues.gusting = d.gust_anim > 0.0
 	cues.dead = d.is_dead()
 	cues.displaying = d.display_anim > 0.0
 	cues.egg = d.is_egg()

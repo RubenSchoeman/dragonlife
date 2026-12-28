@@ -13,6 +13,7 @@ const FLOOR_SNAP := 0.6
 const BITE_ANIM := 0.3
 const CLAW_ANIM := 0.35
 const TAIL_ANIM := 0.4
+const GUST_ANIM := 0.45
 ## Seconds a courtship display lasts (it stands still meanwhile), and
 ## seconds after one before the next may start.
 const DISPLAY_ANIM := 1.6
@@ -70,6 +71,7 @@ var eating := false
 var bite_anim := 0.0
 var claw_anim := 0.0
 var tail_anim := 0.0
+var gust_anim := 0.0
 ## Seconds left of a courtship display (simulated dragons: started on a
 ## press of the display key; puppets: the network flag; NPCs: their
 ## service).
@@ -81,6 +83,7 @@ var display_pressed := false
 var bite_pressed := false
 var claw_pressed := false
 var tail_pressed := false
+var gust_pressed := false
 ## Breathing its breath ability this tick (ability key held, alive, bar not
 ## empty as far as this machine knows; puppets: the network flag).
 var breathing := false
@@ -110,6 +113,9 @@ var _no_input := DragonInput.new()
 var _bite_was := false
 var _claw_was := false
 var _tail_was := false
+var _gust_was := false
+## Seconds into the drawn gust last frame (its dust goes at the contact).
+var _gust_seen := -1.0
 var _ability_was := false
 var _display_was := false
 var _display_rest := 0.0
@@ -328,12 +334,15 @@ func _do_physics_process(delta: float) -> void:
 	bite_anim = maxf(bite_anim - delta, 0.0)
 	claw_anim = maxf(claw_anim - delta, 0.0)
 	tail_anim = maxf(tail_anim - delta, 0.0)
+	gust_anim = maxf(gust_anim - delta, 0.0)
 	bite_pressed = input.bite and not _bite_was and not inert
 	claw_pressed = input.claw and not _claw_was and not inert
 	tail_pressed = input.tail and not _tail_was and not inert
+	gust_pressed = input.gust and not _gust_was and not inert
 	_bite_was = input.bite
 	_claw_was = input.claw
 	_tail_was = input.tail
+	_gust_was = input.gust
 	_update_ability(inert)
 	_update_display(inert or tired, delta)
 	cooldowns.step(delta)
@@ -348,6 +357,8 @@ func _do_physics_process(delta: float) -> void:
 	# refuses) is not shown as a swing.
 	if tail_pressed and cooldowns.press(ActionCooldowns.TAIL, def.tail_cooldown):
 		tail_anim = TAIL_ANIM
+	if gust_pressed and cooldowns.press(ActionCooldowns.GUST, def.gust_cooldown):
+		gust_anim = GUST_ANIM
 	if ability_pressed and not ability.is_breath() and vitals.energy.value >= ability.energy_per_use:
 		cooldowns.press(ActionCooldowns.ABILITY, ability.cooldown)
 	if not is_terrain_ready():
@@ -434,6 +445,11 @@ func _do_process(_delta: float) -> void:
 	anim.gripping = input.bite
 	anim.clawing = claw_anim > 0.0
 	anim.tailing = tail_anim > 0.0
+	anim.gusting = gust_anim > 0.0
+	var gt := anim.gust_time()
+	if gt >= AttackPose.GUST_CONTACT and (_gust_seen < 0.0 or _gust_seen < AttackPose.GUST_CONTACT) and world != null and world.gust_fx != null:
+		world.gust_fx.burst(chest(), GustRules.axis(motion.yaw, motion.mode == DragonMode.AIR), def.gust_reach)
+	_gust_seen = gt
 	anim.breathing = breathing
 	anim.displaying = display_anim > 0.0
 	var look := look_relative()

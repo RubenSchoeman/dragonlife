@@ -226,6 +226,9 @@ func _draw_action_bar(font: Font, d: Dragon, v: Vitals) -> void:
 			&"tail":
 				cool = d.cooldowns.fraction(ActionCooldowns.TAIL)
 				left = d.cooldowns.left(ActionCooldowns.TAIL)
+			&"gust":
+				cool = d.cooldowns.fraction(ActionCooldowns.GUST)
+				left = d.cooldowns.left(ActionCooldowns.GUST)
 			&"dig":
 				lit = d.digging
 			&"display":

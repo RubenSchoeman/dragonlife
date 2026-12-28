@@ -204,6 +204,16 @@ extends BodyDef
 @export var tail_stamina := 8.0
 @export var tail_cooldown := 1.2
 @export var tail_knock := 8.0
+## Wing gust (V): reach from the chest (m), half-width of the cone (rad),
+## push (m/s) on something its size at the chest, seconds a small target is
+## knocked down, stamina, seconds between gusts. No damage.
+## See docs/design/wing_gust.md.
+@export var gust_reach := 9.0
+@export var gust_arc := 0.55
+@export var gust_knock := 12.0
+@export var gust_down := 2.0
+@export var gust_stamina := 15.0
+@export var gust_cooldown := 5.0
 ## Clings to a tree trunk within this distance (m) of the chest.
 @export var cling_reach := 3.0
 ## Share of wildfire damage (standing in burning ground or trees) it shrugs

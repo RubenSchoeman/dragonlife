@@ -121,6 +121,35 @@ func test_tail_sweeps_cock_to_one_side_then_whip_across() -> void:
 	assert_eq(sides, [1.0, -1.0, 1.0], "right, left, right")
 
 
+func test_a_gust_raises_the_wings_then_beats_them_down() -> void:
+	anim.mode = DragonMode.AIR
+	anim.gusting = true
+	run_for(AttackPose.GUST_WIND)
+	var cocked := (anim.rotations[&"wing_r_arm"] as Quaternion).get_euler().z
+	var reared := anim.body_pitch
+	run_for(AttackPose.GUST_CONTACT - AttackPose.GUST_WIND)
+	var through := (anim.rotations[&"wing_r_arm"] as Quaternion).get_euler().z
+	assert_gt(cocked, 0.8, "the right wing is raised high (%.2f)" % cocked)
+	assert_lt(through, -0.3, "then beaten down past level (%.2f)" % through)
+	assert_gt(reared, anim.body_pitch, "the body rears into the wind-up and drives down with the stroke")
+	assert_almost_eq(anim.strike_time(AttackPose.Kind.GUST), AttackPose.GUST_CONTACT, STEP * 1.5)
+	anim.gusting = false
+	run_for(AttackPose.GUST_SECONDS)
+	assert_eq(anim.gust_time(), -1.0, "over")
+
+
+func test_a_gust_on_the_ground_opens_the_wings() -> void:
+	anim.mode = DragonMode.GROUND
+	run_for(2.0)
+	assert_gt(anim.wing_fold(), 0.99, "folded at rest")
+	anim.gusting = true
+	run_for(AttackPose.GUST_WIND)
+	assert_lt(anim.wing_fold(), 0.1, "open by the end of the wind-up (%.2f)" % anim.wing_fold())
+	anim.gusting = false
+	run_for(AttackPose.GUST_SECONDS + 2.0)
+	assert_gt(anim.wing_fold(), 0.99, "folded again after")
+
+
 func test_hit_stop_nearly_stops_the_clock() -> void:
 	anim.biting = true
 	anim.update(STEP)

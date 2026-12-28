@@ -19,6 +19,8 @@ const DEAD_ROLL := 1.45
 ## How far a displaying dragon rears up (rad), and how high its wings go.
 const DISPLAY_REAR := 0.6
 const DISPLAY_WING_UP := 0.75
+## A gust opens the folded wings in this share of the usual time.
+const GUST_OPEN := 0.35
 ## Cat gaits (DragonGait): how far a leg swings fore and aft (rad) walking
 ## and galloping, and how far it folds while it swings forward.
 const LEG_REACH_WALK := 0.45
@@ -87,6 +89,8 @@ var biting := false
 var gripping := false
 var clawing := false
 var tailing := false
+## Wing gust.
+var gusting := false
 ## Breathing an ability: jaw held open.
 var breathing := false
 ## Wings tucked in (a stoop).
@@ -154,9 +158,11 @@ var _dead := 0.0
 var _bite_t := -1.0
 var _claw_t := -1.0
 var _tail_t := -1.0
+var _gust_t := -1.0
 var _was_biting := false
 var _was_clawing := false
 var _was_tailing := false
+var _was_gusting := false
 ## Hit-stop: real seconds left with the clock nearly stopped.
 var _hold := 0.0
 ## The impact lunge (m) and its age (s); the flinch's push direction
@@ -291,6 +297,10 @@ func tail_time() -> float:
 	return _tail_t
 
 
+func gust_time() -> float:
+	return _gust_t
+
+
 ## Seconds into the running strike of `kind` (AttackPose.Kind), or -1.
 func strike_time(kind: int) -> float:
 	match kind:
@@ -298,6 +308,8 @@ func strike_time(kind: int) -> float:
 			return _bite_t
 		AttackPose.Kind.CLAW:
 			return _claw_t
+		AttackPose.Kind.GUST:
+			return _gust_t
 	return _tail_t
 
 
@@ -310,7 +322,10 @@ func update(delta: float) -> void:
 	var in_water := mode == DragonMode.SWIM
 	_air = move_toward(_air, 1.0 if in_air else 0.0, delta * 3.0)
 	_swim = move_toward(_swim, 1.0 if in_water else 0.0, delta * 2.5)
-	_fold = move_toward(_fold, 0.0 if in_air or (displaying and not dead) else 1.0, delta / WingFold.FOLD_SECONDS)
+	# A gust on the ground throws the wings open fast for its stroke.
+	var gust_open := _gust_t >= 0.0 and not dead
+	_fold = move_toward(_fold, 0.0 if in_air or (displaying and not dead) or gust_open else 1.0,
+			delta / (WingFold.FOLD_SECONDS * (GUST_OPEN if gust_open else 1.0)))
 	_flap = move_toward(_flap, 1.0 if flapping and in_air else 0.0, delta * 4.0)
 	_tuck = move_toward(_tuck, 1.0 if tucked and in_air and not dead else 0.0, delta * 5.0)
 	_flap_phase = fmod(_flap_phase + delta * TAU * FLAP_RATE, TAU)
@@ -326,12 +341,16 @@ func update(delta: float) -> void:
 	if tailing and not _was_tailing:
 		_tail_t = 0.0
 		tail_side = -tail_side
+	if gusting and not _was_gusting:
+		_gust_t = 0.0
 	_was_biting = biting
 	_was_clawing = clawing
 	_was_tailing = tailing
+	_was_gusting = gusting
 	_bite_t = _advance(_bite_t, delta, AttackPose.BITE_SECONDS)
 	_claw_t = _advance(_claw_t, delta, AttackPose.CLAW_SECONDS)
 	_tail_t = _advance(_tail_t, delta, AttackPose.TAIL_SECONDS)
+	_gust_t = _advance(_gust_t, delta, AttackPose.GUST_SECONDS)
 	_lunge_age += delta
 	_flinch_age += delta
 	_cling = move_toward(_cling, 1.0 if mode == DragonMode.CLING else 0.0, delta * 4.0)
@@ -482,6 +501,11 @@ func _strike() -> void:
 		body_roll += side * AttackPose.mix(AttackPose.CLAW_ROLL, cw)
 		body_shift.z -= AttackPose.mix(AttackPose.CLAW_LUNGE, cw)
 	_tail_strike(AttackPose.weights(AttackPose.Kind.TAIL, _tail_t) if live else Vector2.ZERO)
+	var gw := AttackPose.weights(AttackPose.Kind.GUST, _gust_t) if live else Vector2.ZERO
+	if gw != Vector2.ZERO:
+		body_pitch += AttackPose.mix(AttackPose.GUST_PITCH, gw)
+		rotations[&"head"] = (rotations.get(&"head", Quaternion.IDENTITY) as Quaternion) \
+				* Quaternion(Vector3.RIGHT, AttackPose.mix(AttackPose.GUST_HEAD, gw))
 	body_shift.z -= _lunge * ImpactRules.jolt(_lunge_age, ImpactRules.LUNGE_SECONDS)
 	var jolt := _flinch * ImpactRules.jolt(_flinch_age, ImpactRules.FLINCH_SECONDS)
 	if jolt > 0.0:
@@ -726,6 +750,13 @@ func _wings() -> void:
 	arm_up = lerpf(arm_up, DISPLAY_WING_UP + sin(_time * 9.0) * 0.05, _display)
 	var fore_up := beat * 0.55 * sin(_flap_phase - 0.8)
 	var hand_up := beat * 0.6 * sin(_flap_phase - 1.6)
+	# Wing gust: raised high over the back, then one big downstroke.
+	var gw := AttackPose.weights(AttackPose.Kind.GUST, _gust_t) if _dead <= 0.0 else Vector2.ZERO
+	var g := minf(gw.x + gw.y, 1.0)
+	if g > 0.0:
+		arm_up = arm_up * (1.0 - g) + AttackPose.mix(AttackPose.GUST_ARM, gw)
+		fore_up = fore_up * (1.0 - g) + AttackPose.mix(AttackPose.GUST_FORE, gw)
+		hand_up = hand_up * (1.0 - g) + AttackPose.mix(AttackPose.GUST_HAND, gw)
 	# Folded (WingFold), as a big bird folds: a flat Z along the flank, the
 	# arm back, the forearm forward, the hand back over the lower back, the
 	# membrane pleated under the bones. Tucked in a stoop: most of the way.

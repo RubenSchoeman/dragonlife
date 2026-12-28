@@ -16,7 +16,7 @@ const STATUS_COLORS := {
 	&"hunting": Color(0.95, 0.75, 0.35),
 }
 ## Action slot -> icon.
-const SLOT_ICONS := {&"bite": &"jaws", &"claw": &"slashes", &"tail": &"tail", &"dig": &"pick", &"display": &"waves"}
+const SLOT_ICONS := {&"bite": &"jaws", &"claw": &"slashes", &"tail": &"tail", &"gust": &"wings", &"dig": &"pick", &"display": &"waves"}
 
 const FLAME := [Vector2(0.0, -1.0), Vector2(0.3, -0.5), Vector2(0.62, -0.05), Vector2(0.6, 0.45), Vector2(0.32, 0.82),
 		Vector2(0.0, 0.94), Vector2(-0.32, 0.82), Vector2(-0.6, 0.45), Vector2(-0.62, 0.0), Vector2(-0.4, -0.35),
@@ -103,6 +103,14 @@ static func draw(ci: CanvasItem, icon: StringName, c: Vector2, r: float, color: 
 			ci.draw_arc(c + Vector2(0.1, -0.15) * r, r * 0.62, PI * 0.55, PI * 1.95, 14, color, maxf(r * 0.22, 1.5))
 			_poly(ci, [Vector2(0.62, -0.42), Vector2(0.95, -0.05), Vector2(0.62, 0.2), Vector2(0.5, -0.08)], c, r, color)
 			ci.draw_arc(c + Vector2(0.1, -0.15) * r, r * 0.95, PI * 0.65, PI * 1.1, 8, color.darkened(0.3), maxf(r * 0.1, 1.0))
+		&"wings":
+			# Two wings spread up and out, and gust lines blown down under them.
+			for s: float in [-1.0, 1.0]:
+				_poly(ci, [Vector2(0.08 * s, -0.2), Vector2(0.5 * s, -0.85), Vector2(0.95 * s, -0.6), Vector2(0.75 * s, -0.3),
+						Vector2(0.55 * s, -0.15), Vector2(0.35 * s, -0.05)], c, r, color)
+			for i in 3:
+				var x := -0.5 + 0.5 * i
+				ci.draw_line(c + Vector2(x, 0.2) * r, c + Vector2(x - 0.12, 0.9) * r, color.darkened(0.25), maxf(r * 0.14, 1.2))
 		&"pick":
 			ci.draw_line(c + Vector2(-0.75, 0.85) * r, c + Vector2(0.35, -0.35) * r, color.darkened(0.3), maxf(r * 0.2, 1.5))
 			_poly(ci, [Vector2(-0.35, -0.85), Vector2(0.2, -0.65), Vector2(0.65, -0.2), Vector2(0.9, 0.35),

@@ -35,6 +35,8 @@ var bite := false
 var claw := false
 ## Held (Z): tail sweep on press.
 var tail := false
+## Held (V): wing gust on press.
+var gust := false
 ## Held (Q): use the species' ability (breath while held; a projectile per press).
 var ability := false
 ## Held (N): a tap looks at the spot as a nesting place, a hold builds a nest.
@@ -63,6 +65,7 @@ func clear() -> void:
 	bite = false
 	claw = false
 	tail = false
+	gust = false
 	ability = false
 	nest = false
 	display = false
