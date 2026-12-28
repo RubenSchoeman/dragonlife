@@ -125,6 +125,9 @@ static func status_state(s: Session) -> Dictionary:
 		st[StatusRow.BURNING] = server.burn_left
 	if server.wet_left > 0.0:
 		st[StatusRow.WET] = server.wet_left
+	var h := s.local_body as HumanBody
+	if h != null and h.motion.is_down():
+		st[StatusRow.DOWN] = h.motion.down_left
 	if v.exhausted:
 		st[StatusRow.EXHAUSTED] = clampf(v.stamina.fraction() / maxf(v.def.exhaustion_recover, 0.01), 0.0, 1.0)
 	var d := s.local_dragon
@@ -226,6 +229,9 @@ func _draw_action_bar(font: Font, d: Dragon, v: Vitals) -> void:
 			&"tail":
 				cool = d.cooldowns.fraction(ActionCooldowns.TAIL)
 				left = d.cooldowns.left(ActionCooldowns.TAIL)
+			&"gust":
+				cool = d.cooldowns.fraction(ActionCooldowns.GUST)
+				left = d.cooldowns.left(ActionCooldowns.GUST)
 			&"dig":
 				lit = d.digging
 			&"display":

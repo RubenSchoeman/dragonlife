@@ -1,6 +1,6 @@
 class_name AttackPose
 extends RefCounted
-## The shape of a bite, claw or tail strike in time: a wind-up, an accelerating
+## The shape of a bite, claw, tail strike or wing gust in time: a wind-up, an accelerating
 ## snap to past the point of contact, and a follow-through back to rest.
 ## Plain rules, no nodes. See docs/design/attack_anims.md.
 ##
@@ -16,15 +16,18 @@ const CLAW_CONTACT := 0.17
 const TAIL_SECONDS := 0.6
 const TAIL_WIND := 0.12
 const TAIL_CONTACT := 0.25
+const GUST_SECONDS := 0.9
+const GUST_WIND := 0.35
+const GUST_CONTACT := 0.5
 ## Of the follow-through, the share spent holding the through pose.
 const HOLD := 0.2
 
-enum Kind { BITE, CLAW, TAIL }
+enum Kind { BITE, CLAW, TAIL, GUST }
 
 ## By Kind: whole strike, wind-up, contact (s).
-const SECONDS := [BITE_SECONDS, CLAW_SECONDS, TAIL_SECONDS]
-const WINDS := [BITE_WIND, CLAW_WIND, TAIL_WIND]
-const CONTACTS := [BITE_CONTACT, CLAW_CONTACT, TAIL_CONTACT]
+const SECONDS := [BITE_SECONDS, CLAW_SECONDS, TAIL_SECONDS, GUST_SECONDS]
+const WINDS := [BITE_WIND, CLAW_WIND, TAIL_WIND, GUST_WIND]
+const CONTACTS := [BITE_CONTACT, CLAW_CONTACT, TAIL_CONTACT, GUST_CONTACT]
 
 # Bite poses: [cocked, through].
 ## Head pitch (rad, + up), each neck bone's pitch (rad), body forward (m, ×
@@ -61,6 +64,17 @@ const TAIL_HIPS := [0.18, -0.2]
 const TAIL_CHEST := [0.12, -0.1]
 const TAIL_HEAD := [0.55, -0.2]
 const TAIL_ROLL := [-0.06, 0.08]
+
+# Wing gust poses: [cocked, through].
+## Each wing joint raised (rad, + up; arm, forearm, hand): cocked high over
+## the back, through swept down past level, the hand trailing the arm.
+const GUST_ARM := [1.15, -0.55]
+const GUST_FORE := [0.45, -0.35]
+const GUST_HAND := [0.25, -0.6]
+## Body pitch (rad, + nose up: rears into the wind-up, drives forward with
+## the stroke), head pitch (rad, + up).
+const GUST_PITCH := [0.22, -0.1]
+const GUST_HEAD := [0.3, -0.15]
 
 
 static func seconds(kind: int) -> float:

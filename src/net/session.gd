@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 40
+const PROTOCOL_VERSION := 41
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -1948,6 +1948,9 @@ func report_move(client_tick: int, seq: int, bytes: PackedByteArray) -> void:
 	# A storm's wind moves a flier on top of its own speed, and lifts it.
 	var in_storm := _in_storm(player.last_state.position) or _in_storm(s.position)
 	player.move_check.wind_slack = StormWind.max_speed(world.storm.def, settings.storm_wind) if in_storm else 0.0
+	if tick <= player.push_slack_until:
+		# A push (wing gust, tail sweep) moves it on top of its own speed.
+		player.move_check.wind_slack += player.push_slack
 	var lift := StormWind.max_updraft(world.storm.def, settings.storm_wind) if in_storm else 0.0
 	if not player.move_check.move_ok(player.last_state.position, s.position, seconds):
 		reason = "%.1f m in %.2f s" % [player.last_state.position.distance_to(s.position), seconds]

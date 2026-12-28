@@ -36,6 +36,10 @@ static func register(main: Main) -> void:
 		return DragonCommands.tail(main),
 		"tail: sweep the tail now, as a press of its key (docs/design/tail_sweep.md)")
 
+	DebugConsole.register("gust", func(_a: PackedStringArray) -> String:
+		return DragonCommands.gust(main),
+		"gust: beat the wings in a gust now, as a press of its key (docs/design/wing_gust.md)")
+
 	DebugConsole.register("circle", func(a: PackedStringArray) -> String:
 		return DragonCommands.circle(main, a),
 		"circle [speed] [radius] [height] | circle off: fly round the nearest castle by itself (default 12 m/s, 110 m, 25 m up; a test autopilot)")
@@ -144,6 +148,23 @@ static func tail(main: Main) -> String:
 		return "Tail: %s" % session.combat.tail(session.multiplayer.get_unique_id())
 	session.combat.request_tail.rpc_id(1)
 	return "Tail sweep asked of the server"
+
+
+## The `gust` command: a wing gust now, as if its key went down (the
+## stroke is shown here; the server decides what it blows).
+static func gust(main: Main) -> String:
+	var d := main.dragon
+	if d == null:
+		return "No dragon"
+	if d.is_dead() or d.is_egg():
+		return "Cannot gust now"
+	if d.cooldowns.press(ActionCooldowns.GUST, d.def.gust_cooldown):
+		d.gust_anim = Dragon.GUST_ANIM
+	var session := main.session
+	if session.is_server():
+		return "Gust: %s" % session.combat.gust(session.multiplayer.get_unique_id())
+	session.combat.request_gust.rpc_id(1)
+	return "Wing gust asked of the server"
 
 
 ## The `climb` command: what the dragon is climbing (docs/design/climbing.md),

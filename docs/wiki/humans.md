@@ -50,6 +50,10 @@ So: pass a castle fast, never hover near it. Land outside the walls and the cata
 - **Kill its crew.** A catapult with no crewman beside it stands idle. The crew stays by it unless you come within about 14 m; then they fight.
 - **Break it.** A catapult has 400 health. Bites and claws do half (it is wood and iron); fire and stones do full damage. A broken catapult falls apart (no meat) and gives **60 XP**; the castle has one fewer for good.
 
+## Knocking them down
+
+A dragon's **wing gust** (**V**) blows humans back and knocks them down: for about two seconds (less at the far end of the gust) they lie on the ground and do nothing: no walking, no strikes, no arrows. A rider is **thrown off** its horse, hurt by the fall, and its horse bolts. Then they get up and carry on. A grown dragon's gust also floors wolves, deer, cows and other animals smaller than it; most horses stay standing.
+
 ## Killing them
 
 - A killed human leaves a **body**: meat you can eat or carry home, like an animal's.
@@ -78,6 +82,7 @@ Raids on a nest near a castle, and a castle that fills up again after a while.
 | `human <footman\|archer\|rider\|horse_archer\|knight> [count] [distance]` | Spawn humans in front of you (near a castle they belong to it) |
 | `rider <footman\|archer\|rider\|horse_archer\|knight> [count] [distance]` | Spawn humans on horses in front of you |
 | `humans` | The humans near you, with their state and castle |
+| `down <id> [s]` | Knock a human or animal down (a rider is thrown off), as a wing gust does (2 s) |
 | `garrison [id]` | A castle's garrison: how many of each are left, and how many are about |
 | `garrison fill\|empty [id]` | Fill a castle's garrison up again, or empty it |
 | `garrison on\|off` | Turn garrisons on or off |

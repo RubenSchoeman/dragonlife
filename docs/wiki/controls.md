@@ -20,6 +20,7 @@ Every key can be changed in **Options → Controls**: click an action, then pres
 | Bite / grip; human: attack | `Left mouse` |
 | Claw; human: block | `Right mouse` |
 | Tail sweep | `Z` |
+| Wing gust | `V` |
 | Ability (breath) | `Q` |
 | Dig; human: get on / off a horse | `E` |
 | Eat / drink | `F` |
@@ -48,6 +49,7 @@ The mouse turns the camera. Standing still, the dragon looks where the camera lo
 | Bite | **Left mouse** (hold to grip and carry; see [Food and hunting](food-and-hunting.md)) |
 | Claw strike | **Right mouse** (at a plant with nothing to hit, it knocks off dry grass or a stick) |
 | Tail sweep | **Z**: whips the tail round behind you, hitting and knocking back what is behind and beside you (not in front). On the ground it also levels the ground round you to a flat floor (see [Digging](digging.md#levelling-with-the-tail)). Costs stamina; 1.2 s between sweeps |
+| Wing gust | **V**: one big downstroke of your wings that blows a cone of wind in front of you (about 9 m for a grown dragon; pitched down, steeper in the air). It does no damage, but blows back everything in it, knocks down animals and humans smaller than you, and throws riders off their horses. Costs stamina; 5 s between gusts |
 | Eat or drink | Hold **F** with your mouth at food or water |
 | Dig | Hold **E**; you dig where the middle of the screen points (see [Digging](digging.md)) |
 | Ability | **Q** (hold to breathe; one shot per press for rock spit) |

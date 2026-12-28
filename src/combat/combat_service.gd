@@ -78,6 +78,11 @@ func tick() -> void:
 				tail(session.multiplayer.get_unique_id())
 			elif _connected():
 				request_tail.rpc_id(1)
+		if d.gust_pressed:
+			if session.is_server():
+				gust(session.multiplayer.get_unique_id())
+			elif _connected():
+				request_gust.rpc_id(1)
 		d.motion.load = CombatRules.load_share(d.def, _carried_mass(d))
 	if session.is_server():
 		for player: NetPlayer in session.players.values():
@@ -585,21 +590,148 @@ func _tail_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector4i:
 		session.impact(d, h, hurt_body(h, d.def.tail_damage, d.global_position, d), AttackPose.Kind.TAIL)
 		if h.vitals.dead:
 			kills += 1
+		else:
+			var hr := h.hit_radius()
+			knock_body(h, TailRules.away(hips, yaw, h.global_position, size, hr) * TailRules.knock(d.def.tail_knock, size, hr), TailRules.KNOCK_SECONDS, 0.0)
 	return Vector4i(hits, kills, dragon_hits, human_hits)
+
+
+## A player's dragon beats its wings in one big downstroke (server): what
+## is in the cone in front of it is blown back, and what is small enough is
+## knocked down. No damage. See docs/design/wing_gust.md.
+func gust(peer: int) -> String:
+	var player: NetPlayer = session.players.get(peer)
+	if player == null:
+		return "no such player"
+	var d := player.dragon
+	var ratios := session.settings.effective()
+	var result := ""
+	if d.vitals.dead:
+		result = "dead"
+	elif d.is_egg():
+		result = "an egg"
+	elif d.motion.mode == DragonMode.CLING:
+		result = "climbing"
+	elif session.tick < player.gust_ready_tick:
+		result = "too fast"
+	elif not d.vitals.can_spend_stamina(d.def.gust_stamina, ratios):
+		result = "too tired"
+	else:
+		player.gust_ready_tick = session.tick + CombatRules.cooldown_ticks(d.def.gust_cooldown, Engine.physics_ticks_per_second)
+		d.vitals.spend_stamina(d.def.gust_stamina, ratios)
+		player.gusts += 1
+		var slack := 0.0 if d.simulated else CombatRules.REMOTE_SLACK
+		var hit := _gust_strike(d, slack)
+		player.dragon_hits += hit.z
+		player.human_hits += hit.w
+		result = "blew %d, knocked down %d" % [hit.x, hit.y]
+	player.last_gust = result
+	return result
+
+
+## One wing gust of `d` (server): pushes every animal, dragon and human in
+## its cone (GustRules) and knocks down the small ones. Returns (bodies
+## blown, of them knocked down, dragons blown, humans blown).
+func _gust_strike(d: Dragon, slack: float) -> Vector4i:
+	var chest := d.chest()
+	var yaw := d.motion.yaw
+	var dir := GustRules.axis(yaw, d.motion.mode == DragonMode.AIR)
+	var size := CombatRules.dragon_radius(d.def)
+	var hits := 0
+	var downs := 0
+	var dragon_hits := 0
+	for c: Creature in session.fauna.sim.creatures.values():
+		if c.state == Creature.State.HELD or c.is_fish() or c.health <= 0.0:
+			continue
+		var at := CombatRules.centre(c)
+		var r := CombatRules.radius(c)
+		if not GustRules.hits(d.def, chest, dir, at, r, slack):
+			continue
+		hits += 1
+		if _gust_creature(d, c, chest, GustRules.gap(chest, at, r), size, r):
+			downs += 1
+	for other in dragon_targets(d):
+		var at := CombatRules.dragon_centre(other.def, other.global_position)
+		var r := CombatRules.dragon_radius(other.def)
+		if not GustRules.hits(d.def, chest, dir, at, r, slack):
+			continue
+		hits += 1
+		dragon_hits += 1
+		var speed := GustRules.knock(d.def, GustRules.gap(chest, at, r), size, r)
+		_knock_dragon(other, GustRules.away(chest, yaw, other.global_position, false) * speed, GustRules.KNOCK_SECONDS)
+	var human_hits := 0
+	for h in human_targets(d):
+		if not GustRules.hits(d.def, chest, dir, h.hit_centre(), h.hit_radius(), slack):
+			continue
+		hits += 1
+		human_hits += 1
+		var gap := GustRules.gap(chest, h.hit_centre(), h.hit_radius())
+		var player: NetPlayer = session.players.get(h.owner_peer)
+		if player != null and session.rides != null:
+			session.rides.unhorse(player)
+		var down := GustRules.knocks_down(size, h.hit_radius())
+		var speed := GustRules.knock(d.def, gap, size, h.hit_radius())
+		knock_body(h, GustRules.away(chest, yaw, h.global_position, down) * speed, GustRules.KNOCK_SECONDS,
+				GustRules.down_seconds(d.def, gap) if down else 0.0)
+		if down:
+			downs += 1
+	return Vector4i(hits, downs, dragon_hits, human_hits)
+
+
+## Pushes a human player's body at `velocity` for `seconds` and knocks it
+## down for `down` seconds (0: not) (server). Its owner moves it: the host's
+## own directly, others by `gust_hit`. The server keeps the knocked-down
+## time (its weapons are refused meanwhile) and lets its moves show the push.
+func knock_body(h: HumanBody, velocity: Vector3, seconds: float, down: float) -> void:
+	if h.vitals.dead:
+		return
+	var player: NetPlayer = session.players.get(h.owner_peer)
+	if player != null:
+		if down > 0.0:
+			player.effects.knock_down(down)
+		player.push_slack = velocity.length()
+		player.push_slack_until = session.tick + CombatRules.cooldown_ticks(seconds + 0.5, Engine.physics_ticks_per_second)
+	if h.simulated:
+		h.motion.push(velocity, seconds)
+		if down > 0.0:
+			h.motion.knock_down(down)
+	elif h.owner_peer != 0 and _connected():
+		gust_hit.rpc_id(h.owner_peer, velocity, seconds, down)
+
+
+## Blows one creature (server): pushed, and knocked down when it is small
+## enough; a rider (or the rider of a horse in the gust) is thrown off and
+## knocked down. Returns whether it (or its rider) was knocked down.
+func _gust_creature(d: Dragon, c: Creature, chest: Vector3, gap: float, size: float, r: float) -> bool:
+	var sim := session.fauna.sim
+	var seconds := GustRules.down_seconds(d.def, gap)
+	if MountRules.is_rider(c):
+		sim.throw_rider(c, seconds, -d.net_id)
+		c.effects.push(GustRules.away(chest, d.motion.yaw, c.position, true), GustRules.knock(d.def, gap, size, r), GustRules.KNOCK_SECONDS)
+		return true
+	var thrown := false
+	if MountRules.is_ridden(c):
+		thrown = sim.throw_rider(sim.creatures.get(c.mount_id), seconds, -d.net_id)
+	var down := GustRules.knocks_down(size, r)
+	var speed := GustRules.knock(d.def, gap, size, r)
+	c.effects.push(GustRules.away(chest, d.motion.yaw, c.position, down), speed, GustRules.KNOCK_SECONDS)
+	if down:
+		c.effects.knock_down(seconds)
+	return down or thrown
 
 
 ## Knocks a dragon at `velocity` for TailRules.KNOCK_SECONDS (server): an
 ## NPC dragon in its record; a player's dragon on the machine that moves
 ## it (this one for the host's own, else its owner's, `tail_hit`).
-func _knock_dragon(target: Dragon, velocity: Vector3) -> void:
+func _knock_dragon(target: Dragon, velocity: Vector3, seconds: float = TailRules.KNOCK_SECONDS) -> void:
 	var npc := session.npc_of(target)
 	if npc != null:
-		npc.effects.push(velocity, velocity.length(), TailRules.KNOCK_SECONDS)
+		npc.effects.push(velocity, velocity.length(), seconds)
 		return
 	if target.simulated:
-		target.effects.push(velocity, velocity.length(), TailRules.KNOCK_SECONDS)
+		target.effects.push(velocity, velocity.length(), seconds)
 	elif target.owner_peer != 0 and _connected():
-		tail_hit.rpc_id(target.owner_peer, velocity)
+		tail_hit.rpc_id(target.owner_peer, velocity, seconds)
 
 
 ## An NPC dragon strikes with its claw (server): the players' reach, arc
@@ -894,10 +1026,28 @@ func request_tail() -> void:
 		tail(multiplayer.get_remote_sender_id())
 
 
-## The machine that moves this dragon: another dragon's tail knocked it
-## (`velocity`, fading over TailRules.KNOCK_SECONDS).
+## The machine that moves this human body: a gust or a tail sweep pushed it
+## (`velocity`, fading over `seconds`) and maybe knocked it down (`down` s).
 @rpc("authority", "call_remote", "reliable")
-func tail_hit(velocity: Vector3) -> void:
+func gust_hit(velocity: Vector3, seconds: float, down: float) -> void:
+	var h := session.local_body as HumanBody
+	if h == null or h.vitals.dead:
+		return
+	h.motion.push(velocity, seconds)
+	if down > 0.0:
+		h.motion.knock_down(down)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_gust() -> void:
+	if session.is_server():
+		gust(multiplayer.get_remote_sender_id())
+
+
+## The machine that moves this dragon: another dragon's tail knocked it
+## or a wing gust pushed it (`velocity`, fading over `seconds`).
+@rpc("authority", "call_remote", "reliable")
+func tail_hit(velocity: Vector3, seconds: float = TailRules.KNOCK_SECONDS) -> void:
 	var d := session.local_dragon
 	if d != null and not d.vitals.dead:
-		d.effects.push(velocity, velocity.length(), TailRules.KNOCK_SECONDS)
+		d.effects.push(velocity, velocity.length(), seconds)

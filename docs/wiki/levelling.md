@@ -49,8 +49,10 @@ Press **U** to open the upgrade screen. It shows your level, XP and points, and 
 | **Lean body** | Needs less: food and water drain more slowly. | −6 % food and water drain | 5 a tier, up to 100 | 1 point | 1 |
 | **Long sweep** | A longer reach for the tail sweep (Z), and a wider patch of ground levelled. | sweep 8 % | 5 a tier, up to 100 | 1 point | 1 |
 | **Sleek Wings** | Smoother wings: keeps more speed when climbing out of a dive (a zoom climb). | −12 % drag in a zoom climb | 5 a tier, up to 100 | 1 point | 1 |
+| **Storm wings** | Stronger wingbeats: the gust (V) blows harder and keeps what it knocks down on the ground longer. | gust 12 % | 5 a tier, up to 100 | 1 point | 1 |
 | **Strong claws** | Harder bite and claws: more damage to animals and dragons. | +10 % bite and claw damage | 5 a tier, up to 100 | 1 point | 1 |
 | **Strong Wings** | Broader wing muscles: climbs faster when flapping. | +15 % climb speed when flapping | 5 a tier, up to 100 | 1 point | 1 |
+| **Tempest** | A longer gust (V): it reaches further. | tempest 8 % | 5 a tier, up to 100 | 1 point | 1 |
 | **Tough hide** | Thicker scales: more health, it heals faster, and the dragon grows bigger. | +10 % health and healing, +3 % body size | 5 a tier, up to 100 | 1 point | 1 |
 <!-- /table -->
 

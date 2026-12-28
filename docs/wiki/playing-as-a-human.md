@@ -77,6 +77,8 @@ How a lone human with a bow fares (a fire dragon, full draws; the console's `bal
 
 So a juvenile is a fair fight you win if you keep your distance; an adult that reaches you kills you in three blows. Against an adult keep moving, ride, use the crossbow (22 a bolt) or the lance, and bring friends.
 
+A dragon's **tail sweep** shoves you back, and its **wing gust** blows you back and **knocks you down** for up to two seconds: you lie on your back (a "Knocked down" icon shows how long), your keys and weapons do nothing, then you get up. On a horse the gust throws you off first (the fall hurts at a gallop) and the horse bolts. Keep out of the cone in front of a dragon when its wings rise.
+
 Wild dragons do not (yet) come after a human on their own; a dragon played by a friend will.
 
 ## XP

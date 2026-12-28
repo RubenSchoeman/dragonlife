@@ -16,6 +16,8 @@ const FIELDS := {
 	&"zoom": [&"zoom_drag"],
 	&"tail": [&"tail_damage", &"tail_knock"],
 	&"sweep": [&"tail_reach"],
+	&"gust": [&"gust_knock", &"gust_down"],
+	&"tempest": [&"gust_reach"],
 }
 ## No group's first-tier sum goes below this ratio, whatever the content
 ## says (later tiers still lower it, toward 0).
@@ -204,6 +206,8 @@ static func shown(group: StringName, d: DragonDef, ability: AbilityDef) -> Array
 		&"zoom": return ["Zoom climb drag (%)", d.zoom_drag * 100.0]
 		&"tail": return ["Tail sweep damage", d.tail_damage]
 		&"sweep": return ["Tail sweep reach (m)", d.tail_reach]
+		&"gust": return ["Wing gust push (m/s)", d.gust_knock]
+		&"tempest": return ["Wing gust reach (m)", d.gust_reach]
 		&"ability":
 			if ability == null:
 				return ["Ability", 0.0]

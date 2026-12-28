@@ -62,6 +62,7 @@ func _physics_process(_delta: float) -> void:
 	input.bite = captured and Input.is_action_pressed("bite")
 	input.claw = captured and Input.is_action_pressed("claw")
 	input.tail = Input.is_action_pressed("tail")
+	input.gust = Input.is_action_pressed("gust")
 	input.dig_target = _dig_target() if input.dig and dragon != null else Vector3.INF
 	if body is HumanBody and camera != null:
 		# A human's shots fly from its eyes toward what the screen centre shows.

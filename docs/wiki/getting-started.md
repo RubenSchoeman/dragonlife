@@ -40,7 +40,7 @@ In single player you can speed up the in-game time with **]** (up to ×8) so you
 ## The HUD
 
 - **Bottom centre**, from the top:
-  - **Status icons** while something is on you, each with a ring and the seconds left: burning (flame), frozen (snowflake), wet (drop), slowed (snail), carrying (with how much of your strength the load takes), exhausted (the ring fills as your stamina comes back) and the hunt sense (dim while it charges back).
+  - **Status icons** while something is on you, each with a ring and the seconds left: burning (flame), frozen (snowflake), wet (drop), slowed (snail), carrying (with how much of your strength the load takes), exhausted (the ring fills as your stamina comes back), knocked down (a human player, after a dragon's wing gust) and the hunt sense (dim while it charges back).
   - **Health** (red, with the numbers) and **stamina** (yellow; blinks "Exhausted" when it runs out).
   - The **action bar**: bite, claw, your **ability** in the big circle in the middle, dig and display, each with its key under it. A dark sweep shows when a bite, claw strike, shot or display can be used again. The ability circle shows your element and its ring is your ability bar: it drains as you use it. The icon dims when the bar is too low to use it.
   - **Food** (brown, left) and **water** (blue, right) as upright gauges at the two ends of the action bar. They blink when nearly empty.

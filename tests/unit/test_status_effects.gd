@@ -196,3 +196,21 @@ func test_slowed_dragon_flies_and_runs_slower() -> void:
 	for i in 300:
 		m.step(input, true, 0.0, 1.0 / 60.0)
 	assert_almost_eq(m.horizontal_speed(), def.run_speed * 0.3, 0.05)
+
+
+func test_knocked_down_counts_down_and_shows_in_the_flags() -> void:
+	var e := StatusEffects.new()
+	assert_false(e.is_down())
+	e.knock_down(1.0)
+	e.knock_down(0.5)
+	assert_almost_eq(e.down_left, 1.0, 0.001, "the longer one stays")
+	assert_eq(e.flags() & StatusEffects.DOWN, StatusEffects.DOWN, "DOWN in the flags")
+	assert_eq(e.flags() & StatusEffects.TINT, 0, "but no tint")
+	e.step(0.6)
+	assert_true(e.is_down())
+	assert_true(e.describe().contains("knocked down"))
+	e.step(0.5)
+	assert_false(e.is_down(), "up again")
+	e.knock_down(2.0)
+	e.clear()
+	assert_false(e.is_down(), "cleared")

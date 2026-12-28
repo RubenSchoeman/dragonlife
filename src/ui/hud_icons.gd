@@ -8,15 +8,15 @@ extends RefCounted
 ## Status chip id -> icon, and its colour.
 const STATUS_ICONS := {
 	&"burning": &"flame", &"frozen": &"snowflake", &"wet": &"drop", &"slowed": &"snail",
-	&"carrying": &"carry", &"exhausted": &"tired", &"hunting": &"eye",
+	&"carrying": &"carry", &"exhausted": &"tired", &"hunting": &"eye", &"down": &"fallen",
 }
 const STATUS_COLORS := {
 	&"burning": Color(1.0, 0.5, 0.12), &"frozen": Color(0.75, 0.9, 1.0), &"wet": Color(0.35, 0.65, 1.0),
 	&"slowed": Color(0.7, 0.6, 0.45), &"carrying": Color(0.9, 0.85, 0.75), &"exhausted": Color(0.95, 0.4, 0.2),
-	&"hunting": Color(0.95, 0.75, 0.35),
+	&"hunting": Color(0.95, 0.75, 0.35), &"down": Color(0.85, 0.85, 0.95),
 }
 ## Action slot -> icon.
-const SLOT_ICONS := {&"bite": &"jaws", &"claw": &"slashes", &"tail": &"tail", &"dig": &"pick", &"display": &"waves"}
+const SLOT_ICONS := {&"bite": &"jaws", &"claw": &"slashes", &"tail": &"tail", &"gust": &"wings", &"dig": &"pick", &"display": &"waves"}
 
 const FLAME := [Vector2(0.0, -1.0), Vector2(0.3, -0.5), Vector2(0.62, -0.05), Vector2(0.6, 0.45), Vector2(0.32, 0.82),
 		Vector2(0.0, 0.94), Vector2(-0.32, 0.82), Vector2(-0.6, 0.45), Vector2(-0.62, 0.0), Vector2(-0.4, -0.35),
@@ -103,6 +103,24 @@ static func draw(ci: CanvasItem, icon: StringName, c: Vector2, r: float, color: 
 			ci.draw_arc(c + Vector2(0.1, -0.15) * r, r * 0.62, PI * 0.55, PI * 1.95, 14, color, maxf(r * 0.22, 1.5))
 			_poly(ci, [Vector2(0.62, -0.42), Vector2(0.95, -0.05), Vector2(0.62, 0.2), Vector2(0.5, -0.08)], c, r, color)
 			ci.draw_arc(c + Vector2(0.1, -0.15) * r, r * 0.95, PI * 0.65, PI * 1.1, 8, color.darkened(0.3), maxf(r * 0.1, 1.0))
+		&"fallen":
+			# A figure lying on its back, stars over its head.
+			ci.draw_circle(c + Vector2(-0.6, 0.35) * r, r * 0.22, color)
+			ci.draw_line(c + Vector2(-0.4, 0.4) * r, c + Vector2(0.45, 0.4) * r, color, maxf(r * 0.22, 1.5))
+			ci.draw_line(c + Vector2(0.45, 0.4) * r, c + Vector2(0.85, 0.15) * r, color, maxf(r * 0.16, 1.2))
+			ci.draw_line(c + Vector2(0.45, 0.4) * r, c + Vector2(0.9, 0.55) * r, color, maxf(r * 0.16, 1.2))
+			for k in 3:
+				var at := c + Vector2(-0.75 + 0.35 * k, -0.35 - 0.15 * (k % 2)) * r
+				ci.draw_line(at - Vector2(0.12, 0.0) * r, at + Vector2(0.12, 0.0) * r, color, maxf(r * 0.08, 1.0))
+				ci.draw_line(at - Vector2(0.0, 0.12) * r, at + Vector2(0.0, 0.12) * r, color, maxf(r * 0.08, 1.0))
+		&"wings":
+			# Two wings spread up and out, and gust lines blown down under them.
+			for s: float in [-1.0, 1.0]:
+				_poly(ci, [Vector2(0.08 * s, -0.2), Vector2(0.5 * s, -0.85), Vector2(0.95 * s, -0.6), Vector2(0.75 * s, -0.3),
+						Vector2(0.55 * s, -0.15), Vector2(0.35 * s, -0.05)], c, r, color)
+			for i in 3:
+				var x := -0.5 + 0.5 * i
+				ci.draw_line(c + Vector2(x, 0.2) * r, c + Vector2(x - 0.12, 0.9) * r, color.darkened(0.25), maxf(r * 0.14, 1.2))
 		&"pick":
 			ci.draw_line(c + Vector2(-0.75, 0.85) * r, c + Vector2(0.35, -0.35) * r, color.darkened(0.3), maxf(r * 0.2, 1.5))
 			_poly(ci, [Vector2(-0.35, -0.85), Vector2(0.2, -0.65), Vector2(0.65, -0.2), Vector2(0.9, 0.35),

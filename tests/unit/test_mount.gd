@@ -159,3 +159,42 @@ func test_riding_pose_and_wire_flag() -> void:
 	var back := CreatureState.unpack_all(CreatureState.pack_all(states))
 	assert_true(back[0].riding, "the rider is sent as riding")
 	assert_false(back[1].riding, "the horse is not")
+
+
+func test_a_thrown_rider_lands_hurt_and_knocked_down_and_the_horse_bolts() -> void:
+	var sim := FaunaSim.new()
+	var pair := _pair(sim, Vector3(10, 0, 0), &"knight")
+	var rider := pair[0]
+	var horse := pair[1]
+	horse.speed = 12.0
+	var full := rider.health
+	assert_true(sim.throw_rider(rider, 2.0))
+	assert_eq(rider.mount_id, 0, "off")
+	assert_eq(horse.mount_id, 0)
+	assert_eq(horse.state, Creature.State.FLEE, "the horse bolts")
+	assert_true(rider.effects.is_down(), "knocked down")
+	assert_almost_eq(rider.position.y, 0.0, 0.01, "on the ground")
+	var lost := full - rider.health
+	assert_true(lost > 0.0 and lost <= MountRules.thrown_damage(rider, 12.0) + 0.01, "hurt by the fall (its armour takes some: %.1f)" % lost)
+	assert_almost_eq(MountRules.thrown_damage(rider, 12.0), rider.def.health_for(rider.scale) * MountRules.THROWN_HURT * 2.0, 0.01, "twice at a gallop")
+	assert_false(sim.throw_rider(rider, 2.0), "a rider on foot cannot be thrown")
+
+
+func test_a_knocked_down_creature_lies_still_and_does_not_strike() -> void:
+	var sim := FaunaSim.new()
+	var pair := _pair(sim, Vector3(10, 0, 0))
+	var rider := pair[0]
+	sim.throw_rider(rider, 1.5)
+	var at := rider.position
+	var health := rider.health
+	var events: Array[Dictionary] = []
+	var viewers: Array[Vector3] = [Vector3.ZERO]
+	for i in 10:
+		events.append_array(sim.step(0.1, viewers, _dragon(Vector3(11.5, 0, 0)), []))
+	assert_true(rider.position.distance_to(at) < 0.01, "lies still")
+	assert_true(events.filter(func(e: Dictionary) -> bool: return e["type"] == "bite_dragon").is_empty(), "no strikes while down")
+	assert_eq(rider.health, health)
+	for i in 20:
+		events.append_array(sim.step(0.1, viewers, _dragon(Vector3(11.5, 0, 0)), []))
+	assert_false(rider.effects.is_down(), "up again")
+	assert_gt(events.filter(func(e: Dictionary) -> bool: return e["type"] == "bite_dragon").size(), 0, "and then it strikes")

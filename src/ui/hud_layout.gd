@@ -2,7 +2,7 @@ class_name HudLayout
 extends RefCounted
 ## Where every piece of the RPG HUD goes for a screen size (plain): one
 ## block at the bottom centre, from the top: the status row, health,
-## stamina, the action bar (bite, claw, tail, the ability circle, dig, display)
+## stamina, the action bar (bite, claw, tail, gust, the ability circle, dig, display)
 ## with the food and water gauges at its ends and the keys under it, then
 ## the XP bar with the level badge. Scaled by the screen height.
 ## See docs/design/rpg_hud.md, "Layout".
@@ -24,8 +24,8 @@ const MARGIN := 18.0
 const BASE_HEIGHT := 1080.0
 const MIN_SCALE := 0.75
 const MAX_SCALE := 1.5
-## Action bar slots, left to right (the ability circle after the three strikes).
-const SLOTS: Array[StringName] = [&"bite", &"claw", &"tail", &"ability", &"dig", &"display"]
+## Action bar slots, left to right (the ability circle after the four strikes).
+const SLOTS: Array[StringName] = [&"bite", &"claw", &"tail", &"gust", &"ability", &"dig", &"display"]
 
 var scale := 1.0
 ## The action bar's square slots by name (every slot but the ability).

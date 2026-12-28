@@ -1329,3 +1329,16 @@ Task 6 (upgrades, mp test):
 
 - **Two new upgrade groups, `tail` and `sweep`** (one stat line each, as `group_of` wants): `heavy_tail` +12 % damage and knock, `long_sweep` +8 % reach (so the levelled disc too). Bite and claw's `strength` does not touch the tail.
 - **A ready body rides out short terrain gaps** (`PlayerBody.GAP_TICKS` = 8): found by the mp test, a dragon on ground being re-meshed after an edit under it froze for ~11 ticks (1 not-ready tick, then `READY_TICKS` 10), which swallowed a sweep's knock and stalled the sweeper after every level. The old collision stays while a block re-meshes, so moving on is safe; a teleport still resets readiness, and a longer gap (real loading) still freezes.
+
+## Side branch `feature/wing-gust` (owner request 2026-12-28): wing gust and knocked down
+
+Design note `docs/design/wing_gust.md`. Task 1 (design):
+
+- **No damage:** the gust is crowd control. It pushes and knocks down; only a thrown rider is hurt (its fall, `RideRules.throw_damage`).
+- **Knocked down only under 0.75 of the attacker's size; dragons never:** an adult floors men, wolves, deer and cows, not most horses (task 3: 0.6 left deer standing; animal radii are length × 0.4, too coarse to tell a deer from a small horse); dragons are pushed only (a downed player dragon would need its own motion state and pose for little gain).
+- **Riders thrown:** a gust that reaches a rider unhorses it (the horse bolts as a wild animal), then knocks it down. Human players riding are thrown the same way, without the horse dying.
+- **Human players' push on the owner's machine** (they are client-predicted), sent by a `gust_hit` RPC like the tail's `tail_hit`; the server keeps the knocked-down time (weapons refused) and allows the push in the move check. The tail sweep uses it too, so human players are now pushed by it.
+- **Two upgrade groups, `gust` (`storm_wings`: knock and down time) and `tempest` (reach)**, one stat line each as `UpgradeRules.group_of` wants (the ROADMAP had one `gust` group for both).
+- **Protocol 41**, no save change (pushes and knocked-down times are not saved).
+- **The server keeps a human player's knocked-down time in its `NetPlayer.effects`** (already stepped every tick for burning), not a new tick counter; `WeaponService.apply` refuses everything but letting go while it runs. The push widens the move check through `wind_slack` (task 4).
+- **A thrown player rider from a standing horse is not hurt** (`RideRules.throw_damage` at the riding speed, as when the horse dies); NPC riders always lose 10 % (20 % at a gallop).

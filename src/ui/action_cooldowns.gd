@@ -9,10 +9,11 @@ const BITE := 0
 const CLAW := 1
 const ABILITY := 2
 const TAIL := 3
-const COUNT := 4
+const GUST := 4
+const COUNT := 5
 
-var _left := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
-var _total := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+var _left := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0])
+var _total := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0])
 
 
 ## A press of `slot` with a cooldown of `seconds`. False (and nothing

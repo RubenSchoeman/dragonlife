@@ -149,10 +149,10 @@ func test_the_old_display_binding_is_read_as_target() -> void:
 
 func test_a_group_is_read_as_one() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("keys", "flap", "V")
+	cfg.set_value("keys", "flap", "B")
 	var k := KeyBindings.new()
 	k.read_from(cfg)
-	assert_eq(k.binding_of("ascend"), KEY_V)
+	assert_eq(k.binding_of("ascend"), KEY_B)
 
 
 func test_shared_keys_in_the_file_fall_back_to_the_defaults() -> void:

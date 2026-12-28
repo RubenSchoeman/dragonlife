@@ -1002,6 +1002,7 @@ func _human_vs_dragon(a: int, pa: NetPlayer) -> void:
 		var rider_lost := h_health - h.vitals.health.value
 		note("claw_rider", [pa.last_claw, horse_lost, rider_lost])
 		check(horse_lost > rider_lost and horse_lost > 0.0, "The horse takes most of BotA's claw (%.1f, rider %.1f)" % [horse_lost, rider_lost])
+		await _gust_human(a, hp, pa, ph, d, h, id_h)
 
 	# XP: a deer BotH kills reaches BotH's client.
 	var deer := fauna.spawn(FaunaDef.find(&"deer"), 1.0, h.global_position + Vector3(3.0, 0.0, 0.0), fauna.sim.new_group(), 0.0)
@@ -1073,6 +1074,41 @@ func _human_vs_dragon(a: int, pa: NetPlayer) -> void:
 
 
 ## A ground point `gap` m in front of `d`'s mouth (server).
+## Wing gust (feature/wing-gust, task 5): BotA's gust throws the mounted
+## BotH off its horse and knocks it down on BotH's own machine (gust_hit):
+## pushed, lying, its keys dead; the server sees it lying (FLAG3_DOWN),
+## refuses its weapons and takes the push as an honest move.
+func _gust_human(a: int, hp: int, pa: NetPlayer, ph: NetPlayer, d: Dragon, h: HumanBody, id_h: int) -> void:
+	var session := main().session
+	var rejected := ph.rejected_moves
+	var from := h.global_position
+	var watch := ask_later(hp, "watch_down", {"id": d.net_id, "seconds": 4.0})
+	await wait_seconds(0.3)
+	await ask(a, "gust")
+	await wait_seconds(0.3)
+	note("bot_gust_human", pa.last_gust)
+	check(pa.last_gust.contains("knocked down 1"), "BotA's gust knocks BotH down (%s)" % pa.last_gust)
+	check(not h.is_mounted(), "and throws it off its horse")
+	check(ph.effects.is_down(), "The server keeps BotH down")
+	check(session.weapons.apply(hp, {"do": "press"}) == "knocked down", "and refuses its weapons meanwhile")
+	await wait_seconds(0.3)
+	check(h.is_knocked_down(), "The server sees BotH lying (FLAG3_DOWN)")
+	var seen := await _reply(watch, 10.0)
+	note("bot_gust_watch", seen)
+	check(bool(seen.get("gust", false)), "BotH sees BotA's wings beat (FLAG3_GUST)")
+	check(float(seen.get("down", 0.0)) > 0.5, "BotH's own machine is knocked down (gust_hit, %.1f s)" % float(seen.get("down", 0.0)))
+	check(float(seen.get("knock", 0.0)) > 1.0, "and pushed (%.1f m/s)" % float(seen.get("knock", 0.0)))
+	check(not bool(seen.get("mounted", true)), "BotH's client knows it is off the horse")
+	check(float(seen.get("walked_down", 1.0)) < 0.3, "Its move key does nothing while down (%.2f m)" % float(seen.get("walked_down", 1.0)))
+	note("bot_gust_pushed_m", Vector2(h.global_position.x - from.x, h.global_position.z - from.z).length())
+	check(ph.rejected_moves == rejected, "The push is an honest move (%d rejected: %s)" % [ph.rejected_moves - rejected, ph.last_rejection])
+	check(not ph.effects.is_down() and not h.is_knocked_down(), "BotH is up again")
+	session.weapons.apply(hp, {"do": "release"})
+	for c: Creature in main().session.fauna.sim.creatures.values():
+		if c.def.id == &"horse" and not c.tame:
+			main().session.fauna.remove(c.id)
+
+
 func _in_front_of(d: Dragon, gap: float) -> Vector3:
 	var forward := Vector3(-sin(d.motion.yaw), 0.0, -cos(d.motion.yaw))
 	var mouth := d.mouth()
@@ -1627,6 +1663,10 @@ func _run_bot() -> void:
 				d.input.tail = true
 				await wait_physics_frames(3)
 				d.input.tail = false
+			"gust":
+				d.input.gust = true
+				await wait_physics_frames(3)
+				d.input.gust = false
 			"watch_tail":
 				# Whether the dragon `id` is seen sweeping (its puppet's flag).
 				var other: Dragon = main().session.dragons.get(int(c["args"]["id"]))
@@ -1823,6 +1863,30 @@ func _run_human_bot() -> void:
 				await wait_physics_frames(3)
 				h.input.clear()
 				await _wait_grounded(h, 30.0)
+			"watch_down":
+				# Watches for dragon `id`'s gust and its own knock-down, holding
+				# the move key all along (it must do nothing while down).
+				var other: Dragon = session.dragons.get(int(c["args"]["id"]))
+				var until := Time.get_ticks_msec() + int(float(c["args"]["seconds"]) * 1000.0)
+				result["gust"] = false
+				result["down"] = 0.0
+				result["knock"] = 0.0
+				var walked := 0.0
+				var last := h.global_position
+				h.input.look_yaw = h.motion.yaw
+				h.input.move = Vector2(0.0, 1.0)
+				while Time.get_ticks_msec() < until:
+					await get_tree().physics_frame
+					result["gust"] = result["gust"] or (other != null and other.gust_anim > 0.0)
+					result["down"] = maxf(result["down"], h.motion.down_left)
+					var k := h.motion.knock_velocity()
+					result["knock"] = maxf(result["knock"], k.length())
+					if h.motion.is_down() and k == Vector3.ZERO:
+						walked += Vector2(h.global_position.x - last.x, h.global_position.z - last.z).length()
+					last = h.global_position
+				h.input.move = Vector2.ZERO
+				result["walked_down"] = walked
+				result["mounted"] = h.is_mounted()
 			"gallop":
 				h.input.look_yaw = h.motion.yaw
 				h.input.look_pitch = 0.0
