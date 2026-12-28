@@ -416,3 +416,10 @@ New features follow the same loop: design note → new numbered phase here → c
   - [x] Knocked down for creatures; NPC riders thrown (task 3)
   - [x] Human players pushed and knocked down, mounted players thrown, tail sweep pushes humans; protocol 41 (task 4)
   - [x] Upgrades `storm_wings`, `tempest`, wiki, mp test (task 5); pull request into `staging` for the owner to open
+- [ ] **Gecko climbing** (`feature/gecko-climb`, made from `fix/climb-legs` (its PR goes into `staging` after that one is merged); owner request 2026-12-28; design note `docs/design/gecko_climb.md`, to write first): the climbing dragon lines up with every curve of the surface (body follows the local normal under each foot, not one ray), hangs from cave roofs and overhangs like a gecko, the camera follows the dragon's orientation **fully, upside down on a ceiling** in 3rd and 1st person, the head turns far toward where the player looks **everywhere** (ground, air, climbing), and a still clinging dragon rests: relaxed pose and stamina regained; **Z while resting on a wall or roof = sleep** (energy back; food and water drain less while asleep), and in singleplayer time runs ×8 until Z again. Tasks:
+  - [ ] Design note (task 1): read `climbing.md`, the camera (`dragon_camera.gd`, `first_person_rules.gd`), `TimeControl`, vitals drain; settle the open points below
+  - [ ] Body follows the surface's curve; hanging under roofs (task 2)
+  - [ ] Camera follows the dragon's orientation, 3rd and 1st person (task 3)
+  - [ ] Wider head range toward the aim (task 4)
+  - [ ] Resting and sleeping while clinging, time ×8, lower food/water drain asleep (task 5)
+  - [ ] Wiki, scenario on the test level (`roof` block), quick check (task 6)
