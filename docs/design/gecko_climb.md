@@ -150,8 +150,17 @@ eases back to world up.
 - **The look sent to the server** is the world direction of the camera's look
   turned into `look_yaw`/`look_pitch` (pitch over the top where needed). The
   view frame itself is camera-only: the server never needs it.
-- When the view up turns, the orbit angles are turned with it so the
-  camera's look stays put in the world. Nothing jumps.
+- When the view up turns, the frame is carried round the shortest way and
+  the orbit angles stay as they are in it, so **the look turns with the
+  body**: behind a dragon walking into a wall the view comes round to look
+  up it, and at a wall-to-roof corner on along the roof, with no turn of
+  the mouse. Back at the world's up the frame settles to none and its angles
+  become world angles again (the look does not jump). Done in task 3:
+  `CameraFrame` (`RATE` 4/s), `DragonCamera.frame`, `look_angles()` (what
+  `PlayerController` sends); the rolled orbit point is over the drawn body
+  (its pivot and belly shift) along the view's up; while rolled, first
+  person is not yet held to the head's reach (task 4) and a banked turn
+  does not turn the view.
 - No "keep the horizon level" option: the owner asked for full roll. Add one
   only if asked.
 

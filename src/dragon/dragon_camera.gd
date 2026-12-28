@@ -6,6 +6,9 @@ extends Camera3D
 ## on a dragon's head and looks only as far as the head turns
 ## (FirstPersonRules); zooming out leaves it. The look yaw and pitch mean the
 ## same in both, so steering, aiming and biting do not change.
+## Climbing, the view rolls with the dragon (CameraFrame; upside down on a
+## ceiling): yaw and pitch are then kept in the rolled frame, and
+## `look_angles` gives the world look to send (docs/design/gecko_climb.md).
 
 const PITCH_MIN := -1.35
 const PITCH_MAX := 1.2
@@ -32,6 +35,8 @@ var mouse_sensitivity := 0.003
 var first_person := false
 
 var _current_distance := 14.0
+## The rolled view frame (level unless the dragon climbs, or easing back).
+var frame := CameraFrame.new()
 ## Shake from melee blows (ImpactRules): 0..1, decaying.
 var trauma := 0.0
 
@@ -50,7 +55,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion := event as InputEventMouseMotion
-		if is_first_person():
+		if is_first_person() and frame.is_level():
 			# Turn from what the view shows, no further than the head goes.
 			yaw = FirstPersonRules.turned((target as Dragon).motion.yaw, yaw, -motion.relative.x * mouse_sensitivity)
 		else:
@@ -80,6 +85,9 @@ func _process(delta: float) -> void:
 	if target == null or not current:
 		return
 	trauma = maxf(trauma - delta * ImpactRules.SHAKE_DECAY, 0.0)
+	var rolled := frame.step(_view_up(), delta, Vector2(yaw, pitch))
+	yaw = wrapf(rolled.x, -PI, PI)
+	pitch = clampf(rolled.y, PITCH_MIN, PITCH_MAX)
 	if is_first_person():
 		_first_person()
 		# Less from the head: the view is close.
@@ -88,10 +96,17 @@ func _process(delta: float) -> void:
 	# A young dragon is small: the camera comes in closer and lower.
 	var view_scale := clampf((target as Dragon).size(), 0.2, 1.0) if target is Dragon else 1.0
 	var pivot := target.get_global_transform_interpolated().origin + Vector3.UP * height * view_scale
+	if not frame.is_level() and target is Dragon:
+		# Rolled: over the drawn body's back along the view's up.
+		var d := target as Dragon
+		var base := target.get_global_transform_interpolated().origin + Vector3.UP * d.def.leg_length
+		if d.model != null and d.motion.mode == DragonMode.CLING:
+			base += d.global_basis * d.model.animator.body_shift
+		pivot = base + frame.up() * (height * view_scale - d.def.leg_length)
 	if target is HumanBody:
 		# In the saddle: the orbit point rises with the rider.
 		pivot += Vector3.UP * (target as HumanBody).camera_lift()
-	var basis_now := Basis.from_euler(Vector3(pitch, yaw, 0.0))
+	var basis_now := frame.basis(yaw, pitch)
 	var back := basis_now.z
 	var dist := distance * view_scale
 	# Terrain between the dragon and the camera pulls the camera in at once;
@@ -127,6 +142,13 @@ func _storm_shake(view_scale: float) -> Vector3:
 ## On the head, looking where the dragon looks (level at rest pitch).
 func _first_person() -> void:
 	var d := target as Dragon
+	if not frame.is_level():
+		# Rolled with the climbing body: the look kept in its frame.
+		var at := d.model.eye_position() if d.model != null \
+				else d.get_global_transform_interpolated().origin + frame.up() * height * clampf(d.size(), 0.2, 1.0)
+		global_transform = Transform3D(frame.basis(yaw, pitch - REST_PITCH), at)
+		_current_distance = min_distance * clampf(d.size(), 0.2, 1.0)
+		return
 	var backing := d.input.move.y < -0.3
 	yaw = FirstPersonRules.look_yaw(d.motion.yaw, yaw, backing)
 	var view := FirstPersonRules.view_yaw(d.motion.yaw, yaw)
@@ -147,7 +169,29 @@ func fit_human() -> void:
 	_current_distance = distance
 
 
+## The view's up target: the held surface's normal while the dragon
+## climbs, else the world's up.
+func _view_up() -> Vector3:
+	var d := target as Dragon
+	if d != null and d.motion.mode == DragonMode.CLING and d.motion.climb_normal != Vector3.ZERO:
+		return d.motion.climb_normal
+	return Vector3.UP
+
+
+## The look to send (DragonInput.look_yaw, look_pitch): the world angles of
+## what the view looks along (the 3rd-person pitch counted from the orbit's
+## rest, as before).
+func look_angles() -> Vector2:
+	if frame.is_level():
+		return Vector2(yaw, pitch - REST_PITCH)
+	if is_first_person():
+		return CameraFrame.angles_of(frame.world_dir(yaw, pitch - REST_PITCH))
+	var a := CameraFrame.angles_of(frame.world_dir(yaw, pitch))
+	return Vector2(a.x, a.y - REST_PITCH)
+
+
 ## Puts the camera straight behind a target facing `target_yaw`.
 func look_from_behind(target_yaw: float) -> void:
+	frame = CameraFrame.new()
 	yaw = target_yaw
 	pitch = REST_PITCH

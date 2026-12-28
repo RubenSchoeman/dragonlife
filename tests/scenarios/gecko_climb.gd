@@ -4,7 +4,8 @@ extends Scenario
 ## onto the roof's underside and hangs there upside down, crawls along it
 ## steered by the look, then flap drops it to the ground. On the long wall,
 ## looking along it, W crawls sideways and the body turns to face that way.
-## Screenshots: `wall_turned`, `corner`, `roof_<n>`, `roof_side`.
+## Then the same through the player's camera, which rolls with the dragon.
+## Screenshots: `wall_turned`, `corner`, `roof_<n>`, `roof_side`, `cam_*`.
 
 const TEST_LEVEL := true
 const START_STAGE := &"adult"
@@ -84,8 +85,74 @@ func run() -> void:
 	await wait_physics_frames(6)
 	check(_d.motion.mode != DragonMode.CLING and _d.motion.velocity.y < 0.0, "Flap drops it down off the roof")
 	check(await wait_for_landing(10.0), "It lands under the roof")
+
+	# --- Again through the player's camera, which rolls with the dragon ------
+	await _by_camera(face_z, cap)
 	var player: NetPlayer = main().session.players[multiplayer.get_unique_id()]
 	check(player.rejected_moves == 0, "The move check refuses nothing (%d)" % player.rejected_moves)
+
+
+## Up the back wall with W held and the player's camera left at rest behind
+## (the look sent as the player controller sends it): the view rolls onto the
+## wall and then upside down under the roof, which carries the look round the
+## corner with no turn of the mouse. Screenshots `cam_wall`, `cam_roof`,
+## `cam_roof_fp` (first person), `cam_down`.
+func _by_camera(face_z: float, cap: Vector2) -> void:
+	_d = dragon()
+	_d.teleport(Vector3(0.0, TestLevelShape.GROUND + 0.5, face_z - cap.x - 1.0), PI)
+	check(await wait_for_landing(10.0), "Back at the back wall's foot")
+	_d.vitals.reset()
+	var cam: DragonCamera = main().dragon_camera
+	cam.look_from_behind(PI)
+	var t := 0.0
+	var shot_wall := false
+	while t < 8.0 and not _under_roof():
+		await _drive(cam, Vector2(0.0, 1.0), 0.1)
+		t += 0.1
+		if not shot_wall and _d.motion.mode == DragonMode.CLING and t > 1.2:
+			shot_wall = true
+			check(cam.frame.up().z < -0.3, "On the wall the view has rolled toward it (up %s)" % cam.frame.up())
+			await _cam_shot("cam_wall")
+	note("cam_corner_seconds", t)
+	check(_under_roof(), "W alone, the rolling view takes it round the corner onto the roof")
+	await _drive(cam, Vector2(0.0, 1.0), 1.5)
+	check(_under_roof(), "It crawls on under the roof")
+	await _drive(cam, Vector2.ZERO, 1.0)
+	check(cam.frame.up().y < -0.9, "The view is upside down under the roof (up %s)" % cam.frame.up())
+	var look := CameraFrame.dir(_d.input.look_yaw, _d.input.look_pitch + DragonCamera.REST_PITCH)
+	check(look.distance_to(cam.frame.world_dir(cam.yaw, cam.pitch)) < 0.01, "The look sent is the view's world look")
+	await _cam_shot("cam_roof")
+	cam.first_person = true
+	await _drive(cam, Vector2.ZERO, 0.5)
+	check(cam.is_first_person() and cam.global_basis.y.y < -0.5, "First person rolls upside down too")
+	await _cam_shot("cam_roof_fp")
+	cam.first_person = false
+	_d.input.flap = true
+	await wait_physics_frames(2)
+	_d.input.flap = false
+	check(await wait_for_landing(10.0), "Flap drops it to the ground")
+	await _drive(cam, Vector2.ZERO, 3.0)
+	check(cam.frame.is_level(), "On the ground the view is level again")
+	await _cam_shot("cam_down")
+
+
+## Holds `move` for `seconds`, sending the camera's look as the player
+## controller does.
+func _drive(cam: DragonCamera, move: Vector2, seconds: float) -> void:
+	var t := 0.0
+	while t < seconds:
+		var look := cam.look_angles()
+		_d.input.move = move
+		_d.input.look_yaw = look.x
+		_d.input.look_pitch = look.y
+		_d.input.first_person = cam.is_first_person()
+		await wait_physics_frames(1)
+		t += get_physics_process_delta_time()
+
+
+func _cam_shot(label: String) -> void:
+	if not is_headless():
+		await screenshot(label)
 
 
 func _under_roof() -> bool:
