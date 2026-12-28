@@ -26,6 +26,43 @@ global uniform vec4 world_map_rect;
 global uniform float weather_wet;
 
 varying vec3 v_world_pos;
+// Underground (docs/design/caves.md, "Darkness"): 0 open .. 1 no sun and no
+// sky light on this face. Other lights (glows, fire, crystals) still light it.
+varying float v_dark;
+varying float v_wet;
+
+// Caves: faces deeper than these (m) below the map's surface height lose the
+// sun and sky. Starts deeper than the colour (the map's height is coarse, so
+// steep slopes at the surface can read a few metres low).
+const float DARK_FROM = 8.0;
+const float DARK_TO = 20.0;
+// How much sky light is left deep in a cave (a little, so shapes still read).
+const float CAVE_AMBIENT = 0.04;
+// Depth bands on cave walls: height (m) of a band.
+const float BAND = 3.5;
+
+float hash1(float n) {
+	return fract(sin(n * 127.1) * 43758.5453);
+}
+
+// Cave rock coloured by which way the face looks and how deep it is:
+// floor dusty and browner, walls in strata, ceiling darker and cooler.
+vec3 cave_rock(vec3 cliff, vec3 pos, vec3 n, float depth) {
+	float wobble = sin(pos.x * 0.07 + pos.z * 0.03) * 1.1 + sin(pos.z * 0.09 - pos.x * 0.05) * 0.7;
+	float band = floor((pos.y + wobble) / BAND);
+	float h = hash1(band);
+	vec3 wall = cliff * mix(0.6, 1.3, h);
+	// Every few bands a thin pale or dark seam.
+	wall = mix(wall, cliff * (h > 0.5 ? 1.45 : 0.45), step(0.86, hash1(band + 31.7)) * 0.7);
+	vec3 floor_c = mix(cliff * 0.7, vec3(0.22, 0.15, 0.09), 0.55);
+	vec3 ceil_c = cliff * vec3(0.52, 0.56, 0.64);
+	vec3 c = wall;
+	c = mix(c, floor_c, smoothstep(0.45, 0.75, n.y));
+	c = mix(c, ceil_c, smoothstep(-0.35, -0.65, n.y));
+	// Deep rock: darker and redder past about 60 m down.
+	float deep = smoothstep(50.0, 110.0, depth);
+	return mix(c, c * vec3(0.85, 0.55, 0.45), deep);
+}
 
 // Moves border vertices so neighbouring LODs meet without gaps (Transvoxel).
 // Same as the voxel add-on's own shader (Voxel Tools 1.7).
@@ -66,8 +103,11 @@ void fragment() {
 	vec4 cliff = texture(world_map_cliff, uv);
 	// Cliff colour on steep faces and below the surface (cave walls, dug tunnels).
 	float steep = 1.0 - smoothstep(cliff.a - 0.1, cliff.a + 0.1, world_n.y);
-	float buried = smoothstep(5.0, 10.0, ground.a - v_world_pos.y);
-	vec3 land = mix(ground.rgb, cliff.rgb, max(steep, buried));
+	float depth = ground.a - v_world_pos.y;
+	float buried = smoothstep(5.0, 10.0, depth);
+	vec3 land = mix(ground.rgb, cliff.rgb, steep);
+	land = mix(land, cave_rock(cliff.rgb, v_world_pos, world_n, depth), buried);
+	v_dark = smoothstep(DARK_FROM, DARK_TO, depth);
 	vec4 leaf = texture(world_map_tree_leaf, uv);
 	if (leaf.a > 0.001) {
 		vec4 bark = texture(world_map_tree_bark, uv);
@@ -90,7 +130,23 @@ void fragment() {
 		vec3 ash = mix(vec3(0.008, 0.007, 0.006), vec3(0.05, 0.045, 0.04), n * n * n);
 		land = mix(land, ash, clamp(burnt * 1.15, 0.0, 1.0));
 	}
-	ALBEDO = land * cloud_shadow_factor(v_world_pos, world_n) * (1.0 - 0.3 * weather_wet);
-	ROUGHNESS = 1.0 - 0.45 * weather_wet;
-	SPECULAR = 0.1 + 0.25 * weather_wet;
+	// Rain wets only open ground.
+	v_wet = weather_wet * (1.0 - buried);
+	ALBEDO = land * cloud_shadow_factor(v_world_pos, world_n) * (1.0 - 0.3 * v_wet);
+	ROUGHNESS = 1.0 - 0.45 * v_wet;
+	SPECULAR = 0.1 + 0.25 * v_wet;
+	// Sky light fades out underground (ambient only: AO_LIGHT_AFFECT = 0).
+	AO = mix(1.0, CAVE_AMBIENT, v_dark);
+	AO_LIGHT_AFFECT = 0.0;
+}
+
+// Lambert diffuse and a soft highlight. The sun (the only directional light)
+// does not reach underground faces; every other light does.
+void light() {
+	float lit = LIGHT_IS_DIRECTIONAL ? 1.0 - v_dark : 1.0;
+	float ndl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	DIFFUSE_LIGHT += ndl * ATTENUATION * LIGHT_COLOR / PI * lit;
+	float gloss = mix(8.0, 40.0, v_wet);
+	float spec = pow(clamp(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0, 1.0), gloss) * (0.04 + 0.25 * v_wet);
+	SPECULAR_LIGHT += spec * ndl * ATTENUATION * LIGHT_COLOR * lit;
 }
