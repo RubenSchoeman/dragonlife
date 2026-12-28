@@ -401,7 +401,7 @@ New features follow the same loop: design note → new numbered phase here → c
   - [x] Cave shapes, generator version 2, `CaveFinder`, console `cave` (task 2)
   - [x] Cave colours and darkness in the terrain shader (task 3)
   - [x] `CaveSense`, the dragon's glow, cave fog and ambient (task 4)
-  - [ ] Cave decor: stalactites, stalagmites, glowing crystals (task 5)
-  - [ ] Scenario `caves`, wiki, full check on owner yes (task 6)
+  - [x] Cave decor: stalactites, stalagmites, glowing crystals (task 5)
+  - [x] Scenario `caves`, wiki, play-test checklist; full check on owner yes (task 6)
 - [ ] **Tail sweep** (`feature/tail-sweep`, owner request 2026-12-28; design note `docs/design/tail_sweep.md`, to write): key Z; a whip of the tail round the back (`AttackPose.Kind.TAIL`) that hits and knocks back what is behind and beside; levels the ground round the dragon for a nest, owner: **cut and fill** (a new `DigOp` level kind, so the edit log becomes ordered; save format migration); a Flatness line in the nest report; a `tail` upgrade group (`heavy_tail`, `long_sweep`) in the U menu; HUD slot. Ask for a full check (protocol, edit log, save format).
 - [ ] **Wing gust** (`feature/wing-gust`, after the tail sweep is merged; owner request 2026-12-28; design note `docs/design/wing_gust.md`, to write): key V; one big wing downstroke knocking smaller creatures, humans and riders back and down (a new knocked-down state) in a cone; push for human players too; a `gust` upgrade group (`storm_wings`, `tempest`); HUD slot. Scenario `wing_gust`.
