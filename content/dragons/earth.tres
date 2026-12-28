@@ -46,4 +46,6 @@ flap_stamina = 9.0
 dig_stamina = 1.5
 bite_damage = 30.0
 claw_damage = 24.0
+tail_damage = 20.0
+tail_knock = 10.0
 carry_capacity = 180.0

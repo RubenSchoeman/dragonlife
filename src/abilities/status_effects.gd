@@ -47,9 +47,17 @@ func apply(ability: AbilityDef, from: Vector3, dir: Vector3, source: int = 0, po
 			var flat := Vector3(dir.x, maxf(dir.y, 0.0) * 0.5, dir.z)
 			if flat.length_squared() < 0.0001:
 				flat = Vector3.UP
-			knock = flat.normalized() * ability.effect_strength
-			knock_seconds = maxf(ability.effect_seconds, 0.05)
-			knock_left = knock_seconds
+			push(flat, ability.effect_strength, ability.effect_seconds)
+
+
+## Pushes it along `dir` at `speed` m/s, fading to nothing over `seconds`
+## (replaces a push already on it): the water jet, a tail sweep.
+func push(dir: Vector3, speed: float, seconds: float) -> void:
+	if dir.length_squared() < 0.0001 or speed <= 0.0:
+		return
+	knock = dir.normalized() * speed
+	knock_seconds = maxf(seconds, 0.05)
+	knock_left = knock_seconds
 
 
 ## Slows it to `factor` for at least `seconds` (the stronger of this and a

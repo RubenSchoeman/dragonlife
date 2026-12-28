@@ -1294,3 +1294,38 @@ Design note `docs/design/rpg_hud.md`.
 | Cave decor placement | Columns (8 × 8 a 32 m cell) scanned down the GDScript SDF for floors and ceilings; one piece a spot, rarest kind first; worker threads, only while the camera is underground, within 96 m | Deterministic from the seed with nothing sent; 14 ms a cell off the main thread; no cost above ground |
 | Cave decor light | Own shader lit as cave walls (no sun, 4 % sky); 8 pooled lights at the nearest crystals | With standard lighting stalactites showed lit against a black ceiling |
 | Walls and collision | No wall decor, no collision | Kept simple; revisit after play-testing |
+
+## Side branch `feature/tail-sweep` (owner request 2026-12-28): tail sweep and levelling
+
+Design note `docs/design/tail_sweep.md`. Task 2 (the strike):
+
+- **Measured from the hips** (`TailRules.hips`: half a body behind the middle, at the body's height); `CombatRules.tail_hits` is `TailRules.hits` (arc `tail_arc` either side of straight backward, reach `tail_reach`, anything within 0.5 m flat counts). `tail_reach` grows with the stage (`GrowthRules.LENGTHS`), `tail_damage` with strength (`STRENGTH`).
+- **A press still cooling is not shown as a swing.** Unlike bite and claw, the tail's swing (`tail_anim`) starts only when the predicted cooldown (`ActionCooldowns.press`) accepts the press: a 0.6 s sweep that hits nothing would mislead. The request still goes to the server, which decides ("too fast").
+- **Puppets** see it through `DragonState.FLAG3_TAIL` (third flags byte; still 32 bytes). The new `CombatService.request_tail` RPC changes the RPC table; the protocol goes to 40 once, in task 4 with the level op.
+- **Action bar:** bite, claw, tail, ability circle, dig, display. The circle is no longer the middle item (three slots left of it, two right); the bar as a whole stays centred. `HudLayout` width comes from the slot count.
+- **Sound:** the claw's swipe cue, a little quieter (no new sound yet).
+
+Task 3 (knockback):
+
+- **Size is the radius blows are aimed at** (`CombatRules.radius` for animals, `dragon_radius` for dragons): knock = `tail_knock` × clamp(attacker / target, 0.25, 1.5), for 0.35 s, fading.
+- **One push at a time:** `StatusEffects.push` replaces a push already on the body (as the water jet always did).
+- **Animals** keep to the ground when knocked (`CreatureMotion._knock` moves them flat); the "little lift" only shows on dragons. A killed animal is not pushed.
+
+Task 4 (levelling):
+
+- **Per-voxel writes** for a level op (`TerrainEdits._level`): spike `spikes/level_write.gd` showed `set_voxel_f` on the LOD terrain gives exact floors in voxels and collision and survives unloading; `VoxelTool.paste` of a buffer took ~40 ms against ~4 ms. Only voxels that change are written (a second sweep on flat ground writes almost nothing).
+- **Ordered edits only once a level exists:** `EditLog.earlier_pending` returns -1 while the log has no level ops, so worlds of digs only pay nothing; with levels, an op waits for (or pulls in) every earlier pending op whose box overlaps it.
+- **`covers` takes the whole band** (cut and fill): plants on the floor and ones the fill buries are both cleared.
+- **No castle / farm / tree check:** the design note asked for digging's checks, but digging has none (only the world floor); levelling matches digging. Revisit with the owner if pads are cut under castle walls.
+- **Protocol 40, edits format 2** (a format-1 file reads as is; an older game refuses a format-2 file instead of dropping level ops).
+
+Task 5 (nest flatness):
+
+- **Ring, not grid:** flatness is measured at the spot and 8 points 2.5 m round it (inside the fully flat part of a grown dragon's 3.6 m levelled disc), not on a 6 m square grid: the grid's corners lay outside the disc, so one sweep could never pass the rule. A young dragon's smaller disc needs a few sweeps.
+- **Walls left out, drops counted:** a ring point inside rock (a cave wall) is skipped, so narrow caves are not "uneven"; a point over a drop deeper than `FLOOR_DROP` (4 m) counts as that drop.
+- **`flatness_max` 1.5 m for every species** (the `NestDef` default; no species file overrides it yet), margin 1 m: a spot up to 2 m uneven can still be built on (score ≥ 0.5). 100 or more asks nothing.
+
+Task 6 (upgrades, mp test):
+
+- **Two new upgrade groups, `tail` and `sweep`** (one stat line each, as `group_of` wants): `heavy_tail` +12 % damage and knock, `long_sweep` +8 % reach (so the levelled disc too). Bite and claw's `strength` does not touch the tail.
+- **A ready body rides out short terrain gaps** (`PlayerBody.GAP_TICKS` = 8): found by the mp test, a dragon on ground being re-meshed after an edit under it froze for ~11 ticks (1 not-ready tick, then `READY_TICKS` 10), which swallowed a sweep's knock and stalled the sweeper after every level. The old collision stays while a block re-meshes, so moving on is safe; a teleport still resets readiness, and a longer gap (real loading) still freezes.

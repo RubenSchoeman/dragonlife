@@ -9,7 +9,8 @@ func test_layout_fits_and_is_centred() -> void:
 		var b := l.bounds()
 		assert_true(Rect2(Vector2.ZERO, size).encloses(b), "%s: inside the screen (%s)" % [size, b])
 		assert_almost_eq(l.bar.get_center().x, size.x * 0.5, 0.5, "%s: the bar is centred" % size)
-		assert_almost_eq(l.ability_centre.x, size.x * 0.5, 0.5, "%s: the ability is in the middle" % size)
+		assert_gt(l.ability_centre.x, (l.slots[&"tail"] as Rect2).end.x, "%s: the ability between tail and dig" % size)
+		assert_lt(l.ability_centre.x, (l.slots[&"dig"] as Rect2).position.x, "%s: the ability between tail and dig" % size)
 		assert_lt(l.health.end.y, l.stamina.position.y + 0.01, "health over stamina")
 		assert_lt(l.stamina.end.y, l.ability_centre.y - l.ability_radius + 0.01, "stamina over the bar")
 		assert_lt(l.chip_y + l.chip_radius, l.health.position.y, "chips over health")
@@ -21,7 +22,7 @@ func test_layout_fits_and_is_centred() -> void:
 func test_slots_do_not_overlap() -> void:
 	var l := HudLayout.compute(Vector2(1920, 1080))
 	var rects: Array[Rect2] = []
-	for name: StringName in [&"bite", &"claw", &"dig", &"display"]:
+	for name: StringName in [&"bite", &"claw", &"tail", &"dig", &"display"]:
 		rects.append(l.slots[name])
 	var circle := Rect2(l.ability_centre - Vector2.ONE * l.ability_radius, Vector2.ONE * l.ability_radius * 2.0)
 	for i in rects.size():
@@ -29,7 +30,8 @@ func test_slots_do_not_overlap() -> void:
 		for j in range(i + 1, rects.size()):
 			assert_false(rects[i].intersects(rects[j]), "slots %d and %d apart" % [i, j])
 	assert_lt((l.slots[&"bite"] as Rect2).position.x, (l.slots[&"claw"] as Rect2).position.x, "bite then claw")
-	assert_lt((l.slots[&"claw"] as Rect2).end.x, l.ability_centre.x, "claw left of the ability")
+	assert_lt((l.slots[&"claw"] as Rect2).end.x, (l.slots[&"tail"] as Rect2).position.x, "claw then tail")
+	assert_lt((l.slots[&"tail"] as Rect2).end.x, l.ability_centre.x, "tail left of the ability")
 	assert_gt((l.slots[&"dig"] as Rect2).position.x, l.ability_centre.x, "dig right of it")
 
 
@@ -60,6 +62,8 @@ func test_cooldowns() -> void:
 	assert_almost_eq(cd.fraction(ActionCooldowns.BITE), 0.75, 0.001)
 	assert_almost_eq(cd.left(ActionCooldowns.BITE), 0.3, 0.001)
 	assert_eq(cd.fraction(ActionCooldowns.CLAW), 0.0, "slots are apart")
+	assert_true(cd.press(ActionCooldowns.TAIL, 1.2), "the tail has its own sweep")
+	assert_almost_eq(cd.fraction(ActionCooldowns.BITE), 0.75, 0.001, "and leaves the bite's alone")
 	cd.step(0.4)
 	assert_eq(cd.fraction(ActionCooldowns.BITE), 0.0, "ready again")
 	assert_true(cd.press(ActionCooldowns.BITE, 0.4))

@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Lengths scaled by the stage's `size`.
 const LENGTHS: Array[StringName] = [&"body_length", &"body_radius", &"neck_length", &"tail_length", &"leg_length",
-		&"wing_length", &"ridge_height", &"float_depth", &"dig_radius", &"dig_reach", &"bite_reach", &"claw_reach", &"cling_reach"]
+		&"wing_length", &"ridge_height", &"float_depth", &"dig_radius", &"dig_reach", &"bite_reach", &"claw_reach", &"tail_reach", &"cling_reach"]
 ## Also scaled by `head_scale`.
 const HEAD: Array[StringName] = [&"head_length", &"horn_length"]
 const SPEEDS: Array[StringName] = [&"walk_speed", &"run_speed", &"climb_speed", &"flap_speed", &"flap_sprint_speed", &"flap_cruise_speed", &"flap_climb",
@@ -16,7 +16,7 @@ const CAPACITY: Array[StringName] = [&"max_food", &"max_water", &"max_energy", &
 const DRAINS: Array[StringName] = [&"food_drain", &"water_drain"]
 const STAMINA: Array[StringName] = [&"max_stamina", &"stamina_regen", &"glide_stamina_regen"]
 const FLIGHT: Array[StringName] = [&"flap_stamina", &"flap_sprint_stamina"]
-const STRENGTH: Array[StringName] = [&"bite_damage", &"claw_damage", &"grip_damage", &"carry_capacity"]
+const STRENGTH: Array[StringName] = [&"bite_damage", &"claw_damage", &"tail_damage", &"grip_damage", &"carry_capacity"]
 
 
 ## Rocks per second of an egg whose movement keys are held (the EggModel

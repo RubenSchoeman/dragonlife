@@ -40,6 +40,7 @@ func test_range_score_falls_in_a_straight_line_outside_the_range() -> void:
 func test_a_def_that_asks_for_nothing_is_content_anywhere() -> void:
 	var def := NestDef.new()
 	def.water_max = 100000.0
+	def.flatness_max = 100.0
 	var lines := NestRules.report(def, _species([]), _survey(&"desert", 0.9, 0.0, 0.0, INF))
 	assert_eq(lines.size(), 0)
 	assert_eq(NestRules.quality(lines), 1.0)
@@ -166,3 +167,26 @@ func test_the_crown_does_not_bring_water() -> void:
 	var s := _survey(dragon.home_biomes[0], 0.0, 0.0, 0.0, INF)
 	s.in_ancient_tree = true
 	assert_false(NestRules.is_buildable(NestRules.report(def, dragon, s)), "no water, no nest")
+
+
+func test_flatness_line() -> void:
+	var def := NestDef.new()
+	def.water_max = 100000.0
+	var s := _survey(&"plains", 0.0, 0.0, 0.0, 10.0)
+	s.flatness = 0.4
+	var lines := NestRules.report(def, _species([]), s)
+	assert_eq(_score(lines, "Flatness"), 1.0)
+	assert_string_contains("\n".join(NestRules.describe(lines)), "Flatness: flat")
+	s.flatness = 1.2
+	lines = NestRules.report(def, _species([]), s)
+	assert_eq(_score(lines, "Flatness"), 1.0, "under flatness_max (1.5)")
+	assert_string_contains("\n".join(NestRules.describe(lines)), "a little uneven")
+	s.flatness = 2.0
+	lines = NestRules.report(def, _species([]), s)
+	assert_almost_eq(_score(lines, "Flatness"), 0.5, 0.001, "half a metre over, of a metre's margin")
+	s.flatness = 2.6
+	lines = NestRules.report(def, _species([]), s)
+	var text := "\n".join(NestRules.describe(lines))
+	assert_false(NestRules.is_buildable(lines), "too uneven to build")
+	assert_string_contains(text, "too uneven")
+	assert_string_contains(text, "sweep it with your tail [Z]")

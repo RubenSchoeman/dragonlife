@@ -25,6 +25,11 @@ const WATER_POINTS := 16
 ## The floor is looked for this far below and above a point (m).
 const FLOOR_DROP := 4.0
 const FLOOR_RISE := 2.0
+## Flatness: floor heights at the spot and FLAT_POINTS round it,
+## FLAT_RADIUS m out (inside the flat part of a grown dragon's levelled disc,
+## so one sweep can make a spot flat).
+const FLAT_RADIUS := 2.5
+const FLAT_POINTS := 8
 
 ## The nest floor (world position).
 var position := Vector3.ZERO
@@ -39,6 +44,8 @@ var depth := 0.0
 var water := INF
 ## In an ancient tree's crown: its shelter needs count as met (NestRules).
 var in_ancient_tree := false
+## Highest minus lowest floor round the spot (m; 0 = flat). See `flatness_at`.
+var flatness := 0.0
 
 
 ## Measures the spot at `pos` (a point on or just above the nest floor).
@@ -58,13 +65,42 @@ static func measure(shape: TerrainShape, biomes: BiomeSet, sdf: Callable, pos: V
 	s.enclosure = enclosure_at(sdf, s.position + Vector3.UP * EYE)
 	s.water = water_distance(shape, Vector2(pos.x, pos.z), minf(water_reach, WATER_LIMIT))
 	s.in_ancient_tree = in_crown.is_valid() and in_crown.call(s.position + Vector3.UP * 0.5)
+	s.flatness = flatness_at(sdf, s.position)
 	return s
+
+
+## How uneven the floor round `spot` (a nest floor) is: the highest minus
+## the lowest floor of the ring (edits count: `sdf` is the terrain with
+## them). A grid point inside rock (a wall) is left out; one over a drop
+## deeper than FLOOR_DROP counts as that drop.
+static func flatness_at(sdf: Callable, spot: Vector3) -> float:
+	var lo := spot.y
+	var hi := spot.y
+	for i in FLAT_POINTS + 1:
+		var at := spot
+		if i > 0:
+			var a := TAU * (i - 1) / FLAT_POINTS
+			at += Vector3(cos(a), 0.0, sin(a)) * FLAT_RADIUS
+		var y := floor_or_nan(sdf, at)
+		if is_nan(y):
+			if float(sdf.call(at + Vector3.UP * 0.5)) < 0.0:
+				continue  # in a wall
+			y = spot.y - FLOOR_DROP
+		lo = minf(lo, y)
+		hi = maxf(hi, y)
+	return hi - lo
 
 
 ## Height of the floor under `pos`: the ground met going down from a little
 ## above it (within FLOOR_DROP), or, when `pos` is inside the ground, the
 ## first air above it (within FLOOR_RISE). `pos.y` when neither is found.
 static func floor_height(sdf: Callable, pos: Vector3) -> float:
+	var y := floor_or_nan(sdf, pos)
+	return pos.y if is_nan(y) else y
+
+
+## As `floor_height`, NAN when neither is found.
+static func floor_or_nan(sdf: Callable, pos: Vector3) -> float:
 	var p := pos + Vector3.UP * 0.5
 	if float(sdf.call(p)) < 0.0:
 		var up := 0.0
@@ -72,7 +108,7 @@ static func floor_height(sdf: Callable, pos: Vector3) -> float:
 			up += 0.25
 			if float(sdf.call(p + Vector3.UP * up)) >= 0.0:
 				return p.y + up
-		return pos.y
+		return NAN
 	var down := 0.0
 	while down < FLOOR_DROP + 0.5:
 		down += 0.25
@@ -87,7 +123,7 @@ static func floor_height(sdf: Callable, pos: Vector3) -> float:
 				else:
 					hi = mid
 			return p.y - (hi + lo) * 0.5
-	return pos.y
+	return NAN
 
 
 ## The directions the enclosure is measured in (unit vectors).

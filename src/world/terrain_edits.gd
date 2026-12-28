@@ -21,6 +21,10 @@ const SEARCH_CELLS := 3
 
 var edit_log := EditLog.new()
 var applied_count := 0
+## Voxels written by level ops (tests).
+var level_writes := 0
+## How many earlier overlapping ops an op may pull in before it waits.
+const MAX_CHAIN := 32
 ## Optional: (op centre) -> bool; an op waits while it is false (ancient
 ## trees not yet in the voxels near it: AncientTreeLayer.is_ready_at).
 var gate := Callable()
@@ -68,19 +72,50 @@ func _physics_process(_delta: float) -> void:
 						return
 
 
-func _try_apply(index: int, live: bool) -> bool:
+func _try_apply(index: int, live: bool, depth: int = 0) -> bool:
 	var op := edit_log.ops[index]
 	if not _tool.is_area_editable(op.bounds()):
 		return false
 	if gate.is_valid() and not gate.call(op.center):
 		return false
+	# Overlapping ops go in log order (a level undoes a dig before it).
+	var before := edit_log.earlier_pending(index)
+	while before != -1:
+		if depth > MAX_CHAIN or not _try_apply(before, false, depth + 1):
+			return false
+		before = edit_log.earlier_pending(index)
 	match op.kind:
 		DigOp.Kind.REMOVE_SPHERE:
 			_tool.do_sphere(op.center, op.radius)
+		DigOp.Kind.LEVEL:
+			_level(op)
 	edit_log.mark_applied(index)
 	applied_count += 1
 	applied.emit(index, op, live)
 	return true
+
+
+## A level, voxel by voxel (VoxelTool has no such shape; spikes/level_write:
+## the lower LODs and collision follow in full load mode). Only voxels the
+## op changes are written.
+func _level(op: DigOp) -> void:
+	var box := op.bounds()
+	var lo := Vector3i(box.position.floor())
+	var hi := Vector3i(box.end.ceil())
+	for x in range(lo.x, hi.x + 1):
+		for z in range(lo.z, hi.z + 1):
+			if op.level_weight(Vector3(x, op.center.y, z)) <= 0.0:
+				continue
+			for y in range(lo.y, hi.y + 1):
+				var v := Vector3i(x, y, z)
+				var p := Vector3(v)
+				if op.level_weight(p) <= 0.0:
+					continue
+				var old := _tool.get_voxel_f(v)
+				var new := op.apply_sdf(p, old)
+				if absf(new - old) > 0.001:
+					_tool.set_voxel_f(v, new)
+					level_writes += 1
 
 
 func describe() -> String:

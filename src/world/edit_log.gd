@@ -2,7 +2,9 @@ class_name EditLog
 extends RefCounted
 ## The ordered list of terrain edits of a world (the server's is the truth),
 ## which of them still wait to be applied here, and a lookup of ops by 64 m
-## cell. No scene-tree dependency. See docs/design/digging.md.
+## cell. Digs alone could go in any order; a level after a dig must undo it,
+## so ops are applied in index order where they overlap (`earlier_pending`).
+## No scene-tree dependency. See docs/design/digging.md.
 
 const CELL := 64.0
 
@@ -12,6 +14,8 @@ var _by_cell := {}
 ## Cell of an op's centre (Vector2i) -> Array of op indices not applied yet.
 var _pending := {}
 var pending_count := 0
+## Level ops in the log (while 0, the order of ops does not matter).
+var level_count := 0
 
 
 func size() -> int:
@@ -26,6 +30,8 @@ static func cell_of(x: float, z: float) -> Vector2i:
 func add(op: DigOp) -> int:
 	var index := ops.size()
 	ops.append(op)
+	if op.kind == DigOp.Kind.LEVEL:
+		level_count += 1
 	var box := op.bounds()
 	var lo := cell_of(box.position.x, box.position.z)
 	var hi := cell_of(box.end.x, box.end.z)
@@ -75,27 +81,41 @@ func has_pending_near(pos: Vector3, radius: float) -> bool:
 	for cx in range(lo.x, hi.x + 1):
 		for cz in range(lo.y, hi.y + 1):
 			for index: int in _pending.get(Vector2i(cx, cz), []):
-				var op := ops[index]
-				if op.center.distance_to(pos) <= op.radius + radius + 1.0:
+				if ops[index].bounds().grow(radius).has_point(pos):
 					return true
 	return false
 
 
-## True when `pos` lies inside a dug sphere (shrunk by `margin`).
+## The first op before `index` that is not applied yet and whose box
+## overlaps its box, or -1. Only levels make order matter, so -1 while the
+## log has none.
+func earlier_pending(index: int) -> int:
+	if level_count == 0:
+		return -1
+	var box := ops[index].bounds()
+	for cell in cells_of(ops[index]):
+		for other: int in _by_cell.get(cell, []):
+			if other >= index:
+				break
+			if ops[other].bounds().intersects(box) and is_pending(other):
+				return other
+	return -1
+
+
+## True when `pos` lies in what an op took away or buried (a dug sphere, a
+## levelled band; shrunk by `margin`): DigOp.covers.
 func is_dug(pos: Vector3, margin: float = 0.0) -> bool:
 	for index: int in _by_cell.get(cell_of(pos.x, pos.z), []):
-		var op := ops[index]
-		if op.center.distance_to(pos) < op.radius - margin:
+		if ops[index].covers(pos, margin):
 			return true
 	return false
 
 
 ## `sdf` (terrain value at `pos` before edits: negative = solid) with every
-## dug sphere carved out, the same way the voxel terrain applies them.
+## op applied in order, the same way the voxel terrain applies them.
 func carve(pos: Vector3, sdf: float) -> float:
 	for index: int in _by_cell.get(cell_of(pos.x, pos.z), []):
-		var op := ops[index]
-		sdf = maxf(sdf, op.radius - op.center.distance_to(pos))
+		sdf = ops[index].apply_sdf(pos, sdf)
 	return sdf
 
 

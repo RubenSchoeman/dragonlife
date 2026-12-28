@@ -23,6 +23,11 @@ extends Resource
 @export var depth_min := 0.0
 @export var depth_max := 100000.0
 
+@export_group("Ground")
+## The floor round the nest may rise and fall at most this much (m;
+## NestSurvey.flatness). A tail sweep levels it. 100 or more asks nothing.
+@export var flatness_max := 1.5
+
 @export_group("Water")
 ## Drinkable water must be within this distance (m); at most NestSurvey.WATER_LIMIT.
 @export var water_max := 300.0

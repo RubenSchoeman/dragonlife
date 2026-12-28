@@ -8,6 +8,8 @@ const KIND_DRAGON := &"dragon"
 const KIND_HUMAN := &"human"
 ## Physics ticks of loaded terrain required before the body may move.
 const READY_TICKS := 10
+## A ready body rides out this many not-ready ticks (`is_terrain_ready`).
+const GAP_TICKS := 8
 
 var world: World
 ## Health, food, water, stamina, energy. The server's copy is the real one;
@@ -36,17 +38,28 @@ var experience := Experience.new()
 var waiting_ticks := 0
 
 var _ready_ticks := 0
+## Ticks in a row the terrain round a body that was ready has not been.
+var _gap_ticks := 0
 
 
 ## False while the terrain around the body is still loading; it does not
 ## move then, so it cannot fall through ground that has no collision yet.
+## A body that was ready keeps moving through a short gap (GAP_TICKS): an
+## edit under it (a tail sweep's level, a dig) re-meshes the ground for a
+## tick or two while the old collision is still there, and freezing then
+## ate the sweep's knock (feature/tail-sweep).
 func is_terrain_ready() -> bool:
 	if world == null:
 		return true
 	if not world.is_collision_ready(global_position):
+		if _ready_ticks >= READY_TICKS and _gap_ticks < GAP_TICKS:
+			_gap_ticks += 1
+			return true
 		_ready_ticks = 0
+		_gap_ticks = 0
 		waiting_ticks += 1
 		return false
+	_gap_ticks = 0
 	_ready_ticks += 1
 	return _ready_ticks >= READY_TICKS
 

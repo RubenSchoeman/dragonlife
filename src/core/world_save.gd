@@ -242,5 +242,6 @@ static func _read_edits(path: String) -> Dictionary:
 	var raw := buf.slice(14).decompress(raw_size, FileAccess.COMPRESSION_ZSTD) if raw_size > 0 else PackedByteArray()
 	if raw.size() != raw_size or raw_size != count * DigOp.SIZE:
 		return {"error": "edits.bin is damaged"}
-	# Binary upgrades (none yet) would go here, by `version`.
+	# Binary upgrades by `version`: 1 → 2 changes no bytes
+	# (SaveMigrations._edits_1_to_2).
 	return {"data": raw}

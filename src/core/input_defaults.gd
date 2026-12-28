@@ -19,6 +19,8 @@ const KEYS := {
 	"dig": KEY_E,
 	# Dragon: hold to eat food in front of the mouth, or drink at water.
 	"eat": KEY_F,
+	# Dragon: tail sweep (hits behind and beside; levels the ground).
+	"tail": KEY_Z,
 	# Dragon: hold to use the species' ability (breath; a shot per press).
 	"ability": KEY_Q,
 	# Dragon: tap to look at the spot as a nesting place, hold to build a nest.
