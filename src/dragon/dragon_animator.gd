@@ -370,7 +370,7 @@ func update(delta: float) -> void:
 		# Crawling: the stride follows the motion over the surface.
 		var crawl := climb_move.length()
 		gait_target = clampf(crawl / 1.5, 0.0, 1.0)
-		_walk_phase += delta * TAU * DragonGait.stride_rate(crawl, _def.leg_length, 0.0) * ClimbPose.RATE
+		_walk_phase += delta * TAU * _crawl_stride().x
 	elif not in_air:
 		gait_target = clampf(speed / 2.5, 0.0, 1.0)
 		run_target = DragonGait.run_amount(speed, _def.walk_speed, _def.run_speed)
@@ -600,8 +600,7 @@ func _legs() -> void:
 	# Crawling: the way it moves over the surface and how far a foot travels.
 	var crawl := climb_move.length()
 	var crawl_dir := climb_move / crawl if crawl > 0.05 else Vector2.ZERO
-	var crawl_step := minf(ClimbPose.DUTY * DragonGait.stride_length(crawl, _def.leg_length, 0.0) * 0.5,
-			ClimbPose.REACH * _def.leg_length) * _gait
+	var crawl_step := _crawl_stride().y * _gait
 	for leg: StringName in DragonRig.LEGS:
 		var front := leg == &"fl" or leg == &"fr"
 		var t := DragonGait.leg_phase(stride, leg, _run)
@@ -703,14 +702,38 @@ func _climb_leg(leg: StringName, t: float, dir: Vector2, step: float) -> Vector4
 	var side := 1.0 if leg == &"fr" or leg == &"hr" else -1.0
 	var lifted := ClimbPose.lift(t) * _gait
 	var off := ClimbPose.foot_offset(dir, step, t)
-	var raise := ClimbPose.raise_of(_def.leg_length, _reach() - ClimbPose.hug(_reach(), _def.body_radius)) \
-			+ ClimbPose.LIFT * _def.leg_length * lifted
-	# Across the surface the foot goes by turning the leg further out or in.
-	var drop := maxf(top.x - ankle.x - raise, 0.3)
-	var out := side * ClimbPose.SPRAWL + off.x / drop
-	var target := Vector2(ClimbPose.ankle_height(top.x, ankle.x, raise, side * out), ankle.y - off.y)
+	var raise := _climb_raise() + ClimbPose.LIFT * _def.leg_length * lifted
+	# Across the surface the foot goes by turning the leg further out or in:
+	# the angle that puts the planted foot that far across, on the surface
+	# under the leg's top (a lifted foot keeps the same line).
+	var out := ClimbPose.turn_out(side, _climb_height(leg), off.x)
+	var target := Vector2(ClimbPose.ankle_height(top.x, ankle.x, raise, absf(out)), ankle.y - off.y)
 	var ik := _ik(leg, target)
 	return Vector4(ik.x, ik.y, -0.6 * lifted, out)
+
+
+## Climbing: how much nearer the legs' tops the surface is than standing
+## ground (m).
+func _climb_raise() -> float:
+	return ClimbPose.raise_of(_def.leg_length, _reach() - ClimbPose.hug(_reach(), _def.body_radius))
+
+
+## Climbing: how far (m) under a leg's top the surface it holds lies.
+func _climb_height(leg: StringName) -> float:
+	var rest: Array = _leg_rest[leg]
+	return maxf((rest[0] as Vector2).x - (rest[2] as Vector2).x - _climb_raise(), 0.3)
+
+
+## Climbing: Vector2(strides per second, planted step in m) of the crawl
+## (ClimbPose.stride), the step across kept within every leg's reach.
+func _crawl_stride() -> Vector2:
+	var crawl := climb_move.length()
+	if crawl <= 0.0 or _leg_rest.is_empty():
+		return Vector2.ZERO
+	var across := INF
+	for leg: StringName in DragonRig.LEGS:
+		across = minf(across, ClimbPose.ACROSS * ClimbPose.foot_out(_climb_height(leg)))
+	return ClimbPose.stride(crawl, _def.leg_length, climb_move / crawl, across)
 
 
 ## Two-bone IK in the leg's plane: the rotations (about +X) of the upper and

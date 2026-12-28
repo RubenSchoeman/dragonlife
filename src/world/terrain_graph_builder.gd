@@ -27,6 +27,9 @@ func _build(s: TerrainShape) -> void:
 	var x := _n(VoxelGraphFunction.NODE_INPUT_X)
 	var y := _n(VoxelGraphFunction.NODE_INPUT_Y)
 	var z := _n(VoxelGraphFunction.NODE_INPUT_Z)
+	if s is TestLevelShape:
+		_build_test_level(x, y, z)
+		return
 
 	# --- 2D part: ground height (mirrors TerrainShape.sample) ----------------
 	var c := _noise2(s.continent, x, z)
@@ -80,6 +83,36 @@ func _build(s: TerrainShape) -> void:
 	room = _min(room, _mul(_sub(TerrainShape.PILLAR_THRESHOLD, _noise2(s.pillar, x, z)), TerrainShape.PILLAR_SCALE))
 	var cave := _sub(_max(_max(tunnel, noodle), room), _mul(_sub(1.0, mask), TerrainShape.CAVE_OFF))
 	_n(VoxelGraphFunction.NODE_OUTPUT_SDF, [_max(_sub(y, h), cave)])
+
+
+## The test level (mirrors TestLevelShape.sdf_with_height): flat ground and
+## its blocks and ramps.
+func _build_test_level(x: int, y: int, z: int) -> void:
+	var g := TestLevelShape.GROUND
+	var sdf := _sub(y, g)
+	for b: Dictionary in TestLevelShape.BLOCKS:
+		var bottom := g + float(b["from"])
+		var low := minf(bottom, g - TestLevelShape.SINK) if bottom <= g else bottom
+		sdf = _min(sdf, _box(x, y, z, b["centre"], b["half"], low, g + float(b["to"])))
+	for r: Dictionary in TestLevelShape.RAMPS:
+		var c: Vector2 = r["centre"]
+		var half: Vector2 = r["half"]
+		var slope := float(r["slope"])
+		var box := _box(x, y, z, c, half, g - TestLevelShape.SINK, g + float(r["to"]))
+		# (y - g - (x - west) * tan) * cos
+		var rise := _mul(_sub(x, c.x - half.x), tan(slope))
+		var top := _mul(_sub(_sub(y, g), rise), cos(slope))
+		sdf = _min(sdf, _max(box, top))
+	_n(VoxelGraphFunction.NODE_OUTPUT_SDF, [sdf])
+
+
+## A box's distance-like value (as TestLevelShape._box, `bottom` already
+## sunk).
+func _box(x: int, y: int, z: int, c: Vector2, half: Vector2, bottom: float, top: float) -> int:
+	var dx := _max(_sub(x, c.x + half.x), _sub(c.x - half.x, x))
+	var dz := _max(_sub(z, c.y + half.y), _sub(c.y - half.y, z))
+	var dy := _max(_sub(y, top), _sub(bottom, y))
+	return _max(_max(dx, dz), dy)
 
 
 func _n(type: int, inputs: Array = [], params: Dictionary = {}) -> int:

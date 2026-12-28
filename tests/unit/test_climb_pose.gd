@@ -168,6 +168,54 @@ func test_crawling_planted_feet_stay_on_the_wall_and_lifted_ones_clear_it() -> v
 	assert_true(lifted_seen, "Some foot lifted")
 
 
+## fix/climb-legs (owner, 2026-12-28): crawling sideways with A or D swung
+## every leg right under the body and out the other side.
+func test_crawling_sideways_each_foot_stays_on_its_own_side() -> void:
+	for move: Vector2 in [Vector2(3.0, 0.0), Vector2(-3.0, 0.0), Vector2(2.0, 2.0), Vector2(-1.0, -2.5)]:
+		anim.climb_move = move
+		run_for(1.0)
+		var ankle := def.leg_length * 0.1
+		for k in 60:
+			anim.update(STEP)
+			var pose := posed()
+			var stride := anim.walk_phase() / TAU
+			for leg: StringName in DragonRig.LEGS:
+				var side := 1.0 if leg == &"fr" or leg == &"hr" else -1.0
+				var top := at(pose, StringName("leg_%s_upper" % leg))
+				var foot := at(pose, StringName("leg_%s_foot" % leg))
+				assert_gt((foot.x - top.x) * side, 0.1, "%s's foot out on its own side (move %s)" % [leg, move])
+				if ClimbPose.leg_phase(stride, leg) < ClimbPose.DUTY:
+					assert_almost_eq(off_wall(foot), ankle, 0.25, "Planted %s on the wall (move %s)" % [leg, move])
+
+
+func test_turn_out_keeps_a_leg_on_its_side() -> void:
+	var h := 0.45
+	assert_almost_eq(ClimbPose.turn_out(1.0, h, 0.0), ClimbPose.SPRAWL, 0.0001, "At rest: the sprawl")
+	assert_almost_eq(ClimbPose.turn_out(-1.0, h, 0.0), -ClimbPose.SPRAWL, 0.0001, "Left: the other way")
+	var most := ClimbPose.ACROSS * ClimbPose.foot_out(h)
+	for side: float in [1.0, -1.0]:
+		for across: float in [-most, most]:
+			var out := ClimbPose.turn_out(side, h, across)
+			assert_gt(out * side, 0.3, "Still out to its side (side %d, across %.2f)" % [side, across])
+			assert_lt(out * side, 1.2, "Not flung out (side %d, across %.2f)" % [side, across])
+			# The foot lands where it was sent.
+			assert_almost_eq(h * tan(out), side * ClimbPose.foot_out(h) + across, 0.0001, "Foot across")
+
+
+func test_the_stride_caps_steps_across_and_keeps_planted_feet_still() -> void:
+	var leg := 1.2
+	var across := 0.2
+	for dir: Vector2 in [Vector2(1.0, 0.0), Vector2(0.0, 1.0), Vector2(0.6, 0.8)]:
+		for speed: float in [0.5, 1.5, 3.0]:
+			var s := ClimbPose.stride(speed, leg, dir, across)
+			assert_lte(s.y, ClimbPose.step_cap(dir, ClimbPose.REACH * leg, across) + 0.0001, "Step capped")
+			# A planted foot travels twice the step while the body passes it.
+			assert_almost_eq(speed * ClimbPose.DUTY / s.x, 2.0 * s.y, 0.0001, "No sliding (%s at %.1f)" % [dir, speed])
+	assert_almost_eq(ClimbPose.step_cap(Vector2(1.0, 0.0), 0.5, across), across, 0.0001, "Across: the across cap")
+	assert_almost_eq(ClimbPose.step_cap(Vector2(0.0, -1.0), 0.5, across), 0.5, 0.0001, "Along: the along cap")
+	assert_eq(ClimbPose.stride(0.0, leg, Vector2.ZERO, across), Vector2.ZERO, "Still: no stride")
+
+
 func test_the_crawl_moves_the_stride_and_still_does_not() -> void:
 	run_for(0.5)
 	var still := anim.walk_phase()

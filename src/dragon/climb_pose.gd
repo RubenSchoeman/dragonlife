@@ -25,6 +25,10 @@ const BELLY_GAP := 0.2
 const RATE := 1.25
 ## How far a planted foot travels over the surface, at most (leg lengths).
 const REACH := 0.4
+## How far a planted foot travels across the body, at most, as a share of how
+## far out to the side the sprawl puts it: below 1, so a foot never comes in
+## under the body or crosses to the other side (fix/climb-legs).
+const ACROSS := 0.5
 ## A lifted foot clears the surface by this much (leg lengths).
 const LIFT := 0.16
 ## The spine bends side to side once a stride (rad, at the chest; the hips
@@ -53,6 +57,43 @@ static func motion_on(velocity: Vector3, normal: Vector3, facing: Vector3) -> Ve
 	var u := DragonClimb.up_along(normal, facing)
 	var right := (-normal).cross(u).normalized()
 	return Vector2(velocity.dot(right), velocity.dot(u))
+
+
+## How far (m) out to the side of its leg's top a sprawled foot rests on a
+## surface `height` (m) under the top.
+static func foot_out(height: float) -> float:
+	return maxf(height, 0.05) * tan(SPRAWL)
+
+
+## The leg's turn out from the body (rad, + to the body's right) that puts
+## the foot `across` (m, + to the right) of its rest spot, on a surface
+## `height` (m) under the leg's top. `side` is +1 for a right leg, -1 left.
+static func turn_out(side: float, height: float, across: float) -> float:
+	var h := maxf(height, 0.05)
+	return atan((side * foot_out(h) + across) / h)
+
+
+## The longest planted step (half the foot's travel, m) the crawl takes the
+## way `dir` (unit, Vector2(across, up the body)): up to `along` (m) along
+## the body and `across` (m) across it, an ellipse between.
+static func step_cap(dir: Vector2, along: float, across: float) -> float:
+	if dir == Vector2.ZERO:
+		return along
+	var a := dir.x / maxf(across, 0.001)
+	var b := dir.y / maxf(along, 0.001)
+	return 1.0 / sqrt(a * a + b * b)
+
+
+## The crawl at `speed` (m/s) the way `dir`: Vector2(strides per second,
+## planted step in m). Steps are shorter than walking (RATE) and never past
+## `step_cap`; the strides come quicker to match, so a planted foot keeps
+## still on the surface while the body passes it. `across` as step_cap's.
+static func stride(speed: float, leg_length: float, dir: Vector2, across: float) -> Vector2:
+	if speed <= 0.0:
+		return Vector2.ZERO
+	var natural := DUTY * DragonGait.stride_length(speed, leg_length, 0.0) / RATE * 0.5
+	var step := minf(natural, step_cap(dir, REACH * leg_length, across))
+	return Vector2(speed * DUTY / (2.0 * maxf(step, 0.001)), step)
 
 
 ## A planted (t < duty) or swinging foot's offset from its rest spot over
