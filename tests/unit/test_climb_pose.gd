@@ -262,3 +262,37 @@ func test_the_tail_lies_along_a_wall_whichever_way_the_body_heads() -> void:
 	var roof := ClimbPose.gravity_in(ClimbPose.body_basis(Vector3.DOWN, Vector3(0, 0, -1)))
 	assert_almost_eq(ClimbPose.tail_hang_of(roof), PI * 0.5, 0.01, "under a roof it hangs straight down")
 	assert_almost_eq(ClimbPose.tail_side_of(roof), 0.0, 0.01)
+
+
+## Owner play-test 2026-12-28: topping out, the dragon stood up on its hind
+## legs with its front feet off the ledge. The body tips forward onto the
+## ledge as it rises past the lip, flat by the time it stands on it.
+func test_topping_out_tips_the_body_onto_the_ledge() -> void:
+	var length := 2.4
+	var leg := 1.0
+	var floor_y := 10.0
+	assert_eq(ClimbPose.mantle_tip(floor_y - 2.0, floor_y, length, leg), 0.0, "well under the lip: still on the wall")
+	var mid := ClimbPose.mantle_tip(floor_y, floor_y, length, leg)
+	assert_true(mid > 0.3 and mid < 0.9, "pivot at the lip: half over (%.2f)" % mid)
+	assert_eq(ClimbPose.mantle_tip(floor_y + leg, floor_y, length, leg), 1.0, "standing height: flat on the ledge")
+	var n := Vector3(0, 0, 1).slerp(Vector3.UP, 1.0)
+	assert_almost_eq(DragonClimb.pitch_of(n), 0.0, 0.01, "lying flat, so standing up needs no pitch to undo")
+
+
+func test_the_hop_remembers_the_wall_and_forgets_it_after() -> void:
+	var m := DragonMotion.new(DragonDef.load_by_id(&"fire"))
+	m.surface = {"gap": DragonClimb.HOLD, "normal": Vector3(0, 0, 1), "at_y": 0.0, "top": INF}
+	m.start_cling()
+	var w := DragonInput.new()
+	w.move = Vector2(0, 1)
+	m.step(w, false, -10.0, 1.0 / 60.0)
+	m.surface["ledge"] = true
+	m.mantle_floor_y = 2.0
+	m.step(w, false, -10.0, 1.0 / 60.0)
+	assert_true(m.mantling(), "hopping over the ledge")
+	assert_almost_eq(m.mantle_wall.distance_to(Vector3(0, 0, 1)), 0.0, 0.001)
+	for i in 90:  # rises, then comes down on the floor
+		m.step(w, true, -10.0, 1.0 / 60.0)
+	assert_false(m.mantling(), "landed")
+	assert_eq(m.mantle_wall, Vector3.ZERO)
+	assert_true(is_nan(m.mantle_floor_y))

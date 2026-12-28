@@ -44,6 +44,17 @@ const TAIL_CLEAR := 0.08
 ## The spine bends over a curve at most this much (rad, the chest against
 ## the hips: gecko_climb.md).
 const BEND_MAX := 0.6
+## Topping out over a ledge (0 = still on the wall, 1 = lying on the
+## ledge): how far the body has tipped forward onto it, from the pivot's
+## height against the ledge's floor. It starts tipping while the pivot is
+## half a body length under the lip, so the chest goes over first and the
+## front feet reach onto the floor; it lies flat by the time the pivot stands
+## a leg's length over the floor (owner play-test 2026-12-28: it used to
+## stand up on its hind legs at the top).
+static func mantle_tip(pivot_y: float, floor_y: float, body_length: float, leg_length: float) -> float:
+	return smoothstep(floor_y - body_length * 0.5, floor_y + leg_length, pivot_y)
+
+
 ## Resting, the body settles this much (m) nearer the surface and the head
 ## lowers this much (rad); asleep, the head tucks to this pitch (rad).
 const REST_SINK := 0.1

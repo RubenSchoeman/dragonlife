@@ -109,6 +109,8 @@ var _wall_normal := Vector3.ZERO
 ## Puppets: the normal of the surface it is seen climbing (posing only).
 var _puppet_climb_normal := Vector3.ZERO
 var _ceiling_normal := Vector3.ZERO
+## Topping out: how far the body has tipped onto the ledge (0..1).
+var _mantle_tip := 0.0
 ## Another player's dragon: resting / asleep, from its network state.
 var _puppet_resting := false
 var _puppet_asleep := false
@@ -392,6 +394,7 @@ func _do_physics_process(delta: float) -> void:
 		var step_input := _no_input if still else input
 		motion.surface = _climb_surface(step_input.move) if climbs and DragonClimb.wants_probe(motion.mode, step_input.move) and not inert else {}
 		motion.step(step_input, is_on_floor(), submersion(), delta)
+		_tip_over_ledge()
 	rotation.y = motion.yaw
 	var knock := effects.knock_velocity()
 	# A storm's wind shoves a flier about (the same on client and server).
@@ -485,6 +488,7 @@ func _do_process(_delta: float) -> void:
 	_gust_seen = gt
 	anim.breathing = breathing
 	anim.displaying = display_anim > 0.0
+	anim.mantling = motion.mantling()
 	anim.resting = is_resting()
 	anim.sleeping = is_asleep()
 	# The head turns toward the aim from the drawn body, however it lies
@@ -670,6 +674,7 @@ func _climb_surface(move: Vector2) -> Dictionary:
 						best = {"gap": DragonClimb.LOSE, "normal": n, "at_y": centre.y, "top": INF}
 					best["ledge"] = true
 					motion.mantle_rise = maxf(rise, 0.0)
+					motion.mantle_floor_y = (hit["position"] as Vector3).y
 	return best
 
 
@@ -694,6 +699,19 @@ func _climb_normal() -> Vector3:
 	# A plain trunk has no collision: it faces into it.
 	_puppet_climb_normal = hit["normal"] if not hit.is_empty() else -motion.forward()
 	return _puppet_climb_normal
+
+
+## Topping out over a ledge: the held normal tips from the wall onto the
+## ledge's floor as the body rises past the lip (ClimbPose.mantle_tip), so
+## the body lies forward onto it with its front feet on the floor instead of
+## standing up on its hind legs. It goes out in the network state, so others
+## see it too.
+func _tip_over_ledge() -> void:
+	if not motion.mantling() or not is_finite(motion.mantle_floor_y) or motion.mantle_wall == Vector3.ZERO:
+		_mantle_tip = 0.0
+		return
+	_mantle_tip = ClimbPose.mantle_tip(global_position.y + def.leg_length, motion.mantle_floor_y, def.body_length, def.leg_length)
+	motion.climb_normal = motion.mantle_wall.slerp(Vector3.UP, _mantle_tip).normalized()
 
 
 ## The way the climbing body faces along the surface with `normal` (for
@@ -752,6 +770,10 @@ func _climb_reach(normal: Vector3) -> float:
 	var fallback := cap.x + DragonClimb.HOLD
 	if normal == Vector3.ZERO or not is_inside_tree():
 		return fallback
+	if motion.mantling() and is_finite(motion.mantle_floor_y):
+		# Over a ledge: from the wall beside it to the floor under it.
+		var over := global_position.y + def.leg_length - motion.mantle_floor_y
+		return lerpf(fallback, maxf(over, def.body_radius + ClimbPose.BELLY_GAP), _mantle_tip)
 	var pivot := global_position + Vector3.UP * def.leg_length
 	var hit := _terrain_ray(get_world_3d().direct_space_state, pivot, pivot - normal * (cap.y * 2.0 + DragonClimb.LOSE))
 	if hit.is_empty():

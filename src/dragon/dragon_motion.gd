@@ -47,6 +47,12 @@ var _off_ground_time := 0.0
 var climb_allowed := true
 var surface: Dictionary = {}
 var mantle_rise := 1.5
+## Topping out: the height of the ledge's floor (world y; NAN unknown), set
+## with `mantle_rise`, and the wall's normal when the hop began. The Dragon
+## tips `climb_normal` from that wall onto the floor as the body rises past
+## the lip, so the body lies forward onto the ledge, its front feet on it.
+var mantle_floor_y := NAN
+var mantle_wall := Vector3.ZERO
 ## The normal of the surface held (zero when not climbing), and the way the
 ## body faces along it (its "forward" on the surface; zero when not
 ## climbing). docs/design/gecko_climb.md.
@@ -176,6 +182,8 @@ func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -
 		climb_normal = Vector3.ZERO
 		climb_heading = Vector3.ZERO
 		_mantle = 0.0
+		mantle_wall = Vector3.ZERO
+		mantle_floor_y = NAN
 	if mode != DragonMode.AIR:
 		roll = 0.0
 	turn_rate = angle_difference(old_yaw, yaw) / delta if delta > 0.0 else 0.0
@@ -229,6 +237,11 @@ func _step_swim(input: DragonInput, sprint: bool, submersion: float, delta: floa
 	velocity.y = move_toward(velocity.y, climb, def.swim_accel * 2.0 * delta)
 
 
+## Hopping over a ledge at the top of a climb.
+func mantling() -> bool:
+	return mode == DragonMode.CLING and _mantle > 0.0
+
+
 ## Resting on the surface it clings to: still for DragonSleep.REST_DELAY.
 func resting() -> bool:
 	return mode == DragonMode.CLING and still_time >= DragonSleep.REST_DELAY
@@ -263,6 +276,7 @@ func _step_climb(input: DragonInput, sprint: bool, flap_pressed: bool, on_floor:
 	if bool(surface.get("ledge", false)) and input.move.y > DragonClimb.FORWARD and climb_normal != Vector3.ZERO:
 		velocity = DragonClimb.mantle(climb_normal, mantle_rise, def.gravity)
 		_mantle_in = Vector3(velocity.x, 0.0, velocity.z)
+		mantle_wall = climb_normal
 		_mantle = DragonClimb.MANTLE_TIME
 		return
 	if DragonClimb.lost(surface):

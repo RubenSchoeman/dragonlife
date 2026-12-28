@@ -63,6 +63,8 @@ const NOD_SHARE := [0.3, 0.25, 0.2, 0.25]
 const NOD_LAG := 0.03
 ## How fast (1/s) the drawn climbing body turns onto the surface's frame.
 const CLIMB_TURN := 8.0
+## Topping out over a ledge, the body turns and leans this many times faster.
+const MANTLE_TURN := 2.5
 
 # --- State, set by the owner before update() ---
 var mode: int = DragonMode.GROUND
@@ -88,6 +90,9 @@ var climb_bend := 0.0
 ## Resting still on a surface; asleep there (docs/design/gecko_climb.md).
 var resting := false
 var sleeping := false
+## Hopping over a ledge at the top of a climb: the body turns onto the ledge
+## quickly, so it lies flat as it lands.
+var mantling := false
 ## Climbing: the way it moves over the surface, in body space as
 ## Vector2(across, up the body), m/s (ClimbPose.motion_on).
 var climb_move := Vector2.ZERO
@@ -442,11 +447,14 @@ func _body(delta: float, in_air: bool) -> void:
 	# Climbing: the belly on the surface it holds.
 	pitch = lerpf(pitch, climb_pitch, _cling)
 	var climb_target := Quaternion(climb_basis.orthonormalized()) if has_climb_basis else Quaternion(Vector3.RIGHT, climb_pitch)
-	_climb_q = climb_target if _cling < 0.05 or delta <= 0.0 else _climb_q.slerp(climb_target, 1.0 - exp(-delta * CLIMB_TURN))
+	var turn := CLIMB_TURN * (MANTLE_TURN if mantling else 1.0)
+	_climb_q = climb_target if _cling < 0.05 or delta <= 0.0 else _climb_q.slerp(climb_target, 1.0 - exp(-delta * turn))
 	# Displaying: reared up on the hind legs.
 	pitch = lerpf(pitch, DISPLAY_REAR, _display)
 	var blend := 1.0 - exp(-delta * 5.0)
-	_lean = lerpf(_lean, pitch, blend)
+	# Topping out the lean follows fast too, so the body does not rear up
+	# on its hind legs as it stands on the ledge.
+	_lean = lerpf(_lean, pitch, 1.0 - exp(-delta * 5.0 * (MANTLE_TURN if mantling else 1.0)))
 	_rock = GALLOP_ROCK * cos(TAU * (stride - 0.1)) * bound * (1.0 - _cling) * (1.0 - _display)
 	body_pitch = _lean + _rock
 	_bank = lerpf(_bank, roll, blend)

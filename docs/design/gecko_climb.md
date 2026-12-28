@@ -272,6 +272,26 @@ far as gravity pulls it off (under a roof), and `tail_side_of` curls it
 toward the ground heading across a wall (at most `TAIL_SIDE` 1 rad, shared
 over the tail bones).
 
+## Play-test fix (owner, 2026-12-28): topping out
+
+Owner: "When climbing straight up onto a ledge the front legs lift off the
+platform at the top and the dragon stands on its back legs for a moment. I
+want the dragon to keep its front legs on the ground of the ledge."
+
+Cause: through the hop over the lip the body stayed upright on the wall;
+landed, the drawn lean eased back to flat over about half a second, and the
+standing legs (which assume flat ground under the body) held the front feet
+in the air.
+
+Now, while it hops (`DragonMotion.mantling()`), `Dragon._tip_over_ledge`
+tips the held normal from the wall (`mantle_wall`) onto the ledge's floor
+(`mantle_floor_y`, from the ledge probe) by `ClimbPose.mantle_tip`: it starts
+while the pivot is half a body length under the lip and lies flat once the
+pivot is a leg's length over the floor. The reach the belly is drawn to goes
+from the wall to the floor with it, so the front feet plant on the ledge.
+The body and its lean turn 2.5 times faster while hopping (`MANTLE_TURN`).
+The normal goes out in the state, so other players see the same.
+
 ## Tests
 
 - Unit: `body_basis`, the look laid on a surface (and its fallback),
