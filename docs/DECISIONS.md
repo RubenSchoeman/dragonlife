@@ -1304,3 +1304,9 @@ Design note `docs/design/tail_sweep.md`. Task 2 (the strike):
 - **Puppets** see it through `DragonState.FLAG3_TAIL` (third flags byte; still 32 bytes). The new `CombatService.request_tail` RPC changes the RPC table; the protocol goes to 40 once, in task 4 with the level op.
 - **Action bar:** bite, claw, tail, ability circle, dig, display. The circle is no longer the middle item (three slots left of it, two right); the bar as a whole stays centred. `HudLayout` width comes from the slot count.
 - **Sound:** the claw's swipe cue, a little quieter (no new sound yet).
+
+Task 3 (knockback):
+
+- **Size is the radius blows are aimed at** (`CombatRules.radius` for animals, `dragon_radius` for dragons): knock = `tail_knock` × clamp(attacker / target, 0.25, 1.5), for 0.35 s, fading.
+- **One push at a time:** `StatusEffects.push` replaces a push already on the body (as the water jet always did).
+- **Animals** keep to the ground when knocked (`CreatureMotion._knock` moves them flat); the "little lift" only shows on dragons. A killed animal is not pushed.

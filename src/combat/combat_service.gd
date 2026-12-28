@@ -536,6 +536,7 @@ func tail(peer: int) -> String:
 func _tail_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector4i:
 	var hips := TailRules.hips(d.def, d.global_position, d.motion.yaw)
 	var yaw := d.motion.yaw
+	var size := CombatRules.dragon_radius(d.def)
 	var hits := 0
 	var kills := 0
 	var dragon_hits := 0
@@ -545,6 +546,9 @@ func _tail_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector4i:
 		hits += 1
 		if _hit_animal(d, c, d.def.tail_damage * animal_ratio, AttackPose.Kind.TAIL):
 			kills += 1
+		else:
+			c.effects.push(TailRules.away(hips, yaw, c.position, size, CombatRules.radius(c)),
+					TailRules.knock(d.def.tail_knock, size, CombatRules.radius(c)), TailRules.KNOCK_SECONDS)
 	for other in dragon_targets(d):
 		if not CombatRules.tail_hits(d.def, hips, yaw, CombatRules.dragon_centre(other.def, other.global_position), CombatRules.dragon_radius(other.def), slack):
 			continue
@@ -553,6 +557,9 @@ func _tail_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector4i:
 		session.impact(d, other, hurt_dragon(other, d.def.tail_damage, d), AttackPose.Kind.TAIL)
 		if other.vitals.dead:
 			kills += 1
+		else:
+			var r := CombatRules.dragon_radius(other.def)
+			_knock_dragon(other, TailRules.away(hips, yaw, other.global_position, size, r) * TailRules.knock(d.def.tail_knock, size, r))
 	var human_hits := 0
 	for h in human_targets(d):
 		if not CombatRules.tail_hits(d.def, hips, yaw, h.hit_centre(), h.hit_radius(), slack):
@@ -563,6 +570,20 @@ func _tail_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector4i:
 		if h.vitals.dead:
 			kills += 1
 	return Vector4i(hits, kills, dragon_hits, human_hits)
+
+
+## Knocks a dragon at `velocity` for TailRules.KNOCK_SECONDS (server): an
+## NPC dragon in its record; a player's dragon on the machine that moves
+## it (this one for the host's own, else its owner's, `tail_hit`).
+func _knock_dragon(target: Dragon, velocity: Vector3) -> void:
+	var npc := session.npc_of(target)
+	if npc != null:
+		npc.effects.push(velocity, velocity.length(), TailRules.KNOCK_SECONDS)
+		return
+	if target.simulated:
+		target.effects.push(velocity, velocity.length(), TailRules.KNOCK_SECONDS)
+	elif target.owner_peer != 0 and _connected():
+		tail_hit.rpc_id(target.owner_peer, velocity)
 
 
 ## An NPC dragon strikes with its claw (server): the players' reach, arc
@@ -855,3 +876,12 @@ func request_claw() -> void:
 func request_tail() -> void:
 	if session.is_server():
 		tail(multiplayer.get_remote_sender_id())
+
+
+## The machine that moves this dragon: another dragon's tail knocked it
+## (`velocity`, fading over TailRules.KNOCK_SECONDS).
+@rpc("authority", "call_remote", "reliable")
+func tail_hit(velocity: Vector3) -> void:
+	var d := session.local_dragon
+	if d != null and not d.vitals.dead:
+		d.effects.push(velocity, velocity.length(), TailRules.KNOCK_SECONDS)
