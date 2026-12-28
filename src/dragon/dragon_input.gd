@@ -74,6 +74,14 @@ func clear() -> void:
 	switch_weapon = false
 
 
+## The way the player's camera looks (world, unit): the orbit's view in 3rd
+## person (look_pitch + DragonCamera.REST_PITCH), the head's in first
+## person. Climbing steers by it (DragonClimb.forward_on).
+func view_direction() -> Vector3:
+	var p := look_pitch + (0.0 if first_person else DragonCamera.REST_PITCH)
+	return -Basis.from_euler(Vector3(p, look_yaw, 0.0)).z
+
+
 ## Horizontal world direction the move keys ask for (zero if none), length 0..1.
 func wanted_direction() -> Vector3:
 	if move == Vector2.ZERO:

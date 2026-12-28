@@ -105,6 +105,7 @@ var climbs := false
 var _wall_normal := Vector3.ZERO
 ## Puppets: the normal of the surface it is seen climbing (posing only).
 var _puppet_climb_normal := Vector3.ZERO
+var _ceiling_normal := Vector3.ZERO
 
 ## Puppets only: the last network state said this dragon is dead.
 var _puppet_dead := false
@@ -388,7 +389,17 @@ func _do_physics_process(delta: float) -> void:
 	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND and knock == Vector3.ZERO else 0.0
 	move_and_slide()
 	_wall_normal = get_wall_normal() if is_on_wall() else Vector3.ZERO
+	_ceiling_normal = _ceiling_hit() if is_on_ceiling() else Vector3.ZERO
 	motion.velocity = velocity - knock - storm_gust
+
+
+## The normal of the roof the body was pushed against in its last move.
+func _ceiling_hit() -> Vector3:
+	for i in get_slide_collision_count():
+		var nrm := get_slide_collision(i).get_normal()
+		if nrm.y < -0.3:
+			return nrm
+	return Vector3.ZERO
 
 
 ## The slow of the ground patches its feet are in (this machine's copy of
@@ -429,8 +440,19 @@ func _do_process(_delta: float) -> void:
 	anim.mode = motion.mode
 	# Climbing: the legs crawl the way it moves over the surface.
 	var held := _climb_normal()
-	anim.climb_move = ClimbPose.motion_on(motion.velocity, held, motion.forward())
-	anim.climb_reach = _capsule().x + DragonClimb.HOLD
+	var heading := _climb_heading(held)
+	anim.climb_move = ClimbPose.motion_on(motion.velocity, held, motion.forward(), heading)
+	anim.climb_reach = _climb_reach(held)
+	if held != Vector3.ZERO:
+		# Each foot finds the surface under it; the body lies on their
+		# normals facing its heading (gecko_climb.md), in the node's frame
+		# (the node only turns by the yaw).
+		var body_n := _climb_feet(anim, held, heading)
+		anim.climb_basis = Basis(Vector3.UP, motion.yaw).inverse() * ClimbPose.body_basis(body_n, heading)
+		anim.has_climb_basis = true
+	else:
+		anim.climb_feet.clear()
+		anim.climb_bend = 0.0
 	anim.speed = anim.climb_move.length() if motion.mode == DragonMode.CLING else motion.horizontal_speed()
 	anim.vertical_speed = motion.velocity.y
 	anim.ground_pitch = _ground_pitch() if motion.mode == DragonMode.GROUND else 0.0
@@ -574,29 +596,45 @@ func _climb_surface(move: Vector2) -> Dictionary:
 	var cap := _capsule()
 	var centre := global_position + Vector3.UP * cap.y
 	var climbing := motion.mode == DragonMode.CLING
-	var reach := cap.x + (DragonClimb.LOSE if climbing else DragonClimb.GRAB) + 0.2
 	var space := get_world_3d().direct_space_state
 	var fwd := motion.forward()
-	var best := {}
+	var found: Array[Dictionary] = []
 	var n := motion.climb_normal
 	var rays: Array[Vector3] = [fwd]
 	var lower := Vector3.ZERO
 	if climbing and n != Vector3.ZERO:
+		# Toward the surface, a little up, down and to each side of it (round
+		# a corner), and along the heading (onto a roof or wall ahead).
+		# docs/design/gecko_climb.md.
 		var u := DragonClimb.up_along(n, fwd)
+		var side := (-n).cross(u).normalized()
 		lower = (-n - u * 0.6).normalized()
-		rays = [-n, (-n + u * 0.6).normalized(), lower, fwd]
+		rays = [-n, (-n + u * 0.6).normalized(), lower, (-n + side * 0.6).normalized(), (-n - side * 0.6).normalized(), fwd]
+		if motion.climb_heading != Vector3.ZERO:
+			rays.append(motion.climb_heading)
+	if not climbing and motion.velocity.y > DragonClimb.ROOF_GRAB_SPEED:
+		rays.append(Vector3.UP)  # flying or jumping up into a roof
 	for dir in rays:
+		# From the capsule's surface along the ray: a roof over its top is as
+		# near as a wall at its side.
+		var extent := DragonClimb.capsule_extent(dir, cap.x, cap.y)
+		var reach := extent + (DragonClimb.LOSE if climbing else DragonClimb.GRAB) + 0.2
 		var hit := _terrain_ray(space, centre, centre + dir * reach)
 		if hit.is_empty():
 			continue
-		var s := DragonClimb.ray_surface(centre, hit["position"], hit["normal"], cap.x)
+		var s := DragonClimb.ray_surface(centre, hit["position"], hit["normal"], extent)
 		if dir == lower and DragonClimb.is_floor(s):
 			continue  # the ground at the foot of the wall, not a way on
-		best = DragonClimb.nearer(best, s)
+		found.append(s)
 	if _wall_normal != Vector3.ZERO:
 		# Pressed against it: the body touches it (where the rays may miss,
 		# as at the curved foot of a wall).
-		best = DragonClimb.nearer(best, {"gap": 0.0, "normal": _wall_normal, "at_y": centre.y, "top": INF})
+		found.append({"gap": 0.0, "normal": _wall_normal, "at_y": centre.y, "top": INF})
+	if _ceiling_normal != Vector3.ZERO:
+		# Pressed up against a roof (flying or jumping into it).
+		found.append({"gap": 0.0, "normal": _ceiling_normal, "at_y": centre.y, "top": INF, "pressed": true})
+	var best := DragonClimb.blended(found)
+	var reach := cap.x + (DragonClimb.LOSE if climbing else DragonClimb.GRAB) + 0.2
 	if find_trunk.is_valid():
 		var t: Dictionary = find_trunk.call(centre, reach)
 		if not t.is_empty():
@@ -632,14 +670,77 @@ func _terrain_ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) 
 func _climb_normal() -> Vector3:
 	if motion.mode != DragonMode.CLING:
 		return Vector3.ZERO
-	if simulated:
-		return motion.climb_normal
+	if simulated or motion.climb_normal != Vector3.ZERO:
+		return motion.climb_normal  # a puppet's comes in its network state
 	var cap := _capsule()
 	var centre := global_position + Vector3.UP * cap.y
 	var hit := _terrain_ray(get_world_3d().direct_space_state, centre, centre + motion.forward() * (cap.x + DragonClimb.LOSE))
 	# A plain trunk has no collision: it faces into it.
 	_puppet_climb_normal = hit["normal"] if not hit.is_empty() else -motion.forward()
 	return _puppet_climb_normal
+
+
+## The way the climbing body faces along the surface with `normal` (for
+## the animator): the held heading, or up the surface.
+func _climb_heading(normal: Vector3) -> Vector3:
+	if normal == Vector3.ZERO:
+		return Vector3.ZERO
+	if motion.climb_heading != Vector3.ZERO:
+		return DragonClimb.heading_on(normal, motion.climb_heading)
+	return DragonClimb.up_along(normal, motion.forward())
+
+
+## A ray along -normal under each foot's place (visual, every machine):
+## sets the animator's `climb_feet` (m the surface there lies further than
+## the flat plane through the held one) and `climb_bend` (the front pair's
+## normal against the hind pair's, about the body's right); returns the
+## body's normal, the held one blended with the feet's.
+func _climb_feet(anim: DragonAnimator, normal: Vector3, heading: Vector3) -> Vector3:
+	if not is_inside_tree() or anim.climb_reach <= 0.0:
+		return normal
+	var body := ClimbPose.body_basis(normal, heading)
+	var pivot := global_position + Vector3.UP * def.leg_length
+	var space := get_world_3d().direct_space_state
+	var above := def.leg_length
+	var sum := normal * 2.0
+	var front := Vector3.ZERO
+	var hind := Vector3.ZERO
+	for leg: StringName in DragonRig.LEGS:
+		var side := 1.0 if leg == &"fr" or leg == &"hr" else -1.0
+		var fore := leg == &"fl" or leg == &"fr"
+		var spot := pivot + body * Vector3(side * def.body_radius * 1.2, 0.0, def.body_length * (-0.3 if fore else 0.3))
+		var start := spot + normal * above
+		var hit := _terrain_ray(space, start, start - normal * (above + anim.climb_reach + def.leg_length))
+		if hit.is_empty():
+			anim.climb_feet[leg] = 0.0
+			continue
+		var depth := (start - (hit["position"] as Vector3)).dot(normal) - above
+		anim.climb_feet[leg] = clampf(depth - anim.climb_reach, -0.4 * def.leg_length, 0.4 * def.leg_length)
+		var n: Vector3 = hit["normal"]
+		sum += n
+		if fore:
+			front += n
+		else:
+			hind += n
+	anim.climb_bend = 0.0
+	if front != Vector3.ZERO and hind != Vector3.ZERO:
+		anim.climb_bend = clampf(hind.normalized().signed_angle_to(front.normalized(), body.x), -ClimbPose.BEND_MAX, ClimbPose.BEND_MAX)
+	return sum.normalized()
+
+
+## How far the held surface is from the drawn body's pivot (m, the animator's
+## `climb_reach`): a ray from the pivot along -normal (a roof is up the
+## capsule, a wall beside it); the capsule's radius and the hold if none.
+func _climb_reach(normal: Vector3) -> float:
+	var cap := _capsule()
+	var fallback := cap.x + DragonClimb.HOLD
+	if normal == Vector3.ZERO or not is_inside_tree():
+		return fallback
+	var pivot := global_position + Vector3.UP * def.leg_length
+	var hit := _terrain_ray(get_world_3d().direct_space_state, pivot, pivot - normal * (cap.y * 2.0 + DragonClimb.LOSE))
+	if hit.is_empty():
+		return fallback
+	return pivot.distance_to(hit["position"])
 
 
 ## Lying dead: the vitals say so (the server's real ones, or the owner's

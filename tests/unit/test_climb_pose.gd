@@ -29,7 +29,7 @@ func run_for(seconds: float) -> void:
 ## Each bone's model-space transform as drawn (DragonModel: pivot at leg
 ## height turned by the body's pitch and roll, the skeleton under it).
 func posed() -> Array[Transform3D]:
-	var pivot := Transform3D(Basis.from_euler(Vector3(anim.body_pitch, 0.0, anim.body_roll)),
+	var pivot := Transform3D(anim.pose_basis(),
 			Vector3(anim.body_shift.x, def.leg_length + anim.body_bob + anim.body_shift.y, anim.body_shift.z))
 	var skeleton := pivot * Transform3D(Basis.IDENTITY, Vector3(0.0, -def.leg_length, 0.0))
 	var out: Array[Transform3D] = []

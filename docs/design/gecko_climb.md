@@ -50,9 +50,12 @@ legs' gait). What is not said here stays as there.
 While climbing, the dragon has a **surface frame**: `normal` (out of the
 surface, smoothed) and `heading` (the body's forward, lying on the surface).
 `DragonMotion` gets `climb_heading: Vector3` beside `climb_normal`.
-`motion.yaw` stays the flat heading for every system that uses it (eye,
-mouth, aim, AI): the yaw of the heading laid flat, or of −normal when the
-heading is nearly vertical.
+`motion.yaw` still faces into the surface while climbing (set at once,
+flat −normal; kept under a roof), so the node's yaw and the normal give the
+old pitch, and the heading turns the drawn body about the normal. The
+animator gets `climb_basis` (`ClimbPose.body_basis` in the node's frame)
+and eases toward it (`CLIMB_TURN` 8/s); `pose_basis()` is the pivot's basis
+(the model uses it, and the belly's shift).
 
 `ClimbPose.body_basis(normal, heading) -> Basis` (plain): Y = normal, −Z =
 heading. The model's pivot takes this basis (relative to the node's yaw)
@@ -90,9 +93,20 @@ move check sees the same path.
   (smoothed, about 0.15 s). Chest and hips pitch apart by the difference
   between the front pair's and the hind pair's normals, shared out over the
   spine bones, so the body bends over a bulge and into a hollow.
-- **Server.** The held normal is the average of the hits of the rays it
-  already casts (toward the surface, above, below, forward), weighted by
-  nearness, so the crawl's way and the hold follow the curve too.
+- **Server.** The held normal is the blend of the hits of its rays (toward
+  the surface, up, down and to each side of it, forward, along the heading),
+  those within `BLEND` 0.5 m of the nearest, weighted toward it, never the
+  ground at a wall's foot (`DragonClimb.blended`), so the crawl's way and the
+  hold follow the curve too and turn round an inside corner.
+- **Done in task 2:** each foot's ray gives the animator `climb_feet` (how
+  much further the surface lies there than the flat plane, ±0.4 leg
+  lengths) and `climb_bend` (front pair's normal against the hind pair's,
+  at most `BEND_MAX` 0.6 rad: the hips take half, the chest the rest); the
+  body's normal is the held one blended with the four feet's. The reach the
+  belly is drawn down by is a ray from the pivot along −normal, so under a
+  roof the body is drawn up the capsule to it. Before the camera rolls
+  (task 3), the look must turn up at a wall-to-roof corner; the rolling
+  camera does that by itself.
 
 ### Corners and roofs
 

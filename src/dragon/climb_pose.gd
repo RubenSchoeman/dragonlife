@@ -39,6 +39,9 @@ const WAVE_HIPS := 0.6
 const TAIL_HANG := 0.85
 ## The tail never lies closer to the surface than this (rad off it).
 const TAIL_CLEAR := 0.08
+## The spine bends over a curve at most this much (rad, the chest against
+## the hips: gecko_climb.md).
+const BEND_MAX := 0.6
 ## Looking up the surface, the head lifts this much off it (rad).
 const HEAD_UP := 0.15
 
@@ -50,13 +53,31 @@ static func leg_phase(stride: float, leg: StringName) -> float:
 
 ## The way the climber moves over its surface, in body space as
 ## Vector2(across, up the body): +x right, +y toward the head. Zero standing
-## still. `velocity` is in the world; `normal` and `facing` as DragonClimb's.
-static func motion_on(velocity: Vector3, normal: Vector3, facing: Vector3) -> Vector2:
+## still. `velocity` is in the world; `normal` and `facing` as DragonClimb's;
+## `heading`: the way the body faces along the surface (zero: up it).
+static func motion_on(velocity: Vector3, normal: Vector3, facing: Vector3, heading := Vector3.ZERO) -> Vector2:
 	if normal == Vector3.ZERO:
 		return Vector2.ZERO
-	var u := DragonClimb.up_along(normal, facing)
+	var u := heading if heading != Vector3.ZERO else DragonClimb.up_along(normal, facing)
 	var right := (-normal).cross(u).normalized()
 	return Vector2(velocity.dot(right), velocity.dot(u))
+
+
+## The climbing body's orientation (world): +Y out of the surface along
+## `normal`, -Z along `heading` (laid on the surface), so the belly lies on
+## it and the head points the way the body faces (docs/design/gecko_climb.md).
+static func body_basis(normal: Vector3, heading: Vector3) -> Basis:
+	var y := normal.normalized()
+	var f := DragonClimb.heading_on(y, heading)
+	var z := -f
+	var x := y.cross(z).normalized()
+	return Basis(x, y, x.cross(y)).orthonormalized()
+
+
+## World down in the body's frame `body` (a basis in a frame whose up is the
+## world's), for the tail's hang.
+static func gravity_in(body: Basis) -> Vector3:
+	return body.inverse() * Vector3.DOWN
 
 
 ## How far (m) out to the side of its leg's top a sprawled foot rests on a
@@ -149,7 +170,11 @@ static func gravity_in_body(pitch: float) -> Vector3:
 ## line straight back along the body, under a body pitched `pitch`: along
 ## the surface on a wall, hanging off it under a roof, never into it.
 static func tail_hang(pitch: float) -> float:
-	var g := gravity_in_body(pitch)
+	return tail_hang_of(gravity_in_body(pitch))
+
+
+## As `tail_hang`, for world down `g` in body space.
+static func tail_hang_of(g: Vector3) -> float:
 	return maxf(atan2(g.y, g.z), TAIL_CLEAR)
 
 
