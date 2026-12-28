@@ -142,15 +142,32 @@ static func draw(ci: CanvasItem, icon: StringName, c: Vector2, r: float, color: 
 ## A dark pie over a slot showing `fraction` (0..1) of a cooldown still to
 ## go, shrinking clockwise from the top.
 static func sweep(ci: CanvasItem, c: Vector2, r: float, fraction: float, color: Color = Color(0, 0, 0, 0.6)) -> void:
-	if fraction <= 0.0:
+	if fraction >= 1.0:
+		ci.draw_circle(c, r, color)
 		return
+	var pts := sweep_points(c, r, fraction)
+	if not pts.is_empty():
+		ci.draw_colored_polygon(pts, color)
+
+
+## Shortest arc (px) a cooldown pie is drawn with: a thinner sliver cannot be
+## triangulated (Godot logs an error each time, at the end of a cooldown).
+const SWEEP_MIN_ARC := 1.0
+
+
+## The pie's outline for `sweep` (centre first), or empty when there is
+## nothing to draw or the sliver is too thin to fill.
+static func sweep_points(c: Vector2, r: float, fraction: float) -> PackedVector2Array:
+	var f := minf(fraction, 1.0)
+	if f <= 0.0 or TAU * f * r < SWEEP_MIN_ARC:
+		return PackedVector2Array()
 	var pts := PackedVector2Array([c])
-	var steps := maxi(ceili(32.0 * fraction), 2)
-	var start := -PI * 0.5 + TAU * (1.0 - fraction)
+	var steps := maxi(ceili(32.0 * f), 2)
+	var start := -PI * 0.5 + TAU * (1.0 - f)
 	for i in steps + 1:
-		var a := start + TAU * fraction * i / steps
+		var a := start + TAU * f * i / steps
 		pts.append(c + Vector2(cos(a), sin(a)) * r)
-	ci.draw_colored_polygon(pts, color)
+	return pts
 
 
 ## A ring of `fraction` (0..1) from the top, clockwise, over a dark full ring.
