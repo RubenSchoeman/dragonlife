@@ -300,3 +300,21 @@ func test_heavy_tail_and_long_sweep() -> void:
 	assert_eq(d.tail_arc, grown.tail_arc, "and the arc")
 	assert_eq(UpgradeRules.shown(&"tail", d, null), ["Tail sweep damage", d.tail_damage])
 	assert_eq(UpgradeRules.shown(&"sweep", d, null), ["Tail sweep reach (m)", d.tail_reach])
+
+
+func test_storm_wings_and_tempest() -> void:
+	var storm := UpgradeRules.by_id(&"storm_wings")
+	var tempest := UpgradeRules.by_id(&"tempest")
+	assert_not_null(storm, "content has a gust strength upgrade")
+	assert_not_null(tempest, "content has a gust reach upgrade")
+	assert_eq(UpgradeRules.group_of(storm), &"gust")
+	assert_eq(UpgradeRules.group_of(tempest), &"tempest")
+	var grown := DragonDef.new()
+	var d := UpgradeRules.apply(grown, {"storm_wings": 2, "tempest": 3})
+	assert_almost_eq(d.gust_knock, grown.gust_knock * (1.0 + 2.0 * storm.gust), 0.0001, "blows harder")
+	assert_almost_eq(d.gust_down, grown.gust_down * (1.0 + 2.0 * storm.gust), 0.0001, "keeps them down longer")
+	assert_almost_eq(d.gust_reach, grown.gust_reach * (1.0 + 3.0 * tempest.tempest), 0.0001, "reaches further")
+	assert_eq(d.gust_arc, grown.gust_arc, "the cone is as wide")
+	assert_eq(d.tail_knock, grown.tail_knock, "the tail is left alone")
+	assert_eq(UpgradeRules.shown(&"gust", d, null), ["Wing gust push (m/s)", d.gust_knock])
+	assert_eq(UpgradeRules.shown(&"tempest", d, null), ["Wing gust reach (m)", d.gust_reach])

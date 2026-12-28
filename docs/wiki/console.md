@@ -19,6 +19,7 @@ These are the most useful ones for playing and testing.
 | `climb` | What your dragon is climbing (surface, speed, stamina) |
 | `climb pit [depth]` | Dig a steep shaft round your dragon to practise climbing out (default 10 m) |
 | `tail` | Sweep the tail now, as a press of **Z** |
+| `gust` | Beat the wings in a gust now, as a press of **V** |
 | `level [radius]` | Level the ground round your dragon to a flat floor at its feet (host; default as a tail sweep) |
 | `setvital <bar> <value>` | Set a bar (`health`, `food`, `water`, `stamina`, `energy`) |
 | `hurt <n>` / `kill` / `respawn` | Take damage, die, start the next life now |
@@ -59,7 +60,7 @@ These are the most useful ones for playing and testing.
 | `patch list` | The kinds of patch |
 | `patch <kind> [m]` | Lay a patch on the land or water that far ahead (6 m); ice only on water |
 | `patch clear`, `patch limit <n>` | Take every patch away; patches at once (400) |
-| `effect <burn\|wet\|frozen\|slowed\|clear> [s]` | Put a status on yourself for that long (5 s), or clear them all |
+| `effect <burn\|wet\|frozen\|slowed\|down\|clear> [s]` | Put a status on yourself for that long (5 s), or clear them all (`down`: knock your human down) |
 | `castles [radius]`, `castle info [id]` | The castles near you; one castle's details |
 | `castle walls [id]`, `castle hit <piece> <amount>`, `castle break <piece\|all>` | Each piece's health; damage or break a piece of the nearest castle (see [Castles](castles.md)) |
 | `castle clear` | You kill every human of the nearest castle (come within 600 m first): it is cleared, with the XP |

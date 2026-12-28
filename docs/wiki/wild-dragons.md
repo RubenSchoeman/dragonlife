@@ -33,7 +33,7 @@ The **hunt sense** (**H**) shows wild dragons in red. See [Food and hunting](foo
 
 ## Fighting
 
-Bites (**Left mouse**), claw strikes (**Right mouse**), tail sweeps (**Z**) and abilities (**Q**) hurt dragons as they hurt animals. The tail sweep hits everything behind and beside you at once and knocks it back (smaller dragons further); earth dragons' club tails hit hardest, water dragons' long tails reach furthest. Every dragon is hit as a ball round its body, so small dragons are small targets.
+Bites (**Left mouse**), claw strikes (**Right mouse**), tail sweeps (**Z**) and abilities (**Q**) hurt dragons as they hurt animals. The tail sweep hits everything behind and beside you at once and knocks it back (smaller dragons further); earth dragons' club tails hit hardest, water dragons' long tails reach furthest. Every dragon is hit as a ball round its body, so small dragons are small targets. A **wing gust** (**V**) hurts nothing, but blows another dragon back (a bigger one barely moves); dragons are never knocked down by it.
 
 Rough numbers for an adult player (see [Dragon species](dragon-species.md) for each species' bite and claw):
 

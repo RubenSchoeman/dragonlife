@@ -1340,3 +1340,5 @@ Design note `docs/design/wing_gust.md`. Task 1 (design):
 - **Human players' push on the owner's machine** (they are client-predicted), sent by a `gust_hit` RPC like the tail's `tail_hit`; the server keeps the knocked-down time (weapons refused) and allows the push in the move check. The tail sweep uses it too, so human players are now pushed by it.
 - **Two upgrade groups, `gust` (`storm_wings`: knock and down time) and `tempest` (reach)**, one stat line each as `UpgradeRules.group_of` wants (the ROADMAP had one `gust` group for both).
 - **Protocol 41**, no save change (pushes and knocked-down times are not saved).
+- **The server keeps a human player's knocked-down time in its `NetPlayer.effects`** (already stepped every tick for burning), not a new tick counter; `WeaponService.apply` refuses everything but letting go while it runs. The push widens the move check through `wind_slack` (task 4).
+- **A thrown player rider from a standing horse is not hurt** (`RideRules.throw_damage` at the riding speed, as when the horse dies); NPC riders always lose 10 % (20 % at a gallop).

@@ -6,7 +6,7 @@ extends Resource
 ## Read by UpgradeRules. See docs/design/levelling.md.
 
 ## The groups an upgrade can change (the field names below).
-const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &"ability", &"hunger", &"climb", &"senses", &"zoom", &"tail", &"sweep", &"size"]
+const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &"ability", &"hunger", &"climb", &"senses", &"zoom", &"tail", &"sweep", &"gust", &"tempest", &"size"]
 
 @export var id: StringName
 @export var display_name := ""
@@ -41,6 +41,10 @@ const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &
 @export var tail := 0.0
 ## The tail sweep's reach, and so the disc it levels (Long sweep).
 @export var sweep := 0.0
+## The wing gust's push and knocked-down time (Storm wings).
+@export var gust := 0.0
+## The wing gust's reach (Tempest).
+@export var tempest := 0.0
 ## Body size: every length, reach and the model, as a growth stage's
 ## `size` does (an extra on another group: Tough hide).
 @export var size := 0.0
