@@ -315,7 +315,7 @@ func _step_climb(input: DragonInput, sprint: bool, flap_pressed: bool, on_floor:
 	# The surface found is eased first (it may flick between the faces of an
 	# edge from tick to tick), then the held normal turns toward it.
 	_edge_target = n if old == Vector3.ZERO or _edge_target == Vector3.ZERO \
-			else _edge_target.slerp(n, 1.0 - exp(-DragonClimb.EDGE_EASE * delta)).normalized()
+			else DragonClimb.ease_toward(_edge_target, n, 1.0 - exp(-DragonClimb.EDGE_EASE * delta))
 	n = DragonClimb.turn_normal(old, _edge_target, DragonClimb.EDGE_TURN * delta)
 	if old != Vector3.ZERO and climb_heading != Vector3.ZERO:
 		climb_heading = DragonClimb.carry_heading(old, n, climb_heading)

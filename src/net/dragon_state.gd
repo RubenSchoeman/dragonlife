@@ -278,8 +278,8 @@ static func interpolate(a: DragonState, b: DragonState, t: float) -> DragonState
 	s.look_yaw = wrapf(lerp_angle(a.look_yaw, b.look_yaw, t), -PI, PI)
 	s.look_pitch = lerpf(a.look_pitch, b.look_pitch, t)
 	if a.climb_normal != Vector3.ZERO and b.climb_normal != Vector3.ZERO:
-		s.climb_normal = a.climb_normal.slerp(b.climb_normal, t).normalized()
-		s.climb_heading = DragonClimb.heading_on(s.climb_normal, a.climb_heading.slerp(b.climb_heading, t))
+		s.climb_normal = DragonClimb.ease_toward(a.climb_normal, b.climb_normal, t)
+		s.climb_heading = DragonClimb.heading_on(s.climb_normal, DragonClimb.ease_toward(a.climb_heading, b.climb_heading, t))
 	return s
 
 

@@ -733,7 +733,7 @@ func _tip_over_ledge() -> void:
 		_mantle_tip = 0.0
 		return
 	_mantle_tip = ClimbPose.mantle_tip(global_position.y + def.leg_length, motion.mantle_floor_y, def.body_length, def.leg_length)
-	motion.climb_normal = motion.mantle_wall.slerp(Vector3.UP, _mantle_tip).normalized()
+	motion.climb_normal = DragonClimb.ease_toward(motion.mantle_wall, Vector3.UP, _mantle_tip)
 
 
 ## The way the climbing body faces along the surface with `normal` (for

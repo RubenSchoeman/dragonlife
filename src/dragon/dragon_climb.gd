@@ -149,6 +149,22 @@ static func turn_normal(old: Vector3, target: Vector3, max_turn: float) -> Vecto
 	return old.rotated(axis.normalized(), max_turn).normalized()
 
 
+## Unit vector `from` turned toward `to` by share `weight` of the angle
+## between them. Like Vector3.slerp, but safe when they are nearly the same
+## or opposite (Godot's slerp then turns about an axis that is not quite
+## unit length and logs an error: owner play-test 2026-12-28).
+static func ease_toward(from: Vector3, to: Vector3, weight: float) -> Vector3:
+	if from == Vector3.ZERO or to == Vector3.ZERO:
+		return to
+	var angle := from.angle_to(to)
+	if angle < 0.001:
+		return to.normalized()
+	var axis := from.cross(to)
+	if axis.length() < 0.001:
+		axis = from.cross(Vector3.RIGHT if absf(from.x) < 0.9 else Vector3.FORWARD)
+	return from.rotated(axis.normalized(), angle * clampf(weight, 0.0, 1.0)).normalized()
+
+
 ## `heading` carried from a surface with normal `from` onto one with normal
 ## `to` by the same turn, so going over an edge it keeps going the same way
 ## over the body (north under a roof becomes up its side face).

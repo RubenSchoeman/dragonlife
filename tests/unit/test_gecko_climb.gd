@@ -172,3 +172,16 @@ func test_the_head_reaches_further() -> void:
 	assert_almost_eq(DragonAnimator.LOOK_YAW_MAX, 2.1, 0.001, "120° to each side")
 	assert_gt(DragonAnimator.LOOK_PITCH_MAX, 1.2)
 	assert_gt(DragonAnimator.LOOK_GIVE_UP, DragonAnimator.LOOK_YAW_MAX + 0.5)
+
+
+## Owner play-test 2026-12-28: easing the held normal between two nearly
+## equal directions logged "axis must be normalized" (Vector3.slerp).
+func test_easing_a_normal_is_safe_when_nearly_equal_or_opposite() -> void:
+	var a := Vector3(-1, 0, 0)
+	var b := Vector3(-1, 0.0004, 0.0003).normalized()
+	assert_almost_eq(DragonClimb.ease_toward(a, b, 0.5).length(), 1.0, 0.0001)
+	var flip := DragonClimb.ease_toward(Vector3.UP, Vector3.DOWN, 0.5)
+	assert_almost_eq(flip.length(), 1.0, 0.0001)
+	assert_almost_eq(flip.dot(Vector3.UP), 0.0, 0.01, "half way over")
+	var mid := DragonClimb.ease_toward(Vector3.DOWN, WALL, 0.5)
+	assert_almost_eq(mid.angle_to(Vector3.DOWN), PI * 0.25, 0.001)
