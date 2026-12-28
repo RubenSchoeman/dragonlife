@@ -136,7 +136,7 @@ func test_tail_sweep_travels() -> void:
 	assert_true(b.tailing, "puppets see the sweep (FLAG3_TAIL)")
 	assert_true(b.first_person, "beside the first-person flag in the third byte")
 	assert_true(a.duplicate_state().tailing)
-	assert_eq(a.pack().size(), DragonState.SIZE, "still 32 bytes")
+	assert_eq(a.pack().size(), DragonState.SIZE, "still one size")
 
 
 func test_wing_gust_travels() -> void:
@@ -152,7 +152,7 @@ func test_wing_gust_travels() -> void:
 	var c := DragonState.unpack(a.pack())
 	assert_true(c.down and c.gusting, "a knocked-down human (FLAG3_DOWN) beside it")
 	assert_true(a.duplicate_state().down)
-	assert_eq(a.pack().size(), DragonState.SIZE, "still 32 bytes")
+	assert_eq(a.pack().size(), DragonState.SIZE, "still one size")
 
 
 func test_first_person_travels() -> void:

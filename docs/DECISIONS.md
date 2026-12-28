@@ -1351,3 +1351,20 @@ Design note `docs/design/wing_gust.md`. Task 1 (design):
 | A place to test | A flat test level (`--testlevel`, `TEST_LEVEL` in scenarios; docs/design/test_level.md) with a wall, pillar, roof, steps and ramps, no trees | Owner: trees often hid the dragon in screenshots of movement and abilities; test there first, then in the real world |
 | How the test level is chosen | A reserved seed (−1) that `World` turns into `TestLevelShape` and a one-biome set | Peers already make terrain from the seed, so multiplayer works with no protocol change; real seeds are 1 and up |
 | What it leaves out | Its one biome (the plains look) has no flora or ancient tree, and nothing else uses it, so castles, farms, roads, nests and wild dragons never appear | No special cases in those systems |
+
+## Owner request 2026-12-28 (`feature/gecko-climb`): gecko climbing, rest and sleep
+
+Design note: `docs/design/gecko_climb.md`.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Camera roll | Fully, upside down on a ceiling, 3rd and 1st person; no level-horizon option unless asked | Owner's answer |
+| Steering on a surface | The look steers: W crawls where the camera looks along the surface, the body turns that way; A/D strafe | Owner's answer; one rule for walls, curves and ceilings |
+| Body orientation | A full surface frame (normal + heading on it) instead of pitch and roll on the flat yaw; the normal averaged from a ray under each foot | A single centre ray's normal and a flat foot plane cannot follow curves or lie under a roof |
+| Network | Climb normal (octahedral, 2 bytes) and heading twist (half float) in `DragonState` (32 → 36 bytes); resting and sleeping flags; protocol bump | A puppet's forward ray no longer finds the surface once the dragon can face along it |
+| Head range | Yaw 2.1, pitch up 1.3, down 1.0 rad, in the chest's frame, everywhere | Owner: "follow camera aim" everywhere, far |
+| Rest | Still on a surface for 1 s: no stamina cost, stamina recovers | Owner's answer |
+| Sleep key | Z (`tail`) sleeps only while resting on a surface; elsewhere it stays the tail sweep | Owner chose Z; it is already the tail key |
+| Sleep gains | Food and water × 0.5, stamina and health recovery × 2 | Owner's answer |
+| Waking | Z or any damage (also losing the surface, death); move keys do nothing asleep | Owner's answer; a hit never lands on a dragon stuck at × 8 |
+| Time × 8 | While every player is a sleeping dragon (also multiplayer); only the clock speeds up | Owner's answer; vitals stay per real second, so sleep costs little food per game hour |

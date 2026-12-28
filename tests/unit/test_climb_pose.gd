@@ -29,7 +29,7 @@ func run_for(seconds: float) -> void:
 ## Each bone's model-space transform as drawn (DragonModel: pivot at leg
 ## height turned by the body's pitch and roll, the skeleton under it).
 func posed() -> Array[Transform3D]:
-	var pivot := Transform3D(Basis.from_euler(Vector3(anim.body_pitch, 0.0, anim.body_roll)),
+	var pivot := Transform3D(anim.pose_basis(),
 			Vector3(anim.body_shift.x, def.leg_length + anim.body_bob + anim.body_shift.y, anim.body_shift.z))
 	var skeleton := pivot * Transform3D(Basis.IDENTITY, Vector3(0.0, -def.leg_length, 0.0))
 	var out: Array[Transform3D] = []
@@ -245,3 +245,54 @@ func test_on_the_ground_nothing_changes() -> void:
 	assert_almost_eq((anim.rotations[&"hips"] as Quaternion).get_angle(), 0.0, 0.0001)
 	var upper := anim.rotations[&"leg_fl_upper"] as Quaternion
 	assert_almost_eq((upper * Vector3.RIGHT).y, 0.0, 0.0001, "No turn out on the ground")
+
+
+## Owner play-test 2026-12-28 (gecko-climb): heading sideways and down a
+## wall, the tail folded up off it (gravity toward the head read as "hang
+## forward"). It lies back along the surface, curling toward the ground.
+func test_the_tail_lies_along_a_wall_whichever_way_the_body_heads() -> void:
+	var wall := Vector3(0, 0, 1)
+	for heading: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3(1, 0, 0), Vector3(0.84, -0.55, 0).normalized(), Vector3(-0.6, 0.8, 0)]:
+		var g := ClimbPose.gravity_in(ClimbPose.body_basis(wall, heading))
+		assert_almost_eq(ClimbPose.tail_hang_of(g), ClimbPose.TAIL_CLEAR, 0.02, "along the wall heading %s" % heading)
+	var east := ClimbPose.gravity_in(ClimbPose.body_basis(wall, Vector3(1, 0, 0)))
+	assert_almost_eq(absf(ClimbPose.tail_side_of(east)), ClimbPose.TAIL_SIDE, 0.01, "across: curls toward the ground")
+	var up := ClimbPose.gravity_in(ClimbPose.body_basis(wall, Vector3.UP))
+	assert_almost_eq(ClimbPose.tail_side_of(up), 0.0, 0.01, "heading up: straight back")
+	var roof := ClimbPose.gravity_in(ClimbPose.body_basis(Vector3.DOWN, Vector3(0, 0, -1)))
+	assert_almost_eq(ClimbPose.tail_hang_of(roof), PI * 0.5, 0.01, "under a roof it hangs straight down")
+	assert_almost_eq(ClimbPose.tail_side_of(roof), 0.0, 0.01)
+
+
+## Owner play-test 2026-12-28: topping out, the dragon stood up on its hind
+## legs with its front feet off the ledge. The body tips forward onto the
+## ledge as it rises past the lip, flat by the time it stands on it.
+func test_topping_out_tips_the_body_onto_the_ledge() -> void:
+	var length := 2.4
+	var leg := 1.0
+	var floor_y := 10.0
+	assert_eq(ClimbPose.mantle_tip(floor_y - 2.0, floor_y, length, leg), 0.0, "well under the lip: still on the wall")
+	var mid := ClimbPose.mantle_tip(floor_y, floor_y, length, leg)
+	assert_true(mid > 0.3 and mid < 0.9, "pivot at the lip: half over (%.2f)" % mid)
+	assert_eq(ClimbPose.mantle_tip(floor_y + leg, floor_y, length, leg), 1.0, "standing height: flat on the ledge")
+	var n := Vector3(0, 0, 1).slerp(Vector3.UP, 1.0)
+	assert_almost_eq(DragonClimb.pitch_of(n), 0.0, 0.01, "lying flat, so standing up needs no pitch to undo")
+
+
+func test_the_hop_remembers_the_wall_and_forgets_it_after() -> void:
+	var m := DragonMotion.new(DragonDef.load_by_id(&"fire"))
+	m.surface = {"gap": DragonClimb.HOLD, "normal": Vector3(0, 0, 1), "at_y": 0.0, "top": INF}
+	m.start_cling()
+	var w := DragonInput.new()
+	w.move = Vector2(0, 1)
+	m.step(w, false, -10.0, 1.0 / 60.0)
+	m.surface["ledge"] = true
+	m.mantle_floor_y = 2.0
+	m.step(w, false, -10.0, 1.0 / 60.0)
+	assert_true(m.mantling(), "hopping over the ledge")
+	assert_almost_eq(m.mantle_wall.distance_to(Vector3(0, 0, 1)), 0.0, 0.001)
+	for i in 300:  # hauls up, then on onto the floor
+		m.step(w, true, -10.0, 1.0 / 60.0)
+	assert_false(m.mantling(), "landed")
+	assert_eq(m.mantle_wall, Vector3.ZERO)
+	assert_true(is_nan(m.mantle_floor_y))

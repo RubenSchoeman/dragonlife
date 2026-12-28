@@ -83,6 +83,9 @@ var display_pressed := false
 var bite_pressed := false
 var claw_pressed := false
 var tail_pressed := false
+## This tick the tail key went down while resting on a surface or asleep:
+## it sleeps or wakes instead of sweeping (DragonSleep; the server decides).
+var sleep_pressed := false
 var gust_pressed := false
 ## Breathing its breath ability this tick (ability key held, alive, bar not
 ## empty as far as this machine knows; puppets: the network flag).
@@ -105,6 +108,15 @@ var climbs := false
 var _wall_normal := Vector3.ZERO
 ## Puppets: the normal of the surface it is seen climbing (posing only).
 var _puppet_climb_normal := Vector3.ZERO
+var _ceiling_normal := Vector3.ZERO
+## Climbing: the spots the surface rays hit last tick ({point, normal}),
+## measured again this tick (Dragon._climb_surface).
+var _last_hits: Array[Dictionary] = []
+## Topping out: how far the body has tipped onto the ledge (0..1).
+var _mantle_tip := 0.0
+## Another player's dragon: resting / asleep, from its network state.
+var _puppet_resting := false
+var _puppet_asleep := false
 
 ## Puppets only: the last network state said this dragon is dead.
 var _puppet_dead := false
@@ -319,6 +331,8 @@ func _do_physics_process(delta: float) -> void:
 	# An egg only rocks: its keys do nothing else.
 	var egg := is_egg()
 	var inert := dead or egg
+	# Asleep: no key does anything but the tail key, which wakes it.
+	var asleep := vitals.asleep and not inert
 	wobbling = egg and not dead and (input.move != Vector2.ZERO or input.flap or input.descend)
 	var tired := vitals.exhausted or dead
 	motion.flap_allowed = not tired and stage.can_fly
@@ -335,16 +349,19 @@ func _do_physics_process(delta: float) -> void:
 	claw_anim = maxf(claw_anim - delta, 0.0)
 	tail_anim = maxf(tail_anim - delta, 0.0)
 	gust_anim = maxf(gust_anim - delta, 0.0)
-	bite_pressed = input.bite and not _bite_was and not inert
-	claw_pressed = input.claw and not _claw_was and not inert
+	bite_pressed = input.bite and not _bite_was and not inert and not asleep
+	claw_pressed = input.claw and not _claw_was and not inert and not asleep
 	tail_pressed = input.tail and not _tail_was and not inert
-	gust_pressed = input.gust and not _gust_was and not inert
+	gust_pressed = input.gust and not _gust_was and not inert and not asleep
+	sleep_pressed = tail_pressed and DragonSleep.takes_tail_key(motion.resting(), asleep)
+	if sleep_pressed:
+		tail_pressed = false
 	_bite_was = input.bite
 	_claw_was = input.claw
 	_tail_was = input.tail
 	_gust_was = input.gust
-	_update_ability(inert)
-	_update_display(inert or tired, delta)
+	_update_ability(inert or asleep)
+	_update_display(inert or tired or asleep, delta)
 	cooldowns.step(delta)
 	if bite_pressed:
 		bite_anim = BITE_ANIM
@@ -367,7 +384,7 @@ func _do_physics_process(delta: float) -> void:
 		return
 	# Dead or an egg: the input is ignored (look direction kept for the
 	# head). Displaying, it stands where it is.
-	var still := inert or display_anim > 0.0
+	var still := inert or asleep or display_anim > 0.0
 	if still:
 		_no_input.look_yaw = input.look_yaw
 		_no_input.look_pitch = input.look_pitch
@@ -380,6 +397,7 @@ func _do_physics_process(delta: float) -> void:
 		var step_input := _no_input if still else input
 		motion.surface = _climb_surface(step_input.move) if climbs and DragonClimb.wants_probe(motion.mode, step_input.move) and not inert else {}
 		motion.step(step_input, is_on_floor(), submersion(), delta)
+		_tip_over_ledge()
 	rotation.y = motion.yaw
 	var knock := effects.knock_velocity()
 	# A storm's wind shoves a flier about (the same on client and server).
@@ -388,7 +406,17 @@ func _do_physics_process(delta: float) -> void:
 	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND and knock == Vector3.ZERO else 0.0
 	move_and_slide()
 	_wall_normal = get_wall_normal() if is_on_wall() else Vector3.ZERO
+	_ceiling_normal = _ceiling_hit() if is_on_ceiling() else Vector3.ZERO
 	motion.velocity = velocity - knock - storm_gust
+
+
+## The normal of the roof the body was pushed against in its last move.
+func _ceiling_hit() -> Vector3:
+	for i in get_slide_collision_count():
+		var nrm := get_slide_collision(i).get_normal()
+		if nrm.y < -0.3:
+			return nrm
+	return Vector3.ZERO
 
 
 ## The slow of the ground patches its feet are in (this machine's copy of
@@ -429,8 +457,19 @@ func _do_process(_delta: float) -> void:
 	anim.mode = motion.mode
 	# Climbing: the legs crawl the way it moves over the surface.
 	var held := _climb_normal()
-	anim.climb_move = ClimbPose.motion_on(motion.velocity, held, motion.forward())
-	anim.climb_reach = _capsule().x + DragonClimb.HOLD
+	var heading := _climb_heading(held)
+	anim.climb_move = ClimbPose.motion_on(motion.velocity, held, motion.forward(), heading)
+	anim.climb_reach = _climb_reach(held)
+	if held != Vector3.ZERO:
+		# Each foot finds the surface under it; the body lies on their
+		# normals facing its heading (gecko_climb.md), in the node's frame
+		# (the node only turns by the yaw).
+		var body_n := _climb_feet(anim, held, heading)
+		anim.climb_basis = Basis(Vector3.UP, motion.yaw).inverse() * ClimbPose.body_basis(body_n, heading)
+		anim.has_climb_basis = true
+	else:
+		anim.climb_feet.clear()
+		anim.climb_bend = 0.0
 	anim.speed = anim.climb_move.length() if motion.mode == DragonMode.CLING else motion.horizontal_speed()
 	anim.vertical_speed = motion.velocity.y
 	anim.ground_pitch = _ground_pitch() if motion.mode == DragonMode.GROUND else 0.0
@@ -452,7 +491,13 @@ func _do_process(_delta: float) -> void:
 	_gust_seen = gt
 	anim.breathing = breathing
 	anim.displaying = display_anim > 0.0
-	var look := look_relative()
+	anim.mantling = motion.mantling()
+	anim.resting = is_resting()
+	anim.sleeping = is_asleep()
+	# The head turns toward the aim from the drawn body, however it lies
+	# (on a wall, under a roof, banking): docs/design/gecko_climb.md.
+	var look := DragonAnimator.look_in(Basis(Vector3.UP, motion.yaw) * anim.pose_basis(),
+			CameraFrame.dir(input.look_yaw, input.look_pitch))
 	anim.look_yaw = look.x
 	anim.look_pitch = look.y
 
@@ -574,29 +619,64 @@ func _climb_surface(move: Vector2) -> Dictionary:
 	var cap := _capsule()
 	var centre := global_position + Vector3.UP * cap.y
 	var climbing := motion.mode == DragonMode.CLING
-	var reach := cap.x + (DragonClimb.LOSE if climbing else DragonClimb.GRAB) + 0.2
 	var space := get_world_3d().direct_space_state
 	var fwd := motion.forward()
-	var best := {}
+	var found: Array[Dictionary] = []
+	var hits: Array[Dictionary] = []
 	var n := motion.climb_normal
 	var rays: Array[Vector3] = [fwd]
 	var lower := Vector3.ZERO
 	if climbing and n != Vector3.ZERO:
+		# Toward the surface, a little up, down and to each side of it (round
+		# a corner), and along the heading (onto a roof or wall ahead).
+		# docs/design/gecko_climb.md.
 		var u := DragonClimb.up_along(n, fwd)
+		var side := (-n).cross(u).normalized()
 		lower = (-n - u * 0.6).normalized()
-		rays = [-n, (-n + u * 0.6).normalized(), lower, fwd]
+		rays = [-n, (-n + u * 0.6).normalized(), lower, (-n + side * 0.6).normalized(), (-n - side * 0.6).normalized(), fwd]
+		if motion.climb_heading != Vector3.ZERO:
+			rays.append(motion.climb_heading)
+	if not climbing and motion.velocity.y > DragonClimb.ROOF_GRAB_SPEED:
+		rays.append(Vector3.UP)  # flying or jumping up into a roof
 	for dir in rays:
+		# From the capsule's surface along the ray: a roof over its top is as
+		# near as a wall at its side.
+		var extent := DragonClimb.capsule_extent(dir, cap.x, cap.y)
+		var reach := extent + (DragonClimb.LOSE if climbing else DragonClimb.GRAB) + 0.2
 		var hit := _terrain_ray(space, centre, centre + dir * reach)
 		if hit.is_empty():
 			continue
-		var s := DragonClimb.ray_surface(centre, hit["position"], hit["normal"], cap.x)
+		var s := DragonClimb.ray_surface(centre, hit["position"], hit["normal"], extent)
 		if dir == lower and DragonClimb.is_floor(s):
 			continue  # the ground at the foot of the wall, not a way on
-		best = DragonClimb.nearer(best, s)
-	if _wall_normal != Vector3.ZERO:
-		# Pressed against it: the body touches it (where the rays may miss,
-		# as at the curved foot of a wall).
-		best = DragonClimb.nearer(best, {"gap": 0.0, "normal": _wall_normal, "at_y": centre.y, "top": INF})
+		found.append(s)
+		hits.append({"point": hit["position"], "normal": hit["normal"]})
+	# Last tick's spots too, from where the body is now. Round an edge the
+	# rays (aimed by the held normal) find one face one tick and the other
+	# the next; with both in every tick's set the held normal blends between
+	# them instead of shaking (owner play-test 2026-12-28).
+	if climbing:
+		for h: Dictionary in _last_hits:
+			var to: Vector3 = (h["point"] as Vector3) - centre
+			if to.length() < 0.01:
+				continue
+			var extent := DragonClimb.capsule_extent(to.normalized(), cap.x, cap.y)
+			var s := DragonClimb.ray_surface(centre, h["point"], h["normal"], extent)
+			if float(s["gap"]) <= DragonClimb.LOSE and not DragonClimb.is_floor(s):
+				found.append(s)
+	_last_hits = hits if climbing else ([] as Array[Dictionary])
+	# Pressed against it: the body touches it (where the rays may miss, as at
+	# the curved foot of a wall). Climbing, only when the rays find nothing:
+	# going round an edge the body bumps each face in turn, and those touches
+	# flicked the held normal between them (owner play-test 2026-12-28).
+	var touch := not climbing or found.is_empty()
+	if _wall_normal != Vector3.ZERO and touch:
+		found.append({"gap": 0.0, "normal": _wall_normal, "at_y": centre.y, "top": INF})
+	if _ceiling_normal != Vector3.ZERO and touch:
+		# Pressed up against a roof (flying or jumping into it).
+		found.append({"gap": 0.0, "normal": _ceiling_normal, "at_y": centre.y, "top": INF, "pressed": true})
+	var best := DragonClimb.blended(found)
+	var reach := cap.x + (DragonClimb.LOSE if climbing else DragonClimb.GRAB) + 0.2
 	if find_trunk.is_valid():
 		var t: Dictionary = find_trunk.call(centre, reach)
 		if not t.is_empty():
@@ -616,6 +696,7 @@ func _climb_surface(move: Vector2) -> Dictionary:
 						best = {"gap": DragonClimb.LOSE, "normal": n, "at_y": centre.y, "top": INF}
 					best["ledge"] = true
 					motion.mantle_rise = maxf(rise, 0.0)
+					motion.mantle_floor_y = (hit["position"] as Vector3).y
 	return best
 
 
@@ -632,14 +713,97 @@ func _terrain_ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) 
 func _climb_normal() -> Vector3:
 	if motion.mode != DragonMode.CLING:
 		return Vector3.ZERO
-	if simulated:
-		return motion.climb_normal
+	if simulated or motion.climb_normal != Vector3.ZERO:
+		return motion.climb_normal  # a puppet's comes in its network state
 	var cap := _capsule()
 	var centre := global_position + Vector3.UP * cap.y
 	var hit := _terrain_ray(get_world_3d().direct_space_state, centre, centre + motion.forward() * (cap.x + DragonClimb.LOSE))
 	# A plain trunk has no collision: it faces into it.
 	_puppet_climb_normal = hit["normal"] if not hit.is_empty() else -motion.forward()
 	return _puppet_climb_normal
+
+
+## Topping out over a ledge: the held normal tips from the wall onto the
+## ledge's floor as the body rises past the lip (ClimbPose.mantle_tip), so
+## the body lies forward onto it with its front feet on the floor instead of
+## standing up on its hind legs. It goes out in the network state, so others
+## see it too.
+func _tip_over_ledge() -> void:
+	if not motion.mantling() or not is_finite(motion.mantle_floor_y) or motion.mantle_wall == Vector3.ZERO:
+		_mantle_tip = 0.0
+		return
+	_mantle_tip = ClimbPose.mantle_tip(global_position.y + def.leg_length, motion.mantle_floor_y, def.body_length, def.leg_length)
+	motion.climb_normal = DragonClimb.ease_toward(motion.mantle_wall, Vector3.UP, _mantle_tip)
+
+
+## The way the climbing body faces along the surface with `normal` (for
+## the animator): the held heading, or up the surface.
+func _climb_heading(normal: Vector3) -> Vector3:
+	if normal == Vector3.ZERO:
+		return Vector3.ZERO
+	if motion.climb_heading != Vector3.ZERO:
+		return DragonClimb.heading_on(normal, motion.climb_heading)
+	return DragonClimb.up_along(normal, motion.forward())
+
+
+## A ray along -normal under each foot's place (visual, every machine):
+## sets the animator's `climb_feet` (m the surface there lies further than
+## the flat plane through the held one) and `climb_bend` (the front pair's
+## normal against the hind pair's, about the body's right); returns the
+## body's normal, the held one blended with the feet's.
+func _climb_feet(anim: DragonAnimator, normal: Vector3, heading: Vector3) -> Vector3:
+	if not is_inside_tree() or anim.climb_reach <= 0.0:
+		return normal
+	var body := ClimbPose.body_basis(normal, heading)
+	var pivot := global_position + Vector3.UP * def.leg_length
+	var space := get_world_3d().direct_space_state
+	var above := def.leg_length
+	var sum := normal * 2.0
+	var front := Vector3.ZERO
+	var hind := Vector3.ZERO
+	for leg: StringName in DragonRig.LEGS:
+		var side := 1.0 if leg == &"fr" or leg == &"hr" else -1.0
+		var fore := leg == &"fl" or leg == &"fr"
+		var spot := pivot + body * Vector3(side * def.body_radius * 1.2, 0.0, def.body_length * (-0.3 if fore else 0.3))
+		var start := spot + normal * above
+		var hit := _terrain_ray(space, start, start - normal * (above + anim.climb_reach + def.leg_length))
+		if hit.is_empty():
+			# Nothing under it: past an edge. The foot reaches on round the
+			# edge, toward the face beyond, rather than standing on air
+			# (owner play-test 2026-12-28).
+			anim.climb_feet[leg] = ClimbPose.EDGE_REACH * def.leg_length
+			continue
+		var depth := (start - (hit["position"] as Vector3)).dot(normal) - above
+		anim.climb_feet[leg] = clampf(depth - anim.climb_reach, -ClimbPose.EDGE_REACH * def.leg_length, ClimbPose.EDGE_REACH * def.leg_length)
+		var n: Vector3 = hit["normal"]
+		sum += n
+		if fore:
+			front += n
+		else:
+			hind += n
+	anim.climb_bend = 0.0
+	if front != Vector3.ZERO and hind != Vector3.ZERO:
+		anim.climb_bend = clampf(hind.normalized().signed_angle_to(front.normalized(), body.x), -ClimbPose.BEND_MAX, ClimbPose.BEND_MAX)
+	return sum.normalized()
+
+
+## How far the held surface is from the drawn body's pivot (m, the animator's
+## `climb_reach`): a ray from the pivot along -normal (a roof is up the
+## capsule, a wall beside it); the capsule's radius and the hold if none.
+func _climb_reach(normal: Vector3) -> float:
+	var cap := _capsule()
+	var fallback := cap.x + DragonClimb.HOLD
+	if normal == Vector3.ZERO or not is_inside_tree():
+		return fallback
+	if motion.mantling() and is_finite(motion.mantle_floor_y):
+		# Over a ledge: from the wall beside it to the floor under it.
+		var over := global_position.y + def.leg_length - motion.mantle_floor_y
+		return lerpf(fallback, maxf(over, def.body_radius + ClimbPose.BELLY_GAP), _mantle_tip)
+	var pivot := global_position + Vector3.UP * def.leg_length
+	var hit := _terrain_ray(get_world_3d().direct_space_state, pivot, pivot - normal * (cap.y * 2.0 + DragonClimb.LOSE))
+	if hit.is_empty():
+		return fallback
+	return pivot.distance_to(hit["position"])
 
 
 ## Lying dead: the vitals say so (the server's real ones, or the owner's
@@ -651,6 +815,23 @@ func is_dead() -> bool:
 ## Puppets: whether the network says this dragon is dead.
 func set_puppet_dead(value: bool) -> void:
 	_puppet_dead = value
+
+
+func set_puppet_rest(resting: bool, asleep: bool) -> void:
+	_puppet_resting = resting
+	_puppet_asleep = asleep
+
+
+## Resting still on a surface (docs/design/gecko_climb.md): its own rules,
+## or for another player's dragon, its network state.
+func is_resting() -> bool:
+	return motion.resting() if simulated else _puppet_resting
+
+
+## Asleep: the vitals say so (the server's, or the owner's copy), or for
+## another player's dragon, its network state.
+func is_asleep() -> bool:
+	return vitals.asleep or (not simulated and _puppet_asleep)
 
 
 ## Where the head should look, relative to the body: x = yaw (positive left),

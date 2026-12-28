@@ -77,6 +77,7 @@ func _draw_hud() -> void:
 
 	layout = HudLayout.compute(size)
 	_draw_target(font, size)
+	_draw_sleep(size)
 	_draw_message(font, session.nesting.current_message())
 	_draw_saved(font, size)
 
@@ -335,6 +336,38 @@ func _draw_target(_font: Font, size: Vector2) -> void:
 		var w := HudStyle.font().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 16.0 * s
 		HudStyle.panel(_canvas, Rect2(size.x * 0.5 - w * 0.5, y - px * 0.5 - 3.0 * s, w, px + 6.0 * s), s, false)
 		HudStyle.text(_canvas, Vector2(0.0, y + px * 0.35), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, TEXT)
+
+
+## Over the bars: resting on a wall or roof, "[Z] Sleep"; asleep, how time
+## runs and "[Z] Wake" (docs/design/gecko_climb.md).
+func _draw_sleep(size: Vector2) -> void:
+	var line := sleep_line(session)
+	if line.is_empty():
+		return
+	var s := layout.scale
+	var px := _px(14)
+	var w := HudStyle.font().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 20.0 * s
+	var y := size.y * 0.5 - 70.0 * s
+	HudStyle.panel(_canvas, Rect2(size.x * 0.5 - w * 0.5, y - px * 0.5 - 4.0 * s, w, px + 8.0 * s), s, false)
+	HudStyle.text(_canvas, Vector2(0.0, y + px * 0.35), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, TEXT)
+
+
+## The sleep line's text, or "" (not resting, not asleep).
+static func sleep_line(s: Session) -> String:
+	var d := s.local_dragon if s != null else null
+	if d == null or d.is_dead():
+		return ""
+	var key := InputDefaults.key_name("tail")
+	if d.is_asleep():
+		var who := s.sleepers() if s.is_server() else Vector2i(1, 1)
+		if who.y > 1 and who.x < who.y:
+			return "Asleep: time x%d when everyone sleeps (%d of %d)   [%s] Wake" % [int(SleepTime.SPEED), who.x, who.y, key]
+		if s.is_server() or s.config.mode == NetConfig.Mode.SINGLEPLAYER:
+			return "Asleep: time x%d   [%s] Wake" % [int(SleepTime.SPEED), key]
+		return "Asleep   [%s] Wake" % key
+	if d.is_resting():
+		return "Resting   [%s] Sleep" % key
+	return ""
 
 
 ## What a press of R would do to what the aim dot is on: "Target Deer",

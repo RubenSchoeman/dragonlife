@@ -43,7 +43,7 @@ in `CLING`, only to pose its body.
 | Holds | 0.15 m off the surface, pulled toward that gap at 4/s (at most 3 m/s). No gravity |
 | Crawl | Forward/back go up and down the surface ("up" is the world's up laid on it; under a roof it is the way the dragon faces), and A/D go across. The speed is `climb_speed` (DragonDef, 3.5 m/s for an adult, scaled by growth like the other speeds), with sprint × 1.6 |
 | Faces | Into the surface: the yaw turns toward −normal (flat) at the ground turn rate, so the dragon goes round a trunk as it moves sideways |
-| Tops out | The surface under it becomes a floor (normal.y > 0.64) → `GROUND`. Pressing up at a ledge, a mantle hop. A ray looks down just past the wall's face from the top of the capsule, and finds a floor within two half-heights of the feet (not on a plain trunk). The hop goes 3 m/s in and up fast enough to lift the feet 0.3 m over the ledge, pushing in again each tick (the wall stops it while it rises), for at most 0.8 s, still in `CLING`, then `GROUND` |
+| Tops out | The surface under it becomes a floor (normal.y > 0.64) → `GROUND`. Pressing up at a ledge, a mantle hop. A ray looks down just past the wall's face from the top of the capsule, and finds a floor within two half-heights of the feet (not on a plain trunk). It hauls itself up (since `feature/gecko-climb`, owner play-test: the old ballistic hop was too snappy): straight up at 0.8 × its climb speed, pressed to the wall, until the feet are 0.3 m over the ledge, then on onto it at 2 m/s, still in `CLING`, then `GROUND` (`DragonClimb.haul`) |
 | Perches | On a plain trunk, it climbs no higher than `top` − 0.5 m |
 | Lets go | Flap pushes off (3 m/s out, 3 m/s up, mode `AIR`; keep flapping to fly). Descend drops (1 m/s out). The surface is lost (gap > 1.8 m) → `AIR`. Exhausted or limp → it slips off |
 | Bite near a trunk | Still grabs it (as before, so an old habit works), now as a climb that needs no held key |
@@ -116,6 +116,14 @@ direction played the forward walk; the tail drooped into the wall. Now
   `wall_down`, `wall_across`, `wall_hang`, `wall_side`, `tree_side`.
 - Scenario `hunt`: a bite near a trunk still grabs it; descend lets go.
 - Console: `climb` (state, surface), `climb pit [depth]`.
+
+## Gecko climbing (`feature/gecko-climb`)
+
+The look steers the crawl, the body faces its heading along the surface,
+roofs are held upside down, the feet follow curves, the camera rolls with
+the body, the head follows the aim, and a still climber rests and can sleep:
+see `docs/design/gecko_climb.md`, which overrides "Crawl", "Faces", "Lets
+go" (off a roof) and `HANG` above.
 
 ## Later (not this branch)
 

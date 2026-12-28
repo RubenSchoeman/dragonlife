@@ -78,6 +78,11 @@ func tick() -> void:
 				tail(session.multiplayer.get_unique_id())
 			elif _connected():
 				request_tail.rpc_id(1)
+		if d.sleep_pressed:
+			if session.is_server():
+				toggle_sleep(session.multiplayer.get_unique_id())
+			elif _connected():
+				request_sleep.rpc_id(1)
 		if d.gust_pressed:
 			if session.is_server():
 				gust(session.multiplayer.get_unique_id())
@@ -1018,6 +1023,25 @@ func request_bite() -> void:
 func request_claw() -> void:
 	if session.is_server():
 		claw(multiplayer.get_remote_sender_id())
+
+
+## A player's dragon sleeps or wakes (server): the tail key while it rests
+## on a wall or roof, or while it sleeps (DragonSleep;
+## docs/design/gecko_climb.md). Returns what happened.
+func toggle_sleep(peer: int) -> String:
+	var player: NetPlayer = session.players.get(peer)
+	if player == null or player.dragon == null:
+		return "no such dragon"
+	var d := player.dragon
+	var still := d.motion.mode == DragonMode.CLING and (d.is_resting() or d.motion.velocity.length() < DragonClimb.HANG_SPEED)
+	d.vitals.asleep = DragonSleep.press(d.vitals.asleep, still, d.is_egg(), d.vitals.dead)
+	return "asleep" if d.vitals.asleep else "awake"
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_sleep() -> void:
+	if session.is_server():
+		toggle_sleep(multiplayer.get_remote_sender_id())
 
 
 @rpc("any_peer", "call_remote", "reliable")

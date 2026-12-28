@@ -72,17 +72,20 @@ Deep water makes you swim. Your body floats at the surface.
 
 ## Climbing
 
-Your dragon can climb anything too steep to walk up: cliffs, cave walls and roofs, the sides of a pit you dug, castle and farm walls, ancient trees and ordinary forest trees.
+Your dragon can climb anything too steep to walk up, like a gecko: cliffs, cave walls, overhangs and **cave roofs** (hanging upside down), the sides of a pit you dug, castle and farm walls, ancient trees and ordinary forest trees. Its body lies along every bump and hollow, each foot on the rock.
 
-- **Grab on:** walk or fly into the surface holding **W**. Pressing **Left mouse** next to a tree trunk with nothing to bite also grabs it.
-- **Move:** **W / S** climb up and down, **A / D** climb sideways (round a tree trunk). Hold **Shift** to climb faster. Under an overhang, **W** carries on the way you face.
+- **Grab on:** walk or fly into the surface holding **W**. To grab a roof, fly or jump up into it holding **W**. Pressing **Left mouse** next to a tree trunk with nothing to bite also grabs it.
+- **Move:** **W** crawls the way you look along the surface, and your dragon turns to face that way: up, down head first, sideways, or any way under a roof. **S** backs off, **A / D** crawl sideways. Hold **Shift** to climb faster. Crawl up a wall into a roof and your dragon goes round the corner onto it.
 - **Reach the top:** keep holding **W** at the top of a cliff and your dragon pulls itself over the edge onto the ground. On a forest tree it stops where the wood ends, near the top, and perches there.
-- **Let go:** **Space** jumps off the wall into the air, so you can fly on straight away. **C** just lets go and drops.
-- **Stamina:** climbing costs stamina (a fast climb costs more). Hanging still costs a little. If stamina runs out, your dragon slips off. Rest on a ledge or fly to get it back.
+- **Let go:** **Space** jumps off the wall into the air (down off a roof), so you can fly on straight away. **C** just lets go and drops.
+- **Stamina:** climbing costs stamina (a fast climb costs more). Hanging still costs a little for the first second; then your dragon **rests**: it settles against the rock, lowers its head and gets stamina back. If stamina runs out, your dragon slips off.
+- **Sleep:** while resting on a wall or roof, press **Z** to sleep (the screen says "[Z] Sleep"). Asleep, your dragon uses half as much food and water, gets stamina and health back twice as fast, and time runs **8 times faster** (day and night, weather, growing up). In multiplayer time only speeds up while every player is asleep. **Z** wakes it, and so does being hurt; the other keys do nothing while it sleeps. (Elsewhere **Z** is still the tail sweep.)
 - A moment after letting go your dragon will not grab on again, so you can push off a wall without catching it again.
 
 ## The camera
 
-The mouse moves the camera around the dragon, and the wheel zooms. The camera stays in front of terrain. Standing still, your dragon's head follows the camera. **F3** switches to a free-flying debug camera.
+The mouse moves the camera around the dragon, and the wheel zooms. The camera stays in front of terrain. Your dragon's head turns toward where you look, a long way round (about 120° to each side, well up and down), on the ground, flying and climbing.
+
+**Climbing,** the camera rolls with your dragon: on a wall the wall becomes your floor, and under a roof the world is upside down. It turns smoothly round curves and corners, and your look turns with it, so holding **W** carries you on round a corner. Let go and the view rolls back level. **F3** switches to a free-flying debug camera.
 
 **First person:** zoom in all the way, then one more step of the wheel: you look out from your dragon's nose. Zoom out to leave. Everything works as before: W flies or walks where you look, the aim dot is in the middle. You can only look round as far as your dragon's neck turns (a little over a right angle each way); gliding without W you can look about without changing course. With S your dragon turns round, and you look ahead of it.

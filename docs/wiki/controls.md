@@ -78,15 +78,16 @@ See [Movement and flight](movement.md) for the details.
 
 ## Climbing
 
-Walk or fly into anything too steep to walk up (a cliff, a cave wall, a castle wall, a tree trunk) while holding **W**, and your dragon grabs on.
+Walk or fly into anything too steep to walk up (a cliff, a cave wall or roof, a castle wall, a tree trunk) while holding **W**, and your dragon grabs on. The camera rolls with it (upside down under a roof).
 
 | Do | How |
 |---|---|
-| Climb up / down | **W / S** |
-| Climb sideways (round a trunk) | **A / D** |
+| Crawl where you look along the surface | **W** (the body turns that way) |
+| Back off / crawl sideways | **S** / **A, D** |
 | Climb faster | Hold **Shift** (costs more stamina) |
 | Jump off and fly | **Space** |
 | Let go and drop | **C** |
+| Sleep / wake (resting still on a wall or roof) | **Z** |
 
 ## In water
 

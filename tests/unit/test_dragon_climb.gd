@@ -108,18 +108,23 @@ func test_tops_out_over_a_ledge() -> void:
 	m.surface = s
 	m.mantle_rise = 1.5
 	m.step(_keys(1.0), false, -10.0, DT)
-	assert_eq(m.mode, DragonMode.CLING, "still in the hop")
-	assert_lt(m.velocity.z, 0.0, "on over the top")
-	var clear := m.velocity.y * m.velocity.y / (2.0 * m.def.gravity)
-	assert_almost_eq(clear, 1.5 + DragonClimb.MANTLE_CLEAR, 0.01, "high enough to clear it")
-	m.step(_keys(1.0), true, -10.0, DT)
-	assert_eq(m.mode, DragonMode.CLING, "still rising: not landed yet")
+	assert_eq(m.mode, DragonMode.CLING, "hauling itself up")
+	assert_almost_eq(m.velocity.y, m.def.climb_speed * DragonClimb.HAUL_UP, 0.01, "straight up at about climb speed, not thrown")
+	assert_lt(m.velocity.z, 0.0, "pressed to the wall")
+	var risen := 0.0
+	var t := 0.0
+	while m.velocity.y > 0.0 and t < 3.0:
+		risen += m.velocity.y * DT
+		m.step(_keys(1.0), false, -10.0, DT)
+		t += DT
+	assert_almost_eq(risen, 1.5 + DragonClimb.MANTLE_CLEAR, 0.1, "rises until the feet clear the ledge")
+	assert_gt(t, 0.5, "a haul, not a hop (%.2f s up)" % t)
+	assert_lt(m.velocity.z, -DragonClimb.MANTLE_IN * 0.9, "then on onto the ledge")
 	for i in 60:
-		m.velocity.y = -1.0
 		m.step(_keys(1.0), true, -10.0, DT)
 		if m.mode != DragonMode.CLING:
 			break
-	assert_eq(m.mode, DragonMode.GROUND, "landed on the top")
+	assert_eq(m.mode, DragonMode.GROUND, "stands on the top")
 
 
 func test_flap_pushes_off_and_descend_drops() -> void:

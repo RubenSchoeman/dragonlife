@@ -16,7 +16,8 @@ These are the most useful ones for playing and testing.
 | `cave go [cavern\|tunnel\|noodle]` | Go into the nearest cave of that kind |
 | `cave decor [on\|off]` | Show or hide stalactites, stalagmites and crystals, and count them |
 | `vitals` | Your bars as numbers |
-| `climb` | What your dragon is climbing (surface, speed, stamina) |
+| `climb` | What your dragon is climbing (surface, heading, speed, resting, asleep, stamina) |
+| `sleep` | Sleep or wake on a wall or roof, as **Z** does while resting |
 | `climb pit [depth]` | Dig a steep shaft round your dragon to practise climbing out (default 10 m) |
 | `tail` | Sweep the tail now, as a press of **Z** |
 | `gust` | Beat the wings in a gust now, as a press of **V** |

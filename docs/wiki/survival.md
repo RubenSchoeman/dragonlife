@@ -42,7 +42,7 @@ Health comes back by itself (0.5 a second for an adult) while food and water are
 
 ## Stamina
 
-Running, flapping, sprint-swimming, climbing (and a little for hanging on a wall), digging, biting, clawing and the mating call cost stamina. It comes back quickly when you stop (about 5 seconds from empty to full on the ground), more slowly while gliding.
+Running, flapping, sprint-swimming, climbing (and a little for the first second of hanging on a wall; then your dragon rests), digging, biting, clawing and the mating call cost stamina. It comes back quickly when you stop (about 5 seconds from empty to full on the ground), more slowly while gliding.
 
 If it runs out you are **exhausted** and the stamina bar flashes. You cannot flap, run or climb until it is back to a quarter (a climbing dragon slips off), but you can still glide. While food or water is empty, stamina comes back at half speed.
 

@@ -4,7 +4,7 @@ extends RefCounted
 ## velocity, heading, movement mode, wing beat and look direction. Packs into
 ## SIZE bytes for snapshots and move reports. See docs/design/networking.md.
 
-const SIZE := 32
+const SIZE := 36
 const FLAG_FLAPPING := 1
 const FLAG_DIGGING := 2
 const FLAG_EATING := 4
@@ -35,6 +35,10 @@ const FLAG3_TAIL := 2
 const FLAG3_GUST := 4
 ## Third flags byte: a human player knocked down (a wing gust).
 const FLAG3_DOWN := 8
+## Third flags byte: resting still on a surface; asleep there
+## (docs/design/gecko_climb.md).
+const FLAG3_RESTING := 16
+const FLAG3_ASLEEP := 32
 
 ## Network id of the dragon.
 var id := 0
@@ -70,6 +74,16 @@ var tailing := false
 var gusting := false
 ## A human player lying knocked down (HumanMotion.down_left).
 var down := false
+## Climbing: the normal of the surface held (zero when not climbing) and the
+## heading along it (DragonMotion.climb_normal / climb_heading), so a puppet
+## lies and faces like its owner (docs/design/gecko_climb.md). Sent as the
+## normal in octahedral bytes and the heading's twist about it from
+## DragonClimb.up_along.
+var climb_normal := Vector3.ZERO
+var climb_heading := Vector3.ZERO
+## Resting still on a surface; asleep (Dragon.is_resting / is_asleep).
+var resting := false
+var asleep := false
 
 
 static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
@@ -95,6 +109,11 @@ static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
 	s.first_person = dragon.input.first_person
 	s.tailing = dragon.tail_anim > 0.0
 	s.gusting = dragon.gust_anim > 0.0
+	s.resting = dragon.is_resting()
+	s.asleep = dragon.is_asleep()
+	if dragon.motion.mode == DragonMode.CLING:
+		s.climb_normal = dragon.motion.climb_normal
+		s.climb_heading = dragon.motion.climb_heading
 	return s
 
 
@@ -125,6 +144,9 @@ func apply_to_puppet(dragon: Dragon, delta: float) -> void:
 	dragon.input.first_person = first_person
 	dragon.tail_anim = Dragon.TAIL_ANIM if tailing else 0.0
 	dragon.gust_anim = Dragon.GUST_ANIM if gusting else 0.0
+	dragon.set_puppet_rest(resting, asleep)
+	motion.climb_normal = climb_normal if mode == DragonMode.CLING else Vector3.ZERO
+	motion.climb_heading = climb_heading if mode == DragonMode.CLING else Vector3.ZERO
 
 
 func write(buf: PackedByteArray, at: int) -> void:
@@ -143,7 +165,12 @@ func write(buf: PackedByteArray, at: int) -> void:
 			| (FLAG_BITE if biting else 0) | (FLAG_GRIP if grip else 0) | (FLAG_CLAW if clawing else 0) | (FLAG_BREATH if breathing else 0))
 	buf.encode_u8(at + 30, (FLAG2_WOBBLE if wobbling else 0) | (FLAG2_DISPLAY if displaying else 0) | (FLAG2_TUCK if tucked else 0) \
 			| ((weapon & WEAPON_MASK) << WEAPON_SHIFT) | ((ride & RIDE_MASK) << RIDE_SHIFT))
-	buf.encode_u8(at + 31, (FLAG3_FIRST_PERSON if first_person else 0) | (FLAG3_TAIL if tailing else 0) | (FLAG3_GUST if gusting else 0) | (FLAG3_DOWN if down else 0))
+	buf.encode_u8(at + 31, (FLAG3_FIRST_PERSON if first_person else 0) | (FLAG3_TAIL if tailing else 0) | (FLAG3_GUST if gusting else 0) | (FLAG3_DOWN if down else 0) \
+			| (FLAG3_RESTING if resting else 0) | (FLAG3_ASLEEP if asleep else 0))
+	var oct := oct_encode(climb_normal)
+	buf.encode_u8(at + 32, oct.x)
+	buf.encode_u8(at + 33, oct.y)
+	buf.encode_half(at + 34, twist_of(climb_normal, climb_heading, yaw))
 
 
 static func read(buf: PackedByteArray, at: int) -> DragonState:
@@ -172,6 +199,10 @@ static func read(buf: PackedByteArray, at: int) -> DragonState:
 	s.tailing = (buf.decode_u8(at + 31) & FLAG3_TAIL) != 0
 	s.gusting = (buf.decode_u8(at + 31) & FLAG3_GUST) != 0
 	s.down = (buf.decode_u8(at + 31) & FLAG3_DOWN) != 0
+	s.resting = (buf.decode_u8(at + 31) & FLAG3_RESTING) != 0
+	s.asleep = (buf.decode_u8(at + 31) & FLAG3_ASLEEP) != 0
+	s.climb_normal = oct_decode(Vector2i(buf.decode_u8(at + 32), buf.decode_u8(at + 33)))
+	s.climb_heading = heading_of(s.climb_normal, buf.decode_half(at + 34), s.yaw)
 	return s
 
 
@@ -230,6 +261,10 @@ func duplicate_state() -> DragonState:
 	s.tailing = tailing
 	s.gusting = gusting
 	s.down = down
+	s.climb_normal = climb_normal
+	s.climb_heading = climb_heading
+	s.resting = resting
+	s.asleep = asleep
 	return s
 
 
@@ -242,4 +277,47 @@ static func interpolate(a: DragonState, b: DragonState, t: float) -> DragonState
 	s.yaw = wrapf(lerp_angle(a.yaw, b.yaw, t), -PI, PI)
 	s.look_yaw = wrapf(lerp_angle(a.look_yaw, b.look_yaw, t), -PI, PI)
 	s.look_pitch = lerpf(a.look_pitch, b.look_pitch, t)
+	if a.climb_normal != Vector3.ZERO and b.climb_normal != Vector3.ZERO:
+		s.climb_normal = DragonClimb.ease_toward(a.climb_normal, b.climb_normal, t)
+		s.climb_heading = DragonClimb.heading_on(s.climb_normal, DragonClimb.ease_toward(a.climb_heading, b.climb_heading, t))
 	return s
+
+
+## A unit vector in two bytes (octahedral); zero -> (0, 0), which reads
+## back as zero.
+static func oct_encode(n: Vector3) -> Vector2i:
+	if n.length() < 0.01:
+		return Vector2i.ZERO
+	var v := n.normalized()
+	v /= absf(v.x) + absf(v.y) + absf(v.z)
+	var p := Vector2(v.x, v.z)
+	if v.y < 0.0:
+		p = Vector2((1.0 - absf(v.z)) * signf(v.x) if v.x != 0.0 else (1.0 - absf(v.z)),
+				(1.0 - absf(v.x)) * signf(v.z) if v.z != 0.0 else (1.0 - absf(v.x)))
+	return Vector2i(clampi(roundi((p.x * 0.5 + 0.5) * 254.0) + 1, 1, 255), clampi(roundi((p.y * 0.5 + 0.5) * 254.0) + 1, 1, 255))
+
+
+static func oct_decode(b: Vector2i) -> Vector3:
+	if b.x == 0 or b.y == 0:
+		return Vector3.ZERO
+	var p := Vector2((b.x - 1) / 254.0 * 2.0 - 1.0, (b.y - 1) / 254.0 * 2.0 - 1.0)
+	var v := Vector3(p.x, 1.0 - absf(p.x) - absf(p.y), p.y)
+	if v.y < 0.0:
+		v = Vector3((1.0 - absf(p.y)) * (signf(p.x) if p.x != 0.0 else 1.0), v.y,
+				(1.0 - absf(p.x)) * (signf(p.y) if p.y != 0.0 else 1.0))
+	return v.normalized()
+
+
+## The heading's angle about `normal` from "up" along it (rad).
+static func twist_of(normal: Vector3, heading: Vector3, p_yaw: float) -> float:
+	if normal == Vector3.ZERO or heading == Vector3.ZERO:
+		return 0.0
+	var up := DragonClimb.up_along(normal, Vector3(-sin(p_yaw), 0.0, -cos(p_yaw)))
+	return up.signed_angle_to(heading, normal)
+
+
+static func heading_of(normal: Vector3, twist: float, p_yaw: float) -> Vector3:
+	if normal == Vector3.ZERO:
+		return Vector3.ZERO
+	var up := DragonClimb.up_along(normal, Vector3(-sin(p_yaw), 0.0, -cos(p_yaw)))
+	return up.rotated(normal, twist).normalized()
