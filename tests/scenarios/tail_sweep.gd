@@ -7,7 +7,7 @@ extends AbilityScenario
 ## dragon behind is shoved back a metre or more).
 ## Task 4: a sweep on a slope levels a disc round the dragon by cut and fill
 ## (the server's terrain and the voxels agree; screenshots `slope`,
-## `levelled`).
+## `levelled`). Task 5: the nest report's Flatness line gets better.
 ## Screenshots (renderer only): wind-up, contact, follow-through.
 
 
@@ -123,6 +123,9 @@ func _level_a_slope(d: Dragon, p: NetPlayer) -> void:
 	var before := _spread(feet, r * 0.6)
 	note("slope_spread_before", before)
 	check(before > 0.8, "The ground round it is uneven (%.2f m)" % before)
+	var nest_def := NestDef.of(d.species.id)
+	var flat_before := _flatness_line(nest_def, d, feet)
+	note("nest_flatness_before", flat_before)
 	await _side_view()
 	await screenshot("slope")
 	var levels := p.levels
@@ -143,6 +146,10 @@ func _level_a_slope(d: Dragon, p: NetPlayer) -> void:
 		flat_voxels = flat_voxels and w.voxel_sdf(at + Vector3.UP * 1.2) > 0.0 and w.voxel_sdf(at + Vector3.DOWN * 1.2) < 0.0
 	check(flat_voxels, "The voxels are levelled too (applied here: %d writes)" % w.edits.level_writes)
 	check(w.edits.edit_log.pending_count == 0, "Nothing waits")
+	var flat_after := _flatness_line(nest_def, d, feet)
+	note("nest_flatness_after", flat_after)
+	check(float(flat_after["score"]) == 1.0 and float(flat_after["score"]) >= float(flat_before["score"]) and String(flat_after["text"]).begins_with("flat"),
+			"The nest report's Flatness gets better (%s → %s)" % [flat_before["text"], flat_after["text"]])
 	await wait_seconds(0.5)
 	await screenshot("levelled")
 	# In the air a sweep does not level.
@@ -154,6 +161,14 @@ func _level_a_slope(d: Dragon, p: NetPlayer) -> void:
 	check(not p.last_tail.ends_with("levelled") and d.motion.mode == DragonMode.AIR,
 			"A sweep in the air does not level (%s, %s)" % [p.last_tail, DragonMode.NAMES[d.motion.mode]])
 	await wait_for_landing(20.0)
+
+
+## The Flatness line of the nest report for `d`'s species at `feet`.
+func _flatness_line(def: NestDef, d: Dragon, feet: Vector3) -> Dictionary:
+	for line in NestRules.report(def, d.species, main().session.nesting.survey(def, feet)):
+		if line["name"] == "Flatness":
+			return line
+	return {"score": -1.0, "text": "no line"}
 
 
 ## Highest minus lowest floor (the server's terrain) at the dragon's feet

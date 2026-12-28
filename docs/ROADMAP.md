@@ -408,6 +408,6 @@ New features follow the same loop: design note → new numbered phase here → c
   - [x] The strike: input, pose, state flag, server hits and damage, impact, HUD slot (task 2)
   - [x] Knockback: `StatusEffects.push` for animals, NPC dragons, players' dragons (task 3)
   - [x] Levelling: `DigOp.Kind.LEVEL` cut and fill, ordered edits, edits format 2, protocol 40 (task 4)
-  - [ ] Nest flatness line (task 5)
+  - [x] Nest flatness line (task 5)
   - [ ] Upgrades `heavy_tail`, `long_sweep`, wiki, mp test, full check on owner yes (task 6)
 - [ ] **Wing gust** (`feature/wing-gust`, after the tail sweep is merged; owner request 2026-12-28; design note `docs/design/wing_gust.md`, to write): key V; one big wing downstroke knocking smaller creatures, humans and riders back and down (a new knocked-down state) in a cone; push for human players too; a `gust` upgrade group (`storm_wings`, `tempest`); HUD slot. Scenario `wing_gust`.

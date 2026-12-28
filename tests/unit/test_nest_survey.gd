@@ -96,3 +96,17 @@ func test_water_distance() -> void:
 	else:
 		assert_gt(d, 0.0)
 		assert_true(is_inf(near) or near <= 20.0)
+
+
+func test_flatness() -> void:
+	assert_almost_eq(NestSurvey.flatness_at(_flat, Vector3.ZERO), 0.0, 0.1, "flat ground")
+	var slope := func(p: Vector3) -> float: return p.y - p.x * 0.4
+	assert_almost_eq(NestSurvey.flatness_at(slope, Vector3.ZERO), 2.0, 0.15, "a slope: 0.4 × 5 m")
+	var cliff := func(p: Vector3) -> float: return p.y + (20.0 if p.x > 1.5 else 0.0)
+	assert_almost_eq(NestSurvey.flatness_at(cliff, Vector3.ZERO), NestSurvey.FLOOR_DROP, 0.01, "a drop counts as FLOOR_DROP")
+	var wall := func(p: Vector3) -> float: return p.y if p.x < 1.5 else -1.0
+	assert_almost_eq(NestSurvey.flatness_at(wall, Vector3.ZERO), 0.0, 0.1, "a wall beside it is left out")
+	var levelled := EditLog.new()
+	levelled.add(DigOp.level(Vector3.ZERO, 3.6))
+	var swept := func(p: Vector3) -> float: return levelled.carve(p, p.y - p.x * 0.4)
+	assert_lt(NestSurvey.flatness_at(swept, Vector3.ZERO), 0.3, "one sweep's level flattens the slope")

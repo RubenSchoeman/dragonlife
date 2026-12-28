@@ -38,7 +38,7 @@ A sweep **on the ground** (not flying, swimming or climbing) also levels a disc 
 
 ## Nest flatness
 
-`NestSurvey.flatness`: the highest minus the lowest floor (`floor_height` on `terrain_sdf`, so edits count) on a 3 × 3 grid across 6 m round the spot, like the seed nest sites' bump rule. `NestDef.flatness_max` (default 1.5 m; content per species) and a **Flatness** line in `NestRules.report` ("Flat", "A little uneven", "Too uneven: sweep it with your tail [Z]"), margin 1 m. A spot too uneven can no longer be built on, so the sweep has a use.
+`NestSurvey.flatness`: the highest minus the lowest floor (`floor_height` on `terrain_sdf`, so edits count) at the spot and 8 points 2.5 m round it (task 5: first a 3 × 3 grid 6 m across, but its corners lie 4.2 m out, past a sweep's 3.6 m disc, so no sweep could ever make a slope flat). A point inside rock (a wall) is left out; one over a drop deeper than 4 m counts as a 4 m drop. `NestDef.flatness_max` (default 1.5 m; content per species) and a **Flatness** line in `NestRules.report` ("Flat", "A little uneven", "Too uneven: sweep it with your tail [Z]"), margin 1 m. A spot too uneven can no longer be built on, so the sweep has a use.
 
 Existing nests are not re-judged (the report only gates building).
 

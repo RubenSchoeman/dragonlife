@@ -16,6 +16,10 @@ const ENCLOSURE_MARGIN := 0.3
 const DEPTH_MARGIN := 3.0
 ## Water: the allowed distance again, times this.
 const WATER_MARGIN := 0.5
+## Flatness: metres over `flatness_max` still scoring above 0; under this
+## share of it the ground reads "Flat".
+const FLATNESS_MARGIN := 1.0
+const FLAT_SHARE := 0.5
 ## Nests keep at least this far apart (m): built ones and the species' nests.
 const SPACING := 25.0
 ## A thing dropped this close to a nest's middle (m, level; the outside of
@@ -73,6 +77,14 @@ static func report(def: NestDef, species: DragonDef, s: NestSurvey) -> Array[Dic
 			text = "not deep enough (%.1f m down, wants %.0f m)" % [s.depth, def.depth_min] if s.depth < def.depth_min \
 					else "too deep (%.1f m down, wants at most %.0f m)" % [s.depth, def.depth_max]
 		out.append(_line("Depth", score, text))
+	if def.flatness_max < 100.0:
+		var score := range_score(s.flatness, 0.0, def.flatness_max, FLATNESS_MARGIN)
+		var text := "flat (%.1f m)" % s.flatness
+		if score < 1.0:
+			text = "too uneven (%.1f m, wants at most %.1f m): sweep it with your tail [%s]" % [s.flatness, def.flatness_max, InputDefaults.key_name("tail")]
+		elif s.flatness > def.flatness_max * FLAT_SHARE:
+			text = "a little uneven (%.1f m)" % s.flatness
+		out.append(_line("Flatness", score, text))
 	if def.water_max < NestSurvey.WATER_LIMIT * 4.0:
 		var score := range_score(s.water, 0.0, def.water_max, def.water_max * WATER_MARGIN)
 		var text := "%.0f m away" % s.water
