@@ -1264,3 +1264,15 @@ Design note `docs/design/rpg_hud.md`.
 | Sun and moon | `sky.gdshader` replaces `ProceduralSkyMaterial`: 10-sided sun 0.065 rad, 12-sided moon 0.055 rad with craters and phases (8-day cycle, swings ±1.1 rad off opposite the sun), stars | "Bigger and more visible"; flat polygons match the low-poly look; no TIME so the sky is not redrawn every frame |
 | HUD style | `HudStyle`: oak, iron, brass, parchment plaques, serif system font; layout unchanged | Medieval look without art files (rule 8) and without moving anything the tests and players know |
 | Target hint | A scroll under the aim dot: "[R] Target <name>" / "Next: <name>" from the targeting preview | Shows what to press for the entity looked at, using the same candidate the ring marks |
+
+## Side branch `feature/climb-anims` (owner request 2026-12-28): a more realistic climbing pose
+
+| Decision | Choice | Why |
+|---|---|---|
+| Where the feet go | On the surface's plane: the same two-bone IK, aimed `reach − hug` from the pivot instead of a leg's length | Before, the feet aimed at the standing ground, 0.5 m inside the wall (measured by forward kinematics in the new unit test) |
+| Belly | Only the drawn body comes in (0.2 m gap), not the capsule | The capsule's radius keeps it off walls everywhere else (climb rules, server check); moving the look only changes nothing in the rules or network |
+| Legs | Turned out 0.8 rad, like a lizard's | With the feet on a plane this near, straight legs would have to fold flat; sprawled, the elbows and knees stick out and the belly comes down |
+| Gait | Diagonal pairs (fl+hr, fr+hl), from the motion over the surface (not the speed), stepping that way, including down and across | Lizards and geckos crawl walls in a diagonal sequence; the walk's lateral sequence stepped forward whichever way the dragon moved |
+| Spine wave | Chest 0.14 rad side to side once a stride, hips the other way | The lizard look; cheap (two bone turns) |
+| Tail | Hangs under gravity worked out in body space, never into the surface | It drooped into the wall |
+| Network | None: `climb_move` comes from the velocity a puppet already has | No protocol change |

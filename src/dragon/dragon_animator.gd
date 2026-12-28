@@ -68,6 +68,12 @@ var ground_pitch := 0.0
 ## Climbing: how steeply the body lies on the surface it holds (rad; π/2 on
 ## a wall). See docs/design/climbing.md.
 var climb_pitch := PI * 0.5
+## Climbing: the way it moves over the surface, in body space as
+## Vector2(across, up the body), m/s (ClimbPose.motion_on).
+var climb_move := Vector2.ZERO
+## Climbing: how far the surface is from the body's axis (m); below zero,
+## the body capsule's radius and DragonClimb.HOLD.
+var climb_reach := -1.0
 var flapping := false
 ## Scratching at the ground with the front claws.
 var digging := false
@@ -154,6 +160,10 @@ var _flinch_dir := Vector3.BACK
 var _flinch := 0.0
 var _flinch_age := INF
 var _cling := 0.0
+## Climbing: how far the drawn body comes in toward the surface (m).
+var _hug := 0.0
+## Climbing: the spine's side-to-side bend (ClimbPose.wave).
+var _wave := 0.0
 var _display := 0.0
 var _tail_swing := 0.0
 var _head_yaw := 0.0
@@ -311,6 +321,11 @@ func update(delta: float) -> void:
 	if in_water:
 		gait_target = 0.55
 		_walk_phase += delta * TAU * (0.6 + speed * 0.12)
+	elif mode == DragonMode.CLING:
+		# Crawling: the stride follows the motion over the surface.
+		var crawl := climb_move.length()
+		gait_target = clampf(crawl / 1.5, 0.0, 1.0)
+		_walk_phase += delta * TAU * DragonGait.stride_rate(crawl, _def.leg_length, 0.0) * ClimbPose.RATE
 	elif not in_air:
 		gait_target = clampf(speed / 2.5, 0.0, 1.0)
 		run_target = DragonGait.run_amount(speed, _def.walk_speed, _def.run_speed)
@@ -321,6 +336,7 @@ func update(delta: float) -> void:
 	if not dead:
 		_gait = move_toward(_gait, gait_target, delta * 4.0)
 
+	_hug = ClimbPose.hug(_reach(), _def.body_radius) * _cling
 	_body(delta, in_air)
 	_legs()
 	_wings()
@@ -362,7 +378,7 @@ func _body(delta: float, in_air: bool) -> void:
 	# Walking: the body leans onto the side bearing the weight (the left side
 	# dips while the left legs swing), and the shoulders swing round with the
 	# fore legs (back as the left fore foot lands).
-	var stroll := (1.0 - _run) * _gait * ground * (1.0 - _dead)
+	var stroll := (1.0 - _run) * _gait * ground * (1.0 - _dead) * (1.0 - _cling)
 	body_roll = _bank + WALK_SWAY * cos(TAU * (stride - 0.95)) * stroll
 	_shoulder = -WALK_SHOULDER * cos(TAU * (stride - DragonGait.offset(&"fl", 0.0))) * stroll
 	# Walking: a small dip as each of the four feet takes the weight.
@@ -370,13 +386,21 @@ func _body(delta: float, in_air: bool) -> void:
 	# and the hind feet landing.
 	var walk_bob := WALK_BOB * (0.5 + 0.5 * cos(TAU * 4.0 * (stride - 0.125)))
 	var gallop_bob := GALLOP_BOB * (0.5 + 0.5 * cos(TAU * (stride + 0.02)))
-	body_bob = lerpf(walk_bob, gallop_bob, _run) * _gait * ground \
+	body_bob = lerpf(walk_bob, gallop_bob, _run) * _gait * ground * (1.0 - _cling) \
 			+ sin(_time * 1.7) * 0.07 * _swim \
 			+ -sin(_flap_phase) * 0.18 * _flap
 	# The back arches while the legs gather under the body (hind feet landing)
 	# and straightens as they stretch out (fore feet landing).
 	_spine = -SPINE_FLEX * cos(TAU * (stride - 0.05)) * bound * (1.0 - _dead)
-	rotations[&"chest"] = Quaternion(Vector3.UP, _shoulder) * Quaternion(Vector3.RIGHT, _spine)
+	# Crawling: the spine bends side to side with the stride, like a lizard's.
+	_wave = ClimbPose.wave(stride, _gait * _cling * (1.0 - _dead))
+	rotations[&"hips"] = Quaternion(Vector3.UP, -_wave * ClimbPose.WAVE_HIPS)
+	rotations[&"chest"] = Quaternion(Vector3.UP, _shoulder + _wave * (1.0 + ClimbPose.WAVE_HIPS)) * Quaternion(Vector3.RIGHT, _spine)
+
+
+## How far the held surface is from the body's axis (m).
+func _reach() -> float:
+	return climb_reach if climb_reach >= 0.0 else _def.body_radius * 1.4 + DragonClimb.HOLD
 
 
 ## A strike clock `t` moved on by `delta`; -1 once past `seconds` (or idle).
@@ -393,7 +417,9 @@ static func _advance(t: float, delta: float, seconds: float) -> float:
 ## swept down and across with the chest turning into it), the impact
 ## lunge and the flinch. See docs/design/attack_anims.md.
 func _strike() -> void:
-	body_shift = Vector3.ZERO
+	# Climbing: the drawn body lies in close to the surface (its belly is -Y,
+	# turned by the body's pitch).
+	body_shift = Vector3(0.0, -cos(body_pitch), -sin(body_pitch)) * _hug
 	var live := _dead <= 0.0
 	var bw := AttackPose.weights(AttackPose.Kind.BITE, _bite_t) if live else Vector2.ZERO
 	var open := AttackPose.bite_jaw(_bite_t) if live else 0.0
@@ -496,6 +522,11 @@ func _legs() -> void:
 	var step := 0.0
 	if _run < 1.0 and speed > 0.01:
 		step = minf(duty * DragonGait.stride_length(speed, _def.leg_length, _run) * 0.5, WALK_REACH * _def.leg_length)
+	# Crawling: the way it moves over the surface and how far a foot travels.
+	var crawl := climb_move.length()
+	var crawl_dir := climb_move / crawl if crawl > 0.05 else Vector2.ZERO
+	var crawl_step := minf(ClimbPose.DUTY * DragonGait.stride_length(crawl, _def.leg_length, 0.0) * 0.5,
+			ClimbPose.REACH * _def.leg_length) * _gait
 	for leg: StringName in DragonRig.LEGS:
 		var front := leg == &"fl" or leg == &"fr"
 		var t := DragonGait.leg_phase(stride, leg, _run)
@@ -527,6 +558,14 @@ func _legs() -> void:
 		# In the air the legs trail, folded against the belly.
 		upper = lerpf(upper, -0.75 if front else -0.9, _air)
 		lower = lerpf(lower, 1.5 if front else -0.35, _air)
+		# Climbing: the feet on the surface, the legs turned out.
+		var out := 0.0
+		if _cling > 0.0:
+			var c := _climb_leg(leg, ClimbPose.leg_phase(stride, leg), crawl_dir, crawl_step)
+			upper = lerpf(upper, c.x, _cling)
+			lower = lerpf(lower, c.y, _cling)
+			toes = lerpf(toes, c.z, _cling)
+			out = c.w * _cling
 		if front:
 			# The fore legs hang from the chest: undo its bend so they still
 			# swing about the vertical.
@@ -538,7 +577,7 @@ func _legs() -> void:
 			lower = lerpf(lower, 0.5 - 0.5 * rake, _dig)
 			toes *= 1.0 - _dig
 		var foot := (toes - (upper + lower + (_spine if front else 0.0))) * (1.0 - _air) + 0.5 * _air
-		rotations[StringName("leg_%s_upper" % leg)] = Quaternion(Vector3.RIGHT, upper)
+		rotations[StringName("leg_%s_upper" % leg)] = Quaternion(Vector3.BACK, out) * Quaternion(Vector3.RIGHT, upper)
 		rotations[StringName("leg_%s_lower" % leg)] = Quaternion(Vector3.RIGHT, lower)
 		rotations[StringName("leg_%s_foot" % leg)] = Quaternion(Vector3.RIGHT, foot)
 
@@ -549,8 +588,6 @@ func _legs() -> void:
 ## bones' rotations and the foot's angle from flat (- = toes down).
 func _walk_leg(leg: StringName, t: float, duty: float, step: float) -> Vector3:
 	var rest: Array = _leg_rest[leg]
-	var top: Vector2 = rest[0]
-	var knee: Vector2 = rest[1]
 	var ankle: Vector2 = rest[2]
 	var toe: Vector2 = rest[3]
 	var front := leg == &"fl" or leg == &"fr"
@@ -575,6 +612,39 @@ func _walk_leg(leg: StringName, t: float, duty: float, step: float) -> Vector3:
 		var arc := sin(s * PI) * _gait
 		target.x += WALK_LIFT[k] * _def.leg_length * arc
 		toes = -WALK_CURL[k] * arc
+	var ik := _ik(leg, target)
+	return Vector3(ik.x, ik.y, toes)
+
+
+## A climbing leg at its own phase `t` of the crawl (ClimbPose): turned out
+## from the body, the ankle aimed so the foot lies on the surface, sliding
+## over it against the way the body moves `dir` while planted and lifting
+## clear to reach ahead again. Returns Vector4(upper, lower, toes, out): the
+## two bones' rotations about +X, the foot's angle and the turn out (+Z).
+func _climb_leg(leg: StringName, t: float, dir: Vector2, step: float) -> Vector4:
+	var rest: Array = _leg_rest[leg]
+	var top: Vector2 = rest[0]
+	var ankle: Vector2 = rest[2]
+	var side := 1.0 if leg == &"fr" or leg == &"hr" else -1.0
+	var lifted := ClimbPose.lift(t) * _gait
+	var off := ClimbPose.foot_offset(dir, step, t)
+	var raise := ClimbPose.raise_of(_def.leg_length, _reach() - ClimbPose.hug(_reach(), _def.body_radius)) \
+			+ ClimbPose.LIFT * _def.leg_length * lifted
+	# Across the surface the foot goes by turning the leg further out or in.
+	var drop := maxf(top.x - ankle.x - raise, 0.3)
+	var out := side * ClimbPose.SPRAWL + off.x / drop
+	var target := Vector2(ClimbPose.ankle_height(top.x, ankle.x, raise, side * out), ankle.y - off.y)
+	var ik := _ik(leg, target)
+	return Vector4(ik.x, ik.y, -0.6 * lifted, out)
+
+
+## Two-bone IK in the leg's plane: the rotations (about +X) of the upper and
+## lower bones that put the ankle at `target` (height, along).
+func _ik(leg: StringName, target: Vector2) -> Vector2:
+	var rest: Array = _leg_rest[leg]
+	var top: Vector2 = rest[0]
+	var knee: Vector2 = rest[1]
+	var ankle: Vector2 = rest[2]
 	var upper0 := knee - top
 	var lower0 := ankle - knee
 	var a := upper0.length()
@@ -588,7 +658,7 @@ func _walk_leg(leg: StringName, t: float, duty: float, step: float) -> Vector3:
 	var upper := wrapf(_angle(to) + side * bend - _angle(upper0), -PI, PI)
 	var new_knee := top + upper0.rotated(upper)
 	var lower := wrapf(_angle(target - new_knee) - _angle(lower0) - upper, -PI, PI)
-	return Vector3(upper, lower, toes)
+	return Vector2(upper, lower)
 
 
 ## The angle of a leg-plane vector (height, along) as a rotation about +X.
@@ -637,11 +707,19 @@ func _tail(delta: float) -> void:
 	var sway := 0.04 + 0.06 * _gait * (1.0 - 0.6 * _run) + 0.14 * _swim
 	var sway_phase := _time * 1.3 if _gait < 0.05 else _walk_phase
 	var bound := _run * _gait * (1.0 - _air - _swim)
+	# Climbing: the tail hangs along the surface (or off a roof) under its
+	# weight, and swings with the spine's wave.
+	var hang: Array[float] = []
+	if _cling > 0.0:
+		hang = ClimbPose.tail_pitches(DragonRig.TAIL_ANGLES, ClimbPose.tail_hang(climb_pitch), _cling)
+	sway += 0.08 * _gait * _cling
 	for i in DragonRig.TAIL_BONES:
-		var yaw := _tail_swing * (0.5 + 0.15 * i) + sin(sway_phase - i * 0.8) * sway
+		var yaw := _tail_swing * (0.5 + 0.15 * i) + sin(sway_phase - i * 0.8) * sway - (_wave if i == 0 else 0.0)
 		# Lift the drooping tail level in flight.
 		var pitch := -0.13 * _air * (1.0 if i < 3 else 0.3) + sin(_time * 1.9 - i * 0.9) * 0.03 * _air
 		pitch += 0.04 * bound * cos(_walk_phase - 0.6 - i * 0.7)
+		if not hang.is_empty():
+			pitch += hang[i]
 		rotations[StringName("tail%d" % (i + 1))] = Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, pitch)
 
 
@@ -652,7 +730,11 @@ func _neck(delta: float) -> void:
 		yaw = 0.0
 		pitch = 0.0
 	# Keep looking at the same point while the body pitches under the head.
+	# Climbing (the body pitched up the surface, so the raised neck would
+	# stand off it): the same keeps the neck along the surface, the head a
+	# little off it.
 	pitch -= _lean * 0.6
+	pitch += ClimbPose.HEAD_UP * _cling
 	var blend := 1.0 - exp(-delta * 9.0) if delta > 0.0 else 1.0
 	_head_yaw = lerpf(_head_yaw, clampf(yaw, -LOOK_YAW_MAX, LOOK_YAW_MAX), blend)
 	_head_pitch = lerpf(_head_pitch, clampf(pitch, -LOOK_PITCH_MAX, LOOK_PITCH_MAX), blend)
@@ -678,7 +760,7 @@ func _neck(delta: float) -> void:
 ## with the fore feet landing, more at a gallop, none standing, flying,
 ## swimming or eating.
 func _nod(i: int) -> float:
-	var amount := _gait * (1.0 - _air - _swim) * (1.0 - _eat) * (1.0 - _dead)
+	var amount := _gait * (1.0 - _air - _swim) * (1.0 - _eat) * (1.0 - _dead) * (1.0 - _cling)
 	if amount <= 0.0:
 		return 0.0
 	var stride := _walk_phase / TAU - NOD_LAG * i

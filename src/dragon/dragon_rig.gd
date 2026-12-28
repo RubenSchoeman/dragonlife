@@ -8,6 +8,8 @@ extends RefCounted
 const LEGS: Array[StringName] = [&"fl", &"fr", &"hl", &"hr"]
 const NECK_BONES := 3
 const TAIL_BONES := 5
+## Each tail segment's droop below the line straight back (rad), hips to tip.
+const TAIL_ANGLES := [0.2, 0.3, 0.22, 0.1, 0.0]
 
 var names: Array[StringName] = []
 var parents := PackedInt32Array()
@@ -46,11 +48,10 @@ func _init(def: DragonDef) -> void:
 	seg = def.tail_length / TAIL_BONES
 	p = Vector3(0.0, h - 0.05 * k, hl + 0.25 * k)
 	parent = &"hips"
-	var tail_angles := [0.2, 0.3, 0.22, 0.1, 0.0]
 	for i in TAIL_BONES:
 		var bone := StringName("tail%d" % (i + 1))
 		_add(bone, parent, p)
-		p += Vector3(0.0, -sin(tail_angles[i]), cos(tail_angles[i])) * seg
+		p += Vector3(0.0, -sin(TAIL_ANGLES[i]), cos(TAIL_ANGLES[i])) * seg
 		parent = bone
 	points[&"tail_tip"] = p
 

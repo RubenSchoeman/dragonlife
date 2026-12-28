@@ -66,12 +66,31 @@ under the dragon's flying top speed, so the distance check needs nothing.
 
 ## Look
 
-The animator gets `climb_pitch`: the angle between the surface normal and up
-(π/2 on a wall, up to 2.0 on an overhang), set every frame from the surface
-the dragon holds. The body pitches to it around the hips, so the belly lies
-against the surface. The legs crawl in the walk gait at the climb speed (fore
-legs reach up the surface, hind legs push), the wings stay folded, and the
-tail hangs and sways. The old cling pose (pitch 1.0, fore legs raised) is gone.
+The animator gets `climb_pitch` (the angle between the surface normal and
+up: π/2 on a wall, up to 2.0 on an overhang), `climb_move` (the motion over
+the surface in body space, Vector2(across, up the body), from
+`ClimbPose.motion_on`, so the pull toward the wall does not count) and
+`climb_reach` (the capsule radius + `HOLD`: how far the surface is from the
+body's axis). A puppet finds the normal with one ray forward, or faces into
+a plain trunk (no collision). The body pitches to `climb_pitch` about its
+pivot, so the belly faces the surface.
+
+Owner request 2026-12-28 (side branch `feature/climb-anims`): make it look
+more realistic. Before, the feet aimed at the standing ground plane, about
+0.5 m inside the wall; the body stood a leg's length off; every crawl
+direction played the forward walk; the tail drooped into the wall. Now
+(`ClimbPose`, plain, unit-tested; layered in by `_cling`):
+
+| Part | Pose |
+|---|---|
+| Body | Drawn 0.2 m off the surface (`BELLY_GAP`): `body_shift` along the pitched belly by `hug` = reach − body radius − gap. The collision body stays where it is |
+| Legs | Turned out from the body 0.8 rad (`SPRAWL`, lizard-like elbows and knees); the ankle aimed by the same two-bone IK so that, turned out, the foot lies on the surface (`ankle_height`) |
+| Crawl | Diagonal pairs (fl+hr, then fr+hl), 65 % on the surface, strides 1.25 × the walk's rate at the same speed. A planted foot slides against the way the body moves over the surface (up, down, across, or any mix); a lifting foot clears it by 0.16 leg lengths and reaches ahead again. Across the surface the foot goes by turning the leg further out or in. Still: all four planted, no stride |
+| Spine | Bends side to side once a stride (chest 0.14 rad, hips 0.6 of it the other way, the tail's root follows), like a lizard |
+| Off | The walk's sway, bob, shoulder swing and head nod |
+| Tail | Hangs under gravity: along the wall just clear of it (`TAIL_CLEAR`), off a roof under an overhang; 85 % of its droop gives way; sways more with the crawl |
+| Neck and head | The raised neck lies along the surface (the old lean compensation), the head 0.15 rad off it |
+| Wings | Folded, as before |
 
 ## Tests
 
@@ -80,12 +99,21 @@ tail hangs and sways. The old cling pose (pitch 1.0, fore legs raised) is gone.
   across, under a roof, tops out on a floor, mantle hop at a lip, perch at a
   trunk's top, push off, drop, slip off when exhausted, trunk surface maths,
   stamina activity.
+- Unit `test_climb_pose.gd`: the rules (diagonal pairs, the slide against
+  the motion up, down and across, lift only in the swing, motion over a
+  wall, gravity and the tail), and the animator's pose by forward kinematics
+  of the rig: the feet on the wall hanging and crawling (planted within
+  0.25 m of the ankle's rest height off it, lifted ones clear), the belly
+  0–0.45 m off it, the knees out, tail and head off the wall, the spine's
+  wave, no stride hanging still, nothing changed on the ground.
 - Scenario `dragon_climb`: a dragon digs a 10 m shaft round itself (`climb
   pit`), walks into its wall and climbs out over the lip in one go (about
   3.5 s). Rested, it climbs a 17 m pine to its perch, pushes off with flap and
   lands. Teleported into the shaft in the air, it flies into the wall, grabs it
   and drops with descend. The move check refuses nothing. Screenshots `wall`,
   `top`, `tree`.
+  Then crawls down and across the shaft's wall. Screenshots also
+  `wall_down`, `wall_across`, `wall_hang`, `wall_side`, `tree_side`.
 - Scenario `hunt`: a bite near a trunk still grabs it; descend lets go.
 - Console: `climb` (state, surface), `climb pit [depth]`.
 
