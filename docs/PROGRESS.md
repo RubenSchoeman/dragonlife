@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. Owner's plan of 2026-12-28 is four side branches in order (ROADMAP "Side branches"): feature/climb-anims (merged, PR #14), feature/big-caves (merged, PR #15, not play-tested yet), feature/tail-sweep (merged into staging, full check skipped by the owner, not play-tested yet), then feature/wing-gust. Start feature/wing-gust from an up-to-date staging with its design note docs/design/wing_gust.md first. If I give feedback on an earlier branch, fix it on a fix/<name> branch from an up-to-date staging, quick-test with tools/check.sh <scenarios>, commit, push and open a PR. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. Owner's plan of 2026-12-28 is four side branches in order (ROADMAP "Side branches"): feature/climb-anims (merged, PR #14), feature/big-caves (merged, PR #15, not play-tested yet), feature/tail-sweep (merged, PR #16, full check skipped by the owner, not play-tested yet), then feature/wing-gust (in progress: tasks 1-3 done and pushed). Carry on in branch feature/wing-gust with task 4 of docs/design/wing_gust.md (human players pushed and knocked down, mounted players thrown, the tail sweep pushes humans; protocol 41), then task 5 (upgrades, wiki, mp test, play-test checklist), then push and tell me to open a pull request into staging. If I give feedback on an earlier branch, fix it on a fix/<name> branch from an up-to-date staging, quick-test with tools/check.sh <scenarios>, commit, push and open a PR. Tell me when to clear the context again.
 ```
 
 ## Current phase
