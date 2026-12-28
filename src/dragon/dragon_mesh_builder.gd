@@ -277,7 +277,16 @@ func _leg(leg: StringName, clawed: bool = true) -> void:
 	for i in stations.size():
 		var prev: Vector3 = stations[maxi(i - 1, 0)][0]
 		var next: Vector3 = stations[mini(i + 1, stations.size() - 1)][0]
-		var ring := _leg_ring(stations[i][0], next - prev, stations[i][1] * signf(top.x), stations[i][2], v_prev)
+		var here: Vector3 = stations[i][0]
+		# A joint ring lies across the average of the bone coming in and the
+		# bone going out (not the chord from the station before to the one
+		# after): at the hind heel's sharp V the chord tilted the ring so the
+		# shin and foot both left it forward, and from behind you saw into
+		# the leg through its open back.
+		var along := (here - prev).normalized() + (next - here).normalized()
+		if along.length_squared() < 0.0001:
+			along = next - prev
+		var ring := _leg_ring(here, along, stations[i][1] * signf(top.x), stations[i][2], v_prev)
 		v_prev = ring[1]
 		rings.append(ring[0])
 	var skin := _def.color_body
