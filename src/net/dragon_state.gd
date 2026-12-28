@@ -29,6 +29,8 @@ const RIDE_SHIFT := 6
 const RIDE_MASK := 3
 ## Third flags byte: its player looks from the head (DragonInput.first_person).
 const FLAG3_FIRST_PERSON := 1
+## Third flags byte: a tail sweep running.
+const FLAG3_TAIL := 2
 
 ## Network id of the dragon.
 var id := 0
@@ -58,6 +60,8 @@ var weapon := 0
 var ride := 0
 ## Its player looks from the head (DragonInput.first_person).
 var first_person := false
+## A tail sweep running (Dragon.tail_anim).
+var tailing := false
 
 
 static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
@@ -81,6 +85,7 @@ static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
 	s.displaying = dragon.display_anim > 0.0
 	s.tucked = dragon.motion.tucked
 	s.first_person = dragon.input.first_person
+	s.tailing = dragon.tail_anim > 0.0
 	return s
 
 
@@ -109,6 +114,7 @@ func apply_to_puppet(dragon: Dragon, delta: float) -> void:
 	dragon.input.look_yaw = look_yaw
 	dragon.input.look_pitch = look_pitch
 	dragon.input.first_person = first_person
+	dragon.tail_anim = Dragon.TAIL_ANIM if tailing else 0.0
 
 
 func write(buf: PackedByteArray, at: int) -> void:
@@ -127,7 +133,7 @@ func write(buf: PackedByteArray, at: int) -> void:
 			| (FLAG_BITE if biting else 0) | (FLAG_GRIP if grip else 0) | (FLAG_CLAW if clawing else 0) | (FLAG_BREATH if breathing else 0))
 	buf.encode_u8(at + 30, (FLAG2_WOBBLE if wobbling else 0) | (FLAG2_DISPLAY if displaying else 0) | (FLAG2_TUCK if tucked else 0) \
 			| ((weapon & WEAPON_MASK) << WEAPON_SHIFT) | ((ride & RIDE_MASK) << RIDE_SHIFT))
-	buf.encode_u8(at + 31, FLAG3_FIRST_PERSON if first_person else 0)
+	buf.encode_u8(at + 31, (FLAG3_FIRST_PERSON if first_person else 0) | (FLAG3_TAIL if tailing else 0))
 
 
 static func read(buf: PackedByteArray, at: int) -> DragonState:
@@ -153,6 +159,7 @@ static func read(buf: PackedByteArray, at: int) -> DragonState:
 	s.weapon = (buf.decode_u8(at + 30) >> WEAPON_SHIFT) & WEAPON_MASK
 	s.ride = (buf.decode_u8(at + 30) >> RIDE_SHIFT) & RIDE_MASK
 	s.first_person = (buf.decode_u8(at + 31) & FLAG3_FIRST_PERSON) != 0
+	s.tailing = (buf.decode_u8(at + 31) & FLAG3_TAIL) != 0
 	return s
 
 
@@ -208,6 +215,7 @@ func duplicate_state() -> DragonState:
 	s.weapon = weapon
 	s.ride = ride
 	s.first_person = first_person
+	s.tailing = tailing
 	return s
 
 

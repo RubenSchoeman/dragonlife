@@ -16,7 +16,7 @@ const STATUS_COLORS := {
 	&"hunting": Color(0.95, 0.75, 0.35),
 }
 ## Action slot -> icon.
-const SLOT_ICONS := {&"bite": &"jaws", &"claw": &"slashes", &"dig": &"pick", &"display": &"waves"}
+const SLOT_ICONS := {&"bite": &"jaws", &"claw": &"slashes", &"tail": &"tail", &"dig": &"pick", &"display": &"waves"}
 
 const FLAME := [Vector2(0.0, -1.0), Vector2(0.3, -0.5), Vector2(0.62, -0.05), Vector2(0.6, 0.45), Vector2(0.32, 0.82),
 		Vector2(0.0, 0.94), Vector2(-0.32, 0.82), Vector2(-0.6, 0.45), Vector2(-0.62, 0.0), Vector2(-0.4, -0.35),
@@ -97,6 +97,12 @@ static func draw(ci: CanvasItem, icon: StringName, c: Vector2, r: float, color: 
 			for i in 3:
 				var x := -0.55 + 0.55 * i
 				ci.draw_line(c + Vector2(x + 0.35, -0.85) * r, c + Vector2(x - 0.35, 0.85) * r, color, maxf(r * 0.2, 1.5))
+		&"tail":
+			# A tail curling round from the left, a spade at its tip, and a
+			# swish line behind it.
+			ci.draw_arc(c + Vector2(0.1, -0.15) * r, r * 0.62, PI * 0.55, PI * 1.95, 14, color, maxf(r * 0.22, 1.5))
+			_poly(ci, [Vector2(0.62, -0.42), Vector2(0.95, -0.05), Vector2(0.62, 0.2), Vector2(0.5, -0.08)], c, r, color)
+			ci.draw_arc(c + Vector2(0.1, -0.15) * r, r * 0.95, PI * 0.65, PI * 1.1, 8, color.darkened(0.3), maxf(r * 0.1, 1.0))
 		&"pick":
 			ci.draw_line(c + Vector2(-0.75, 0.85) * r, c + Vector2(0.35, -0.35) * r, color.darkened(0.3), maxf(r * 0.2, 1.5))
 			_poly(ci, [Vector2(-0.35, -0.85), Vector2(0.2, -0.65), Vector2(0.65, -0.2), Vector2(0.9, 0.35),

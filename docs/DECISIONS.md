@@ -1294,3 +1294,13 @@ Design note `docs/design/rpg_hud.md`.
 | Cave decor placement | Columns (8 × 8 a 32 m cell) scanned down the GDScript SDF for floors and ceilings; one piece a spot, rarest kind first; worker threads, only while the camera is underground, within 96 m | Deterministic from the seed with nothing sent; 14 ms a cell off the main thread; no cost above ground |
 | Cave decor light | Own shader lit as cave walls (no sun, 4 % sky); 8 pooled lights at the nearest crystals | With standard lighting stalactites showed lit against a black ceiling |
 | Walls and collision | No wall decor, no collision | Kept simple; revisit after play-testing |
+
+## Side branch `feature/tail-sweep` (owner request 2026-12-28): tail sweep and levelling
+
+Design note `docs/design/tail_sweep.md`. Task 2 (the strike):
+
+- **Measured from the hips** (`TailRules.hips`: half a body behind the middle, at the body's height); `CombatRules.tail_hits` is `TailRules.hits` (arc `tail_arc` either side of straight backward, reach `tail_reach`, anything within 0.5 m flat counts). `tail_reach` grows with the stage (`GrowthRules.LENGTHS`), `tail_damage` with strength (`STRENGTH`).
+- **A press still cooling is not shown as a swing.** Unlike bite and claw, the tail's swing (`tail_anim`) starts only when the predicted cooldown (`ActionCooldowns.press`) accepts the press: a 0.6 s sweep that hits nothing would mislead. The request still goes to the server, which decides ("too fast").
+- **Puppets** see it through `DragonState.FLAG3_TAIL` (third flags byte; still 32 bytes). The new `CombatService.request_tail` RPC changes the RPC table; the protocol goes to 40 once, in task 4 with the level op.
+- **Action bar:** bite, claw, tail, ability circle, dig, display. The circle is no longer the middle item (three slots left of it, two right); the bar as a whole stays centred. `HudLayout` width comes from the slot count.
+- **Sound:** the claw's swipe cue, a little quieter (no new sound yet).

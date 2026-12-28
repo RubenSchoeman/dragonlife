@@ -81,10 +81,12 @@ var digging := false
 var eating := false
 ## Lying dead on its side (overrides everything else).
 var dead := false
-## Bite animation running; Mouse 1 held (jaws shut on something); claw strike.
+## Bite animation running; Mouse 1 held (jaws shut on something); claw strike;
+## tail sweep.
 var biting := false
 var gripping := false
 var clawing := false
+var tailing := false
 ## Breathing an ability: jaw held open.
 var breathing := false
 ## Wings tucked in (a stoop).
@@ -114,6 +116,9 @@ var body_shift := Vector3.ZERO
 ## The fore leg the next claw swipe uses: +1 right, -1 left (it flips with
 ## every swipe; the first is the right).
 var claw_side := -1.0
+## The side the next tail sweep is cocked to: +1 right, -1 left (it flips
+## with every sweep; the first is cocked to the right).
+var tail_side := -1.0
 
 var _def: DragonDef
 var _time := 0.0
@@ -148,8 +153,10 @@ var _dead := 0.0
 ## Seconds into the running bite / claw strike (AttackPose), -1 when none.
 var _bite_t := -1.0
 var _claw_t := -1.0
+var _tail_t := -1.0
 var _was_biting := false
 var _was_clawing := false
+var _was_tailing := false
 ## Hit-stop: real seconds left with the clock nearly stopped.
 var _hold := 0.0
 ## The impact lunge (m) and its age (s); the flinch's push direction
@@ -280,6 +287,20 @@ func claw_time() -> float:
 	return _claw_t
 
 
+func tail_time() -> float:
+	return _tail_t
+
+
+## Seconds into the running strike of `kind` (AttackPose.Kind), or -1.
+func strike_time(kind: int) -> float:
+	match kind:
+		AttackPose.Kind.BITE:
+			return _bite_t
+		AttackPose.Kind.CLAW:
+			return _claw_t
+	return _tail_t
+
+
 func update(delta: float) -> void:
 	if _hold > 0.0:
 		_hold = maxf(_hold - delta, 0.0)
@@ -302,10 +323,15 @@ func update(delta: float) -> void:
 	if clawing and not _was_clawing:
 		_claw_t = 0.0
 		claw_side = -claw_side
+	if tailing and not _was_tailing:
+		_tail_t = 0.0
+		tail_side = -tail_side
 	_was_biting = biting
 	_was_clawing = clawing
+	_was_tailing = tailing
 	_bite_t = _advance(_bite_t, delta, AttackPose.BITE_SECONDS)
 	_claw_t = _advance(_claw_t, delta, AttackPose.CLAW_SECONDS)
+	_tail_t = _advance(_tail_t, delta, AttackPose.TAIL_SECONDS)
 	_lunge_age += delta
 	_flinch_age += delta
 	_cling = move_toward(_cling, 1.0 if mode == DragonMode.CLING else 0.0, delta * 4.0)
@@ -455,6 +481,7 @@ func _strike() -> void:
 				* Quaternion(Vector3.UP, side * AttackPose.mix(AttackPose.CLAW_CHEST, cw))
 		body_roll += side * AttackPose.mix(AttackPose.CLAW_ROLL, cw)
 		body_shift.z -= AttackPose.mix(AttackPose.CLAW_LUNGE, cw)
+	_tail_strike(AttackPose.weights(AttackPose.Kind.TAIL, _tail_t) if live else Vector2.ZERO)
 	body_shift.z -= _lunge * ImpactRules.jolt(_lunge_age, ImpactRules.LUNGE_SECONDS)
 	var jolt := _flinch * ImpactRules.jolt(_flinch_age, ImpactRules.FLINCH_SECONDS)
 	if jolt > 0.0:
@@ -474,6 +501,30 @@ func _strike() -> void:
 			var lower := StringName("leg_%s_lower" % leg)
 			rotations[upper] = (rotations.get(upper, Quaternion.IDENTITY) as Quaternion).slerp(Quaternion(Vector3.RIGHT, 0.9), _display)
 			rotations[lower] = (rotations.get(lower, Quaternion.IDENTITY) as Quaternion).slerp(Quaternion(Vector3.RIGHT, 1.1), _display)
+
+
+## Tail sweep (`w`: AttackPose weights): cocked, the hips and tail swing to
+## one side with the front turned the other way and the head looking back
+## along it; then the tail whips across to the other side, the tip furthest.
+func _tail_strike(w: Vector2) -> void:
+	if w == Vector2.ZERO:
+		return
+	var side := tail_side
+	var swing := side * AttackPose.mix(AttackPose.TAIL_SWING, w)
+	for i in DragonRig.TAIL_BONES:
+		var bone := StringName("tail%d" % (i + 1))
+		var along := float(i + 1) / DragonRig.TAIL_BONES
+		rotations[bone] = Quaternion(Vector3.UP, swing * along) * (rotations.get(bone, Quaternion.IDENTITY) as Quaternion)
+	# + yaw turns the tail end of the hips right (and its front left).
+	rotations[&"hips"] = Quaternion(Vector3.UP, side * AttackPose.mix(AttackPose.TAIL_HIPS, w)) \
+			* (rotations.get(&"hips", Quaternion.IDENTITY) as Quaternion)
+	rotations[&"chest"] = (rotations.get(&"chest", Quaternion.IDENTITY) as Quaternion) \
+			* Quaternion(Vector3.UP, side * AttackPose.mix(AttackPose.TAIL_CHEST, w))
+	# The head turns to look back over the shoulder on the tail's side
+	# (+ yaw is left for the head, which faces -Z).
+	rotations[&"head"] = (rotations.get(&"head", Quaternion.IDENTITY) as Quaternion) \
+			* Quaternion(Vector3.UP, -side * AttackPose.mix(AttackPose.TAIL_HEAD, w))
+	body_roll += side * AttackPose.mix(AttackPose.TAIL_ROLL, w)
 
 
 ## Straight into the dead pose, no blending (a dead dragon's corpse).

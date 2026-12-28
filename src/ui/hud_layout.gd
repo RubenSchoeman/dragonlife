@@ -2,7 +2,7 @@ class_name HudLayout
 extends RefCounted
 ## Where every piece of the RPG HUD goes for a screen size (plain): one
 ## block at the bottom centre, from the top: the status row, health,
-## stamina, the action bar (bite, claw, the ability circle, dig, display)
+## stamina, the action bar (bite, claw, tail, the ability circle, dig, display)
 ## with the food and water gauges at its ends and the keys under it, then
 ## the XP bar with the level badge. Scaled by the screen height.
 ## See docs/design/rpg_hud.md, "Layout".
@@ -24,11 +24,11 @@ const MARGIN := 18.0
 const BASE_HEIGHT := 1080.0
 const MIN_SCALE := 0.75
 const MAX_SCALE := 1.5
-## Action bar slots, left to right (the ability is the middle one).
-const SLOTS: Array[StringName] = [&"bite", &"claw", &"ability", &"dig", &"display"]
+## Action bar slots, left to right (the ability circle after the three strikes).
+const SLOTS: Array[StringName] = [&"bite", &"claw", &"tail", &"ability", &"dig", &"display"]
 
 var scale := 1.0
-## The action bar's square slots by name (bite, claw, dig, display).
+## The action bar's square slots by name (every slot but the ability).
 var slots := {}
 ## The ability circle.
 var ability_centre := Vector2.ZERO
@@ -71,14 +71,16 @@ static func compute(screen_size: Vector2) -> HudLayout:
 	var gap := GAP * s
 	var r := ABILITY_RADIUS * s
 	l.ability_radius = r
-	var width := 4.0 * slot + 4.0 * gap + 2.0 * r
+	# A gap between each two neighbours; the circle's two are its own.
+	var width := (SLOTS.size() - 1) * slot + (SLOTS.size() - 1) * gap + 2.0 * r
 	var left := (screen_size.x - width) * 0.5
 	var bottom := screen_size.y - MARGIN * s
 	l.xp = Rect2(left, bottom - XP_HEIGHT * s, width, XP_HEIGHT * s)
 	var slot_bottom := l.xp.position.y - gap - LABEL_HEIGHT * s
 	var mid_y := slot_bottom - slot * 0.5
 	var x := left
-	for name: StringName in SLOTS:
+	for i in SLOTS.size():
+		var name := SLOTS[i]
 		if name == &"ability":
 			l.ability_centre = Vector2(x + gap + r, mid_y)
 			l.keys[name] = Vector2(l.ability_centre.x, l.ability_centre.y + r)
@@ -87,7 +89,8 @@ static func compute(screen_size: Vector2) -> HudLayout:
 		var rect := Rect2(x, slot_bottom - slot, slot, slot)
 		l.slots[name] = rect
 		l.keys[name] = Vector2(rect.get_center().x, slot_bottom + LABEL_HEIGHT * s * 0.5)
-		x += slot + (gap if name == &"bite" or name == &"dig" else 0.0)
+		var last := i == SLOTS.size() - 1
+		x += slot + (gap if not last and SLOTS[i + 1] != &"ability" else 0.0)
 	var top := mid_y - r
 	l.bar = Rect2(left, top, width, slot_bottom + LABEL_HEIGHT * s - top)
 	l.stamina = Rect2(left, top - gap - STAMINA_HEIGHT * s, width, STAMINA_HEIGHT * s)

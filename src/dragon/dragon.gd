@@ -8,9 +8,11 @@ extends PlayerBody
 const LAYER_TERRAIN := 1
 const LAYER_CREATURES := 2
 const FLOOR_SNAP := 0.6
-## Seconds the bite and claw animations last.
+## Seconds the bite, claw and tail flags stay up (long enough for a
+## snapshot to carry them; the animator runs each strike's whole course).
 const BITE_ANIM := 0.3
 const CLAW_ANIM := 0.35
+const TAIL_ANIM := 0.4
 ## Seconds a courtship display lasts (it stands still meanwhile), and
 ## seconds after one before the next may start.
 const DISPLAY_ANIM := 1.6
@@ -67,6 +69,7 @@ var eating := false
 ## the network state).
 var bite_anim := 0.0
 var claw_anim := 0.0
+var tail_anim := 0.0
 ## Seconds left of a courtship display (simulated dragons: started on a
 ## press of the display key; puppets: the network flag; NPCs: their
 ## service).
@@ -77,6 +80,7 @@ var display_pressed := false
 ## turns them into requests to the server).
 var bite_pressed := false
 var claw_pressed := false
+var tail_pressed := false
 ## Breathing its breath ability this tick (ability key held, alive, bar not
 ## empty as far as this machine knows; puppets: the network flag).
 var breathing := false
@@ -105,6 +109,7 @@ var _puppet_dead := false
 var _no_input := DragonInput.new()
 var _bite_was := false
 var _claw_was := false
+var _tail_was := false
 var _ability_was := false
 var _display_was := false
 var _display_rest := 0.0
@@ -322,10 +327,13 @@ func _do_physics_process(delta: float) -> void:
 	eating = input.eat and not inert
 	bite_anim = maxf(bite_anim - delta, 0.0)
 	claw_anim = maxf(claw_anim - delta, 0.0)
+	tail_anim = maxf(tail_anim - delta, 0.0)
 	bite_pressed = input.bite and not _bite_was and not inert
 	claw_pressed = input.claw and not _claw_was and not inert
+	tail_pressed = input.tail and not _tail_was and not inert
 	_bite_was = input.bite
 	_claw_was = input.claw
+	_tail_was = input.tail
 	_update_ability(inert)
 	_update_display(inert or tired, delta)
 	cooldowns.step(delta)
@@ -336,6 +344,10 @@ func _do_physics_process(delta: float) -> void:
 	if claw_pressed:
 		claw_anim = CLAW_ANIM
 		cooldowns.press(ActionCooldowns.CLAW, def.claw_cooldown)
+	# A sweep takes long enough that a press still cooling (which the server
+	# refuses) is not shown as a swing.
+	if tail_pressed and cooldowns.press(ActionCooldowns.TAIL, def.tail_cooldown):
+		tail_anim = TAIL_ANIM
 	if ability_pressed and not ability.is_breath() and vitals.energy.value >= ability.energy_per_use:
 		cooldowns.press(ActionCooldowns.ABILITY, ability.cooldown)
 	if not is_terrain_ready():
@@ -421,6 +433,7 @@ func _do_process(_delta: float) -> void:
 	anim.biting = bite_anim > 0.0
 	anim.gripping = input.bite
 	anim.clawing = claw_anim > 0.0
+	anim.tailing = tail_anim > 0.0
 	anim.breathing = breathing
 	anim.displaying = display_anim > 0.0
 	var look := look_relative()

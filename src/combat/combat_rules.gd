@@ -107,6 +107,12 @@ static func claw_hits(def: DragonDef, chest: Vector3, yaw: float, target: Vector
 	return absf(forward.angle_to(flat)) <= def.claw_arc
 
 
+## True when a tail sweep from the hips hits a body at `target`
+## (TailRules.hits: behind and beside, within the tail's reach).
+static func tail_hits(def: DragonDef, hips: Vector3, yaw: float, target: Vector3, target_radius: float, slack: float = 0.0) -> bool:
+	return TailRules.hits(def, hips, yaw, target, target_radius, slack)
+
+
 static func can_carry(def: DragonDef, mass: float) -> bool:
 	return mass <= def.carry_capacity
 

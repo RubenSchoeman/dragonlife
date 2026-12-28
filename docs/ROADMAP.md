@@ -405,7 +405,7 @@ New features follow the same loop: design note → new numbered phase here → c
   - [x] Scenario `caves`, wiki, play-test checklist; full check on owner yes (task 6)
 - [ ] **Tail sweep** (`feature/tail-sweep`, owner request 2026-12-28; design note `docs/design/tail_sweep.md`): key Z; a whip of the tail round the back (`AttackPose.Kind.TAIL`) that hits and knocks back what is behind and beside; levels the ground round the dragon for a nest, owner: **cut and fill** (a new `DigOp` level kind, so the edit log becomes ordered; save format migration); a Flatness line in the nest report; a `tail` upgrade group (`heavy_tail`, `long_sweep`) in the U menu; HUD slot. Ask for a full check (protocol, edit log, save format). Tasks:
   - [x] Design note (task 1)
-  - [ ] The strike: input, pose, state flag, server hits and damage, impact, HUD slot (task 2)
+  - [x] The strike: input, pose, state flag, server hits and damage, impact, HUD slot (task 2)
   - [ ] Knockback: `StatusEffects.push` for animals, NPC dragons, players' dragons (task 3)
   - [ ] Levelling: `DigOp.Kind.LEVEL` cut and fill, ordered edits, edits format 2, protocol 40 (task 4)
   - [ ] Nest flatness line (task 5)

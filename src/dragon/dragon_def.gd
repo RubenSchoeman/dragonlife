@@ -194,6 +194,16 @@ extends BodyDef
 @export var claw_arc := 1.05
 @export var claw_stamina := 6.0
 @export var claw_cooldown := 0.6
+## Tail sweep (Z): damage, reach from the hips (m), half-width of the arc
+## round straight backward (rad; 2.0 leaves only the cone in front),
+## stamina, seconds between sweeps, knock speed (m/s) on something its size.
+## See docs/design/tail_sweep.md.
+@export var tail_damage := 14.0
+@export var tail_reach := 4.5
+@export var tail_arc := 2.0
+@export var tail_stamina := 8.0
+@export var tail_cooldown := 1.2
+@export var tail_knock := 8.0
 ## Clings to a tree trunk within this distance (m) of the chest.
 @export var cling_reach := 3.0
 ## Share of wildfire damage (standing in burning ground or trees) it shrugs

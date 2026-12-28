@@ -33,6 +33,8 @@ var eat := false
 var bite := false
 ## Held (Mouse 2): claw strike on press.
 var claw := false
+## Held (Z): tail sweep on press.
+var tail := false
 ## Held (Q): use the species' ability (breath while held; a projectile per press).
 var ability := false
 ## Held (N): a tap looks at the spot as a nesting place, a hold builds a nest.
@@ -60,6 +62,7 @@ func clear() -> void:
 	eat = false
 	bite = false
 	claw = false
+	tail = false
 	ability = false
 	nest = false
 	display = false

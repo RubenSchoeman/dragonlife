@@ -209,7 +209,7 @@ func _draw_gauge(rect: Rect2, fraction: float, color: Color, icon: StringName, i
 
 func _draw_action_bar(font: Font, d: Dragon, v: Vitals) -> void:
 	var dead := v.dead
-	for name: StringName in [&"bite", &"claw", &"dig", &"display"]:
+	for name: StringName in layout.slots:
 		var rect: Rect2 = layout.slots[name]
 		var lit := false
 		var cool := 0.0
@@ -223,6 +223,9 @@ func _draw_action_bar(font: Font, d: Dragon, v: Vitals) -> void:
 			&"claw":
 				cool = d.cooldowns.fraction(ActionCooldowns.CLAW)
 				left = d.cooldowns.left(ActionCooldowns.CLAW)
+			&"tail":
+				cool = d.cooldowns.fraction(ActionCooldowns.TAIL)
+				left = d.cooldowns.left(ActionCooldowns.TAIL)
 			&"dig":
 				lit = d.digging
 			&"display":

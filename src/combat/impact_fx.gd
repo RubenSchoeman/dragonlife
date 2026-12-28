@@ -32,7 +32,7 @@ func add(attacker_id: int, target_kind: int, target_id: int, lost: float, strike
 	var wait := AttackPose.contact(strike)
 	var attacker: Dragon = session.dragons.get(attacker_id) if session != null else null
 	if attacker != null and attacker.model != null:
-		var t := attacker.model.animator.bite_time() if strike == AttackPose.Kind.BITE else attacker.model.animator.claw_time()
+		var t := attacker.model.animator.strike_time(strike)
 		if t >= 0.0:
 			wait = ImpactRules.delay(wait, t)
 	if wait <= 0.0:

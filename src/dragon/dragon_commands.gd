@@ -32,6 +32,10 @@ static func register(main: Main) -> void:
 		return DragonCommands.climb(main, a),
 		"climb | climb pit [depth]: the dragon's climbing state; dig a steep shaft round it to climb out of (server; default 10 m)")
 
+	DebugConsole.register("tail", func(_a: PackedStringArray) -> String:
+		return DragonCommands.tail(main),
+		"tail: sweep the tail now, as a press of its key (docs/design/tail_sweep.md)")
+
 	DebugConsole.register("circle", func(a: PackedStringArray) -> String:
 		return DragonCommands.circle(main, a),
 		"circle [speed] [radius] [height] | circle off: fly round the nearest castle by itself (default 12 m/s, 110 m, 25 m up; a test autopilot)")
@@ -123,6 +127,23 @@ static func circle(main: Main, a: PackedStringArray) -> String:
 	d.autopilot = flight
 	return "Circling %s at %.0f m/s, %.0f m out, %.0f m up (`circle off` to stop)" % [
 			site.id if site != null else "here", flight.speed, flight.radius, flight.height]
+
+
+## The `tail` command: a tail sweep now, as if its key went down (the
+## swing is shown here; the server decides the hits).
+static func tail(main: Main) -> String:
+	var d := main.dragon
+	if d == null:
+		return "No dragon"
+	if d.is_dead() or d.is_egg():
+		return "Cannot sweep now"
+	if d.cooldowns.press(ActionCooldowns.TAIL, d.def.tail_cooldown):
+		d.tail_anim = Dragon.TAIL_ANIM
+	var session := main.session
+	if session.is_server():
+		return "Tail: %s" % session.combat.tail(session.multiplayer.get_unique_id())
+	session.combat.request_tail.rpc_id(1)
+	return "Tail sweep asked of the server"
 
 
 ## The `climb` command: what the dragon is climbing (docs/design/climbing.md),

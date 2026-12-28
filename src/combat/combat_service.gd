@@ -1,6 +1,6 @@
 class_name CombatService
 extends Node
-## Bites, claw strikes, gripping and carrying, at /root/Main/Session/Combat
+## Bites, claw strikes, tail sweeps, gripping and carrying, at /root/Main/Session/Combat
 ## on every machine. The player's own machine notices the key presses
 ## (Dragon.bite_pressed / claw_pressed) and asks the server; the server
 ## decides what is hit, grabbed and dropped (CombatRules) and moves carried
@@ -73,6 +73,11 @@ func tick() -> void:
 				claw(session.multiplayer.get_unique_id())
 			elif _connected():
 				request_claw.rpc_id(1)
+		if d.tail_pressed:
+			if session.is_server():
+				tail(session.multiplayer.get_unique_id())
+			elif _connected():
+				request_tail.rpc_id(1)
 		d.motion.load = CombatRules.load_share(d.def, _carried_mass(d))
 	if session.is_server():
 		for player: NetPlayer in session.players.values():
@@ -495,6 +500,71 @@ func _claw_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector4i:
 	return Vector4i(hits, kills, dragon_hits, human_hits)
 
 
+## A player's dragon sweeps its tail (server): everything behind and beside
+## it in the tail's reach is hit. See docs/design/tail_sweep.md.
+func tail(peer: int) -> String:
+	var player: NetPlayer = session.players.get(peer)
+	if player == null:
+		return "no such player"
+	var d := player.dragon
+	var ratios := session.settings.effective()
+	var result := ""
+	if d.vitals.dead:
+		result = "dead"
+	elif d.is_egg():
+		result = "an egg"
+	elif session.tick < player.tail_ready_tick:
+		result = "too fast"
+	elif not d.vitals.can_spend_stamina(d.def.tail_stamina, ratios):
+		result = "too tired"
+	else:
+		player.tail_ready_tick = session.tick + CombatRules.cooldown_ticks(d.def.tail_cooldown, Engine.physics_ticks_per_second)
+		d.vitals.spend_stamina(d.def.tail_stamina, ratios)
+		player.tails += 1
+		var slack := 0.0 if d.simulated else CombatRules.REMOTE_SLACK
+		var hit := _tail_strike(d, ratios.damage_dealt, slack)
+		player.dragon_hits += hit.z
+		player.human_hits += hit.w
+		result = "hit %d, killed %d" % [hit.x, hit.y]
+	player.last_tail = result
+	return result
+
+
+## One tail sweep of `d` (server): every animal, dragon and human it may
+## hurt behind and beside its hips (CombatRules.tail_hits). Returns (bodies
+## hit, of them killed, dragons hit, humans hit), as `_claw_strike`.
+func _tail_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector4i:
+	var hips := TailRules.hips(d.def, d.global_position, d.motion.yaw)
+	var yaw := d.motion.yaw
+	var hits := 0
+	var kills := 0
+	var dragon_hits := 0
+	for c: Creature in session.fauna.sim.creatures.values():
+		if c.state == Creature.State.HELD or not CombatRules.tail_hits(d.def, hips, yaw, CombatRules.centre(c), CombatRules.radius(c), slack):
+			continue
+		hits += 1
+		if _hit_animal(d, c, d.def.tail_damage * animal_ratio, AttackPose.Kind.TAIL):
+			kills += 1
+	for other in dragon_targets(d):
+		if not CombatRules.tail_hits(d.def, hips, yaw, CombatRules.dragon_centre(other.def, other.global_position), CombatRules.dragon_radius(other.def), slack):
+			continue
+		hits += 1
+		dragon_hits += 1
+		session.impact(d, other, hurt_dragon(other, d.def.tail_damage, d), AttackPose.Kind.TAIL)
+		if other.vitals.dead:
+			kills += 1
+	var human_hits := 0
+	for h in human_targets(d):
+		if not CombatRules.tail_hits(d.def, hips, yaw, h.hit_centre(), h.hit_radius(), slack):
+			continue
+		hits += 1
+		human_hits += 1
+		session.impact(d, h, hurt_body(h, d.def.tail_damage, d.global_position, d), AttackPose.Kind.TAIL)
+		if h.vitals.dead:
+			kills += 1
+	return Vector4i(hits, kills, dragon_hits, human_hits)
+
+
 ## An NPC dragon strikes with its claw (server): the players' reach, arc
 ## and damage, its own cooldown, no stamina. Returns what happened.
 func npc_claw(npc: NpcDragon) -> String:
@@ -779,3 +849,9 @@ func request_bite() -> void:
 func request_claw() -> void:
 	if session.is_server():
 		claw(multiplayer.get_remote_sender_id())
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_tail() -> void:
+	if session.is_server():
+		tail(multiplayer.get_remote_sender_id())

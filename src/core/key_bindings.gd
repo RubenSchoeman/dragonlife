@@ -23,6 +23,7 @@ const LABELS := {
 	"tuck_wings": "Tuck wings (fast dive)",
 	"bite": "Bite / grip; human: attack",
 	"claw": "Claw; human: block",
+	"tail": "Tail sweep",
 	"ability": "Ability (breath)",
 	"dig": "Dig; human: get on / off a horse",
 	"eat": "Eat / drink",

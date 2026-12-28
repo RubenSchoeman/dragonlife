@@ -48,6 +48,7 @@ var digging := false
 var eating := false
 var biting := false
 var clawing := false
+var tailing := false
 var dead := false
 var displaying := false
 var egg := false
@@ -115,6 +116,8 @@ func update(delta: float) -> Array:
 		out.append([BITE, 1.0])
 	if _rose(&"claw", clawing and alive):
 		out.append([CLAW, 1.0])
+	if _rose(&"tail", tailing and alive):
+		out.append([CLAW, 0.8])
 	if _rose(&"display", displaying and alive):
 		out.append([CALL, 1.0])
 	if _rose(&"dead", dead):
@@ -153,6 +156,7 @@ func _remember(in_air: bool, delta: float) -> void:
 	_was[&"dead"] = dead
 	_was[&"bite"] = biting and not dead
 	_was[&"claw"] = clawing and not dead
+	_was[&"tail"] = tailing and not dead
 	_was[&"display"] = displaying and not dead
 
 

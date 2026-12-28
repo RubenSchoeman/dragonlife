@@ -5,6 +5,7 @@ extends GutTest
 const STEP := 1.0 / 60.0
 const BITE := AttackPose.Kind.BITE
 const CLAW := AttackPose.Kind.CLAW
+const TAIL := AttackPose.Kind.TAIL
 
 var anim: DragonAnimator
 
@@ -20,7 +21,7 @@ func run_for(seconds: float) -> void:
 
 
 func test_weights_at_the_phase_edges() -> void:
-	for kind in [BITE, CLAW]:
+	for kind in [BITE, CLAW, TAIL]:
 		assert_eq(AttackPose.weights(kind, 0.0), Vector2.ZERO, "rest at the start")
 		assert_almost_eq(AttackPose.weights(kind, AttackPose.wind(kind)), Vector2(1.0, 0.0), Vector2.ONE * 0.001, "cocked at the wind-up's end")
 		assert_almost_eq(AttackPose.weights(kind, AttackPose.contact(kind)), Vector2(0.0, 1.0), Vector2.ONE * 0.001, "through at contact")
@@ -29,7 +30,7 @@ func test_weights_at_the_phase_edges() -> void:
 
 
 func test_the_curve_has_no_jumps() -> void:
-	for kind in [BITE, CLAW]:
+	for kind in [BITE, CLAW, TAIL]:
 		var last := AttackPose.weights(kind, 0.0)
 		var t := 0.0
 		while t <= AttackPose.seconds(kind) + 0.01:
@@ -97,6 +98,27 @@ func test_a_claw_turns_the_chest_into_the_swipe() -> void:
 	# The right paw sweeps to the left: the chest turns left (+yaw).
 	assert_lt(cocked, -0.1)
 	assert_gt(through, 0.2)
+
+
+func test_tail_sweeps_cock_to_one_side_then_whip_across() -> void:
+	var sides := []
+	for i in 3:
+		anim.tailing = true
+		run_for(AttackPose.TAIL_WIND)
+		var side := anim.tail_side
+		sides.append(side)
+		var cocked := (anim.rotations[&"tail5"] as Quaternion).get_euler().y * side
+		var head := (anim.rotations[&"head"] as Quaternion).get_euler().y * side
+		run_for(AttackPose.TAIL_CONTACT - AttackPose.TAIL_WIND)
+		var through := (anim.rotations[&"tail5"] as Quaternion).get_euler().y * side
+		assert_gt(cocked, 0.3, "sweep %d: the tip is cocked to its side" % i)
+		assert_lt(through, -0.3, "sweep %d: and whipped across to the other" % i)
+		assert_lt(head, -0.2, "sweep %d: the head looks back over that side (+ yaw is left)" % i)
+		assert_almost_eq(anim.strike_time(TAIL), AttackPose.TAIL_CONTACT, STEP * 1.5)
+		anim.tailing = false
+		run_for(AttackPose.TAIL_SECONDS)
+		assert_eq(anim.tail_time(), -1.0, "over")
+	assert_eq(sides, [1.0, -1.0, 1.0], "right, left, right")
 
 
 func test_hit_stop_nearly_stops_the_clock() -> void:

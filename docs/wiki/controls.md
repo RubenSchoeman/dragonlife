@@ -19,6 +19,7 @@ Every key can be changed in **Options → Controls**: click an action, then pres
 | Tuck wings (fast dive) | `Middle mouse` |
 | Bite / grip; human: attack | `Left mouse` |
 | Claw; human: block | `Right mouse` |
+| Tail sweep | `Z` |
 | Ability (breath) | `Q` |
 | Dig; human: get on / off a horse | `E` |
 | Eat / drink | `F` |

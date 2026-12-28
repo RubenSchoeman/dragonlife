@@ -1,6 +1,6 @@
 class_name AttackPose
 extends RefCounted
-## The shape of a bite or claw strike in time: a wind-up, an accelerating
+## The shape of a bite, claw or tail strike in time: a wind-up, an accelerating
 ## snap to past the point of contact, and a follow-through back to rest.
 ## Plain rules, no nodes. See docs/design/attack_anims.md.
 ##
@@ -13,10 +13,18 @@ const BITE_CONTACT := 0.12
 const CLAW_SECONDS := 0.5
 const CLAW_WIND := 0.1
 const CLAW_CONTACT := 0.17
+const TAIL_SECONDS := 0.6
+const TAIL_WIND := 0.12
+const TAIL_CONTACT := 0.25
 ## Of the follow-through, the share spent holding the through pose.
 const HOLD := 0.2
 
-enum Kind { BITE, CLAW }
+enum Kind { BITE, CLAW, TAIL }
+
+## By Kind: whole strike, wind-up, contact (s).
+const SECONDS := [BITE_SECONDS, CLAW_SECONDS, TAIL_SECONDS]
+const WINDS := [BITE_WIND, CLAW_WIND, TAIL_WIND]
+const CONTACTS := [BITE_CONTACT, CLAW_CONTACT, TAIL_CONTACT]
 
 # Bite poses: [cocked, through].
 ## Head pitch (rad, + up), each neck bone's pitch (rad), body forward (m, ×
@@ -41,18 +49,31 @@ const CLAW_CHEST := [-0.22, 0.3]
 const CLAW_ROLL := [0.12, -0.06]
 const CLAW_LUNGE := [-0.1, 0.3]
 
+# Tail poses: [cocked, through]; sides are for a sweep cocked to the right
+## (mirrored for the left).
+## Each tail bone's yaw (rad, + to the right), times its place along the
+## tail (1/5 at the root .. 1 at the tip), so the tip whips furthest.
+const TAIL_SWING := [0.5, -0.6]
+## Hips yaw (rad, + toward the tail's side) and chest yaw against it (rad,
+## + the other way), head yaw looking back (rad, + toward the tail's side),
+## body roll (rad).
+const TAIL_HIPS := [0.18, -0.2]
+const TAIL_CHEST := [0.12, -0.1]
+const TAIL_HEAD := [0.55, -0.2]
+const TAIL_ROLL := [-0.06, 0.08]
+
 
 static func seconds(kind: int) -> float:
-	return BITE_SECONDS if kind == Kind.BITE else CLAW_SECONDS
+	return SECONDS[kind]
 
 
 static func wind(kind: int) -> float:
-	return BITE_WIND if kind == Kind.BITE else CLAW_WIND
+	return WINDS[kind]
 
 
 ## Seconds from the start of a strike to the moment it lands.
 static func contact(kind: int) -> float:
-	return BITE_CONTACT if kind == Kind.BITE else CLAW_CONTACT
+	return CONTACTS[kind]
 
 
 ## Vector2(cocked, through) weights `t` seconds into a strike of `kind`;

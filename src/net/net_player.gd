@@ -71,6 +71,10 @@ var bites := 0
 var claws := 0
 var last_bite := ""
 var last_claw := ""
+## Tail sweeps: tick when the next is allowed, count, last result.
+var tail_ready_tick := 0
+var tails := 0
+var last_tail := ""
 ## Bites and claw strikes of its that reached another dragon.
 var dragon_hits := 0
 ## Server: bites, claws, breath passes and shots of its dragon that hit a

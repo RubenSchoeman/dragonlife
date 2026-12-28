@@ -127,6 +127,18 @@ func test_weapon_index_round_trip() -> void:
 		assert_eq(b.duplicate_state().ride, i % 4)
 
 
+func test_tail_sweep_travels() -> void:
+	var a := DragonState.new()
+	a.first_person = true
+	assert_false(DragonState.unpack(a.pack()).tailing)
+	a.tailing = true
+	var b := DragonState.unpack(a.pack())
+	assert_true(b.tailing, "puppets see the sweep (FLAG3_TAIL)")
+	assert_true(b.first_person, "beside the first-person flag in the third byte")
+	assert_true(a.duplicate_state().tailing)
+	assert_eq(a.pack().size(), DragonState.SIZE, "still 32 bytes")
+
+
 func test_first_person_travels() -> void:
 	var a := _state(5, Vector3.ZERO, 0.0)
 	assert_false(DragonState.unpack(a.pack()).first_person)
