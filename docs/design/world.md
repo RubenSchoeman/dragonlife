@@ -35,7 +35,7 @@ All fields are 2D noise over (x, z), values about −1..1:
 
 Height = base level (sea floor −90 m → land +10..20 m) + hills × roughness + mountains (up to ~340 m) + volcanic highlands, then lake basins are pressed down to −7 m. Climate shapes the land: hot-dry land is smoother (desert), wet lowland is flattened to just above sea level (swamp).
 
-Caves are 3D noise: tunnels where two noises are both near zero, plus larger caverns from a third noise. They only exist under land (surface above ~+4 m) and down to ~150 m below the surface, so the sea floor has no holes and deep rock is solid (and cheap to generate). Tunnels only break through the surface inside cave-mouth zones (taken from the hills field, roughly 15% of the land); elsewhere they stay at least a few metres down, so the land is not riddled with holes.
+Caves are 3D noise: cheese caverns with pillars, wide spaghetti tunnels and thin noodle passages, under land only, down to about 200 m below the surface (generator version 2; see `docs/design/caves.md`). Tunnels and noodles only break through the surface inside cave-mouth zones (taken from the hills field, roughly 15% of the land); caverns never reach it.
 
 ## Water
 

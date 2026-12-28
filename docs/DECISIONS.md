@@ -1276,3 +1276,14 @@ Design note `docs/design/rpg_hud.md`.
 | Spine wave | Chest 0.14 rad side to side once a stride, hips the other way | The lizard look; cheap (two bone turns) |
 | Tail | Hangs under gravity worked out in body space, never into the surface | It drooped into the wall |
 | Network | None: `climb_move` comes from the velocity a puppet already has | No protocol change |
+
+## Side branch `feature/big-caves` (owner request 2026-12-28): big caves and cave visuals
+
+| Decision | Choice | Why |
+|---|---|---|
+| Old saves | Refused: `GENERATOR_VERSION` 1 → 2, no migration | Owner's pick; edits made on the old ground would land in the wrong places |
+| Kinds | Cheese caverns (noise period 170 m, y squashed 2.4, threshold 0.33) with 2D pillars (period 30 m); spaghetti tunnels (period 120 m, radius wandering 0.10–0.20 by a 2D noise); noodles (period 45 m, 1 octave, radius 0.07, from 8 m down) | Minecraft's three kinds. Measured on seed 1 (spike `spikes/cave_stats.gd`): caverns about 18 × 60 m, 29 m tall (p50), tunnels 13 m wide, 17 m tall, noodles 3 m; about 18 % of the underground is air |
+| Surface | Only tunnels and noodles open, in cave-mouth zones; caverns pushed 12–30 m down | No sinkholes over the land; mouths stay where they were |
+| Depth | Caves fade out 160–220 m below the surface (was 120–180) | Room for the caverns under the tunnels; masked rock still resolves without noise sampling |
+| Cost | Voxel generation 2.0 ms per 16³ block (was 1.7 ms, +18 %) on the generator's worker threads; GDScript `sdf_at` 2.6 µs | 8 octave evaluations a voxel instead of 6; acceptable off the main thread |
+| Finding caves | `CaveFinder` (plain), `TerrainShape.cave_parts` (each kind on its own) | One formula; the console, tests and scenarios share it |

@@ -21,6 +21,31 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 		return "Moved to %.0f %.0f" % [x, z],
 		"tp <x> <z>: move 30 m above the ground at x, z")
 
+	DebugConsole.register("cave", func(a: PackedStringArray) -> String:
+		var here: Vector3 = (get_subject.call() as Node3D).global_position
+		var from := Vector2(here.x, here.z)
+		var sub := a[0] if a.size() >= 1 else "find"
+		if sub == "find":
+			var out := PackedStringArray()
+			for k: int in CaveFinder.NAMES:
+				var p := CaveFinder.find(world.shape, from, k)
+				out.append("%s: %s" % [CaveFinder.NAMES[k], "none within 1500 m" if p == Vector3.INF else
+						"%.0f %.0f %.0f (%.0f m away, %.0f m down)" % [p.x, p.y, p.z, Vector2(p.x, p.z).distance_to(from), world.shape.height_at(p.x, p.z) - p.y]])
+			var at := CaveFinder.kind_at(world.shape, here)
+			out.append("here: %s" % (CaveFinder.NAMES[at] if at >= 0 else "not in a cave"))
+			return "\n".join(out)
+		if sub == "go":
+			var kind := CaveFinder.kind_of(a[1] if a.size() >= 2 else "cavern")
+			if kind < 0:
+				return "usage: cave go [cavern|tunnel|noodle]"
+			var p := CaveFinder.find(world.shape, from, kind)
+			if p == Vector3.INF:
+				return "No %s within 1500 m" % CaveFinder.NAMES[kind]
+			teleport.call(p)
+			return "Moved into a %s at %.0f %.0f %.0f" % [CaveFinder.NAMES[kind], p.x, p.y, p.z]
+		return "usage: cave [find | go [cavern|tunnel|noodle]]",
+		"cave [find | go [cavern|tunnel|noodle]]: the nearest cave of each kind, or go into one")
+
 	DebugConsole.register("tree", func(a: PackedStringArray) -> String:
 		var here: Vector3 = (get_subject.call() as Node3D).global_position
 		var site := _tree(world, here, a[0] if a.size() >= 1 else "nearest")

@@ -18,13 +18,13 @@ func test_graph_matches_terrain_shape() -> void:
 	rng.seed = 99
 	var compared := 0
 	var worst := 0.0
-	for block in 60:
+	for block in 120:
 		# Pick blocks that straddle the surface or sit a little below it, so
 		# both ground and caves are covered.
 		var x := rng.randi_range(-6000, 6000)
 		var z := rng.randi_range(-6000, 6000)
 		var h := shape.height_at(x, z)
-		var origin := Vector3i(x, int(h) - rng.randi_range(0, 60), z)
+		var origin := Vector3i(x, int(h) - rng.randi_range(0, 200), z)
 		var buffer := VoxelBuffer.new()
 		buffer.create(SIZE, SIZE, SIZE)
 		buffer.set_channel_depth(VoxelBuffer.CHANNEL_SDF, VoxelBuffer.DEPTH_32_BIT)

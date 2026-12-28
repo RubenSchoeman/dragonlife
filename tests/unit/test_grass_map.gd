@@ -76,12 +76,17 @@ func _check_blocks(spot: Vector2) -> Array:
 				if _grassy_corners(x, z) == 0:
 					assert_eq(raw[i + 1], 0.0, "no grass in %s away from forest" % _biome(x, z))
 					other += 1
-				elif corners == 4 and h > 1.0 and shape.slope_at(x, z, h) < 0.3:
+				elif corners == 4 and h > 1.0 and shape.slope_at(x, z, h) < 0.3 and not _cave_mouth(x, z, h):
 					assert_gt(raw[i + 1], 0.0, "grass on flat forest at %.0f %.0f" % [x, z])
 					assert_almost_eq(raw[i + 2], 0.6, 0.001, "forest blade height")
 					assert_eq(root[i + 3], 255)
 					grassy += 1
 	return [grassy, other]
+
+
+## A cave opens under the texel (no grass over a cave mouth).
+func _cave_mouth(x: float, z: float, h: float) -> bool:
+	return shape.sdf_with_height(x, h - 1.5, z, h, shape.sample(x, z)[4]) > 0.0
 
 
 func test_grass_grows_in_forest_only() -> void:

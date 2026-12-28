@@ -58,6 +58,6 @@ Options are kept in `options.cfg` in the folder above `saves`.
 - A save keeps the seed, the difficulty, the time, every player's dragon (species, age, vitals, XP, upgrades, generation), dug holes, nests with their mates, eggs and young, items and bodies lying about, and burnt land (charred ground and burnt or felled trees, still recovering).
 - Not saved: animals, wild dragons, eaten plants and fires still burning. They are made fresh from the seed.
 - **Load game** shows each save with its species, day and when it was saved. **Delete** asks first and cannot be undone.
-- Saves from older versions of the game are upgraded when loaded.
+- Saves from older versions of the game are upgraded when loaded, except when the world's shape changed: saves made before the big caves (terrain generator 1) cannot be loaded, as their dug holes would land on different ground. **Load game** shows them with the reason.
 
 From the command line: `tools/run.sh -- --seed=<n>` plays the world `seed<n>`, `-- --save=<name>` a named one, and `-- --nosave` a throw-away world.

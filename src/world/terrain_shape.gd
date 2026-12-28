@@ -10,7 +10,7 @@ extends RefCounted
 ## Bump whenever the terrain, biome or flora formulas change: saves record
 ## it, and a save made with another version is refused (its edits would land
 ## on different ground).
-const GENERATOR_VERSION := 1
+const GENERATOR_VERSION := 2
 
 const SEA_LEVEL := 0.0
 const SEA_FLOOR := -70.0
@@ -24,12 +24,38 @@ const LAKE_BED := -7.0
 ## Temperature drop per metre of altitude (temperature is about -1..1).
 const LAPSE := 1.0 / 700.0
 
+## Caves (docs/design/caves.md): y is squashed so they run more sideways.
 const CAVE_Y_SQUASH := 1.4
-const TUNNEL_RADIUS := 0.11
-const TUNNEL_SCALE := 60.0
-const CAVERN_THRESHOLD := 0.5
-const CAVERN_SCALE := 80.0
+## No caves where the surface is below this (m) .. full from the second.
+const CAVE_LAND_FROM := 4.0
+const CAVE_LAND_TO := 20.0
+## Caves fade out between these depths (m) below the surface.
+const CAVE_DEEP_FROM := 160.0
+const CAVE_DEEP_TO := 220.0
 const CAVE_OFF := 50.0
+## Cheese caverns: air where the noise is above the threshold.
+const CHEESE_THRESHOLD := 0.33
+## Caverns are squashed more: wide rooms, not shafts.
+const CHEESE_Y_SQUASH := 2.4
+const CHEESE_SCALE := 55.0
+## Surface guard: caverns are pushed back by this (m) above these depths.
+const CHEESE_GUARD := 40.0
+const CHEESE_GUARD_FROM := 12.0
+const CHEESE_GUARD_TO := 30.0
+## Pillars: rock again in a cavern where the 2D pillar noise is above this.
+const PILLAR_THRESHOLD := 0.55
+const PILLAR_SCALE := 40.0
+## Spaghetti tunnels: two noises near zero; the radius wanders min..max.
+const TUNNEL_RADIUS_MIN := 0.1
+const TUNNEL_RADIUS_MAX := 0.2
+const TUNNEL_SCALE := 60.0
+## Noodle passages: thin tubes from NOODLE_FROM (m) down.
+const NOODLE_RADIUS := 0.07
+const NOODLE_SCALE := 15.0
+const NOODLE_FROM := 4.0
+const NOODLE_TO := 8.0
+## Indices into `cave_parts()`.
+enum { TUNNEL, NOODLE, CAVERN, MASK }
 
 var world_seed: int
 
@@ -43,7 +69,11 @@ var volcanic: ZN_FastNoiseLite
 var lake: ZN_FastNoiseLite
 var cave_a: ZN_FastNoiseLite
 var cave_b: ZN_FastNoiseLite
-var cavern: ZN_FastNoiseLite
+var cave_width: ZN_FastNoiseLite
+var noodle_a: ZN_FastNoiseLite
+var noodle_b: ZN_FastNoiseLite
+var cheese: ZN_FastNoiseLite
+var pillar: ZN_FastNoiseLite
 
 
 func _init(p_seed: int = 1) -> void:
@@ -56,9 +86,13 @@ func _init(p_seed: int = 1) -> void:
 	moisture = _noise(6, 3000.0, 2)
 	volcanic = _noise(7, 3500.0, 2)
 	lake = _noise(8, 500.0, 2)
-	cave_a = _noise(9, 110.0, 2)
-	cave_b = _noise(10, 110.0, 2)
-	cavern = _noise(11, 220.0, 2)
+	cave_a = _noise(9, 120.0, 2)
+	cave_b = _noise(10, 120.0, 2)
+	cheese = _noise(11, 170.0, 2)
+	cave_width = _noise(12, 200.0, 1)
+	noodle_a = _noise(13, 45.0, 1)
+	noodle_b = _noise(14, 45.0, 1)
+	pillar = _noise(15, 30.0, 1)
 
 
 func _noise(salt: int, period: float, octaves: int, fractal: int = ZN_FastNoiseLite.FRACTAL_FBM) -> ZN_FastNoiseLite:
@@ -143,20 +177,42 @@ func sdf_at(x: float, y: float, z: float) -> float:
 
 
 ## Same as `sdf_at` when the ground height and cave-mouth zone (`sample()[0]`
-## and `[4]`) at (x, z) are already known. Tunnels only break through the
-## surface inside cave-mouth zones; elsewhere they stay a few metres down.
+## and `[4]`) at (x, z) are already known. Tunnels and noodles only break
+## through the surface inside cave-mouth zones; elsewhere they stay a few
+## metres down. Caverns never reach the surface (docs/design/caves.md).
 func sdf_with_height(x: float, y: float, z: float, h: float, mouth: float) -> float:
+	return maxf(y - h, cave_value(x, y, z, h, mouth))
+
+
+## The caves alone (positive = air), before the ground's surface is applied.
+func cave_value(x: float, y: float, z: float, h: float, mouth: float) -> float:
+	var p := cave_parts(x, y, z, h, mouth)
+	return maxf(maxf(p[TUNNEL], p[NOODLE]), p[CAVERN]) - (1.0 - p[MASK]) * CAVE_OFF
+
+
+## Each kind of cave on its own at a point (indices TUNNEL, NOODLE, CAVERN;
+## positive = air in that kind, before the mask's offset) and the mask (MASK,
+## 0 no caves .. 1). `cave_value` combines them.
+func cave_parts(x: float, y: float, z: float, h: float, mouth: float) -> PackedFloat64Array:
 	var depth := h - y
-	var open := lerpf(smoothstep(3.0, 12.0, depth), 1.0, mouth)
-	var mask := smoothstep(4.0, 20.0, h) * (1.0 - smoothstep(120.0, 180.0, depth))
+	var mask := smoothstep(CAVE_LAND_FROM, CAVE_LAND_TO, h) * (1.0 - smoothstep(CAVE_DEEP_FROM, CAVE_DEEP_TO, depth))
 	var yq := y * CAVE_Y_SQUASH
+	# Spaghetti tunnels.
+	var open := lerpf(smoothstep(3.0, 12.0, depth), 1.0, mouth)
 	var a := cave_a.get_noise_3d(x, yq, z)
 	var b := cave_b.get_noise_3d(x, yq, z)
-	var tunnel := (mask * open * TUNNEL_RADIUS - sqrt(a * a + b * b)) * TUNNEL_SCALE
-	var chamber := (cavern.get_noise_3d(x, yq, z) - CAVERN_THRESHOLD) * CAVERN_SCALE \
-			- (1.0 - smoothstep(6.0, 18.0, depth)) * 30.0
-	var cave := maxf(tunnel, chamber) - (1.0 - mask) * CAVE_OFF
-	return maxf(y - h, cave)
+	var radius := lerpf(TUNNEL_RADIUS_MIN, TUNNEL_RADIUS_MAX, cave_width.get_noise_2d(x, z) * 0.5 + 0.5)
+	var tunnel := (mask * open * radius - sqrt(a * a + b * b)) * TUNNEL_SCALE
+	# Noodle passages.
+	var nopen := lerpf(smoothstep(NOODLE_FROM, NOODLE_TO, depth), 1.0, mouth)
+	var na := noodle_a.get_noise_3d(x, yq, z)
+	var nb := noodle_b.get_noise_3d(x, yq, z)
+	var noodle := (mask * nopen * NOODLE_RADIUS - sqrt(na * na + nb * nb)) * NOODLE_SCALE
+	# Cheese caverns with pillars, kept off the surface.
+	var room := (cheese.get_noise_3d(x, y * CHEESE_Y_SQUASH, z) - CHEESE_THRESHOLD) * CHEESE_SCALE \
+			- (1.0 - smoothstep(CHEESE_GUARD_FROM, CHEESE_GUARD_TO, depth)) * CHEESE_GUARD
+	room = minf(room, (PILLAR_THRESHOLD - pillar.get_noise_2d(x, z)) * PILLAR_SCALE)
+	return PackedFloat64Array([tunnel, noodle, room, mask])
 
 
 ## Slope of the ground at (x, z) as rise over run (0 = flat, 1 = 45 degrees).
