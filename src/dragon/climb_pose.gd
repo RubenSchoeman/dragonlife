@@ -37,6 +37,8 @@ const WAVE := 0.14
 const WAVE_HIPS := 0.6
 ## How much of the tail's droop gives way to hanging under gravity.
 const TAIL_HANG := 0.85
+## Heading across a surface, the tail curls this far (rad) toward the ground.
+const TAIL_SIDE := 1.0
 ## The tail never lies closer to the surface than this (rad off it).
 const TAIL_CLEAR := 0.08
 ## The spine bends over a curve at most this much (rad, the chest against
@@ -178,9 +180,23 @@ static func tail_hang(pitch: float) -> float:
 	return tail_hang_of(gravity_in_body(pitch))
 
 
-## As `tail_hang`, for world down `g` in body space.
+## As `tail_hang`, for world down `g` in body space. The tail lies back
+## along the surface whichever way gravity pulls along it (its part toward
+## the head too: a dragon heading down a wall must not fold its tail up over
+## its back), and only lifts off the surface as far as gravity pulls it
+## away (under a roof).
 static func tail_hang_of(g: Vector3) -> float:
-	return maxf(atan2(g.y, g.z), TAIL_CLEAR)
+	return maxf(atan2(g.y, absf(g.z)), TAIL_CLEAR)
+
+
+## How far (rad, + toward the body's right) the tail curls sideways along
+## the surface toward the ground, for world down `g` in body space: none
+## heading straight up or down, most heading across (at most TAIL_SIDE).
+static func tail_side_of(g: Vector3) -> float:
+	var along := Vector2(g.x, g.z)
+	if along.length() < 0.05:
+		return 0.0
+	return clampf(atan2(g.x, absf(g.z)), -TAIL_SIDE, TAIL_SIDE) * along.length()
 
 
 ## Each tail bone's extra pitch (about +X; + bends a tail pointing back

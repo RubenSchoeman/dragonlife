@@ -869,11 +869,15 @@ func _tail(delta: float) -> void:
 	# Climbing: the tail hangs along the surface (or off a roof) under its
 	# weight, and swings with the spine's wave.
 	var hang: Array[float] = []
+	var curl := 0.0
 	if _cling > 0.0:
-		hang = ClimbPose.tail_pitches(DragonRig.TAIL_ANGLES, ClimbPose.tail_hang_of(ClimbPose.gravity_in(Basis(_climb_q))), _cling)
+		var g := ClimbPose.gravity_in(Basis(_climb_q))
+		hang = ClimbPose.tail_pitches(DragonRig.TAIL_ANGLES, ClimbPose.tail_hang_of(g), _cling)
+		# Heading across a wall, it curls down toward the ground.
+		curl = ClimbPose.tail_side_of(g) * ClimbPose.TAIL_HANG * _cling / DragonRig.TAIL_BONES
 	sway += 0.08 * _gait * _cling
 	for i in DragonRig.TAIL_BONES:
-		var yaw := _tail_swing * (0.5 + 0.15 * i) + sin(sway_phase - i * 0.8) * sway - (_wave if i == 0 else 0.0)
+		var yaw := _tail_swing * (0.5 + 0.15 * i) + sin(sway_phase - i * 0.8) * sway - (_wave if i == 0 else 0.0) + curl
 		# Lift the drooping tail level in flight.
 		var pitch := -0.13 * _air * (1.0 if i < 3 else 0.3) + sin(_time * 1.9 - i * 0.9) * 0.03 * _air
 		pitch += 0.04 * bound * cos(_walk_phase - 0.6 - i * 0.7)

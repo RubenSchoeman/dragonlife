@@ -262,6 +262,16 @@ Third flags byte: `FLAG3_RESTING`, `FLAG3_ASLEEP`, so a puppet shows the pose
   look. The eyes do not shut (no eye mesh to close).
 - Console: `sleep`; `climb` shows the heading, resting and asleep.
 
+## Play-test fix (owner, 2026-12-28): the tail
+
+Heading sideways and down a wall, the tail folded up off it, 2.4 m out at
+its end: the hang read gravity's pull toward the head as "hang forward"
+(`atan2(g.y, g.z)` with `g.z < 0`). Now `ClimbPose.tail_hang_of` uses
+`|g.z|`, so the tail always lies back along the surface and lifts only as
+far as gravity pulls it off (under a roof), and `tail_side_of` curls it
+toward the ground heading across a wall (at most `TAIL_SIDE` 1 rad, shared
+over the tail bones).
+
 ## Tests
 
 - Unit: `body_basis`, the look laid on a surface (and its fallback),

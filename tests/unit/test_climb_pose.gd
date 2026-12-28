@@ -245,3 +245,20 @@ func test_on_the_ground_nothing_changes() -> void:
 	assert_almost_eq((anim.rotations[&"hips"] as Quaternion).get_angle(), 0.0, 0.0001)
 	var upper := anim.rotations[&"leg_fl_upper"] as Quaternion
 	assert_almost_eq((upper * Vector3.RIGHT).y, 0.0, 0.0001, "No turn out on the ground")
+
+
+## Owner play-test 2026-12-28 (gecko-climb): heading sideways and down a
+## wall, the tail folded up off it (gravity toward the head read as "hang
+## forward"). It lies back along the surface, curling toward the ground.
+func test_the_tail_lies_along_a_wall_whichever_way_the_body_heads() -> void:
+	var wall := Vector3(0, 0, 1)
+	for heading: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3(1, 0, 0), Vector3(0.84, -0.55, 0).normalized(), Vector3(-0.6, 0.8, 0)]:
+		var g := ClimbPose.gravity_in(ClimbPose.body_basis(wall, heading))
+		assert_almost_eq(ClimbPose.tail_hang_of(g), ClimbPose.TAIL_CLEAR, 0.02, "along the wall heading %s" % heading)
+	var east := ClimbPose.gravity_in(ClimbPose.body_basis(wall, Vector3(1, 0, 0)))
+	assert_almost_eq(absf(ClimbPose.tail_side_of(east)), ClimbPose.TAIL_SIDE, 0.01, "across: curls toward the ground")
+	var up := ClimbPose.gravity_in(ClimbPose.body_basis(wall, Vector3.UP))
+	assert_almost_eq(ClimbPose.tail_side_of(up), 0.0, 0.01, "heading up: straight back")
+	var roof := ClimbPose.gravity_in(ClimbPose.body_basis(Vector3.DOWN, Vector3(0, 0, -1)))
+	assert_almost_eq(ClimbPose.tail_hang_of(roof), PI * 0.5, 0.01, "under a roof it hangs straight down")
+	assert_almost_eq(ClimbPose.tail_side_of(roof), 0.0, 0.01)
