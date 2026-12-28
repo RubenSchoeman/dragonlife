@@ -326,6 +326,21 @@ that at most 10 small turns back happen, each under 0.15 rad (they used to be
 `edge`. A flutter of about 0.1 rad is left at the edge, eased again by the
 camera and the drawn body.
 
+## Play-test fix (owner, 2026-12-28): a slower top-out
+
+Owner, after the fix above: better, but "too fast / snappy". The top-out
+was a ballistic hop, about 2 m up in a fraction of a second, so the tip
+onto the ledge was squeezed into that moment. Now the dragon hauls itself
+over (`DragonClimb.haul`, `haul_time`):
+- straight up at 0.8 × its climb speed (`HAUL_UP`), pressed to the wall at
+  0.5 m/s (`HAUL_PRESS`), until its feet are 0.3 m over the ledge;
+- then on onto the ledge at 2 m/s (`MANTLE_IN`), settling under gravity,
+  for at most 0.8 s (`HAUL_FORWARD`).
+
+The tip onto the ledge follows the slower rise. `MANTLE_TURN` is back down
+to 1.5. Climbing out of the 10 m pit in `dragon_climb` takes 4.1 s (was
+3.5 s).
+
 ## Tests
 
 - Unit: `body_basis`, the look laid on a surface (and its fallback),

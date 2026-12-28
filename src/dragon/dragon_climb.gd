@@ -35,11 +35,17 @@ const PUSH_OFF := 3.0
 const PUSH_UP := 3.0
 ## Dropping with descend: out (m/s).
 const DROP_OFF := 1.0
-## Over a ledge: on into where the wall was (m/s), up as fast as rises the
-## feet MANTLE_CLEAR (m) over the ledge, for at most MANTLE_TIME (s).
-const MANTLE_IN := 3.0
+## Over a ledge it hauls itself up (owner play-test 2026-12-28: the old
+## ballistic hop flipped it onto the ledge too fast): straight up at
+## HAUL_UP times its climb speed, pressing into the wall at HAUL_PRESS
+## (m/s), until its feet are MANTLE_CLEAR (m) over the ledge; then on into
+## where the wall was at MANTLE_IN (m/s) for at most HAUL_FORWARD (s) until
+## it stands on the floor.
+const MANTLE_IN := 2.0
 const MANTLE_CLEAR := 0.3
-const MANTLE_TIME := 0.8
+const HAUL_UP := 0.8
+const HAUL_PRESS := 0.5
+const HAUL_FORWARD := 0.8
 ## A plain trunk: climbs no higher than this under the top of its wood (m).
 const PERCH := 0.5
 ## Plain trees' trunk radius, times their scale (as FloraFinder).
@@ -205,12 +211,25 @@ static func drop(normal: Vector3) -> Vector3:
 	return out.normalized() * DROP_OFF if out.length() > 0.01 else Vector3.ZERO
 
 
-## Over a ledge `rise` m above the feet: on into where the wall was, and
-## up fast enough to clear it under `gravity`.
-static func mantle(normal: Vector3, rise: float, gravity: float) -> Vector3:
+## Into the wall with `normal`, flat (unit; zero for a roof).
+static func into_wall(normal: Vector3) -> Vector3:
 	var into := Vector3(-normal.x, 0.0, -normal.z)
-	var up := sqrt(2.0 * gravity * maxf(rise + MANTLE_CLEAR, 0.1))
-	return (into.normalized() * MANTLE_IN if into.length() > 0.01 else Vector3.ZERO) + Vector3.UP * up
+	return into.normalized() if into.length() > 0.01 else Vector3.ZERO
+
+
+## Hauling over a ledge, still `left` m to rise before the feet clear it:
+## its velocity (`into`: into the wall, flat; `climb_speed` m/s; `fall`: the
+## downward speed it has gathered once it is over). Rising: straight up,
+## pressed to the wall; over: on onto the ledge, settling under gravity.
+static func haul(into: Vector3, left: float, climb_speed: float, fall: float) -> Vector3:
+	if left > 0.0:
+		return Vector3.UP * climb_speed * HAUL_UP + into * HAUL_PRESS
+	return into * MANTLE_IN + Vector3.DOWN * fall
+
+
+## How long a haul up `rise` m may take at most (s).
+static func haul_time(rise: float, climb_speed: float) -> float:
+	return (maxf(rise, 0.0) + MANTLE_CLEAR) / maxf(climb_speed * HAUL_UP, 0.1) + HAUL_FORWARD
 
 
 ## Body pitch (rad) lying on a surface with this normal: 0 on a floor, π/2

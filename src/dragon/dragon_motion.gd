@@ -60,6 +60,10 @@ var climb_normal := Vector3.ZERO
 var climb_heading := Vector3.ZERO
 ## The surface's normal eased over ticks (DragonClimb.EDGE_EASE).
 var _edge_target := Vector3.ZERO
+## Hauling over a ledge: metres still to rise, and the speed gathered
+## falling onto it once over.
+var _haul_left := 0.0
+var _haul_fall := 0.0
 ## Seconds held still on the surface (climbing, no move key, hardly moving).
 var still_time := 0.0
 var _climb_cooldown := 0.0
@@ -264,23 +268,28 @@ func start_cling() -> void:
 func _step_climb(input: DragonInput, sprint: bool, flap_pressed: bool, on_floor: bool, delta: float) -> void:
 	_off_ground_time = 0.0
 	if _mantle > 0.0:
-		# Hopping over a ledge: a short ballistic arc onto the top.
+		# Hauling over a ledge: straight up until the feet clear it, then on
+		# onto it (DragonClimb.haul).
 		_mantle -= delta
-		velocity.y -= def.gravity * delta
-		# The wall stops it moving in while it rises: keep pushing in.
-		velocity.x = _mantle_in.x
-		velocity.z = _mantle_in.z
-		if (on_floor and velocity.y <= 0.0) or _mantle <= 0.0:
+		var up_speed := def.climb_speed * speed_factor
+		if _haul_left > 0.0:
+			_haul_left -= up_speed * DragonClimb.HAUL_UP * delta
+		else:
+			_haul_fall += def.gravity * delta
+		velocity = DragonClimb.haul(_mantle_in, _haul_left, up_speed, _haul_fall)
+		if (on_floor and _haul_left <= 0.0) or _mantle <= 0.0:
 			_leave_climb(on_floor)
 		return
 	if limp or not climb_allowed:
 		_leave_climb(on_floor)  # slips off
 		return
 	if bool(surface.get("ledge", false)) and input.move.y > DragonClimb.FORWARD and climb_normal != Vector3.ZERO:
-		velocity = DragonClimb.mantle(climb_normal, mantle_rise, def.gravity)
-		_mantle_in = Vector3(velocity.x, 0.0, velocity.z)
+		_mantle_in = DragonClimb.into_wall(climb_normal)
+		_haul_left = mantle_rise + DragonClimb.MANTLE_CLEAR
+		_haul_fall = 0.0
 		mantle_wall = climb_normal
-		_mantle = DragonClimb.MANTLE_TIME
+		_mantle = DragonClimb.haul_time(mantle_rise, def.climb_speed * speed_factor)
+		velocity = DragonClimb.haul(_mantle_in, _haul_left, def.climb_speed * speed_factor, 0.0)
 		return
 	if DragonClimb.lost(surface):
 		_leave_climb(on_floor)

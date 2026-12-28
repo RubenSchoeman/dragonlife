@@ -63,8 +63,10 @@ const NOD_SHARE := [0.3, 0.25, 0.2, 0.25]
 const NOD_LAG := 0.03
 ## How fast (1/s) the drawn climbing body turns onto the surface's frame.
 const CLIMB_TURN := 8.0
-## Topping out over a ledge, the body turns and leans this many times faster.
-const MANTLE_TURN := 2.5
+## Topping out over a ledge, the body turns and leans this many times faster
+## (the haul is slow enough that it lies flat before it stands; 2.5 looked
+## snappy to the owner).
+const MANTLE_TURN := 1.5
 
 # --- State, set by the owner before update() ---
 var mode: int = DragonMode.GROUND

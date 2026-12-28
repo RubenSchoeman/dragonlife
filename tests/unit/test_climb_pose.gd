@@ -291,7 +291,7 @@ func test_the_hop_remembers_the_wall_and_forgets_it_after() -> void:
 	m.step(w, false, -10.0, 1.0 / 60.0)
 	assert_true(m.mantling(), "hopping over the ledge")
 	assert_almost_eq(m.mantle_wall.distance_to(Vector3(0, 0, 1)), 0.0, 0.001)
-	for i in 90:  # rises, then comes down on the floor
+	for i in 300:  # hauls up, then on onto the floor
 		m.step(w, true, -10.0, 1.0 / 60.0)
 	assert_false(m.mantling(), "landed")
 	assert_eq(m.mantle_wall, Vector3.ZERO)
