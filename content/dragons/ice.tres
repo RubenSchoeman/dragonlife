@@ -11,6 +11,7 @@ color_belly = Color(0.93, 0.95, 0.98, 1)
 color_wing = Color(0.55, 0.7, 0.88, 1)
 color_horn = Color(0.45, 0.55, 0.72, 1)
 color_eye = Color(0.35, 0.8, 1, 1)
+glow_color = Color(0.55, 0.78, 1, 1)
 horn_length = 1.0
 horn_rise = 0.75
 ridge_height = 0.55

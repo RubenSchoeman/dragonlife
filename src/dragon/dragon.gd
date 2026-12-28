@@ -46,6 +46,8 @@ var patch_cold := false
 var cooldowns := ActionCooldowns.new()
 ## Null on a headless server, and while it is an egg.
 var model: DragonModel
+## Its light in caves (only with a screen).
+var glow: DragonGlow
 ## Drawn instead of `model` while it is an egg (null on a headless server).
 var egg_model: EggModel
 ## An egg being rocked (movement keys held; puppets: the network flag).
@@ -277,6 +279,9 @@ func _ready() -> void:
 	if World.has_visuals():
 		ensure_sounds()
 		add_to_group(GrassLayer.PUSHER_GROUP)
+		glow = DragonGlow.new(self)
+		glow.name = "Glow"
+		add_child(glow)
 
 
 ## Adds its body sounds if it has none (made by itself with a screen;

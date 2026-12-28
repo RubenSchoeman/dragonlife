@@ -33,6 +33,8 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 						"%.0f %.0f %.0f (%.0f m away, %.0f m down)" % [p.x, p.y, p.z, Vector2(p.x, p.z).distance_to(from), world.shape.height_at(p.x, p.z) - p.y]])
 			var at := CaveFinder.kind_at(world.shape, here)
 			out.append("here: %s" % (CaveFinder.NAMES[at] if at >= 0 else "not in a cave"))
+			if world.cave_sense != null:
+				out.append("camera: " + world.cave_sense.describe())
 			return "\n".join(out)
 		if sub == "go":
 			var kind := CaveFinder.kind_of(a[1] if a.size() >= 2 else "cavern")

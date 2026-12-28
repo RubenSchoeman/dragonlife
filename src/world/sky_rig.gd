@@ -23,6 +23,12 @@ const FOG_DENSITY := 0.0005
 ## Fog density and colour (lit by the daylight) inside a cloud.
 const CLOUD_FOG_DENSITY := 0.035
 const CLOUD_FOG_COLOR := Color(0.86, 0.88, 0.92)
+## Deep in a cave (docs/design/caves.md): short dark fog, little ambient
+## light and sun (the terrain shader already keeps the sun off cave walls).
+const CAVE_FOG_DENSITY := 0.03
+const CAVE_FOG_COLOR := Color(0.006, 0.008, 0.012)
+const CAVE_AMBIENT := 0.3
+const CAVE_SUN := 0.15
 ## A fully grey (overcast) sky by day.
 const GREY_TOP := Color(0.4, 0.43, 0.48)
 const GREY_HORIZON := Color(0.6, 0.62, 0.66)
@@ -69,6 +75,8 @@ var flash := 0.0
 ## How deep in a storm the camera is (0..1, WeatherLayer): the sky and the
 ## ambient light darken.
 var storm_dark := 0.0
+## How far in a cave the camera is (0..1, CaveSense).
+var in_cave := 0.0
 
 var _sky_material: ShaderMaterial
 var _top := DAY_TOP
@@ -130,7 +138,10 @@ func _do_process(delta: float) -> void:
 	environment.fog_density = lerpf(FOG_DENSITY * weather_fog, CLOUD_FOG_DENSITY, cloud_fog)
 	# Inside a cloud under a grey sky (a storm) the white-out is grey.
 	environment.fog_light_color = _horizon.lerp(CLOUD_FOG_COLOR * lerpf(0.08, 1.0, clock.daylight()) * (1.0 - 0.55 * weather_grey), cloud_fog)
-	environment.ambient_light_energy = 1.0 + flash * FLASH_AMBIENT
+	# A cave's own dark fog over everything else.
+	environment.fog_density = lerpf(environment.fog_density, CAVE_FOG_DENSITY, in_cave)
+	environment.fog_light_color = environment.fog_light_color.lerp(CAVE_FOG_COLOR, in_cave)
+	environment.ambient_light_energy = (1.0 + flash * FLASH_AMBIENT) * lerpf(1.0, CAVE_AMBIENT, in_cave)
 	environment.background_energy_multiplier = 1.0 + flash * FLASH_SKY
 
 	_since_colors += delta
@@ -163,10 +174,10 @@ func _do_process(delta: float) -> void:
 	light.shadow_opacity = 1.0 - 0.75 * weather_grey
 	if is_moon:
 		light.light_color = MOON_COLOR
-		light.light_energy = MOON_ENERGY * smoothstep(0.03, 0.2, -sun_height) * weather_sun
+		light.light_energy = MOON_ENERGY * smoothstep(0.03, 0.2, -sun_height) * weather_sun * lerpf(1.0, CAVE_SUN, in_cave)
 	else:
 		light.light_color = SUN_LOW_COLOR.lerp(SUN_COLOR, smoothstep(0.0, 0.35, sun_height))
-		light.light_energy = SUN_ENERGY * smoothstep(-0.03, 0.15, sun_height) * weather_sun
+		light.light_energy = SUN_ENERGY * smoothstep(-0.03, 0.15, sun_height) * weather_sun * lerpf(1.0, CAVE_SUN, in_cave)
 
 
 ## Unit vector towards the sun (below the horizon at night).

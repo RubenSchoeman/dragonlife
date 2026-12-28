@@ -49,6 +49,7 @@ static func tint(def: DragonDef, elements: Array[StringName], list: Array = Cont
 	if other != null:
 		def.color_wing = other.color_wing
 		def.color_belly = def.color_belly.lerp(other.color_belly, 0.5)
+		def.glow_color = def.glow_color.lerp(other.glow_color, 0.5)
 	def.color_body = def.color_body.lerp(h.tint, h.tint_share)
 	def.color_belly = def.color_belly.lerp(h.tint, h.tint_share * 0.5)
 	def.color_wing = def.color_wing.lerp(h.tint, h.tint_share)

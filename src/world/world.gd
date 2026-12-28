@@ -41,6 +41,8 @@ var sky: SkyRig
 var cloud_layer: CloudLayer
 ## Client only: the overcast deck, rain, grey sky and wet ground.
 var weather_layer: WeatherLayer
+## How far in a cave the camera is (dark fog, dim light, the glow, sound).
+var cave_sense: CaveSense
 ## The edit log and its application to the terrain (see TerrainEdits).
 var edits: TerrainEdits
 ## Food lying about (placeholder until Phase 6; the server decides).
@@ -191,6 +193,9 @@ func _ready() -> void:
 		add_child(weather_layer)
 		if Cmdline.user_args().has("noclouds"):
 			cloud_layer.set_enabled(false)  # measuring without them
+	cave_sense = CaveSense.new(self)
+	cave_sense.name = "CaveSense"
+	add_child(cave_sense)
 
 
 ## The video options that belong to the world: view distance (terrain and

@@ -82,7 +82,9 @@ Three kinds of cave run under the land, down to about 200 m:
 - **Tunnels**: long winding passages 8–16 m wide; a grown dragon walks and climbs through them.
 - **Passages**: narrow 2–3 m tubes, for hatchlings and the young (a grown dragon digs to widen them).
 
-Caves break through to the surface only in some places, so look for cave mouths: tunnels and passages open there, caverns never reach the surface. Inside a cave every sound echoes, and deep in, the world outside goes quiet. A cave makes good shelter for an ice or earth dragon's nest (see [Nests and family](nests-and-family.md)). You can also dig your own (see [Digging](digging.md)).
+Caves break through to the surface only in some places, so look for cave mouths: tunnels and passages open there, caverns never reach the surface.
+
+Caves are **dark**: no sunlight reaches in, and a dark mist hides what is far. Every dragon carries a soft glow in its own colour (fire orange, ice pale blue, water teal, earth amber; a hybrid mixes its parents'), which lights the rock round it. The rock shows its layers: dusty brown floors, banded walls, darker ceilings, and deep down it turns darker and redder. Inside a cave every sound echoes, and deep in, the world outside goes quiet. A cave makes good shelter for an ice or earth dragon's nest (see [Nests and family](nests-and-family.md)). You can also dig your own (see [Digging](digging.md)).
 
 ## Castles
 

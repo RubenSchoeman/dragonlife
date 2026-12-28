@@ -44,13 +44,13 @@ Bands go deeper with depth: past about 60 m below the surface the rock turns dar
 
 ### Darkness
 
-Underground faces get no sky light and no sun: in the terrain shader's light function the sun's light is multiplied by `1 − buried`, and the ambient light by the same through `AO`. Other lights (the dragon's glow, fire, crystals) light them fully. So a cave is dark however it is lit outside, also seen from outside through its mouth.
+Underground faces get no sky light and no sun: the terrain shader has its own light function (Lambert and a soft highlight) where the sun's light is multiplied by `1 − dark`, and the ambient light goes down to 4 % through `AO` (`AO_LIGHT_AFFECT` 0). `dark` runs 8–20 m under the map's surface height, deeper than the colour (5–10 m), as the map's 32 m height can read a few metres low on steep slopes. Other lights (the dragon's glow, fire, crystals) light them fully. So a cave is dark however it is lit outside, also seen from outside through its mouth.
 
-`CaveSense` (plain, from the ambience's cave detection: depth below the land's surface and the enclosure round the camera, `AmbienceRules.cave`) gives 0 outside .. 1 deep in a cave. The ambience already measures it; it now lives in a small node the ambience, the sky rig and the dragon's glow share (`Session/CaveSense`, this machine only).
+`CaveRules.level` (plain) gives 0 outside .. 1 deep in a cave from the depth below the land's surface, the enclosure round the point (`AmbienceRules.cave`, as before) and **how much sky it can reach**: five rays (up and four tilted 0.5 rad) sphere-traced through the SDF to above the land's surface. Deeper than 8–22 m with no sky counts as a cave however big the room (a cavern's walls are past the enclosure's 14 m reach, so the old measure called it outside). `CaveSense` (a node of the world, this machine only) measures it at the camera 4 times a second and glides it (2.5 a second, eyes adjusting); the sky rig, the ambience (when its ear is at the camera) and the dragons' glow share it.
 
-- **Glow:** every dragon carries a soft light round its head and chest (`DragonDef.glow_color`, per species: fire warm orange, ice pale blue, water teal, earth amber; hybrids mix their parents'). It is only on for the player's own dragon and other dragons within 40 m while the camera is in a cave (`CaveSense.level > 0.05`), faded in with it, so outside it costs nothing.
-- **Fog:** the environment fog turns short and dark inside (density up, colour near black-blue), blended by `CaveSense.level`.
-- The sky rig dims the environment's ambient light by up to 70 % with `CaveSense.level`, so dragons and plants inside are dark too.
+- **Glow:** every dragon carries a soft light over its back (`DragonGlow`, an OmniLight without shadows; `DragonDef.glow_color`, per species: fire warm orange, ice pale blue, water teal, earth amber; hybrids mix their parents'). Energy `CaveRules.glow`: 1.6 × the cave level, fading out 30–40 m from the camera, reach 16 m × size; hidden outside caves (no cost) and on eggs.
+- **Fog:** the environment fog turns short and dark inside (density 0.03, colour near black-blue), blended by the level (before, far cave walls fogged to the bright horizon colour).
+- The sky rig dims the ambient light to 30 % and the sun to 15 % with the level, so dragons and plants inside are dark too.
 
 ### Decor
 

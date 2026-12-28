@@ -1287,3 +1287,7 @@ Design note `docs/design/rpg_hud.md`.
 | Depth | Caves fade out 160–220 m below the surface (was 120–180) | Room for the caverns under the tunnels; masked rock still resolves without noise sampling |
 | Cost | Voxel generation 2.0 ms per 16³ block (was 1.7 ms, +18 %) on the generator's worker threads; GDScript `sdf_at` 2.6 µs | 8 octave evaluations a voxel instead of 6; acceptable off the main thread |
 | Finding caves | `CaveFinder` (plain), `TerrainShape.cave_parts` (each kind on its own) | One formula; the console, tests and scenarios share it |
+| Cave darkness | Terrain shader's own light function: no sun and 4 % ambient (AO) on faces 8–20 m under the map's surface height; other lights in full | Dark however it is lit outside, also seen through a mouth; the glow and fires still light it |
+| In a cave | `CaveRules.level`: the old near-surface measure, or deeper than 8–22 m with none of 5 sky rays getting out | A cavern's walls are past the enclosure's 14 m reach; the old measure called a cavern outside (no echo, bright fog) |
+| Cave fog and light | Fog density 0.03, near black; ambient 30 %, sun 15 %, blended by `CaveSense.level` | Far cave walls fogged to the bright horizon colour; a dragon inside stayed sunlit |
+| Glow | `DragonGlow`: an OmniLight over the back, no shadows, species colour, 1.6 energy, 16 m reach × size, only while the camera is in a cave and within 40 m | Players need to see in the dark; cheap and off outside |

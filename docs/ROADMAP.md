@@ -399,8 +399,8 @@ New features follow the same loop: design note → new numbered phase here → c
 - [ ] **Big caves and cave visuals** (`feature/big-caves`, owner request 2026-12-28; design note `docs/design/caves.md`): Minecraft-like caves (cheese caverns 20–60 m with pillars, wide spaghetti tunnels, thin noodle passages, entrances only in cave-mouth zones, a surface guard), in the voxel graph and `TerrainShape` together; owner: **break old saves** (bump `GENERATOR_VERSION`). Visuals (owner picked all four): floor, wall and ceiling coloured apart with depth bands; dark caves with a glow carried by the dragon (`DragonDef.glow_color`); a short dark cave fog; stalactites, stalagmites and glowing crystals placed from the seed (`CaveDecorDef` content). Shared `CaveSense` (from the ambience's cave detection). Scenario `caves`. Ask the owner for a full check (world generation changed). Tasks:
   - [x] Design note (task 1)
   - [x] Cave shapes, generator version 2, `CaveFinder`, console `cave` (task 2)
-  - [ ] Cave colours and darkness in the terrain shader (task 3)
-  - [ ] `CaveSense`, the dragon's glow, cave fog and ambient (task 4)
+  - [x] Cave colours and darkness in the terrain shader (task 3)
+  - [x] `CaveSense`, the dragon's glow, cave fog and ambient (task 4)
   - [ ] Cave decor: stalactites, stalagmites, glowing crystals (task 5)
   - [ ] Scenario `caves`, wiki, full check on owner yes (task 6)
 - [ ] **Tail sweep** (`feature/tail-sweep`, owner request 2026-12-28; design note `docs/design/tail_sweep.md`, to write): key Z; a whip of the tail round the back (`AttackPose.Kind.TAIL`) that hits and knocks back what is behind and beside; levels the ground round the dragon for a nest, owner: **cut and fill** (a new `DigOp` level kind, so the edit log becomes ordered; save format migration); a Flatness line in the nest report; a `tail` upgrade group (`heavy_tail`, `long_sweep`) in the U menu; HUD slot. Ask for a full check (protocol, edit log, save format).
