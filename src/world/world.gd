@@ -81,9 +81,14 @@ var _voxel_tool: VoxelTool
 
 func _init(p_seed: int = 1) -> void:
 	world_seed = p_seed
-	shape = TerrainShape.new(world_seed)
+	if TestLevelShape.is_test_seed(world_seed):
+		# The flat test level (docs/design/test_level.md).
+		shape = TestLevelShape.new(world_seed)
+		biomes = TestLevelShape.biomes()
+	else:
+		shape = TerrainShape.new(world_seed)
+		biomes = BiomeSet.load_content()
 	weather = WeatherState.new(world_seed, ContentRegistry.all("weather"), clock.day_length)
-	biomes = BiomeSet.load_content()
 	flora = FloraSet.load_content(biomes)
 	nests = NestSites.new(shape, biomes)
 

@@ -60,4 +60,4 @@ Options are kept in `options.cfg` in the folder above `saves`.
 - **Load game** shows each save with its species, day and when it was saved. **Delete** asks first and cannot be undone.
 - Saves from older versions of the game are upgraded when loaded, except when the world's shape changed: saves made before the big caves (terrain generator 1) cannot be loaded, as their dug holes would land on different ground. **Load game** shows them with the reason.
 
-From the command line: `tools/run.sh -- --seed=<n>` plays the world `seed<n>`, `-- --save=<name>` a named one, and `-- --nosave` a throw-away world.
+From the command line: `tools/run.sh -- --seed=<n>` plays the world `seed<n>`, `-- --save=<name>` a named one, and `-- --nosave` a throw-away world. `tools/run.sh -- --testlevel` opens the **test level**: flat open ground with no trees and a few blocks to try things on (a climbing wall to the north, a tall pillar to the east, a roof to the south, steps and two ramps to the west). It is not saved.

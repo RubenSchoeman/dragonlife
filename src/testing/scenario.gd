@@ -40,6 +40,12 @@ static func start_stage_of(script_path: String) -> StringName:
 	return StringName(_constant_of(script_path, "START_STAGE", &"adult"))
 
 
+## A scenario plays on the flat test level (TestLevelShape) when it
+## declares `const TEST_LEVEL := true`.
+static func test_level_of(script_path: String) -> bool:
+	return bool(_constant_of(script_path, "TEST_LEVEL", false))
+
+
 ## A scenario starts at the start menu, not in a game, when it declares
 ## `const MENU := true`.
 static func wants_menu_of(script_path: String) -> bool:

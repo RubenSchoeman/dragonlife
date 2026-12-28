@@ -1342,3 +1342,12 @@ Design note `docs/design/wing_gust.md`. Task 1 (design):
 - **Protocol 41**, no save change (pushes and knocked-down times are not saved).
 - **The server keeps a human player's knocked-down time in its `NetPlayer.effects`** (already stepped every tick for burning), not a new tick counter; `WeaponService.apply` refuses everything but letting go while it runs. The push widens the move check through `wind_slack` (task 4).
 - **A thrown player rider from a standing horse is not hurt** (`RideRules.throw_damage` at the riding speed, as when the horse dies); NPC riders always lose 10 % (20 % at a gallop).
+
+## Owner request 2026-12-28 (`fix/climb-legs`): sideways crawl and the test level
+
+| Decision | Choice | Why |
+|---|---|---|
+| Legs crawling across | Turn a leg out by `atan(foot's place across / leg's height over the surface)`, the foot's travel across capped at half its sprawled reach (`ClimbPose.ACROSS`), steps capped in an ellipse and strides quickened to match (`ClimbPose.stride`) | The turn added the foot's travel (≈0.6 m) over the height (≈0.44 m) as radians: up to ±1.4 rad on a 0.8 rad sprawl, so with A or D every leg swung under the body and out the other side (measured −2.4 to +0.8 rad; now 0.48 to 1.0 on its own side) |
+| A place to test | A flat test level (`--testlevel`, `TEST_LEVEL` in scenarios; docs/design/test_level.md) with a wall, pillar, roof, steps and ramps, no trees | Owner: trees often hid the dragon in screenshots of movement and abilities; test there first, then in the real world |
+| How the test level is chosen | A reserved seed (−1) that `World` turns into `TestLevelShape` and a one-biome set | Peers already make terrain from the seed, so multiplayer works with no protocol change; real seeds are 1 and up |
+| What it leaves out | Its one biome (the plains look) has no flora or ancient tree, and nothing else uses it, so castles, farms, roads, nests and wild dragons never appear | No special cases in those systems |
