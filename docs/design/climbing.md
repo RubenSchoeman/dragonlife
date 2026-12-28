@@ -117,6 +117,14 @@ direction played the forward walk; the tail drooped into the wall. Now
 - Scenario `hunt`: a bite near a trunk still grabs it; descend lets go.
 - Console: `climb` (state, surface), `climb pit [depth]`.
 
+## Gecko climbing (`feature/gecko-climb`)
+
+The look steers the crawl, the body faces its heading along the surface,
+roofs are held upside down, the feet follow curves, the camera rolls with
+the body, the head follows the aim, and a still climber rests and can sleep:
+see `docs/design/gecko_climb.md`, which overrides "Crawl", "Faces", "Lets
+go" (off a roof) and `HANG` above.
+
 ## Later (not this branch)
 
 - NPC dragons do not climb: `Dragon.climbs` is set only for the player's own
