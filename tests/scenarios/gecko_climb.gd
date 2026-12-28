@@ -129,6 +129,7 @@ func _by_camera(face_z: float, cap: Vector2) -> void:
 	check(cam.is_first_person() and cam.global_basis.y.y < -0.5, "First person rolls upside down too")
 	await _cam_shot("cam_roof_fp")
 	cam.first_person = false
+	await _over_the_edge(cam)
 	_d.input.flap = true
 	await wait_physics_frames(2)
 	_d.input.flap = false
@@ -136,6 +137,45 @@ func _by_camera(face_z: float, cap: Vector2) -> void:
 	await _drive(cam, Vector2.ZERO, 3.0)
 	check(cam.frame.is_level(), "On the ground the view is level again")
 	await _cam_shot("cam_down")
+
+
+## Owner play-test 2026-12-28: crawling upside down off the roof's edge the
+## dragon shook (the held normal flicked between the roof and its side face
+## every tick, the heading went to zero) and the view shook with it. Now it
+## goes round the edge smoothly: the normal never jumps or zigzags, the
+## heading carries round (north under the roof, up the face). Screenshot
+## `edge`.
+func _over_the_edge(cam: DragonCamera) -> void:
+	var edge_z := TestLevelShape.place_of("roof").z - 10.0  # the roof's north edge
+	var normals: Array[Vector3] = []
+	var zero_heading := 0
+	var t := 0.0
+	var shot := false
+	while t < 6.0 and _d.motion.mode == DragonMode.CLING and _d.motion.climb_normal.y < 0.5:
+		await _drive(cam, Vector2(0.0, 1.0), 1.0 / 60.0)
+		t += 1.0 / 60.0
+		if _d.global_position.z < edge_z + 1.5:
+			normals.append(_d.motion.climb_normal)
+			if _d.motion.climb_heading == Vector3.ZERO:
+				zero_heading += 1
+			if not shot and _d.motion.climb_normal.y > -0.8 and _d.motion.climb_normal.y < -0.2:
+				shot = true
+				await _cam_shot("edge")
+	var biggest := 0.0
+	var zigzag := 0
+	var back := 0.0
+	for i in range(1, normals.size()):
+		biggest = maxf(biggest, normals[i - 1].angle_to(normals[i]))
+		if i >= 2 and (normals[i] - normals[i - 1]).dot(normals[i - 1] - normals[i - 2]) < -0.0005:
+			zigzag += 1
+			back = maxf(back, normals[i - 1].angle_to(normals[i]))
+	note("edge", {"ticks": normals.size(), "biggest_step": biggest, "zigzags": zigzag, "biggest_zigzag": back, "zero_heading": zero_heading, "end_normal": _d.motion.climb_normal})
+	check(normals.size() > 5, "It reached the roof's edge (%d ticks there)" % normals.size())
+	check(_d.motion.mode == DragonMode.CLING, "It holds on round the roof's edge")
+	check(_d.motion.climb_normal.y > -0.3, "It went round onto the side face or over the top (normal %s)" % _d.motion.climb_normal)
+	check(biggest <= DragonClimb.EDGE_TURN / 60.0 + 0.01, "The held normal never jumps (biggest step %.2f rad)" % biggest)
+	check(zigzag <= 10 and back < 0.15, "It does not shake round the edge (before: 1.57 rad flips every tick) (%d small turns back, the biggest %.3f rad)" % [zigzag, back])
+	check(zero_heading == 0, "The heading carries round the edge (%d ticks without one)" % zero_heading)
 
 
 ## Holds `move` for `seconds`, sending the camera's look as the player

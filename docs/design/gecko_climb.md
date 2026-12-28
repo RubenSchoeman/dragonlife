@@ -292,6 +292,40 @@ from the wall to the floor with it, so the front feet plant on the ledge.
 The body and its lean turn 2.5 times faster while hopping (`MANTLE_TURN`).
 The normal goes out in the state, so other players see the same.
 
+## Play-test fix (owner, 2026-12-28): over a roof's edge
+
+Owner: "when the dragon goes from hanging upside down and walking off a
+ledge the front legs grab on to air and then the dragon starts shaking so it
+affects the player view too."
+
+Cause, measured on the test level's roof: past the edge the surface rays
+(aimed by the held normal) found the roof one tick and its side face the
+next. The held normal flipped 90° each tick. The heading ("up the face")
+had no direction on the roof and went to zero, and the crawl turned back
+and forth, so the body and the rolling camera shook.
+
+Now:
+- **The held normal turns smoothly round edges.** The surface found is eased
+  (`EDGE_EASE` 12/s) and the held normal turns toward it at most `EDGE_TURN`
+  8 rad/s (`DragonClimb.turn_normal`).
+- **The heading is carried round with it** (`carry_heading`), so north under
+  the roof becomes up the side face. `up_along` never returns zero.
+- **The surface blend fades out smoothly.** Its weight falls to nothing at
+  `BLEND`, now 1 m (it used to start at 20 %).
+- **Bumps only count when the rays find nothing.** While climbing, the
+  body's contacts with a wall or roof are used only as a fallback.
+- **Last tick's hit spots count again.** They are measured from where the
+  body is now, so both faces of an edge are in every tick's set.
+- **A foot with nothing under it** reaches `EDGE_REACH` (0.4 leg lengths)
+  past the plane, round the edge, instead of standing on air.
+
+`gecko_climb` crawls off the roof's north edge through the player's camera.
+It checks that the normal never jumps (at most one `EDGE_TURN` step a tick),
+that at most 10 small turns back happen, each under 0.15 rad (they used to be
+1.57 rad flips every tick), and that the heading is never zero. Screenshot
+`edge`. A flutter of about 0.1 rad is left at the edge, eased again by the
+camera and the drawn body.
+
 ## Tests
 
 - Unit: `body_basis`, the look laid on a surface (and its fallback),

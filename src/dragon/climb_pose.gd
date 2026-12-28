@@ -41,6 +41,10 @@ const TAIL_HANG := 0.85
 const TAIL_SIDE := 1.0
 ## The tail never lies closer to the surface than this (rad off it).
 const TAIL_CLEAR := 0.08
+## A foot reaches at most this far (leg lengths) past or short of the flat
+## plane for a hollow or a bump, and this far past it where nothing is under
+## it (over an edge, round toward the face beyond).
+const EDGE_REACH := 0.4
 ## The spine bends over a curve at most this much (rad, the chest against
 ## the hips: gecko_climb.md).
 const BEND_MAX := 0.6

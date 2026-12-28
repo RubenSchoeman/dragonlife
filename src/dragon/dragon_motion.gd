@@ -58,6 +58,8 @@ var mantle_wall := Vector3.ZERO
 ## climbing). docs/design/gecko_climb.md.
 var climb_normal := Vector3.ZERO
 var climb_heading := Vector3.ZERO
+## The surface's normal eased over ticks (DragonClimb.EDGE_EASE).
+var _edge_target := Vector3.ZERO
 ## Seconds held still on the surface (climbing, no move key, hardly moving).
 var still_time := 0.0
 var _climb_cooldown := 0.0
@@ -181,6 +183,7 @@ func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -
 	if mode != DragonMode.CLING:
 		climb_normal = Vector3.ZERO
 		climb_heading = Vector3.ZERO
+		_edge_target = Vector3.ZERO
 		_mantle = 0.0
 		mantle_wall = Vector3.ZERO
 		mantle_floor_y = NAN
@@ -294,7 +297,22 @@ func _step_climb(input: DragonInput, sprint: bool, flap_pressed: bool, on_floor:
 		velocity = DragonClimb.drop(n)
 		_leave_climb(false)
 		return
+	# Round an edge or into a corner the held normal turns toward the new
+	# surface at most EDGE_TURN rad/s, carrying the heading round with it
+	# (under a roof heading north, over its edge: up the face), so the
+	# crawl goes round smoothly instead of flicking between the two faces
+	# (owner play-test 2026-12-28: it shook at a roof's edge).
+	var old := climb_normal
+	# The surface found is eased first (it may flick between the faces of an
+	# edge from tick to tick), then the held normal turns toward it.
+	_edge_target = n if old == Vector3.ZERO or _edge_target == Vector3.ZERO \
+			else _edge_target.slerp(n, 1.0 - exp(-DragonClimb.EDGE_EASE * delta)).normalized()
+	n = DragonClimb.turn_normal(old, _edge_target, DragonClimb.EDGE_TURN * delta)
+	if old != Vector3.ZERO and climb_heading != Vector3.ZERO:
+		climb_heading = DragonClimb.carry_heading(old, n, climb_heading)
 	climb_normal = n
+	var held := surface.duplicate()
+	held["normal"] = n
 	# Faces into the surface (the body's pose turns it along it by the
 	# heading), so the yaw and the normal give the pitch.
 	var into := DragonClimb.facing_of(n, forward())
@@ -307,7 +325,7 @@ func _step_climb(input: DragonInput, sprint: bool, flap_pressed: bool, on_floor:
 		var target := DragonClimb.forward_on(n, look, climb_heading)
 		climb_heading = DragonClimb.turn_heading(n, climb_heading, target, def.ground_turn_rate * delta)
 	var speed := def.climb_speed * speed_factor * (DragonClimb.SPRINT if sprint else 1.0)
-	velocity = DragonClimb.velocity(surface, climb_heading, input.move, speed, look)
+	velocity = DragonClimb.velocity(held, climb_heading, input.move, speed, look)
 
 
 ## Stops climbing: stands (`on_floor`) or falls/flies (keeping `velocity`);

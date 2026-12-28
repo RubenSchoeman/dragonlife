@@ -109,6 +109,9 @@ var _wall_normal := Vector3.ZERO
 ## Puppets: the normal of the surface it is seen climbing (posing only).
 var _puppet_climb_normal := Vector3.ZERO
 var _ceiling_normal := Vector3.ZERO
+## Climbing: the spots the surface rays hit last tick ({point, normal}),
+## measured again this tick (Dragon._climb_surface).
+var _last_hits: Array[Dictionary] = []
 ## Topping out: how far the body has tipped onto the ledge (0..1).
 var _mantle_tip := 0.0
 ## Another player's dragon: resting / asleep, from its network state.
@@ -619,6 +622,7 @@ func _climb_surface(move: Vector2) -> Dictionary:
 	var space := get_world_3d().direct_space_state
 	var fwd := motion.forward()
 	var found: Array[Dictionary] = []
+	var hits: Array[Dictionary] = []
 	var n := motion.climb_normal
 	var rays: Array[Vector3] = [fwd]
 	var lower := Vector3.ZERO
@@ -646,11 +650,29 @@ func _climb_surface(move: Vector2) -> Dictionary:
 		if dir == lower and DragonClimb.is_floor(s):
 			continue  # the ground at the foot of the wall, not a way on
 		found.append(s)
-	if _wall_normal != Vector3.ZERO:
-		# Pressed against it: the body touches it (where the rays may miss,
-		# as at the curved foot of a wall).
+		hits.append({"point": hit["position"], "normal": hit["normal"]})
+	# Last tick's spots too, from where the body is now. Round an edge the
+	# rays (aimed by the held normal) find one face one tick and the other
+	# the next; with both in every tick's set the held normal blends between
+	# them instead of shaking (owner play-test 2026-12-28).
+	if climbing:
+		for h: Dictionary in _last_hits:
+			var to: Vector3 = (h["point"] as Vector3) - centre
+			if to.length() < 0.01:
+				continue
+			var extent := DragonClimb.capsule_extent(to.normalized(), cap.x, cap.y)
+			var s := DragonClimb.ray_surface(centre, h["point"], h["normal"], extent)
+			if float(s["gap"]) <= DragonClimb.LOSE and not DragonClimb.is_floor(s):
+				found.append(s)
+	_last_hits = hits if climbing else ([] as Array[Dictionary])
+	# Pressed against it: the body touches it (where the rays may miss, as at
+	# the curved foot of a wall). Climbing, only when the rays find nothing:
+	# going round an edge the body bumps each face in turn, and those touches
+	# flicked the held normal between them (owner play-test 2026-12-28).
+	var touch := not climbing or found.is_empty()
+	if _wall_normal != Vector3.ZERO and touch:
 		found.append({"gap": 0.0, "normal": _wall_normal, "at_y": centre.y, "top": INF})
-	if _ceiling_normal != Vector3.ZERO:
+	if _ceiling_normal != Vector3.ZERO and touch:
 		# Pressed up against a roof (flying or jumping into it).
 		found.append({"gap": 0.0, "normal": _ceiling_normal, "at_y": centre.y, "top": INF, "pressed": true})
 	var best := DragonClimb.blended(found)
@@ -746,10 +768,13 @@ func _climb_feet(anim: DragonAnimator, normal: Vector3, heading: Vector3) -> Vec
 		var start := spot + normal * above
 		var hit := _terrain_ray(space, start, start - normal * (above + anim.climb_reach + def.leg_length))
 		if hit.is_empty():
-			anim.climb_feet[leg] = 0.0
+			# Nothing under it: past an edge. The foot reaches on round the
+			# edge, toward the face beyond, rather than standing on air
+			# (owner play-test 2026-12-28).
+			anim.climb_feet[leg] = ClimbPose.EDGE_REACH * def.leg_length
 			continue
 		var depth := (start - (hit["position"] as Vector3)).dot(normal) - above
-		anim.climb_feet[leg] = clampf(depth - anim.climb_reach, -0.4 * def.leg_length, 0.4 * def.leg_length)
+		anim.climb_feet[leg] = clampf(depth - anim.climb_reach, -ClimbPose.EDGE_REACH * def.leg_length, ClimbPose.EDGE_REACH * def.leg_length)
 		var n: Vector3 = hit["normal"]
 		sum += n
 		if fore:

@@ -50,7 +50,16 @@ const MAX_PITCH := PI
 ## Surfaces seen within this (m) of the nearest one blend into the held
 ## normal, weighted toward the nearest, so the frame follows a curve and
 ## turns round an inside corner (gecko_climb.md).
-const BLEND := 0.5
+## The weight fades to nothing at BLEND, so the held normal changes smoothly
+## as the body moves and never jumps as a surface comes in or out of reach
+## (owner play-test 2026-12-28: it shook at a roof's edge).
+const BLEND := 1.0
+## The held normal turns toward a new surface at most this fast (rad/s):
+## round an edge or into a corner in about a fifth of a second.
+const EDGE_TURN := 8.0
+## The surface found is eased toward at this rate (1/s) before the held
+## normal turns to it, so a flick between an edge's faces averages out.
+const EDGE_EASE := 12.0
 ## Moving into a roof at least this fast (m/s) with forward held grabs it.
 const ROOF_GRAB_SPEED := 1.0
 ## Below this speed (m/s) a climber is hanging still.
@@ -97,7 +106,13 @@ static func up_along(normal: Vector3, facing: Vector3) -> Vector3:
 	if u.length() > 0.2:
 		return u.normalized()
 	var f := facing - normal * normal.dot(facing)
-	return f.normalized() if f.length() > 0.01 else u.normalized()
+	if f.length() > 0.01:
+		return f.normalized()
+	if u.length() > 0.01:
+		return u.normalized()
+	# A roof with the facing straight along its normal: any way along it
+	# (never zero, or the crawl and the body's pose would have no heading).
+	return normal.cross(Vector3.RIGHT if absf(normal.x) < 0.9 else Vector3.FORWARD).normalized()
 
 
 ## The way the look steers over a surface with `normal` (gecko_climb.md,
@@ -112,6 +127,31 @@ static func forward_on(normal: Vector3, look: Vector3, heading: Vector3) -> Vect
 	if d < 0.0:
 		t += up * -d
 	return t.normalized() if t.length() > 0.05 else up
+
+
+## The held normal `old` turned toward `target` by at most `max_turn` (rad);
+## `target` itself when nothing is held yet.
+static func turn_normal(old: Vector3, target: Vector3, max_turn: float) -> Vector3:
+	if old == Vector3.ZERO:
+		return target
+	var angle := old.angle_to(target)
+	if angle <= max_turn:
+		return target
+	var axis := old.cross(target)
+	if axis.length() < 0.0001:
+		axis = old.cross(Vector3.RIGHT if absf(old.x) < 0.9 else Vector3.FORWARD)
+	return old.rotated(axis.normalized(), max_turn).normalized()
+
+
+## `heading` carried from a surface with normal `from` onto one with normal
+## `to` by the same turn, so going over an edge it keeps going the same way
+## over the body (north under a roof becomes up its side face).
+static func carry_heading(from: Vector3, to: Vector3, heading: Vector3) -> Vector3:
+	var axis := from.cross(to)
+	if axis.length() < 0.0001:
+		return heading_on(to, heading)
+	var h := heading.rotated(axis.normalized(), from.signed_angle_to(to, axis.normalized()))
+	return heading_on(to, h)
 
 
 ## `heading` laid on the surface with `normal` again (the surface turned
@@ -217,7 +257,7 @@ static func blended(surfaces: Array[Dictionary]) -> Dictionary:
 		if is_floor(s) and not is_floor(best):
 			continue  # the ground at a wall's foot does not tip the wall
 		if extra <= BLEND:
-			sum += (s["normal"] as Vector3) * (1.0 - extra / BLEND * 0.8)
+			sum += (s["normal"] as Vector3) * (1.0 - extra / BLEND)
 	var out := best.duplicate()
 	for s in surfaces:
 		if bool(s.get("pressed", false)):
