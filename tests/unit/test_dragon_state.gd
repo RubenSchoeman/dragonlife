@@ -148,6 +148,10 @@ func test_wing_gust_travels() -> void:
 	assert_true(b.gusting, "puppets see the gust (FLAG3_GUST)")
 	assert_true(b.tailing, "beside the tail flag")
 	assert_true(a.duplicate_state().gusting)
+	a.down = true
+	var c := DragonState.unpack(a.pack())
+	assert_true(c.down and c.gusting, "a knocked-down human (FLAG3_DOWN) beside it")
+	assert_true(a.duplicate_state().down)
 	assert_eq(a.pack().size(), DragonState.SIZE, "still 32 bytes")
 
 

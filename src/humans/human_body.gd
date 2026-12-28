@@ -44,6 +44,8 @@ var ride_pressed := false
 var horse_view: CreatureView
 
 var _puppet_dead := false
+## Another machine's body: seen lying knocked down (DragonState.down).
+var _shown_down := false
 var _no_input := DragonInput.new()
 var _shown := DragonState.new()
 var _attack_held := false
@@ -182,14 +184,15 @@ func _physics_process(delta: float) -> void:
 	if not simulated:
 		return
 	var dead := vitals.dead
-	_read_weapon_keys(dead)
+	_read_weapon_keys(dead or motion.is_down())
 	motion.sprint_allowed = not vitals.exhausted and not dead and not hand.slowed()
 	if not is_terrain_ready():
 		return
 	motion.step(_no_input if dead else input, is_on_floor(), submersion(), delta, wood())
 	rotation.y = motion.yaw
-	velocity = motion.velocity
-	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND else 0.0
+	var knock := motion.knock_velocity()
+	velocity = motion.velocity + knock
+	floor_snap_length = FLOOR_SNAP if motion.mode == DragonMode.GROUND and knock == Vector3.ZERO else 0.0
 	if horse != null:
 		_refuse_deep_water()
 	_shape.disabled = motion.hauling
@@ -198,7 +201,7 @@ func _physics_process(delta: float) -> void:
 		global_position += velocity * delta
 		return
 	move_and_slide()
-	motion.velocity = velocity
+	motion.velocity = velocity - knock
 
 
 ## A horse does not walk into water deeper than it wades.
@@ -276,6 +279,8 @@ func _process(_delta: float) -> void:
 			if w.is_ranged():
 				view.hold_attack = BipedPose.BOW_RELEASE + BipedPose.BOW_SNAP * 0.5
 	s.health = 0.0 if is_dead() else 1.0
+	if is_knocked_down() and not is_dead():
+		s.effects = StatusEffects.DOWN
 	s.riding = horse != null and not is_dead()
 	if s.riding and look.clawing:
 		# A couched lance: the knights' charge pose.
@@ -292,6 +297,12 @@ func _process(_delta: float) -> void:
 		if is_dead():
 			s.riding = false
 	view.push(s, now)
+
+
+## Lying knocked down (a wing gust): its own motion's time where it is
+## moved here, else what its owner last reported.
+func is_knocked_down() -> bool:
+	return motion.is_down() if simulated else _shown_down
 
 
 ## Standing on loaded ground.
@@ -353,6 +364,7 @@ func capture_state(id: int) -> DragonState:
 	s.breathing = look.breathing
 	s.clawing = look.clawing
 	s.ride = look.ride
+	s.down = is_knocked_down()
 	return s
 
 
@@ -363,6 +375,7 @@ func apply_state(s: DragonState, _delta: float) -> void:
 	motion.yaw = s.yaw
 	motion.mode = s.mode
 	_puppet_dead = s.dead
+	_shown_down = s.down
 	_shown.weapon = s.weapon
 	_shown.biting = s.biting
 	_shown.grip = s.grip

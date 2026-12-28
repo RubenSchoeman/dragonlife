@@ -57,6 +57,9 @@ func apply(peer: int, intent: Dictionary) -> String:
 		return "not a human"
 	if h.vitals.dead:
 		return "dead"
+	if player.effects.is_down() and intent.get("do", "") != "release" and not (intent.get("do", "") == "block" and not intent.get("on", false)):
+		last_result = "knocked down"
+		return last_result
 	var result := _run_on(h, intent, HumanBody.clock())
 	var act := String(result.get("act", ""))
 	var text := String(result.get("why", act))

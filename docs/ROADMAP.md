@@ -414,5 +414,5 @@ New features follow the same loop: design note → new numbered phase here → c
   - [x] Design note (task 1)
   - [x] The gust: input, `GustRules`, server cone and pushes, state flag, pose, `GustFx`, HUD slot (task 2)
   - [x] Knocked down for creatures; NPC riders thrown (task 3)
-  - [ ] Human players pushed and knocked down, mounted players thrown, tail sweep pushes humans; protocol 41 (task 4)
+  - [x] Human players pushed and knocked down, mounted players thrown, tail sweep pushes humans; protocol 41 (task 4)
   - [ ] Upgrades `storm_wings`, `tempest`, wiki, mp test (task 5)

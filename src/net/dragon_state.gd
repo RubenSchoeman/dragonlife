@@ -33,6 +33,8 @@ const FLAG3_FIRST_PERSON := 1
 const FLAG3_TAIL := 2
 ## Third flags byte: a wing gust running.
 const FLAG3_GUST := 4
+## Third flags byte: a human player knocked down (a wing gust).
+const FLAG3_DOWN := 8
 
 ## Network id of the dragon.
 var id := 0
@@ -66,6 +68,8 @@ var first_person := false
 var tailing := false
 ## A wing gust running (Dragon.gust_anim).
 var gusting := false
+## A human player lying knocked down (HumanMotion.down_left).
+var down := false
 
 
 static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
@@ -139,7 +143,7 @@ func write(buf: PackedByteArray, at: int) -> void:
 			| (FLAG_BITE if biting else 0) | (FLAG_GRIP if grip else 0) | (FLAG_CLAW if clawing else 0) | (FLAG_BREATH if breathing else 0))
 	buf.encode_u8(at + 30, (FLAG2_WOBBLE if wobbling else 0) | (FLAG2_DISPLAY if displaying else 0) | (FLAG2_TUCK if tucked else 0) \
 			| ((weapon & WEAPON_MASK) << WEAPON_SHIFT) | ((ride & RIDE_MASK) << RIDE_SHIFT))
-	buf.encode_u8(at + 31, (FLAG3_FIRST_PERSON if first_person else 0) | (FLAG3_TAIL if tailing else 0) | (FLAG3_GUST if gusting else 0))
+	buf.encode_u8(at + 31, (FLAG3_FIRST_PERSON if first_person else 0) | (FLAG3_TAIL if tailing else 0) | (FLAG3_GUST if gusting else 0) | (FLAG3_DOWN if down else 0))
 
 
 static func read(buf: PackedByteArray, at: int) -> DragonState:
@@ -167,6 +171,7 @@ static func read(buf: PackedByteArray, at: int) -> DragonState:
 	s.first_person = (buf.decode_u8(at + 31) & FLAG3_FIRST_PERSON) != 0
 	s.tailing = (buf.decode_u8(at + 31) & FLAG3_TAIL) != 0
 	s.gusting = (buf.decode_u8(at + 31) & FLAG3_GUST) != 0
+	s.down = (buf.decode_u8(at + 31) & FLAG3_DOWN) != 0
 	return s
 
 
@@ -224,6 +229,7 @@ func duplicate_state() -> DragonState:
 	s.first_person = first_person
 	s.tailing = tailing
 	s.gusting = gusting
+	s.down = down
 	return s
 
 

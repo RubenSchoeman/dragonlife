@@ -590,6 +590,9 @@ func _tail_strike(d: Dragon, animal_ratio: float, slack: float) -> Vector4i:
 		session.impact(d, h, hurt_body(h, d.def.tail_damage, d.global_position, d), AttackPose.Kind.TAIL)
 		if h.vitals.dead:
 			kills += 1
+		else:
+			var hr := h.hit_radius()
+			knock_body(h, TailRules.away(hips, yaw, h.global_position, size, hr) * TailRules.knock(d.def.tail_knock, size, hr), TailRules.KNOCK_SECONDS, 0.0)
 	return Vector4i(hits, kills, dragon_hits, human_hits)
 
 
@@ -656,7 +659,44 @@ func _gust_strike(d: Dragon, slack: float) -> Vector4i:
 		dragon_hits += 1
 		var speed := GustRules.knock(d.def, GustRules.gap(chest, at, r), size, r)
 		_knock_dragon(other, GustRules.away(chest, yaw, other.global_position, false) * speed, GustRules.KNOCK_SECONDS)
-	return Vector4i(hits, downs, dragon_hits, 0)
+	var human_hits := 0
+	for h in human_targets(d):
+		if not GustRules.hits(d.def, chest, dir, h.hit_centre(), h.hit_radius(), slack):
+			continue
+		hits += 1
+		human_hits += 1
+		var gap := GustRules.gap(chest, h.hit_centre(), h.hit_radius())
+		var player: NetPlayer = session.players.get(h.owner_peer)
+		if player != null and session.rides != null:
+			session.rides.unhorse(player)
+		var down := GustRules.knocks_down(size, h.hit_radius())
+		var speed := GustRules.knock(d.def, gap, size, h.hit_radius())
+		knock_body(h, GustRules.away(chest, yaw, h.global_position, down) * speed, GustRules.KNOCK_SECONDS,
+				GustRules.down_seconds(d.def, gap) if down else 0.0)
+		if down:
+			downs += 1
+	return Vector4i(hits, downs, dragon_hits, human_hits)
+
+
+## Pushes a human player's body at `velocity` for `seconds` and knocks it
+## down for `down` seconds (0: not) (server). Its owner moves it: the host's
+## own directly, others by `gust_hit`. The server keeps the knocked-down
+## time (its weapons are refused meanwhile) and lets its moves show the push.
+func knock_body(h: HumanBody, velocity: Vector3, seconds: float, down: float) -> void:
+	if h.vitals.dead:
+		return
+	var player: NetPlayer = session.players.get(h.owner_peer)
+	if player != null:
+		if down > 0.0:
+			player.effects.knock_down(down)
+		player.push_slack = velocity.length()
+		player.push_slack_until = session.tick + CombatRules.cooldown_ticks(seconds + 0.5, Engine.physics_ticks_per_second)
+	if h.simulated:
+		h.motion.push(velocity, seconds)
+		if down > 0.0:
+			h.motion.knock_down(down)
+	elif h.owner_peer != 0 and _connected():
+		gust_hit.rpc_id(h.owner_peer, velocity, seconds, down)
 
 
 ## Blows one creature (server): pushed, and knocked down when it is small
@@ -984,6 +1024,18 @@ func request_claw() -> void:
 func request_tail() -> void:
 	if session.is_server():
 		tail(multiplayer.get_remote_sender_id())
+
+
+## The machine that moves this human body: a gust or a tail sweep pushed it
+## (`velocity`, fading over `seconds`) and maybe knocked it down (`down` s).
+@rpc("authority", "call_remote", "reliable")
+func gust_hit(velocity: Vector3, seconds: float, down: float) -> void:
+	var h := session.local_body as HumanBody
+	if h == null or h.vitals.dead:
+		return
+	h.motion.push(velocity, seconds)
+	if down > 0.0:
+		h.motion.knock_down(down)
 
 
 @rpc("any_peer", "call_remote", "reliable")

@@ -79,6 +79,10 @@ var last_tail := ""
 var gust_ready_tick := 0
 var gusts := 0
 var last_gust := ""
+## Server: a push on its body (a gust, a tail sweep) its moves may show on
+## top of its own speed (m/s) until this tick (MoveCheck.wind_slack).
+var push_slack := 0.0
+var push_slack_until := 0
 ## Sweeps of its that levelled the ground.
 var levels := 0
 ## Bites and claw strikes of its that reached another dragon.

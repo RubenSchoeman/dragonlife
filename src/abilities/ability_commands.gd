@@ -62,7 +62,7 @@ static func register(session: Session) -> void:
 
 	DebugConsole.register("effect", func(a: PackedStringArray) -> String:
 		return AbilityCommands.effect(session, a),
-		"effect <burn|wet|frozen|slowed|clear> [seconds]: puts a status on your own body (burn and wet are the server's; frozen and slowed your dragon's)")
+		"effect <burn|wet|frozen|slowed|down|clear> [seconds]: puts a status on your own body (burn and wet are the server's; frozen and slowed your dragon's; down your human's)")
 
 	DebugConsole.register("abilities", func(_a: PackedStringArray) -> String:
 		return AbilityCommands.describe_all(),
@@ -89,13 +89,20 @@ static func effect(session: Session, a: PackedStringArray) -> String:
 			if d == null:
 				return "Only a dragon is slowed"
 			d.effects.slow(0.5, seconds, what == "frozen")
+		"down":
+			var h := session.local_body as HumanBody
+			if h == null:
+				return "Only a human is knocked down (dragons are pushed)"
+			h.motion.knock_down(seconds)
+			if player != null:
+				player.effects.knock_down(seconds)
 		"clear":
 			if player != null:
 				player.effects.clear()
 			if d != null:
 				d.effects.clear()
 		_:
-			return "effect <burn|wet|frozen|slowed|clear> [seconds]"
+			return "effect <burn|wet|frozen|slowed|down|clear> [seconds]"
 	var parts := PackedStringArray()
 	if player != null and not player.effects.describe().is_empty():
 		parts.append(player.effects.describe())

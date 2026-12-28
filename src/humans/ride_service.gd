@@ -89,12 +89,16 @@ func mount(player: NetPlayer, c: Creature) -> String:
 
 
 ## Gets `player`'s human off its horse (server): the horse stands where it
-## is, tame. Returns what happened.
-func dismount(player: NetPlayer) -> String:
+## is, tame (`wild`: thrown, it bolts). Returns what happened.
+func dismount(player: NetPlayer, wild: bool = false) -> String:
 	var h := player.body as HumanBody
 	if not h.is_mounted():
 		return "not riding"
 	var c := _put_back(h)
+	if c != null and wild:
+		# Thrown off: the horse is no longer tame and bolts.
+		c.tame = false
+		MountRules.go_wild(c, session.fauna.sim.new_group())
 	h.dismount_horse()
 	# Down beside it, on its left.
 	var side := Vector3(-cos(h.motion.yaw), 0.0, sin(h.motion.yaw)) * RideRules.RADIUS * 2.0
@@ -104,6 +108,24 @@ func dismount(player: NetPlayer) -> String:
 	_tell(player, h)
 	print("[ride] %s got off" % player.player_name)
 	return "got off the %s" % (c.def.id if c != null else &"horse")
+
+
+## A wing gust throws the rider off (server; docs/design/wing_gust.md): the
+## horse goes back among the animals wild and bolts, the rider lands beside
+## it hurt by the fall (RideRules.throw_damage at the riding speed).
+## Returns whether it was riding.
+func unhorse(player: NetPlayer) -> bool:
+	var h := player.body as HumanBody
+	if h == null or not h.is_mounted():
+		return false
+	var speed := h.motion.horizontal_speed()
+	dismount(player, true)
+	var loss := RideRules.throw_damage(h.def, speed)
+	if loss > 0.0:
+		h.vitals.damage(loss, session.settings.effective())
+	thrown += 1
+	session.nesting.tell(player.peer_id, PackedStringArray(["A dragon's wings blow you off your horse."]), true)
+	return true
 
 
 ## The horse of `h` back among the animals where the body stands: tame, its

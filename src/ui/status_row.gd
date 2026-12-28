@@ -12,10 +12,11 @@ const SLOWED := &"slowed"
 const CARRYING := &"carrying"
 const EXHAUSTED := &"exhausted"
 const HUNTING := &"hunting"
-const ORDER: Array[StringName] = [BURNING, FROZEN, WET, SLOWED, CARRYING, EXHAUSTED, HUNTING]
+const DOWN := &"down"
+const ORDER: Array[StringName] = [DOWN, BURNING, FROZEN, WET, SLOWED, CARRYING, EXHAUSTED, HUNTING]
 const LABELS := {
 	BURNING: "Burning", FROZEN: "Frozen", WET: "Wet", SLOWED: "Slowed",
-	CARRYING: "Carrying", EXHAUSTED: "Exhausted", HUNTING: "Hunting",
+	CARRYING: "Carrying", EXHAUSTED: "Exhausted", HUNTING: "Hunting", DOWN: "Knocked down",
 }
 
 ## id -> the most seconds it had since it came on.

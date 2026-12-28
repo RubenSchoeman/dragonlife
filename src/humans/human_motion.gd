@@ -28,8 +28,17 @@ var horse: FaunaDef
 ## Climbing, it hauls itself up through the branches to the crown floor
 ## (ClimbRules.hauls): HumanBody moves it without collision meanwhile.
 var hauling := false
+## Pushed (a wing gust, a tail sweep): velocity (m/s) added to its own,
+## fading to nothing over `knock_seconds` (`knock_left` of them left).
+## HumanBody adds it to the move. See docs/design/wing_gust.md.
+var knock := Vector3.ZERO
+var knock_seconds := 1.0
+var knock_left := 0.0
+## Knocked down: seconds left lying there (no input, no climbing).
+var down_left := 0.0
 
 var _jump_was := false
+var _still := DragonInput.new()
 
 
 func _init(p_def: HumanPlayerDef = null) -> void:
@@ -45,6 +54,15 @@ func horizontal_speed() -> float:
 ## near the body's middle (AncientTreeSite.surface_at; empty: none).
 func step(input: DragonInput, on_floor: bool, submersion: float, delta: float, wood: Dictionary = {}) -> void:
 	jumped = false
+	knock_left = maxf(knock_left - delta, 0.0)
+	down_left = maxf(down_left - delta, 0.0)
+	if is_down():
+		# Lying there: no keys, and it lets go of whatever it climbed.
+		input = _still
+		_jump_was = true
+		if mode == DragonMode.CLING:
+			mode = DragonMode.AIR
+			hauling = false
 	var jump_pressed := input.flap and not _jump_was
 	_jump_was = input.flap
 	if _climb(input, on_floor, submersion, jump_pressed, wood):
@@ -115,6 +133,31 @@ func _climb(input: DragonInput, on_floor: bool, submersion: float, jump_pressed:
 	if Vector2(n.x, n.z).length() > 0.3:
 		yaw = atan2(n.x, n.z)
 	return true
+
+
+## A push of `push_velocity` fading over `seconds` (replaces one on it).
+func push(push_velocity: Vector3, seconds: float) -> void:
+	if push_velocity.length_squared() < 0.0001:
+		return
+	knock = push_velocity
+	knock_seconds = maxf(seconds, 0.05)
+	knock_left = knock_seconds
+
+
+## Velocity the push adds right now (fades linearly to zero).
+func knock_velocity() -> Vector3:
+	if knock_left <= 0.0:
+		return Vector3.ZERO
+	return knock * (knock_left / knock_seconds)
+
+
+## Knocks it down for at least `seconds` (the longer of this and one on it).
+func knock_down(seconds: float) -> void:
+	down_left = maxf(down_left, seconds)
+
+
+func is_down() -> bool:
+	return down_left > 0.0
 
 
 ## Flat speed it wants: run with sprint held (and allowed), else walk.

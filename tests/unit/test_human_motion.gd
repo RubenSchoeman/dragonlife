@@ -126,3 +126,27 @@ func test_a_horse_turns_at_its_rate() -> void:
 	assert_almost_eq(m.yaw, horse.turn_rate * 0.2, 0.05, "turns at the horse's rate, not a person's")
 	var fwd := Vector3(-sin(m.yaw), 0.0, -cos(m.yaw))
 	assert_gt(Vector3(m.velocity.x, 0.0, m.velocity.z).normalized().dot(fwd), 0.95, "it goes (about) the way it faces")
+
+
+func test_a_push_fades_and_knocked_down_takes_no_keys() -> void:
+	var m := HumanMotion.new(def)
+	m.push(Vector3(8, 0, 0), 0.5)
+	assert_almost_eq(m.knock_velocity().x, 8.0, 0.01, "full at first")
+	_run(m, _keys(), 0.25)
+	assert_almost_eq(m.knock_velocity().x, 4.0, 0.2, "half way through, half")
+	_run(m, _keys(), 0.3)
+	assert_eq(m.knock_velocity(), Vector3.ZERO, "gone")
+	m.knock_down(1.0)
+	m.knock_down(0.4)
+	assert_almost_eq(m.down_left, 1.0, 0.001, "the longer one stays")
+	var jump := _keys(1.0, true)
+	jump.flap = true
+	_run(m, jump, 0.5)
+	assert_true(m.is_down())
+	assert_almost_eq(m.horizontal_speed(), 0.0, 0.01, "no walking while down")
+	assert_eq(m.mode, DragonMode.GROUND, "no jumping either")
+	_run(m, jump, 0.6)
+	assert_false(m.is_down(), "up again")
+	jump.flap = false
+	_run(m, _keys(1.0), 1.0)
+	assert_gt(m.horizontal_speed(), def.walk_speed * 0.9, "and it walks")

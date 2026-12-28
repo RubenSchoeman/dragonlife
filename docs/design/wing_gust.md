@@ -36,10 +36,11 @@ It is a crowd-control move, not a damage move: it does **no damage** (a thrown r
 Human bodies have no `StatusEffects` and are moved by their owner (client-predicted). So:
 
 - `HumanMotion.push(velocity, seconds)` (the same fading push) and `HumanMotion.down_left`: while down the motion takes no input (it slides with the push and falls), cannot jump, attack, block, switch or climb.
-- The server sends `CombatService.gust_hit(velocity, seconds, down)` to the body's owner (the host's own body directly), as `tail_hit` does for dragons; the server keeps `NetPlayer.down_until_tick` so `WeaponService` refuses its attacks meanwhile, and `NetPlayer.push_slack_until` lets the move check allow the push's distance (`MoveCheck.push_slack`, its speed while it lasts).
+- `CombatService.knock_body` sends `gust_hit(velocity, seconds, down)` to the body's owner (the host's own body directly), as `tail_hit` does for dragons. The server keeps the knocked-down time in the player's server-side `NetPlayer.effects` (`StatusEffects.knock_down`, stepped with its burning), so `WeaponService.apply` refuses everything but letting go meanwhile, and `NetPlayer.push_slack`/`push_slack_until` add the push's speed to the move check's `wind_slack` for its time + 0.5 s.
 - Puppets: `DragonState.FLAG3_DOWN` (bit 3) on the human's state → its `CreatureView` lies down.
 - **Tail sweep:** now pushes human players too (no knock-down), through the same `gust_hit` RPC with `down` 0.
-- Riding: the gust throws the rider (above) before the push.
+- Riding: the gust throws the rider before the push: `RideService.unhorse` (`dismount(player, true)`: the horse goes back among the animals untamed and bolts; the fall hurts by `RideRules.throw_damage` at the riding speed, nothing from a standing horse).
+- HUD: status chip `down` ("Knocked down", icon `fallen`) from the local motion's time left.
 
 ## Look and sound
 
