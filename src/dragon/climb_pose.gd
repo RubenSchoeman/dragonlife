@@ -42,6 +42,11 @@ const TAIL_CLEAR := 0.08
 ## The spine bends over a curve at most this much (rad, the chest against
 ## the hips: gecko_climb.md).
 const BEND_MAX := 0.6
+## Resting, the body settles this much (m) nearer the surface and the head
+## lowers this much (rad); asleep, the head tucks to this pitch (rad).
+const REST_SINK := 0.1
+const REST_HEAD := 0.3
+const SLEEP_HEAD := -0.55
 ## Looking up the surface, the head lifts this much off it (rad).
 const HEAD_UP := 0.15
 

@@ -35,6 +35,10 @@ const FLAG3_TAIL := 2
 const FLAG3_GUST := 4
 ## Third flags byte: a human player knocked down (a wing gust).
 const FLAG3_DOWN := 8
+## Third flags byte: resting still on a surface; asleep there
+## (docs/design/gecko_climb.md).
+const FLAG3_RESTING := 16
+const FLAG3_ASLEEP := 32
 
 ## Network id of the dragon.
 var id := 0
@@ -77,6 +81,9 @@ var down := false
 ## DragonClimb.up_along.
 var climb_normal := Vector3.ZERO
 var climb_heading := Vector3.ZERO
+## Resting still on a surface; asleep (Dragon.is_resting / is_asleep).
+var resting := false
+var asleep := false
 
 
 static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
@@ -102,6 +109,8 @@ static func capture(dragon: Dragon, p_id: int = 0) -> DragonState:
 	s.first_person = dragon.input.first_person
 	s.tailing = dragon.tail_anim > 0.0
 	s.gusting = dragon.gust_anim > 0.0
+	s.resting = dragon.is_resting()
+	s.asleep = dragon.is_asleep()
 	if dragon.motion.mode == DragonMode.CLING:
 		s.climb_normal = dragon.motion.climb_normal
 		s.climb_heading = dragon.motion.climb_heading
@@ -135,6 +144,7 @@ func apply_to_puppet(dragon: Dragon, delta: float) -> void:
 	dragon.input.first_person = first_person
 	dragon.tail_anim = Dragon.TAIL_ANIM if tailing else 0.0
 	dragon.gust_anim = Dragon.GUST_ANIM if gusting else 0.0
+	dragon.set_puppet_rest(resting, asleep)
 	motion.climb_normal = climb_normal if mode == DragonMode.CLING else Vector3.ZERO
 	motion.climb_heading = climb_heading if mode == DragonMode.CLING else Vector3.ZERO
 
@@ -155,7 +165,8 @@ func write(buf: PackedByteArray, at: int) -> void:
 			| (FLAG_BITE if biting else 0) | (FLAG_GRIP if grip else 0) | (FLAG_CLAW if clawing else 0) | (FLAG_BREATH if breathing else 0))
 	buf.encode_u8(at + 30, (FLAG2_WOBBLE if wobbling else 0) | (FLAG2_DISPLAY if displaying else 0) | (FLAG2_TUCK if tucked else 0) \
 			| ((weapon & WEAPON_MASK) << WEAPON_SHIFT) | ((ride & RIDE_MASK) << RIDE_SHIFT))
-	buf.encode_u8(at + 31, (FLAG3_FIRST_PERSON if first_person else 0) | (FLAG3_TAIL if tailing else 0) | (FLAG3_GUST if gusting else 0) | (FLAG3_DOWN if down else 0))
+	buf.encode_u8(at + 31, (FLAG3_FIRST_PERSON if first_person else 0) | (FLAG3_TAIL if tailing else 0) | (FLAG3_GUST if gusting else 0) | (FLAG3_DOWN if down else 0) \
+			| (FLAG3_RESTING if resting else 0) | (FLAG3_ASLEEP if asleep else 0))
 	var oct := oct_encode(climb_normal)
 	buf.encode_u8(at + 32, oct.x)
 	buf.encode_u8(at + 33, oct.y)
@@ -188,6 +199,8 @@ static func read(buf: PackedByteArray, at: int) -> DragonState:
 	s.tailing = (buf.decode_u8(at + 31) & FLAG3_TAIL) != 0
 	s.gusting = (buf.decode_u8(at + 31) & FLAG3_GUST) != 0
 	s.down = (buf.decode_u8(at + 31) & FLAG3_DOWN) != 0
+	s.resting = (buf.decode_u8(at + 31) & FLAG3_RESTING) != 0
+	s.asleep = (buf.decode_u8(at + 31) & FLAG3_ASLEEP) != 0
 	s.climb_normal = oct_decode(Vector2i(buf.decode_u8(at + 32), buf.decode_u8(at + 33)))
 	s.climb_heading = heading_of(s.climb_normal, buf.decode_half(at + 34), s.yaw)
 	return s
@@ -250,6 +263,8 @@ func duplicate_state() -> DragonState:
 	s.down = down
 	s.climb_normal = climb_normal
 	s.climb_heading = climb_heading
+	s.resting = resting
+	s.asleep = asleep
 	return s
 
 

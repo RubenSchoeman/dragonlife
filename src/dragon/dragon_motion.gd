@@ -52,6 +52,8 @@ var mantle_rise := 1.5
 ## climbing). docs/design/gecko_climb.md.
 var climb_normal := Vector3.ZERO
 var climb_heading := Vector3.ZERO
+## Seconds held still on the surface (climbing, no move key, hardly moving).
+var still_time := 0.0
 var _climb_cooldown := 0.0
 var _mantle := 0.0
 var _mantle_in := Vector3.ZERO
@@ -166,6 +168,10 @@ func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -
 				_step_air(input, wants_flap, sprint, delta)
 		DragonMode.CLING:
 			_step_climb(input, sprint, flap_pressed, on_floor, delta)
+	if mode == DragonMode.CLING and input.move == Vector2.ZERO and velocity.length() < DragonClimb.HANG_SPEED:
+		still_time += delta
+	else:
+		still_time = 0.0
 	if mode != DragonMode.CLING:
 		climb_normal = Vector3.ZERO
 		climb_heading = Vector3.ZERO
@@ -221,6 +227,11 @@ func _step_swim(input: DragonInput, sprint: bool, submersion: float, delta: floa
 	if submersion < def.float_depth and climb > 0.0:
 		climb = 0.0  # cannot swim up out of the water
 	velocity.y = move_toward(velocity.y, climb, def.swim_accel * 2.0 * delta)
+
+
+## Resting on the surface it clings to: still for DragonSleep.REST_DELAY.
+func resting() -> bool:
+	return mode == DragonMode.CLING and still_time >= DragonSleep.REST_DELAY
 
 
 ## Grabs the surface (`surface`) and starts climbing it.

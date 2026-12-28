@@ -236,8 +236,31 @@ HUD while asleep: "Sleeping: time ×8 · [Z] wake", or in multiplayer
 
 ### Network
 
-Third flags byte: `FLAG_RESTING`, `FLAG_SLEEPING`, so a puppet shows the pose
-(same protocol bump as above).
+Third flags byte: `FLAG3_RESTING`, `FLAG3_ASLEEP`, so a puppet shows the pose
+(protocol 43). The owner learns it is asleep from its vitals copy
+(`Vitals.FLAG_ASLEEP`), so its own prediction stops moving it too.
+
+### Done in task 5
+
+- `DragonMotion.still_time` / `resting()`; `Dragon.is_resting()` and
+  `is_asleep()` (a puppet's from its state); `VitalsActivity.CLING_REST`
+  and `SLEEP` (appended); `Vitals.asleep` (never saved; `damage` and `die`
+  wake it).
+- The tail key: `Dragon.sleep_pressed` instead of `tail_pressed` while
+  resting or asleep; the server's `CombatService.toggle_sleep` (RPC
+  `request_sleep`) decides with `DragonSleep.press`. Asleep, bite, claw,
+  gust, the ability and the display do nothing, and the dragon steps with no
+  input.
+- `Session._sleep_tick` (server): wakes sleepers that let go or died and
+  sets `clock.speed` from `SleepTime.speed`, sending `sync_time` in
+  multiplayer when it changes. The time menu's clock label reads "x8 asleep".
+- HUD: `Hud.sleep_line` over the aim dot ("Resting [Z] Sleep", "Asleep: time
+  x8 [Z] Wake", or "...when everyone sleeps (1 of 3)" on the server; a
+  client sees "Asleep [Z] Wake").
+- Pose: the body settles 0.1 m nearer the surface and the head lowers 0.3
+  rad resting; asleep the head tucks to −0.55 rad and stops following the
+  look. The eyes do not shut (no eye mesh to close).
+- Console: `sleep`; `climb` shows the heading, resting and asleep.
 
 ## Tests
 

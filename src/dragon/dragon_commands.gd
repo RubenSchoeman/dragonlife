@@ -32,6 +32,12 @@ static func register(main: Main) -> void:
 		return DragonCommands.climb(main, a),
 		"climb | climb pit [depth]: the dragon's climbing state; dig a steep shaft round it to climb out of (server; default 10 m)")
 
+	DebugConsole.register("sleep", func(_a: PackedStringArray) -> String:
+		if main.session == null or not main.session.is_server():
+			return "Only the server can put a dragon to sleep by command"
+		return "The dragon is " + main.session.combat.toggle_sleep(main.multiplayer.get_unique_id()),
+		"sleep: sleep or wake on a wall or roof, as the tail key does while resting (docs/design/gecko_climb.md)")
+
 	DebugConsole.register("tail", func(_a: PackedStringArray) -> String:
 		return DragonCommands.tail(main),
 		"tail: sweep the tail now, as a press of its key (docs/design/tail_sweep.md)")
@@ -188,5 +194,6 @@ static func climb(main: Main, a: PackedStringArray) -> String:
 	var s := m.surface
 	var held := "nothing" if s.is_empty() else "gap %.2f m, normal %s%s" % [float(s["gap"]), str((s["normal"] as Vector3).snapped(Vector3.ONE * 0.01)),
 			", a trunk" if float(s.get("top", INF)) != INF else ""]
-	return "mode %s  climbs %s  allowed %s  speed %.1f m/s (climb speed %.1f)  surface: %s  stamina %.0f" % [
-			DragonMode.NAMES[m.mode], str(d.climbs), str(m.climb_allowed), m.velocity.length(), d.def.climb_speed, held, d.vitals.stamina.value]
+	return "mode %s  climbs %s  allowed %s  speed %.1f m/s (climb speed %.1f)  surface: %s  heading %s  resting %s  asleep %s  stamina %.0f" % [
+			DragonMode.NAMES[m.mode], str(d.climbs), str(m.climb_allowed), m.velocity.length(), d.def.climb_speed, held,
+			str(m.climb_heading.snapped(Vector3.ONE * 0.01)), str(d.is_resting()), str(d.is_asleep()), d.vitals.stamina.value]

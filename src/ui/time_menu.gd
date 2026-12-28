@@ -97,7 +97,9 @@ func _process(_delta: float) -> void:
 	var h := clock.hour()
 	var label := "Day %d  %02d:%02d" % [clock.day() + 1, int(h), int(fmod(h, 1.0) * 60.0)]
 	if session.can_control_time():
-		label += "   %s" % session.time_control.label()
+		# Asleep, the clock runs faster than the menu says (SleepTime).
+		var fast := not session.time_control.paused and clock.speed > session.time_control.speed
+		label += "   %s" % ("x%d asleep" % int(clock.speed) if fast else session.time_control.label())
 	_clock.text = label
 	_show_selected()
 	var paused := session.can_control_time() and session.time_control.paused

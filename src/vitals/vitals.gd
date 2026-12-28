@@ -10,6 +10,7 @@ const STATS: Array[String] = ["health", "food", "water", "stamina", "energy"]
 const PACKED_SIZE := 7
 const FLAG_DEAD := 1
 const FLAG_EXHAUSTED := 2
+const FLAG_ASLEEP := 4
 
 var def: BodyDef
 var health: Stat
@@ -19,6 +20,9 @@ var stamina: Stat
 var energy: Stat
 ## Health reached zero. Nothing drains or recovers until `reset()`.
 var dead := false
+## Asleep (a dragon on a wall or roof: DragonSleep). Never saved: a loaded
+## body is awake. Any hurt wakes it.
+var asleep := false
 ## Stamina ran out; cannot flap or run until it is back to
 ## `def.exhaustion_recover` of its maximum.
 var exhausted := false
@@ -89,7 +93,7 @@ func step(p_activity: int, ratios: WorldSettings, delta: float) -> void:
 		if dead:
 			return
 	elif food.fraction() >= def.regen_threshold and water.fraction() >= def.regen_threshold and not health.is_full():
-		var gained := health.add(def.health_regen * delta)
+		var gained := health.add(def.health_regen * delta * (DragonSleep.RECOVERY if activity == VitalsActivity.SLEEP else 1.0))
 		food.add(-gained * def.regen_food_cost)
 
 	var cost := VitalsActivity.stamina_cost(def, activity)
@@ -122,6 +126,8 @@ func _recover_stamina(delta: float) -> void:
 	if since_spent < def.stamina_regen_delay:
 		return
 	var rate := def.glide_stamina_regen if activity == VitalsActivity.GLIDE else def.stamina_regen
+	if activity == VitalsActivity.SLEEP:
+		rate *= DragonSleep.RECOVERY
 	if food.is_empty() or water.is_empty():
 		rate *= 0.5
 	stamina.add(rate * delta)
@@ -135,6 +141,7 @@ func damage(amount: float, ratios: WorldSettings) -> float:
 	if hurt <= 0.0 or dead:
 		return 0.0
 	var lost := -health.add(-hurt)
+	asleep = false  # being hurt wakes it
 	if health.is_empty():
 		die()
 	return lost
@@ -142,6 +149,7 @@ func damage(amount: float, ratios: WorldSettings) -> float:
 
 func die() -> void:
 	dead = true
+	asleep = false
 	exhausted = false
 	health.value = 0.0
 
@@ -197,7 +205,7 @@ func pack() -> PackedByteArray:
 	buf.resize(PACKED_SIZE)
 	for i in STATS.size():
 		buf.encode_u8(i, roundi(stat(STATS[i]).fraction() * 255.0))
-	buf.encode_u8(5, (FLAG_DEAD if dead else 0) | (FLAG_EXHAUSTED if exhausted else 0))
+	buf.encode_u8(5, (FLAG_DEAD if dead else 0) | (FLAG_EXHAUSTED if exhausted else 0) | (FLAG_ASLEEP if asleep else 0))
 	buf.encode_u8(6, clampi(roundi(respawn_in * 10.0), 0, 255))
 	return buf
 
@@ -212,5 +220,6 @@ func apply_packed(buf: PackedByteArray) -> bool:
 	var flags := buf.decode_u8(5)
 	dead = (flags & FLAG_DEAD) != 0
 	exhausted = (flags & FLAG_EXHAUSTED) != 0
+	asleep = (flags & FLAG_ASLEEP) != 0
 	respawn_in = buf.decode_u8(6) / 10.0
 	return true

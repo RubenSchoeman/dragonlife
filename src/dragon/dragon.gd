@@ -83,6 +83,9 @@ var display_pressed := false
 var bite_pressed := false
 var claw_pressed := false
 var tail_pressed := false
+## This tick the tail key went down while resting on a surface or asleep:
+## it sleeps or wakes instead of sweeping (DragonSleep; the server decides).
+var sleep_pressed := false
 var gust_pressed := false
 ## Breathing its breath ability this tick (ability key held, alive, bar not
 ## empty as far as this machine knows; puppets: the network flag).
@@ -106,6 +109,9 @@ var _wall_normal := Vector3.ZERO
 ## Puppets: the normal of the surface it is seen climbing (posing only).
 var _puppet_climb_normal := Vector3.ZERO
 var _ceiling_normal := Vector3.ZERO
+## Another player's dragon: resting / asleep, from its network state.
+var _puppet_resting := false
+var _puppet_asleep := false
 
 ## Puppets only: the last network state said this dragon is dead.
 var _puppet_dead := false
@@ -320,6 +326,8 @@ func _do_physics_process(delta: float) -> void:
 	# An egg only rocks: its keys do nothing else.
 	var egg := is_egg()
 	var inert := dead or egg
+	# Asleep: no key does anything but the tail key, which wakes it.
+	var asleep := vitals.asleep and not inert
 	wobbling = egg and not dead and (input.move != Vector2.ZERO or input.flap or input.descend)
 	var tired := vitals.exhausted or dead
 	motion.flap_allowed = not tired and stage.can_fly
@@ -336,16 +344,19 @@ func _do_physics_process(delta: float) -> void:
 	claw_anim = maxf(claw_anim - delta, 0.0)
 	tail_anim = maxf(tail_anim - delta, 0.0)
 	gust_anim = maxf(gust_anim - delta, 0.0)
-	bite_pressed = input.bite and not _bite_was and not inert
-	claw_pressed = input.claw and not _claw_was and not inert
+	bite_pressed = input.bite and not _bite_was and not inert and not asleep
+	claw_pressed = input.claw and not _claw_was and not inert and not asleep
 	tail_pressed = input.tail and not _tail_was and not inert
-	gust_pressed = input.gust and not _gust_was and not inert
+	gust_pressed = input.gust and not _gust_was and not inert and not asleep
+	sleep_pressed = tail_pressed and DragonSleep.takes_tail_key(motion.resting(), asleep)
+	if sleep_pressed:
+		tail_pressed = false
 	_bite_was = input.bite
 	_claw_was = input.claw
 	_tail_was = input.tail
 	_gust_was = input.gust
-	_update_ability(inert)
-	_update_display(inert or tired, delta)
+	_update_ability(inert or asleep)
+	_update_display(inert or tired or asleep, delta)
 	cooldowns.step(delta)
 	if bite_pressed:
 		bite_anim = BITE_ANIM
@@ -368,7 +379,7 @@ func _do_physics_process(delta: float) -> void:
 		return
 	# Dead or an egg: the input is ignored (look direction kept for the
 	# head). Displaying, it stands where it is.
-	var still := inert or display_anim > 0.0
+	var still := inert or asleep or display_anim > 0.0
 	if still:
 		_no_input.look_yaw = input.look_yaw
 		_no_input.look_pitch = input.look_pitch
@@ -474,6 +485,8 @@ func _do_process(_delta: float) -> void:
 	_gust_seen = gt
 	anim.breathing = breathing
 	anim.displaying = display_anim > 0.0
+	anim.resting = is_resting()
+	anim.sleeping = is_asleep()
 	# The head turns toward the aim from the drawn body, however it lies
 	# (on a wall, under a roof, banking): docs/design/gecko_climb.md.
 	var look := DragonAnimator.look_in(Basis(Vector3.UP, motion.yaw) * anim.pose_basis(),
@@ -755,6 +768,23 @@ func is_dead() -> bool:
 ## Puppets: whether the network says this dragon is dead.
 func set_puppet_dead(value: bool) -> void:
 	_puppet_dead = value
+
+
+func set_puppet_rest(resting: bool, asleep: bool) -> void:
+	_puppet_resting = resting
+	_puppet_asleep = asleep
+
+
+## Resting still on a surface (docs/design/gecko_climb.md): its own rules,
+## or for another player's dragon, its network state.
+func is_resting() -> bool:
+	return motion.resting() if simulated else _puppet_resting
+
+
+## Asleep: the vitals say so (the server's, or the owner's copy), or for
+## another player's dragon, its network state.
+func is_asleep() -> bool:
+	return vitals.asleep or (not simulated and _puppet_asleep)
 
 
 ## Where the head should look, relative to the body: x = yaw (positive left),

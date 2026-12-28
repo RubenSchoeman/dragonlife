@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 42
+const PROTOCOL_VERSION := 43
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -279,6 +279,37 @@ func is_server() -> bool:
 
 
 ## Whether this game may be paused and sped up (singleplayer only).
+## Sleepers wake when they let go or die, and the clock runs ×8 while every
+## player sleeps (server; SleepTime, docs/design/gecko_climb.md).
+func _sleep_tick() -> void:
+	var sleeping := 0
+	for player: NetPlayer in players.values():
+		var d := player.dragon
+		if d == null:
+			continue
+		if d.vitals.asleep and DragonSleep.wakes(d.motion.mode, d.vitals.dead):
+			d.vitals.asleep = false
+		if d.vitals.asleep:
+			sleeping += 1
+	if world == null:
+		return
+	var menu := time_control.speed if can_control_time() else 1.0
+	var speed := SleepTime.speed(sleeping, players.size(), menu)
+	if not is_equal_approx(speed, world.clock.speed):
+		world.clock.speed = speed
+		if config.mode != NetConfig.Mode.SINGLEPLAYER:
+			sync_time.rpc(world.clock.seconds, world.clock.rate(), world.weather.to_dict(), world.storm.to_dict())
+
+
+## Players asleep, and players (for the HUD's "1 of 3").
+func sleepers() -> Vector2i:
+	var n := 0
+	for player: NetPlayer in players.values():
+		if player.dragon != null and player.dragon.is_asleep():
+			n += 1
+	return Vector2i(n, players.size())
+
+
 func can_control_time() -> bool:
 	return TimeControl.allowed(config.mode)
 
@@ -414,6 +445,7 @@ func _physics_process(_delta: float) -> void:
 		raids.server_tick(tick)
 		storms.server_tick(tick)
 		entities.server_tick(tick)
+		_sleep_tick()
 		if tick % VITALS_EVERY == 0:
 			_send_vitals()
 		if tick % TIME_SYNC_EVERY == 0 and config.mode != NetConfig.Mode.SINGLEPLAYER:

@@ -5,7 +5,8 @@ extends Scenario
 ## steered by the look, then flap drops it to the ground. On the long wall,
 ## looking along it, W crawls sideways and the body turns to face that way.
 ## Then the same through the player's camera, which rolls with the dragon.
-## Screenshots: `wall_turned`, `corner`, `roof_<n>`, `roof_side`, `cam_*`.
+## Hanging still it rests, Z sleeps (time ×8), a hit or Z wakes it.
+## Screenshots: `wall_turned`, `corner`, `roof_<n>`, `roof_side`, `asleep`, `cam_*`.
 
 const TEST_LEVEL := true
 const START_STAGE := &"adult"
@@ -77,6 +78,7 @@ func run() -> void:
 	check(_d.motion.mode == DragonMode.CLING and absf(_d.global_position.y - y) < 0.05,
 			"Still, it hangs there with no gravity")
 	await _shot("roof_side", Vector3(9.0, -3.0, 0.0))
+	await _rest_and_sleep()
 
 	# --- Flap lets go, down off the roof -----------------------------------
 	_d.input.flap = true
@@ -153,6 +155,53 @@ func _drive(cam: DragonCamera, move: Vector2, seconds: float) -> void:
 func _cam_shot(label: String) -> void:
 	if not is_headless():
 		await screenshot(label)
+
+
+## Hanging still under the roof: it rests and gets stamina back; Z sleeps
+## (time ×8), a hit wakes it (×1); Z sleeps again and Z wakes it.
+## Screenshot `asleep`.
+func _rest_and_sleep() -> void:
+	var clock := world().clock
+	_d.input.move = Vector2.ZERO
+	_d.vitals.stamina.value = _d.vitals.stamina.max_value * 0.3
+	await wait_seconds(1.5)
+	check(_d.is_resting(), "Hanging still a moment, it rests")
+	check(Hud.sleep_line(main().session).begins_with("Resting"), "The HUD offers sleep (%s)" % Hud.sleep_line(main().session))
+	var before := _d.vitals.stamina.value
+	await wait_seconds(2.0)
+	check(_d.vitals.stamina.value > before + 1.0, "Resting, stamina comes back (%.1f -> %.1f)" % [before, _d.vitals.stamina.value])
+	await _press_tail()
+	check(_d.is_asleep(), "Z while resting: asleep")
+	check(_d.tail_anim <= 0.0, "...not a tail sweep")
+	await wait_physics_frames(3)
+	check(is_equal_approx(clock.speed, SleepTime.SPEED), "Asleep alone: time runs x8 (x%.0f)" % clock.speed)
+	note("sleep_line", Hud.sleep_line(main().session))
+	var y := _d.global_position.y
+	_d.input.move = Vector2(0.0, 1.0)
+	await wait_seconds(0.5)
+	check(absf(_d.global_position.y - y) < 0.05 and _d.global_position.distance_to(Vector3(_d.global_position.x, y, _d.global_position.z)) < 0.05,
+			"Asleep, the move keys do nothing")
+	_d.input.move = Vector2.ZERO
+	await _shot("asleep", Vector3(6.0, -3.0, 3.0))
+	_d.vitals.damage(1.0, main().session.settings.effective())
+	await wait_physics_frames(3)
+	check(not _d.is_asleep() and is_equal_approx(clock.speed, 1.0), "A hit wakes it and time runs x1 again")
+	await wait_seconds(1.2)
+	await _press_tail()
+	check(_d.is_asleep(), "Asleep again")
+	await wait_seconds(0.5)
+	await _press_tail()
+	check(not _d.is_asleep(), "Z wakes it")
+	await wait_physics_frames(3)
+	check(is_equal_approx(clock.speed, 1.0), "Awake: time x1")
+	check(_d.motion.mode == DragonMode.CLING, "Still on the roof after all that")
+
+
+func _press_tail() -> void:
+	_d.input.tail = true
+	await wait_physics_frames(3)
+	_d.input.tail = false
+	await wait_physics_frames(2)
 
 
 func _under_roof() -> bool:

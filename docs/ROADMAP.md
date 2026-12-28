@@ -421,5 +421,5 @@ New features follow the same loop: design note → new numbered phase here → c
   - [x] Body follows the surface's curve; hanging under roofs (task 2)
   - [x] Camera follows the dragon's orientation, 3rd and 1st person (task 3)
   - [x] Wider head range toward the aim (task 4)
-  - [ ] Resting and sleeping while clinging, time ×8, lower food/water drain asleep (task 5)
+  - [x] Resting and sleeping while clinging, time ×8, lower food/water drain asleep (task 5)
   - [ ] Wiki, scenario on the test level (`roof` block), quick check (task 6)

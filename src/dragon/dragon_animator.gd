@@ -85,6 +85,9 @@ var has_climb_basis := false
 ## far the spine bends over the curve (rad, + the chest pitched up off it).
 var climb_feet := {}
 var climb_bend := 0.0
+## Resting still on a surface; asleep there (docs/design/gecko_climb.md).
+var resting := false
+var sleeping := false
 ## Climbing: the way it moves over the surface, in body space as
 ## Vector2(across, up the body), m/s (ClimbPose.motion_on).
 var climb_move := Vector2.ZERO
@@ -193,6 +196,8 @@ var _cling := 0.0
 ## corner turns the body smoothly).
 var _climb_q := Quaternion.IDENTITY
 var _bend := 0.0
+var _rest := 0.0
+var _sleep := 0.0
 ## Climbing: how far the drawn body comes in toward the surface (m).
 var _hug := 0.0
 ## Climbing: the spine's side-to-side bend (ClimbPose.wave).
@@ -401,7 +406,10 @@ func update(delta: float) -> void:
 	if not dead:
 		_gait = move_toward(_gait, gait_target, delta * 4.0)
 
-	_hug = ClimbPose.hug(_reach(), _def.body_radius) * _cling
+	var ease := 1.0 - exp(-delta * 2.0) if delta > 0.0 else 1.0
+	_rest = lerpf(_rest, 1.0 if (resting or sleeping) and mode == DragonMode.CLING else 0.0, ease)
+	_sleep = lerpf(_sleep, 1.0 if sleeping else 0.0, ease)
+	_hug = (ClimbPose.hug(_reach(), _def.body_radius) + ClimbPose.REST_SINK * _rest) * _cling
 	_body(delta, in_air)
 	_legs()
 	_wings()
@@ -884,6 +892,11 @@ func _neck(delta: float) -> void:
 	# toward the aim however the body lies; climbing, a little off the
 	# surface.
 	pitch += ClimbPose.HEAD_UP * _cling
+	# Resting, the head lowers onto the surface; asleep, it tucks in and
+	# stops following the look.
+	pitch -= ClimbPose.REST_HEAD * _rest
+	yaw = lerpf(yaw, 0.0, _sleep)
+	pitch = lerpf(pitch, ClimbPose.SLEEP_HEAD, _sleep)
 	var blend := 1.0 - exp(-delta * 9.0) if delta > 0.0 else 1.0
 	_head_yaw = lerpf(_head_yaw, clampf(yaw, -LOOK_YAW_MAX, LOOK_YAW_MAX), blend)
 	_head_pitch = lerpf(_head_pitch, clampf(pitch, -LOOK_PITCH_DOWN, LOOK_PITCH_MAX), blend)
