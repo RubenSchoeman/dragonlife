@@ -420,6 +420,6 @@ New features follow the same loop: design note → new numbered phase here → c
   - [x] Design note (task 1): read `climbing.md`, the camera (`dragon_camera.gd`, `first_person_rules.gd`), `TimeControl`, vitals drain; settle the open points below
   - [x] Body follows the surface's curve; hanging under roofs (task 2)
   - [x] Camera follows the dragon's orientation, 3rd and 1st person (task 3)
-  - [ ] Wider head range toward the aim (task 4)
+  - [x] Wider head range toward the aim (task 4)
   - [ ] Resting and sleeping while clinging, time ×8, lower food/water drain asleep (task 5)
   - [ ] Wiki, scenario on the test level (`roof` block), quick check (task 6)

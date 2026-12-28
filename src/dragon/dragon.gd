@@ -474,7 +474,10 @@ func _do_process(_delta: float) -> void:
 	_gust_seen = gt
 	anim.breathing = breathing
 	anim.displaying = display_anim > 0.0
-	var look := look_relative()
+	# The head turns toward the aim from the drawn body, however it lies
+	# (on a wall, under a roof, banking): docs/design/gecko_climb.md.
+	var look := DragonAnimator.look_in(Basis(Vector3.UP, motion.yaw) * anim.pose_basis(),
+			CameraFrame.dir(input.look_yaw, input.look_pitch))
 	anim.look_yaw = look.x
 	anim.look_pitch = look.y
 

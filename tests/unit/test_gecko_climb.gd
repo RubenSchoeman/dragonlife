@@ -149,3 +149,26 @@ func test_the_state_carries_the_climb_frame() -> void:
 	var none := DragonState.unpack(DragonState.new().pack())
 	assert_eq(none.climb_normal, Vector3.ZERO, "not climbing: zero")
 	assert_eq(none.climb_heading, Vector3.ZERO)
+
+
+func test_the_head_reads_the_look_in_the_bodys_frame() -> void:
+	# Climbing a wall facing +z's wall (heading up): looking up the wall is
+	# straight ahead for the head, looking out from it is up.
+	var body := ClimbPose.body_basis(WALL, Vector3.UP)
+	var ahead := DragonAnimator.look_in(body, Vector3.UP)
+	assert_almost_eq(ahead.x, 0.0, 0.01)
+	assert_almost_eq(ahead.y, 0.0, 0.01)
+	var out := DragonAnimator.look_in(body, WALL)
+	assert_almost_eq(out.y, PI * 0.5, 0.01, "away from the wall is the head's up")
+	# Under a roof heading north (upside down), east is to its left.
+	var roof := ClimbPose.body_basis(Vector3.DOWN, Vector3(0, 0, -1))
+	var east := DragonAnimator.look_in(roof, Vector3(1, 0, 0))
+	assert_almost_eq(east.x, PI * 0.5, 0.01, "upside down, east is the body's left (+ yaw)")
+	assert_almost_eq(DragonAnimator.look_in(Basis.IDENTITY, CameraFrame.dir(1.0, 0.3)).distance_to(Vector2(1.0, 0.3)), 0.0, 0.001,
+			"standing level: the old relative look")
+
+
+func test_the_head_reaches_further() -> void:
+	assert_almost_eq(DragonAnimator.LOOK_YAW_MAX, 2.1, 0.001, "120° to each side")
+	assert_gt(DragonAnimator.LOOK_PITCH_MAX, 1.2)
+	assert_gt(DragonAnimator.LOOK_GIVE_UP, DragonAnimator.LOOK_YAW_MAX + 0.5)

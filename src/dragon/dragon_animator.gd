@@ -8,11 +8,14 @@ extends RefCounted
 ## hanging limb forward, +Y turns left, +Z rolls the right side up.
 
 const FLAP_RATE := 1.25  # wing beats per second
-const NECK_SHARE := [0.2, 0.2, 0.25]  # of the look angle; the head takes the rest
-const LOOK_YAW_MAX := 1.9
-const LOOK_PITCH_MAX := 0.8
+const NECK_SHARE := [0.25, 0.25, 0.25]  # of the look angle; the head takes the rest
+## How far the head turns toward the aim, from the chest (rad): to each side,
+## up and down (docs/design/gecko_climb.md, "The head follows the aim").
+const LOOK_YAW_MAX := 2.1
+const LOOK_PITCH_MAX := 1.3
+const LOOK_PITCH_DOWN := 1.0
 ## Looking further round than this gives up and faces forward again.
-const LOOK_GIVE_UP := 2.5
+const LOOK_GIVE_UP := 2.8
 const DIG_RATE := 2.0  # claw rakes per second
 ## How far a dead dragon rolls onto its side (rad, +Z rolls the right side up).
 const DEAD_ROLL := 1.45
@@ -111,7 +114,8 @@ var tucked := false
 var displaying := false
 ## Yaw rate in rad/s; positive turns left.
 var turn_rate := 0.0
-## Where to look, relative to the body's heading (rad). Positive yaw is left.
+## Where to look, in the drawn body's frame (rad; `look_in`). Positive yaw
+## is left, positive pitch up.
 var look_yaw := 0.0
 var look_pitch := 0.0
 
@@ -460,6 +464,14 @@ func _body(delta: float, in_air: bool) -> void:
 	_bend = lerpf(_bend, climb_bend * _cling, blend)
 	rotations[&"hips"] = Quaternion(Vector3.UP, -_wave * ClimbPose.WAVE_HIPS) * Quaternion(Vector3.RIGHT, -_bend * 0.5)
 	rotations[&"chest"] = Quaternion(Vector3.UP, _shoulder + _wave * (1.0 + ClimbPose.WAVE_HIPS)) * Quaternion(Vector3.RIGHT, _spine + _bend)
+
+
+## The look direction `dir` (world) in the frame of a body whose
+## orientation is `body` (world): Vector2(yaw + left, pitch + up) for the
+## neck.
+static func look_in(body: Basis, dir: Vector3) -> Vector2:
+	var d := body.orthonormalized().inverse() * dir
+	return CameraFrame.angles_of(d)
 
 
 ## The drawn body's orientation (the pivot's basis, in the node's frame):
@@ -868,15 +880,13 @@ func _neck(delta: float) -> void:
 	if absf(yaw) > LOOK_GIVE_UP:
 		yaw = 0.0
 		pitch = 0.0
-	# Keep looking at the same point while the body pitches under the head.
-	# Climbing (the body pitched up the surface, so the raised neck would
-	# stand off it): the same keeps the neck along the surface, the head a
-	# little off it.
-	pitch -= _lean * 0.6
+	# The look comes in the body's own frame (`look_in`), so the head turns
+	# toward the aim however the body lies; climbing, a little off the
+	# surface.
 	pitch += ClimbPose.HEAD_UP * _cling
 	var blend := 1.0 - exp(-delta * 9.0) if delta > 0.0 else 1.0
 	_head_yaw = lerpf(_head_yaw, clampf(yaw, -LOOK_YAW_MAX, LOOK_YAW_MAX), blend)
-	_head_pitch = lerpf(_head_pitch, clampf(pitch, -LOOK_PITCH_MAX, LOOK_PITCH_MAX), blend)
+	_head_pitch = lerpf(_head_pitch, clampf(pitch, -LOOK_PITCH_DOWN, LOOK_PITCH_MAX), blend)
 	var breathe := sin(_time * 1.2) * 0.015
 	# Eating: the head goes down to the ground and bobs (overrides looking).
 	var eat_pitch := -1.25 + sin(_time * 7.0) * 0.12

@@ -177,6 +177,12 @@ or banking in the air turns its head toward where the player looks.
 | Pitch down | 0.8 rad | **1.0 rad** |
 | Gives up and faces forward | past 2.5 rad | past **2.8 rad** |
 
+Done in task 4: `DragonAnimator.look_in(body, dir)` (the world look in the
+drawn body's frame: the node's yaw times `pose_basis()`), fed by `Dragon`
+from `input.look_yaw`/`look_pitch`; the old lean compensation is gone (the
+frame already holds the lean). `Dragon.look_relative()` (flat) stays for
+the rules that used it.
+
 The neck takes more of the turn (0.25 per neck bone, 0.25 for the head) so a
 far look bends the whole neck, not the skull alone. `FirstPersonRules` uses
 the same limits and frame, so the first-person view still shows what the
