@@ -46,6 +46,12 @@ static func test_level_of(script_path: String) -> bool:
 	return bool(_constant_of(script_path, "TEST_LEVEL", false))
 
 
+## A scenario plays on cave test level n (CaveLevelShape) when it declares
+## `const CAVE_LEVEL := <n>` (n >= 1); 0 = not.
+static func cave_level_of(script_path: String) -> int:
+	return int(_constant_of(script_path, "CAVE_LEVEL", 0))
+
+
 ## A scenario starts at the start menu, not in a game, when it declares
 ## `const MENU := true`.
 static func wants_menu_of(script_path: String) -> bool:

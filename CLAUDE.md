@@ -45,6 +45,7 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 | Multiplayer test (1 server + 2 bots) | `tools/run_mp_test.sh` |
 | Server performance (1 server + 4 spread bots) | `tools/run_perf_server.sh` → `out/perf_server/perf.json` |
 | Flat test level (no trees; wall, pillar, roof, steps, ramps) | `tools/run.sh -- --testlevel`; scenarios: `const TEST_LEVEL := true` (docs/design/test_level.md) |
+| Cave test level n (only caves: rooms and tunnels sized for each stage) | `tools/run.sh -- --cavelevel[=<n>]`; scenarios: `const CAVE_LEVEL := <n>` (docs/design/cave_level.md) |
 | Run the game / open editor | `tools/run.sh` (start menu) or `tools/run.sh -- --seed=<n>` etc. to skip it (saves to `user://saves/seed<n>`; `-- --save=<name>`, `-- --nosave`) / `tools/run.sh --editor` |
 | Everything headless (unit tests + all scenarios + mp test + export; over an hour; only when asked for, see protocol step 4) | `tools/check.sh` (times each part → `out/check_times.csv`) |
 | Quick check after a task (unit tests + named scenarios) | `tools/check.sh xp upgrade [mp]` |

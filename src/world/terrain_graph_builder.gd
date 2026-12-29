@@ -30,6 +30,9 @@ func _build(s: TerrainShape) -> void:
 	if s is TestLevelShape:
 		_build_test_level(x, y, z)
 		return
+	if s is CaveLevelShape:
+		_build_cave_level(s as CaveLevelShape, x, y, z)
+		return
 
 	# --- 2D part: ground height (mirrors TerrainShape.sample) ----------------
 	var c := _noise2(s.continent, x, z)
@@ -104,6 +107,44 @@ func _build_test_level(x: int, y: int, z: int) -> void:
 		var top := _mul(_sub(_sub(y, g), rise), cos(slope))
 		sdf = _min(sdf, _max(box, top))
 	_n(VoxelGraphFunction.NODE_OUTPUT_SDF, [sdf])
+
+
+## A cave test level (mirrors CaveLevelShape.sdf_with_height without its
+## FAR clamp): the flat surface over rock, less every room and tunnel.
+func _build_cave_level(s: CaveLevelShape, x: int, y: int, z: int) -> void:
+	var w := CaveLevelLayout.WOBBLE
+	var n := _noise3(s.wobble, x, y, z)
+	var caves: Variant = null
+	for r: Dictionary in s.layout.rooms:
+		var c: Vector3 = r["centre"]
+		var radii: Vector3 = r["radii"]
+		var qx := _mul(_sub(x, c.x), 1.0 / radii.x)
+		var qy := _mul(_sub(y, c.y), 1.0 / radii.y)
+		var qz := _mul(_sub(z, c.z), 1.0 / radii.z)
+		var length := _n(VoxelGraphFunction.NODE_SQRT, [_add(_add(_mul(qx, qx), _mul(qy, qy)), _mul(qz, qz))])
+		var shell := _mul(_sub(_sub(length, 1.0), _mul(n, w)), minf(minf(radii.x, radii.y), radii.z))
+		var room := _max(shell, _sub(float(r["floor"]), y))
+		caves = room if caves == null else _min(caves, room)
+	for t: Dictionary in s.layout.tunnels:
+		var a: Vector3 = t["a"]
+		var ab: Vector3 = (t["b"] as Vector3) - a
+		var px := _sub(x, a.x)
+		var py := _sub(y, a.y)
+		var pz := _sub(z, a.z)
+		var along := _mul(_add(_add(_mul(px, ab.x), _mul(py, ab.y)), _mul(pz, ab.z)), 1.0 / ab.length_squared())
+		along = _max(_min(along, 1.0), 0.0)
+		# p - q, q = a + ab * along
+		var dx := _sub(px, _mul(along, ab.x))
+		var dy := _sub(py, _mul(along, ab.y))
+		var dz := _sub(pz, _mul(along, ab.z))
+		var dist := _n(VoxelGraphFunction.NODE_SQRT, [_add(_add(_mul(dx, dx), _mul(dy, dy)), _mul(dz, dz))])
+		var radius := float(t["radius"])
+		var tube := _sub(_sub(dist, radius), _mul(n, radius * w))
+		if t["flat"]:
+			# floor = q.y - radius * cut, so floor - y = -dy - radius * cut
+			tube = _max(tube, _sub(_mul(dy, -1.0), radius * CaveLevelLayout.FLOOR_CUT))
+		caves = _min(caves, tube)
+	_n(VoxelGraphFunction.NODE_OUTPUT_SDF, [_max(_sub(y, CaveLevelShape.SURFACE), _mul(caves, -1.0))])
 
 
 ## A box's distance-like value (as TestLevelShape._box, `bottom` already

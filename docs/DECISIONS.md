@@ -1375,3 +1375,11 @@ Design note: `docs/design/gecko_climb.md`.
 |---|---|---|
 | Aiming at a tree | The crosshair's ray and a dragon's shots stop at forest trunks (climbable trees, within 80 m) | Most likely since the crosshair fix (not bisected), a rock aimed at a trunk went to the ground behind it and the tree was never knocked down (`world_effects`) |
 | Other shots | Archers', catapults' and human players' shots still pass through trunks | Unchanged balance; they aim at dragons, and the trunk test costs a cell scan per tick |
+
+## Owner request 2026-12-29 (`feature/cave-test-level`): cave test level
+
+| Decision | Choice | Why |
+|---|---|---|
+| A place to test caves | Cave test levels (`--cavelevel[=<n>]`, `CAVE_LEVEL := <n>` in scenarios; docs/design/cave_level.md): rock under a flat surface with one cave system of rooms and tunnels | Owner: test the growth stages in caves, different systems from a seed |
+| How a cave level is chosen | Reserved seeds −1000 − n, turned into `CaveLevelShape` by `World` | As the flat test level: peers already make terrain from the seed, so multiplayer needs no protocol change |
+| Shape | A laid-out graph of rooms and tunnels (stretched spheres and capsules, flat floors, wandering walls), not noise caves | Every level has every tunnel width (crawl, narrow, wide, grand) sized to the stages, and every room is walkable for an adult; noise cannot promise that |

@@ -10,7 +10,8 @@ extends RefCounted
 ## --body=dragon|human (what the player plays; docs/design/human_player.md),
 ## --save=<name> (server; default seed<n>, none in scenarios), --nosave,
 ## --testlevel (server: the flat test level, TestLevelShape; not saved
-## unless --save is given),
+## unless --save is given), --cavelevel[=<n>] (server: cave test level n,
+## default 1, CaveLevelShape; not saved unless --save is given),
 ## --start=<growth stage> (server: new players and new lives start at this
 ## stage; default egg, in its species' nest; scenarios default adult).
 
@@ -21,7 +22,7 @@ const DEFAULT_PORT := 24555
 const BODY_KINDS: Array[StringName] = [&"dragon", &"human"]
 const MODE_NAMES: Array[String] = ["singleplayer", "host", "client", "dedicated"]
 ## Command-line keys that start a game at once instead of the start menu.
-const GAME_ARGS: Array[String] = ["host", "server", "connect", "scenario", "seed", "save", "nosave", "dragon", "start", "name", "body", "testlevel"]
+const GAME_ARGS: Array[String] = ["host", "server", "connect", "scenario", "seed", "save", "nosave", "dragon", "start", "name", "body", "testlevel", "cavelevel"]
 
 var mode := Mode.SINGLEPLAYER
 var address := "127.0.0.1"
@@ -61,6 +62,13 @@ static func from_args(args: Dictionary) -> NetConfig:
 	c.world_seed = int(args.get("seed", "1"))
 	if args.has("testlevel"):
 		c.world_seed = TestLevelShape.SEED
+	if args.has("cavelevel"):
+		var n := str(args["cavelevel"])
+		if n == "true" or n.is_empty():
+			n = "1"
+		if not n.is_valid_int() or int(n) < 1:
+			c.error = "--cavelevel needs a number from 1, e.g. --cavelevel=3"
+		c.world_seed = CaveLevelShape.seed_of(int(n))
 	c.player_name = str(args.get("name", "Dragon"))
 	c.dragon_type = StringName(args.get("dragon", "fire"))
 	c.start_stage = StringName(args.get("start", "egg"))
@@ -97,7 +105,7 @@ static func from_args(args: Dictionary) -> NetConfig:
 		c.save_name = str(args["save"])
 		if not c.save_name.is_valid_filename():
 			c.error = "Bad save name: %s" % c.save_name
-	elif not args.has("scenario") and not args.has("testlevel"):
+	elif not args.has("scenario") and not args.has("testlevel") and not args.has("cavelevel"):
 		# Scenarios start fresh unless they ask for a save.
 		c.save_name = "seed%d" % c.world_seed
 	return c

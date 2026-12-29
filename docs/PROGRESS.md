@@ -5,8 +5,18 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, especially "Fix branch fix/staging-scenarios". It fixed the four scenarios that failed on staging (corpse, creative, world_effects, first_person) and is pushed; the owner opens its pull request into staging. Ask the owner what is next. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, especially "Side branch feature/cave-test-level". It adds seeded cave test levels (--cavelevel[=<n>]) and is pushed; the owner opens its pull request into staging and play-tests. Ask the owner what is next. Tell me when to clear the context again.
 ```
+
+## Side branch `feature/cave-test-level` (2026-12-29, owner request)
+
+Owner: "Create a test level that is only a cave system ... large enough that I can properly test the dragon stages in the caves. It can generate with a seed so we can generate different cave systems." Design `docs/design/cave_level.md`; decision added.
+- `tools/run.sh -- --cavelevel[=<n>]` (n from 1, default 1; not saved unless `--save`), `const CAVE_LEVEL := <n>` in scenarios. Level n = world seed −1000 − n, so clients joining a host get the same caves (no protocol change).
+- `CaveLevelLayout` (plain): from n, a hub cavern (spawn, floor 32 m), 8 caverns/chambers joined as a tree by `narrow`/`wide`/`grand` tunnels (an adult walks everywhere), a `crawl` shortcut and a `narrow` loop, a pit under a cavern with a drop shaft (about 3 levels in 4), 3 dens off `crawl` tunnels, and a shaft from the hub up through the flat surface at 80 m. Tunnel heights: crawl 1.6 m (hatchling, juvenile), narrow 3.2 m (all walk), wide 7.2 m, grand 14.4 m (adult flies).
+- `CaveLevelShape` (SDF, `place_of`, `cave_parts` for `cave find|go`, spawn in the hub) and `TerrainGraphBuilder._build_cave_level`; new `TerrainShape.spawn_height` used by `Session._spawn_point`. Cave decor appears by itself.
+- Unit `test_cave_level` (10 tests: seeds, command line, same n same caves, every width on 20 levels, adult reachability, slopes, tunnel heights, spawn, shaft, graph parity exact). Scenario `cave_level` (spawn on the hub floor, counts as a cave, adult walks a narrow tunnel 13.7 m, hatchling walks a crawl tunnel 8.2 m; shots `hub`, `grand`, `crawl`). Wiki `options-and-saves.md`, CLAUDE.md command table.
+- Quick check `tools/check.sh cave_level caves test_level_climb growth`: all green (unit tests and the four scenarios, 83 s).
+- Not play-tested by the owner. Ideas if wanted: water pools, a start-menu entry, more rooms on bigger levels.
 
 ## Fix branch `fix/staging-scenarios` (2026-12-29)
 

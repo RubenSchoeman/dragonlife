@@ -64,6 +64,8 @@ func _ready() -> void:
 			c.given.append("dragon")
 	if args.has("scenario") and Scenario.test_level_of(Scenario.path_of(args["scenario"])):
 		c.world_seed = TestLevelShape.SEED
+	if args.has("scenario") and Scenario.cave_level_of(Scenario.path_of(args["scenario"])) > 0:
+		c.world_seed = CaveLevelShape.seed_of(Scenario.cave_level_of(Scenario.path_of(args["scenario"])))
 	if args.has("scenario") and not args.has("body"):
 		c.body_kind = Scenario.body_of(Scenario.path_of(args["scenario"]))
 	if args.has("scenario") and not args.has("start"):

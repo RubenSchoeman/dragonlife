@@ -215,6 +215,12 @@ func cave_parts(x: float, y: float, z: float, h: float, mouth: float) -> PackedF
 	return PackedFloat64Array([tunnel, noodle, room, mask])
 
 
+## Height a player spawns at over (x, z): the ground, or the sea's surface.
+## CaveLevelShape spawns in its hub.
+func spawn_height(x: float, z: float) -> float:
+	return maxf(height_at(x, z), SEA_LEVEL)
+
+
 ## Slope of the ground at (x, z) as rise over run (0 = flat, 1 = 45 degrees).
 func slope_at(x: float, z: float, h: float) -> float:
 	var dx := height_at(x + 2.0, z) - h

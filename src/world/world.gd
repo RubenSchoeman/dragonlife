@@ -85,6 +85,10 @@ func _init(p_seed: int = 1) -> void:
 		# The flat test level (docs/design/test_level.md).
 		shape = TestLevelShape.new(world_seed)
 		biomes = TestLevelShape.biomes()
+	elif CaveLevelShape.is_cave_seed(world_seed):
+		# A cave test level (docs/design/cave_level.md).
+		shape = CaveLevelShape.new(world_seed)
+		biomes = CaveLevelShape.biomes()
 	else:
 		shape = TerrainShape.new(world_seed)
 		biomes = BiomeSet.load_content()
