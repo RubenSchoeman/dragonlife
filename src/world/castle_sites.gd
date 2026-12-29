@@ -157,6 +157,8 @@ static func flat(a: Vector3, b: Vector3) -> float:
 
 
 func _work_out(cell: Vector2i) -> CastleSite:
+	if not shape.rolls_castles():
+		return null
 	var rng := RandomNumberGenerator.new()
 	# Hashed well: neighbouring cells must not get like rolls.
 	rng.seed = hash([shape.world_seed, cell.x, cell.y, 0xca57e5])

@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more". Branch feature/test-level-more (from feature/test-overhaul): moving full-world scenarios to test levels, group by group. Done: wild dragons (5 of 6), ancient trees (5 of 6), mother/new life (4 of 4). Next, owner to pick: the castle + farm + road group (~28 scenarios with tree_raid; phase-sized, write a design note first), or a placed territory for wild_dragon, or the FaunaService wall-clock check. The owner opens a pull request for this branch once feature/test-overhaul is in staging. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more", then docs/design/test_level_castle.md. Branch feature/test-level-more (from feature/test-overhaul). Next: the castle group, step 1 of the design note (TerrainShape.placed_castles, a castle at (2000, 1500) and a fort at (2300, -1200) with plains zones, unit tests, probe live), after asking the owner the note's open question on human players starting at the castle gate. Then steps 2-6, one commit each, each scenario 3/3, all off-world scenarios twice. Tell me when to clear the context again.
 ```
 
 ## Branch `feature/test-level-more` (2026-12-29, from `feature/test-overhaul`: more scenarios off the full world)
@@ -49,6 +49,7 @@ All 94 scenarios off the full world + 1592 unit tests green twice after the chan
 All 98 scenarios off the full world + 1592 unit tests green twice after the oasis, 117 s each at `-j 8`. `world` tags 58 → 54.
 
 Branch total so far: 14 scenarios moved, 1105 s → 115 s by their own times; 54 of 152 scenarios still on the full world.
+- [ ] Castle + farm + road group (~27 scenarios): design note `docs/design/test_level_castle.md` written (survey, decisions, 6-step plan, open questions). Fixed on the way: the plains patch round the great oak let the seed roll a real fort `0_-2` (2753 m north, with a grain farm) onto the test level, within human-spawn and raid range; `TerrainShape.rolls_castles()` is false on the test level now (unit test); all off-world scenarios + 1593 unit tests green after it. `wild_aggression` was FLAKY once under load: its warning stopwatch started after the landing wait, while the wild dragon's warning had already begun (7.8 s measured); it now times from the warning's start (9.999 s). Next: step 1 (placed castles).
 - [ ] `wild_dragon` stays on the full world: it tests the seed's territory map (`Territories`), and the test level has no territories (`wild`: "No territory within 4 km"). Moving it needs a placed territory on the test level.
 - Seen in passing: `FaunaService` (`src/life/fauna_service.gd:406`, `:489`) reads the wall clock (`Time.get_ticks_msec`) for gameplay, as the hunt sense did; under FAST that runs slower than game time. Not looked into.
 

@@ -104,6 +104,15 @@ func test_placed_plants_are_scattered_in_their_cells() -> void:
 func test_a_real_world_places_nothing() -> void:
 	assert_true(TerrainShape.new(1).placed_flora(Vector2i.ZERO).is_empty())
 	assert_true(TerrainShape.new(1).placed_ancient_trees().is_empty())
+	assert_true(TerrainShape.new(1).rolls_castles())
+
+
+func test_no_castle_rolls_even_in_the_plains_patch() -> void:
+	var shape := TestLevelShape.new(TestLevelShape.SEED)
+	var castles := CastleSites.new(shape, TestLevelShape.biomes())
+	var oak: Vector2 = TestLevelShape.ANCIENT_TREES[0]["at"]
+	assert_eq(castles.near(Vector3(oak.x, 0.0, oak.y), 5000.0).size(), 0, "no castle round the great oak")
+	assert_eq(castles.near(Vector3.ZERO, 5000.0).size(), 0, "nor round the spawn")
 
 
 func test_ancient_trees_one_of_each_kind_far_from_the_spawn() -> void:

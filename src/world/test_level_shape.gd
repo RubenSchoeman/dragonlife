@@ -257,6 +257,10 @@ func placed_ancient_trees() -> Array[Dictionary]:
 	return ANCIENT_TREES
 
 
+func rolls_castles() -> bool:
+	return false
+
+
 ## (`h` already holds the pool.)
 func sdf_with_height(x: float, y: float, z: float, h: float, _mouth: float) -> float:
 	return minf(y - h, blocks_sdf(x, y, z))

@@ -150,6 +150,13 @@ func placed_ancient_trees() -> Array[Dictionary]:
 	return []
 
 
+## Whether castles (and so their farms and roads) are rolled from the seed.
+## A real world: yes. The test level: no; its zones of real biomes (the
+## plains round the great oak) must not grow a castle by chance.
+func rolls_castles() -> bool:
+	return true
+
+
 ## Ground height (before caves and digging) at (x, z).
 func height_at(x: float, z: float) -> float:
 	return sample(x, z)[0]

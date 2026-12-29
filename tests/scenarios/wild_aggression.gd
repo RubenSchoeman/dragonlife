@@ -59,7 +59,10 @@ func run() -> void:
 	# The player comes back and stays: after the warning it attacks.
 	_go(lair + side * 30.0)
 	await wait_for_landing(30.0)
-	var t0 := game_msec()
+	# Timed from the start of the warning (it may begin before the landing
+	# wait is over, more so with other games beside this one).
+	await _until(func() -> bool: return brain.state == WildBrain.State.WARN, 2.0)
+	var t0 := game_msec() - int(brain._timer * 1000.0)
 	check(await _until(func() -> bool: return brain.state == WildBrain.State.ATTACK, brain.warn_seconds + 4.0), "The player stays: it attacks (%s)" % brain.state_name())
 	var warned := (game_msec() - t0) / 1000.0
 	note("warned_seconds", warned)
