@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. Branch feature/test-overhaul (testing overhaul, plan in its PROGRESS section): steps 1 (parallel check.sh -j) and 2 (fast game time, const FAST) are done and pushed. Two side sessions did step 3 (unit tests faster, branch fix/unit-test-speed) and step 4 (test bridge + MCP server); check their branches. Next here: step 5, move the slowest full-world scenarios to the test level and mark them FAST (slowest first, from out/check_times.csv), then steps 6 (screenshots/out cleanup) and 7 (docs). Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. Branch feature/test-overhaul (testing overhaul, plan in its PROGRESS section): steps 1 (parallel check.sh -j) and 2 (fast game time, const FAST) are done and pushed. Steps 3 (unit tests ~9 s, sharded) and 4 (test bridge + MCP server, tools/game.sh) are merged in. Next here: step 5, move the slowest full-world scenarios to the test level and mark them FAST (slowest first, from out/check_times.csv), then steps 6 (screenshots/out cleanup) and 7 (docs). Tell me when to clear the context again.
 ```
 
 ## Branch `feature/test-overhaul` (2026-12-29, owner request: testing takes most of the dev time)
@@ -16,12 +16,12 @@ Plan (one commit each):
 - [x] 1. `tools/check.sh -j N` (default 8): parts side by side, slowest first, own `user://` each, logs `out/run/<part>.log`. 16 scenarios + unit: 391 → 85 s.
 - [x] 2. Fast game time: `const FAST := true` → `--fixed-fps 60`; `Scenario.game_seconds()`/`game_msec()`; wall-clock runner timeout. Six test-level scenarios FAST (gecko_climb 34 → 4.4 s). Not for the full world (terrain streaming falls behind).
 - [x] 3. Unit tests back to seconds: branch `fix/unit-test-speed`, merged here (31 → ~9 s; 4 shards, see its section below).
-- [ ] 4. Test bridge + MCP server (`--bridge`, `tools/game.sh`, `tools/mcp/dragonlife_mcp.py`, `.mcp.json`): side session "Test bridge + MCP server for the live game".
+- [x] 4. Test bridge + MCP server (`--bridge`, `tools/game.sh`, `tools/mcp/dragonlife_mcp.py`, `.mcp.json`; design `docs/design/test_bridge.md`): branch `feature/test-bridge`, merged here. Demo green: `tools/game.sh start --testlevel`, `state`, `step 60`, `cmd help`, `stop`.
 - [ ] 5. Move scenarios to test levels and FAST, slowest first; `const TAGS` (`smoke`, `world`, `visual`) and `check.sh --tag smoke` as the default quick check.
 - [ ] 6. Screenshots only in `visual` scenarios; `tools/clean.sh`; `check.sh` clears `out/run/`.
 - [ ] 7. Docs: CLAUDE.md commands and protocol step 4, CONTRIBUTING.md, `docs/design/testing.md`.
 
-Quick check `tools/check.sh dig stamina cave_view cave_level air_turn_smooth gecko_climb test_level_climb uphill_heading xp hunt`: green in 54 s at `-j 8` (1561 unit tests).
+Quick check `tools/check.sh dig stamina cave_view cave_level air_turn_smooth gecko_climb test_level_climb uphill_heading xp hunt`: green in 54 s at `-j 8` (1561 unit tests). After merging steps 3 and 4 (REIMPORT=1): green in 67 s, 1578 unit tests (9.2 s alone). The 4 unit-test shards run beside 8 scenarios, so 12 games share 16 cores; counting the shards in `-j` is open.
 
 ## Branch `fix/unit-test-speed` (2026-12-29, testing overhaul: unit tests)
 
