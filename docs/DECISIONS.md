@@ -1449,10 +1449,21 @@ Measured first: the full check took 5547 s (92 min). Starting a game process cos
 | Fast game time | Opt-in `const FAST := true`: `tools/run_scenario.sh` adds `--fixed-fps 60` (no real-time sync). `FAST=1`/`FAST=0` force it | Test-level scenarios run 3–8× faster (gecko_climb 34 → 4.4 s, uphill_heading 22 → 3.9 s), 18 of 18 runs green |
 | Not for the full world | FAST only on test and cave levels | On the full world the dragon outruns terrain streaming (voxel threads load in real time): `stamina` failed to take off 3 runs in 4. The test levels are loaded at once |
 | Timing in scenarios | `Scenario.game_seconds()`/`game_msec()` (physics ticks), not `Time.get_ticks_msec()`, for what happens in the game; wall clock only for loading and frame cost | Under FAST the clock and game time differ. The runner's timeout and the `wait_for_*` helpers stay wall-clock |
-| Which scenarios moved | Those that need only flat ground and what they spawn by command (45); the rest need castles, farms, nests, mothers, wild territories, water, plants or trees | Classified one by one; moving more needs test-level content first (nest spot, pool, plants, a tree) |
+| Which scenarios moved | Those that need only flat ground and what they spawn by command (45); the rest need castles, farms, nests, mothers, wild territories, water, plants or trees | Classified one by one; moving more needs test-level content first (nest spot, pool, plants, a tree: added on `feature/test-level-features`, 25 more moved) |
 | Tags | `const TAGS`: `smoke` (fixed core check, fast), `visual` (screenshots matter), `world` (needs the full world) | A core check that does not depend on what the last task touched; one place to see which scenarios still load the world |
 | Screenshots | Only in `visual` scenarios | They cost nothing headless but filled `out/` and gave Claude pictures where numbers say more |
 | Failures beside others | Rerun once alone; passing then = FLAKY | Real-time full-world scenarios can lose time under load; a flaky one should not read as broken, nor be hidden |
+
+## Test-level content 2026-12-29 (`feature/test-level-features`)
+
+What kept ~27 scenarios on the full world: a nest spot, water, plants, a tree. See docs/design/test_level.md.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Nest spot | A desert zone (x 180–300, z −60…60): the shape's climate there is warm and dry, and the test level's biome set has a bare copy of the real desert, picked by the real `BiomeSet.classify` | The nest rules (home biome, warmth, water) pass for real; nothing in `NestRules` knows about the test level, so no bypass can reach real play. Only fire (the default dragon) has a home there; other species would need their own zone |
+| Water | A round pool south (centre (0, 130)) cut into the ground height; the water is the sea plane | Water depth everywhere is `SEA_LEVEL − height`, so a dip below 0 is all it takes: swimming, drinking, fish depth and ice all work as on the sea. A height (2D) dip, not an SDF hole, so `height_at`/`water_depth_at` see it |
+| Placed plants | `TerrainShape.placed_flora(cell)` (empty in a real world); `FloraScatter.scatter` puts them first in their cell | One hook, so drawing, finding, eating, burning, climbing and harvest keys all work with no other change. Real worlds place none, so their plant indexes (saved harvest and fire keys) are unchanged |
+| No GENERATOR_VERSION bump | Left at 2 | Only the test level's shape changed; it plays unsaved unless `--save` is given, and bumping would refuse every real-world save |
 
 ## Unit test speed 2026-12-29 (`fix/unit-test-speed`)
 
