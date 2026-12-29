@@ -12,7 +12,7 @@ const FIELDS := {
 	&"strength": [&"bite_damage", &"claw_damage"],
 	&"hunger": [&"food_drain", &"water_drain"],
 	&"climb": [&"flap_climb"],
-	&"senses": [&"hunt_seconds", &"hunt_range"],
+	&"senses": [&"hunt_seconds", &"hunt_range", &"target_range"],
 	&"zoom": [&"zoom_drag"],
 	&"tail": [&"tail_damage", &"tail_knock"],
 	&"sweep": [&"tail_reach"],

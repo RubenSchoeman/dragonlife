@@ -5,8 +5,26 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, especially "Side branch feature/night-vision-fp-clip". It keeps the first-person view out of cave walls and adds night vision (G) with the Night eyes upgrade, and is pushed; the owner opens its pull request into staging and play-tests. Ask the owner what is next. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, especially "Open issues from the owner's play-test (2026-12-29)". Branch feature/target-highlight (glow targeting, target info at the bottom, Keen senses widens R range) was merged into staging by its pull request. Make fix/movement-smoothness from an up-to-date staging and work the three open issues there, one task each: (1) running or flying uphill the dragon sometimes spins round 180 degrees for a moment every few steps; (2) a lot of stuttering in the game: profile it (PerfStats, tools/run_perf_server.sh, frame times) and fix the worst; (3) in the air, turning slowly with the mouse makes the dragon's animation jitter: make it smooth. Ask the owner before the full check. Tell me when to clear the context again.
 ```
+
+## Open issues from the owner's play-test (2026-12-29)
+
+Owner: "when running or trying to fly uphill the dragon sometimes spin around 180 for a moment once every few steps. We also have to check the performance. There is a lot of stuttering in the game at the moment. We also have to make the dragon movement animation in the air with a mouse more smooth. The animation jitters when turning slow with a mouse."
+- [ ] **180° spin uphill:** running or flying up a slope, the dragon turns round for a moment every few steps. Not looked at yet. Suspects to check first: the heading from a slope-aligned frame flipping (`DragonMotion`/`DragonClimb.forward_on`, the gecko-climb surface frame grabbing a steep slope as a wall for a tick), or the first-person "backing up" rule (`FirstPersonRules.look_yaw`).
+- [ ] **Stuttering:** not measured yet. Start with the FPS overlay and `PerfStats` in a normal game on the GPU (note: a 2 fps run on 2026-12-29 was an NVIDIA driver update needing a reboot, not the game), then `tools/run_perf_server.sh`.
+- [ ] **Air turn jitter with the mouse:** slow mouse turns in flight make the body animation jitter. Suspects: the bank/turn rate the animator gets per physics tick vs. per frame (`DragonAnimator.turn_rate`, `motion.bank_turn` in `PlayerController`), interpolation of the model vs. the camera.
+Work them on a new branch `fix/movement-smoothness` from `staging`.
+
+## Side branch `feature/target-highlight` (2026-12-29, owner play-test)
+
+Owner: "When hovering over a creature i just want to show the same type of view as the hunting vision ... that one creature will become highlighted. Where pressing R while highlighted it stays highlighted and all the other targeting rules apply. We can show press R to target message somewhere at the bottom of the screen." Made from `staging` after PR #22 (`feature/night-vision-fp-clip`, merged 2026-12-29: the night-vision entry below is merged). Design `docs/design/kin.md`, "Forgiving targeting"; decision added.
+- `TargetMarker`: the hover (Targeting preview) glows with the hunt sense's see-through overlay at 0.45, the target held at 0.85; pale blue dragons, pale gold others; reapplied each frame, hunt glow restored on unhover. Ring and on-screen circle removed; edge circle kept for a target off screen. `HuntService.make_glow_material` (public), `Targeting.view_of`.
+- HUD: the R hint is a line over the backplate ("[R] Target Deer" / "[R] Next: Wolf"); the scroll under the dot is gone; "Deer, 23 m" moved from under the dot to over the R hint at the bottom (owner: no box in the middle).
+- Unit `test_target_marker`; scenario `target` checks the glow on the target and the hover (renderer). Shots `target_preview`, `target_deer` looked right.
+- Quick check `tools/check.sh target hunt_sense hud rpg_hud`: all green (unit 1551).
+- **Keen senses widens targeting** (owner asked while play-testing): it did not before (fixed 80 m pick, 150 m keep). Now `DragonDef.target_range` (80) is in the `senses` group, +20 %/rank; keep range scales with it (`TargetRules.keep_range`). Unit tests in `test_target_rules`, `test_upgrade_rules`; quick check `target hunt_sense` green, unit 1553.
+- **Play-test (owner):** hover animals, humans and dragons: does the glow read, is the hover too strong or weak against the target's? Is the R line over the bar in a good place? Does a hunt-sense glow come back after the hover leaves? With Keen senses bought, can you target further (80 m, +20 % a rank)?
 
 ## Side branch `feature/night-vision-fp-clip` (2026-12-29, owner request)
 

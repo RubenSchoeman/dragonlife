@@ -11,9 +11,11 @@ extends RefCounted
 ## needed near pixel-perfect aim. See docs/design/kin.md, decision 7 and
 ## "Forgiving targeting".
 
-## Farthest a press picks a target (m).
+## Farthest a press picks a target (m), for a dragon without Keen senses
+## (its own is DragonDef.target_range).
 const PICK_RANGE := 80.0
-## A target farther than this is dropped (m).
+## A target farther than this is dropped (m), at PICK_RANGE; it grows with
+## the pick range (`keep_range`).
 const KEEP_RANGE := 150.0
 ## Half-angle (rad, about 17°) of the cone round the crosshair a press picks
 ## in, the body's size taken off.
@@ -37,13 +39,13 @@ static func score(gap: float, dist: float, dragon: bool) -> float:
 
 ## The indices of the candidates (`centres`, `radii`; `dragons`: which are
 ## dragons, may be empty) in the cone round the crosshair `ray` and within
-## PICK_RANGE of `from`, best first.
+## `reach` (m, the dragon's target_range) of `from`, best first.
 static func rank(ray: Array[Vector3], from: Vector3, centres: PackedVector3Array, radii: PackedFloat32Array,
-		dragons: PackedByteArray = PackedByteArray()) -> PackedInt32Array:
+		dragons: PackedByteArray = PackedByteArray(), reach: float = PICK_RANGE) -> PackedInt32Array:
 	var found: Array[Vector2] = []  # (score, index)
 	for i in centres.size():
 		var dist := from.distance_to(centres[i])
-		if dist > PICK_RANGE + radii[i]:
+		if dist > reach + radii[i]:
 			continue
 		var gap := CombatRules.aim_gap(ray, centres[i], radii[i])
 		if gap > CONE:
@@ -78,9 +80,15 @@ static func next(ranked: PackedInt32Array, current: int, visited: PackedInt32Arr
 	return -1
 
 
-## Whether a target at `at`, seen from `from`, is kept.
-static func keeps(from: Vector3, at: Vector3, alive: bool) -> bool:
-	return alive and from.distance_to(at) <= KEEP_RANGE
+## Whether a target at `at`, seen from `from`, is kept within `keep` m.
+static func keeps(from: Vector3, at: Vector3, alive: bool, keep: float = KEEP_RANGE) -> bool:
+	return alive and from.distance_to(at) <= keep
+
+
+## How far a target is kept (m) for a pick range of `reach` (m): as far
+## past it as KEEP_RANGE is past PICK_RANGE.
+static func keep_range(reach: float) -> float:
+	return reach * KEEP_RANGE / PICK_RANGE
 
 
 ## Whether a press held `held` seconds is a hold (else a tap).

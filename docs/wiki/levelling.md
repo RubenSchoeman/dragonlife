@@ -45,7 +45,7 @@ Press **U** to open the upgrade screen. It shows your level, XP and points, and 
 | **Endurance** | Stronger heart and wings: more stamina, and it comes back faster. | +10 % stamina and its recovery | 5 a tier, up to 100 | 1 point | 1 |
 | **Heavy tail** | A heavier tail: the sweep (Z) hits harder and knocks further. | tail 12 % | 5 a tier, up to 100 | 1 point | 1 |
 | **Inner fire** | A stronger ability: its damage and effect grow. | +10 % ability damage and effect | 5 a tier, up to 100 | 1 point | 1 |
-| **Keen senses** | A sharper hunt sense (H): it lasts longer and reaches further. | +20 % hunt sense time and reach | 5 a tier, up to 100 | 1 point | 1 |
+| **Keen senses** | Sharper senses: the hunt sense (H) lasts longer and reaches further, and R targets from further away. | +20 % hunt sense time and reach | 5 a tier, up to 100 | 1 point | 1 |
 | **Lean body** | Needs less: food and water drain more slowly. | −6 % food and water drain | 5 a tier, up to 100 | 1 point | 1 |
 | **Long sweep** | A longer reach for the tail sweep (Z), and a wider patch of ground levelled. | sweep 8 % | 5 a tier, up to 100 | 1 point | 1 |
 | **Night eyes** | Longer night vision (G): a charge lasts longer. | night 20 % | 5 a tier, up to 100 | 1 point | 1 |
