@@ -1449,6 +1449,10 @@ Measured first: the full check took 5547 s (92 min). Starting a game process cos
 | Fast game time | Opt-in `const FAST := true`: `tools/run_scenario.sh` adds `--fixed-fps 60` (no real-time sync). `FAST=1`/`FAST=0` force it | Test-level scenarios run 3–8× faster (gecko_climb 34 → 4.4 s, uphill_heading 22 → 3.9 s), 18 of 18 runs green |
 | Not for the full world | FAST only on test and cave levels | On the full world the dragon outruns terrain streaming (voxel threads load in real time): `stamina` failed to take off 3 runs in 4. The test levels are loaded at once |
 | Timing in scenarios | `Scenario.game_seconds()`/`game_msec()` (physics ticks), not `Time.get_ticks_msec()`, for what happens in the game; wall clock only for loading and frame cost | Under FAST the clock and game time differ. The runner's timeout and the `wait_for_*` helpers stay wall-clock |
+| Which scenarios moved | Those that need only flat ground and what they spawn by command (45); the rest need castles, farms, nests, mothers, wild territories, water, plants or trees | Classified one by one; moving more needs test-level content first (nest spot, pool, plants, a tree) |
+| Tags | `const TAGS`: `smoke` (fixed core check, fast), `visual` (screenshots matter), `world` (needs the full world) | A core check that does not depend on what the last task touched; one place to see which scenarios still load the world |
+| Screenshots | Only in `visual` scenarios | They cost nothing headless but filled `out/` and gave Claude pictures where numbers say more |
+| Failures beside others | Rerun once alone; passing then = FLAKY | Real-time full-world scenarios can lose time under load; a flaky one should not read as broken, nor be hidden |
 
 ## Unit test speed 2026-12-29 (`fix/unit-test-speed`)
 

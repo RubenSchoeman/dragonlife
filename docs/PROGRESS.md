@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. Branch feature/test-overhaul (testing overhaul, plan in its PROGRESS section): steps 1 (parallel check.sh -j) and 2 (fast game time, const FAST) are done and pushed. Steps 3 (unit tests ~9 s, sharded) and 4 (test bridge + MCP server, tools/game.sh) are merged in. Next here: step 5, move the slowest full-world scenarios to the test level and mark them FAST (slowest first, from out/check_times.csv), then steps 6 (screenshots/out cleanup) and 7 (docs). Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. Branch feature/test-overhaul (testing overhaul) is done: steps 1-7 pushed (parallel check.sh, FAST, unit shards, live-game bridge + MCP, 45 scenarios on the test level, tags with the smoke core check, screenshot cleanup, docs/design/testing.md). Next: the owner opens a pull request into staging; a full check (tools/check.sh) gives the new baseline, run only on the owner's yes. Open follow-ups are listed under the branch in PROGRESS. Tell me when to clear the context again.
 ```
 
 ## Branch `feature/test-overhaul` (2026-12-29, owner request: testing takes most of the dev time)
@@ -17,9 +17,18 @@ Plan (one commit each):
 - [x] 2. Fast game time: `const FAST := true` → `--fixed-fps 60`; `Scenario.game_seconds()`/`game_msec()`; wall-clock runner timeout. Six test-level scenarios FAST (gecko_climb 34 → 4.4 s). Not for the full world (terrain streaming falls behind).
 - [x] 3. Unit tests back to seconds: branch `fix/unit-test-speed`, merged here (31 → ~9 s; 4 shards, see its section below).
 - [x] 4. Test bridge + MCP server (`--bridge`, `tools/game.sh`, `tools/mcp/dragonlife_mcp.py`, `.mcp.json`; design `docs/design/test_bridge.md`): branch `feature/test-bridge`, merged here. Demo green: `tools/game.sh start --testlevel`, `state`, `step 60`, `cmd help`, `stop`.
-- [ ] 5. Move scenarios to test levels and FAST, slowest first; `const TAGS` (`smoke`, `world`, `visual`) and `check.sh --tag smoke` as the default quick check.
-- [ ] 6. Screenshots only in `visual` scenarios; `tools/clean.sh`; `check.sh` clears `out/run/`.
-- [ ] 7. Docs: CLAUDE.md commands and protocol step 4, CONTRIBUTING.md, `docs/design/testing.md`.
+- [x] 5. 45 scenarios moved to the test level with FAST (each 3/3 green; all 45 + unit tests 47 s at `-j 8`, by their last times ~1300 s). `hunt_sense` is on the test level without FAST (`HuntService.local_now` follows the wall clock). `knight` stays on the world (AI bug below). Every scenario has `const TAGS`: 24 `smoke` (`tools/check.sh --tag smoke`: 38 s), 45 `visual`, 94 `world`. The unit tests' shards count in `-j`.
+- [x] 6. 145 screenshot calls removed from the 79 scenarios not tagged `visual` (`tools/screenshot.sh --tag visual` runs the visual set); `tools/clean.sh`; `check.sh` reruns a failed scenario alone and reports FLAKY if it passes then.
+- [x] 7. Docs: `docs/design/testing.md` (new), CLAUDE.md (protocol step 4, commands), CONTRIBUTING.md, `docs/design/test_level.md` (open ground, placement notes).
+
+Found while moving scenarios (not fixed here):
+- `human_vs_dragon` fails on `staging` too: "Its rock spit hits the human (shot, 0.0)".
+- Knight AI: on flat ground the knight wheels round the dragon for ever (`KnightCharge` WHEEL, never faces it within `AIM`); on the world the terrain breaks the circle. Blocks `knight` from the test level.
+- `HuntService.local_now()` uses the wall clock, so the local hunt charge lags game time under FAST.
+- Bite tie-break: a loose part lying in front of a body ties at aim gap 0 and the body wins (tears a new part).
+- A dragon can fall through the ground while `camera()` is more than ~100 m away (collision unloads under it).
+- Flaky under 8 parallel games, green alone: `crops`, `wild_aggression`, `dragon_climb` (real-time, full world).
+- Test-level content that would free ~27 more scenarios: a buildable nest spot (12), a water pool (6), placed plants (6), one climbable tree (3).
 
 Quick check `tools/check.sh dig stamina cave_view cave_level air_turn_smooth gecko_climb test_level_climb uphill_heading xp hunt`: green in 54 s at `-j 8` (1561 unit tests). After merging steps 3 and 4 (REIMPORT=1): green in 67 s, 1578 unit tests (9.2 s alone). The 4 unit-test shards run beside 8 scenarios, so 12 games share 16 cores; counting the shards in `-j` is open.
 
