@@ -142,6 +142,14 @@ func placed_flora(_cell: Vector2i) -> Dictionary:
 	return {}
 
 
+## Ancient trees in fixed spots instead of the seed's rolls (AncientTreeSites):
+## [{"id": kind, "at": Vector2 (x, z), "yaw": float}], at most one per
+## AncientTreeSites cell. None in a real world (empty: the seed decides);
+## the test level has one of each kind.
+func placed_ancient_trees() -> Array[Dictionary]:
+	return []
+
+
 ## Ground height (before caves and digging) at (x, z).
 func height_at(x: float, z: float) -> float:
 	return sample(x, z)[0]

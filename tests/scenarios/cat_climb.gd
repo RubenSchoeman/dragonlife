@@ -5,7 +5,10 @@ extends Scenario
 ## (`catclimb down`). Then at an ancient tree (`tptree foot`) it climbs the
 ## trunk to the crown floor and starts back down. Screenshots: `plain`,
 ## `trunk`, `crown`.
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const START_STAGE := &"adult"
 
@@ -84,13 +87,13 @@ func run() -> void:
 	var floor_y := site.to_world(Vector3(0.0, site.shape.crown_floor(), 0.0)).y
 	var shot := false
 	t = 0.0
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	var y0 := cat.position.y
 	while t < 150.0 and not CatClimb.resting(cat):
 		await wait_seconds(0.25)
 		t += 0.25
 		if is_equal_approx(fmod(t, 10.0), 0.0):
-			note("climb_%d" % int(t), [snappedf(cat.position.y - y0, 0.1), cat.tree_climb, (Time.get_ticks_msec() - t0) / 1000.0, Engine.get_frames_per_second()])
+			note("climb_%d" % int(t), [snappedf(cat.position.y - y0, 0.1), cat.tree_climb, (game_msec() - t0) / 1000.0, Engine.get_frames_per_second()])
 		if not shot and cat.tree_climb > 0 and cat.position.y > site.foot.y + 20.0 and not is_headless():
 			shot = true
 			var cam := camera()

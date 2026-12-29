@@ -6,7 +6,10 @@ extends Scenario
 ## between the ground and the dragon, no plants grow round the foot and a
 ## dig cuts the trunk. With a renderer: pictures near, on the crown and far.
 ## See docs/design/ancient_trees.md.
-const TAGS := ["visual", "world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := ["visual"]
 
 
 func timeout_seconds() -> float:
@@ -26,11 +29,11 @@ func run() -> void:
 	check(info.contains(String(site.id)), "`tree` names the nearest tree")
 
 	# Onto the crown; the tree comes into the voxels once its kind is baked.
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	note("tptree", DebugConsole.execute("tptree %s crown" % site.id))
-	while not w.tree_layer.is_in(site.id) and Time.get_ticks_msec() - t0 < 90000:
+	while not w.tree_layer.is_in(site.id) and game_msec() - t0 < 90000:
 		await wait_frames(10)
-	note("in_after_ms", Time.get_ticks_msec() - t0)
+	note("in_after_ms", game_msec() - t0)
 	check(w.tree_layer.is_in(site.id), "The tree is in the voxels")
 	check(await wait_for_landing(30.0), "Lands on the crown")
 	var crown := site.crown_point()

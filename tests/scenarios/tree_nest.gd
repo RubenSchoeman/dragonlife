@@ -5,7 +5,10 @@ extends AbilityScenario
 ## mate and lays an egg, and the egg and the mate (NPC dragons, no physics)
 ## stay up on the crown floor. See docs/design/ancient_trees.md, decisions 8
 ## and 9.
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const DRAGON_TYPE := &"earth"
 
@@ -103,8 +106,8 @@ func _hold_nest_key() -> void:
 
 
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame

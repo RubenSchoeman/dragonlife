@@ -60,15 +60,25 @@ const MOISTURE := 0.0
 ## to the waterline, and a shore up to the open ground. Water is the sea
 ## plane (TerrainShape.SEA_LEVEL), so it fills the pool and nothing else.
 const POOL_CENTRE := Vector2(0.0, 130.0)
+## A second pool of the same profile 200 m south of the great oak (the
+## ancient trees' row): water for a nest in its crown.
+const TREE_POOL_CENTRE := Vector2(0.0, -2400.0)
+const POOL_CENTRES: Array[Vector2] = [POOL_CENTRE, TREE_POOL_CENTRE]
 const POOL_PROFILE: Array[Vector2] = [Vector2(20.0, -10.0), Vector2(26.0, -1.5), Vector2(36.0, 0.5), Vector2(58.0, GROUND)]
 ## Patches of other climate, each classified by the real rule
 ## (BiomeSet.classify) into the biome named: x/z rectangle (centre, half
 ## size) and its temperature and moisture. The desert patch is warm and dry:
 ## a fire dragon's home, so `nest spot` finds a nest there (water: the
-## pool, under 300 m away).
+## pool, under 300 m away). The plains patch holds the great oak and the
+## tree pool: an earth (or any plains) dragon's land for a nest in its crown.
+## A zone's biome copy matches only its zone's moisture (biomes()), so give
+## each zone a moisture of its own, apart from MOISTURE by 0.1 or more.
 const ZONES: Array[Dictionary] = [
 	{"name": "desert", "centre": Vector2(240.0, 0.0), "half": Vector2(60.0, 60.0), "temperature": 0.4, "moisture": -0.5},
+	{"name": "plains", "centre": Vector2(0.0, -2550.0), "half": Vector2(400.0, 400.0), "temperature": 0.2, "moisture": 0.3},
 ]
+## How far from its zone's moisture a zone's biome copy still matches.
+const ZONE_MOISTURE_BAND := 0.05
 ## Plants in fixed spots (no scatter): flora id, (x, z), scale.
 ## FloraScatter adds them (`placed_flora`), so they are found, eaten,
 ## burnt and drawn as any plant. Reeds stand in the pool's shallows.
@@ -92,6 +102,19 @@ const PLANTS: Array[Dictionary] = [
 	{"id": &"reed", "at": Vector2(30.9, 136.0), "scale": 1.2},
 	{"id": &"reed", "at": Vector2(30.9, 124.0), "scale": 1.2},
 	{"id": &"oak", "at": Vector2(-70.0, -80.0), "scale": 2.2},
+]
+## Ancient trees, one of each kind, one per AncientTreeSites cell (1024 m):
+## the great oak first and nearest, the others in a row east of it. All are
+## past the terrain's view distance from the spawn (2048 m), so other
+## scenarios never bake or load them; reach them with `tptree`.
+const ANCIENT_TREES: Array[Dictionary] = [
+	{"id": &"great_oak", "at": Vector2(0.0, -2600.0), "yaw": 0.0},
+	{"id": &"elder_oak", "at": Vector2(1300.0, -2600.0), "yaw": 0.0},
+	{"id": &"giant_fir", "at": Vector2(2300.0, -2600.0), "yaw": 0.0},
+	{"id": &"banyan", "at": Vector2(3400.0, -2600.0), "yaw": 0.0},
+	{"id": &"baobab", "at": Vector2(4400.0, -2600.0), "yaw": 0.0},
+	{"id": &"bald_cypress", "at": Vector2(5400.0, -2600.0), "yaw": 0.0},
+	{"id": &"ashen_giant", "at": Vector2(6500.0, -2600.0), "yaw": 0.0},
 ]
 ## Open ground, clear of everything above by 40 m or more (for scenarios).
 const OPEN_GROUND := Vector2(100.0, 0.0)
@@ -117,7 +140,10 @@ static func biome() -> BiomeDef:
 
 
 ## The bare biome and a bare copy of each zone's real biome (no plants,
-## no ancient tree), so a zone counts as that biome for every rule.
+## no ancient tree), so a zone counts as that biome for every rule. A copy
+## matches only its zone's moisture (± ZONE_MOISTURE_BAND) and comes before
+## the bare biome: the plains and forest match any climate the bare level
+## has, and would otherwise take it all or tie with it.
 static func biomes() -> BiomeSet:
 	var defs: Array[BiomeDef] = [biome()]
 	for zone in ZONES:
@@ -129,6 +155,10 @@ static func biomes() -> BiomeSet:
 		b.ancient_tree = &""
 		b.ancient_tree_chance = 0.0
 		b.grass_height = minf(b.grass_height, 0.35)
+		var m := float(zone["moisture"])
+		b.moisture_min = maxf(b.moisture_min, m - ZONE_MOISTURE_BAND)
+		b.moisture_max = minf(b.moisture_max, m + ZONE_MOISTURE_BAND)
+		b.priority = mini(b.priority, defs[0].priority - 1)
 		defs.append(b)
 	return BiomeSet.new(defs)
 
@@ -153,9 +183,12 @@ static func pool_height(d: float) -> float:
 	return h
 
 
-## Ground height at (x, z), the pool included (the blocks are not).
+## Ground height at (x, z), the pools included (the blocks are not).
 static func ground_at(x: float, z: float) -> float:
-	return pool_height(Vector2(x, z).distance_to(POOL_CENTRE))
+	var h := GROUND
+	for c in POOL_CENTRES:
+		h = minf(h, pool_height(Vector2(x, z).distance_to(c)))
+	return h
 
 
 ## How far from the pool's centre the water is `depth` m deep (the pool's
@@ -217,6 +250,10 @@ func placed_flora(cell: Vector2i) -> Dictionary:
 	return plants_in(cell)
 
 
+func placed_ancient_trees() -> Array[Dictionary]:
+	return ANCIENT_TREES
+
+
 ## (`h` already holds the pool.)
 func sdf_with_height(x: float, y: float, z: float, h: float, _mouth: float) -> float:
 	return minf(y - h, blocks_sdf(x, y, z))
@@ -236,8 +273,12 @@ func find_water(from: Vector2, min_depth: float = 3.0, _lake: bool = false, max_
 	var r := pool_radius_at_depth(min_depth)
 	if r < 0.0:
 		return Vector2.INF
-	var off := from - POOL_CENTRE
-	var at := from if off.length() <= r else POOL_CENTRE + off.normalized() * r * 0.99
+	var centre := POOL_CENTRES[0]
+	for c in POOL_CENTRES:
+		if c.distance_to(from) < centre.distance_to(from):
+			centre = c
+	var off := from - centre
+	var at := from if off.length() <= r else centre + off.normalized() * r * 0.99
 	return at if at.distance_to(from) <= max_radius else Vector2.INF
 
 

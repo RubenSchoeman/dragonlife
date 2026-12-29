@@ -53,6 +53,23 @@ func test_desert_patch_is_the_desert_and_the_rest_is_bare() -> void:
 	assert_gte(s[1], nest.temperature_min, "warm enough for a fire nest")
 
 
+func test_plains_patch_round_the_great_oak_with_its_pool() -> void:
+	var shape := TestLevelShape.new(TestLevelShape.SEED)
+	var biomes := TestLevelShape.biomes()
+	var oak: Vector2 = TestLevelShape.ANCIENT_TREES[0]["at"]
+	assert_eq(biomes.biome_at(shape, oak.x, oak.y).id, &"plains", "the great oak stands in the plains")
+	assert_eq(biomes.biome_at(shape, oak.x + 500.0, oak.y).id, &"test_level", "only round it")
+	assert_eq(biomes.biome_at(shape, 0.0, 0.0).id, &"test_level", "the spawn stays bare")
+	assert_eq(biomes.biome_at(shape, 240.0, 0.0).id, &"desert", "the desert stays the desert")
+	assert_true(DragonDef.load_by_id(&"earth").home_biomes.has(&"plains"), "an earth dragon's land")
+	var pool := TestLevelShape.TREE_POOL_CENTRE
+	assert_almost_eq(shape.height_at(pool.x, pool.y), -10.0, 0.001, "the tree pool as deep as the first")
+	assert_lt(pool.distance_to(oak) - TestLevelShape.pool_radius_at_depth(0.5), 300.0, "water under 300 m from the crown")
+	var at := shape.find_water(oak, 1.0)
+	assert_lt(at.distance_to(pool), 60.0, "find_water from the oak finds the tree pool")
+	assert_lt(shape.find_water(Vector2.ZERO, 1.0).distance_to(TestLevelShape.POOL_CENTRE), 60.0, "and from the spawn the first")
+
+
 func test_placed_plants_are_scattered_in_their_cells() -> void:
 	var shape := TestLevelShape.new(TestLevelShape.SEED)
 	var biomes := TestLevelShape.biomes()
@@ -82,6 +99,32 @@ func test_placed_plants_are_scattered_in_their_cells() -> void:
 
 func test_a_real_world_places_nothing() -> void:
 	assert_true(TerrainShape.new(1).placed_flora(Vector2i.ZERO).is_empty())
+	assert_true(TerrainShape.new(1).placed_ancient_trees().is_empty())
+
+
+func test_ancient_trees_one_of_each_kind_far_from_the_spawn() -> void:
+	var shape := TestLevelShape.new(TestLevelShape.SEED)
+	var sites := AncientTreeSites.new(shape, TestLevelShape.biomes())
+	var kinds := {}
+	var cells := {}
+	for placed: Dictionary in TestLevelShape.ANCIENT_TREES:
+		var at: Vector2 = placed["at"]
+		var cell := AncientTreeSites.cell_of(at.x, at.y)
+		assert_false(cells.has(cell), "one tree per cell (%s)" % placed["id"])
+		cells[cell] = true
+		var s := sites.site_of(cell)
+		assert_not_null(s, "%s stands" % placed["id"])
+		if s == null:
+			continue
+		kinds[s.def.id] = true
+		assert_almost_eq(Vector2(s.foot.x, s.foot.z).distance_to(at), 0.0, 0.001, "where it is placed")
+		assert_almost_eq(s.foot.y, TestLevelShape.GROUND - AncientTreeSites.FOOT_SINK, 0.001, "its foot sunk into the flat ground")
+		assert_gt(at.length() - s.shape.reach, 2048.0, "%s past the view distance from the spawn" % placed["id"])
+	assert_eq(kinds.size(), ContentRegistry.all("ancient_trees").size(), "every kind")
+	var nearest := sites.nearest(Vector3.ZERO, 8000.0)
+	assert_eq(nearest.def.id, &"great_oak", "the great oak is the nearest")
+	assert_null(sites.site_of(Vector2i.ZERO), "no tree rolled from the seed")
+	assert_eq(sites.by_id(nearest.id), nearest, "tptree finds it by id")
 
 
 func test_open_ground_is_clear() -> void:
@@ -106,16 +149,16 @@ func test_graph_matches_shape() -> void:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	var c := TestLevelShape.POOL_CENTRE
 	var spots: Array[Vector3] = []
 	for b: Dictionary in TestLevelShape.BLOCKS + TestLevelShape.RAMPS:
 		var bc: Vector2 = b["centre"]
 		spots.append(Vector3(bc.x + (b["half"] as Vector2).x, TestLevelShape.GROUND + 1.0, bc.y))
-	for i in 30:
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(0.0, 62.0)
-		var p := c + Vector2(cos(a), sin(a)) * r
-		spots.append(Vector3(p.x, TestLevelShape.pool_height(r), p.y))
+	for c in TestLevelShape.POOL_CENTRES:
+		for i in 30:
+			var a := rng.randf() * TAU
+			var r := rng.randf_range(0.0, 62.0)
+			var p := c + Vector2(cos(a), sin(a)) * r
+			spots.append(Vector3(p.x, TestLevelShape.pool_height(r), p.y))
 	var compared := 0
 	var worst := 0.0
 	for spot in spots:

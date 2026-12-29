@@ -89,21 +89,23 @@ func _build(s: TerrainShape) -> void:
 
 
 ## The test level (mirrors TestLevelShape.sdf_with_height): flat ground
-## with the pool (TestLevelShape.ground_at), and its blocks and ramps.
+## with the pools (TestLevelShape.ground_at), and its blocks and ramps.
 func _build_test_level(x: int, y: int, z: int) -> void:
 	var g := TestLevelShape.GROUND
-	var pc := TestLevelShape.POOL_CENTRE
-	var px := _sub(x, pc.x)
-	var pz := _sub(z, pc.y)
-	var d := _n(VoxelGraphFunction.NODE_SQRT, [_add(_mul(px, px), _mul(pz, pz))])
 	var profile := TestLevelShape.POOL_PROFILE
-	var h: Variant = profile[0].y
-	for i in profile.size() - 1:
-		var a := profile[i]
-		var b := profile[i + 1]
-		# clamp((d - a.x) / (b.x - a.x), 0, 1) * (b.y - a.y)
-		var t := _min(_max(_mul(_sub(d, a.x), 1.0 / (b.x - a.x)), 0.0), 1.0)
-		h = _add(h, _mul(t, b.y - a.y))
+	var h: Variant = null
+	for pc in TestLevelShape.POOL_CENTRES:
+		var px := _sub(x, pc.x)
+		var pz := _sub(z, pc.y)
+		var d := _n(VoxelGraphFunction.NODE_SQRT, [_add(_mul(px, px), _mul(pz, pz))])
+		var ph: Variant = profile[0].y
+		for i in profile.size() - 1:
+			var a := profile[i]
+			var b := profile[i + 1]
+			# clamp((d - a.x) / (b.x - a.x), 0, 1) * (b.y - a.y)
+			var t := _min(_max(_mul(_sub(d, a.x), 1.0 / (b.x - a.x)), 0.0), 1.0)
+			ph = _add(ph, _mul(t, b.y - a.y))
+		h = ph if h == null else _min(h, ph)
 	var sdf := _sub(y, h)
 	for b: Dictionary in TestLevelShape.BLOCKS:
 		var bottom := g + float(b["from"])

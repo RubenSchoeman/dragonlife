@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more". Branch feature/test-level-more (from feature/test-overhaul): moving full-world scenarios to test levels, group by group. Wild dragons done (5 of 6). Next group, owner to pick: ancient tree (human_climb, cat_climb, tree_kinds, tree_nest, tree_raid, ancient_tree; needs a placed ancient tree), mother/new life (life, mother, new_game, dragon_combat), or castle + farm + road (~27 scenarios, phase-sized). Push and tell the owner to open a pull request when a group is done. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more". Branch feature/test-level-more (from feature/test-overhaul): moving full-world scenarios to test levels, group by group. Done: wild dragons (5 of 6), ancient trees (5 of 6). Next group, owner to pick: mother/new life (life, mother, new_game, dragon_combat) or castle + farm + road (~27 scenarios with tree_raid, phase-sized). Push and tell the owner to open a pull request when a group is done. Tell me when to clear the context again.
 ```
 
 ## Branch `feature/test-level-more` (2026-12-29, from `feature/test-overhaul`: more scenarios off the full world)
@@ -24,6 +24,18 @@ The 68 full-world scenarios by what the test level lacks (seconds from the full 
 | **Total** | **471** | **46** |
 
 All five side by side: 14 s at `-j 8`. `chased` and `wild_aggression` were FLAKY in the full check. `world` tags 68 → 63. `--tag smoke` green (40 s, 1590 unit tests).
+- [x] Ancient trees: `ancient_tree`, `human_climb`, `cat_climb`, `tree_kinds`, `tree_nest` on the test level, each 3/3 green. New level content (DECISIONS "Test-level content", design note test_level.md): one ancient tree of each kind placed in a row from a great oak at (0, −2600) (`TerrainShape.placed_ancient_trees`, `AncientTreeSites` uses only placed trees when there are any), all past the view distance from the spawn so nothing else bakes them; a plains zone round the great oak and a second pool 200 m south of it, so an earth dragon's nest in the crown passes the real rules. A zone's biome copy now matches only its own moisture. Unit tests in `test_test_level` (trees, plains patch, both pools in the graph parity test).
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| human_climb | 110.0 | 10.0 |
+| cat_climb | 93.8 | 10.9 |
+| tree_kinds | 44.3 | 7.4 |
+| tree_nest | 38.8 | 6.1 |
+| ancient_tree | 20.2 | 4.9 |
+| **Total** | **307** | **39** |
+
+All 94 scenarios off the full world + 1592 unit tests green twice after the change, 113 s each at `-j 8`. `world` tags 63 → 58. `tree_raid` stays with the castle group (it needs a castle near the tree).
 - [ ] `wild_dragon` stays on the full world: it tests the seed's territory map (`Territories`), and the test level has no territories (`wild`: "No territory within 4 km"). Moving it needs a placed territory on the test level.
 - Seen in passing: `FaunaService` (`src/life/fauna_service.gd:406`, `:489`) reads the wall clock (`Time.get_ticks_msec`) for gameplay, as the hunt sense did; under FAST that runs slower than game time. Not looked into.
 

@@ -4,7 +4,10 @@ extends Scenario
 ## with a jump. Put on the trunk just under the crown floor, it climbs out
 ## along the floor's underside, over its edge, and stands on the crown.
 ## See docs/design/ancient_trees.md, decision 10.
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const BODY := "human"
 
@@ -106,8 +109,8 @@ func _face_trunk(h: HumanBody, site: AncientTreeSite) -> void:
 
 
 func _wait_grounded(h: HumanBody, timeout: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(timeout * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(timeout * 1000.0)
+	while game_msec() < deadline:
 		await get_tree().physics_frame
 		if h.is_grounded() and absf(h.motion.velocity.y) < 0.01:
 			return true
@@ -115,8 +118,8 @@ func _wait_grounded(h: HumanBody, timeout: float) -> bool:
 
 
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame

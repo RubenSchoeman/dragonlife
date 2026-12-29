@@ -5,7 +5,10 @@ extends Scenario
 ## renderer: a picture of each kind from the side and of its crown.
 ## Pick kinds: tools/screenshot.sh tree_kinds -- --kinds=baobab,banyan
 ## See docs/design/ancient_trees.md, "Phase 30b".
-const TAGS := ["visual", "world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := ["visual"]
 
 ## Cells searched outward from the start for each kind.
 const SEARCH := 40
@@ -49,9 +52,9 @@ func _find(sites: AncientTreeSites, from: Vector3, want: Dictionary) -> Dictiona
 
 
 func _visit(w: World, d: Dragon, site: AncientTreeSite) -> void:
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	DebugConsole.execute("tptree %s crown" % site.id)
-	while not w.tree_layer.is_in(site.id) and Time.get_ticks_msec() - t0 < 120000:
+	while not w.tree_layer.is_in(site.id) and game_msec() - t0 < 120000:
 		await wait_frames(10)
 	# Once the tree is in the voxels and meshed, onto the crown again.
 	await wait_for_area(site.crown_point(), 4.0, 60.0)
@@ -59,7 +62,7 @@ func _visit(w: World, d: Dragon, site: AncientTreeSite) -> void:
 	await wait_frames(5)
 	var landed := await wait_for_landing(40.0)
 	var crown := site.crown_point()
-	note(String(site.def.id), {"site": String(site.id), "in_ms": Time.get_ticks_msec() - t0, "floor": crown.y - site.foot.y,
+	note(String(site.def.id), {"site": String(site.id), "in_ms": game_msec() - t0, "floor": crown.y - site.foot.y,
 		"dragon_over_floor": d.global_position.y - crown.y, "reach": site.shape.reach, "top": site.shape.bounds.end.y})
 	check(w.tree_layer.is_in(site.id), "%s: in the voxels" % site.def.id)
 	check(landed and absf(d.global_position.y - crown.y) < 2.5,
