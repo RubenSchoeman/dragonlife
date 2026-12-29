@@ -6,7 +6,11 @@ extends Scenario
 ## shaft's wall and grabs it from the air. See docs/design/climbing.md.
 ## Screenshots: `wall`, `top`, `tree`, `wall_down`, `wall_across`,
 ## `wall_hang`, `wall_side`, `tree_side` (the climbing pose, side branch feature/climb-anims).
-const TAGS := ["world"]
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const START_STAGE := &"adult"
 
@@ -150,18 +154,9 @@ func _wait_mode(mode: int, timeout: float) -> bool:
 	return _d.motion.mode == mode
 
 
-## The nearest forest tree with a trunk worth climbing.
-func _tree_near(from: Vector3) -> Dictionary:
-	var trees := main().session.combat.trees
-	for ring in range(1, 16):
-		for k in 12:
-			var a := TAU * k / 12.0
-			var p := from + Vector3(cos(a), 0.0, sin(a)) * 20.0 * ring
-			p.y = world().shape.height_at(p.x, p.z)
-			var t := trees.nearest(p, 15.0)
-			if not t.is_empty() and (t["def"] as FloraDef).trunk_height * float(t["scale"]) >= 3.0:
-				return t
-	return {}
+## The test level's lone oak (a trunk worth climbing).
+func _tree_near(_from: Vector3) -> Dictionary:
+	return placed_plant(&"oak")
 
 
 ## A screenshot from `from` at the dragon (+ `offset`); then the dragon's

@@ -6,7 +6,11 @@ extends AbilityScenario
 ## nearest tree burning; hail breath frosts the land; mud spit leaves a mud
 ## pool no fire catches in; a crystal shot leaves shards that slow. With a
 ## renderer: pictures of each. See docs/design/kin.md, "Part b".
-const TAGS := ["visual", "world"]
+const TAGS := ["visual"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -24,7 +28,7 @@ func run() -> void:
 	await _mud(s)
 	await _crystal(s)
 	var tree := _find_tree()
-	check(not tree.is_empty(), "A tree in the forest")
+	check(not tree.is_empty(), "The test level's oak")
 	if tree.is_empty():
 		return
 	await _magma(s, tree)
@@ -205,18 +209,6 @@ func _spots(field: PatchField, id: StringName) -> Array:
 	return field.patches.values().filter(func(p: PatchSpot) -> bool: return p.def.id == id)
 
 
-## A climbable tree in the nearest forest, or {}.
+## The test level's oak (a climbable tree), or {}.
 func _find_tree() -> Dictionary:
-	var w := world()
-	var d := dragon()
-	var area := w.biomes.find(w.shape, &"forest", Vector2(d.global_position.x, d.global_position.z))
-	if area == Vector2.INF:
-		return {}
-	for ring in 30:
-		for p in TerrainShape._ring_points(ring):
-			var at := area + Vector2(p) * 16.0
-			var ground := Vector3(at.x, w.shape.height_at(at.x, at.y), at.y)
-			for plant in session().fires.plants_near(ground, 10.0):
-				if (plant["def"] as FloraDef).climbable and w.shape.height_at(at.x, at.y) > TerrainShape.SEA_LEVEL + 2.0:
-					return plant
-	return {}
+	return placed_plant(&"oak")
