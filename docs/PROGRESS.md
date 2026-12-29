@@ -5,8 +5,23 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. Branch fix/movement-smoothness (uphill spin, stutter, air turn jitter, the movelog debug tool) was play-tested by the owner and merged into staging by PR #25. The full check has not run on staging since; it is worth one before staging goes into main (the terrain-collision change touches every scenario): ask the owner, run it only on a yes. Otherwise ask the owner what to work on next. Scenarios go on a test level whenever they can. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. Branch feature/test-overhaul (testing overhaul, plan in its PROGRESS section): steps 1 (parallel check.sh -j) and 2 (fast game time, const FAST) are done and pushed. Two side sessions did step 3 (unit tests faster, branch fix/unit-test-speed) and step 4 (test bridge + MCP server); check their branches. Next here: step 5, move the slowest full-world scenarios to the test level and mark them FAST (slowest first, from out/check_times.csv), then steps 6 (screenshots/out cleanup) and 7 (docs). Tell me when to clear the context again.
 ```
+
+## Branch `feature/test-overhaul` (2026-12-29, owner request: testing takes most of the dev time)
+
+Research (owner questions): an MCP server, the Godot MCP plugins, one game per test or one for all, pictures or data. Measured: full check 5547 s (92 min). A game process starts in ~2.5 s, so startup is not the cost. Scenarios wait in real time, one after another, and ~139 of 151 load the full world. The repo is 19 MB; the 1 GB folder is local, gitignored `build/`, `out/` (≈600 PNGs) and `.godot/`. Screenshots cost nothing headless. Third-party Godot MCP servers need the open editor or only read logs, so we build our own thin bridge. Claude reads JSON state, not pictures (≈1,500 tokens an image and imprecise). Decisions: `docs/DECISIONS.md`, "Testing overhaul 2026-12-29".
+
+Plan (one commit each):
+- [x] 1. `tools/check.sh -j N` (default 8): parts side by side, slowest first, own `user://` each, logs `out/run/<part>.log`. 16 scenarios + unit: 391 → 85 s.
+- [x] 2. Fast game time: `const FAST := true` → `--fixed-fps 60`; `Scenario.game_seconds()`/`game_msec()`; wall-clock runner timeout. Six test-level scenarios FAST (gecko_climb 34 → 4.4 s). Not for the full world (terrain streaming falls behind).
+- [ ] 3. Unit tests back to seconds: side session "Bring unit tests back to seconds", branch `fix/unit-test-speed` (rule-class trims, 31 → ~19 s; sharding `tools/test.sh` agreed).
+- [ ] 4. Test bridge + MCP server (`--bridge`, `tools/game.sh`, `tools/mcp/dragonlife_mcp.py`, `.mcp.json`): side session "Test bridge + MCP server for the live game".
+- [ ] 5. Move scenarios to test levels and FAST, slowest first; `const TAGS` (`smoke`, `world`, `visual`) and `check.sh --tag smoke` as the default quick check.
+- [ ] 6. Screenshots only in `visual` scenarios; `tools/clean.sh`; `check.sh` clears `out/run/`.
+- [ ] 7. Docs: CLAUDE.md commands and protocol step 4, CONTRIBUTING.md, `docs/design/testing.md`.
+
+Quick check `tools/check.sh dig stamina cave_view cave_level air_turn_smooth gecko_climb test_level_climb uphill_heading xp hunt`: green in 54 s at `-j 8` (1561 unit tests).
 
 ## Branch `fix/movement-smoothness` (2026-12-29; play-tested by the owner, CavesTest and the cave level; merged into `staging` by PR #25)
 
