@@ -4,7 +4,7 @@
 
 ## On the ground
 
-**W A S D** walk where the camera faces. **Shift** runs (costs stamina). The body tilts to follow slopes. Walking off a small step does not open the wings. A longer drop starts a glide.
+**W A S D** walk where the camera faces. **Shift** runs (costs stamina). The body tilts to follow slopes. Walking off a small step does not open the wings. Running into a rock or ledge lower than about knee height, it hops up onto it rather than starting to climb. A longer drop starts a glide.
 
 ## Flying
 
@@ -21,6 +21,7 @@ Speed and height are traded against each other, like a glider. **Flapping is the
 
 Let go of **Space** to glide. Gliding costs no stamina, and stamina recovers slowly while you glide.
 
+- Turning with the mouse, the dragon swings its heading smoothly round after your view, banking into the turn.
 - With **W** held, the mouse steers the nose: look down and you dive and speed up; look up and you climb but lose speed.
 - Climbing always costs speed. Too slow and you stall: the nose drops until you have speed again.
 - **Zoom climb:** pull up out of a fast dive or stoop and you keep your speed a good while, winning back much of the height. The *Sleek Wings* upgrade keeps even more.

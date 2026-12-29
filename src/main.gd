@@ -229,6 +229,9 @@ func _on_local_body_ready(p_body: PlayerBody) -> void:
 		add_child(night_vision)
 		dragon.night_vision = night_vision
 	DragonCommands.register(self)
+	MoveLog.register(self)
+	if dragon != null and Cmdline.user_args().has("movelog") and get_node_or_null("MoveLog") == null:
+		MoveLog.start(self, dragon, dragon_camera)
 
 	hud = Hud.new(session)
 	hud.name = "Hud"

@@ -117,3 +117,15 @@ func test_trunk_hit_sloping_ray_and_inside() -> void:
 	assert_almost_eq(t, 7.5 * sqrt(2.0), 0.001, "a ray coming down meets the trunk's side")
 	var inside: Array[Vector3] = [Vector3(0.1, 1, 0), Vector3(1, 0, 0)]
 	assert_eq(AimRules.trunk_hit(inside, Vector3.ZERO, 0.5, 6.0), 0.0, "starting inside it")
+
+
+func test_the_crosshair_finds_far_terrain_by_its_shape() -> void:
+	# Ground at y = 0; from 20 m up looking 30° down it meets it at 40 m.
+	var sdf := func(p: Vector3) -> float: return p.y
+	var dir := Vector3(0.0, -sin(deg_to_rad(30.0)), -cos(deg_to_rad(30.0)))
+	var ray: Array[Vector3] = [Vector3(0.0, 20.0, 0.0), dir]
+	assert_almost_eq(AimRules.terrain_hit(ray, AimRules.FAR, sdf), 40.0, 0.1)
+	var up: Array[Vector3] = [Vector3(0.0, 20.0, 0.0), Vector3(0.0, 0.2, -1.0).normalized()]
+	assert_eq(AimRules.terrain_hit(up, AimRules.FAR, sdf), INF, "into the sky: nothing")
+	var short: Array[Vector3] = [Vector3(0.0, 200.0, 0.0), dir]
+	assert_eq(AimRules.terrain_hit(short, AimRules.FAR, sdf), INF, "the ground is further than FAR")

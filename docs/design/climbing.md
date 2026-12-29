@@ -25,6 +25,8 @@ human's `ClimbRules` uses. `gap` is metres past the body capsule's radius.
 `top` is set for a plain trunk: the height its wood ends at, so the dragon
 perches there instead of climbing into the leaves.
 
+A roof contact (`_ceiling_hit`) counts only above the capsule's centre (`DragonClimb.is_roof`): sprinting up a slope, the physics sometimes reported the slope itself turned over at the feet as a ceiling, and the dragon grabbed it and turned round (owner's movelog 2026-12-29).
+
 The body also counts the wall it was pressed against in its last move
 (`CharacterBody3D.get_wall_normal`, gap 0). Walking into the curved foot of
 a dug wall, the capsule touches it below where the centre's rays reach.
@@ -40,6 +42,7 @@ in `CLING`, only to pose its body.
 | Rule | Value |
 |---|---|
 | Grabs | Forward held (move.y > 0.3). The surface is steeper than the walkable slope (normal.y < 0.57, the body's `floor_max_angle` 55°) and within 0.8 m. The way it moves points into it (cosine ≥ 0.5). Not within 0.6 s of letting go. Not an egg, not swimming, not exhausted, not limp |
+| Steps up instead | Owner play-test 2026-12-29 (`fix/movement-smoothness`: on rough hillsides it grabbed each bump, turned to face into it and reared up the "wall", a 180° spin to the eye). Walking or flying into a face that has a floor just over it (the same ledge ray, moved out by the gap), it does not grab when that ledge stands at most 0.75 × `leg_length` out of the slope under its feet (`DragonClimb.step_height`: the rise over the feet less what the ground under the feet, found by a ray, climbs over that distance; `is_step`). Walking, it hops up (`step_speed`: the full rise + 0.3 m) and stays in `GROUND` with its wings folded and its heading kept; flying, it just does not grab. Taller faces are walls as before |
 | Holds | 0.15 m off the surface, pulled toward that gap at 4/s (at most 3 m/s). No gravity |
 | Crawl | Forward/back go up and down the surface ("up" is the world's up laid on it; under a roof it is the way the dragon faces), and A/D go across. The speed is `climb_speed` (DragonDef, 3.5 m/s for an adult, scaled by growth like the other speeds), with sprint × 1.6 |
 | Faces | Into the surface: the yaw turns toward −normal (flat) at the ground turn rate, so the dragon goes round a trunk as it moves sideways |

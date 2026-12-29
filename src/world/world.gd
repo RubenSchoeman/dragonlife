@@ -114,9 +114,13 @@ func _ready() -> void:
 	terrain.lod_distance = lod_distance
 	terrain.mesh_block_size = 32
 	terrain.generate_collisions = true
-	# Collision only for the two finest detail levels (within ~130 m of a
-	# viewer); building it for far terrain caused frame hitches.
-	terrain.collision_lod_count = 2
+	# Collision only for the finest detail level (within lod_distance, 64 m
+	# at medium quality, of a viewer): the only place a body may move
+	# (`is_collision_ready` asks for that level). Building it for the next
+	# level too was the worst stutter in flight (fix/movement-smoothness:
+	# frames over 16.6 ms in a 60 s flythrough 57–170 → 13–19). Far aiming
+	# uses the terrain's shape (AimRules.terrain_hit).
+	terrain.collision_lod_count = 1
 	# Edited blocks stay in memory while their area is unloaded (without
 	# this they come back from the generator undug). Not a memory stream:
 	# with one, full detail round a dug block was never built again after

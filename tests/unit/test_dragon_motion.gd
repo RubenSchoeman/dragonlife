@@ -573,3 +573,46 @@ func test_drift_is_less_when_slow_and_none_hovering() -> void:
 	assert_almost_eq(DragonMotion.drift_time(def, def.glide_speed * 3.0), def.air_drift, 0.0001)
 	assert_almost_eq(DragonMotion.drift_slip(0.3, 0.5, 0.5), 0.3 * exp(-1.0), 0.0001)
 	assert_almost_eq(DragonMotion.drift_slip(2.0, 1.0, 0.01), DragonMotion.MAX_DRIFT_ANGLE, 0.0001)
+
+
+# --- Smooth slow mouse turns in flight (fix/movement-smoothness) ------------
+
+## Flies a player's dragon `ticks` ticks while its look turns by
+## `counts[i % size] × 0.003` rad a tick; returns each tick's turn rate.
+func _fly_turn(counts: Array, ticks: int) -> PackedFloat32Array:
+	var m := DragonMotion.new(DragonDef.new())
+	m.mode = DragonMode.AIR
+	m.velocity = Vector3(0.0, 0.0, -m.def.glide_speed)
+	var input := DragonInput.new()
+	input.player_flight = true
+	input.move = Vector2(0.0, 1.0)
+	input.flap = true
+	var rates := PackedFloat32Array()
+	for i in ticks:
+		input.look_yaw = wrapf(input.look_yaw + counts[i % counts.size()] * 0.003, -PI, PI)
+		m.step(input, false, -1000.0, 1.0 / 60.0)
+		rates.append(m.turn_rate)
+	return rates
+
+
+func test_a_slow_uneven_mouse_turn_turns_the_heading_evenly() -> void:
+	var rates := _fly_turn([0, 2, 1, 0, 3, 1, 2, 0, 1], 240)
+	var low := INF
+	var high := -INF
+	for r in rates.slice(120):
+		low = minf(low, r)
+		high = maxf(high, r)
+	var mean := 0.003 * 10.0 / 9.0 * 60.0  # the look's own rate (rad/s)
+	assert_gt(low, mean * 0.6, "never drops far below the look's rate (%.3f)" % low)
+	assert_lt(high, mean * 1.4, "never jumps far above it (%.3f)" % high)
+
+
+func test_a_bot_still_turns_straight_to_its_look() -> void:
+	var m := DragonMotion.new(DragonDef.new())
+	m.mode = DragonMode.AIR
+	m.velocity = Vector3(0.0, 0.0, -m.def.glide_speed)
+	var input := DragonInput.new()
+	input.move = Vector2(0.0, 1.0)
+	input.look_yaw = 0.01
+	m.step(input, false, -1000.0, 1.0 / 60.0)
+	assert_almost_eq(m.yaw, 0.01, 0.0001, "no easing for bots and NPCs")

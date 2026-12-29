@@ -1411,3 +1411,29 @@ Design note: `docs/design/gecko_climb.md`.
 |---|---|---|
 | Where scenarios run | On the flat test level or a cave level whenever possible, optional world services off; the full world only when the scenario needs it (reason in its doc comment) | Owner: scenarios take too much time; a test level loads far faster |
 | Old scenarios | Moved to a test level when next touched (only 4 of 148 use one today) | Spreads the work; a dedicated pass can be done on request |
+
+## Owner play-test 2026-12-29 (`fix/movement-smoothness`): uphill spin
+
+| Decision | Choice | Why |
+|---|---|---|
+| Bumps on a steep slope | A face with a floor over it no higher than 0.75 × leg length out of the slope is a step: hop up it on the feet (walking) or ignore it (flying), never grab it | Grabbing each bump turned the dragon to face into it and stood it up the face for a moment: the owner's "spins round 180 every few steps" |
+| Step height | Measured against the slope under the feet, not from the feet | Up a 40° hill the ground 2 m ahead is already 1.7 m higher; that is the hill, not a step |
+| Testing it | A rocky 40° hill (`hill_40`, four rocks) on the test level; `uphill_heading` | Owner: small test areas, a steep hill for the spin test |
+| The spin that was left (owner's movelog, CavesTest) | A contact from the move counts as a roof only when it touches above the capsule's centre (`DragonClimb.is_roof`) | Sprinting up a 42° slope the physics reported, for one tick, the slope itself turned over (normal y −0.76, at the feet) as a ceiling. The roof grab took it: one tick of `CLING` facing into it (heading 2.71 → −0.39), then back on the ground facing backwards at 4 m/s, turning round again. Five times in 25 s |
+
+## Owner play-test 2026-12-29 (`fix/movement-smoothness`): stutter
+
+Measured on the reference machine (GTX 1080 Ti), real renderer. `flythrough` (60 s at 40 m/s, vsync off) had slid back since the Phase 13 pass (then 0 frames over 16.6 ms, avg 1.4 ms): avg 3.8–5.5 ms, **57–170 frames over 16.6 ms**, worst 26–84 ms; `perf_full`'s flight 44–104 frames a minute over 12 ms (new hitch list in its notes), our own parts < 3 ms in each. With terrain collision off: 5–6 frames over 16.6 ms. With collision on the finest detail level only: 13–24, worst 24–34 ms. On the test level with vsync on (`motion_smoothness`) the drawn dragon moves evenly (run 11.0 ± 0.1 m/s a frame; the interpolated body is smooth) and nothing repeats; once a run, a long first frame (50–66 ms) with no pipeline compile counted.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Terrain collision | Finest detail level only (`collision_lod_count` 2 → 1: within `lod_distance` of a viewer, 64 m at medium) | Building collision for the second level was the worst stutter in flight. No body ever stood on it: bodies only move where the finest level is meshed (`World.is_collision_ready`) |
+| Far aiming | The crosshair's ray, meeting no collision, marches the terrain's SDF to `AimRules.FAR` (`AimRules.terrain_hit`, 2 m steps, then halved down) | Shots and breath at a hillside 64–150 m off still aim at it; projectiles already hit the SDF, not collision |
+| Server (`run_perf_server.sh`, 4 bots 2 km apart) | 2.49 ms per tick average, 60 ticks/s held, with 185 animals and 8 NPC dragons (the Phase 13 pass: 1.45 ms with 117 animals); its worst tick was not clean (another test ran alongside) | Fine; no server change |
+| Left as is | The remaining slow frames (meshes arriving) and the one-off long first frame | Engine-side; the voxel main-thread budget was already tuned (3 ms) |
+
+## Owner play-test 2026-12-29 (`fix/movement-smoothness`): air turn jitter
+
+| Decision | Choice | Why |
+|---|---|---|
+| A player's heading in flight | Eases toward the look at 8/s (`DragonMotion.AIR_TURN_EASE`), within the air turn rate; on the ground, swimming and for bots unchanged | A slow mouse moves the look by whole counts, unevenly per tick; the heading followed each tick exactly, so the turn rate (which sets the bank and the tail's swing) jumped. Measured (`air_turn_smooth`, 1.5 counts a frame): bank change per frame 0.0128 → 0.0026 rad, heading rate jitter 0.128 → 0.016 rad/s, same mean turn. The cost: the heading trails a turning look by its rate / 8 (0.06 rad at 0.5 rad/s) |

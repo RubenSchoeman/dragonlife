@@ -211,3 +211,64 @@ func test_server_refuses_an_exhausted_climb() -> void:
 	assert_false(MoveCheck.climb_ok(2.0, a, b, 3.0), "still climbing exhausted")
 	assert_true(MoveCheck.climb_ok(2.0, a, b, 0.0), "hanging on")
 	assert_true(MoveCheck.climb_ok(-1.0, a, b, 3.0), "not exhausted")
+
+
+# --- Steps on rough ground (fix/movement-smoothness, owner 2026-12-29) ------
+
+func test_a_step_is_judged_against_the_slope() -> void:
+	var hill := Vector3(-sin(deg_to_rad(40.0)), cos(deg_to_rad(40.0)), 0.0)  # rises toward +X
+	var ahead := Vector3(2.0, 0.0, 0.0)
+	assert_almost_eq(DragonClimb.step_height(2.0, ahead, hill), 2.0 - 2.0 * tan(deg_to_rad(40.0)), 0.001,
+			"running up a hill, the hill is no step")
+	assert_almost_eq(DragonClimb.step_height(1.0, ahead, Vector3.UP), 1.0, 0.001, "on flat ground: the rise")
+	assert_almost_eq(DragonClimb.step_height(1.0, -ahead, hill), 1.0, 0.001, "downhill counts no less")
+	assert_almost_eq(DragonClimb.step_height(1.0, ahead, Vector3.ZERO), 1.0, 0.001, "no ground under it")
+
+
+func test_a_low_ledge_is_a_step_and_a_tall_one_a_wall() -> void:
+	var leg := 1.5
+	var face := {"gap": 0.3, "normal": Vector3(-0.9, 0.42, 0.0).normalized(), "at_y": 1.0, "top": INF}
+	assert_false(DragonClimb.is_step(face, leg), "no floor found over it: a wall")
+	face["step"] = 0.6
+	assert_true(DragonClimb.is_step(face, leg), "knee high: a step")
+	face["step"] = DragonClimb.STEP * leg + 0.1
+	assert_false(DragonClimb.is_step(face, leg), "higher than the legs reach: climb it")
+	face["step"] = 0.6
+	assert_false(DragonClimb.is_step(face, 0.5), "a hatchling's legs are shorter (a ratio)")
+
+
+func test_a_step_up_clears_the_ledge() -> void:
+	var g := 22.0
+	var v := DragonClimb.step_speed(1.0, g)
+	assert_almost_eq(v * v / (2.0 * g), 1.0 + DragonClimb.STEP_CLEAR, 0.001)
+
+
+func test_running_into_a_step_hops_up_it_without_grabbing() -> void:
+	var m := DragonMotion.new(_def())
+	m.mode = DragonMode.GROUND
+	m.yaw = -PI * 0.5  # east
+	var input := DragonInput.new()
+	input.look_yaw = m.yaw
+	input.move = Vector2(0.0, 1.0)
+	m.surface = {"gap": 0.4, "normal": Vector3(-0.9, 0.42, 0.0).normalized(), "at_y": 1.0, "top": INF, "step": 0.5, "step_rise": 1.2}
+	m.step(input, true, 0.0, 1.0 / 60.0)
+	assert_eq(m.mode, DragonMode.GROUND, "it stays on its feet")
+	assert_almost_eq(m.velocity.y, DragonClimb.step_speed(1.2, m.def.gravity), 0.001, "it hops the full rise")
+	assert_almost_eq(m.yaw, -PI * 0.5, 0.001, "still facing the way it goes")
+	for i in 20:
+		m.surface = {}
+		m.step(input, false, 0.0, 1.0 / 60.0)
+	assert_eq(m.mode, DragonMode.GROUND, "the hop is no fall: the wings stay folded")
+	m.surface = {"gap": 0.4, "normal": Vector3(-0.9, 0.42, 0.0).normalized(), "at_y": 1.0, "top": INF}
+	m.step(input, true, 0.0, 1.0 / 60.0)
+	assert_eq(m.mode, DragonMode.CLING, "a face with no step over it is still a wall to climb")
+
+
+func test_the_slope_under_the_feet_seen_from_behind_is_no_roof() -> void:
+	# From the owner's movelog (2026-12-29): the "ceiling" the physics
+	# reported for one tick while sprinting up a slope, at the feet.
+	var flipped := Vector3(-0.245, -0.760, 0.602).normalized()
+	assert_false(DragonClimb.is_roof(flipped, -1.2), "touching at the feet: the slope turned over")
+	assert_true(DragonClimb.is_roof(flipped, 0.9), "touching over the back: a roof")
+	assert_true(DragonClimb.is_roof(Vector3.DOWN, 1.3), "a flat cave roof over the head")
+	assert_false(DragonClimb.is_roof(Vector3(1.0, 0.0, 0.0), 0.5), "a wall is no roof")

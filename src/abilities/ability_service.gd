@@ -425,6 +425,10 @@ func crosshair_spot(d: Dragon) -> Array:
 		var found := d.get_world_3d().direct_space_state.intersect_ray(query)
 		if not found.is_empty():
 			hit = ray[0].distance_to(found["position"])
+		elif _world != null:
+			# Past the terrain's collision (near the viewers only): the
+			# terrain's shape.
+			hit = AimRules.terrain_hit(ray, AimRules.FAR, _world.terrain_sdf)
 	# The sea's surface stops it too (frost on the water, not the seabed).
 	hit = minf(hit, AimRules.water_hit(ray, TerrainShape.SEA_LEVEL))
 	# So do forest trunks (they are not in the physics world).

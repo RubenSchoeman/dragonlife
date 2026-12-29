@@ -19,6 +19,8 @@ const BUDGET_P99_MS := 16.6
 const BUDGET_LOGIC_MS_PER_S := 120.0
 ## The server's tick (the session's part) per second.
 const BUDGET_SERVER_MS_PER_S := 60.0
+## A frame this long or 2.5 × the median, whichever is more, is a hitch.
+const HITCH_MIN_MS := 12.0
 const NEST_SECONDS := 20.0
 const FLIGHT_SECONDS := 30.0
 const SETTLE_SECONDS := 8.0
@@ -108,7 +110,11 @@ func run() -> void:
 ## loads under `<label>_…`. Returns the summary.
 func _measure(label: String, seconds: float, steer: Callable) -> Dictionary:
 	PerfStats.reset()
+	PerfStats.frame_parts()
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	note("voxel_stats_keys", world().terrain.get_statistics())
 	var frames := PackedFloat32Array()
+	var frame_parts: Array[Dictionary] = []
 	var elapsed := 0.0
 	var last := Time.get_ticks_usec()
 	while elapsed < seconds:
@@ -119,6 +125,16 @@ func _measure(label: String, seconds: float, steer: Callable) -> Dictionary:
 		last = now
 		elapsed += dt
 		frames.append(dt * 1000.0)
+		var fp := PerfStats.frame_parts()
+		fp[&"~process"] = int(Performance.get_monitor(Performance.TIME_PROCESS) * 1000000.0)
+		fp[&"~physics"] = int(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000000.0)
+		fp[&"~cpu_render"] = int(RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()) * 1000.0)
+		fp[&"~gpu_render"] = int(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()) * 1000.0)
+		var vs: Dictionary = world().terrain.get_statistics()
+		for k: String in vs:
+			if k.begins_with("time_"):
+				fp[StringName("~v_" + k.trim_prefix("time_"))] = int(vs[k])
+		frame_parts.append(fp)
 	var span := PerfStats.seconds()
 	var parts := PerfStats.report(span)
 	var sorted := frames.duplicate()
@@ -139,6 +155,24 @@ func _measure(label: String, seconds: float, steer: Callable) -> Dictionary:
 		"logic_ms_per_s": snappedf(logic, 0.01),
 		"server_ms_per_s": float(parts.get("session", {}).get("ms_per_s", 0.0)),
 	}
+	# Hitches (owner play-test 2026-12-29: "a lot of stuttering"): frames
+	# far over the usual one, with the parts that took longest in each.
+	var median: float = sorted[sorted.size() / 2]
+	var hitch_ms := maxf(median * 2.5, HITCH_MIN_MS)
+	var hitches := []
+	for i in frames.size():
+		if frames[i] < hitch_ms:
+			continue
+		var top := []
+		var fp: Dictionary = frame_parts[i]
+		var keys := fp.keys()
+		keys.sort_custom(func(a: StringName, b: StringName) -> bool: return int(fp[a]) > int(fp[b]))
+		for k: StringName in keys.slice(0, 7):
+			top.append("%s %.1f" % [k, int(fp[k]) / 1000.0])
+		hitches.append({"ms": snappedf(frames[i], 0.1), "at_s": snappedf(_sum_to(frames, i) / 1000.0, 0.01), "parts": top})
+	out["hitches"] = hitches.size()
+	out["hitches_per_min"] = snappedf(hitches.size() / maxf(elapsed / 60.0, 0.01), 0.1)
+	note("%s_hitch_list" % label, hitches.slice(0, 25))
 	for key: String in out:
 		if key != "label":
 			note("%s_%s" % [label, key], out[key])
@@ -147,3 +181,10 @@ func _measure(label: String, seconds: float, steer: Callable) -> Dictionary:
 	note("%s_primitives" % label, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	print("[perf] %s: avg %.2f ms, p99 %.2f ms, worst %.2f ms\n%s" % [label, out["avg_ms"], out["p99_ms"], out["worst_ms"], PerfStats.describe(span)])
 	return out
+
+
+static func _sum_to(frames: PackedFloat32Array, i: int) -> float:
+	var t := 0.0
+	for k in i:
+		t += frames[k]
+	return t

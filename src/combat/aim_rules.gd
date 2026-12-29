@@ -80,6 +80,23 @@ static func water_hit(ray: Array[Vector3], sea_level: float) -> float:
 	return (ray[0].y - sea_level) / -ray[1].y
 
 
+## How far along `ray` (within `far` m) it first goes into the terrain
+## whose SDF `sdf` gives (negative = solid); INF when it does not. Marched
+## in `step` m steps, then narrowed down. The crosshair's ray uses it past
+## the terrain's collision, which is built only near the viewers
+## (fix/movement-smoothness: far collision made the game stutter).
+static func terrain_hit(ray: Array[Vector3], far: float, sdf: Callable, step := 2.0) -> float:
+	var prev := ray[0]
+	var d := 0.0
+	while d < far:
+		d = minf(d + step, far)
+		var p := ray[0] + ray[1] * d
+		if float(sdf.call(p)) < 0.0:
+			return ray[0].distance_to(AbilityRules.landing_point(prev, p, sdf))
+		prev = p
+	return INF
+
+
 ## The point the crosshair shows: `hit` m along the ray (INF: nothing met,
 ## FAR along it).
 static func point(ray: Array[Vector3], hit: float) -> Vector3:
