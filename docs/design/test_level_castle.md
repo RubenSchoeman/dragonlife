@@ -69,7 +69,7 @@ level, as the wild-dragon, ancient-tree and mother groups already do. See
    castle_refill, castle_food.
 4. **Done.** Raids: raid_warning, raid_march, raid, raid_offline, tree_raid.
 5. **Done.** Human players: human_walk, human_ride, human_weapons, human_vs_dragon; road.
-6. world_effects needs a forest: a small forest zone or the placed oak (owner
+6. **Done** (the oak already placed by the spawn; owner 2026-12-29). world_effects needs a forest: a small forest zone or the placed oak (owner
    to say if it should move at all).
 
 ## Open questions for the owner
