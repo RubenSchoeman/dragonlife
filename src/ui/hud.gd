@@ -326,28 +326,29 @@ func _draw_chips(font: Font) -> void:
 
 # --- Lines and markers kept from the old HUD -----------------------------------
 
-## Over the action bar: what a press of R would target ("[R] Target
-## Deer", or "Next: Wolf" while one is held; the thing itself glows,
-## TargetMarker). Under the aiming dot: the target held, "Deer, 23 m".
+## At the bottom, over the HUD's backplate (owner play-test 2026-12-29:
+## nothing in the middle of the screen): what a press of R would target
+## ("[R] Target Deer", or "Next: Wolf" while one is held; the thing itself
+## glows, TargetMarker), and over that the target held, "Deer, 23 m".
 func _draw_target(_font: Font, size: Vector2) -> void:
 	if session.targeting == null or session.targeting.menu_open:
 		return
 	var s := layout.scale
+	var px := _px(13)
+	var row := px + 12.0 * s
+	# Just over the oak backplate (its top is 9 px over the health bar).
+	var y := layout.health.position.y - 9.0 * s - px * 0.5 - 10.0 * s
 	var hint := target_hint(session)
 	if not hint.is_empty():
-		var px := _px(13)
 		var w := HudStyle.font().get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 16.0 * s
 		var key_w := 28.0 * s
-		# Over the oak backplate (its top is 9 px over the health bar).
-		var hy := layout.health.position.y - 9.0 * s - px * 0.5 - 10.0 * s
 		var left := size.x * 0.5 - (w + key_w) * 0.5
-		HudStyle.panel(_canvas, Rect2(left + key_w, hy - px * 0.5 - 3.0 * s, w, px + 6.0 * s), s, false)
-		HudStyle.text(_canvas, Vector2(left + key_w, hy + px * 0.35), hint, HORIZONTAL_ALIGNMENT_CENTER, w, px, TEXT)
-		HudStyle.plaque(_canvas, Vector2(left + key_w * 0.4, hy), HudKeys.of("target"), _px(12), s)
-	var y := size.y * 0.5 + 30.0 * s
+		HudStyle.panel(_canvas, Rect2(left + key_w, y - px * 0.5 - 3.0 * s, w, px + 6.0 * s), s, false)
+		HudStyle.text(_canvas, Vector2(left + key_w, y + px * 0.35), hint, HORIZONTAL_ALIGNMENT_CENTER, w, px, TEXT)
+		HudStyle.plaque(_canvas, Vector2(left + key_w * 0.4, y), HudKeys.of("target"), _px(12), s)
+		y -= row
 	var line := target_line(session)
 	if not line.is_empty():
-		var px := _px(13)
 		var w := HudStyle.font().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 16.0 * s
 		HudStyle.panel(_canvas, Rect2(size.x * 0.5 - w * 0.5, y - px * 0.5 - 3.0 * s, w, px + 6.0 * s), s, false)
 		HudStyle.text(_canvas, Vector2(0.0, y + px * 0.35), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, TEXT)
