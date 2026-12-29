@@ -1775,7 +1775,7 @@ func _spawn_point(n: int) -> Vector3:
 	if n > 0:
 		var angle := float(n) * 2.4
 		p += Vector2(cos(angle), sin(angle)) * SPAWN_RING
-	return Vector3(p.x, maxf(world.shape.height_at(p.x, p.y), TerrainShape.SEA_LEVEL) + 1.0, p.y)
+	return Vector3(p.x, world.shape.spawn_height(p.x, p.y) + 1.0, p.y)
 
 
 func _on_peer_disconnected(peer: int) -> void:
