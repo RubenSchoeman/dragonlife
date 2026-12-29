@@ -6,6 +6,7 @@ extends AbilityScenario
 ## process (`--phase=2`) asking for fire loads it back as the steam hybrid.
 ## Killed there with no young, its line ends: a pure fire egg again (the
 ## type it chose).
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 const SAVE := "scenario_heir_hybrid"

@@ -5,6 +5,7 @@ extends Scenario
 ## off that the spear reaches; a short bow draw shoots nothing, a full one
 ## hits the dragon 20 m off; the crossbow shoots, then reloads; the shield
 ## blocks a wolf's bites.
+const TAGS := ["world"]
 
 const BODY := "human"
 

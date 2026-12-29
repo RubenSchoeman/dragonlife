@@ -8,6 +8,7 @@ extends AbilityScenario
 ## get up again (a deer, a cow, an archer); a mounted knight is thrown off
 ## (its horse bolts) and knocked down; a riderless horse is only pushed.
 ## Screenshots (renderer only): wind-up, contact, follow-through.
+const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

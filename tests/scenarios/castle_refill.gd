@@ -7,6 +7,7 @@ extends Scenario
 ## `castle levy`) brings more. Then the soldiers die again and the farm's
 ## farmers too: a ruin for good, with XP. See docs/design/farms.md,
 ## "Phase 28".
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

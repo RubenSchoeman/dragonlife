@@ -9,6 +9,7 @@ extends Scenario
 ## are built, rain and darkness inside, a bolt drawn with thunder on its way;
 ## the frame cost with the storm on and off; screenshots storm_wall,
 ## storm_inside, storm_bolt, storm_above.
+const TAGS := ["visual", "world"]
 
 const SAVE := "scenario_storm"
 const MEASURE_SECONDS := 4.0

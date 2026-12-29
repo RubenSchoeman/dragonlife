@@ -5,6 +5,7 @@ extends Scenario
 ## from the pause menu: Esc goes back to the pause menu, Apply changes the
 ## autosave and (with a renderer) the view distance, shadows and detail.
 ## Real renderer: `tools/screenshot.sh options` (start, pause).
+const TAGS := ["visual"]
 
 const MENU := true
 const WORLD := "Scenario Options"

@@ -3,6 +3,7 @@ extends Scenario
 ## an adult dragon lands among them: one spots it and shouts, the others
 ## hear, they gather and strike it (it loses health); with three of the four
 ## dead the last one runs for the gate. See docs/design/humans.md, "Brain".
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

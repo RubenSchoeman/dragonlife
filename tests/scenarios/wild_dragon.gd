@@ -5,6 +5,7 @@ extends AbilityScenario
 ## is far away and is there again on return; killed, it stays dead for two
 ## in-game days; the `wild` command lists, makes and switches them off.
 ## Screenshots: resting, patrol.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

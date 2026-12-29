@@ -7,6 +7,7 @@ extends AbilityScenario
 ## the player comes back (no new warning), displays, gives a horn (a stick
 ## is no gift) and displays until it is accepted; the wild dragon then
 ## follows it home, out of its territory. Screenshots: display, follow.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 

@@ -6,6 +6,7 @@ extends Scenario
 ## leaves a big corpse). With a renderer: the shed with its horses, and the
 ## horses huddled away from the dragon.
 ## See docs/design/horses.md, "Tame horses".
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

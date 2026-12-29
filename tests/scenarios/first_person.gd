@@ -3,6 +3,7 @@ extends Scenario
 ## the camera on the dragon's head; it looks only as far as the head turns;
 ## gliding without W it looks round without steering; zooming out leaves it.
 ## Drives the real camera and controller through input actions.
+const TAGS := ["smoke", "visual"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

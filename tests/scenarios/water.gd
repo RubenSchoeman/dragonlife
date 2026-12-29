@@ -1,6 +1,7 @@
 extends Scenario
 ## Phase 1: sea and lakes. Terrain under water really is below sea level, and
 ## the water surface follows the camera.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

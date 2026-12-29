@@ -6,6 +6,7 @@ extends Scenario
 ## everything is greyed again; a new level tells the player to press the
 ## key; Esc and the key close it. Screenshots: level1, open, spent.
 ## See docs/design/levelling.md.
+const TAGS := ["visual"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

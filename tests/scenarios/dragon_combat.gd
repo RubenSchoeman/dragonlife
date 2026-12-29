@@ -6,6 +6,7 @@ extends AbilityScenario
 ## hurt; a water jet shoves an NPC dragon; a mother can be killed and her
 ## nest is then orphaned until `mother on`.
 ## Screenshots: still, burning, body.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

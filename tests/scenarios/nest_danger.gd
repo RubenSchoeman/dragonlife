@@ -6,6 +6,7 @@ extends Scenario
 ## size, leaves one further off alone until it hurts her, and never minds
 ## her own young. Wild dragons leave the young and the mother at their
 ## nest alone, but not a grown dragon. Screenshots: broken, fight.
+const TAGS := ["world"]
 
 const START_STAGE := &"egg"
 

@@ -7,6 +7,7 @@ extends Scenario
 ## Then the same through the player's camera, which rolls with the dragon.
 ## Hanging still it rests, Z sleeps (time ×8), a hit or Z wakes it.
 ## Screenshots: `wall_turned`, `corner`, `roof_<n>`, `roof_side`, `asleep`, `cam_*`.
+const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

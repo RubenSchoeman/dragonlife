@@ -3,6 +3,7 @@ extends AbilityScenario
 ## a little (6/s), pushed away along the jet and runs; a berry bush eaten
 ## bare grows back at once when watered. Recharge: a portion of fish meat
 ## and a reed (swamp) eaten bare refill the bar.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"water"
 

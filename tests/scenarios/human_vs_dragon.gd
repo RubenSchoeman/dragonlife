@@ -6,6 +6,7 @@ extends Scenario
 ## horse takes most of a claw, an earth adult's rock spit hits it; whole
 ## days give it XP; the adult kills it (the NPC counts the kill) and it
 ## comes back at a castle gate with its XP.
+const TAGS := ["world"]
 
 const BODY := "human"
 

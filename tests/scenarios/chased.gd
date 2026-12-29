@@ -7,6 +7,7 @@ extends AbilityScenario
 ## a juvenile's wings tire twice as fast since the 2026-11-15 play-test, and
 ## the fire breath reaches it). A juvenile that stays is killed.
 ## Screenshots: chase_earth, chase_fire.
+const TAGS := ["world"]
 
 const START_STAGE := &"juvenile"
 ## How far from the lair the juvenile lands (m): inside the adult's sight.

@@ -5,6 +5,7 @@ extends Scenario
 ## search, Home; the game's keys do nothing while it is open; Esc closes it
 ## back to the pause menu, and Esc again plays.
 ## Real renderer: `tools/screenshot.sh wiki` (home, page, search).
+const TAGS := ["visual", "world"]
 
 
 func timeout_seconds() -> float:

@@ -3,6 +3,7 @@ extends Scenario
 ## cumulus round the camera with `clouds spawn` and measures each step with
 ## `clouds bench` (clouds on, then off). Real renderer only:
 ## `tools/screenshot.sh cloud_bench` (screenshot cloud_bench_<n>).
+const TAGS := ["visual", "world"]
 
 const STEPS: Array[int] = [0, 50, 100, 200, 400]
 const SECONDS := 4.0

@@ -5,6 +5,7 @@ extends Scenario
 ## nothing. Rock spit (earth): one shot per press with a cooldown, six from
 ## a full bar, flying an arc to the ground. With a renderer: a picture of
 ## each breath and a rock in flight.
+const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

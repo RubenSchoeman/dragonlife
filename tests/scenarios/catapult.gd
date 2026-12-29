@@ -5,6 +5,7 @@ extends Scenario
 ## that come down near it. Kill its crew: it stops. Break it: the castle
 ## has one catapult fewer. With a renderer: the catapult and its crew.
 ## See docs/design/siege.md, "Catapults".
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

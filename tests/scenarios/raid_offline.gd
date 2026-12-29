@@ -8,6 +8,7 @@ extends Scenario
 ## struck off the garrison. A nest whose player is away keeps the news
 ## until one of its players is in the game. See docs/design/raids.md,
 ## "Off-screen raids".
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 

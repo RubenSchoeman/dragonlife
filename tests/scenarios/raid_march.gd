@@ -8,6 +8,7 @@ extends Scenario
 ## they attack it; one is killed (one fewer in the garrison); the dragon
 ## leaves (3 km): the party is home at once. Screenshots: march, attack.
 ## See docs/design/raids.md, "March and attack".
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 

@@ -5,6 +5,7 @@ extends Scenario
 ## the farm is calm the sally turns home and marches back into the
 ## courtyard. Then the house is broken: a farmer seeing the dragon runs to
 ## the fort by road. See docs/design/farms.md, "Phase 28".
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

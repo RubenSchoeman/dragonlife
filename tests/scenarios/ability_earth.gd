@@ -5,6 +5,7 @@ extends AbilityScenario
 ## while digging digs bigger, faster bites paid from the bar (dig boost
 ## x1.6), and does not shoot. Recharge: a portion of boar meat and a
 ## crystal outcrop (plains) eaten bare refill the bar.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"earth"
 

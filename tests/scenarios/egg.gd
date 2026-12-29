@@ -4,6 +4,7 @@ extends Scenario
 ## it, each rock a second off the hatching time), its bars do not drain, the HUD counts down to hatching. Time
 ## (fast-forwarded) hatches it into a hatchling on the same spot, with the
 ## shell halves left behind. Screenshots: egg, egg_rocking, hatched.
+const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

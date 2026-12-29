@@ -15,7 +15,7 @@ How DragonLife is tested, and why it is set up this way. The decisions behind it
 ## Checks
 
 - **Quick check after a task** (the default): `tools/check.sh <scenarios of what you touched> [mp]`. It runs the unit tests too.
-- **Core check:** `tools/check.sh --tag smoke`. A fixed set of fast scenarios, one or more for each main system, in about 2 minutes. Run it after changes to shared code when a full check is not due.
+- **Core check:** `tools/check.sh --tag smoke`. A fixed set of fast scenarios, one or more for each main system, in under a minute (38 s on 16 cores). Run it after changes to shared code when a full check is not due.
 - **Full check:** `tools/check.sh`, everything. Run it only when it is asked for (`CONTRIBUTING.md`, "When to ask for a full check").
 
 `check.sh` runs parts side by side: `-j N` games at once (default half the cores, at most 8; the unit tests' 4 shards count as 4). The slowest start first, using their last times in `out/check_times.csv`. Each game gets its own `user://` (`out/run/<part>/data`), so saves and options never clash. Only the ancient tree cache is shared, and it is written atomically. Each game's log is `out/run/<part>.log`, and a failure names its log.

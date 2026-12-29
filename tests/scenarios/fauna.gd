@@ -2,6 +2,7 @@ extends Scenario
 ## Phase 6: every animal can be spawned and is drawn; grazers run from the
 ## dragon; a wolf hunts down a rabbit and leaves its corpse; fish keep to
 ## deep water.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

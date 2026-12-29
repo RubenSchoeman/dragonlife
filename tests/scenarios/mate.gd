@@ -8,6 +8,7 @@ extends AbilityScenario
 ## displays. It is in the nest's record (saved), comes back when taken out
 ## of the game, moves with a new nest, and when killed is gone from the
 ## record and the player may court again. Screenshot: guard.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 

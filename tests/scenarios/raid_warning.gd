@@ -7,6 +7,7 @@ extends Scenario
 ## the raid starts (task 3 marches it: scenario raid_march), the next one is 2-4
 ## days on. The castle cleared: no more raids. Screenshot: sign.
 ## See docs/design/raids.md, "Timer and warning".
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 

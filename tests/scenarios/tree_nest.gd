@@ -5,6 +5,7 @@ extends AbilityScenario
 ## mate and lays an egg, and the egg and the mate (NPC dragons, no physics)
 ## stay up on the crown floor. See docs/design/ancient_trees.md, decisions 8
 ## and 9.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"earth"
 

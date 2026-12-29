@@ -4,6 +4,7 @@ extends Scenario
 ## with a jump. Put on the trunk just under the crown floor, it climbs out
 ## along the floor's underside, over its edge, and stands on the crown.
 ## See docs/design/ancient_trees.md, decision 10.
+const TAGS := ["world"]
 
 const BODY := "human"
 

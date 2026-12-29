@@ -5,6 +5,7 @@ extends AbilityScenario
 ## stands in it and eats the eggs and the milk, most filling first, while
 ## the wool stays. A water jet then washes a pen's gate away and the pen's
 ## animals are gone. See docs/design/farms.md, "Phase 27".
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 

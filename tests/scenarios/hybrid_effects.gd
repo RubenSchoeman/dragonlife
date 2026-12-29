@@ -6,6 +6,7 @@ extends AbilityScenario
 ## nearest tree burning; hail breath frosts the land; mud spit leaves a mud
 ## pool no fire catches in; a crystal shot leaves shards that slow. With a
 ## renderer: pictures of each. See docs/design/kin.md, "Part b".
+const TAGS := ["visual", "world"]
 
 
 func timeout_seconds() -> float:

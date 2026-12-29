@@ -6,6 +6,7 @@ extends Scenario
 ## line-up of them all, and measures the frame cost of a crowd of animated
 ## dragons with the scales on and off (console `scales`).
 ## See docs/design/dragon.md, "Scales and closed legs".
+const TAGS := ["visual", "world"]
 
 const STAGES: Array[StringName] = [&"hatchling", &"juvenile", &"adolescent", &"adult"]
 ## Hybrids: [body species, elements].

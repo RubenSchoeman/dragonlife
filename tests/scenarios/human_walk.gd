@@ -3,6 +3,7 @@ extends Scenario
 ## the castle's people leave it alone; it walks, runs (stamina falls; out
 ## of it, it walks), jumps, swims and drinks; a long fall kills it and it
 ## comes back at a castle gate; the save keeps it a human where it was.
+const TAGS := ["visual", "world"]
 
 const BODY := "human"
 const SAVE := "scenario_human_walk"

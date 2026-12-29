@@ -2,6 +2,7 @@ extends Scenario
 ## Phase 2: swimming. A scripted dragon drops into the sea, floats, swims,
 ## goes under and comes back up, takes off from the water, and walks out of
 ## the shallows onto the shore.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

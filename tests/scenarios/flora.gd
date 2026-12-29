@@ -1,6 +1,7 @@
 extends Scenario
 ## Phase 1: flora. Plants from FloraScatter stand on the loaded ground, and
 ## (with a renderer) the flora layer fills in around the camera.
+const TAGS := ["visual", "world"]
 
 
 func timeout_seconds() -> float:

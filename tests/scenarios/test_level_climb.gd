@@ -6,6 +6,7 @@ extends Scenario
 ## a little either way of its sprawl; the old crawl swung the legs right
 ## across under the body. Screenshots: `level`, `side_d_<n>`, `side_a_<n>`,
 ## `up_<n>` (bursts from behind the dragon, out from the wall).
+const TAGS := ["visual"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

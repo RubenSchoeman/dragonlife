@@ -7,6 +7,7 @@ extends Scenario
 ## A farm cart arrives: the farm's purse grows by the load's price, the
 ## fort's falls; over the next hours the fort is fed better again. See
 ## docs/design/economy.md, "Phase 29".
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

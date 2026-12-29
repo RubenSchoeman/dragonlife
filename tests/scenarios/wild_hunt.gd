@@ -4,6 +4,7 @@ extends AbilityScenario
 ## (the players' rules) and eats the body where it lies; it eats its fill
 ## of a dead dragon it finds; thirsty, it flies to the nearest water,
 ## drinks and comes home. Screenshots: eating, drinking.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

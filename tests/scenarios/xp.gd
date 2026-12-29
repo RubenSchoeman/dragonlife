@@ -3,6 +3,7 @@ extends Scenario
 ## dragon and surviving a day give XP; enough XP is a new level with a HUD
 ## line; `xp_gain` 0 gives none; a new life starts at 0 XP.
 ## See docs/design/levelling.md.
+const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

@@ -2,6 +2,7 @@ extends Scenario
 ## Phase 2: walking and looking. A scripted dragon spawns, lands on its feet,
 ## looks around with its head only, walks and runs where it is told relative
 ## to the look direction, and stays on the ground.
+const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

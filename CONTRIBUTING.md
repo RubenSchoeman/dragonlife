@@ -54,7 +54,7 @@ If something broken reaches `main`, fix it on a `fix/` branch from `staging`, me
 
 ## When to ask for a full check
 
-`tools/check.sh` with no names runs every unit test and scenario, the multiplayer test and the export. It runs 8 games side by side but still takes a while, mostly in the scenarios that need the full world. `tools/check.sh --tag smoke` is a ~2 minute core check in between. Nobody runs it by default: not for each pull request, not at the end of each phase, and not every time `staging` goes into `main`. The quick check is the default.
+`tools/check.sh` with no names runs every unit test and scenario, the multiplayer test and the export. It runs 8 games side by side but still takes a while, mostly in the scenarios that need the full world. `tools/check.sh --tag smoke` is a core check of about 40 s in between. Nobody runs it by default: not for each pull request, not at the end of each phase, and not every time `staging` goes into `main`. The quick check is the default.
 
 Ask for a full check, in the pull request or to the owner, when there's a reason to expect breakage beyond the systems the quick check covered:
 

@@ -4,6 +4,7 @@ extends Scenario
 ## (phases), both are hidden by an overcast sky. With a renderer: pictures
 ## of the sun in the afternoon, the moon and stars at night, and the sun
 ## hidden under a grey sky.
+const TAGS := ["visual", "world"]
 
 
 func timeout_seconds() -> float:

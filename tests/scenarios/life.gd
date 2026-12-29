@@ -4,6 +4,7 @@ extends Scenario
 ## fetches food and the hatchling eats its share; at a high time scale it
 ## grows into a juvenile, still alive and still fed, and flies for the
 ## first time. Screenshots: hatchling_fed, juvenile.
+const TAGS := ["world"]
 
 const START_STAGE := &"egg"
 ## Growing from hatchling to juvenile (1.9 days) takes 19 s at this scale.

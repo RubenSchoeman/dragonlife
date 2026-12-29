@@ -4,6 +4,7 @@ extends Scenario
 ## it, on the screen's edge (an arrow) when it looks away; near the nest it
 ## is hidden. The option turns it off. Screenshots: far, edge.
 ## See docs/design/hunting.md.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 

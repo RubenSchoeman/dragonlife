@@ -1,6 +1,7 @@
 extends Scenario
 ## Phase 5: food and water run down; empty food hurts; the dragon eats
 ## food put in front of it and drinks at the shore and while swimming.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

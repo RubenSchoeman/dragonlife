@@ -7,6 +7,7 @@ extends Scenario
 ## good; one whose horse is killed fights on foot. Back after folding: the
 ## stable is short by both horses.
 ## See docs/design/horses.md, "Cavalry in the garrison".
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

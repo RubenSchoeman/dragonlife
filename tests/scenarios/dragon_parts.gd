@@ -6,6 +6,7 @@ extends AbilityScenario
 ## body with nothing left gives nothing. Bodies and parts come back from a
 ## save. Screenshots: whole, stripped, horn (carried), closeup (a whole and
 ## a stripped body from above), loose (the three parts).
+const TAGS := ["visual"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

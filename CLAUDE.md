@@ -8,7 +8,7 @@
 1. Read `docs/PROGRESS.md` — current phase, next task, known issues.
 2. Read the current phase in `docs/ROADMAP.md` and its design note in `docs/design/` (write the note first if the phase is just starting).
 3. Do the next task. Keep to one phase per session; do not start a new phase late in a session.
-4. Run the tests. After each task: the quick check `tools/check.sh <scenarios>` (unit tests + scenarios of the systems the task touched; add `mp` when networking changed; parts run side by side). That is the default for everyone. After changes to shared code, add the core check `tools/check.sh --tag smoke` (~2 min). To find out how something behaves, probe the live game (`tools/game.sh` / MCP tools) instead of writing a throwaway scenario, and read state as JSON rather than screenshots (`docs/design/testing.md`). **The full `tools/check.sh` is not routine**: not per task, not per pull request, and not automatically at the end of a phase or before `staging` goes into `main`. When Claude judges a full check is needed (see "When to ask for a full check" in `CONTRIBUTING.md`), it says so and why, and runs it only when the owner says yes.
+4. Run the tests. After each task: the quick check `tools/check.sh <scenarios>` (unit tests + scenarios of the systems the task touched; add `mp` when networking changed; parts run side by side). That is the default for everyone. After changes to shared code, add the core check `tools/check.sh --tag smoke` (~40 s). To find out how something behaves, probe the live game (`tools/game.sh` / MCP tools) instead of writing a throwaway scenario, and read state as JSON rather than screenshots (`docs/design/testing.md`). **The full `tools/check.sh` is not routine**: not per task, not per pull request, and not automatically at the end of a phase or before `staging` goes into `main`. When Claude judges a full check is needed (see "When to ask for a full check" in `CONTRIBUTING.md`), it says so and why, and runs it only when the owner says yes.
 5. Commit on the feature branch (one commit per completed task) and push it.
 6. Update `docs/PROGRESS.md` (and tick boxes in `docs/ROADMAP.md`) before ending.
 
@@ -49,7 +49,7 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 | Run the game / open editor | `tools/run.sh` (start menu) or `tools/run.sh -- --seed=<n>` etc. to skip it (saves to `user://saves/seed<n>`; `-- --save=<name>`, `-- --nosave`) / `tools/run.sh --editor` |
 | Everything headless (unit tests + all scenarios + mp test + export; only when asked for, see protocol step 4) | `tools/check.sh` (`-j N` games at once, default 8; times each part → `out/check_times.csv`; logs `out/run/<part>.log`) |
 | Quick check after a task (unit tests + named scenarios) | `tools/check.sh xp upgrade [mp]` |
-| Core check (tagged `smoke`, ~2 min) | `tools/check.sh --tag smoke` |
+| Core check (tagged `smoke`, ~40 s) | `tools/check.sh --tag smoke` |
 | Free disk (out/, old builds; `--all` also .godot/) | `tools/clean.sh` |
 | Refresh the player wiki's tables from `content/` | `tools/wiki.sh` (`--check`: exit 1 if out of date) |
 | Release builds (Linux + Windows) + smoke test | `tools/export.sh` → `build/<version>/` (`--smoke-only`, `--no-smoke`; in check.sh as `export`) |

@@ -10,6 +10,7 @@ extends Scenario
 ## cow by its pen and flies off with it (struck off; its corpse is beef);
 ## away 2 km and back, the counts hold: the dead and run-off stay gone.
 ## See docs/design/farms.md, "Phase 25".
+const TAGS := ["world"]
 
 const ROW: Array[StringName] = [&"cow", &"pig", &"sheep", &"goat", &"chicken", &"chicken"]
 

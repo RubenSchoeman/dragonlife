@@ -11,6 +11,7 @@ extends AbilityScenario
 ## player. "All: go home" sends them back to the nest.
 ## Screenshot: young_follow.
 ## See docs/design/kin.md, "Task c3 — plan".
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 

@@ -4,6 +4,7 @@ extends Scenario
 ## pushed by hand, standing in one place) walks, gallops and climbs; checks
 ## its parts and that its legs move with the gait. With a renderer,
 ## photographs it from the side: `stand`, `walk_0..3`, `run_0..3`, `climb`.
+const TAGS := ["visual"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

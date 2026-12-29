@@ -3,6 +3,7 @@ extends AbilityScenario
 ## sweeps start on a bite, a claw strike and a display; the ability ring
 ## drains with a breath; the status row shows burning, wet, frozen, slowed,
 ## carrying and exhausted in order with timers. Screenshots with the renderer.
+const TAGS := ["visual"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

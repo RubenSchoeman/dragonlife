@@ -10,6 +10,7 @@ extends AbilityScenario
 ## its player. "All: go home" reaches it too.
 ## Screenshots: follow, stay, attack.
 ## See docs/design/kin.md, "Task c3 — plan".
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 

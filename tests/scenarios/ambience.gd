@@ -5,6 +5,7 @@ extends Scenario
 ## loud, higher wind; in a cave: wind, water and birds gone, every sound
 ## echoes, sounds from outside are not heard (play-test 2026-11-15).
 ## Nothing of it is networked; a headless run has none until asked.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

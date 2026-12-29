@@ -3,6 +3,7 @@ extends Scenario
 ## (DragonGait). Walks, then gallops, staying on the ground at its speeds;
 ## with a renderer, photographs each gait from the side across one stride
 ## (`walk_0..5`, `run_0..5`).
+const TAGS := ["visual"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

@@ -1,6 +1,7 @@
 extends Scenario
 ## Phase 1: the loaded voxel terrain matches TerrainShape — ground where it
 ## should be, a real hollow cave, and solid rock next to it.
+const TAGS := ["smoke", "world"]
 
 
 func timeout_seconds() -> float:

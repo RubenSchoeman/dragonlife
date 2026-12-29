@@ -3,6 +3,7 @@ extends Scenario
 ## and mid-stride, to see that legs and tails are joined to the body (owner
 ## request 2026-11-26). Checks each view builds; with a renderer, one
 ## screenshot per kind: `<id>`.
+const TAGS := ["visual"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

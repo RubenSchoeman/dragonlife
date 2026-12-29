@@ -7,6 +7,7 @@ extends AbilityScenario
 ## a deer burning where it hits (shots carry their effect now). As a mud
 ## dragon its shot slows a goat. `hybrid fire` makes it pure again.
 ## Screenshots: steam young beside the player, each hybrid's look.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 

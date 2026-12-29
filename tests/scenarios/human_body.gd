@@ -4,6 +4,7 @@ extends Scenario
 ## human views stands, walks, runs, swings and lies dead; screenshots up
 ## close and beside an adult dragon. Phase 19: a knight (plate, great helm,
 ## lance) stands and thrusts. On the flat test level. See docs/design/humans.md.
+const TAGS := ["visual"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

@@ -6,6 +6,7 @@ extends Scenario
 ## between the ground and the dragon, no plants grow round the foot and a
 ## dig cuts the trunk. With a renderer: pictures near, on the crown and far.
 ## See docs/design/ancient_trees.md.
+const TAGS := ["visual", "world"]
 
 
 func timeout_seconds() -> float:

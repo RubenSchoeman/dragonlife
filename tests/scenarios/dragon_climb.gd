@@ -6,6 +6,7 @@ extends Scenario
 ## shaft's wall and grabs it from the air. See docs/design/climbing.md.
 ## Screenshots: `wall`, `top`, `tree`, `wall_down`, `wall_across`,
 ## `wall_hang`, `wall_side`, `tree_side` (the climbing pose, side branch feature/climb-anims).
+const TAGS := ["world"]
 
 const START_STAGE := &"adult"
 

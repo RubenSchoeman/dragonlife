@@ -3,6 +3,7 @@ extends Scenario
 ## small, slow, flies only a few seconds and cannot breathe; time (fast-forwarded) makes it a
 ## juvenile; `grow` jumps stages; a young dragon's body is left at its size.
 ## Screenshots: one per stage.
+const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

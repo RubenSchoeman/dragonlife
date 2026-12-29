@@ -3,6 +3,7 @@ extends Scenario
 ## seed; `tpcastle` puts the dragon on a wall and in the courtyard, where it
 ## stands on the stone; no plants grow on the footprint; the castle is drawn
 ## (with a renderer) and freed again far away. See docs/design/castles.md.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

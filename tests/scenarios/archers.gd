@@ -3,6 +3,7 @@ extends Scenario
 ## standing still: they stop, draw and shoot; most arrows hit and it loses
 ## health. Three more at 115 m: they shoot too, but most arrows miss. With
 ## a renderer: an archer at full draw. See docs/design/siege.md, "Archer aim".
+const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

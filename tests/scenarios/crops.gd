@@ -5,6 +5,7 @@ extends Scenario
 ## Part 3 (task 4): the console; a dragon eats a ripe wheat plot down to
 ## stubble; away 2 km and a day on, the fields moved on as worked out; at
 ## night the farmers go in. See docs/design/farms.md, "Phase 26".
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

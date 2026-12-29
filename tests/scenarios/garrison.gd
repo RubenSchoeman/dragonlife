@@ -4,6 +4,7 @@ extends Scenario
 ## and `fill` work; killed humans leave corpses (meat) and give XP; far away
 ## they are folded back into the counts, and the dead stay dead on return.
 ## See docs/design/humans.md, "Garrison".
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

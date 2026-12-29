@@ -5,6 +5,7 @@ extends AbilityScenario
 ## out) and freezes the sea into ice; rock spit knocks down the tree it
 ## lands on (gone for climbing, drawn lying, grows back). With a renderer:
 ## pictures of each. See docs/design/kin.md, "Part b".
+const TAGS := ["visual", "world"]
 
 
 func timeout_seconds() -> float:

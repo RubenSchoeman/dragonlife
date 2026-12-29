@@ -6,6 +6,7 @@ extends Scenario
 ## view is hard to follow) and a stone lands only now and then. With a
 ## renderer: the castle shooting at the circling dragon.
 ## See docs/design/siege.md, "Balance (task 4)".
+const TAGS := ["world"]
 
 const RADIUS := 90.0
 const HEIGHT := 25.0

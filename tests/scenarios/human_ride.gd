@@ -7,6 +7,7 @@ extends Scenario
 ## not go into deep water; the use key gets it off (the horse stands there,
 ## tame) and on again; the save keeps the horse; the horse dies and the
 ## rider is thrown (a corpse, the rider hurt, on foot).
+const TAGS := ["world"]
 
 const BODY := "human"
 

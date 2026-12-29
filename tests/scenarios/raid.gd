@@ -8,6 +8,7 @@ extends Scenario
 ## `raid off`: no castle raids the nest, a party out turns home; `raid on`:
 ## the timer is back. The castle cleared: no raids from it, even days on.
 ## Screenshots: march, attack. See docs/design/raids.md.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 

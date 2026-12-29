@@ -7,6 +7,7 @@ extends Scenario
 ## day of the world clock brings one back (one group of 4 survives), the
 ## console `castle regrow` more, knights last; a cleared castle never.
 ## See docs/design/castles.md, "Phase 20 addendum".
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

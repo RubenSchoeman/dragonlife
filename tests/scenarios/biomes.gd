@@ -1,6 +1,7 @@
 extends Scenario
 ## Phase 1: every biome exists near spawn, the debug commands reach it, and
 ## the terrain loads there. Takes a screenshot of each with a real renderer.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

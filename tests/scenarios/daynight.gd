@@ -1,6 +1,7 @@
 extends Scenario
 ## Phase 1: day/night cycle. The clock runs, the debug commands set it, and
 ## (with a renderer) the light follows it.
+const TAGS := ["world"]
 
 
 func run() -> void:

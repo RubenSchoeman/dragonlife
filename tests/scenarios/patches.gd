@@ -6,6 +6,7 @@ extends AbilityScenario
 ## walks on it instead of swimming and falls in when it goes. A breath and a
 ## shot whose ability names a patch lay it where they meet land or water.
 ## With a renderer: pictures of frost on the land and ice on the sea.
+const TAGS := ["visual", "world"]
 
 
 func timeout_seconds() -> float:

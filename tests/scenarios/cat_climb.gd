@@ -5,6 +5,7 @@ extends Scenario
 ## (`catclimb down`). Then at an ancient tree (`tptree foot`) it climbs the
 ## trunk to the crown floor and starts back down. Screenshots: `plain`,
 ## `trunk`, `crown`.
+const TAGS := ["world"]
 
 const START_STAGE := &"adult"
 

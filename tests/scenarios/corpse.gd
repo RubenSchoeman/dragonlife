@@ -4,6 +4,7 @@ extends Scenario
 ## with held F (food fills, the corpse shrinks and goes). Then rotting: a
 ## corpse lying about and one being carried both rot away at `rot_at`. With a
 ## screen, every animal's corpse is drawn on its side and screenshotted.
+const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

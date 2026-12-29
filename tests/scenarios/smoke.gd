@@ -1,5 +1,6 @@
 extends Scenario
 ## Checks that the project boots, autoloads work and the voxel add-on is loaded.
+const TAGS := ["world"]
 
 
 func run() -> void:

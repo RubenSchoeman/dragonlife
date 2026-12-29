@@ -7,6 +7,7 @@ extends Scenario
 ## down the farm road (`road walk`) keeps to it and stops at the farm's
 ## gate; a walker goes road_speed × its walk on it.
 ## See docs/design/farms.md, "As built — Phase 24".
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

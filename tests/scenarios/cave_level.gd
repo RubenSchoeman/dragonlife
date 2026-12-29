@@ -5,6 +5,7 @@ extends Scenario
 ## enough to count as a cave; it walks along a narrow tunnel; as a hatchling
 ## it walks a crawl tunnel an adult cannot fit. Screenshots (with a display):
 ## `hub`, `grand`, `crawl`.
+const TAGS := ["smoke"]
 
 const CAVE_LEVEL := 1
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

@@ -5,6 +5,7 @@ extends Scenario
 ## sends its horse off wild; a horse killed leaves its rider fighting on
 ## foot.
 ## See docs/design/horses.md, "Mounted humans".
+const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

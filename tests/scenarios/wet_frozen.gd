@@ -3,6 +3,7 @@ extends AbilityScenario
 ## that swims is put out and stays wet; a new burn while wet lasts half as
 ## long; wet ground wets, lava dries; frost freezes, mud only slows; the
 ## owner's status copy (Session.local_status) follows.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

@@ -9,6 +9,7 @@ extends AbilityScenario
 ## (the server's terrain and the voxels agree; screenshots `slope`,
 ## `levelled`). Task 5: the nest report's Flatness line gets better.
 ## Screenshots (renderer only): wind-up, contact, follow-through.
+const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

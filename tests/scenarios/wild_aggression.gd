@@ -5,6 +5,7 @@ extends AbilityScenario
 ## kills a much smaller dragon in its territory with claw, teeth and its
 ## ability; a juvenile flees from an adult; `wild calm` switches it all
 ## off. Screenshots: warning, attack, fleeing.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

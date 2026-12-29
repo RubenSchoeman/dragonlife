@@ -8,6 +8,7 @@ extends Scenario
 ## eight orders, an order is taken, a mating call to it is refused.
 ## Screenshots: menu, icon, family_menu.
 ## See docs/design/kin.md, "Task c2 — plan".
+const TAGS := ["visual"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

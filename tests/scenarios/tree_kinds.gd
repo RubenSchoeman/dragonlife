@@ -5,6 +5,7 @@ extends Scenario
 ## renderer: a picture of each kind from the side and of its crown.
 ## Pick kinds: tools/screenshot.sh tree_kinds -- --kinds=baobab,banyan
 ## See docs/design/ancient_trees.md, "Phase 30b".
+const TAGS := ["visual", "world"]
 
 ## Cells searched outward from the start for each kind.
 const SEARCH := 40

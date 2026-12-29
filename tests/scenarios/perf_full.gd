@@ -10,6 +10,7 @@ extends Scenario
 ## (`tools/screenshot.sh perf_full`), where they are held to the budgets in
 ## docs/DECISIONS.md; headless it checks the server's own parts against
 ## theirs (the game logic must leave the frame to drawing).
+const TAGS := ["visual", "world"]
 
 const START_STAGE := &"juvenile"
 const BUDGET_AVG_MS := 8.0

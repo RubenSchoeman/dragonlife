@@ -2,6 +2,7 @@ extends Scenario
 ## Phase 6: Mouse 1 bites (a rabbit dies and is carried), grips a living
 ## deer until it dies, carries the corpse in flight (a heavy load climbs
 ## slower), drops it on release; with nothing to bite it grabs a tree and climbs it (docs/design/climbing.md).
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

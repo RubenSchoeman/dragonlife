@@ -6,6 +6,7 @@ extends Scenario
 ## second process (`--phase=2`) on the same save and read its result.
 ## Phase 2 checks that seed, time, settings, the player's place and every
 ## edit came back, then quits (which saves again: checked by phase 1).
+const TAGS := ["smoke", "world"]
 
 const SAVE := "scenario_save_reload"
 

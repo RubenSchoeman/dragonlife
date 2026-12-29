@@ -2,6 +2,7 @@ extends Scenario
 ## Phase 5: flapping and running cost stamina. The dragon flaps until it is
 ## exhausted, cannot climb any more, glides down, rests, and can fly again.
 ## Exhausted dragons cannot run; digging needs stamina.
+const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

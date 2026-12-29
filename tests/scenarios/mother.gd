@@ -4,6 +4,7 @@ extends Scenario
 ## hatchling eats it; she drives off a wolf; when her young one is grown she
 ## leaves, and a new egg brings a mother back.
 ## Screenshots: guard, food, wolf.
+const TAGS := ["world"]
 
 const START_STAGE := &"egg"
 

@@ -4,6 +4,7 @@ extends Scenario
 ## where it stands on what is there; no plants grow on the yard, its ramp or
 ## its plots; the farm is drawn (with a renderer) and freed again far away.
 ## See docs/design/farms.md.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

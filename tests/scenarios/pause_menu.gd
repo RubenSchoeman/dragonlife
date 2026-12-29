@@ -7,6 +7,7 @@ extends Scenario
 ## saves first; Main menu saves and goes back to the start menu. Then the
 ## save hosted from Load: the menu does not pause a shared game.
 ## Real renderer: `tools/screenshot.sh pause_menu` (open, hosted).
+const TAGS := ["visual"]
 
 const MENU := true
 const WORLD := "Scenario Pause"

@@ -4,6 +4,7 @@ extends AbilityScenario
 ## of one of them (both bodies come up in a few eggs), and eats the young
 ## foods of both parents' species. A mate of its own species gives pure
 ## fire young. See docs/design/kin.md, "Lineage".
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 

@@ -4,6 +4,7 @@ extends Scenario
 ## build there (hold it); in a hollow dug into the same land it can. Too
 ## young, it cannot. A second nest replaces the first. Other species want
 ## other places. Screenshots: report, built.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"earth"
 

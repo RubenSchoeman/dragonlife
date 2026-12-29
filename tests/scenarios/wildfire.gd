@@ -10,6 +10,7 @@ extends AbilityScenario
 ## after a few in-game days; rain puts fires out.
 ## With a renderer: pictures of the burning forest (by day and lit up at
 ## night) and of charred trunks.
+const TAGS := ["visual", "world"]
 
 
 func timeout_seconds() -> float:

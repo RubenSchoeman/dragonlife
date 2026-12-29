@@ -4,6 +4,7 @@ extends Scenario
 ## water near); the hatchling can walk to the water and drink; a death
 ## leaves the body and starts a new egg in the nest (a dead egg leaves
 ## nothing). Screenshots: nest_egg, nest_hatchling, nest_new_egg.
+const TAGS := ["world"]
 
 const START_STAGE := &"egg"
 

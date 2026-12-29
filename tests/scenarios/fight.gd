@@ -6,6 +6,7 @@ extends AbilityScenario
 ## hurt but alive. Its body lies there: the player eats from it and tears a
 ## part off it; no dragon lives in that territory for a while.
 ## Screenshots: fight, won.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

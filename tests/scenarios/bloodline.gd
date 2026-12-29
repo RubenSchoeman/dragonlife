@@ -11,6 +11,7 @@ extends AbilityScenario
 ## line ends: it starts again at the start stage, generation 1, its nest is
 ## given up and the mate leaves. Phase 2 quits (saving) and phase 1 reads
 ## the saved generation back.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 const SAVE := "scenario_bloodline"

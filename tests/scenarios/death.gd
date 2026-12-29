@@ -2,6 +2,7 @@ extends Scenario
 ## Phase 5: a dragon at zero health dies, lies on its side ignoring input,
 ## and comes back at the spawn point with full vitals after 5 s (or at once
 ## with `respawn`), leaving its dead body behind. Hard landings hurt; gentle ones do not; starving kills.
+const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

@@ -6,6 +6,7 @@ extends AbilityScenario
 ## a burning deer and a cooked corpse.
 ## Recharge: a portion of lizard meat and a fire pepper bush (volcanic)
 ## eaten bare refill the bar; plain meat does not.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

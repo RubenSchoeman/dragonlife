@@ -8,6 +8,7 @@ extends AbilityScenario
 ## mate is its parent now ("parent_of" in its record), and when the player
 ## is grown (console `grow adult`) the parent leaves the nest, which stays
 ## the player's, and the player may court again.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 ## Time runs this much faster than normal while the egg is watched, and

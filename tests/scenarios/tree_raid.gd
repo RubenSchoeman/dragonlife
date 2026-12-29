@@ -4,6 +4,7 @@ extends Scenario
 ## crown floor and go for the eggs. To keep the test short the raiders are
 ## put by the tree when they set out and the tree's climb is made 10 times
 ## faster. See docs/design/ancient_trees.md, decision 10.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 const FAST := 10.0

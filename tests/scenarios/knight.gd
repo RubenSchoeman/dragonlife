@@ -6,6 +6,7 @@ extends AbilityScenario
 ## adult fighting one (a bot: run at it, bite and claw whenever in reach)
 ## kills it but takes a beating; a juvenile loses.
 ## See docs/design/humans.md, "Knights".
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

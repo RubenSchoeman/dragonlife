@@ -1,6 +1,7 @@
 extends Scenario
 ## Phase 6: a dragon eats from a berry bush (held F) until it is bare; the
 ## bush grows back over time.
+const TAGS := ["world"]
 
 
 func timeout_seconds() -> float:

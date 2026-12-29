@@ -11,6 +11,7 @@ extends AbilityScenario
 ## and comes back when taken out of the game; the nest cannot be given up
 ## while it holds young. Grown to an adolescent it leaves the nest.
 ## Screenshots: eggs, hatchling.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
 

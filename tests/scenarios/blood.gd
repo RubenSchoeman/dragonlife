@@ -3,6 +3,7 @@ extends Scenario
 ## animal throws a burst of red pixels from it, whoever struck; a body bleeds
 ## at most every BloodRules.EVERY s (breath hurts every few ticks); starving
 ## does not bleed. Screenshot: spatter. See docs/design/fauna.md, "Blood".
+const TAGS := ["visual"]
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().

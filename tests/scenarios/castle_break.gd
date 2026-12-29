@@ -5,6 +5,7 @@ extends AbilityScenario
 ## hurt. Rock spit breaks a second piece in a few shots; fire breath wears a
 ## third. The dragon then lands on the rubble, not the old wall top.
 ## See docs/design/castles.md, "Phase 20 addendum".
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"earth"
 ## Outward normal of each side in the castle's frame (CastleSegment.side).
