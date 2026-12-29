@@ -3,7 +3,10 @@ extends Scenario
 ## nest; when the egg hatches she fetches food and lays it in the nest, the
 ## hatchling eats it; she drives off a wolf; when her young one is grown she
 ## leaves, and a new egg brings a mother back.
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const START_STAGE := &"egg"
 
@@ -38,9 +41,9 @@ func run() -> void:
 	check(session.dragons.get(md.net_id) == md, "known to the session like any dragon")
 	check(_flat(md.global_position, nest) > 200.0, "She starts far away (%.0f m)" % _flat(md.global_position, nest))
 	check(md.motion.mode == DragonMode.AIR and md.motion.flapping, "flying")
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	check(await _until(func() -> bool: return m.brain.state == MotherBrain.State.GUARD, 60.0), "She lands and guards (%s)" % m.brain.state_name())
-	note("arrive_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("arrive_seconds", (game_msec() - t0) / 1000.0)
 	check(md.motion.mode == DragonMode.GROUND, "on the ground (%s)" % DragonMode.NAMES[md.motion.mode])
 	check(_flat(md.global_position, nest) < MotherBrain.POST_DISTANCE + 2.0, "beside the nest (%.1f m)" % _flat(md.global_position, nest))
 	var ground := world().shape.height_at(md.global_position.x, md.global_position.z)
@@ -59,7 +62,7 @@ func run() -> void:
 	session.world.clock.time_scale = 1.0
 	check(d.stage.id == &"hatchling", "The egg hatches (%s)" % d.stage.id)
 	check(await _until(func() -> bool: return m.brain.state == MotherBrain.State.FORAGE_OUT, 5.0), "She flies out for food (%s)" % m.brain.state_name())
-	t0 = Time.get_ticks_msec()
+	t0 = game_msec()
 	var furthest := [0.0]
 	var seen_carrying := [false]
 	var delivered := await _until(func() -> bool:
@@ -67,7 +70,7 @@ func run() -> void:
 		if m.item_id != 0 and world().items.carried_by(md.net_id) != null:
 			seen_carrying[0] = true
 		return m.deliveries > 0, 120.0)
-	note("forage_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("forage_seconds", (game_msec() - t0) / 1000.0)
 	note("forage_furthest", furthest[0])
 	check(delivered, "She brings food back (%s)" % m.brain.state_name())
 	check(main().session.cues.count(&"mother_call") >= 1, "and calls (%s)" % [main().session.cues.played])
@@ -91,8 +94,8 @@ func run() -> void:
 	# The hatchling walks to it and eats.
 	DebugConsole.execute("setvital food 3")
 	var before := d.vitals.food.value
-	t0 = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 20000 and world().items.items.has(food.id) and d.mouth().distance_to(food.position) > FeedRules.FOOD_REACH * 0.7:
+	t0 = game_msec()
+	while game_msec() - t0 < 20000 and world().items.items.has(food.id) and d.mouth().distance_to(food.position) > FeedRules.FOOD_REACH * 0.7:
 		await get_tree().physics_frame
 		var to := food.position - d.global_position
 		d.input.look_yaw = atan2(-to.x, -to.z)
@@ -142,8 +145,8 @@ func run() -> void:
 
 ## Waits until `done` returns true; false after `seconds`.
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame

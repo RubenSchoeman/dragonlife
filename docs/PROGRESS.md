@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more". Branch feature/test-level-more (from feature/test-overhaul): moving full-world scenarios to test levels, group by group. Done: wild dragons (5 of 6), ancient trees (5 of 6). Next group, owner to pick: mother/new life (life, mother, new_game, dragon_combat) or castle + farm + road (~27 scenarios with tree_raid, phase-sized). Push and tell the owner to open a pull request when a group is done. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more". Branch feature/test-level-more (from feature/test-overhaul): moving full-world scenarios to test levels, group by group. Done: wild dragons (5 of 6), ancient trees (5 of 6), mother/new life (4 of 4). Next, owner to pick: the castle + farm + road group (~28 scenarios with tree_raid; phase-sized, write a design note first), or a placed territory for wild_dragon, or the FaunaService wall-clock check. The owner opens a pull request for this branch once feature/test-overhaul is in staging. Tell me when to clear the context again.
 ```
 
 ## Branch `feature/test-level-more` (2026-12-29, from `feature/test-overhaul`: more scenarios off the full world)
@@ -36,6 +36,19 @@ All five side by side: 14 s at `-j 8`. `chased` and `wild_aggression` were FLAKY
 | **Total** | **307** | **39** |
 
 All 94 scenarios off the full world + 1592 unit tests green twice after the change, 113 s each at `-j 8`. `world` tags 63 → 58. `tree_raid` stays with the castle group (it needs a castle near the tree).
+- [x] Mother / new life: `life`, `mother`, `new_game`, `dragon_combat` on the test level, each 3/3 green. New level content: an oasis pool just north of the desert (240, 100), so the fire nest site has water within 120 m (`NestSites`) and the hatchling walks to it; the fire nest moved from its dry fallback to beside the oasis. Scenario fixes: life's own time-scale constant `FAST` renamed `TIME_SCALE` (it clashed); new_game asks for the earth nest (the plains patch) instead of the ice one (no ice home on the test level); dragon_combat moves the NPC 10 m off through its pilot before the water jet (on flat ground the crosshair stopped on the back of an adult 4.5 m off and the jet pointed down past it; the scenario's geometry, not a game bug). Unit test: the fire nest site is in the desert with the oasis near.
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| life | 117.7 | 9.4 |
+| mother | 115.5 | 8.7 |
+| new_game | 58.1 | 6.5 |
+| dragon_combat | 35.8 | 5.6 |
+| **Total** | **327** | **30** |
+
+All 98 scenarios off the full world + 1592 unit tests green twice after the oasis, 117 s each at `-j 8`. `world` tags 58 → 54.
+
+Branch total so far: 14 scenarios moved, 1105 s → 115 s by their own times; 54 of 152 scenarios still on the full world.
 - [ ] `wild_dragon` stays on the full world: it tests the seed's territory map (`Territories`), and the test level has no territories (`wild`: "No territory within 4 km"). Moving it needs a placed territory on the test level.
 - Seen in passing: `FaunaService` (`src/life/fauna_service.gd:406`, `:489`) reads the wall clock (`Time.get_ticks_msec`) for gameplay, as the hunt sense did; under FAST that runs slower than game time. Not looked into.
 

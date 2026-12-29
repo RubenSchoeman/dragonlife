@@ -63,13 +63,16 @@ const POOL_CENTRE := Vector2(0.0, 130.0)
 ## A second pool of the same profile 200 m south of the great oak (the
 ## ancient trees' row): water for a nest in its crown.
 const TREE_POOL_CENTRE := Vector2(0.0, -2400.0)
-const POOL_CENTRES: Array[Vector2] = [POOL_CENTRE, TREE_POOL_CENTRE]
+## An oasis just north of the desert patch: its water reaches into the
+## patch, so a fire nest there has water within NestSites.WATER_RANGE.
+const OASIS_CENTRE := Vector2(240.0, 100.0)
+const POOL_CENTRES: Array[Vector2] = [POOL_CENTRE, TREE_POOL_CENTRE, OASIS_CENTRE]
 const POOL_PROFILE: Array[Vector2] = [Vector2(20.0, -10.0), Vector2(26.0, -1.5), Vector2(36.0, 0.5), Vector2(58.0, GROUND)]
 ## Patches of other climate, each classified by the real rule
 ## (BiomeSet.classify) into the biome named: x/z rectangle (centre, half
 ## size) and its temperature and moisture. The desert patch is warm and dry:
 ## a fire dragon's home, so `nest spot` finds a nest there (water: the
-## pool, under 300 m away). The plains patch holds the great oak and the
+## oasis on its north edge). The plains patch holds the great oak and the
 ## tree pool: an earth (or any plains) dragon's land for a nest in its crown.
 ## A zone's biome copy matches only its zone's moisture (biomes()), so give
 ## each zone a moisture of its own, apart from MOISTURE by 0.1 or more.

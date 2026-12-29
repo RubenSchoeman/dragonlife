@@ -27,6 +27,7 @@ plants and a lone oak (`feature/test-level-features`, 2026-12-29).
 | reeds | (≈ 31, 124 … 136) | Three reeds in the pool's east shallows | Water plants |
 | oak | (−70, −80) north-west | One oak, scale 2.2 (a ≈ 10 m climbable trunk) | Climbing a tree, setting a tree alight, cats resting |
 | ancient trees | great oak (0, −2600) north; elder oak, giant fir, banyan, baobab, bald cypress, ashen giant in a row east (x 1300 … 6500, z −2600) | One of each kind (`TestLevelShape.ANCIENT_TREES`, placed through `TerrainShape.placed_ancient_trees`), past the view distance from the spawn: reach them with `tptree` | Climbing, cats, nests in a crown, every kind's shape |
+| oasis | (240, 100), just north of the desert | A pool of the first one's profile; its water reaches into the desert's north edge | Water within 120 m of the fire nest (`NestSites.WATER_RANGE`) |
 | plains patch + tree pool | (−400 … 400, −2950 … −2150) round the great oak; a second pool at (0, −2400) | Classified as the plains (moisture 0.3); the pool as the first | An earth (or any plains) dragon's nest in the great oak's crown, water under 300 m |
 | open ground | (100, 0) east | Flat, 40 m or more from all of the above | `Scenario.open_ground()` |
 

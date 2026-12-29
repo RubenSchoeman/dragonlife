@@ -51,6 +51,10 @@ func test_desert_patch_is_the_desert_and_the_rest_is_bare() -> void:
 	var nest := NestDef.of(&"fire")
 	var s := shape.sample(240.0, 0.0)
 	assert_gte(s[1], nest.temperature_min, "warm enough for a fire nest")
+	var site := NestSites.search(shape, biomes, fire.home_biomes)
+	assert_eq(biomes.biome_at(shape, site.x, site.y).id, &"desert", "the fire nest is in the desert patch")
+	assert_true(NestSites.has_water_near(shape, site), "with the oasis near (%s)" % site)
+	assert_lt(shape.find_water(site, 0.5).distance_to(TestLevelShape.OASIS_CENTRE), 60.0, "its water is the oasis")
 
 
 func test_plains_patch_round_the_great_oak_with_its_pool() -> void:
