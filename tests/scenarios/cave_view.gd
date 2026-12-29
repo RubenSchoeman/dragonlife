@@ -101,6 +101,8 @@ func run() -> void:
 		check(sky.environment.ambient_light_energy >= NightVisionRules.AMBIENT * 0.95,
 				"The ambient light is lifted (%.2f)" % sky.environment.ambient_light_energy)
 		check(sky.environment.adjustment_enabled, "Colour is taken out")
+		check(sky.environment.fog_density < SkyRig.CAVE_FOG_DENSITY * 0.6,
+				"The cave fog is thinned to the reach (%.4f)" % sky.environment.fog_density)
 	if not is_headless():
 		await screenshot("wall_on")
 	nv.darkness_override = 0.0
@@ -119,6 +121,7 @@ func run() -> void:
 		await wait_physics_frames(5)
 	d = dragon()
 	note("reach", "%.0f -> %.0f m" % [reach, d.def.night_range])
+	check(reach >= 59.0, "A hatched dragon sees about 60 m (%.0f)" % reach)
 	check(d.def.night_range > reach * 1.5, "Night eyes reaches further (%.0f -> %.0f m)" % [reach, d.def.night_range])
 	check(d.def.night_sight > 1.5, "and sees more brightly (%.2f)" % d.def.night_sight)
 	nv.darkness_override = -1.0

@@ -17,24 +17,10 @@ var strength := 0.0
 ## Set to force how dark it is (scenarios); < 0 = from the clock and caves.
 var darkness_override := -1.0
 
-var _light: OmniLight3D
-
 
 func _init(p_dragon: Dragon = null, p_world: World = null) -> void:
 	dragon = p_dragon
 	world = p_world
-
-
-func _ready() -> void:
-	if World.has_visuals():
-		_light = OmniLight3D.new()
-		_light.name = "NightLight"
-		_light.light_color = NightVisionRules.TINT
-		_light.shadow_enabled = false
-		_light.light_specular = 0.0
-		_light.omni_attenuation = 1.5
-		_light.visible = false
-		add_child(_light)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -76,19 +62,15 @@ func _process(delta: float) -> void:
 		world.sky.night_vision = strength
 		world.sky.night_sight = d.night_sight
 		world.sky.night_range = d.night_range
-	if _light != null:
-		_light.visible = strength > 0.001
-		if _light.visible:
-			_light.light_energy = NightVisionRules.light_energy(strength, d.night_sight)
-			_light.omni_range = d.night_range
-			var at := dragon.model.eye_position() if dragon.model != null \
-					else dragon.global_position + Vector3.UP * d.leg_length * 2.0
-			_light.global_position = at
+	if World.has_visuals():
+		RenderingServer.global_shader_parameter_set(&"night_vision", strength)
 
 
 func _exit_tree() -> void:
 	if world != null and is_instance_valid(world) and world.sky != null:
 		world.sky.night_vision = 0.0
+	if World.has_visuals():
+		RenderingServer.global_shader_parameter_set(&"night_vision", 0.0)
 
 
 ## Line for the console and scenarios.

@@ -21,10 +21,12 @@ An ability every hatched dragon has: **G** (`night_vision` action, rebindable) t
 
 What it does (`NightVisionRules`, applied by `NightVision` through `SkyRig`):
 - The eyes adjust over 0.6 s (`level`). It shows only in the dark: strength = level × smoothstep of darkness, darkness = max(1 − daylight, how far in a cave the camera is). On a bright day it does nothing.
-- The ambient light is raised to at least `AMBIENT` × sight (0.9 at sight 1) and tinted grey-green; colour saturation drops to 45 %.
-- The fog is thinned to the reach (density at most 1.2 / reach): beyond the reach things fade into the dark.
-- A light round the head (no shadows, no specular) of range = reach lights the near rock.
+- The ambient light is raised to at least `AMBIENT` × sight (0.9 at sight 1) in a neutral grey; colour saturation drops to 80 %.
+- Cave rock and cave decor take that ambient light again: their shaders cut sky light underground to 4 % (`AO`), and the `night_vision` shader global (set to the strength each frame) lifts that cut.
+- The fog is thinned to the reach (density at most 0.7 / reach, so about half faded at the reach): beyond it things fade into the dark.
 
-**Upgrade "Night eyes"** (`content/upgrades/night_eyes.tres`, group `night`, +20 % a rank, 5 a tier): raises `DragonDef.night_sight` (brightness) and `night_range` (reach, 30 m as hatched; the U menu shows the reach). Like every upgrade it follows `UpgradeRules` (ratios, tiers).
+Owner play-test 2026-12-29 (first version): it was too green, it only changed the colour of the dragon's glow and did not see further. Causes: the terrain shader's underground `AO` swallowed the ambient lift; at a 30 m reach the night-vision fog came out thicker than the cave fog, so the fog did not change; a tinted light round the head recoloured the glow. Fixed as above; the head light was dropped and the base reach doubled to 60 m.
+
+**Upgrade "Night eyes"** (`content/upgrades/night_eyes.tres`, group `night`, +20 % a rank, 5 a tier): raises `DragonDef.night_sight` (brightness) and `night_range` (reach, 60 m as hatched; the U menu shows the reach). Like every upgrade it follows `UpgradeRules` (ratios, tiers).
 
 Console `nightvision [on|off|show|dark <0..1>]`. Scenario `cave_view`. Unit tests `test_night_vision_rules`, `test_head_clearance`, `test_dragon_animator` (neck pull), `test_upgrade_rules` (Night eyes).

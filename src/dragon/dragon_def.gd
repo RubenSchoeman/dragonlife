@@ -178,7 +178,7 @@ extends BodyDef
 ## how far it reaches (m). Not scaled by the stage; the Night eyes upgrade
 ## raises both. docs/design/night_vision.md.
 @export var night_sight := 1.0
-@export var night_range := 30.0
+@export var night_range := 60.0
 
 
 @export_group("Combat")

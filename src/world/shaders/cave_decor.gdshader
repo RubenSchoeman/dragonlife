@@ -6,6 +6,8 @@ shader_type spatial;
 uniform vec3 albedo : source_color = vec3(0.5);
 uniform vec3 glow : source_color = vec3(0.0);
 uniform float glow_energy = 0.0;
+// The local player's night vision (docs/design/night_vision.md).
+global uniform float night_vision;
 // As terrain.gdshader's CAVE_AMBIENT.
 const float CAVE_AMBIENT = 0.04;
 
@@ -13,7 +15,7 @@ void fragment() {
 	ALBEDO = albedo;
 	ROUGHNESS = glow_energy > 0.0 ? 0.35 : 0.9;
 	EMISSION = glow * glow_energy;
-	AO = CAVE_AMBIENT;
+	AO = mix(CAVE_AMBIENT, 1.0, night_vision);
 	AO_LIGHT_AFFECT = 0.0;
 }
 

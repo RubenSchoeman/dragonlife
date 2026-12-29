@@ -24,6 +24,9 @@ global uniform vec4 world_map_rect;
 
 // 0 dry .. 1 soaked (WeatherLayer): darker, a little shiny.
 global uniform float weather_wet;
+// The local player's night vision (NightVision): 0 off .. 1 full; gives
+// cave faces their sky light back (docs/design/night_vision.md).
+global uniform float night_vision;
 
 varying vec3 v_world_pos;
 // Underground (docs/design/caves.md, "Darkness"): 0 open .. 1 no sun and no
@@ -136,7 +139,7 @@ void fragment() {
 	ROUGHNESS = 1.0 - 0.45 * v_wet;
 	SPECULAR = 0.1 + 0.25 * v_wet;
 	// Sky light fades out underground (ambient only: AO_LIGHT_AFFECT = 0).
-	AO = mix(1.0, CAVE_AMBIENT, v_dark);
+	AO = mix(1.0, mix(CAVE_AMBIENT, 1.0, night_vision), v_dark);
 	AO_LIGHT_AFFECT = 0.0;
 }
 

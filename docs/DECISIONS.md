@@ -1390,5 +1390,5 @@ Design note: `docs/design/gecko_climb.md`.
 |---|---|---|
 | First-person view in walls | The eye is swept as a 0.15 m sphere from inside the collision capsule to the head and stops at the terrain (`HeadClearance`) | The head does not collide, so posing alone cannot promise the view stays out of rock; the sweep can |
 | The head itself | The local dragon's neck pulls in (bone offsets shrink to 35 %) while the snout would be in the terrain, and stretches out once clear | Owner: keep the head from clipping; cheap (sphere casts for one dragon), no neck physics |
-| Night vision | Key G, free toggle for every hatched dragon; a view on this machine only (ambient light, fog, saturation, a light round the head), not networked | It changes only what this player sees; no new protocol or save state |
+| Night vision | Key G, free toggle for every hatched dragon; a view on this machine only (neutral ambient light, also on cave rock through the `night_vision` shader global; fog thinned to a 60 m reach; a little less colour), not networked; owner play-test: not green, must see further | It changes only what this player sees; no new protocol or save state |
 | Its upgrade | Night eyes (group `night`): +20 % a rank to brightness and reach | Owner: an ability that can be upgraded; same ratio system as the other upgrades |
