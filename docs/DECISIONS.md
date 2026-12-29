@@ -1437,3 +1437,13 @@ Measured on the reference machine (GTX 1080 Ti), real renderer. `flythrough` (60
 | Decision | Choice | Why |
 |---|---|---|
 | A player's heading in flight | Eases toward the look at 8/s (`DragonMotion.AIR_TURN_EASE`), within the air turn rate; on the ground, swimming and for bots unchanged | A slow mouse moves the look by whole counts, unevenly per tick; the heading followed each tick exactly, so the turn rate (which sets the bank and the tail's swing) jumped. Measured (`air_turn_smooth`, 1.5 counts a frame): bank change per frame 0.0128 → 0.0026 rad, heading rate jitter 0.128 → 0.016 rad/s, same mean turn. The cost: the heading trails a turning look by its rate / 8 (0.06 rad at 0.5 rad/s) |
+
+## Testing overhaul 2026-12-29 (`feature/test-bridge`): live-game bridge
+
+| Decision | Choice | Why |
+|---|---|---|
+| How Claude drives a running game | Our own bridge: the `TestBridge` autoload (`--bridge[=port]`, TCP on 127.0.0.1, one JSON line per request), `tools/game.sh`, and a stdlib Python MCP server (`tools/mcp/dragonlife_mcp.py`, `.mcp.json`). docs/design/test_bridge.md | The third-party Godot MCP servers do not fit: godot-mcp-pro, Beckett and GDAI need the editor open; Coding-Solo/godot-mcp only runs the project and reads its log; godot-mcp-runtime needs a display and knows none of our ~112 console commands or state. Ours is ~900 lines, no new dependency, reuses `DebugConsole`, and works headless |
+| What Claude looks at | JSON (`state`, `cmd`, `eval`) first; `shot` (640×360 PNG, windowed only) when the picture itself is the question | A screenshot costs ≈ 1,500 tokens and is imprecise; JSON is exact and ≈ 100–800 tokens |
+| Threads | The socket is polled in `_process`; every op runs on the main thread | No locking around game state; same as the console (ServerConsole reads stdin on a thread but runs commands deferred for the same reason) |
+| `eval` | Godot `Expression` over `main`, `session`, `world`, `dragon`, `body`, `tree`; debug builds only | Reaches any field without a new console command; kept out of release builds |
+| Scenarios | Unchanged; `run_scenario` is offered as an MCP tool beside the live game | Scenarios are the regression suite; the bridge is for exploring |

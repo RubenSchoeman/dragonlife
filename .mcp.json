@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "dragonlife": {
+      "command": "python3",
+      "args": ["tools/mcp/dragonlife_mcp.py"]
+    }
+  }
+}
