@@ -5,8 +5,27 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. Branch feature/test-overhaul is complete and pushed: testing overhaul, full check baseline 1517 s (was 5547 s), the far-free-camera regression fixed. The owner opens a pull request into staging. Next: pick the next task from docs/PROGRESS.md and docs/ROADMAP.md (open: the 3 flaky full-world scenarios, test_sound_synth bake-time limit under load, moving more of the 68 full-world scenarios to test levels). Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more". Branch feature/test-level-more (from feature/test-overhaul): moving full-world scenarios to test levels, group by group. Wild dragons done (5 of 6). Next group, owner to pick: ancient tree (human_climb, cat_climb, tree_kinds, tree_nest, tree_raid, ancient_tree; needs a placed ancient tree), mother/new life (life, mother, new_game, dragon_combat), or castle + farm + road (~27 scenarios, phase-sized). Push and tell the owner to open a pull request when a group is done. Tell me when to clear the context again.
 ```
+
+## Branch `feature/test-level-more` (2026-12-29, from `feature/test-overhaul`: more scenarios off the full world)
+
+The 68 full-world scenarios by what the test level lacks (seconds from the full check at `-j 8`): castle + farm + road ~27 (~1600 s), wild dragons 6 (~640 s), ancient tree 6 (~300 s), mother / new life 4 (~330 s); the rest truly need the world (worldgen, biomes, flora, water, weather, clouds, sky, grass, caves, flythrough, perf, save_reload, fauna_spawn) or are already short. Owner picked wild dragons first.
+
+- [x] Wild dragons: `chased`, `wild_aggression`, `fight`, `wild_hunt`, `nest_danger` on the test level (TEST_LEVEL + FAST, `world` tag dropped, `game_msec()` timing), each 3/3 green. No new level content: `WildDragonService.spawn_at` puts the lair anywhere. The lairs of chased, wild_aggression and fight sit on open ground at (120, 200) (`LAIR_FROM_OPEN_GROUND`): at the spawn the pillar (30, 0) stood on the chase line and under the player 30 m east. wild_hunt drinks at the pool; nest_danger's fire egg is in the desert nest.
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| chased | 140.2 | 11.4 |
+| nest_danger | 101.0 | 9.1 |
+| wild_hunt | 87.4 | 10.8 |
+| wild_aggression | 79.5 | 8.9 |
+| fight | 62.8 | 5.5 |
+| **Total** | **471** | **46** |
+
+All five side by side: 14 s at `-j 8`. `chased` and `wild_aggression` were FLAKY in the full check. `world` tags 68 → 63. `--tag smoke` green (40 s, 1590 unit tests).
+- [ ] `wild_dragon` stays on the full world: it tests the seed's territory map (`Territories`), and the test level has no territories (`wild`: "No territory within 4 km"). Moving it needs a placed territory on the test level.
+- Seen in passing: `FaunaService` (`src/life/fauna_service.gd:406`, `:489`) reads the wall clock (`Time.get_ticks_msec`) for gameplay, as the hunt sense did; under FAST that runs slower than game time. Not looked into.
 
 ## Full check baseline after the testing overhaul (2026-12-29, branch `feature/test-overhaul`)
 

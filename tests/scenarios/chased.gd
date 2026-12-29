@@ -6,7 +6,13 @@ extends AbilityScenario
 ## the chase up and goes home. A fire adult catches it (accepted 2026-11-16:
 ## a juvenile's wings tire twice as fast since the 2026-11-15 play-test, and
 ## the fire breath reaches it). A juvenile that stays is killed.
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
+## The lair on the test level: open ground south-east, nothing in the way
+## for hundreds of metres east (the pillar by the spawn was).
+const LAIR_FROM_OPEN_GROUND := Vector2(20.0, 200.0)
 
 const START_STAGE := &"juvenile"
 ## How far from the lair the juvenile lands (m): inside the adult's sight.
@@ -28,7 +34,7 @@ func run() -> void:
 	var s := session()
 	check(await wait_for_landing(60.0), "The dragon should land after spawning")
 	check(d.stage.id == &"juvenile" and d.stage.can_fly, "The player is a juvenile that can fly")
-	var lair := _ground(d.global_position)
+	var lair := open_ground(LAIR_FROM_OPEN_GROUND)
 	note("lair", lair)
 	# It flees over open ground, as a player would: the way the land is lowest.
 	var side := _lowest_way(lair)
@@ -45,9 +51,9 @@ func run() -> void:
 	await wait_for_landing(30.0)
 	var w := s.wild.spawn_at(DragonDef.load_by_id(&"earth"), GrowthRules.adult(GrowthRules.stages()), lair)
 	_quiet(w.brain)
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	var died := await _until(func() -> bool: return d.vitals.dead, 60.0)
-	note("stayed_dead_after", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("stayed_dead_after", (game_msec() - t0) / 1000.0)
 	check(died, "A juvenile that stays 40 m from the lair is killed (health %.0f)" % d.vitals.health.value)
 	s.wild.clear()
 
@@ -79,7 +85,7 @@ func _chase(species: StringName, lair: Vector3, side: Vector3, escapes: bool) ->
 	d.input.look_yaw = away_yaw
 	d.input.move = Vector2(0.0, 1.0)
 	d.input.flap = true
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	var nearest := [INF]
 	var lowest_stamina := [INF]
 	if not is_headless():
@@ -95,7 +101,7 @@ func _chase(species: StringName, lair: Vector3, side: Vector3, escapes: bool) ->
 		elif height < FLAP_BELOW and d.vitals.stamina.value > 25.0:
 			d.input.flap = true
 		return d.vitals.dead or (brain.state != WildBrain.State.ATTACK and brain.state != WildBrain.State.WARN), 150.0)
-	var seconds := (Time.get_ticks_msec() - t0) / 1000.0
+	var seconds := (game_msec() - t0) / 1000.0
 	var from_lair := Territories.flat(d.global_position, lair)
 	note("%s_chase_seconds" % species, seconds)
 	note("%s_nearest_m" % species, nearest[0])
@@ -156,8 +162,8 @@ func _ground(at: Vector3) -> Vector3:
 
 
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame
