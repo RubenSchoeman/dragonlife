@@ -8,7 +8,11 @@ extends AbilityScenario
 ## mate is its parent now ("parent_of" in its record), and when the player
 ## is grown (console `grow adult`) the parent leaves the nest, which stays
 ## the player's, and the player may court again.
-const TAGS := ["world"]
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"fire"
 ## Time runs this much faster than normal while the egg is watched, and
@@ -61,11 +65,11 @@ func run() -> void:
 	var coldest := 1.0
 	var hatch_seconds := GrowthRules.seconds_until(0.0, GrowthRules.by_id(&"hatchling").from_day, TIME_SCALE, s.settings.growth_speed, world().clock.day_length)
 	note("hatch_seconds", hatch_seconds)
-	var t0 := Time.get_ticks_msec()
-	while brood.hatched == 0 and Time.get_ticks_msec() - t0 < int((hatch_seconds + 10.0) * 1000.0):
+	var t0 := game_msec()
+	while brood.hatched == 0 and game_msec() - t0 < int((hatch_seconds + 10.0) * 1000.0):
 		coldest = minf(coldest, float(rec.get("warmth", 1.0)))
 		await get_tree().physics_frame
-	check(brood.hatched == 1, "The egg hatches after about %.0f s at time scale %.0f (%.0f s)" % [hatch_seconds, TIME_SCALE, (Time.get_ticks_msec() - t0) / 1000.0])
+	check(brood.hatched == 1, "The egg hatches after about %.0f s at time scale %.0f (%.0f s)" % [hatch_seconds, TIME_SCALE, (game_msec() - t0) / 1000.0])
 	check(coldest > 0.9, "With its parent by it the egg never cooled (coldest %.2f)" % coldest)
 	var kids := brood.of_nest(nest.id)
 	if kids.is_empty():
@@ -125,8 +129,8 @@ func _go(at: Vector3) -> void:
 
 
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame
