@@ -6,7 +6,11 @@ extends AbilityScenario
 ## a burning deer and a cooked corpse.
 ## Recharge: a portion of lizard meat and a fire pepper bush (volcanic)
 ## eaten bare refill the bar; plain meat does not.
-const TAGS := ["world"]
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -18,6 +22,9 @@ func run() -> void:
 	var fauna := session().fauna
 	var p := player()
 	check(await wait_for_landing(60.0), "The dragon should land after spawning")
+	# Open ground: a deer running from the fire meets no wall.
+	session().teleport_local(open_ground() + Vector3.UP)
+	check(await wait_for_landing(10.0), "The dragon stands on open ground")
 	check(d.ability.id == &"fire_breath", "A fire dragon breathes fire")
 	fauna.paused = true
 
@@ -39,8 +46,14 @@ func run() -> void:
 	note("deer_burnt_2s", after_breath - deer.health)
 	check(after_breath - deer.health > 6.0, "It keeps burning after the breath (%.1f)" % (after_breath - deer.health))
 	check(deer.state == Creature.State.FLEE, "and runs (%s)" % deer.state_name())
-	var away := (deer.position - start).dot((start - d.global_position).normalized())
-	check(away > 5.0, "away from the fire (%.1f m)" % away)
+	# Away from where the fire last caught it: the breath's, or the burning
+	# grass it ran into (which may lie beyond it, so it can run back past
+	# the dragon).
+	var run := deer.position - start
+	var fire_at := deer.effects.hit_from
+	var away := run.length() if fire_at == Vector3.INF else Vector2(deer.position.x - fire_at.x, deer.position.z - fire_at.z).length()
+	note("deer_run", [start, deer.position, fire_at])
+	check(run.length() > 5.0 and away > 3.0, "away from the fire (ran %.1f m, %.1f m from where it caught)" % [run.length(), away])
 	fauna.remove(deer.id)
 	fauna.paused = true
 

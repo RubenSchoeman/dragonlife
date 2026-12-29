@@ -3,7 +3,11 @@ extends AbilityScenario
 ## that swims is put out and stays wet; a new burn while wet lasts half as
 ## long; wet ground wets, lava dries; frost freezes, mud only slows; the
 ## owner's status copy (Session.local_status) follows.
-const TAGS := ["world"]
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -32,10 +36,8 @@ func run() -> void:
 
 	# Into the sea: put out, wet.
 	var start := d.global_position
-	var spot := shape.find_water(Vector2(start.x, start.z), 8.0)
-	var land := shape.find_land(spot)
-	var deep := spot + (spot - land).normalized() * 60.0
-	DebugConsole.execute("tp %f %f" % [deep.x, deep.y])
+	var deep := TestLevelShape.POOL_CENTRE  # the test level's pool, 10 m deep
+	s.teleport_local(Vector3(deep.x, TerrainShape.SEA_LEVEL + 3.0, deep.y))  # (from `tp`'s 30 m it would glide past the pool)
 	var swimming := false
 	for i in 60 * 30:
 		await get_tree().physics_frame

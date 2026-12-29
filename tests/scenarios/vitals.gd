@@ -1,7 +1,11 @@
 extends Scenario
 ## Phase 5: food and water run down; empty food hurts; the dragon eats
 ## food put in front of it and drinks at the shore and while swimming.
-const TAGS := ["world"]
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -61,11 +65,12 @@ func run() -> void:
 
 	# Drinking at the shore: stand at the water's edge facing the water.
 	var shape := world().shape
+	# The test level's pool: from its dry shore toward its middle.
 	var start := Vector2(d.global_position.x, d.global_position.z)
 	var spot := shape.find_water(start, 3.0)
 	check(spot != Vector2.INF, "There should be water near the spawn")
-	var land := shape.find_land(spot, 2000.0, 8.0)
-	var dir := (spot - land).normalized()
+	var dir := (TestLevelShape.POOL_CENTRE - start).normalized()
+	var land := TestLevelShape.POOL_CENTRE - dir * 50.0
 	var stand := land
 	for i in 200:
 		var next := stand + dir * 0.5
@@ -90,7 +95,7 @@ func run() -> void:
 	check(v.water.value > 20.0 + d.def.drink_rate, "Two seconds of drinking should fill a lot of water (%.1f)" % v.water.value)
 
 	# Drinking while swimming.
-	var deep := spot + dir * 40.0
+	var deep := TestLevelShape.POOL_CENTRE
 	session.teleport_local(Vector3(deep.x, TerrainShape.SEA_LEVEL - d.def.float_depth, deep.y))
 	await wait_physics_frames(120)
 	check(d.motion.mode == DragonMode.SWIM, "The dragon should swim in deep water")

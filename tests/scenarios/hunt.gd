@@ -2,7 +2,11 @@ extends Scenario
 ## Phase 6: Mouse 1 bites (a rabbit dies and is carried), grips a living
 ## deer until it dies, carries the corpse in flight (a heavy load climbs
 ## slower), drops it on release; with nothing to bite it grabs a tree and climbs it (docs/design/climbing.md).
-const TAGS := ["world"]
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -30,6 +34,7 @@ func run() -> void:
 	await wait_physics_frames(3)
 	check(corpse != null and corpse.carried_by == 0, "Letting go drops it")
 	if corpse != null:
+		await wait_for_falls(3.0)  # it falls a moment (Falls)
 		var ground := world().shape.height_at(corpse.position.x, corpse.position.z)
 		check(absf(corpse.position.y - ground) < 1.0, "It lies on the ground (%.1f vs %.1f)" % [corpse.position.y, ground])
 	check(player.carried_item == 0, "Nothing carried after dropping")
@@ -131,16 +136,5 @@ func _press_bite(d: Dragon) -> void:
 	await wait_physics_frames(4)
 
 
-func _find_tree(d: Dragon) -> Dictionary:
-	var trees := main().session.combat.trees
-	var p := d.global_position
-	for ring in 30:
-		for q in TerrainShape._ring_points(ring):
-			var at := Vector2(p.x, p.z) + Vector2(q) * 20.0
-			var h := world().shape.height_at(at.x, at.y)
-			if h < 1.0:
-				continue
-			var t := trees.nearest_trunk(Vector3(at.x, h + 1.0, at.y), 12.0)
-			if not t.is_empty():
-				return t
-	return {}
+func _find_tree(_from: Dragon) -> Dictionary:
+	return placed_plant(&"oak")  # the test level's lone oak

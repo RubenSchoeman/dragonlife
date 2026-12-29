@@ -2,7 +2,11 @@ extends Scenario
 ## Phase 6: every animal can be spawned and is drawn; grazers run from the
 ## dragon; a wolf hunts down a rabbit and leaves its corpse; fish keep to
 ## deep water.
-const TAGS := ["world"]
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:

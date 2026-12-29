@@ -42,16 +42,26 @@ static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs
 	var road_bits := _road_segments(roads, Rect2(Vector2(cell) * CELL, Vector2(CELL, CELL)))
 	var rng := RandomNumberGenerator.new()
 	var origin := Vector2(cell) * CELL
+	var placed := shape.placed_flora(cell)
 	for def in defs:
+		# Placed plants (the test level's) come first. A real world has
+		# none, so its plant indexes (PlantHarvest keys) are unchanged.
+		var fixed: PackedFloat32Array = placed.get(def.id, PackedFloat32Array())
+		var plants := PackedFloat32Array()
+		for i in range(0, fixed.size(), 3):
+			var px := fixed[i]
+			var pz := fixed[i + 1]
+			plants.append_array(PackedFloat32Array([px, shape.height_at(px, pz) - def.sink * fixed[i + 2], pz, 0.0, fixed[i + 2]]))
 		var densest := flora.max_density(def.id)
 		if densest <= 0.0:
+			if not plants.is_empty():
+				out[def.id] = plants
 			continue
 		rng.seed = _seed_for(shape.world_seed, cell, def.id)
 		var expected := densest * CELL * CELL / 10000.0
 		var tries := int(expected)
 		if rng.randf() < expected - tries:
 			tries += 1
-		var plants := PackedFloat32Array()
 		for i in tries:
 			# Always draw the same five numbers so plants do not depend on each other.
 			var x := origin.x + rng.randf() * CELL

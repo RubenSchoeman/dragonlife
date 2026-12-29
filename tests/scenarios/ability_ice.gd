@@ -3,7 +3,11 @@ extends AbilityScenario
 ## hurt (12/s), slowed to 30 % for 5 s and runs; a corpse frozen does not
 ## rot for 10 minutes. Recharge: a portion of goat meat and a frost berry
 ## bush (snow) eaten bare refill the bar.
-const TAGS := ["world"]
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"ice"
 

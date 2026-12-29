@@ -5,7 +5,11 @@ extends AbilityScenario
 ## while digging digs bigger, faster bites paid from the bar (dig boost
 ## x1.6), and does not shoot. Recharge: a portion of boar meat and a
 ## crystal outcrop (plains) eaten bare refill the bar.
-const TAGS := ["world"]
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"earth"
 
@@ -127,8 +131,8 @@ func _dig(seconds: float, boost: bool) -> int:
 	var before := p.digs
 	d.input.dig = true
 	d.input.ability = boost
-	var t_end := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < t_end:
+	var t_end := game_msec() + int(seconds * 1000.0)
+	while game_msec() < t_end:
 		# The first ground in reach, from ahead to straight down.
 		d.input.dig_target = Vector3.INF
 		for i in 8:

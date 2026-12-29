@@ -182,6 +182,27 @@ func world() -> World:
 	return main().world
 
 
+## On the test level: a spot on open ground (y = the ground) clear of the
+## blocks, the pool, the garden and the desert by 40 m or more
+## (TestLevelShape.OPEN_GROUND; docs/design/test_level.md). `offset` (x, z)
+## moves it; keep it under 20 m to stay clear.
+func open_ground(offset: Vector2 = Vector2.ZERO) -> Vector3:
+	var g := TestLevelShape.OPEN_GROUND + offset
+	return Vector3(g.x, TestLevelShape.GROUND, g.y)
+
+
+## On the test level: the `index`th placed plant of a kind (a
+## TestLevelShape.PLANTS entry) as the plant finders give it ({"key", "def",
+## "position", "scale"}), or {} if there is none.
+func placed_plant(id: StringName, index: int = 0) -> Dictionary:
+	var spots := TestLevelShape.plants_of(id)
+	if index >= spots.size():
+		return {}
+	var w := world()
+	var finder := FloraFinder.new(w.shape, w.biomes, w.flora, func(d: FloraDef) -> bool: return d.id == id)
+	return finder.nearest(spots[index], 0.5)
+
+
 ## Switches to the free-flying debug camera (the terrain then loads around
 ## it, and `tp`/`findbiome` move it) and returns it.
 func camera() -> FreeFlyCamera:

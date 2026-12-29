@@ -88,11 +88,23 @@ func _build(s: TerrainShape) -> void:
 	_n(VoxelGraphFunction.NODE_OUTPUT_SDF, [_max(_sub(y, h), cave)])
 
 
-## The test level (mirrors TestLevelShape.sdf_with_height): flat ground and
-## its blocks and ramps.
+## The test level (mirrors TestLevelShape.sdf_with_height): flat ground
+## with the pool (TestLevelShape.ground_at), and its blocks and ramps.
 func _build_test_level(x: int, y: int, z: int) -> void:
 	var g := TestLevelShape.GROUND
-	var sdf := _sub(y, g)
+	var pc := TestLevelShape.POOL_CENTRE
+	var px := _sub(x, pc.x)
+	var pz := _sub(z, pc.y)
+	var d := _n(VoxelGraphFunction.NODE_SQRT, [_add(_mul(px, px), _mul(pz, pz))])
+	var profile := TestLevelShape.POOL_PROFILE
+	var h: Variant = profile[0].y
+	for i in profile.size() - 1:
+		var a := profile[i]
+		var b := profile[i + 1]
+		# clamp((d - a.x) / (b.x - a.x), 0, 1) * (b.y - a.y)
+		var t := _min(_max(_mul(_sub(d, a.x), 1.0 / (b.x - a.x)), 0.0), 1.0)
+		h = _add(h, _mul(t, b.y - a.y))
+	var sdf := _sub(y, h)
 	for b: Dictionary in TestLevelShape.BLOCKS:
 		var bottom := g + float(b["from"])
 		var low := minf(bottom, g - TestLevelShape.SINK) if bottom <= g else bottom

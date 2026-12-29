@@ -22,7 +22,7 @@ How DragonLife is tested, and why it is set up this way. The decisions behind it
 
 ## Writing a scenario
 
-1. **Level.** Use the flat test level (`const TEST_LEVEL := true`) or a cave level (`const CAVE_LEVEL := <n>`) whenever you can. Use the full world only for world generation, biomes, flora, natural spawning, castles, farms, roads, nest sites, mothers, wild territories, water or weather over real terrain, and say why in the doc comment.
+1. **Level.** Use the flat test level (`const TEST_LEVEL := true`) or a cave level (`const CAVE_LEVEL := <n>`) whenever you can. The test level has a pool (water, fish), a desert patch where a fire dragon can nest, a garden of plants and one oak (docs/design/test_level.md). Use the full world only for world generation, biomes, scattered flora, natural spawning, castles, farms, roads, wild territories, the sea or weather over real terrain, and say why in the doc comment.
 2. **Fast game time.** On a test level add `const FAST := true`: the game runs with `--fixed-fps 60`, so game seconds pass as fast as the CPU allows (gecko_climb 34 → 4.4 s). On the full world don't: terrain streams in on threads in real time, and a dragon in fast time outruns it.
 3. **Timing.** Time what happens in the game with `game_seconds()`/`game_msec()`, not `Time.get_ticks_msec()`. `wait_seconds()` and `wait_physics_frames()` are game time. Use the wall clock only for loading and frame cost. The runner's timeout (`timeout_seconds()`) and the `wait_for_*` helpers are wall-clock.
 4. **Tags.** Add `const TAGS := [...]`:
@@ -52,8 +52,4 @@ All test output is local and gitignored: `out/` (results, logs, screenshots) and
 
 ## Open work
 
-- Test-level content that would let about 30 more scenarios leave the full world:
-  - a buildable nest spot (12 scenarios),
-  - a water pool with shallows and a deep part (6),
-  - placed plants (berry bush, crystal outcrop, fire pepper, frost berry, reed, dry bush; 6),
-  - one climbable tree (3).
+- Test-level content added (`feature/test-level-features`): a pool, a desert patch for fire nests, placed plants and an oak (docs/design/test_level.md); 25 more scenarios moved. Nests of other species (ice, water, earth) would need a zone of their home biome.

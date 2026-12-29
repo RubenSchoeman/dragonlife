@@ -5,8 +5,58 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. Branch feature/test-overhaul (testing overhaul) is done: steps 1-7 pushed (parallel check.sh, FAST, unit shards, live-game bridge + MCP, 45 scenarios on the test level, tags with the smoke core check, screenshot cleanup, docs/design/testing.md). Next: the owner opens a pull request into staging; a full check (tools/check.sh) gives the new baseline, run only on the owner's yes. Open follow-ups are listed under the branch in PROGRESS. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. Branch feature/test-overhaul (testing overhaul) is done, and feature/test-level-features (made from it) adds test-level content (a pool, a desert nest patch, placed plants, an oak) and moves 25 more scenarios onto the test level. Next: the owner opens pull requests into staging (test-overhaul first, then test-level-features); a full check (tools/check.sh) gives the new baseline, run only on the owner's yes. Open follow-ups are listed under the branches in PROGRESS. Tell me when to clear the context again.
 ```
+
+## Branch `feature/test-level-features` (2026-12-29, testing overhaul follow-up; made from `feature/test-overhaul`)
+
+The test level gets what kept 25 scenarios on the full world (docs/design/test_level.md has the map; DECISIONS "Test-level content"):
+- [x] A buildable nest spot: a desert zone far east (x 180–300), warm and dry, classified by the real rule as a bare copy of the desert. A fire dragon's nest passes `NestRules` there (water: the pool). No rules bypass.
+- [x] A water pool south (centre (0, 130)): a 10 m deep bed, a steep side, shallows, a 28° shore; deeper than 6 m inside ≈ 23 m. `find_water` finds it.
+- [x] Placed plants in a garden north-east (three each of berry bush, fire pepper, frost berry, crystal outcrop, dry bush) and three reeds in the pool's shallows (`TerrainShape.placed_flora`, put first by `FloraScatter`; none in a real world).
+- [x] One climbable oak north-west (−70, −80).
+- [x] `Scenario.open_ground()` (100, 0) and `Scenario.placed_plant(id)`; `AbilityScenario.find_plant` gives the placed plant on the test level. Unit test `tests/unit/test_test_level.gd` (graph/shape parity with the pool, depths, zone, plants).
+
+The 50 scenarios already on the test level + smoke + unit tests stayed green after the shape change. Moved (TEST_LEVEL + FAST, `world` tag dropped, `game_msec()` timing), each 3/3 green; seconds from `check.sh -j 8` runs, before = last full-world time in `out/check_times.csv`, after = median of 3:
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| family | 173.7 | 23.2 |
+| orders | 171.8 | 17.9 |
+| brood | 148.8 | 14.3 |
+| mate | 89.8 | 14.5 |
+| courtship_wild | 83.8 | 13.0 |
+| orders_young | 68.2 | 14.1 |
+| home_marker | 28.5 | 4.2 |
+| bloodline | 27.2 | 18.5 |
+| heir_hybrid | 25.2 | 17.4 |
+| hybrid | 35.6 | 6.2 |
+| lineage | 10.6 | 5.3 |
+| nest_materials | 34.3 | 6.1 |
+| vitals | 49.1 | 6.3 |
+| dragon_swim | 54.8 | 6.4 |
+| fauna | 44.6 | 6.9 |
+| wet_frozen | 19.4 | 5.2 |
+| patches | 18.9 | 6.3 |
+| hybrid_effects | 15.0 | 5.3 |
+| ability_fire | 58.4 | 7.5 |
+| ability_ice | 59.9 | 6.9 |
+| ability_earth | 28.2 | 7.4 |
+| ability_water | 35.5 | 5.7 |
+| berries | 34.8 | 5.0 |
+| hunt | 48.3 | 5.4 |
+| dragon_climb | 28.5 | 6.5 |
+| **Total** | **1393** | **236** |
+
+All 25 side by side: ~20 s (13 water/plant/tree) + ~28 s (12 nest) at `-j 8`. `world` tags 94 → 69. Last check: all 75 test-level scenarios + `--tag smoke` + unit tests green in 103 s at `-j 8`.
+
+Scenario fixes the move needed (the game was right each time):
+- `tp` drops from 30 m and a dragon glides past the 50 m pool: dragon_swim and wet_frozen teleport a few metres over the water.
+- ability_fire: the breath sets the test level's grass alight; a deer standing in that ground fire runs from it, which can mean back past the dragon. The check is now "runs off from where the fire caught it".
+- hunt: the dropped corpse is checked after it lands (`wait_for_falls`), not 3 frames after letting go.
+- hybrid: the magma shot waits 1 s for the aim to settle, as its mud shot already did.
+
+Open: other species' nests (ice, water, earth) on the test level need a zone of their home biome (a cold patch, a coast); knight still blocked by the knight AI (below).
 
 ## Branch `feature/test-overhaul` (2026-12-29, owner request: testing takes most of the dev time)
 
@@ -28,7 +78,7 @@ Found while moving scenarios (not fixed here):
 - Bite tie-break: a loose part lying in front of a body ties at aim gap 0 and the body wins (tears a new part).
 - A dragon can fall through the ground while `camera()` is more than ~100 m away (collision unloads under it).
 - Flaky under 8 parallel games, green alone: `crops`, `wild_aggression`, `dragon_climb` (real-time, full world).
-- Test-level content that would free ~27 more scenarios: a buildable nest spot (12), a water pool (6), placed plants (6), one climbable tree (3).
+- Test-level content that would free ~27 more scenarios: a buildable nest spot (12), a water pool (6), placed plants (6), one climbable tree (3). Done on `feature/test-level-features` (25 moved).
 
 Quick check `tools/check.sh dig stamina cave_view cave_level air_turn_smooth gecko_climb test_level_climb uphill_heading xp hunt`: green in 54 s at `-j 8` (1561 unit tests). After merging steps 3 and 4 (REIMPORT=1): green in 67 s, 1578 unit tests (9.2 s alone). The 4 unit-test shards run beside 8 scenarios, so 12 games share 16 cores; counting the shards in `-j` is open.
 

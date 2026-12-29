@@ -135,6 +135,13 @@ func sample(x: float, z: float) -> PackedFloat64Array:
 	return PackedFloat64Array([h, t - maxf(h, 0.0) * LAPSE, w, volc, smoothstep(0.25, 0.45, hill)])
 
 
+## Plants standing in fixed spots in one FloraScatter cell, besides the
+## scattered ones: flora id -> PackedFloat32Array of [x, z, scale] per
+## plant. None in a real world; the test level has some.
+func placed_flora(_cell: Vector2i) -> Dictionary:
+	return {}
+
+
 ## Ground height (before caves and digging) at (x, z).
 func height_at(x: float, z: float) -> float:
 	return sample(x, z)[0]

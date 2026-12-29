@@ -6,7 +6,11 @@ extends Scenario
 ## horn is taken the same way; a scale (which a fire nest does not want)
 ## stays on the ground. With everything it wants, the nest is worth its
 ## whole site quality and is drawn fuller. Screenshots: bare, full.
-const TAGS := ["world"]
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"fire"
 

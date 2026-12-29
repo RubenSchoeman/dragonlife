@@ -4,7 +4,11 @@ extends Scenario
 ## it, on the screen's edge (an arrow) when it looks away; near the nest it
 ## is hidden. The option turns it off. Screenshots: far, edge.
 ## See docs/design/hunting.md.
-const TAGS := ["world"]
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"fire"
 
