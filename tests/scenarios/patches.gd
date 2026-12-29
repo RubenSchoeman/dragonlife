@@ -6,7 +6,11 @@ extends AbilityScenario
 ## walks on it instead of swimming and falls in when it goes. A breath and a
 ## shot whose ability names a patch lay it where they meet land or water.
 ## With a renderer: pictures of frost on the land and ice on the sea.
-const TAGS := ["visual", "world"]
+const TAGS := ["visual"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -99,9 +103,7 @@ func run() -> void:
 	field.clear()
 	var shape := world().shape
 	var start := d.global_position
-	var water := shape.find_water(Vector2(start.x, start.z), 8.0)
-	var land := shape.find_land(water)
-	var deep := water + (water - land).normalized() * 60.0
+	var deep := TestLevelShape.POOL_CENTRE  # the test level's pool, 10 m deep
 	check(shape.water_depth_at(deep.x, deep.y) > 6.0, "Deep water to freeze")
 	for i in range(-1, 4):
 		for j in range(-1, 2):
