@@ -5,10 +5,10 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, especially "Branch fix/movement-smoothness". That branch (uphill spin, stutter, air turn jitter) is pushed; the owner opens its pull request into staging and play-tests it with the checklist there. Ask the owner whether the full check should run now (the terrain-collision change touches every scenario); run it only on a yes. Otherwise ask the owner what to work on next. Scenarios go on a test level whenever they can. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. Branch fix/movement-smoothness (uphill spin, stutter, air turn jitter, the movelog debug tool) was play-tested by the owner and merged into staging by PR #25. The full check has not run on staging since; it is worth one before staging goes into main (the terrain-collision change touches every scenario): ask the owner, run it only on a yes. Otherwise ask the owner what to work on next. Scenarios go on a test level whenever they can. Tell me when to clear the context again.
 ```
 
-## Branch `fix/movement-smoothness` (2026-12-29; pushed, pull request into `staging` for the owner to open)
+## Branch `fix/movement-smoothness` (2026-12-29; play-tested by the owner, CavesTest and the cave level; merged into `staging` by PR #25)
 
 **Owner play-test 2026-12-29: the spin was still there.** Logged with the new `movelog` (`tools/run.sh -- --save=CavesTest --movelog`, CSV in `user://movelog.csv`): sprinting up a 42° slope, for one physics tick the physics reported the slope itself turned over (at the feet) as a ceiling; the roof grab took it, the dragon faced into it (180°) for a tick and then turned back round on the ground. Fixed: a roof contact must touch above the capsule's centre (`DragonClimb.is_roof`). Unit test from the logged normals; quick check `gecko_climb test_level_climb dragon_climb cave_view caves uphill_heading` green. Play-tested again (CavesTest, 90 s, 604 frames sprinting, 100 m climbed): no roof grabs and no heading jump over 2 rad (before: five 180° flips in 25 s). Left: 4 grabs of slopes just steeper than 55° (normal y 0.556–0.567) while flapping up or walking into them, turning the dragon 0.3–0.95 rad to face the slope and climbing it for 0.7–5 s. That is the climbing rule as designed; ask the owner whether it felt wrong.
 
