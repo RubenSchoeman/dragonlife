@@ -167,13 +167,16 @@ func run() -> void:
 		DebugConsole.execute("ride off")
 	DebugConsole.execute("npc clear")
 
-	# An earth adult's rock spit, 15 m off.
+	# An earth adult's rock spit, 7–10 m off along a line no forest trunk
+	# or bump of ground stands in (a rock that meets a trunk stops there).
 	h.vitals.health.set_value(full)
 	DebugConsole.execute("npc earth adult 15")
 	var earth := _last_npc()
 	var enpc := session.npc_of(earth) if earth != null else null
 	if enpc != null:
 		await wait_seconds(1.0)
+		var clear := await _clear_shot(h, earth)
+		check(clear, "A clear line from the earth adult to the human")
 		var origin := AbilityRules.mouth(earth.def, earth.global_position, earth.motion.yaw)
 		var to := h.hit_centre() - origin
 		earth.input.look_yaw = atan2(-to.x, -to.z)
@@ -216,6 +219,34 @@ func run() -> void:
 	if site != null:
 		check(h.global_position.distance_to(site.centre) < 200.0, "at a castle gate (%.0f m from %s)" % [h.global_position.distance_to(site.centre), site.id])
 	DebugConsole.execute("npc clear")
+
+
+## Turns `d` and puts the human in front of it until nothing (a forest
+## trunk, the ground) stands on the straight line from its mouth to the
+## human. Returns whether such a spot was found.
+func _clear_shot(h: HumanBody, d: Dragon) -> bool:
+	var yaw0 := d.motion.yaw
+	var trees := main().session.combat.trees
+	var shape := world().shape
+	for i in 12:
+		for gap: float in [9.0, 7.0]:
+			d.motion.yaw = yaw0 + TAU * i / 12.0
+			d.rotation.y = d.motion.yaw
+			_in_front(h, d, gap)
+			await wait_physics_frames(2)
+			var origin := AbilityRules.mouth(d.def, d.global_position, d.motion.yaw)
+			var to := h.hit_centre() - origin
+			var ray: Array[Vector3] = [origin, to.normalized()]
+			if trees != null and trees.trunk_hit(ray, to.length()) < INF:
+				continue
+			var low := false
+			for k in range(1, 10):
+				var p := origin + to * (k / 10.0)
+				low = low or p.y < shape.height_at(p.x, p.z) + 0.3
+			if not low:
+				note("rock_spit_gap", [i, gap])
+				return true
+	return false
 
 
 ## The upper half of a dragon's body (over a bump in the ground).
