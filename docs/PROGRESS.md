@@ -15,13 +15,17 @@ Research (owner questions): an MCP server, the Godot MCP plugins, one game per t
 Plan (one commit each):
 - [x] 1. `tools/check.sh -j N` (default 8): parts side by side, slowest first, own `user://` each, logs `out/run/<part>.log`. 16 scenarios + unit: 391 → 85 s.
 - [x] 2. Fast game time: `const FAST := true` → `--fixed-fps 60`; `Scenario.game_seconds()`/`game_msec()`; wall-clock runner timeout. Six test-level scenarios FAST (gecko_climb 34 → 4.4 s). Not for the full world (terrain streaming falls behind).
-- [ ] 3. Unit tests back to seconds: side session "Bring unit tests back to seconds", branch `fix/unit-test-speed` (rule-class trims, 31 → ~19 s; sharding `tools/test.sh` agreed).
+- [x] 3. Unit tests back to seconds: branch `fix/unit-test-speed`, merged here (31 → ~9 s; 4 shards, see its section below).
 - [ ] 4. Test bridge + MCP server (`--bridge`, `tools/game.sh`, `tools/mcp/dragonlife_mcp.py`, `.mcp.json`): side session "Test bridge + MCP server for the live game".
 - [ ] 5. Move scenarios to test levels and FAST, slowest first; `const TAGS` (`smoke`, `world`, `visual`) and `check.sh --tag smoke` as the default quick check.
 - [ ] 6. Screenshots only in `visual` scenarios; `tools/clean.sh`; `check.sh` clears `out/run/`.
 - [ ] 7. Docs: CLAUDE.md commands and protocol step 4, CONTRIBUTING.md, `docs/design/testing.md`.
 
 Quick check `tools/check.sh dig stamina cave_view cave_level air_turn_smooth gecko_climb test_level_climb uphill_heading xp hunt`: green in 54 s at `-j 8` (1561 unit tests).
+
+## Branch `fix/unit-test-speed` (2026-12-29, testing overhaul: unit tests)
+
+`tools/test.sh` 30.7 s → ~9 s wall, 1561 tests passing as before. With no arguments it now runs 4 shards side by side (`TEST_SHARDS`, balanced by `out/unit_test_times.tsv`, one merged summary). Rule classes sped up: FarmPaths, SoundSynth/SoundBank, wiki tables. See DECISIONS "Unit test speed". Still slowest (each 1–1.7 s): test_sound_synth, test_road_route, test_wild_brain, test_road_meshes. Each Godot process spends ~2.5 s compiling the project before tests start. Push the branch and open a PR into `staging`.
 
 ## Branch `fix/movement-smoothness` (2026-12-29; play-tested by the owner, CavesTest and the cave level; merged into `staging` by PR #25)
 

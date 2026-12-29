@@ -19,6 +19,9 @@ const TAIL_FADE := 0.005
 const LOOP_FADE := 0.25
 const LOOP_FADE_MAX := 0.5
 
+enum { NOISE, SINE, TRIANGLE, SAW, SQUARE }
+const WAVES := {&"noise": NOISE, &"sine": SINE, &"triangle": TRIANGLE, &"saw": SAW, &"square": SQUARE}
+
 
 ## Mono samples in -PEAK..PEAK (all zero if the recipe makes silence).
 static func render(def: SoundDef, variant: int = 0, mix_rate: int = MIX_RATE) -> PackedFloat32Array:
@@ -88,6 +91,13 @@ static func _add_layer(out: PackedFloat32Array, l: Dictionary, pitch: float, rat
 	var phase := 0.0
 	var lp := 0.0
 	var inv_rate := 1.0 / rate
+	# Worked out once, not per sample (the output is the same).
+	var kind := WAVES.get(wave, -1) as int
+	var freq_ratio := freq_end / freq if freq > 0.0 else 1.0
+	var sweeps := freq > 0.0 and freq_ratio != 1.0
+	var cutoff_ratio := cutoff_end / cutoff if cutoff > 0.0 else 1.0
+	var cutoff_sweeps := cutoff_ratio != 1.0
+	var lp_k := 1.0 - exp(-TAU * cutoff * inv_rate)
 	for i in range(start, out.size()):
 		var t := (i - start) * inv_rate
 		var env := 1.0
@@ -100,37 +110,51 @@ static func _add_layer(out: PackedFloat32Array, l: Dictionary, pitch: float, rat
 		if tremolo_depth > 0.0:
 			env *= 1.0 - tremolo_depth * (0.5 - 0.5 * cos(TAU * tremolo_rate * t))
 		var s := 0.0
-		if wave == &"noise":
+		if kind == NOISE:
 			s = rng.randf() * 2.0 - 1.0
 		else:
-			var f := freq * pow(freq_end / freq, u) if freq > 0.0 else 0.0
+			var f := freq
+			if freq <= 0.0:
+				f = 0.0
+			elif sweeps:
+				f = freq * pow(freq_ratio, u)
 			if wobble_depth > 0.0:
 				f *= 1.0 + wobble_depth * sin(TAU * wobble_rate * t)
 			phase += f * inv_rate
 			phase -= floorf(phase)
-			match wave:
-				&"sine":
+			match kind:
+				SINE:
 					s = sin(TAU * phase)
-				&"triangle":
+				TRIANGLE:
 					s = 4.0 * absf(phase - 0.5) - 1.0
-				&"saw":
+				SAW:
 					s = 2.0 * phase - 1.0
-				&"square":
+				SQUARE:
 					s = 1.0 if phase < 0.5 else -1.0
 		if cutoff > 0.0:
-			var c := cutoff * pow(cutoff_end / cutoff, u)
-			lp += (1.0 - exp(-TAU * c * inv_rate)) * (s - lp)
+			var k := lp_k
+			if cutoff_sweeps:
+				k = 1.0 - exp(-TAU * (cutoff * pow(cutoff_ratio, u)) * inv_rate)
+			lp += k * (s - lp)
 			s = lp
 		out[i] += s * env * volume
 
 
-## A 16-bit mono stream of the samples (repeating from end to start when
-## `loop`).
 static func to_stream(samples: PackedFloat32Array, mix_rate: int = MIX_RATE, loop: bool = false) -> AudioStreamWAV:
+	return stream_of(to_bytes(samples), mix_rate, loop)
+
+
+## Samples as 16-bit PCM bytes (plain data: fine on a worker thread).
+static func to_bytes(samples: PackedFloat32Array) -> PackedByteArray:
 	var bytes := PackedByteArray()
 	bytes.resize(samples.size() * 2)
 	for i in samples.size():
 		bytes.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32767.0))
+	return bytes
+
+
+## A stream over 16-bit PCM `bytes` (from to_bytes).
+static func stream_of(bytes: PackedByteArray, mix_rate: int = MIX_RATE, loop: bool = false) -> AudioStreamWAV:
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = mix_rate
@@ -139,5 +163,5 @@ static func to_stream(samples: PackedFloat32Array, mix_rate: int = MIX_RATE, loo
 	if loop:
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		stream.loop_begin = 0
-		stream.loop_end = samples.size()
+		stream.loop_end = bytes.size() / 2
 	return stream

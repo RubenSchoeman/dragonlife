@@ -1449,3 +1449,13 @@ Measured first: the full check took 5547 s (92 min). Starting a game process cos
 | Fast game time | Opt-in `const FAST := true`: `tools/run_scenario.sh` adds `--fixed-fps 60` (no real-time sync). `FAST=1`/`FAST=0` force it | Test-level scenarios run 3–8× faster (gecko_climb 34 → 4.4 s, uphill_heading 22 → 3.9 s), 18 of 18 runs green |
 | Not for the full world | FAST only on test and cave levels | On the full world the dragon outruns terrain streaming (voxel threads load in real time): `stamina` failed to take off 3 runs in 4. The test levels are loaded at once |
 | Timing in scenarios | `Scenario.game_seconds()`/`game_msec()` (physics ticks), not `Time.get_ticks_msec()`, for what happens in the game; wall clock only for loading and frame cost | Under FAST the clock and game time differ. The runner's timeout and the `wait_for_*` helpers stay wall-clock |
+
+## Unit test speed 2026-12-29 (`fix/unit-test-speed`)
+
+`tools/test.sh` had grown from 4.5 s (2026-11-15) to 30.7 s: ~2.5 s of it is Godot compiling the project per process, the rest test code spread over many scripts (top 30 ≈ 20 s, the other 144 ≈ 3 s). GUT itself waits for nothing.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Sharding | `tools/test.sh` with no arguments splits the scripts over `TEST_SHARDS` Godot processes (default 4; `1` = one process as before), balanced by each script's wall time in the last run (`out/unit_test_times.tsv`), each with its own `XDG_DATA_HOME`; one merged `Passing Tests` / `Failing Tests` summary, exit 1 and that shard's output when one fails. Any GUT argument (`-gselect=` …) runs one process unchanged | 30.7 → ~9 s wall on the 16-core machine (6 shards ~8 s). The default stays 4 because check.sh runs unit tests beside up to 8 scenarios |
+| Slow rule code | Fixed in the rule class, never by checking less: `FarmPaths.clear` grows the layout's boxes once and checks only those near the walk (test_farmer 5.7 → 1.0 s); `SoundSynth` hoists its wave switch and skips `pow` without a sweep (bit-identical samples), `SoundBank.warm` runs one pool job a take and encodes off the main thread, the content-sound test renders on the pool (3.3 → 1.6 s); wiki tables built once per `apply` run | Also speeds the game (farm paths, the sound warm-up at start) |
+| Rule for new unit tests | A unit test script should take well under 0.5 s: no sims of in-game days at 60 steps a second, no full-content loops that redo the same work, and no waiting on real time or frames. A slower check belongs in a scenario | The suite grew 7× in six weeks from a few heavy scripts |
