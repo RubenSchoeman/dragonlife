@@ -15,6 +15,7 @@ Owner: "when running or trying to fly uphill the dragon sometimes spin around 18
 - [ ] **Stuttering:** not measured yet. Start with the FPS overlay and `PerfStats` in a normal game on the GPU (note: a 2 fps run on 2026-12-29 was an NVIDIA driver update needing a reboot, not the game), then `tools/run_perf_server.sh`.
 - [ ] **Air turn jitter with the mouse:** slow mouse turns in flight make the body animation jitter. Suspects: the bank/turn rate the animator gets per physics tick vs. per frame (`DragonAnimator.turn_rate`, `motion.bank_turn` in `PlayerController`), interpolation of the model vs. the camera.
 Work them on a new branch `fix/movement-smoothness` from `staging`.
+- [ ] **Test levels first (owner rule 2026-12-29):** new and touched scenarios run on a test level when they can (CLAUDE.md). Only 4 of 148 scenarios use one; a pass moving the rest (and timing `tools/check.sh` before and after, `out/check_times.csv`) is open work for the owner to schedule.
 
 ## Side branch `feature/target-highlight` (2026-12-29, owner play-test)
 
