@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more", then docs/design/test_level_castle.md. Branch feature/test-level-more (from feature/test-overhaul). Next: the castle group, step 1 of the design note (TerrainShape.placed_castles, a castle at (2000, 1500) and a fort at (2300, -1200) with plains zones, unit tests, probe live), after asking the owner the note's open question on human players starting at the castle gate. Then steps 2-6, one commit each, each scenario 3/3, all off-world scenarios twice. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more", then docs/design/test_level_castle.md. Branch feature/test-level-more (from feature/test-overhaul). Next: the castle group, step 1 of the design note (TerrainShape.placed_castles, a castle at (2000, 1500) and a fort at (2300, -1200) with plains zones, unit tests, probe live), the owner chose that human players start at the castle gate (re-run the test-level human scenarios in step 1). Then steps 2-6, one commit each, each scenario 3/3, all off-world scenarios twice. Tell me when to clear the context again.
 ```
 
 ## Branch `feature/test-level-more` (2026-12-29, from `feature/test-overhaul`: more scenarios off the full world)
