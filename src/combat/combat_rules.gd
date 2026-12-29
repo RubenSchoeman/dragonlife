@@ -6,6 +6,8 @@ extends RefCounted
 
 ## The server's copies of remote dragons and animals lag a little; reach
 ## gets this much slack (m) for them.
+## Aim gaps (rad) closer than this count as a tie (CombatRules.aim_better).
+const AIM_TIE := 0.0001
 const REMOTE_SLACK := 2.0
 
 
@@ -67,6 +69,15 @@ static func aim_gap(ray: Array[Vector3], centre: Vector3, target_radius: float) 
 		return 0.0
 	var angle := ray[1].angle_to(to)
 	return maxf(angle - asin(clampf(target_radius / dist, 0.0, 1.0)), 0.0)
+
+
+## Whether a target at aim gap `gap` (aim_gap) with `radius` beats the best
+## so far: the nearer the aim dot wins; on a tie (the dot on both, gap 0)
+## the smaller one, so a loose part lying against a body is the one taken.
+static func aim_better(gap: float, radius: float, best_gap: float, best_radius: float) -> bool:
+	if absf(gap - best_gap) > AIM_TIE:
+		return gap < best_gap
+	return radius < best_radius
 
 
 ## Whether a dragon can hurt another at all. `family`: one of them is an

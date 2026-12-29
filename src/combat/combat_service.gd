@@ -311,27 +311,35 @@ func _bite_something(player: NetPlayer, ratios: WorldSettings) -> String:
 	var ray := d.aim_ray()
 	var best: Object = null
 	var best_gap := INF
+	var best_radius := INF
 	for c in _creatures_in_reach(d, mouth, slack):
-		var gap := CombatRules.aim_gap(ray, CombatRules.centre(c), CombatRules.radius(c))
-		if gap < best_gap:
+		var r := CombatRules.radius(c)
+		var gap := CombatRules.aim_gap(ray, CombatRules.centre(c), r)
+		if CombatRules.aim_better(gap, r, best_gap, best_radius):
 			best_gap = gap
+			best_radius = r
 			best = c
 	for other in dragon_targets(d):
 		if _bite_gap(d, mouth, other) <= d.def.bite_reach + slack:
-			var gap := CombatRules.aim_gap(ray, CombatRules.dragon_centre(other.def, other.global_position), CombatRules.dragon_radius(other.def))
-			if gap < best_gap:
+			var r := CombatRules.dragon_radius(other.def)
+			var gap := CombatRules.aim_gap(ray, CombatRules.dragon_centre(other.def, other.global_position), r)
+			if CombatRules.aim_better(gap, r, best_gap, best_radius):
 				best_gap = gap
+				best_radius = r
 				best = other
 	for h in human_targets(d):
 		if _human_gap(d, mouth, h) <= d.def.bite_reach + slack:
 			var gap := CombatRules.aim_gap(ray, h.hit_centre(), h.hit_radius())
-			if gap < best_gap:
+			if CombatRules.aim_better(gap, h.hit_radius(), best_gap, best_radius):
 				best_gap = gap
+				best_radius = h.hit_radius()
 				best = h
+	# (A loose part against a dead body ties with it at gap 0: the smaller wins.)
 	for item in _items_in_reach(mouth, slack):
 		var gap := CombatRules.aim_gap(ray, item.position, item.reach_extra())
-		if gap < best_gap:
+		if CombatRules.aim_better(gap, item.reach_extra(), best_gap, best_radius):
 			best_gap = gap
+			best_radius = item.reach_extra()
 			best = item
 	if best is HumanBody:
 		var man := best as HumanBody
