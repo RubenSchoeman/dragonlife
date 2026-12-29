@@ -7,7 +7,10 @@ extends Scenario
 ## `castle levy`) brings more. Then the soldiers die again and the farm's
 ## farmers too: a ruin for good, with XP. See docs/design/farms.md,
 ## "Phase 28".
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:

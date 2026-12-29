@@ -65,7 +65,7 @@ level, as the wild-dragon, ancient-tree and mother groups already do. See
    `castles`, `farms`, `roads`, `tpcastle`.
 2. **Done.** Castle scenarios: castle, castle_break, castle_clear, garrison, human_fight,
    stable, cavalry, siege, catapult.
-3. Farm scenarios: farm, crops, farm_store, farm_defence, farm_animals,
+3. **Done.** Farm scenarios: farm, crops, farm_store, farm_defence, farm_animals,
    castle_refill, castle_food.
 4. Raids: raid_warning, raid_march, raid, raid_offline, tree_raid.
 5. Human players: human_walk, human_ride, human_weapons, human_vs_dragon; road.

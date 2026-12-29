@@ -5,7 +5,10 @@ extends AbilityScenario
 ## stands in it and eats the eggs and the milk, most filling first, while
 ## the wool stays. A water jet then washes a pen's gate away and the pen's
 ## animals are gone. See docs/design/farms.md, "Phase 27".
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const DRAGON_TYPE := &"fire"
 

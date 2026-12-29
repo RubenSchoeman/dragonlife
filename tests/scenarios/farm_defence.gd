@@ -5,7 +5,10 @@ extends Scenario
 ## the farm is calm the sally turns home and marches back into the
 ## courtyard. Then the house is broken: a farmer seeing the dragon runs to
 ## the fort by road. See docs/design/farms.md, "Phase 28".
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
@@ -90,7 +93,9 @@ func run() -> void:
 		await wait_seconds(1.5)
 
 	# They reach the farm; the dragon flies off (out of the farm's area,
-	# still near enough that they are not folded).
+	# still near enough that they are not folded). Moved off, or the sally
+	# fights it on the fields and never gets to the farm's ramp.
+	_put(site.centre + away * (SallyRules.AREA + 20.0))
 	t = 0.0
 	while t < 120.0 and p["at_farm"] == INF:
 		dragon().vitals.health.fill()

@@ -4,7 +4,10 @@ extends Scenario
 ## where it stands on what is there; no plants grow on the yard, its ramp or
 ## its plots; the farm is drawn (with a renderer) and freed again far away.
 ## See docs/design/farms.md.
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
@@ -96,6 +99,10 @@ func run() -> void:
 	# Far away it is freed.
 	var far := site.centre + Vector3(9000.0, 0.0, 0.0)
 	DebugConsole.execute("tp %f %f" % [far.x, far.z])
-	await wait_seconds(FarmLayer.PIN + 1.0)
+	# The layer pins a view for PIN seconds of the wall clock (a client's
+	# teleport round trip), which fast game time outruns: wait in real time.
+	var until := Time.get_ticks_msec() + int((FarmLayer.PIN + 2.0) * 1000.0)
+	while w.farm_layer.view_of(site.id) != null and Time.get_ticks_msec() < until:
+		await get_tree().physics_frame
 	check(w.farm_layer.view_of(site.id) == null, "Freed far away")
 	note("views_far", w.farm_layer.view_count())

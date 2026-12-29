@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more", then docs/design/test_level_castle.md. Branch feature/test-level-more (from feature/test-overhaul). Castle group steps 1-2 done. Next: step 3, the farm scenarios (farm, crops, farm_store, farm_defence, farm_animals, castle_refill, castle_food) to TEST_LEVEL + FAST, each 3/3 (farm.gd waits FarmLayer.PIN in game time: wait in real time as castle.gd does); then steps 4-6, one commit each, all off-world scenarios twice after each. Open for the owner: siege's fast-lap arrow check is chance-bound (see PROGRESS). Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more", then docs/design/test_level_castle.md. Branch feature/test-level-more (from feature/test-overhaul). Castle group steps 1-3 done. Next: step 4, the raid scenarios (raid_warning, raid_march, raid, raid_offline, tree_raid) to TEST_LEVEL + FAST, each 3/3 (a nest 200-300 m from the nearest castle; tree_raid needs an ancient tree within 1800 m of a castle: the fort is 1.4 km from the giant fir); then steps 5-6, one commit each, all off-world scenarios twice after each. Open: siege arrow check (owner), catapult and farm_defence flaky under load (see PROGRESS). Tell me when to clear the context again.
 ```
 
 ## Branch `feature/test-level-more` (2026-12-29, from `feature/test-overhaul`: more scenarios off the full world)
@@ -68,6 +68,26 @@ Branch total so far: 14 scenarios moved, 1105 s → 115 s by their own times; 54
 All 107 off-world scenarios + 1594 unit tests green twice (137–152 s at `-j 8`); `world` tags 54 → 45. FLAKY once in the first pass, green alone:
   - `ability_fire` "counted once": most likely the grass its breath set alight was still burning under the next corpse and cooked it first (the fire field's cooking is not counted in `corpses_cooked`). It now runs `fire clear` before the cooking part; green since.
   - `siege` "Arrows take far less of a fast one (38 vs 61)": chance. The fast lap's arrow loss alone over 4 runs was 15.8–27.4 against 57–61 slow (ratio 0.27–0.48; limit 0.6); one lap of random archers and stones, counted as health drops ≤ 15 per 0.1 s (a glancing stone counts as arrows). The body was never held (`held_ticks` 0, now noted per lap). **Owner:** loosen the limit, fly two fast laps (slower), or leave it.
+- [x] Castle group step 3: `farm`, `crops`, `farm_store`, `farm_defence`, `farm_animals`, `castle_refill`, `castle_food` on the test level (TEST_LEVEL + FAST), each 3/3 green. Scenario fixes (the game was right each time):
+  - farm: waits in real time for `FarmLayer`'s wall-clock pin, as castle does.
+  - castle_food: takes the nearest castle and its nearest farm (the nearest farm was the fort's, the nearest castle the big one, and `castle regrow` acts on the nearest castle).
+  - crops: waits for a farmer on a plot job; a TEND job (milk, wool at a dairy) has a pen as its `job_index`, not a plot.
+  - farm_defence: the dragon flies off before the sally reaches the farm, as its comment always said; at the fort's dairy the fields lie between the fort and the farm's ramp, so the sally fought the dragon there and never got to the ramp.
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| castle_refill | 218.8 | 20.5 |
+| crops | 122.4 | 13.3 |
+| farm_defence | 104.9 | 13.7 |
+| farm_animals | 81.7 | 9.5 |
+| farm_store | 52.8 | 7.7 |
+| farm | 27.4 | 10.3 |
+| castle_food | 20.6 | 5.0 |
+| **Total** | **629** | **80** |
+
+All 114 off-world scenarios + 1594 unit tests green twice (147–167 s at `-j 8`); `world` tags 45 → 38. FLAKY once in the second pass, green alone, cause not found (open):
+  - `catapult` "Without its crew it throws no more (3 → 4)" and "It stands idle (shoot)": after `siege nocrew` the catapult threw once more; 5 other runs green. Not a spawn time budget (the garrison's cap counts humans). Next look: whether a garrison footman takes over a crewless catapult, or a stone wound up before the kill counts late.
+  - `farm_defence` "A farmer runs from the dragon (0 of 0 out)": no farmer was out when the dragon landed on the fields; the earlier "Farmers are out" check passed.
 - [ ] `wild_dragon` stays on the full world: it tests the seed's territory map (`Territories`), and the test level has no territories (`wild`: "No territory within 4 km"). Moving it needs a placed territory on the test level.
 - Seen in passing: `FaunaService` (`src/life/fauna_service.gd:406`, `:489`) reads the wall clock (`Time.get_ticks_msec`) for gameplay, as the hunt sense did; under FAST that runs slower than game time. Not looked into.
 
