@@ -11,7 +11,7 @@ extends TerrainShape
 ##   east    PILLAR: a square column, 25 m high (climb round its corners)
 ##   south   ROOF: a back wall holding a slab 8 m up (climb under a roof)
 ##   west    STEPS: blocks 1, 2, 4 and 8 m high in a row
-##   far west RAMPS: slopes of 30° and 50°
+##   far west RAMPS: slopes of 30° and 50°, and a rocky 40° hill
 ## TerrainGraphBuilder makes the same shape for the voxels; change both.
 
 ## The world seed that means the test level.
@@ -31,12 +31,20 @@ const BLOCKS: Array[Dictionary] = [
 	{"name": "step_2", "centre": Vector2(-25.0, -4.0), "half": Vector2(3.0, 3.0), "from": 0.0, "to": 2.0},
 	{"name": "step_4", "centre": Vector2(-25.0, 4.0), "half": Vector2(3.0, 3.0), "from": 0.0, "to": 4.0},
 	{"name": "step_8", "centre": Vector2(-25.0, 12.0), "half": Vector2(3.0, 3.0), "from": 0.0, "to": 8.0},
+	# Rocks on `hill_40`, standing 0.6 m out of its slope (its top at x is
+	# (x + 62) × tan 40° = (x + 62) × 0.8391 over GROUND): rough steep
+	# ground, where the dragon used to grab a rock for a moment and turn.
+	{"name": "hill_rock_1", "centre": Vector2(-58.0, 35.0), "half": Vector2(0.6, 1.5), "from": 2.76, "to": 3.96},
+	{"name": "hill_rock_2", "centre": Vector2(-54.0, 37.0), "half": Vector2(0.6, 1.5), "from": 6.11, "to": 7.31},
+	{"name": "hill_rock_3", "centre": Vector2(-50.0, 35.5), "half": Vector2(0.6, 1.5), "from": 9.47, "to": 10.67},
+	{"name": "hill_rock_4", "centre": Vector2(-46.0, 36.5), "half": Vector2(0.6, 1.5), "from": 12.83, "to": 14.03},
 ]
 ## Each ramp: a block whose top rises toward +X at `slope` (rad) from its
 ## west edge, cut off at `to`.
 const RAMPS: Array[Dictionary] = [
 	{"name": "ramp_30", "centre": Vector2(-52.0, -12.0), "half": Vector2(10.0, 6.0), "slope": PI / 6.0, "to": 12.0},
 	{"name": "ramp_50", "centre": Vector2(-52.0, 12.0), "half": Vector2(10.0, 6.0), "slope": PI * 50.0 / 180.0, "to": 24.0},
+	{"name": "hill_40", "centre": Vector2(-52.0, 36.0), "half": Vector2(10.0, 6.0), "slope": PI * 40.0 / 180.0, "to": 16.8},
 ]
 ## The bare biome's climate (any values: it is the only biome).
 const TEMPERATURE := 0.2

@@ -687,19 +687,42 @@ func _climb_surface(move: Vector2) -> Dictionary:
 					(t["def"] as FloraDef).trunk_height * scale, cap.x))
 	if climbing and n != Vector3.ZERO and move.y > DragonClimb.FORWARD and float(best.get("top", INF)) == INF:
 		# A ledge: looking down just past the wall's face from above the head.
-		var into := Vector3(-n.x, 0.0, -n.z)
-		if into.length() > 0.2:
-			var start := centre + into.normalized() * (cap.x + DragonClimb.HOLD + 0.6) + Vector3.UP * cap.y
-			var hit := _terrain_ray(space, start, start + Vector3.DOWN * cap.y * 2.0)
-			if not hit.is_empty() and (hit["normal"] as Vector3).y > DragonClimb.FLOOR_Y:
-				var rise := (hit["position"] as Vector3).y - global_position.y
-				if rise > -0.2 and rise < cap.y * 2.0:
-					if best.is_empty():
-						best = {"gap": DragonClimb.LOSE, "normal": n, "at_y": centre.y, "top": INF}
-					best["ledge"] = true
-					motion.mantle_rise = maxf(rise, 0.0)
-					motion.mantle_floor_y = (hit["position"] as Vector3).y
+		var ledge := _ledge_over(space, centre, cap, n)
+		if not ledge.is_empty():
+			if best.is_empty():
+				best = {"gap": DragonClimb.LOSE, "normal": n, "at_y": centre.y, "top": INF}
+			best["ledge"] = true
+			motion.mantle_rise = maxf(ledge["rise"], 0.0)
+			motion.mantle_floor_y = ledge["floor_y"]
+	elif not climbing and move.y > DragonClimb.FORWARD and not best.is_empty() \
+			and not DragonClimb.is_floor(best) and float(best.get("top", INF)) == INF:
+		# Not climbing yet: a face with a floor just over it is maybe only a
+		# step (DragonClimb.is_step), to step up rather than grab.
+		var ledge := _ledge_over(space, centre, cap, best["normal"], maxf(float(best["gap"]) - DragonClimb.HOLD, 0.0))
+		if not ledge.is_empty():
+			var along: Vector3 = (ledge["point"] as Vector3) - global_position
+			var under := _terrain_ray(space, global_position + Vector3.UP * 0.5, global_position + Vector3.DOWN * def.leg_length)
+			var ground: Vector3 = under["normal"] if not under.is_empty() else Vector3.ZERO
+			best["step"] = maxf(DragonClimb.step_height(ledge["rise"], along, ground), 0.0)
+			best["step_rise"] = maxf(ledge["rise"], 0.0)
 	return best
+
+
+## The floor just over the face with normal `n` (looking down past it from
+## above the head): {rise: m over the feet, floor_y, point}, or empty if none
+## within reach. `ahead`: how much further off the face is than when held.
+func _ledge_over(space: PhysicsDirectSpaceState3D, centre: Vector3, cap: Vector2, n: Vector3, ahead := 0.0) -> Dictionary:
+	var into := Vector3(-n.x, 0.0, -n.z)
+	if into.length() <= 0.2:
+		return {}
+	var start := centre + into.normalized() * (cap.x + DragonClimb.HOLD + 0.6 + ahead) + Vector3.UP * cap.y
+	var hit := _terrain_ray(space, start, start + Vector3.DOWN * cap.y * 2.0)
+	if hit.is_empty() or (hit["normal"] as Vector3).y <= DragonClimb.FLOOR_Y:
+		return {}
+	var rise := (hit["position"] as Vector3).y - global_position.y
+	if rise <= -0.2 or rise >= cap.y * 2.0:
+		return {}
+	return {"rise": rise, "floor_y": (hit["position"] as Vector3).y, "point": hit["position"]}
 
 
 func _terrain_ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:

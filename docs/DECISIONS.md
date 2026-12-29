@@ -1411,3 +1411,11 @@ Design note: `docs/design/gecko_climb.md`.
 |---|---|---|
 | Where scenarios run | On the flat test level or a cave level whenever possible, optional world services off; the full world only when the scenario needs it (reason in its doc comment) | Owner: scenarios take too much time; a test level loads far faster |
 | Old scenarios | Moved to a test level when next touched (only 4 of 148 use one today) | Spreads the work; a dedicated pass can be done on request |
+
+## Owner play-test 2026-12-29 (`fix/movement-smoothness`): uphill spin
+
+| Decision | Choice | Why |
+|---|---|---|
+| Bumps on a steep slope | A face with a floor over it no higher than 0.75 × leg length out of the slope is a step: hop up it on the feet (walking) or ignore it (flying), never grab it | Grabbing each bump turned the dragon to face into it and stood it up the face for a moment: the owner's "spins round 180 every few steps" |
+| Step height | Measured against the slope under the feet, not from the feet | Up a 40° hill the ground 2 m ahead is already 1.7 m higher; that is the hill, not a step |
+| Testing it | A rocky 40° hill (`hill_40`, four rocks) on the test level; `uphill_heading` | Owner: small test areas, a steep hill for the spin test |

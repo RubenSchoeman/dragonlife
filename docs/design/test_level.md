@@ -18,6 +18,7 @@ blocks round the spawn point (0, 12, 0). Forward at spawn (yaw 0) is −Z, north
 | `roof_wall` + `roof` | (0, 40) / (0, 31) south | A wall 10 m high holding a 24 × 20 m slab 8–10 m up | Climbing onto a roof from below, hanging under it |
 | `step_1` … `step_8` | (−25, −12 … 12) west | 6 × 6 m blocks 1, 2, 4 and 8 m high | Step-ups, mantling, landing |
 | `ramp_30`, `ramp_50` | (−52, ∓12) far west | 20 × 12 m slopes rising east at 30° and 50° | Walkable versus climbable slopes |
+| `hill_40` + `hill_rock_1` … `4` | (−52, 36) far west | A 20 × 12 m slope rising east at 40°, with four rocks 0.6 m proud of it | Running and flying up rough steep ground (the 180° spin, fix/movement-smoothness) |
 
 `TestLevelShape.place_of(name)` gives a block's centre on the ground, for
 scenarios.

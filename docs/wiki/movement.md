@@ -4,7 +4,7 @@
 
 ## On the ground
 
-**W A S D** walk where the camera faces. **Shift** runs (costs stamina). The body tilts to follow slopes. Walking off a small step does not open the wings. A longer drop starts a glide.
+**W A S D** walk where the camera faces. **Shift** runs (costs stamina). The body tilts to follow slopes. Walking off a small step does not open the wings. Running into a rock or ledge lower than about knee height, it hops up onto it rather than starting to climb. A longer drop starts a glide.
 
 ## Flying
 

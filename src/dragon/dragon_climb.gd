@@ -97,6 +97,40 @@ static func grabs(surface: Dictionary, facing: Vector3, move: Vector2, velocity 
 	return f.length() > 0.01 and f.normalized().dot(into.normalized()) >= FACE
 
 
+## A ledge no higher than this share of the leg length is a step: walking
+## or flying into it, the dragon steps (hops) up it instead of grabbing its
+## face (owner play-test 2026-12-29: on rough hillsides it grabbed each
+## bump and turned to face into it, "spinning round" every few steps).
+const STEP := 0.75
+## A step-up clears the ledge by this much (m).
+const STEP_CLEAR := 0.3
+
+
+## How high (m) a ledge stands out of the slope the dragon stands on: its
+## `rise` over the feet, less what the ground under the feet (normal
+## `floor_normal`; zero when not standing) climbs over the `along`
+## (horizontal) distance to it. Running up a hill, the hill is no step.
+static func step_height(rise: float, along: Vector3, floor_normal: Vector3) -> float:
+	var flat := Vector3(along.x, 0.0, along.z)
+	if floor_normal.y < FLOOR_Y or flat.length() < 0.01:
+		return rise
+	var climb := -(floor_normal.x * flat.x + floor_normal.z * flat.z) / floor_normal.y
+	return rise - maxf(climb, 0.0)
+
+
+## Whether `surface` ahead is only a step for legs `leg_length` m long: a
+## ledge (`step`: how high it stands out of the slope, m) low enough to
+## step up (`step_rise`: its rise over the feet).
+static func is_step(surface: Dictionary, leg_length: float) -> bool:
+	return surface.has("step") and float(surface["step"]) <= STEP * leg_length
+
+
+## The upward speed (m/s) that lifts the feet `rise` m (plus STEP_CLEAR)
+## against `gravity`.
+static func step_speed(rise: float, gravity: float) -> float:
+	return sqrt(2.0 * gravity * (maxf(rise, 0.0) + STEP_CLEAR))
+
+
 static func is_floor(surface: Dictionary) -> bool:
 	return not surface.is_empty() and (surface["normal"] as Vector3).y > FLOOR_Y
 

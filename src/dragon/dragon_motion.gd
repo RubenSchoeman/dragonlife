@@ -115,6 +115,9 @@ const STALL_ANGLE := -1.2
 ## Drift never lets the path lag the heading by more than this (rad).
 const MAX_DRIFT_ANGLE := 0.6
 
+## The upward speed (m/s) of a step-up to start this tick (0: none).
+var _step_hop := 0.0
+
 
 func _init(p_def: DragonDef = null) -> void:
 	def = p_def if p_def != null else DragonDef.new()
@@ -141,7 +144,12 @@ func step(input: DragonInput, on_floor: bool, submersion: float, delta: float) -
 	var flap_pressed := input.flap and not _flap_was
 	_flap_was = input.flap
 	_climb_cooldown = maxf(_climb_cooldown - delta, 0.0)
-	if (mode == DragonMode.GROUND or mode == DragonMode.AIR) and climb_allowed and not limp \
+	var step_up := (mode == DragonMode.GROUND or mode == DragonMode.AIR) and not limp \
+			and DragonClimb.is_step(surface, def.leg_length) and DragonClimb.grabs(surface, forward(), input.move, velocity)
+	if step_up and mode == DragonMode.GROUND and on_floor:
+		# Only a step: up it on its feet, still facing the way it goes.
+		_step_hop = DragonClimb.step_speed(float(surface.get("step_rise", surface["step"])), def.gravity)
+	if not step_up and (mode == DragonMode.GROUND or mode == DragonMode.AIR) and climb_allowed and not limp \
 			and _climb_cooldown == 0.0 and DragonClimb.grabs(surface, forward(), input.move, velocity):
 		start_cling()
 		flap_pressed = false  # a flap held while flying in does not push off
@@ -207,7 +215,13 @@ func _step_ground(input: DragonInput, sprint: bool, on_floor: bool, delta: float
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target, def.ground_accel * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
-	if on_floor:
+	if _step_hop > 0.0:
+		# Stepping up a ledge (DragonClimb.is_step): a hop, not a fall, so
+		# the wings stay folded until it lands on the step.
+		velocity.y = _step_hop
+		_off_ground_time = -2.0 * _step_hop / def.gravity
+		_step_hop = 0.0
+	elif on_floor:
 		velocity.y = 0.0
 		_off_ground_time = 0.0
 	else:
