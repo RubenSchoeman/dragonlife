@@ -5,8 +5,16 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, especially "Side branch feature/target-highlight". It makes the targeted and hovered creature glow like the hunt sense with an R hint over the action bar, and is pushed; the owner opens its pull request into staging and play-tests. Ask the owner what is next. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, especially "Open issues from the owner's play-test (2026-12-29)". Branch feature/target-highlight (glow targeting, Keen senses widens R range) is pushed and waits for the owner's pull request into staging. Make fix/movement-smoothness from an up-to-date staging and work the three open issues there, one task each: (1) running or flying uphill the dragon sometimes spins round 180 degrees for a moment every few steps; (2) a lot of stuttering in the game: profile it (PerfStats, tools/run_perf_server.sh, frame times) and fix the worst; (3) in the air, turning slowly with the mouse makes the dragon's animation jitter: make it smooth. Ask the owner before the full check. Tell me when to clear the context again.
 ```
+
+## Open issues from the owner's play-test (2026-12-29)
+
+Owner: "when running or trying to fly uphill the dragon sometimes spin around 180 for a moment once every few steps. We also have to check the performance. There is a lot of stuttering in the game at the moment. We also have to make the dragon movement animation in the air with a mouse more smooth. The animation jitters when turning slow with a mouse."
+- [ ] **180° spin uphill:** running or flying up a slope, the dragon turns round for a moment every few steps. Not looked at yet. Suspects to check first: the heading from a slope-aligned frame flipping (`DragonMotion`/`DragonClimb.forward_on`, the gecko-climb surface frame grabbing a steep slope as a wall for a tick), or the first-person "backing up" rule (`FirstPersonRules.look_yaw`).
+- [ ] **Stuttering:** not measured yet. Start with the FPS overlay and `PerfStats` in a normal game on the GPU (note: a 2 fps run on 2026-12-29 was an NVIDIA driver update needing a reboot, not the game), then `tools/run_perf_server.sh`.
+- [ ] **Air turn jitter with the mouse:** slow mouse turns in flight make the body animation jitter. Suspects: the bank/turn rate the animator gets per physics tick vs. per frame (`DragonAnimator.turn_rate`, `motion.bank_turn` in `PlayerController`), interpolation of the model vs. the camera.
+Work them on a new branch `fix/movement-smoothness` from `staging`.
 
 ## Side branch `feature/target-highlight` (2026-12-29, owner play-test)
 
