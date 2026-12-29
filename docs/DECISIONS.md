@@ -218,7 +218,7 @@ Design: `docs/design/vitals.md`.
 
 Findings to carry forward:
 
-- **`VoxelLodTerrain` has full detail round one viewer only.** Never add a second viewer to a terrain that a player looks through. Server-side simulation away from the host's camera (Phase 6 fauna, Phase 9 NPC dragons) must use `World.terrain_sdf` / `TerrainShape.height_at`, or a separate multi-viewer `VoxelTerrain` for the server.
+- **`VoxelLodTerrain` has full detail round one viewer only.** Never add a second viewer to a terrain that a player looks through. Server-side simulation away from the host's camera (Phase 6 fauna, Phase 9 NPC dragons) must use `World.terrain_sdf` / `TerrainShape.height_at`, or a separate multi-viewer `VoxelTerrain` for the server. (Broken once on 2026-12-29 by a collision-only viewer on the body for the free camera; reverted. The free camera's far-off body is held still by `PlayerBody.is_terrain_ready` instead.)
 - `World.terrain_sdf` matches the voxels within ~0.03 (multiplayer test); read voxels at `pos.floor()` when comparing.
 - A dragon frozen by `is_terrain_ready()` keeps its last motion state; anything reported from it must be safe while frozen (wing beats are now cleared).
 - Damage, healing and stamina must go through `Vitals` (`damage`, `spend_stamina`) so the world ratios and creative mode apply.

@@ -238,8 +238,7 @@ func use_options(o: GameOptions) -> void:
 	terrain.view_distance = view_distance
 	terrain.lod_distance = lod_distance
 	for viewer: Node in get_tree().get_nodes_in_group(TerrainEdits.VIEWER_GROUP):
-		if not viewer.has_meta(&"own_distance"):
-			(viewer as VoxelViewer).view_distance = view_distance
+		(viewer as VoxelViewer).view_distance = view_distance
 	if sky != null:
 		sky.light.shadow_enabled = shadows
 	if cloud_layer != null:
@@ -334,16 +333,12 @@ func flora_in_cell_at(x: float, z: float) -> Dictionary:
 
 
 ## Makes terrain load around `node`. The server needs one (with collisions) at
-## every player and wherever AI must collide or dig. `distance` > 0: its own
-## view distance (kept when the quality changes); `visuals` false: collision
-## only, nothing drawn for it.
-func add_viewer(node: Node3D, collisions: bool = true, distance: int = 0, visuals: bool = true) -> VoxelViewer:
+## every player and wherever AI must collide or dig.
+func add_viewer(node: Node3D, collisions: bool = true) -> VoxelViewer:
 	var viewer := VoxelViewer.new()
-	viewer.view_distance = distance if distance > 0 else view_distance
-	if distance > 0:
-		viewer.set_meta(&"own_distance", true)
+	viewer.view_distance = view_distance
 	viewer.requires_collisions = collisions
-	viewer.requires_visuals = visuals and has_visuals()
+	viewer.requires_visuals = has_visuals()
 	viewer.add_to_group(TerrainEdits.VIEWER_GROUP)
 	node.add_child(viewer)
 	return viewer
