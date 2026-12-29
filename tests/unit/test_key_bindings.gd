@@ -26,9 +26,9 @@ func test_every_action_is_listed_except_ascend() -> void:
 
 func test_rebind_to_a_free_key() -> void:
 	var k := KeyBindings.new()
-	assert_eq(k.rebind("dig", KEY_G), PackedStringArray())
-	assert_eq(k.binding_of("dig"), KEY_G)
-	assert_eq(k.overrides, {"dig": KEY_G})
+	assert_eq(k.rebind("dig", KEY_J), PackedStringArray())
+	assert_eq(k.binding_of("dig"), KEY_J)
+	assert_eq(k.overrides, {"dig": KEY_J})
 
 
 func test_rebind_to_a_used_key_swaps() -> void:
@@ -77,7 +77,7 @@ func test_escape_and_unknown_things_cannot_be_bound() -> void:
 
 func test_reset() -> void:
 	var k := KeyBindings.new()
-	k.rebind("dig", KEY_G)
+	k.rebind("dig", KEY_J)
 	k.reset()
 	assert_eq(k.binding_of("dig"), KEY_E)
 
@@ -129,14 +129,14 @@ func test_saved_in_options() -> void:
 
 func test_a_bad_keys_section_is_skipped() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("keys", "dig", "G")
+	cfg.set_value("keys", "dig", "J")
 	cfg.set_value("keys", "no_such_action", "H")
 	cfg.set_value("keys", "eat", "NotAKey")
 	cfg.set_value("keys", "nest", 5)
 	cfg.set_value("keys", "claw", "Escape")
 	var k := KeyBindings.new()
 	k.read_from(cfg)
-	assert_eq(k.overrides, {"dig": KEY_G})
+	assert_eq(k.overrides, {"dig": KEY_J})
 
 
 func test_the_old_display_binding_is_read_as_target() -> void:

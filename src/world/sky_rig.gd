@@ -77,12 +77,19 @@ var flash := 0.0
 var storm_dark := 0.0
 ## How far in a cave the camera is (0..1, CaveSense).
 var in_cave := 0.0
+## The local dragon's night vision (NightVision sets them): its strength
+## now (0..1, NightVisionRules.strength), sight and reach (m).
+var night_vision := 0.0
+var night_sight := 1.0
+var night_range := 30.0
 
 var _sky_material: ShaderMaterial
 var _top := DAY_TOP
 var _horizon := DAY_HORIZON
 var _to_sun := Vector3.UP
 var _since_colors := INF
+## The ambient colour before night vision (set with the sky colours).
+var _ambient_base := NIGHT_AMBIENT
 
 
 func _init(p_clock: WorldClock, shadows: bool = true) -> void:
@@ -143,6 +150,7 @@ func _do_process(delta: float) -> void:
 	environment.fog_light_color = environment.fog_light_color.lerp(CAVE_FOG_COLOR, in_cave)
 	environment.ambient_light_energy = (1.0 + flash * FLASH_AMBIENT) * lerpf(1.0, CAVE_AMBIENT, in_cave)
 	environment.background_energy_multiplier = 1.0 + flash * FLASH_SKY
+	_apply_night_vision()
 
 	_since_colors += delta
 	if _since_colors < COLOR_UPDATE_INTERVAL:
@@ -170,7 +178,8 @@ func _do_process(delta: float) -> void:
 	_sky_material.set_shader_parameter(&"stars", (1.0 - smoothstep(0.0, 0.5, day)) * clear)
 	# Under a grey sky the light comes from all of it: brighter ambient,
 	# soft sun shadows.
-	environment.ambient_light_color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, day) * (1.0 + 0.25 * weather_grey) * lerpf(1.0, STORM_AMBIENT, storm_dark)
+	_ambient_base = NIGHT_AMBIENT.lerp(DAY_AMBIENT, day) * (1.0 + 0.25 * weather_grey) * lerpf(1.0, STORM_AMBIENT, storm_dark)
+	environment.ambient_light_color = NightVisionRules.ambient_color(_ambient_base, night_vision)
 	light.shadow_opacity = 1.0 - 0.75 * weather_grey
 	if is_moon:
 		light.light_color = MOON_COLOR
@@ -178,6 +187,16 @@ func _do_process(delta: float) -> void:
 	else:
 		light.light_color = SUN_LOW_COLOR.lerp(SUN_COLOR, smoothstep(0.0, 0.35, sun_height))
 		light.light_energy = SUN_ENERGY * smoothstep(-0.03, 0.15, sun_height) * weather_sun * lerpf(1.0, CAVE_SUN, in_cave)
+
+
+## Night vision over the light and fog just set (NightVisionRules).
+func _apply_night_vision() -> void:
+	var s := night_vision
+	environment.ambient_light_energy = NightVisionRules.ambient_energy(environment.ambient_light_energy, s, night_sight)
+	environment.ambient_light_color = NightVisionRules.ambient_color(_ambient_base, s)
+	environment.fog_density = NightVisionRules.fog_density(environment.fog_density, s, night_range)
+	environment.adjustment_enabled = s > 0.001
+	environment.adjustment_saturation = NightVisionRules.saturation(s)
 
 
 ## Unit vector towards the sun (below the horizon at night).

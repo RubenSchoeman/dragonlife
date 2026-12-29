@@ -98,6 +98,18 @@ func eye_position() -> Vector3:
 	return skeleton.get_global_transform_interpolated() * pose * offset
 
 
+## The neck's base (the first neck bone), as drawn this frame.
+func neck_base() -> Vector3:
+	return skeleton.get_global_transform_interpolated() * skeleton.get_bone_global_pose(rig.index(&"neck1")).origin
+
+
+## The tip of the snout, as drawn this frame (with the head bone).
+func snout_tip() -> Vector3:
+	var head := rig.index(&"head")
+	var offset: Vector3 = rig.points[&"head_tip"] - rig.position_of(&"head")
+	return skeleton.get_global_transform_interpolated() * skeleton.get_bone_global_pose(head) * offset
+
+
 ## Draws the body without the parts torn off it (a dead dragon): shape ->
 ## how many are gone (PartRules.missing).
 func show_missing(missing: Dictionary) -> void:

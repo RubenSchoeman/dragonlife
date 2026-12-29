@@ -1383,3 +1383,12 @@ Design note: `docs/design/gecko_climb.md`.
 | A place to test caves | Cave test levels (`--cavelevel[=<n>]`, `CAVE_LEVEL := <n>` in scenarios; docs/design/cave_level.md): rock under a flat surface with one cave system of rooms and tunnels | Owner: test the growth stages in caves, different systems from a seed |
 | How a cave level is chosen | Reserved seeds −1000 − n, turned into `CaveLevelShape` by `World` | As the flat test level: peers already make terrain from the seed, so multiplayer needs no protocol change |
 | Shape | A laid-out graph of rooms and tunnels (stretched spheres and capsules, flat floors, wandering walls), not noise caves | Every level has every tunnel width (crawl, narrow, wide, grand) sized to the stages, and every room is walkable for an adult; noise cannot promise that |
+
+## Owner request 2026-12-29 (`feature/night-vision-fp-clip`): head out of walls, night vision
+
+| Decision | Choice | Why |
+|---|---|---|
+| First-person view in walls | The eye is swept as a 0.15 m sphere from inside the collision capsule to the head and stops at the terrain (`HeadClearance`) | The head does not collide, so posing alone cannot promise the view stays out of rock; the sweep can |
+| The head itself | The local dragon's neck pulls in (bone offsets shrink to 35 %) while the snout would be in the terrain, and stretches out once clear | Owner: keep the head from clipping; cheap (sphere casts for one dragon), no neck physics |
+| Night vision | Key G, free toggle for every hatched dragon; a view on this machine only (ambient light, fog, saturation, a light round the head), not networked | It changes only what this player sees; no new protocol or save state |
+| Its upgrade | Night eyes (group `night`): +20 % a rank to brightness and reach | Owner: an ability that can be upgraded; same ratio system as the other upgrades |

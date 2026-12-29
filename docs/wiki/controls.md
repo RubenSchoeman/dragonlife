@@ -27,6 +27,7 @@ Every key can be changed in **Options → Controls**: click an action, then pres
 | Nest | `N` |
 | Target | `R` |
 | Hunt sense | `H` |
+| Night vision | `G` |
 | Human: next weapon | `X` |
 | Zoom in | `Wheel up` |
 | Zoom out | `Wheel down` |
@@ -57,6 +58,7 @@ The mouse turns the camera. Standing still, the dragon looks where the camera lo
 | Target | Look toward an animal, a human or a dragon (within 80 m): a thin ring shows what **R** would pick, the best one near the aiming dot (it need not be exactly on it; dragons come first), and a scroll under the dot says so ("R Target Deer", or "R Next: Wolf" while you hold a target). Tap **R** to target it: a small filled circle stays on it (like the nest's marker, on the screen's edge when it is out of view) and its name and distance show under the dot. With the dot near your target, a tap of **R** goes on to the next one near the dot (and round again); with nothing else near it, the tap clears the target. Tap **R** at nothing to clear it; it is also dropped past 150 m or when it dies. |
 | Emotes | **Hold R** on a dragon: a radial menu opens. Move the mouse toward an emote and let go of **R** to send it (let go in the middle to send nothing). A strange dragon gets the **mating call**; your family gets orders (see [Nests and family](nests-and-family.md#emotes-and-orders)) |
 | Hunt sense | **H** |
+| Night vision | **G** turns it on and off: in the dark (at night or in a cave) you see the rock and animals round you in grey-green. It costs nothing. The *Night eyes* upgrade makes it brighter and reach further. On a bright day it does nothing. Only you see the difference |
 | Upgrades | **U** |
 
 ## In the air

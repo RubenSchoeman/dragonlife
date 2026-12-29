@@ -423,3 +423,4 @@ New features follow the same loop: design note → new numbered phase here → c
   - [x] Wider head range toward the aim (task 4)
   - [x] Resting and sleeping while clinging, time ×8, lower food/water drain asleep (task 5)
   - [x] Wiki, scenario on the test level (`roof` block), quick check (task 6)
+- [x] **Head out of walls, night vision** (`feature/night-vision-fp-clip`, owner request 2026-12-29; design note `docs/design/night_vision.md`): in first person the camera no longer looks through cave walls (eye swept from the body, stops at the rock) and the dragon's neck pulls in while its snout would be in the terrain; night vision on G (lifts the dark at night and in caves, for your own view only), upgraded by **Night eyes** (brighter, further). `HeadClearance`, `NightVisionRules`, `NightVision`, console `nightvision`, scenario `cave_view`. **Play-test:** checklist in `docs/PROGRESS.md`.

@@ -6,7 +6,7 @@ extends Resource
 ## Read by UpgradeRules. See docs/design/levelling.md.
 
 ## The groups an upgrade can change (the field names below).
-const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &"ability", &"hunger", &"climb", &"senses", &"zoom", &"tail", &"sweep", &"gust", &"tempest", &"size"]
+const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &"ability", &"hunger", &"climb", &"senses", &"zoom", &"tail", &"sweep", &"gust", &"tempest", &"size", &"night"]
 
 @export var id: StringName
 @export var display_name := ""
@@ -45,6 +45,8 @@ const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &
 @export var gust := 0.0
 ## The wing gust's reach (Tempest).
 @export var tempest := 0.0
+## Night vision: how brightly it lights the dark and how far (Night eyes).
+@export var night := 0.0
 ## Body size: every length, reach and the model, as a growth stage's
 ## `size` does (an extra on another group: Tough hide).
 @export var size := 0.0

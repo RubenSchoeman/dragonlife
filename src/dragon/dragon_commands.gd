@@ -28,6 +28,20 @@ static func register(main: Main) -> void:
 				p.y - main.world.shape.height_at(p.x, p.z)],
 		"Show the dragon's type, movement mode and speed")
 
+	DebugConsole.register("nightvision", func(a: PackedStringArray) -> String:
+		var nv := main.night_vision
+		if nv == null:
+			return "No night vision (not a dragon)"
+		if a.size() >= 1 and a[0] == "dark":
+			nv.darkness_override = float(a[1]) if a.size() >= 2 else -1.0
+			return nv.describe()
+		if a.size() >= 1 and a[0] in ["on", "off"]:
+			return nv.toggle(a[0] == "on")
+		if a.size() == 0:
+			return nv.toggle()
+		return nv.describe(),
+		"nightvision [on|off|show|dark <0..1>]: toggle night vision (G), show it, or force how dark it is (dark alone: from the clock again)")
+
 	DebugConsole.register("climb", func(a: PackedStringArray) -> String:
 		return DragonCommands.climb(main, a),
 		"climb | climb pit [depth]: the dragon's climbing state; dig a steep shaft round it to climb out of (server; default 10 m)")

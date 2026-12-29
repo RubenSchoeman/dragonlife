@@ -18,6 +18,8 @@ var dragon: Dragon
 var dragon_camera: DragonCamera
 var free_camera: FreeFlyCamera
 var controller: PlayerController
+## The local dragon's night vision (G); null for a human.
+var night_vision: NightVision
 var hud: Hud
 var time_menu: TimeMenu
 var upgrade_screen: UpgradeScreen
@@ -218,6 +220,13 @@ func _on_local_body_ready(p_body: PlayerBody) -> void:
 	controller = PlayerController.new(body, dragon_camera)
 	controller.name = "PlayerController"
 	add_child(controller)
+	if night_vision != null:
+		night_vision.queue_free()
+		night_vision = null
+	if dragon != null:
+		night_vision = NightVision.new(dragon, world)
+		night_vision.name = "NightVision"
+		add_child(night_vision)
 	DragonCommands.register(self)
 
 	hud = Hud.new(session)

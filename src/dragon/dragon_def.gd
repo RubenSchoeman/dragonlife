@@ -174,6 +174,11 @@ extends BodyDef
 @export var hunt_seconds := 6.0
 @export var hunt_range := 70.0
 @export var hunt_cooldown := 20.0
+## Night vision (G): how strongly it lights the dark (1 = as hatched) and
+## how far it reaches (m). Not scaled by the stage; the Night eyes upgrade
+## raises both. docs/design/night_vision.md.
+@export var night_sight := 1.0
+@export var night_range := 30.0
 
 
 @export_group("Combat")

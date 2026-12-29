@@ -39,6 +39,8 @@ var _current_distance := 14.0
 var frame := CameraFrame.new()
 ## Shake from melee blows (ImpactRules): 0..1, decaying.
 var trauma := 0.0
+## The eye sphere for sweeps (HeadClearance.EYE_RADIUS).
+var _eye_sphere: SphereShape3D
 
 
 func _init(p_target: Node3D = null) -> void:
@@ -85,6 +87,7 @@ func _process(delta: float) -> void:
 	if target == null or not current:
 		return
 	trauma = maxf(trauma - delta * ImpactRules.SHAKE_DECAY, 0.0)
+	_keep_head_clear(delta)
 	var rolled := frame.step(_view_up(), delta, Vector2(yaw, pitch))
 	yaw = wrapf(rolled.x, -PI, PI)
 	pitch = clampf(rolled.y, PITCH_MIN, PITCH_MAX)
@@ -146,7 +149,7 @@ func _first_person() -> void:
 		# Rolled with the climbing body: the look kept in its frame.
 		var at := d.model.eye_position() if d.model != null \
 				else d.get_global_transform_interpolated().origin + frame.up() * height * clampf(d.size(), 0.2, 1.0)
-		global_transform = Transform3D(frame.basis(yaw, pitch - REST_PITCH), at)
+		global_transform = Transform3D(frame.basis(yaw, pitch - REST_PITCH), _clear_eye(d, at))
 		_current_distance = min_distance * clampf(d.size(), 0.2, 1.0)
 		return
 	var backing := d.input.move.y < -0.3
@@ -155,9 +158,61 @@ func _first_person() -> void:
 	# No model drawn (headless): the server's eye stands in (Dragon.aim_ray).
 	var eye := d.model.eye_position() if d.model != null \
 			else AimRules.eye(d.def, d.get_global_transform_interpolated().origin, view)
-	global_transform = Transform3D(Basis.from_euler(Vector3(pitch - REST_PITCH, view, 0.0)), eye)
+	global_transform = Transform3D(Basis.from_euler(Vector3(pitch - REST_PITCH, view, 0.0)), _clear_eye(d, eye))
 	# Back out to the closest orbit when leaving.
 	_current_distance = min_distance * clampf(d.size(), 0.2, 1.0)
+
+
+## The point inside the dragon's collision body the eye is swept from: in
+## the open, since the body collides with the terrain.
+static func body_anchor(d: Dragon) -> Vector3:
+	var shape := d.get_node_or_null("Body") as CollisionShape3D
+	var local := shape.position if shape != null else Vector3.UP * d.def.leg_length
+	return d.get_global_transform_interpolated() * local
+
+
+## `eye` moved back toward the body until a sphere round it is out of the
+## terrain (HeadClearance): the view never looks from inside a wall.
+func _clear_eye(d: Dragon, eye: Vector3) -> Vector3:
+	var anchor := body_anchor(d)
+	var safe := _sweep(anchor, eye, HeadClearance.EYE_RADIUS)
+	return HeadClearance.clear_eye(anchor, eye, safe)
+
+
+## Share of the way from `from` to `to` a sphere of `radius` moves before
+## it touches the terrain (1 = clear all the way).
+func _sweep(from: Vector3, to: Vector3, radius: float) -> float:
+	if not is_inside_tree() or from.is_equal_approx(to):
+		return 1.0
+	if _eye_sphere == null:
+		_eye_sphere = SphereShape3D.new()
+	_eye_sphere.radius = radius
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _eye_sphere
+	query.transform = Transform3D(Basis.IDENTITY, from)
+	query.motion = to - from
+	query.collision_mask = 1 << (Dragon.LAYER_TERRAIN - 1)
+	var result := get_world_3d().direct_space_state.cast_motion(query)
+	return result[0] if result.size() > 0 else 1.0
+
+
+## The local dragon's neck pulls in while its snout would be in the terrain
+## and stretches out once the whole neck is clear (HeadClearance).
+func _keep_head_clear(delta: float) -> void:
+	var d := target as Dragon
+	if d == null or d.model == null or d.is_egg():
+		return
+	var animator := d.model.animator
+	var anchor := body_anchor(d)
+	var base := d.model.neck_base()
+	var tip := d.model.snout_tip()
+	var margin := HeadClearance.MARGIN * clampf(d.size(), 0.2, 1.0)
+	var out := (tip - base).normalized() * margin
+	var full := HeadClearance.full_tip(base, tip, HeadClearance.neck_scale(animator.head_pull))
+	var r := HeadClearance.EYE_RADIUS
+	var blocked := _sweep(anchor, tip + out, r) < 1.0
+	var clear_full := not blocked and _sweep(anchor, full + out, r) >= 1.0
+	animator.head_pull = HeadClearance.step(animator.head_pull, blocked, clear_full, delta)
 
 
 ## Closer and lower, for a human player.

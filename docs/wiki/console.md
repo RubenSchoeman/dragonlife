@@ -31,6 +31,7 @@ These are the most useful ones for playing and testing.
 | `upgrade [id]`, `upgrade reset` | Buy an upgrade; take all back |
 | `home` | Where your home is and how far |
 | `hunt [status]` | Start the hunt sense now, or show its state |
+| `nightvision [on\|off\|show]`, `nightvision dark <0..1>` | Turn night vision (G) on or off, or show it; force how dark it is (`nightvision dark` alone: back to the clock) |
 | `bloodline` | Your generation and who you would live on as |
 | `dragontypes` | Every species with its main numbers |
 | `dragon` | Your movement mode and speed (says `human` when you play one) |

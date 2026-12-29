@@ -31,6 +31,7 @@ const LABELS := {
 	"nest": "Nest",
 	"target": "Target",
 	"hunt": "Hunt sense",
+	"night_vision": "Night vision",
 	"switch_weapon": "Human: next weapon",
 	"zoom_in": "Zoom in",
 	"zoom_out": "Zoom out",
