@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. Branch feature/test-overhaul (testing overhaul) is done, and feature/test-level-features (made from it) adds test-level content (a pool, a desert nest patch, placed plants, an oak) and moves 25 more scenarios onto the test level. Next: the owner opens pull requests into staging (test-overhaul first, then test-level-features); a full check (tools/check.sh) gives the new baseline, run only on the owner's yes. Open follow-ups are listed under the branches in PROGRESS. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first. Branch feature/test-overhaul (testing overhaul) is complete, with feature/test-level-features and fix/test-overhaul-bugs merged in. This session: (1) connect the project MCP server (.mcp.json, tools/mcp/dragonlife_mcp.py; approve it when Claude Code asks) and try game_start --testlevel, game_state, game_step, game_stop; (2) the owner has said yes to a full check: run tools/check.sh in the background and report the new baseline (total, slowest parts, any FAILED/FLAKY) against the old 5547 s; then the owner opens a pull request into staging. Tell me when to clear the context again.
 ```
 
 ## Branch `feature/test-level-features` (2026-12-29, testing overhaul follow-up; made from `feature/test-overhaul`)
@@ -59,6 +59,8 @@ Scenario fixes the move needed (the game was right each time):
 Open: other species' nests (ice, water, earth) on the test level need a zone of their home biome (a cold patch, a coast); knight still blocked by the knight AI (below).
 
 ## Branch `feature/test-overhaul` (2026-12-29, owner request: testing takes most of the dev time)
+
+**Merged here (2026-12-29):** `feature/test-level-features` (pool, desert nest patch, plants, an oak; 25 more scenarios moved, 1393 → 236 s) and `fix/test-overhaul-bugs` (the five bugs fixed; knight and hunt_sense FAST on the test level; knight's bot flies over the charge, balance unchanged by the owner's choice). After both: all 84 scenarios off the full world plus 1590 unit tests green in 184 s at `-j 8`, worldgen and save_reload green. 68 of 152 scenarios still need the full world (tag `world`). Owner to play-test: on the ground a knight's charge cannot be dodged. Next: a new session connects the MCP server and runs the full check (owner said yes), then a pull request into `staging`.
 
 Research (owner questions): an MCP server, the Godot MCP plugins, one game per test or one for all, pictures or data. Measured: full check 5547 s (92 min). A game process starts in ~2.5 s, so startup is not the cost. Scenarios wait in real time, one after another, and ~139 of 151 load the full world. The repo is 19 MB; the 1 GB folder is local, gitignored `build/`, `out/` (≈600 PNGs) and `.godot/`. Screenshots cost nothing headless. Third-party Godot MCP servers need the open editor or only read logs, so we build our own thin bridge. Claude reads JSON state, not pictures (≈1,500 tokens an image and imprecise). Decisions: `docs/DECISIONS.md`, "Testing overhaul 2026-12-29".
 

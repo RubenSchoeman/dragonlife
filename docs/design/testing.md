@@ -29,6 +29,7 @@ How DragonLife is tested, and why it is set up this way. The decisions behind it
    - `smoke`: in the core check. Fast, on a test level, and covering a main system.
    - `visual`: about how things look. Its screenshots matter, and `tools/screenshot.sh --tag visual` runs it.
    - `world`: needs the full world.
+   A scenario on a level that is neither smoke nor visual needs no tag.
 5. **Data, not pictures.** Assert on numbers and `note()` the measurements. A screenshot costs Claude ~1,500 tokens and gives no exact values. Take shots only in `visual` scenarios.
 6. **Short.** No long waits. Set game state with console commands (`DebugConsole.execute`) rather than playing up to it.
 
