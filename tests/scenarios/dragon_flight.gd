@@ -2,6 +2,10 @@ extends Scenario
 ## Phase 2: flying. A scripted dragon takes off straight up, flies forward,
 ## glides when the flap key is released, dives, and comes back down to land.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 170.0

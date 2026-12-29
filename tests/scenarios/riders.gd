@@ -1,9 +1,14 @@
 extends Scenario
 ## Phase 18 task 3: mounted humans. A footman and an archer sit their
-## horses (screenshots); riders spot a dragon on a plain, gallop at it and
-## strike down from the saddle; a rider killed sends its horse off wild; a
-## horse killed leaves its rider fighting on foot.
+## horses (screenshots); riders spot a dragon on open ground (the test
+## level), gallop at it and strike down from the saddle; a rider killed
+## sends its horse off wild; a horse killed leaves its rider fighting on
+## foot.
 ## See docs/design/horses.md, "Mounted humans".
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -23,13 +28,11 @@ func run() -> void:
 	var fauna := session.fauna
 	var w := world()
 	check(await wait_for_landing(60.0), "The dragon should land after spawning")
-	var plains := w.biomes.find(w.shape, &"plains", Vector2(d.global_position.x, d.global_position.z))
-	check(plains != Vector2.INF, "There are plains near the spawn")
-	if plains == Vector2.INF:
-		return
-	session.teleport_local(Vector3(plains.x, w.shape.height_at(plains.x, plains.y) + 2.0, plains.y))
+	# Open flat ground on the test level, well clear of its blocks.
+	var open := Vector2(150.0, 150.0)
+	session.teleport_local(Vector3(open.x, w.shape.height_at(open.x, open.y) + 2.0, open.y))
 	d.motion.mode = DragonMode.AIR
-	check(await wait_for_landing(60.0), "The dragon lands on the plains")
+	check(await wait_for_landing(60.0), "The dragon lands on open ground")
 	DebugConsole.execute("grow adult")
 	DebugConsole.execute("fauna off")
 	DebugConsole.execute("garrison off")

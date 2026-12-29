@@ -6,6 +6,10 @@ extends AbilityScenario
 ## Screenshots (renderer only): bite wind-up, contact, follow-through; claw
 ## left and right; the deer's flinch.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 120.0

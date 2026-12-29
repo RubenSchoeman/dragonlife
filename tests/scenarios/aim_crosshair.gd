@@ -8,6 +8,9 @@ extends AbilityScenario
 ## "the dragons do not always fire their abilities where the crosshair is
 ## aiming". See docs/design/abilities.md, "Aiming".
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const DRAGON_TYPE := &"earth"
 ## A rock may land this far (m) from the crosshair's spot.
 const TOLERANCE := 1.5

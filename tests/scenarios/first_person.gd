@@ -4,6 +4,10 @@ extends Scenario
 ## gliding without W it looks round without steering; zooming out leaves it.
 ## Drives the real camera and controller through input actions.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 120.0
@@ -69,8 +73,8 @@ func run() -> void:
 	check(absf(angle_difference(facing, d.motion.yaw)) < 0.05, "Standing again, the body should hold still")
 
 	# Fly up, then glide without W: looking round does not steer. High
-	# enough that the glide and the W turn after it stay over the trees
-	# (flown into a trunk with W held it would grab on: climbing.md).
+	# enough that the glide and the W turn after it stay over the blocks
+	# (flown into one with W held it would grab on: climbing.md).
 	Input.action_press("flap")
 	await wait_physics_frames(420)
 	Input.action_release("flap")

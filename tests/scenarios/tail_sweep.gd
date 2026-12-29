@@ -10,6 +10,10 @@ extends AbilityScenario
 ## `levelled`). Task 5: the nest report's Flatness line gets better.
 ## Screenshots (renderer only): wind-up, contact, follow-through.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 90.0
@@ -94,26 +98,16 @@ func run() -> void:
 	s.fauna.paused = false
 
 
-## Goes to a slope near by, sweeps there and checks the ground round it is
-## flat at its feet.
+## Goes to the test level's 30° ramp (`ramp_30`, docs/design/test_level.md),
+## sweeps there and checks the ground round it is flat at its feet.
 func _level_a_slope(d: Dragon, p: NetPlayer) -> void:
 	var w := world()
-	var spot := Vector2.INF
-	var from := Vector2(d.global_position.x, d.global_position.z)
-	for ring in range(1, 40):
-		for k in 12:
-			var q := from + Vector2.from_angle(TAU * k / 12.0) * ring * 8.0
-			var rise := absf(w.shape.height_at(q.x + 3.0, q.y) - w.shape.height_at(q.x - 3.0, q.y))
-			if rise > 1.5 and rise < 3.5 and w.shape.height_at(q.x, q.y) > TerrainShape.SEA_LEVEL + 2.0:
-				spot = q
-				break
-		if spot != Vector2.INF:
-			break
-	check(spot != Vector2.INF, "A slope near by")
-	if spot == Vector2.INF:
-		return
+	var ramp := TestLevelShape.place_of("ramp_30")
+	var spot := Vector2(ramp.x, ramp.z)
+	# The ramp's top at its middle: it rises east from its west edge, 10 m off.
+	var top := TestLevelShape.GROUND + 10.0 * tan(PI / 6.0)
 	# Onto the ground there (a `tp` from 30 m up glides off down the slope).
-	main().session.teleport_player(p.peer_id, Vector3(spot.x, w.shape.height_at(spot.x, spot.y) + 3.0, spot.y))
+	main().session.teleport_player(p.peer_id, Vector3(spot.x, top + 3.0, spot.y))
 	var h := await wait_for_ground(spot.x, spot.y)
 	main().session.teleport_player(p.peer_id, Vector3(spot.x, h + 0.3, spot.y))
 	check(await wait_for_landing(30.0), "It stands on the slope")

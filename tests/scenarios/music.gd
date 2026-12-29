@@ -6,6 +6,10 @@ extends Scenario
 ## growl near or low health break into the danger mode at once, which ends
 ## soon after the danger passes, and then the music is quiet.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 150.0

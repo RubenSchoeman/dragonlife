@@ -11,6 +11,9 @@ extends Scenario
 ## Screenshots: deer, dragon, preview.
 ## See docs/design/kin.md, "Part c — plan".
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const DRAGON_TYPE := &"fire"
 
 

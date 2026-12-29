@@ -7,6 +7,10 @@ extends AbilityScenario
 ## save. Screenshots: whole, stripped, horn (carried), closeup (a whole and
 ## a stripped body from above), loose (the three parts).
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 150.0
@@ -44,7 +48,13 @@ func run() -> void:
 	check(held.carried_by == d.net_id and held.position.distance_to(d.carry_point()) < 0.5, "It stays in the mouth while the bite is held")
 	d.input.bite = false
 	await wait_physics_frames(3)
+	await wait_for_falls()
 	check(held.carried_by == 0 and absf(held.position.y - world().shape.height_at(held.position.x, held.position.z)) < 1.0, "Let go, it lies on the ground")
+	# On the flat test level it lands right between the teeth and the body, and a
+	# dot on it is on the body too: lay it beside the mouth (the body still in reach).
+	var beside := d.mouth() + Vector3(cos(d.motion.yaw), 0.0, -sin(d.motion.yaw)) * 1.5
+	held.position = Vector3(beside.x, world().shape.height_at(beside.x, beside.z), beside.z)
+	held.version += 1
 	aim_dot_at(held.position)
 	torn = await _bite(d, p)
 	check(torn == "picked up earth %s" % held.part and held.carried_by == d.net_id and PartRules.count(body.parts) == 11,
@@ -167,8 +177,8 @@ func _body_with(d: Dragon, s: Session, def: DragonDef, shape: StringName) -> Foo
 func _bite(d: Dragon, p: NetPlayer) -> String:
 	var before := p.bites
 	d.input.bite = true
-	var deadline := Time.get_ticks_msec() + 3000
-	while p.bites == before and Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + 3000
+	while p.bites == before and game_msec() < deadline:
 		await get_tree().physics_frame
 	await wait_physics_frames(2)
 	return p.last_bite

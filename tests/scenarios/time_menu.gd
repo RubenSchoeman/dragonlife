@@ -4,6 +4,10 @@ extends Scenario
 ## the game and the clock; play goes back to normal. Keys and the console
 ## command do the same. Screenshots: menu, paused.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func run() -> void:
 	var d := dragon()

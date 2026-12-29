@@ -4,6 +4,10 @@ extends Scenario
 ## at most every BloodRules.EVERY s (breath hurts every few ticks); starving
 ## does not bleed. Screenshot: spatter. See docs/design/fauna.md, "Blood".
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 60.0

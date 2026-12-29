@@ -3,7 +3,11 @@ extends Scenario
 ## the server, and they reach the client's fauna layer as humans; a row of
 ## human views stands, walks, runs, swings and lies dead; screenshots up
 ## close and beside an adult dragon. Phase 19: a knight (plate, great helm,
-## lance) stands and thrusts. See docs/design/humans.md.
+## lance) stands and thrusts. On the flat test level. See docs/design/humans.md.
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 ## [label, role, speed, state, health]
 const ROW := [
@@ -26,10 +30,8 @@ func run() -> void:
 	var w := world()
 	var d := dragon()
 	DebugConsole.execute("grow adult")
-	# Dry, gentle ground: beside the nearest castle, outside its walls.
-	var site := w.castle_sites().nearest(d.global_position, 6000.0)
-	var spot := site.centre + Vector3(site.footprint + 30.0, 0.0, 0.0)
-	DebugConsole.execute("tp %f %f" % [spot.x, spot.z])
+	# Dry, flat ground: the test level east of its blocks.
+	DebugConsole.execute("tp 100 0")
 	check(await wait_for_landing(30.0), "The dragon lands on dry ground")
 	var said := DebugConsole.execute("human footman 3")
 	DebugConsole.execute("human archer 2 16")

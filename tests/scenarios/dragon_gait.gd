@@ -4,6 +4,9 @@ extends Scenario
 ## with a renderer, photographs each gait from the side across one stride
 ## (`walk_0..5`, `run_0..5`).
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const SHOTS := 6
 
 
@@ -65,10 +68,12 @@ func _photograph(d: Dragon, gait: String) -> void:
 		await wait_seconds(gap)
 
 
-## The heading with the flattest dry land for the next 70 m (from the
-## terrain formula, so it need not be loaded yet).
+## The heading with the flattest dry land for the next 70 m and nothing
+## standing in the way (the test level's blocks; from the terrain formula,
+## so it need not be loaded yet).
 func _open_heading(from: Vector3) -> float:
-	var shape := world().shape
+	var w := world()
+	var shape := w.shape
 	var best := 0.0
 	var best_bump := INF
 	for k in 24:
@@ -81,9 +86,11 @@ func _open_heading(from: Vector3) -> float:
 			var h := shape.height_at(at.x, at.y)
 			lo = minf(lo, h)
 			hi = maxf(hi, h)
+			if w.terrain_sdf(Vector3(at.x, h + 4.0, at.y)) < 2.5:
+				hi = INF  # a block in the way
 		if lo < TerrainShape.SEA_LEVEL + 1.5:
 			continue
-		if hi - lo < best_bump:
+		if is_finite(hi) and hi - lo < best_bump:
 			best_bump = hi - lo
 			best = yaw
 	return best

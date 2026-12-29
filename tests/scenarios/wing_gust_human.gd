@@ -6,6 +6,9 @@ extends Scenario
 ## horse bolts, the fall hurts). A tail sweep pushes it too (not down).
 ## The dragon is an NPC dragon whose gust the server runs as a player's.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const BODY := "human"
 
 

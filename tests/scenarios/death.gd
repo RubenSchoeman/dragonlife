@@ -3,6 +3,10 @@ extends Scenario
 ## and comes back at the spawn point with full vitals after 5 s (or at once
 ## with `respawn`), leaving its dead body behind. Hard landings hurt; gentle ones do not; starving kills.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 150.0
@@ -49,10 +53,10 @@ func run() -> void:
 	d.input.clear()
 
 	# Comes back by itself at the spawn point.
-	var t0 := Time.get_ticks_msec()
-	while v.dead and Time.get_ticks_msec() - t0 < 8000:
+	var t0 := game_msec()
+	while v.dead and game_msec() - t0 < 8000:
 		await get_tree().physics_frame
-	note("respawn_after_ms", Time.get_ticks_msec() - t0)
+	note("respawn_after_ms", game_msec() - t0)
 	check(not v.dead, "The dragon should come back within 5 s")
 	for s in Vitals.STATS:
 		check(v.stat(s).is_full(), "%s should be full after respawning" % s)
@@ -90,11 +94,11 @@ func run() -> void:
 	d.input.look_yaw = best_yaw
 	check(await wait_for_area(Vector3(away.x, ground, away.y), 60.0), "The terrain round the drop should load")
 	d.input.descend = true
-	t0 = Time.get_ticks_msec()
-	while d.motion.mode != DragonMode.AIR and Time.get_ticks_msec() - t0 < 20000:
+	t0 = game_msec()
+	while d.motion.mode != DragonMode.AIR and game_msec() - t0 < 20000:
 		await get_tree().physics_frame
 	check(d.motion.mode == DragonMode.AIR, "Dropped from high up, the dragon should be in the air")
-	while d.motion.mode != DragonMode.GROUND and Time.get_ticks_msec() - t0 < 20000:
+	while d.motion.mode != DragonMode.GROUND and game_msec() - t0 < 20000:
 		await get_tree().physics_frame
 	await wait_physics_frames(3)
 	d.input.clear()

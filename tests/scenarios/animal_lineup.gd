@@ -4,6 +4,9 @@ extends Scenario
 ## request 2026-11-26). Checks each view builds; with a renderer, one
 ## screenshot per kind: `<id>`.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const KINDS: Array[StringName] = [&"deer", &"horse", &"cow", &"goat", &"boar", &"pig", &"sheep", &"wolf",
 	&"rabbit", &"lizard", &"chicken", &"leopard", &"footman"]
 

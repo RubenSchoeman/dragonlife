@@ -9,6 +9,10 @@ extends AbilityScenario
 ## (its horse bolts) and knocked down; a riderless horse is only pushed.
 ## Screenshots (renderer only): wind-up, contact, follow-through.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 90.0

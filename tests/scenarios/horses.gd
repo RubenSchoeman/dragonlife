@@ -2,6 +2,11 @@ extends Scenario
 ## Phase 18 task 1: wild horses. A horse is drawn with long legs, a mane and
 ## a raised head (next to a deer for size); a herd runs as one from a dragon
 ## only one of them saw; horses outrun deer; a dead horse leaves a big corpse.
+## On the flat test level, away from its blocks.
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -14,13 +19,12 @@ func run() -> void:
 	var fauna := session.fauna
 	var w := world()
 	check(await wait_for_landing(60.0), "The dragon should land after spawning")
-	var plains := w.biomes.find(w.shape, &"plains", Vector2(d.global_position.x, d.global_position.z))
-	check(plains != Vector2.INF, "There are plains near the spawn")
-	if plains == Vector2.INF:
-		return
-	session.teleport_local(Vector3(plains.x, w.shape.height_at(plains.x, plains.y) + 2.0, plains.y))
+	# Open flat ground east of the test level's blocks (they all lie within
+	# about 65 m of the spawn).
+	var open := Vector2(100.0, 0.0)
+	session.teleport_local(Vector3(open.x, w.shape.height_at(open.x, open.y) + 2.0, open.y))
 	d.motion.mode = DragonMode.AIR
-	check(await wait_for_landing(60.0), "The dragon lands on the plains")
+	check(await wait_for_landing(60.0), "The dragon lands on open ground")
 	note("where", DebugConsole.execute("where"))
 	DebugConsole.execute("fauna off")
 	DebugConsole.execute("killall")
@@ -54,6 +58,11 @@ func run() -> void:
 	await screenshot("close")
 	DebugConsole.execute("killall")
 	main().set_freecam(false)
+	# With the free camera 120 m off, the ground under the dragon can lose
+	# its collision and the dragon drop through: put it back and land it.
+	session.teleport_local(origin + Vector3.UP * 2.0)
+	d.motion.mode = DragonMode.AIR
+	check(await wait_for_landing(60.0), "The dragon lands back on open ground")
 	fauna.paused = false
 
 	# A herd: one horse 45 m in front of the dragon sees it; the others stand

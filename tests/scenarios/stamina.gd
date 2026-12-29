@@ -3,6 +3,10 @@ extends Scenario
 ## exhausted, cannot climb any more, glides down, rests, and can fly again.
 ## Exhausted dragons cannot run; digging needs stamina.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 150.0

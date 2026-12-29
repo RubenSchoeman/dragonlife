@@ -5,6 +5,9 @@ extends Scenario
 ## its parts and that its legs move with the gait. With a renderer,
 ## photographs it from the side: `stand`, `walk_0..3`, `run_0..3`, `climb`.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const SHOTS := 4
 
 

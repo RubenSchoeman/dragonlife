@@ -4,6 +4,10 @@ extends AbilityScenario
 ## drains with a breath; the status row shows burning, wet, frozen, slowed,
 ## carrying and exhausted in order with timers. Screenshots with the renderer.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 120.0

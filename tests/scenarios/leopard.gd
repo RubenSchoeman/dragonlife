@@ -4,6 +4,9 @@ extends Scenario
 ## bites the hatchling, and the leopard goes for the wolf and kills it.
 ## Screenshot: the three cats side by side.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const START_STAGE := &"hatchling"
 
 

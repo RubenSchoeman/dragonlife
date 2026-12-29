@@ -3,6 +3,11 @@ extends Scenario
 ## flaps, glides down and lands, digs, eats, bites, claws, calls, is hurt
 ## and dies; each gives its sound through its 3D players (headless: the
 ## dummy audio driver still plays them). Also the `sound` command.
+## On the flat test level.
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -13,38 +18,11 @@ func _count(s: DragonSounds, id: StringName) -> int:
 	return int(s.played.get(id, 0))
 
 
-## The flattest dry spot near `around` (walking and landing tests need
-## level ground: on a slope a walk becomes a glide).
-func _flat_land(around: Vector2) -> Vector2:
-	var shape := world().shape
-	var best := around
-	var best_rough := INF
-	for ix in range(-6, 7):
-		for iz in range(-6, 7):
-			var c := around + Vector2(ix, iz) * 40.0
-			var h := shape.height_at(c.x, c.y)
-			if h < 3.0:
-				continue
-			var rough := 0.0
-			for a in 8:
-				for r: float in [12.0, 25.0, 40.0]:
-					var p := c + Vector2.from_angle(a * TAU / 8.0) * r
-					rough = maxf(rough, absf(shape.height_at(p.x, p.y) - h))
-			if rough < best_rough:
-				best_rough = rough
-				best = c
-	note("flat_rough_m", best_rough)
-	return best
-
-
 func run() -> void:
 	var d := dragon()
 	check(await wait_for_landing(), "The dragon should land on its feet after spawning")
-	# Inland, away from water (a dive must land on ground).
-	var start := d.global_position
-	var inland := _flat_land(world().shape.find_land(Vector2(start.x, start.z) + Vector2(300.0, 300.0)))
-	main().session.teleport_local(Vector3(inland.x, world().shape.height_at(inland.x, inland.y) + 1.0, inland.y))
-	check(await wait_for_landing(), "It lands inland")
+	# The test level's spawn is level dry ground (on a slope a walk becomes a glide;
+	# a dive must land on ground).
 	await wait_physics_frames(20)
 	check(ContentRegistry.problems().is_empty(), "Content has no problems: %s" % ", ".join(ContentRegistry.problems()))
 	var t0 := Time.get_ticks_msec()

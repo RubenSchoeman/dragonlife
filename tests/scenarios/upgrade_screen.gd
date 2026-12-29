@@ -7,6 +7,10 @@ extends Scenario
 ## key; Esc and the key close it. Screenshots: level1, open, spent.
 ## See docs/design/levelling.md.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 90.0

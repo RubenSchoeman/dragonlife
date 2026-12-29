@@ -6,6 +6,10 @@ extends Scenario
 ## Headless there is no model: only the drift is checked (the streaks need
 ## tools/screenshot.sh wing_streaks).
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 90.0

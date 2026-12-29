@@ -4,6 +4,10 @@ extends Scenario
 ## juvenile; `grow` jumps stages; a young dragon's body is left at its size.
 ## Screenshots: one per stage.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 150.0
@@ -41,10 +45,10 @@ func run() -> void:
 	d.input.flap = true
 	await wait_seconds(1.0)
 	check(d.motion.mode == DragonMode.AIR, "A hatchling can take off (%s)" % DragonMode.NAMES[d.motion.mode])
-	var t_flap := Time.get_ticks_msec()
-	while not d.vitals.exhausted and Time.get_ticks_msec() - t_flap < 15000:
+	var t_flap := game_msec()
+	while not d.vitals.exhausted and game_msec() - t_flap < 15000:
 		await get_tree().physics_frame
-	var flap_s := (Time.get_ticks_msec() - t_flap) / 1000.0 + 1.0
+	var flap_s := (game_msec() - t_flap) / 1000.0 + 1.0
 	note("hatchling_flap_seconds", flap_s)
 	check(d.vitals.exhausted and flap_s < 5.0, "and is out of stamina after %.1f s of flapping" % flap_s)
 	d.input.clear()
@@ -57,11 +61,11 @@ func run() -> void:
 	DebugConsole.execute("grow 1.95")
 	check(d.stage.id == &"hatchling", "Day 1.95 is still a hatchling")
 	session.world.clock.time_scale = 30.0  # 0.05 day = 60 s / 30 = 2 s
-	var t0 := Time.get_ticks_msec()
-	while d.stage.id == &"hatchling" and Time.get_ticks_msec() - t0 < 8000:
+	var t0 := game_msec()
+	while d.stage.id == &"hatchling" and game_msec() - t0 < 8000:
 		await get_tree().physics_frame
 	session.world.clock.time_scale = 1.0
-	note("grew_after_ms", Time.get_ticks_msec() - t0)
+	note("grew_after_ms", game_msec() - t0)
 	check(d.stage.id == &"juvenile", "Time should make it a juvenile (%s, day %.3f)" % [d.stage.id, d.age_days])
 	check(d.ability != null and d.ability.damage_per_second < AbilityDef.load_by_id(d.species.ability).damage_per_second, "A juvenile has a weaker ability")
 	note("age", DebugConsole.execute("age"))

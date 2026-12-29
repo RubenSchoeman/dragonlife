@@ -5,6 +5,10 @@ extends Scenario
 ## still dug. With a memory stream on the terrain a 340 m trip left the
 ## dragon frozen at home.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 200.0

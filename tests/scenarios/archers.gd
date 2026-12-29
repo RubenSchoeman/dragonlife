@@ -4,6 +4,10 @@ extends Scenario
 ## health. Three more at 115 m: they shoot too, but most arrows miss. With
 ## a renderer: an archer at full draw. See docs/design/siege.md, "Archer aim".
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 120.0

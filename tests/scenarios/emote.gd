@@ -9,6 +9,9 @@ extends Scenario
 ## Screenshots: menu, icon, family_menu.
 ## See docs/design/kin.md, "Task c2 — plan".
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const DRAGON_TYPE := &"fire"
 
 
@@ -153,8 +156,8 @@ func _press(seconds: float) -> void:
 
 
 func _until(condition: Callable, timeout: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(timeout * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(timeout * 1000.0)
+	while game_msec() < deadline:
 		if condition.call():
 			return true
 		await get_tree().physics_frame

@@ -8,6 +8,8 @@ extends Scenario
 ## single (task 4). Screenshot: lit.
 ## See docs/design/hunting.md.
 
+const TEST_LEVEL := true
+## Not FAST: the local sense runs on the wall clock (HuntService.local_now).
 const DRAGON_TYPE := &"fire"
 
 

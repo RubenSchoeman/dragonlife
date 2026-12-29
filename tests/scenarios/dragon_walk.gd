@@ -3,6 +3,10 @@ extends Scenario
 ## looks around with its head only, walks and runs where it is told relative
 ## to the look direction, and stays on the ground.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 120.0

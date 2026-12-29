@@ -3,6 +3,10 @@ extends Scenario
 ## ahead, which digs a sloping tunnel; then it turns on the spot digging a
 ## chamber. Also checks that the server refuses bites out of reach or too fast.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 120.0
