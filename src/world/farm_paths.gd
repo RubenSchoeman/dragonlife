@@ -30,6 +30,10 @@ var place_node := {}
 ## Outside nodes round the terrace: the ramp's foot and four corners.
 var outside: Array[Vector3] = []
 var _half := 0.0
+## The layout's solid boxes grown by CLEAR and its pens' rects shrunk by it,
+## worked out once so `clear` need not grow them per sample.
+var _solid: Array[AABB] = []
+var _pens: Array[Rect2] = []
 
 
 static func of(p_site: FarmSite) -> FarmPaths:
@@ -74,18 +78,36 @@ func way(from: Vector3, to: Vector3) -> PackedVector3Array:
 func clear(a: Vector3, b: Vector3) -> bool:
 	var d := Vector3(b.x - a.x, 0.0, b.z - a.z)
 	var n := maxi(ceili(d.length() / SAMPLE), 1)
+	# Only the boxes and pens the walk's own bounds touch can stop it.
+	var span := Rect2(Vector2(a.x, a.z), Vector2.ZERO).expand(Vector2(b.x, b.z)).grow(0.01)
+	var solid: Array[AABB] = []
+	for box in _solid:
+		if span.intersects(Rect2(box.position.x, box.position.z, box.size.x, box.size.z), true):
+			solid.append(box)
+	var pens: Array[Rect2] = []
+	for r in _pens:
+		if span.intersects(r, true):
+			pens.append(r)
+	if solid.is_empty() and pens.is_empty():
+		return true
 	for i in n + 1:
 		var p := Vector3(a.x, 0.5, a.z) + d * (float(i) / n)
-		if layout.is_solid(p, CLEAR):
-			return false
-		for pen in layout.pens:
-			if pen.has(p, -CLEAR):
+		for box in solid:
+			if box.has_point(p):
+				return false
+		var p2 := Vector2(p.x, p.z)
+		for r in pens:
+			if r.has_point(p2):
 				return false
 	return true
 
 
 func _build() -> void:
 	var l := layout
+	for b in l.all_boxes():
+		_solid.append(b.grow(CLEAR))
+	for pen in l.pens:
+		_pens.append(pen.rect.grow(CLEAR))
 	for s in l.spots:
 		nodes.append(Vector3(s.x, 0.0, s.z))
 	# The lane: from just inside the gate to the middle.

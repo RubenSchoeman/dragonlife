@@ -13,6 +13,10 @@ const BLOCK := "(?s)<!-- table:([a-z_]+) -->\\n.*?<!-- /table -->"
 var reg: Object
 
 
+## The tables, made by the first `apply`.
+var _all := {}
+
+
 func _init(registry: Object) -> void:
 	reg = registry
 
@@ -48,7 +52,9 @@ func tables() -> Dictionary:
 
 ## `text` with every marked table filled in. Unknown names are left alone.
 func apply(text: String) -> String:
-	var all := tables()
+	if _all.is_empty():
+		_all = tables()  # once per instance, not once a page
+	var all := _all
 	var re := RegEx.create_from_string(BLOCK)
 	var out := ""
 	var at := 0
