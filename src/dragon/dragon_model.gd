@@ -13,6 +13,9 @@ var pivot: Node3D
 var animator: DragonAnimator
 ## Streaks off the wing tips in fast flight and tight turns.
 var streaks: WingStreaks
+## The eyes, drawn apart from the body so they can glow in the dark.
+var eyes: MeshInstance3D
+var _eye_material: StandardMaterial3D
 
 var _bone_index := {}
 ## Parts torn off (a dead dragon), kept for a rebuild.
@@ -60,6 +63,24 @@ func _ready() -> void:
 	# The skinned mesh moves outside its rest bounds (wings, tail).
 	mesh_instance.extra_cull_margin = def.wing_length
 
+	# The eyes glow in the dark (emission only: they light nothing round them).
+	_eye_material = StandardMaterial3D.new()
+	_eye_material.vertex_color_use_as_albedo = true
+	_eye_material.vertex_color_is_srgb = true
+	_eye_material.roughness = 0.4
+	_eye_material.emission_enabled = true
+	_eye_material.emission = def.glow_color
+	_eye_material.emission_energy_multiplier = 0.0
+	eyes = MeshInstance3D.new()
+	eyes.name = "Eyes"
+	eyes.mesh = DragonMeshBuilder.build_eyes(rig, def)
+	eyes.material_override = _eye_material
+	eyes.skin = mesh_instance.skin
+	eyes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	skeleton.add_child(eyes)
+	eyes.skeleton = eyes.get_path_to(skeleton)
+	eyes.extra_cull_margin = def.wing_length
+
 	streaks = WingStreaks.new(self)
 	add_child(streaks)
 
@@ -96,6 +117,24 @@ func eye_position() -> Vector3:
 	var offset := (tip - rig.position_of(&"head")) * EYE_ALONG + Vector3.UP * def.body_radius * EYE_UP
 	var pose := skeleton.get_bone_global_pose(head)
 	return skeleton.get_global_transform_interpolated() * pose * offset
+
+
+## The neck's base (the first neck bone), as drawn this frame.
+func neck_base() -> Vector3:
+	return skeleton.get_global_transform_interpolated() * skeleton.get_bone_global_pose(rig.index(&"neck1")).origin
+
+
+## The tip of the snout, as drawn this frame (with the head bone).
+func snout_tip() -> Vector3:
+	var head := rig.index(&"head")
+	var offset: Vector3 = rig.points[&"head_tip"] - rig.position_of(&"head")
+	return skeleton.get_global_transform_interpolated() * skeleton.get_bone_global_pose(head) * offset
+
+
+## How brightly the eyes glow (0..1; DragonEyes sets it from the dark).
+func set_eye_glow(amount: float) -> void:
+	if _eye_material != null:
+		_eye_material.emission_energy_multiplier = NightVisionRules.EYE_GLOW * amount
 
 
 ## Draws the body without the parts torn off it (a dead dragon): shape ->

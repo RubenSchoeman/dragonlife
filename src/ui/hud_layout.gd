@@ -25,7 +25,7 @@ const BASE_HEIGHT := 1080.0
 const MIN_SCALE := 0.75
 const MAX_SCALE := 1.5
 ## Action bar slots, left to right (the ability circle after the four strikes).
-const SLOTS: Array[StringName] = [&"bite", &"claw", &"tail", &"gust", &"ability", &"dig", &"display"]
+const SLOTS: Array[StringName] = [&"bite", &"claw", &"tail", &"gust", &"ability", &"dig", &"display", &"night"]
 
 var scale := 1.0
 ## The action bar's square slots by name (every slot but the ability).

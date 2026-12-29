@@ -128,6 +128,9 @@ var turn_rate := 0.0
 ## is left, positive pitch up.
 var look_yaw := 0.0
 var look_pitch := 0.0
+## How far the neck is pulled in to keep the snout out of the terrain
+## (0..1, HeadClearance; the local player's camera sets it).
+var head_pull := 0.0
 
 # --- Output ---
 var rotations := {}
@@ -221,6 +224,9 @@ var _half := {}
 var _split := {}
 ## Each membrane corner's [rest, pleated] local position (WingFold.pleats).
 var _pleats := {}
+## Rest offsets (from the parent) of neck2, neck3 and the head: shrunk by
+## HeadClearance.neck_scale while the neck is pulled in.
+var _neck_rest := {}
 
 
 func _init(def: DragonDef = null) -> void:
@@ -245,6 +251,9 @@ func _init(def: DragonDef = null) -> void:
 			splits.append(WingFold.half_split(spread, _half[tag][i], _folded[tag][i]))
 		_split[tag] = splits
 		_pleats.merge(WingFold.pleats(rig, side))
+	for i in range(1, DragonRig.NECK_BONES + 1):
+		var bone := StringName("neck%d" % (i + 1)) if i < DragonRig.NECK_BONES else &"head"
+		_neck_rest[bone] = rig.local_position(rig.index(bone))
 	update(0.0)
 
 
@@ -930,6 +939,10 @@ func _neck(delta: float) -> void:
 				* Quaternion(Vector3.RIGHT, pitch_now * share + stretch[i] * _air + breathe + _nod(i) - (_spine + _rock * HEAD_STEADY if i == 0 else 0.0))
 	rotations[&"head"] = Quaternion(Vector3.UP, yaw_now * head_share) \
 			* Quaternion(Vector3.RIGHT, pitch_now * head_share + 0.9 * _air + _nod(DragonRig.NECK_BONES))
+	# Against a wall the neck pulls in, so the snout stays out of the rock.
+	var keep := HeadClearance.neck_scale(head_pull)
+	for bone: StringName in _neck_rest:
+		positions[bone] = (_neck_rest[bone] as Vector3) * keep
 
 
 ## Bone `i`'s share of the head's nod (neck1..3, then the head): in step

@@ -326,3 +326,19 @@ func test_walking_the_shoulders_swing_and_the_body_sways() -> void:
 	anim.speed = anim._def.run_speed
 	run_for(3.0)
 	assert_lt(_swing_of(2.0, chest_yaw), 0.005, "galloping shoulders do not swing round")
+
+
+func test_the_neck_pulls_in_against_a_wall() -> void:
+	var def := DragonDef.new()
+	var rig := DragonRig.new(def)
+	anim = DragonAnimator.new(def)
+	anim.update(0.1)
+	for bone: StringName in [&"neck2", &"neck3", &"head"]:
+		assert_almost_eq((anim.positions[bone] as Vector3).distance_to(rig.local_position(rig.index(bone))), 0.0, 0.0001, "%s at rest with the neck out" % bone)
+	anim.head_pull = 1.0
+	anim.update(0.1)
+	var keep := HeadClearance.neck_scale(1.0)
+	for bone: StringName in [&"neck2", &"neck3", &"head"]:
+		var rest := rig.local_position(rig.index(bone))
+		assert_almost_eq((anim.positions[bone] as Vector3).length(), rest.length() * keep, 0.0001, "%s pulled in" % bone)
+	assert_false(anim.positions.has(&"neck1"), "the neck's base stays on the chest")

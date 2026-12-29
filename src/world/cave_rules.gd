@@ -17,13 +17,6 @@ const SKY_REACH := 260.0
 ## Sphere-tracing steps along a ray (m): the SDF is about metres to rock.
 const STEP_MIN := 0.5
 const STEP_MAX := 8.0
-## Dragons' glow: energy deep in a cave, off below this cave level, fading out
-## between these distances (m) from the camera; reach (m) of an adult's light.
-const GLOW_ENERGY := 1.6
-const GLOW_MIN_LEVEL := 0.05
-const GLOW_NEAR := 30.0
-const GLOW_FAR := 40.0
-const GLOW_RANGE := 16.0
 
 
 ## 0..1 from the depth (m below the land's surface), the enclosure (0 open ..
@@ -61,10 +54,3 @@ static func sky_open(sdf: Callable, ground: Callable, at: Vector3) -> float:
 			t += clampf(d * 0.8, STEP_MIN, STEP_MAX)
 	return float(out) / dirs.size()
 
-
-## A dragon's glow (light energy) for the camera's cave level and its
-## distance from the camera (m): off outside caves and past GLOW_FAR.
-static func glow(cave_level: float, distance: float) -> float:
-	if cave_level <= GLOW_MIN_LEVEL:
-		return 0.0
-	return GLOW_ENERGY * clampf(cave_level, 0.0, 1.0) * (1.0 - smoothstep(GLOW_NEAR, GLOW_FAR, distance))

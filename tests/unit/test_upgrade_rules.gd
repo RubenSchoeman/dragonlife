@@ -318,3 +318,16 @@ func test_storm_wings_and_tempest() -> void:
 	assert_eq(d.tail_knock, grown.tail_knock, "the tail is left alone")
 	assert_eq(UpgradeRules.shown(&"gust", d, null), ["Wing gust push (m/s)", d.gust_knock])
 	assert_eq(UpgradeRules.shown(&"tempest", d, null), ["Wing gust reach (m)", d.gust_reach])
+
+
+func test_night_eyes() -> void:
+	var eyes := UpgradeRules.by_id(&"night_eyes")
+	assert_not_null(eyes, "content has a night vision upgrade")
+	assert_eq(UpgradeRules.group_of(eyes), &"night")
+	var grown := DragonDef.new()
+	var d := UpgradeRules.apply(grown, {"night_eyes": 5})
+	assert_almost_eq(d.night_seconds, grown.night_seconds * (1.0 + 5.0 * eyes.night), 0.0001, "lasts longer")
+	assert_eq(d.night_range, grown.night_range, "sees as far")
+	assert_eq(d.night_cooldown, grown.night_cooldown, "rests as long")
+	assert_eq(d.hunt_seconds, grown.hunt_seconds, "the hunt sense is left alone")
+	assert_eq(UpgradeRules.shown(&"night", d, null), ["Night vision time (s)", d.night_seconds])

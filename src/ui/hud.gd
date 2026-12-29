@@ -240,6 +240,15 @@ func _draw_action_bar(font: Font, d: Dragon, v: Vitals) -> void:
 				left = d.display_cooldown()
 				cool = left / (Dragon.DISPLAY_ANIM + Dragon.DISPLAY_REST)
 				key = HudKeys.of("target") + " hold"
+			&"night":
+				# On: the sweep shows the charge used and the seconds left;
+				# off: the charge still to fill, and the wait before it may start.
+				var nv := d.night_vision
+				key = HudKeys.of("night_vision")
+				if nv != null:
+					lit = nv.on
+					cool = 1.0 - nv.fraction()
+					left = nv.charge if nv.on else nv.wait()
 		HudStyle.slot(_canvas, rect, layout.scale, lit)
 		HudIcons.draw(_canvas, HudIcons.SLOT_ICONS[name], rect.get_center(), rect.size.x * 0.3, DIM if dead else TEXT)
 		HudIcons.sweep(_canvas, rect.get_center(), rect.size.x * 0.5, cool)

@@ -31,6 +31,8 @@ const KEYS := {
 	"target": KEY_R,
 	# Dragon: the hunt sense (animals and wild dragons near glow for a while).
 	"hunt": KEY_H,
+	# Dragon: night vision on / off (sees in the dark of night and caves).
+	"night_vision": KEY_G,
 	# Human: take up the next weapon.
 	"switch_weapon": KEY_X,
 	# Time menu (singleplayer): pause / play, faster, slower.

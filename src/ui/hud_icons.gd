@@ -16,7 +16,7 @@ const STATUS_COLORS := {
 	&"hunting": Color(0.95, 0.75, 0.35), &"down": Color(0.85, 0.85, 0.95),
 }
 ## Action slot -> icon.
-const SLOT_ICONS := {&"bite": &"jaws", &"claw": &"slashes", &"tail": &"tail", &"gust": &"wings", &"dig": &"pick", &"display": &"waves"}
+const SLOT_ICONS := {&"bite": &"jaws", &"claw": &"slashes", &"tail": &"tail", &"gust": &"wings", &"dig": &"pick", &"display": &"waves", &"night": &"eye"}
 
 const FLAME := [Vector2(0.0, -1.0), Vector2(0.3, -0.5), Vector2(0.62, -0.05), Vector2(0.6, 0.45), Vector2(0.32, 0.82),
 		Vector2(0.0, 0.94), Vector2(-0.32, 0.82), Vector2(-0.6, 0.45), Vector2(-0.62, 0.0), Vector2(-0.4, -0.35),
@@ -129,6 +129,15 @@ static func draw(ci: CanvasItem, icon: StringName, c: Vector2, r: float, color: 
 			ci.draw_circle(c + Vector2(-0.65, 0.0) * r, r * 0.2, color)
 			for i in 3:
 				ci.draw_arc(c + Vector2(-0.65, 0.0) * r, r * (0.5 + 0.38 * i), -0.75, 0.75, 10, color, maxf(r * 0.13, 1.0))
+		&"eye":
+			# An almond eye with a slit pupil.
+			var lid := PackedVector2Array()
+			for i in 16:
+				var a := TAU * i / 16.0
+				lid.append(c + Vector2(cos(a) * 0.95, sin(a) * 0.5) * r)
+			ci.draw_colored_polygon(lid, color)
+			ci.draw_circle(c, r * 0.36, color.darkened(0.6))
+			_poly(ci, [Vector2(0.0, -0.34), Vector2(0.09, 0.0), Vector2(0.0, 0.34), Vector2(-0.09, 0.0)], c, r, light)
 		&"meat":
 			ci.draw_line(c + Vector2(-0.65, 0.65) * r, c + Vector2(0.1, -0.1) * r, Color(0.95, 0.92, 0.85), maxf(r * 0.22, 1.5))
 			ci.draw_circle(c + Vector2(-0.75, 0.55) * r, r * 0.16, Color(0.95, 0.92, 0.85))

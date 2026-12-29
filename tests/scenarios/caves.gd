@@ -43,13 +43,13 @@ func run() -> void:
 		if not is_headless():
 			await _shot_with_dragon(p, up, name, 8.0 if kind == TerrainShape.CAVERN else 4.0)
 			if kind == TerrainShape.TUNNEL:
-				# Under a white light, to judge the rock's colours and bands.
-				var d := dragon()
-				var own := d.def.glow_color
-				d.def.glow_color = Color.WHITE
-				await wait_seconds(0.5)
+				# With night vision (neutral light), to judge the rock's
+				# colours and bands.
+				var nv := main().night_vision
+				nv.toggle(true)
+				await wait_seconds(NightVisionRules.FADE + 0.2)
 				await screenshot("rock")
-				d.def.glow_color = own
+				nv.toggle(false)
 	if cavern != Vector3.INF:
 		await _glow(cavern)
 	if not is_headless():
@@ -80,7 +80,7 @@ func _glow(at: Vector3) -> void:
 	note("glow_sense", world().cave_sense.describe())
 	if is_headless():
 		return
-	check(d.glow != null and d.glow.visible and d.glow.light_energy > 1.0, "The dragon glows in the cavern")
+	check(d.eyes != null and d.eyes.glow > 0.8, "The dragon's eyes glow in the cavern")
 	await screenshot("glow")
 	var decor := world().cave_decor
 	var t := 0.0
