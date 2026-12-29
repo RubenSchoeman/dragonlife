@@ -2,9 +2,11 @@ class_name TestLevelShape
 extends TerrainShape
 ## The test level (`--testlevel`, or `TEST_LEVEL := true` in a scenario): flat
 ## open ground with a few blocks to try movement and abilities on, before the
-## real world. No caves, no water, one bare biome (no trees, castles or
-## farms). The world is the one with seed `SEED`, so the seed alone tells
-## every peer which terrain to make (rule 2). See docs/design/test_level.md.
+## real world. No caves, no castles or farms, no scattered plants: a bare
+## biome with a desert patch for nests, one pool, and a few plants set in
+## fixed spots. The world is the one with seed `SEED`, so the seed alone
+## tells every peer which terrain to make (rule 2). See
+## docs/design/test_level.md.
 ##
 ## The layout round the spawn point (0, GROUND, 0), forward is -Z (north):
 ##   north   WALL: a long climbing wall, 20 m high
@@ -12,6 +14,9 @@ extends TerrainShape
 ##   south   ROOF: a back wall holding a slab 8 m up (climb under a roof)
 ##   west    STEPS: blocks 1, 2, 4 and 8 m high in a row
 ##   far west RAMPS: slopes of 30° and 50°, and a rocky 40° hill
+##   further south POOL: shore, shallows and a deep part (water)
+##   far east DESERT: a patch where fire dragons may nest
+##   north-east GARDEN: a few of each plant; north-west a lone oak
 ## TerrainGraphBuilder makes the same shape for the voxels; change both.
 
 ## The world seed that means the test level.
@@ -46,9 +51,50 @@ const RAMPS: Array[Dictionary] = [
 	{"name": "ramp_50", "centre": Vector2(-52.0, 12.0), "half": Vector2(10.0, 6.0), "slope": PI * 50.0 / 180.0, "to": 24.0},
 	{"name": "hill_40", "centre": Vector2(-52.0, 36.0), "half": Vector2(10.0, 6.0), "slope": PI * 40.0 / 180.0, "to": 16.8},
 ]
-## The bare biome's climate (any values: it is the only biome).
+## The bare biome's climate (it matches no real biome).
 const TEMPERATURE := 0.2
 const MOISTURE := 0.0
+## The pool: round, its ground height (m) set by the distance from its
+## centre (m), straight between these points: a flat bed 10 m under the
+## sea level, a steep side up to the shallows (1.5 m deep), the shallows
+## to the waterline, and a shore up to the open ground. Water is the sea
+## plane (TerrainShape.SEA_LEVEL), so it fills the pool and nothing else.
+const POOL_CENTRE := Vector2(0.0, 130.0)
+const POOL_PROFILE: Array[Vector2] = [Vector2(20.0, -10.0), Vector2(26.0, -1.5), Vector2(36.0, 0.5), Vector2(58.0, GROUND)]
+## Patches of other climate, each classified by the real rule
+## (BiomeSet.classify) into the biome named: x/z rectangle (centre, half
+## size) and its temperature and moisture. The desert patch is warm and dry:
+## a fire dragon's home, so `nest spot` finds a nest there (water: the
+## pool, under 300 m away).
+const ZONES: Array[Dictionary] = [
+	{"name": "desert", "centre": Vector2(240.0, 0.0), "half": Vector2(60.0, 60.0), "temperature": 0.4, "moisture": -0.5},
+]
+## Plants in fixed spots (no scatter): flora id, (x, z), scale.
+## FloraScatter adds them (`placed_flora`), so they are found, eaten,
+## burnt and drawn as any plant. Reeds stand in the pool's shallows.
+const PLANTS: Array[Dictionary] = [
+	{"id": &"berry_bush", "at": Vector2(60.0, -70.0), "scale": 1.2},
+	{"id": &"berry_bush", "at": Vector2(68.0, -70.0), "scale": 1.2},
+	{"id": &"berry_bush", "at": Vector2(76.0, -70.0), "scale": 1.2},
+	{"id": &"fire_pepper_bush", "at": Vector2(60.0, -80.0), "scale": 1.0},
+	{"id": &"fire_pepper_bush", "at": Vector2(68.0, -80.0), "scale": 1.0},
+	{"id": &"fire_pepper_bush", "at": Vector2(76.0, -80.0), "scale": 1.0},
+	{"id": &"frost_berry_bush", "at": Vector2(60.0, -90.0), "scale": 1.0},
+	{"id": &"frost_berry_bush", "at": Vector2(68.0, -90.0), "scale": 1.0},
+	{"id": &"frost_berry_bush", "at": Vector2(76.0, -90.0), "scale": 1.0},
+	{"id": &"crystal_outcrop", "at": Vector2(60.0, -100.0), "scale": 1.1},
+	{"id": &"crystal_outcrop", "at": Vector2(68.0, -100.0), "scale": 1.1},
+	{"id": &"crystal_outcrop", "at": Vector2(76.0, -100.0), "scale": 1.1},
+	{"id": &"dry_bush", "at": Vector2(60.0, -110.0), "scale": 1.0},
+	{"id": &"dry_bush", "at": Vector2(68.0, -110.0), "scale": 1.0},
+	{"id": &"dry_bush", "at": Vector2(76.0, -110.0), "scale": 1.0},
+	{"id": &"reed", "at": Vector2(31.5, 130.0), "scale": 1.2},
+	{"id": &"reed", "at": Vector2(30.9, 136.0), "scale": 1.2},
+	{"id": &"reed", "at": Vector2(30.9, 124.0), "scale": 1.2},
+	{"id": &"oak", "at": Vector2(-70.0, -80.0), "scale": 2.2},
+]
+## Open ground, clear of everything above by 40 m or more (for scenarios).
+const OPEN_GROUND := Vector2(100.0, 0.0)
 
 
 static func is_test_seed(p_seed: int) -> bool:
@@ -70,9 +116,84 @@ static func biome() -> BiomeDef:
 	return b
 
 
+## The bare biome and a bare copy of each zone's real biome (no plants,
+## no ancient tree), so a zone counts as that biome for every rule.
 static func biomes() -> BiomeSet:
 	var defs: Array[BiomeDef] = [biome()]
+	for zone in ZONES:
+		var real := ContentRegistry.get_def("biomes", StringName(zone["name"])) as BiomeDef
+		if real == null:
+			continue
+		var b: BiomeDef = real.duplicate()
+		b.flora = {}
+		b.ancient_tree = &""
+		b.ancient_tree_chance = 0.0
+		b.grass_height = minf(b.grass_height, 0.35)
+		defs.append(b)
 	return BiomeSet.new(defs)
+
+
+## The zone at (x, z), or {}.
+static func zone_at(x: float, z: float) -> Dictionary:
+	for zone in ZONES:
+		var c: Vector2 = zone["centre"]
+		var half: Vector2 = zone["half"]
+		if absf(x - c.x) <= half.x and absf(z - c.y) <= half.y:
+			return zone
+	return {}
+
+
+## The pool's ground height at `d` m from its centre (GROUND outside it).
+static func pool_height(d: float) -> float:
+	var h := POOL_PROFILE[0].y
+	for i in POOL_PROFILE.size() - 1:
+		var a := POOL_PROFILE[i]
+		var b := POOL_PROFILE[i + 1]
+		h += clampf((d - a.x) / (b.x - a.x), 0.0, 1.0) * (b.y - a.y)
+	return h
+
+
+## Ground height at (x, z), the pool included (the blocks are not).
+static func ground_at(x: float, z: float) -> float:
+	return pool_height(Vector2(x, z).distance_to(POOL_CENTRE))
+
+
+## How far from the pool's centre the water is `depth` m deep (the pool's
+## profile is highest at the rim), or -1 when it is never that deep.
+static func pool_radius_at_depth(depth: float) -> float:
+	var y := TerrainShape.SEA_LEVEL - depth
+	if y < POOL_PROFILE[0].y:
+		return -1.0
+	for i in POOL_PROFILE.size() - 1:
+		var a := POOL_PROFILE[i]
+		var b := POOL_PROFILE[i + 1]
+		if y <= b.y:
+			return lerpf(a.x, b.x, (y - a.y) / (b.y - a.y))
+	return -1.0
+
+
+## The placed plants in one FloraScatter cell: flora id ->
+## PackedFloat32Array of [x, z, scale] per plant.
+static func plants_in(cell: Vector2i) -> Dictionary:
+	var out := {}
+	for p in PLANTS:
+		var at: Vector2 = p["at"]
+		if FloraScatter.cell_of(at.x, at.y) != cell:
+			continue
+		var arr: PackedFloat32Array = out.get(p["id"], PackedFloat32Array())
+		arr.append_array(PackedFloat32Array([at.x, at.y, float(p["scale"])]))
+		out[p["id"]] = arr
+	return out
+
+
+## Where the plants of one kind stand (on the ground), in table order.
+static func plants_of(id: StringName) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for p in PLANTS:
+		if p["id"] == id:
+			var at: Vector2 = p["at"]
+			out.append(Vector3(at.x, ground_at(at.x, at.y), at.y))
+	return out
 
 
 ## A named block or ramp's centre on top of the ground (for scenarios), or
@@ -85,10 +206,18 @@ static func place_of(block_name: String) -> Vector3:
 	return Vector3.INF
 
 
-func sample(_x: float, _z: float) -> PackedFloat64Array:
-	return PackedFloat64Array([GROUND, TEMPERATURE - GROUND * LAPSE, MOISTURE, 0.0, 0.0])
+func sample(x: float, z: float) -> PackedFloat64Array:
+	var zone := zone_at(x, z)
+	var t: float = zone.get("temperature", TEMPERATURE)
+	var w: float = zone.get("moisture", MOISTURE)
+	return PackedFloat64Array([ground_at(x, z), t - GROUND * LAPSE, w, 0.0, 0.0])
 
 
+func placed_flora(cell: Vector2i) -> Dictionary:
+	return plants_in(cell)
+
+
+## (`h` already holds the pool.)
 func sdf_with_height(x: float, y: float, z: float, h: float, _mouth: float) -> float:
 	return minf(y - h, blocks_sdf(x, y, z))
 
@@ -101,8 +230,15 @@ func cave_parts(_x: float, _y: float, _z: float, _h: float, _mouth: float) -> Pa
 	return PackedFloat64Array([-1.0, -1.0, -1.0, 0.0])
 
 
-func find_water(_from: Vector2, _min_depth: float = 3.0, _lake: bool = false, _max_radius: float = 8000.0, _step: float = 64.0) -> Vector2:
-	return Vector2.INF
+## The nearest point of the pool at least `min_depth` deep (the pool is
+## enclosed, so `lake` changes nothing).
+func find_water(from: Vector2, min_depth: float = 3.0, _lake: bool = false, max_radius: float = 8000.0, _step: float = 64.0) -> Vector2:
+	var r := pool_radius_at_depth(min_depth)
+	if r < 0.0:
+		return Vector2.INF
+	var off := from - POOL_CENTRE
+	var at := from if off.length() <= r else POOL_CENTRE + off.normalized() * r * 0.99
+	return at if at.distance_to(from) <= max_radius else Vector2.INF
 
 
 ## The blocks and ramps alone (negative = solid).
