@@ -7,7 +7,6 @@ extends Scenario
 ## the rest turn for home and fold back into the garrison (one short).
 ## `raid off`: no castle raids the nest, a party out turns home; `raid on`:
 ## the timer is back. The castle cleared: no raids from it, even days on.
-## Screenshots: march, attack. See docs/design/raids.md.
 const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
@@ -103,13 +102,11 @@ func run() -> void:
 	var health0 := d.vitals.health.value
 	check(await _wait_until(func() -> bool: return raids.party_of(nest.id).get("at_nest", INF) != INF, 90.0),
 			"They reach the nest (%s)" % [DebugConsole.execute("raid info")])
-	await screenshot("march")
 	check(await _wait_until(func() -> bool: return int(raids.party_of(nest.id).get("struck", 0)) >= 1, 60.0),
 			"They break an egg (%s)" % [raids.party_of(nest.id)])
 	check(session.brood.deaths >= 1, "An egg died (%d)" % session.brood.deaths)
 	note("message", "\n".join(session.nesting.current_message()))
 	check(d.vitals.health.value >= health0 - 0.01, "Eggs first: the dragon by them is not hit")
-	await screenshot("attack")
 
 	# 4. The dragon kills one; the rest go home and fold into the garrison.
 	var men := _raiders()

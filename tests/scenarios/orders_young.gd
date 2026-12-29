@@ -9,7 +9,6 @@ extends AbilityScenario
 ## their player and for a deer their player struck. The orders are in the
 ## nest's records and young brought back into the game keep them, by their
 ## player. "All: go home" sends them back to the nest.
-## Screenshot: young_follow.
 ## See docs/design/kin.md, "Task c3 — plan".
 const TAGS := ["world"]
 
@@ -209,4 +208,3 @@ func _shot(label: String, other: Dragon) -> void:
 	cam.global_position = mid + side * 14.0 + Vector3.UP * 5.0
 	cam.look_at(mid + Vector3.UP * 1.0)
 	await wait_frames(4)
-	await screenshot(label)

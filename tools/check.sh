@@ -11,6 +11,7 @@
 # runs them one after another). The slowest parts (by their last time in out/check_times.csv)
 # start first. Each game gets its own user:// folder (out/run/<part>/data; the ancient tree
 # cache is shared), so saves and options never clash; its log is out/run/<part>.log.
+# A scenario that fails beside others runs once more alone; passing then, it is reported FLAKY.
 # The unit tests' shards (TEST_SHARDS, default 4) count as that many games. The export runs last.
 # `--tag <t>` adds every scenario tagged t (`const TAGS := ["smoke", ...]`); `tools/check.sh --tag
 # smoke` is the fixed core check.
@@ -127,6 +128,8 @@ mapfile -t parts < <(for p in "${parts[@]}"; do echo "${last_secs[$p]:-60} $p"; 
 # Prints a finished part's line and records its time.
 times=()
 failed=()
+failed_scenarios=()
+flaky=()
 report() {
 	local part="$1" secs verdict
 	read -r secs verdict <"$RUN/$part.result"
@@ -148,7 +151,7 @@ report() {
 			grep -E "^\[scenario\] PASS" "$RUN/$part.log" | tr '\n' ' ' || echo -n "[scenario] PASS: $part "
 		else
 			grep -E "^\[scenario\] FAIL" "$RUN/$part.log" | tr '\n' ' ' || echo -n "[scenario] FAIL: $part (no result; see out/run/$part.log) "
-			failed+=("scenario $part (log: out/run/$part.log)")
+			failed_scenarios+=("$part")
 		fi
 		echo "($secs s)"
 		;;
@@ -195,6 +198,29 @@ while ((running > 0)); do
 	reap
 done
 
+# A scenario that failed beside others gets one more run on its own (real-time scenarios on the
+# full world can lose time when many games share the CPU): passing then = flaky, not failed.
+if ((jobs > 1)) && ((${#failed_scenarios[@]})); then
+	echo "Running ${#failed_scenarios[@]} failed scenario(s) again, one at a time:"
+	for part in "${failed_scenarios[@]}"; do
+		mv "$RUN/$part.log" "$RUN/$part.parallel.log"
+		rm -rf "$RUN/$part"
+		run_part "$part"
+		read -r secs verdict <"$RUN/$part.result"
+		if [[ $verdict == pass ]]; then
+			echo "  $part: passed alone ($secs s), flaky under load (log: out/run/$part.parallel.log)"
+			flaky+=("$part")
+		else
+			echo "  $part: failed again ($secs s)"
+			failed+=("scenario $part (log: out/run/$part.log)")
+		fi
+	done
+else
+	for part in "${failed_scenarios[@]}"; do
+		failed+=("scenario $part (log: out/run/$part.log)")
+	done
+fi
+
 if ((run_export)); then
 	godot_version="$("$GODOT" --version | head -1 | cut -d. -f1-4)"
 	if ((run_export == 1)) && [[ ! -f "${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/$godot_version/linux_release.x86_64" ]]; then
@@ -219,6 +245,7 @@ echo "Slowest parts:"
 printf '%s\n' "${times[@]}" | sort -rn | head -10 | awk '{ printf "  %7.1f s  %s\n", $1, $2 }'
 awk -v t="$total" -v j="$jobs" 'BEGIN { printf "Total: %.1f s (%dm %02ds) with -j %d; times kept in out/check_times.csv\n", t, t / 60, t % 60, j }'
 
+((${#flaky[@]})) && printf 'FLAKY (failed beside others, passed alone): %s\n' "${flaky[*]}"
 if ((${#failed[@]})); then
 	printf 'FAILED: %s\n' "${failed[@]}"
 	exit 1

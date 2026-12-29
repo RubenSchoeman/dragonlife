@@ -11,4 +11,3 @@ func run() -> void:
 	check(ClassDB.class_exists("VoxelLodTerrain"), "Voxel add-on should be loaded (VoxelLodTerrain)")
 	note("renderer", RenderingServer.get_current_rendering_method())
 	note("headless", is_headless())
-	await screenshot("main")

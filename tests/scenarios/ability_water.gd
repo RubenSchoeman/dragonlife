@@ -59,7 +59,6 @@ func run() -> void:
 			d.input.ability = true
 			await wait_seconds(0.6)
 			await look_from_side()
-			await screenshot("watering")
 			d.input.ability = false
 	note("ability", DebugConsole.execute("ability"))
 	# Recharge from its own foods.

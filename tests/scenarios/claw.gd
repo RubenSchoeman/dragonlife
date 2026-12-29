@@ -54,7 +54,6 @@ func run() -> void:
 		if i == 0:
 			main().dragon_camera.yaw = d.motion.yaw + PI * 0.5
 			await wait_frames(2)
-			await screenshot("strike")
 	note("deer_strikes", strikes)
 	check(fauna.sim.get_creature(deer.id) == null, "A few strikes kill a deer (%d)" % strikes)
 	check(strikes >= 2, "A deer survives one strike")

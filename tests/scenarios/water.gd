@@ -34,4 +34,3 @@ func run() -> void:
 			cam.aim_at(Vector3(shore.x, 0.0, shore.y))
 			await wait_seconds(8.0)
 			check(w.water.position.distance_to(Vector3(cam.position.x, 0.0, cam.position.z)) < 100.0, "Water plane should follow the camera")
-			await screenshot(kind)

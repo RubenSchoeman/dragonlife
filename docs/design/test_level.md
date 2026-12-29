@@ -52,3 +52,10 @@ scenarios.
   is `test_level_climb`.
 - Prefer the test level for scenarios of movement, abilities and animation;
   check in the real world afterwards when the terrain matters.
+
+## Placing things in scenarios (testing overhaul, 2026-12-29)
+
+- The dragon spawns facing north, with the 20 m `wall` 30 m ahead. A scenario that walks or flies forward 30 m or more hits it. North-east (yaw −π/4) and north-west are open, and so is open ground at (100, 0) and (150, 150).
+- `shape.height_at()` ignores the blocks, ramps and hill. To find where a body stands near a block, use `world().terrain_sdf()` or `wait_for_ground()`. tail_sweep uses `ramp_30` by name.
+- `tp x z` drops the body from 30 m up, and it may glide before it lands. Call `wait_for_landing()` after it.
+- A scenario that moves `camera()` more than about 100 m from the dragon can have the ground's collision unload under the dragon, so the dragon falls through. Teleport it back and wait for landing after `set_freecam(false)` (see horses).

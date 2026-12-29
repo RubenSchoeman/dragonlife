@@ -87,7 +87,6 @@ func run() -> void:
 	if not is_headless():
 		await wait_physics_frames(12)
 		await _look_at_dragon_from_side(d)
-		await screenshot("rock_spit")
 	var landings := session.abilities.landings
 	var waited := 0.0
 	while session.abilities.landings == landings and waited < 8.0:
@@ -123,7 +122,6 @@ func run() -> void:
 			d.input.ability = true
 			await wait_seconds(0.7)
 			await _look_at_dragon_from_side(d)
-			await screenshot(id)
 			d.input.ability = false
 			await wait_seconds(0.8)
 		DebugConsole.execute("creative off")

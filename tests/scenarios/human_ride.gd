@@ -90,7 +90,6 @@ func run() -> void:
 	check(h.capture_state(h.net_id).ride == RideRules.kind_index(h.horse), "Its state says it rides a horse")
 	check(DebugConsole.execute("ride").begins_with("Horse"), "`ride` shows the horse's health")
 	await wait_seconds(0.5)
-	await screenshot("mounted")
 
 	# Open ground away from the castle.
 	var spot := _dry_spot(h.global_position, site.centre)
@@ -114,7 +113,6 @@ func run() -> void:
 	note("gallop", gallop)
 	check(absf(gallop - def.run_speed) < 0.6, "Sprint gallops at the horse's speed (%.1f m/s)" % gallop)
 	check(h.vitals.stamina.value >= stamina - 0.01, "Galloping costs the rider no stamina")
-	await screenshot("gallop")
 	h.input.move = Vector2.ZERO
 	h.input.sprint = false
 	await wait_seconds(3.5)
@@ -234,7 +232,6 @@ func run() -> void:
 			corpse = true
 	check(corpse, "The horse lies dead there")
 	await wait_seconds(0.5)
-	await screenshot("thrown")
 	check(h.capture_state(h.net_id).ride == 0, "Its state says it is on foot")
 
 

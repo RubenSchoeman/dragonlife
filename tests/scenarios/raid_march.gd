@@ -89,7 +89,6 @@ func run() -> void:
 	# 2. The march.
 	check(await _wait_until(func() -> bool: return raids.party_of(nest.id).get("at_nest", INF) != INF, 90.0),
 			"They reach the nest (%s)" % [DebugConsole.execute("raid info")])
-	await screenshot("march")
 	var health0 := d.vitals.health.value
 	check(await _wait_until(func() -> bool: return nest.young.is_empty(), 60.0), "They break the eggs")
 	check(int(raids.party_of(nest.id).get("struck", 0)) >= 1, "Struck down eggs are counted (%d)" % int(raids.party_of(nest.id).get("struck", 0)))
@@ -115,7 +114,6 @@ func run() -> void:
 	check(not raids.party_of(nest.id).is_empty(), "A second party marches")
 	var hit := await _wait_until(func() -> bool: return d.vitals.health.value < health - 1.0, 90.0)
 	check(hit, "They attack the dragon at its nest (health %.0f -> %.0f)" % [health, d.vitals.health.value])
-	await screenshot("attack")
 	men = _raiders()
 	var on_it := 0
 	for c in men:

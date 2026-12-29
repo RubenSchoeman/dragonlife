@@ -43,7 +43,6 @@ func run() -> void:
 	note("kill", DebugConsole.execute("kill"))
 	check(DebugConsole.execute("kill").contains("cannot die") and not v.dead, "kill should be refused in creative mode")
 	await wait_frames(5)
-	await screenshot("hud")
 
 	# Flap for longer than stamina lasts (~12 s), sprinting. North-east,
 	# between the test level's wall and pillar: flown into a block with W

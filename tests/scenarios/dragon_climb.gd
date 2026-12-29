@@ -176,7 +176,6 @@ func _shot(label: String, from: Vector3, offset: Vector3) -> void:
 	cam.global_position = from
 	cam.look_at(_d.global_position + offset)
 	await wait_frames(3)
-	await screenshot(label)
 	_d = dragon()
 	_d.input.move = keep
 	_d.input.look_yaw = look

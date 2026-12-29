@@ -39,7 +39,6 @@ func run() -> void:
 	check(flying_ok, "The dragon should take off")
 	check(v.exhausted, "Sprint-flapping should exhaust the dragon")
 	check(seconds > 4.0 and seconds < 12.0, "Exhaustion should take several seconds of sprint-flapping (%.1f s)" % seconds)
-	await screenshot("exhausted")
 
 	# Still holding flap: no wing beats, it sinks.
 	await wait_seconds(1.0)

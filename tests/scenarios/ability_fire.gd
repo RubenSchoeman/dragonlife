@@ -35,7 +35,6 @@ func run() -> void:
 	if not is_headless():
 		await wait_seconds(0.4)
 		await look_from_side()
-		await screenshot("burning_deer")
 	await wait_seconds(2.0)
 	note("deer_burnt_2s", after_breath - deer.health)
 	check(after_breath - deer.health > 6.0, "It keeps burning after the breath (%.1f)" % (after_breath - deer.health))
@@ -68,7 +67,6 @@ func run() -> void:
 	check(int(session().abilities.stats.get("corpses_cooked", 0)) == cooked_before + 1, "counted once (%s)" % [session().abilities.stats])
 	if not is_headless():
 		await look_from_side()
-		await screenshot("cooked_corpse")
 	session().remove_food(deer_corpse.id)
 	fauna.paused = false
 

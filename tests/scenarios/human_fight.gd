@@ -58,7 +58,6 @@ func run() -> void:
 		cam.global_position = at + (xf.basis * l.gate_out) * 12.0 + Vector3(0, 5, 0)
 		cam.aim_at(at + Vector3(0, 1, 0))
 		await wait_frames(10)
-		await screenshot("fight")
 
 	# Three of four killed: the last one runs.
 	for c in men.slice(0, 3):

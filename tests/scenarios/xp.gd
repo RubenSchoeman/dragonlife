@@ -72,7 +72,6 @@ func run() -> void:
 	check(lines.contains("Level 2"), "The HUD tells of the new level (%s)" % lines)
 	note("xp", DebugConsole.execute("xp"))
 	await wait_frames(5)
-	await screenshot("level2")
 
 	# Killing a dragon: XP by its size.
 	xp0 = d.experience.xp

@@ -8,7 +8,6 @@ extends AbilityScenario
 ## dragon that bit its player and a deer its player struck. The order is in
 ## the nest's record and a mate brought back into the game keeps it, by
 ## its player. "All: go home" reaches it too.
-## Screenshots: follow, stay, attack.
 ## See docs/design/kin.md, "Task c3 — plan".
 const TAGS := ["world"]
 
@@ -225,4 +224,3 @@ func _shot(label: String, other: Dragon) -> void:
 	cam.global_position = mid + side * 22.0 + Vector3.UP * 8.0
 	cam.look_at(mid + Vector3.UP * 2.0)
 	await wait_frames(4)
-	await screenshot(label)

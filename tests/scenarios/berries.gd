@@ -46,13 +46,11 @@ func run() -> void:
 	check(await wait_for_landing(30.0), "The dragon should stand by the bush")
 	note("mouth_to_bush", Vector2(d.mouth().x - base.x, d.mouth().z - base.z).length())
 	await wait_frames(30)
-	await screenshot("bush")
 
 	DebugConsole.execute("setvital food 20")
 	DebugConsole.execute("setvital water 20")
 	d.input.eat = true
 	await wait_seconds(0.5)
-	await screenshot("eating")
 	check(player.last_feed == "plant:berry_bush", "The dragon should eat from the bush (%s)" % player.last_feed)
 	await wait_seconds(2.0)
 	d.input.eat = false

@@ -98,7 +98,6 @@ func run() -> void:
 		cam.global_position = h.global_position + Vector3(-10.0, 4.0, -8.0)
 		cam.aim_at(h.global_position)
 		await wait_seconds(1.0)
-		await screenshot("top")
 
 
 func _face_trunk(h: HumanBody, site: AncientTreeSite) -> void:

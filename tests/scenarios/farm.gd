@@ -90,7 +90,6 @@ func run() -> void:
 			cam.global_position = site.centre + dir * (50.0 + 30.0 * i) + Vector3.UP * (16.0 + 22.0 * i)
 			cam.aim_at(site.centre)
 			await wait_seconds(4.0)
-			await screenshot("view%d" % i)
 		cam.global_position = site.centre + Vector3(0.0, 2000.0, 0.0)
 		d = dragon()
 

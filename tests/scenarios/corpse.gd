@@ -73,7 +73,6 @@ func run() -> void:
 	check(absf(corpse.position.y - ground) < 1.0, "It lies on the ground")
 	main().dragon_camera.yaw = d.motion.yaw + 0.9
 	await wait_frames(20)
-	await screenshot("dropped_deer")
 
 	# Eat it: food fills, the corpse shrinks and goes.
 	var meat := corpse.total_food()
@@ -85,7 +84,6 @@ func run() -> void:
 	await wait_seconds(0.3)
 	check(player.last_feed.begins_with("food"), "Holding F eats the corpse (%s)" % player.last_feed)
 	check(corpse.left < 1.0 and FoodItems.draw_scale(corpse) < size0, "It shrinks as it is eaten (left %.2f)" % corpse.left)
-	await screenshot("eating_deer")
 	deadline = game_msec() + 15000
 	while items.items.has(corpse.id) and game_msec() < deadline:
 		await get_tree().physics_frame
@@ -134,7 +132,6 @@ func run() -> void:
 		cam.look_at(lineup + Vector3(0.0, 0.3, 0.0))
 		cam.sync_look()
 		await wait_seconds(1.0)
-		await screenshot("corpses")
 		for item in made:
 			session.remove_food(item.id)
 	fauna.paused = false

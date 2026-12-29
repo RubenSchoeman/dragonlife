@@ -21,7 +21,6 @@ func run() -> void:
 	var start := d.global_position
 	var ground := start.y
 	note("start", start)
-	await screenshot("before")
 
 	# Tunnel: walk slowly ahead while biting the ground ahead and below.
 	d.input.look_yaw = d.motion.yaw
@@ -37,7 +36,6 @@ func run() -> void:
 			if not shot and d.global_position.distance_to(start) > 4.0:
 				shot = true
 				await wait_frames(10)
-				await screenshot("debris")
 		var forward := Vector3(-sin(d.motion.yaw), 0.0, -cos(d.motion.yaw))
 		d.input.dig_target = d.dig_target_toward(d.chest() + forward * 3.0 + Vector3.DOWN * 3.0)
 		d.input.move = Vector2(0.0, 0.35) if d.input.dig_target == Vector3.INF or d.global_position.distance_to(start) < 30.0 else Vector2.ZERO
@@ -58,7 +56,6 @@ func run() -> void:
 	check(ground - d.global_position.y > 3.0, "The dragon should be well below the ground it started on (%.1f m)" % (ground - d.global_position.y))
 	var last := world().edits.edit_log.ops[-1]
 	check(world().voxel_sdf(last.center) > 0.0, "The last bite's centre should now be air")
-	await screenshot("tunnel")
 
 	# Chamber: turn on the spot, biting level all around.
 	var bites_before := player.digs
@@ -74,7 +71,6 @@ func run() -> void:
 	note("chamber_bites", player.digs - bites_before)
 	check(player.digs - bites_before >= 6, "Digging round should take more bites (got %d)" % (player.digs - bites_before))
 	check(player.rejected_moves == 0, "Digging should never trip the move check")
-	await screenshot("chamber")
 
 	# The server refuses bites out of reach, too fast, or into thin air.
 	var c := d.chest()

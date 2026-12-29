@@ -106,7 +106,6 @@ func run() -> void:
 		cam.global_position = riders[0].position + Vector3(6.0, 4.0, 6.0)
 		cam.aim_at(riders[0].position)
 		await wait_frames(10)
-		await screenshot("courtyard")
 		main().set_freecam(false)
 
 	# A dragon 60 m out of the gate: the riders gallop out and strike it.
@@ -131,7 +130,6 @@ func run() -> void:
 		for i in 10:
 			d.vitals.health.fill()
 			await wait_frames(1)
-		await screenshot("charge")
 		main().set_freecam(false)
 
 	# It runs off ~190 m across dry ground: the riders follow, footmen do not.

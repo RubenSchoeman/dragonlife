@@ -62,7 +62,6 @@ func run() -> void:
 	var climb_loaded := d.global_position.y - y0
 	main().dragon_camera.yaw = d.motion.yaw + 0.8
 	await wait_frames(5)
-	await screenshot("carry_deer")
 	if carcass != null:
 		check(carcass.position.distance_to(d.carry_point()) < 0.5, "The corpse hangs from the mouth")
 	d.input.bite = false
@@ -103,7 +102,6 @@ func run() -> void:
 	check(absf(d.global_position.y - held_at.y) < 0.2, "It hangs on without falling (pulled in to the bark: %.1f m)" % d.global_position.distance_to(held_at))
 	main().dragon_camera.yaw = yaw + 1.2
 	await wait_frames(10)
-	await screenshot("cling")
 	d.input.bite = false
 	await wait_physics_frames(3)
 	check(d.motion.mode == DragonMode.CLING, "It holds on with the bite let go (a climb)")

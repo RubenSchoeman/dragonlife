@@ -84,4 +84,3 @@ func _shot(label: String, from: Vector3, look: Vector3) -> void:
 	cam.global_position = from
 	cam.look_at(look)
 	await wait_frames(40)
-	await screenshot(label)

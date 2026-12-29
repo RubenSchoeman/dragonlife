@@ -5,7 +5,6 @@ extends AbilityScenario
 ## or two; a dragon that counts the player's species as family cannot be
 ## hurt; a water jet shoves an NPC dragon; a mother can be killed and her
 ## nest is then orphaned until `mother on`.
-## Screenshots: still, burning, body.
 const TAGS := ["world"]
 
 
@@ -95,7 +94,6 @@ func run() -> void:
 	if body != null:
 		check(body.position.distance_to(d.global_position) < 10.0 and is_equal_approx(body.scale, 1.0), "where it stood, full size")
 	await wait_seconds(0.3)
-	await screenshot("body")
 
 	# A hatchling is a small target with little health: one bite.
 	var baby := NpcCommands.spawn_still(s, DragonDef.load_by_id(&"ice"), GrowthRules.by_id(&"hatchling"), d.mouth() + d.motion.forward() * 0.5, d.motion.yaw)
@@ -204,4 +202,3 @@ func _shot(label: String, at: Dragon) -> void:
 	main().dragon_camera.yaw = atan2(-to.x, -to.z) + PI * 0.5
 	main().dragon_camera.pitch = -0.2
 	await wait_seconds(0.5)
-	await screenshot(label)

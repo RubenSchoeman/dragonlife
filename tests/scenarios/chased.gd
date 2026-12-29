@@ -6,7 +6,6 @@ extends AbilityScenario
 ## the chase up and goes home. A fire adult catches it (accepted 2026-11-16:
 ## a juvenile's wings tire twice as fast since the 2026-11-15 play-test, and
 ## the fire breath reaches it). A juvenile that stays is killed.
-## Screenshots: chase_earth, chase_fire.
 const TAGS := ["world"]
 
 const START_STAGE := &"juvenile"
@@ -176,5 +175,4 @@ func _shot(label: String, at: Dragon) -> void:
 	cam.global_position = mid + across * (minf(along.length(), 80.0) * 0.6 + 14.0) + Vector3.UP * 7.0
 	cam.look_at(mid + Vector3.UP * 2.0)
 	await wait_seconds(0.8)
-	await screenshot(label)
 	dragon()

@@ -64,7 +64,6 @@ func run() -> void:
 			cam.global_position = cat.position + side * 5.0 - cat.forward() * 9.0 + Vector3.UP * 5.0
 			cam.aim_at(cat.position + Vector3.UP * 1.5)
 			await wait_frames(10)
-			await screenshot("catapult")
 	var mine := stones.values().filter(func(v: Array) -> bool: return v[1] == cat.id)
 	note("stones", mine.size())
 	check(mine.size() >= 2, "The catapult throws stones (%d in 30 s)" % mine.size())

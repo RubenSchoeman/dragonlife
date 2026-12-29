@@ -61,7 +61,6 @@ func run() -> void:
 		check(v != null and v.find_children("*", "MeshInstance3D", true, false).all(func(m: MeshInstance3D) -> bool: return m.material_overlay == HuntService.animal_material()), "Its parts carry the glow")
 		main().dragon_camera.yaw = atan2(-fwd.x, -fwd.z)
 		await wait_frames(5)
-		await screenshot("lit")
 	else:
 		note("headless", "no screen: the glow is not drawn, only the sense's timing is checked")
 

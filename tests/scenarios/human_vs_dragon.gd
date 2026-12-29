@@ -102,7 +102,6 @@ func run() -> void:
 	lost = before - h.vitals.health.value
 	note("claw", [clawed, lost])
 	check(absf(lost - adult.def.claw_damage) < 0.5, "Its claw takes its claw damage (%s, %.1f)" % [clawed, lost])
-	await screenshot("clawed")
 
 	# Behind a raised shield (the sword's), facing the dragon.
 	h.vitals.health.set_value(full)
@@ -148,7 +147,6 @@ func run() -> void:
 	note("burn_lost", after_breath - h.vitals.health.value)
 	check(h.vitals.health.value < after_breath, "and burns on after the breath (%.1f)" % (after_breath - h.vitals.health.value))
 	player.effects.clear()
-	await screenshot("burnt")
 
 	# Mounted: most of a claw falls on the horse.
 	h.vitals.health.set_value(full)
@@ -212,7 +210,6 @@ func run() -> void:
 		await wait_seconds(adult.def.bite_cooldown + 0.1)
 	check(h.vitals.dead, "The adult's bites kill the human")
 	check(npc.kills == kills + 1, "The NPC counts the kill (%d)" % npc.kills)
-	await screenshot("dead")
 	check(await _wait_until(func() -> bool: return not h.vitals.dead, Session.RESPAWN_SECONDS + 5.0), "It comes back")
 	check(absf(h.experience.xp - xp) < 0.01, "with its XP (%.0f)" % h.experience.xp)
 	check(h.days < 0.01, "its days counted again (%.3f)" % h.days)

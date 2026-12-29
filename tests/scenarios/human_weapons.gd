@@ -59,7 +59,6 @@ func run() -> void:
 	await wait_seconds(0.2)
 	check(session.weapons.swings == swings + 1, "Mouse 1 swings the sword once (%d)" % (session.weapons.swings - swings))
 	check(h.capture_state(h.net_id).weapon == 0, "Its state carries the weapon held")
-	await screenshot("sword")
 
 	# Castle people are friends: never hurt by its blows.
 	var site := w.castle_sites().nearest(h.global_position, 300.0)
@@ -156,7 +155,6 @@ func run() -> void:
 	var r2 := _do("press")
 	note("spear", r2)
 	check(dragon.vitals.health.value < dh, "The spear does (%s, %.0f -> %.0f)" % [r2, dh, dragon.vitals.health.value])
-	await screenshot("spear")
 
 	# The bow, 20 m off.
 	_do("switch", {"index": 2})
@@ -172,7 +170,6 @@ func run() -> void:
 	_do("press")
 	await wait_seconds(0.6)
 	check(h.hand.is_drawing() and h.capture_state(h.net_id).breathing, "Drawing shows in its state")
-	await screenshot("bow_drawn")
 	await wait_seconds(0.6)
 	_aim(h, centre, WeaponDef.by_id(&"bow"))
 	dh = dragon.vitals.health.value
@@ -195,7 +192,6 @@ func run() -> void:
 	check(bolt.begins_with("shot bolt"), "The crossbow shoots (%s)" % bolt)
 	check(again == "reloading", "then reloads (%s)" % again)
 	check(Hud.weapon_line(h).contains("reloading"), "The HUD says so (%s)" % Hud.weapon_line(h))
-	await screenshot("crossbow")
 	await wait_seconds(0.6)
 	var after := dragon.vitals.health.value if is_instance_valid(dragon) else 0.0
 	note("bolt_damage", dh - after)
@@ -231,7 +227,6 @@ func run() -> void:
 	var n := session.combat.blocked - blocked
 	note("blocked_bites", n)
 	note("blocked_loss", lost)
-	await screenshot("block")
 	check(n >= 1, "The shield blocks the wolf's bites (%d)" % n)
 	if n > 0:
 		check(lost < wolf_def.bite_damage * n * 0.6, "and they hurt less (%.1f for %d bites of %.0f)" % [lost, n, wolf_def.bite_damage])

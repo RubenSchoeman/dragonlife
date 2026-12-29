@@ -187,5 +187,4 @@ func _shot(label: String, nest: BuiltNest) -> void:
 	cam.global_position = nest.position + Vector3(4.0, 6.5, 6.0)
 	cam.aim_at(nest.position)
 	await wait_seconds(0.8)
-	await screenshot(label)
 	dragon()

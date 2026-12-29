@@ -106,7 +106,6 @@ func run() -> void:
 		cam.global_position = centre + site.transform().basis * (out * 16.0) + Vector3.UP * 9.0
 		cam.aim_at(centre)
 		await wait_seconds(2.0)
-		await screenshot("barn_burnt")
 
 	# In the broken barn the dragon eats the store, most filling first.
 	var long_x := l.barn.bounds.size.x >= l.barn.bounds.size.z

@@ -32,7 +32,6 @@ func run() -> void:
 			continue
 		await wait_seconds(3.0 if label == "noon" else 1.0)
 		note(label + "_light", snappedf(w.sky.light.light_energy, 0.01))
-		await screenshot(label)
 		match label:
 			"noon":
 				check(w.sky.light.light_energy > 1.0, "Noon should be bright")

@@ -214,5 +214,4 @@ func _shot(label: String, at: Dragon) -> void:
 	cam.global_position = mid + across * 16.0 + Vector3.UP * 6.0
 	cam.look_at(mid + Vector3.UP * 2.0)
 	await wait_seconds(0.4)
-	await screenshot(label)
 	dragon()

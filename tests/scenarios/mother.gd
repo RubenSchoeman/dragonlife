@@ -3,7 +3,6 @@ extends Scenario
 ## nest; when the egg hatches she fetches food and lays it in the nest, the
 ## hatchling eats it; she drives off a wolf; when her young one is grown she
 ## leaves, and a new egg brings a mother back.
-## Screenshots: guard, food, wolf.
 const TAGS := ["world"]
 
 const START_STAGE := &"egg"
@@ -164,4 +163,3 @@ func _shot(label: String, at: Dragon) -> void:
 	main().dragon_camera.yaw = atan2(-to.x, -to.z)
 	main().dragon_camera.pitch = -0.2
 	await wait_seconds(0.8)
-	await screenshot(label)

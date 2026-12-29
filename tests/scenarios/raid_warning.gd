@@ -71,7 +71,6 @@ func run() -> void:
 		var hs := m.hud.home_spot(d, size)
 		if not hs.is_empty() and hs["raid"] and not hs["edge"]:
 			found = true
-			await screenshot("sign")
 			break
 	check(found, "The HUD marker knows a raid is coming")
 

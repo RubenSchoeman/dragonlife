@@ -8,7 +8,6 @@ extends Scenario
 ## dragon is enough, a ring marks what a tap would pick before it, a
 ## tap on the target goes on to the next dragon near the dot and back, and
 ## alone a tap on it clears it.
-## Screenshots: deer, dragon, preview.
 ## See docs/design/kin.md, "Part c — plan".
 
 const TEST_LEVEL := true
@@ -59,7 +58,6 @@ func run() -> void:
 		var view := t.view_of(deer.id)
 		check(view != null and view.find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool: return m.material_overlay == TargetMarker.material_for(false, TargetMarker.TARGET)), "Its parts carry the glow")
 		check(not t.marker.drawn, "On screen: no edge circle")
-		await screenshot("deer")
 
 	# A hold at the sky keeps it; a tap there clears it.
 	_aim_up()
@@ -79,7 +77,6 @@ func run() -> void:
 	check(hud.contains("Water"), "The HUD names its species (%s)" % hud)
 	if not is_headless():
 		await _look(Targeting.body_centre(wild))
-		await screenshot("dragon")
 
 	# Forgiving: with the dot about 13 degrees off the middle of a second dragon (more than
 	# the old rule allowed), the marker
@@ -104,7 +101,6 @@ func run() -> void:
 		await wait_frames(3)
 		check(t.marker != null and t.marker.lit.get(Targeting._key(Targeting.BODY, wild2.net_id)) == TargetMarker.HOVER, "What R would pick glows softly")
 		check(wild2.model.mesh_instance.material_overlay == TargetMarker.material_for(true, TargetMarker.HOVER), "with the dragon's highlight")
-		await screenshot("preview")
 	await _tap()
 	check(t.kind == Targeting.BODY and t.id == wild2.net_id, "A tap near (not on) the dragon targets it")
 

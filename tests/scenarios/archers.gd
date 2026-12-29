@@ -76,7 +76,6 @@ func _volley(dist: float, seconds: float) -> Dictionary:
 					cam.global_position = c.position + side * 3.5 + c.forward() * 1.5 + Vector3.UP * 1.6
 					cam.aim_at(c.position + Vector3.UP * 1.3)
 					await wait_frames(10)
-					await screenshot("archer")
 		d.vitals.health.value = maxf(d.vitals.health.value, 20.0)  # never dies here
 	# Let the last arrows land.
 	await wait_seconds(3.0)

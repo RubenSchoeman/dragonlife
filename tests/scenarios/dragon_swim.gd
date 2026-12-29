@@ -43,7 +43,6 @@ func run() -> void:
 	check(absf(d.global_position.y - float_y) < 0.2, "It should float with its feet %.1f m under water (got %.2f)" % [d.def.float_depth, d.global_position.y])
 	check(d.submersion() > 0.0, "It should know it is in water")
 	check(DebugConsole.execute("dragon").contains("mode swim"), "`dragon` should report swim mode")
-	await screenshot("float")
 
 	# Swim forward.
 	var from := d.global_position
@@ -54,7 +53,6 @@ func run() -> void:
 	note("swum_4s_m", swum)
 	check(swum > d.def.swim_speed * 4.0 * 0.75, "4 s of swimming should cover most of %.0f m (got %.1f)" % [d.def.swim_speed * 4.0, swum])
 	check(absf(d.global_position.y - float_y) < 0.3, "It should stay at the surface while swimming")
-	await screenshot("swim")
 	d.input.clear()
 
 	# Under and back up.
@@ -102,4 +100,3 @@ func run() -> void:
 	check(dry, "It should walk out of the water onto dry land (y %.2f)" % d.global_position.y)
 	check(d.motion.mode == DragonMode.GROUND, "It should be in ground mode on the shore")
 	await wait_physics_frames(30)
-	await screenshot("ashore")

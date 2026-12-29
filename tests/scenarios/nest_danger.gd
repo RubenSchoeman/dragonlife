@@ -56,7 +56,6 @@ func run() -> void:
 	if not is_headless():
 		main().dragon_camera.pitch = -0.5
 		await wait_seconds(0.5)
-		await screenshot("broken")
 	s.fauna.remove(wolf.id)
 	check(await _until(func() -> bool: return not d.vitals.dead, Session.RESPAWN_SECONDS + 3.0), "A new egg starts in the nest")
 	var bodies := 0
@@ -183,4 +182,3 @@ func _shot(label: String, at: Dragon) -> void:
 	main().dragon_camera.yaw = atan2(-to.x, -to.z)
 	main().dragon_camera.pitch = -0.2
 	await wait_seconds(0.8)
-	await screenshot(label)

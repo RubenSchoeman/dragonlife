@@ -39,12 +39,10 @@ func run() -> void:
 	cam.sync_look()
 	await wait_seconds(1.5)
 	check(w.fauna_layer == null or w.fauna_layer.views.size() == land.size(), "Every animal near the camera is drawn")
-	await screenshot("lineup")
 	cam.global_position = lineup + Vector3(-9.0, 1.5, 5.0)
 	cam.look_at(lineup + Vector3(-6.0, 0.6, 0.0))
 	cam.sync_look()
 	await wait_seconds(0.5)
-	await screenshot("lineup_close")
 	fauna.paused = false
 	DebugConsole.execute("killall")
 	main().set_freecam(false)
@@ -57,7 +55,6 @@ func run() -> void:
 	check(deer.state == Creature.State.FLEE, "A deer 20 m from a dragon flees (%s)" % deer.state_name())
 	check(deer.position.distance_to(d.global_position) > start + 8.0, "It gets away from the dragon")
 	main().dragon_camera.yaw = d.motion.yaw
-	await screenshot("deer_flees")
 	DebugConsole.execute("killall")
 
 	# A wolf hunts a rabbit far from the dragon; the rabbit's corpse stays.
@@ -108,5 +105,4 @@ func run() -> void:
 	cam.look_at(school[0].position)
 	cam.sync_look()
 	await wait_seconds(1.0)
-	await screenshot("fish")
 	check(DebugConsole.execute("fauna").contains("fish"), "The fauna command counts the fish")

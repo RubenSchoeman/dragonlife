@@ -137,4 +137,3 @@ func _shot(label: String) -> void:
 	main().dragon_camera.yaw = d.motion.yaw + PI * 0.7
 	main().dragon_camera.pitch = -0.45
 	await wait_seconds(0.8)
-	await screenshot(label)

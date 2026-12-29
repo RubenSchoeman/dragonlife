@@ -5,7 +5,6 @@ extends AbilityScenario
 ## claw, teeth and its breath; the player bites and claws until it is dead,
 ## hurt but alive. Its body lies there: the player eats from it and tears a
 ## part off it; no dragon lives in that territory for a while.
-## Screenshots: fight, won.
 const TAGS := ["world"]
 
 
@@ -183,5 +182,4 @@ func _shot_at(label: String, mid: Vector3) -> void:
 	cam.global_position = mid + Vector3(9.0, 6.0, 14.0)
 	cam.look_at(mid + Vector3.UP * 1.5)
 	await wait_seconds(0.4)
-	await screenshot(label)
 	dragon()

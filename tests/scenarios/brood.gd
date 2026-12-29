@@ -10,7 +10,6 @@ extends AbilityScenario
 ## without food, follows its parent as a juvenile, is saved with the nest
 ## and comes back when taken out of the game; the nest cannot be given up
 ## while it holds young. Grown to an adolescent it leaves the nest.
-## Screenshots: eggs, hatchling.
 const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
@@ -221,5 +220,4 @@ func _shot(label: String, a_dragon: Dragon, b_dragon: Dragon) -> void:
 	cam.global_position = mid + across * 9.0 + Vector3.UP * 4.0
 	cam.look_at(mid + Vector3.UP * 0.8)
 	await wait_seconds(0.4)
-	await screenshot(label)
 	dragon()

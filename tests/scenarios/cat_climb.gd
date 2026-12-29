@@ -55,7 +55,6 @@ func run() -> void:
 		cam.global_position = cat.position + Vector3(6.0, 0.5, 6.0)
 		cam.look_at(cat.position)
 		await wait_seconds(0.6)
-		await screenshot("plain")
 	await wait_seconds(2.0)
 	check(CatClimb.resting(cat) and fauna.sim.get_creature(id) != null, "It stays up there resting")
 	DebugConsole.execute("catclimb down")
@@ -99,7 +98,6 @@ func run() -> void:
 			cam.global_position = cat.position + away * 16.0 + Vector3.UP * 3.0
 			cam.look_at(cat.position)
 			await wait_seconds(0.4)
-			await screenshot("trunk")
 	note("climb_seconds", t)
 	check(CatClimb.resting(cat), "The leopard climbed the ancient tree (%.0f s)" % t)
 	check(absf(cat.position.y - floor_y) < 0.5, "It rests on the crown floor (%.1f m up)" % (cat.position.y - site.foot.y))
@@ -109,7 +107,6 @@ func run() -> void:
 		cam.global_position = cat.position + out2 * 8.0 + Vector3.UP * 4.0
 		cam.look_at(cat.position)
 		await wait_seconds(0.6)
-		await screenshot("crown")
 	DebugConsole.execute("catclimb down")
 	var from_y := cat.position.y
 	await wait_seconds(6.0)

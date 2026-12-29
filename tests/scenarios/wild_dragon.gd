@@ -4,7 +4,6 @@ extends AbilityScenario
 ## flies a round of its territory and lands again; it goes when the player
 ## is far away and is there again on return; killed, it stays dead for two
 ## in-game days; the `wild` command lists, makes and switches them off.
-## Screenshots: resting, patrol.
 const TAGS := ["world"]
 
 
@@ -206,4 +205,3 @@ func _shot(label: String, at: Dragon) -> void:
 	main().dragon_camera.yaw = atan2(-to.x, -to.z) + 0.35
 	main().dragon_camera.pitch = clampf(atan2(to.y, Vector2(to.x, to.z).length()) - 0.1, -0.3, 0.2)
 	await wait_seconds(0.8)
-	await screenshot(label)

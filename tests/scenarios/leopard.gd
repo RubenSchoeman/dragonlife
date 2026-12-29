@@ -2,7 +2,6 @@ extends Scenario
 ## Owner request 2026-11-24: leopards, snow leopards and black panthers are
 ## friends of dragons. A leopard beside a hatchling leaves it alone; a wolf
 ## bites the hatchling, and the leopard goes for the wolf and kills it.
-## Screenshot: the three cats side by side.
 
 const TEST_LEVEL := true
 ## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
@@ -67,7 +66,6 @@ func run() -> void:
 	if c != null:
 		fauna.remove(cat_id)
 	await wait_seconds(0.5)
-	await screenshot("cats")
 
 
 func _ground(p: Vector3) -> Vector3:

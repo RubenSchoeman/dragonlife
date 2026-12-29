@@ -77,7 +77,6 @@ func run() -> void:
 	if not is_headless():
 		main().dragon_camera.yaw = d.motion.yaw + PI * 0.75
 		await wait_seconds(1.0)
-		await screenshot("rubble")
 
 	# 2. Rock spit.
 	var seg2 := pieces[1]

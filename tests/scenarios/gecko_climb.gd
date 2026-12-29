@@ -6,7 +6,6 @@ extends Scenario
 ## looking along it, W crawls sideways and the body turns to face that way.
 ## Then the same through the player's camera, which rolls with the dragon.
 ## Hanging still it rests, Z sleeps (time ×8), a hit or Z wakes it.
-## Screenshots: `wall_turned`, `corner`, `roof_<n>`, `roof_side`, `asleep`, `cam_*`.
 const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
@@ -283,7 +282,6 @@ func _shot(label: String, offset: Vector3) -> void:
 	var cam := camera()
 	cam.global_position = _d.global_position + offset
 	cam.look_at(_d.global_position + Vector3.UP * 1.5)
-	await screenshot(label)
 	_d = dragon()
 	_d.input.move = keep
 	_d.input.look_yaw = yaw

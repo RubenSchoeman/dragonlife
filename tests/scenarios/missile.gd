@@ -40,7 +40,6 @@ func run() -> void:
 	if not is_headless():
 		await wait_seconds(0.3)
 		_look_at(p.position, d.global_position)
-		await screenshot("arrow")
 	var waited := await _wait_shots_done(5.0)
 	var lost := full - health.value
 	note("arrow_loss", lost)
@@ -65,7 +64,6 @@ func run() -> void:
 		var stone: Projectile = session.abilities.projectiles.values()[0] if not session.abilities.projectiles.is_empty() else null
 		if stone != null:
 			_look_at(stone.position, d.global_position)
-			await screenshot("stone")
 	await _wait_shots_done(8.0)
 	lost = full - health.value
 	note("stone_loss", lost)

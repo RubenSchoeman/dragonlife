@@ -28,7 +28,6 @@ func run() -> void:
 	note("expected_y", expected)
 	check(absf(ground - expected) < 1.5, "Ground height should match TerrainShape (got %.2f, expected %.2f)" % [ground, expected])
 	await wait_seconds(4.0)
-	await screenshot("spawn")
 
 	# --- A cave --------------------------------------------------------------
 	var cave := _find_cave(spot)
@@ -50,11 +49,9 @@ func run() -> void:
 		cam.position = cave
 		cam.aim_at(cave + _open_direction(cave) * 10.0)
 		await wait_seconds(3.0)
-		await screenshot("cave")
 		cam.position = Vector3(spot.x, expected + 250.0, spot.y)
 		cam.aim_at(cam.position + Vector3(300.0, -200.0, 300.0))
 		await wait_seconds(10.0)
-		await screenshot("high")
 
 
 ## Ground with no cave just below it, so the surface is where the height says.

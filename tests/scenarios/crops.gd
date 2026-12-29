@@ -54,7 +54,6 @@ func run() -> void:
 			cam.global_position = mid + dir * (14.0 + 10.0 * i) + Vector3.UP * (7.0 + 8.0 * i)
 			cam.aim_at(mid)
 			await wait_seconds(3.0)
-			await screenshot("fields%d" % i)
 	else:
 		check(view == null or view.fields == null, "Not drawn headless")
 
@@ -99,7 +98,6 @@ func run() -> void:
 			cam.global_position = worker.position + side * 4.0 + Vector3.UP * 2.2
 			cam.aim_at(worker.position + Vector3.UP * 0.8)
 			await wait_seconds(1.5)
-			await screenshot("farmer_work")
 
 
 	# Part 3: the console.

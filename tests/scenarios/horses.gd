@@ -50,12 +50,10 @@ func run() -> void:
 	cam.sync_look()
 	await wait_seconds(1.5)
 	check(w.fauna_layer == null or w.fauna_layer.views.size() == 2, "Both animals are drawn")
-	await screenshot("beside_deer")
 	cam.global_position = at + Vector3(-3.0, 1.8, 3.0)
 	cam.look_at(at + Vector3(0.0, 1.3, 0.0))
 	cam.sync_look()
 	await wait_seconds(0.5)
-	await screenshot("close")
 	DebugConsole.execute("killall")
 	main().set_freecam(false)
 	# With the free camera 120 m off, the ground under the dragon can lose
@@ -91,7 +89,6 @@ func run() -> void:
 	note("herd", {"running": running, "states": herd.map(func(c: Creature) -> String: return c.state_name())})
 	check(running == herd.size(), "The whole herd runs from the dragon one of them saw (%d of %d)" % [running, herd.size()])
 	main().dragon_camera.yaw = atan2(-fwd.x, -fwd.z)
-	await screenshot("herd_runs")
 	await wait_seconds(2.0)
 	var top := 0.0
 	for c in herd:

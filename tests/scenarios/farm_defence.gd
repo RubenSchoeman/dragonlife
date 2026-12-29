@@ -88,7 +88,6 @@ func run() -> void:
 		cam.global_position = lead.position + side * 14.0 + Vector3.UP * 8.0
 		cam.aim_at(lead.position + Vector3.UP)
 		await wait_seconds(1.5)
-		await screenshot("sally_road")
 
 	# They reach the farm; the dragon flies off (out of the farm's area,
 	# still near enough that they are not folded).

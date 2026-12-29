@@ -122,7 +122,6 @@ func _level_a_slope(d: Dragon, p: NetPlayer) -> void:
 	var flat_before := _flatness_line(nest_def, d, feet)
 	note("nest_flatness_before", flat_before)
 	await _side_view()
-	await screenshot("slope")
 	var levels := p.levels
 	await wait_seconds(d.def.tail_cooldown)
 	var waited := d.waiting_ticks
@@ -149,7 +148,6 @@ func _level_a_slope(d: Dragon, p: NetPlayer) -> void:
 	check(float(flat_after["score"]) == 1.0 and float(flat_after["score"]) >= float(flat_before["score"]) and String(flat_after["text"]).begins_with("flat"),
 			"The nest report's Flatness gets better (%s → %s)" % [flat_before["text"], flat_after["text"]])
 	await wait_seconds(0.5)
-	await screenshot("levelled")
 	# In the air a sweep does not level.
 	d.input.flap = true
 	await wait_seconds(1.0)
@@ -207,11 +205,8 @@ func _press(d: Dragon, shots: bool = false) -> void:
 	d.input.tail = true
 	if shots and not is_headless():
 		await wait_seconds(AttackPose.TAIL_WIND)
-		await screenshot("tail_windup")
 		await wait_seconds(AttackPose.TAIL_CONTACT - AttackPose.TAIL_WIND)
-		await screenshot("tail_contact")
 		await wait_seconds(0.1)
-		await screenshot("tail_through")
 	await wait_physics_frames(3)
 	d.input.tail = false
 	await wait_physics_frames(2)

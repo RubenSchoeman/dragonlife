@@ -6,7 +6,6 @@ extends AbilityScenario
 ## is scalded (burns). As a magma dragon (`hybrid earth fire`) its shot sets
 ## a deer burning where it hits (shots carry their effect now). As a mud
 ## dragon its shot slows a goat. `hybrid fire` makes it pure again.
-## Screenshots: steam young beside the player, each hybrid's look.
 const TAGS := ["world"]
 
 const DRAGON_TYPE := &"fire"
@@ -121,4 +120,3 @@ func _shot_of(label: String, x: Dragon) -> void:
 	cam.global_position = at + Vector3(6.0, 2.0, 6.0)
 	cam.look_at(at)
 	await wait_physics_frames(6)
-	await screenshot(label)

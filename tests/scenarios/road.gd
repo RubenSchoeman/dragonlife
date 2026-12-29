@@ -169,4 +169,3 @@ func _shots(w: World, road: RoadEdge, castle_road: RoadEdge) -> void:
 		await wait_seconds(5.0)
 		var view := w.road_layer.view_of(r.id)
 		check(view != null and view.built_count() > 0, "%s is drawn (%d pieces)" % [v[2], view.built_count() if view != null else 0])
-		await screenshot(v[2])

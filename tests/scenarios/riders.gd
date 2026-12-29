@@ -61,12 +61,10 @@ func run() -> void:
 			var pose := view.pose_now()
 			note("pose", pose)
 			check(pose["riding"] and absf(float(pose["hips"])) < 0.01, "drawn seated, the hips at the saddle")
-	await screenshot("seated")
 	cam.global_position = at + Vector3(-4.0, 2.4, 3.0)
 	cam.look_at(at + Vector3(0.0, 1.5, -1.5))
 	cam.sync_look()
 	await wait_seconds(0.5)
-	await screenshot("seated_front")
 	DebugConsole.execute("killall")
 	main().set_freecam(false)
 	fauna.paused = false
@@ -96,7 +94,6 @@ func run() -> void:
 				top = maxf(top, horse.speed)
 		if not screenshot_taken and riders[0].position.distance_to(d.global_position) < 35.0:
 			screenshot_taken = true
-			await screenshot("charge")
 	note("charge", {"seconds": waited, "top_speed": top, "riders": riders.map(func(c: Creature) -> String: return c.describe())})
 	check(top > HumanDef.by_id(&"footman").run_speed * 1.5, "The riders gallop (%.1f m/s)" % top)
 	check(d.vitals.health.value < full - 1.0, "They strike the dragon from the saddle (%.0f s)" % waited)
@@ -114,7 +111,6 @@ func run() -> void:
 		var now := horse0.position.distance_to(d.global_position)
 		note("riderless", {"from": start, "to": now, "state": horse0.state_name()})
 		check(now > start + 15.0, "and runs off (%.0f m to %.0f m)" % [start, now])
-		await screenshot("riderless")
 
 	# Kill the second's horse: it fights on foot.
 	var rider1 := riders[1]

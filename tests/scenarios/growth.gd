@@ -2,7 +2,6 @@ extends Scenario
 ## Phase 8 task 1: a dragon's life stage follows its age. A hatchling is
 ## small, slow, flies only a few seconds and cannot breathe; time (fast-forwarded) makes it a
 ## juvenile; `grow` jumps stages; a young dragon's body is left at its size.
-## Screenshots: one per stage.
 const TAGS := ["smoke"]
 
 const TEST_LEVEL := true
@@ -113,7 +112,6 @@ func _shot(label: String) -> void:
 	main().dragon_camera.yaw = d.motion.yaw + PI * 0.6
 	main().dragon_camera.pitch = -0.25
 	await wait_seconds(0.6)
-	await screenshot(label)
 
 
 ## Top running speed over a short dash (m/s).

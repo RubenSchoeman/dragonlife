@@ -43,7 +43,6 @@ func run() -> void:
 	d.input.eat = true
 	main().dragon_camera.yaw = d.motion.yaw + PI * 0.5
 	await wait_seconds(1.5)
-	await screenshot("dead")
 	main().dragon_camera.yaw = d.motion.yaw
 	note("moved_while_dead", d.global_position.distance_to(dead_at))
 	check(d.global_position.distance_to(dead_at) < 0.5, "A dead dragon should not move (%.2f m)" % d.global_position.distance_to(dead_at))
@@ -74,7 +73,6 @@ func run() -> void:
 		note("corpse", [body.total_food(), body.rot_at - world().clock.seconds, body.yaw])
 		check(body.rot_at > world().clock.seconds + 60.0, "and rots away later")
 	check(await wait_for_landing(30.0), "The dragon should stand at the spawn point")
-	await screenshot("respawned")
 
 	# Hard landing: dive into the ground from high up.
 	var ground := world().shape.height_at(away.x, away.y)

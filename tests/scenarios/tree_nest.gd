@@ -92,7 +92,6 @@ func run() -> void:
 		cam.global_position = nest.position + Vector3(-18.0, 10.0, -14.0)
 		cam.aim_at(nest.position)
 		await wait_seconds(2.0)
-		await screenshot("nest")
 
 
 func _hold_nest_key() -> void:

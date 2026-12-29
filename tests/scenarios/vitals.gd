@@ -33,12 +33,10 @@ func run() -> void:
 	# Look from the side so the meat and the lowered head show.
 	main().dragon_camera.yaw = d.motion.yaw + PI * 0.5
 	await wait_frames(20)
-	await screenshot("meat")
 	d.input.eat = true
 	await wait_seconds(0.5)
 	check(d.eating, "Holding eat should show the dragon eating")
 	check(player.last_feed == "food:meat", "The dragon should be eating the meat (%s)" % player.last_feed)
-	await screenshot("eating")
 	await wait_seconds(2.5)
 	d.input.eat = false
 	main().dragon_camera.yaw = d.motion.yaw
@@ -86,7 +84,6 @@ func run() -> void:
 	DebugConsole.execute("setvital water 20")
 	d.input.eat = true
 	await wait_seconds(2.0)
-	await screenshot("drinking")
 	d.input.eat = false
 	note("water_after_shore", v.water.value)
 	check(player.last_feed == "water", "At the shore the dragon should drink (%s)" % player.last_feed)
