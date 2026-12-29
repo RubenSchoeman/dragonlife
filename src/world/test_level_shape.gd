@@ -79,6 +79,17 @@ const POOL_PROFILE: Array[Vector2] = [Vector2(20.0, -10.0), Vector2(26.0, -1.5),
 const ZONES: Array[Dictionary] = [
 	{"name": "desert", "centre": Vector2(240.0, 0.0), "half": Vector2(60.0, 60.0), "temperature": 0.4, "moisture": -0.5},
 	{"name": "plains", "centre": Vector2(0.0, -2550.0), "half": Vector2(400.0, 400.0), "temperature": 0.2, "moisture": 0.3},
+	{"name": "plains", "centre": Vector2(2000.0, 1500.0), "half": Vector2(700.0, 700.0), "temperature": 0.2, "moisture": 0.3},
+	{"name": "plains", "centre": Vector2(2300.0, -1200.0), "half": Vector2(600.0, 600.0), "temperature": 0.2, "moisture": 0.3},
+]
+## Castles (docs/design/test_level_castle.md): the big castle style east,
+## over 2 km from the desert nest (no raids there) and under 3 km from the
+## spawn (human players start at its gate); a fort north-east, a castle road
+## from the castle and 1.4 km from the giant fir. Both in plains zones above.
+## Their farms and roads are worked out by the usual rules.
+const CASTLES: Array[Dictionary] = [
+	{"style": &"castle", "at": Vector2(2000.0, 1500.0), "yaw": 0.0, "layout_seed": 1},
+	{"style": &"fort", "at": Vector2(2300.0, -1200.0), "yaw": 0.0, "layout_seed": 1},
 ]
 ## How far from its zone's moisture a zone's biome copy still matches.
 const ZONE_MOISTURE_BAND := 0.05
@@ -257,8 +268,12 @@ func placed_ancient_trees() -> Array[Dictionary]:
 	return ANCIENT_TREES
 
 
-func rolls_castles() -> bool:
+func rolls_sites() -> bool:
 	return false
+
+
+func placed_castles() -> Array[Dictionary]:
+	return CASTLES
 
 
 ## (`h` already holds the pool.)

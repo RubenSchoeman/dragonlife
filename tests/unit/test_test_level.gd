@@ -104,15 +104,51 @@ func test_placed_plants_are_scattered_in_their_cells() -> void:
 func test_a_real_world_places_nothing() -> void:
 	assert_true(TerrainShape.new(1).placed_flora(Vector2i.ZERO).is_empty())
 	assert_true(TerrainShape.new(1).placed_ancient_trees().is_empty())
-	assert_true(TerrainShape.new(1).rolls_castles())
+	assert_true(TerrainShape.new(1).rolls_sites())
 
 
-func test_no_castle_rolls_even_in_the_plains_patch() -> void:
+func test_only_the_placed_castles_stand() -> void:
 	var shape := TestLevelShape.new(TestLevelShape.SEED)
 	var castles := CastleSites.new(shape, TestLevelShape.biomes())
 	var oak: Vector2 = TestLevelShape.ANCIENT_TREES[0]["at"]
-	assert_eq(castles.near(Vector3(oak.x, 0.0, oak.y), 5000.0).size(), 0, "no castle round the great oak")
-	assert_eq(castles.near(Vector3.ZERO, 5000.0).size(), 0, "nor round the spawn")
+	assert_eq(castles.near(Vector3(oak.x, 0.0, oak.y), 1000.0).size(), 0, "none rolled round the great oak")
+	var species: Array[DragonDef] = []
+	species.assign(ContentRegistry.all("dragons"))
+	var territories := Territories.new(shape, TestLevelShape.biomes(), species, [], GrowthRules.stages())
+	for placed: Dictionary in TestLevelShape.CASTLES + TestLevelShape.ZONES:
+		var c: Vector2 = placed.get("at", placed.get("centre"))
+		assert_null(territories.nearest(Vector3(c.x, 0.0, c.y), 1500.0), "no wild dragon's lair near %s" % c)
+	var all := castles.near(Vector3.ZERO, 8000.0)
+	assert_eq(all.size(), TestLevelShape.CASTLES.size(), "only the placed ones")
+	for placed: Dictionary in TestLevelShape.CASTLES:
+		var at: Vector2 = placed["at"]
+		var site := castles.site_of(CastleSites.cell_of(at.x, at.y))
+		assert_not_null(site, "%s stands" % placed["style"])
+		if site == null:
+			continue
+		assert_eq(site.def.id, placed["style"])
+		assert_almost_eq(Vector2(site.centre.x, site.centre.z).distance_to(at), 0.0, 0.001, "where it is placed")
+		assert_eq(site.biome, &"plains", "in its plains zone")
+	var castle := castles.nearest(Vector3.ZERO, 8000.0)
+	assert_eq(castle.def.id, &"castle", "the big castle is the nearest")
+	assert_lt(Vector2(castle.centre.x, castle.centre.z).length(), 3000.0, "within a human player's gate range of the spawn")
+	var desert_nest := NestSites.search(shape, TestLevelShape.biomes(), DragonDef.load_by_id(&"fire").home_biomes)
+	assert_gt(Vector2(castle.centre.x, castle.centre.z).distance_to(desert_nest), RaidRules.SEARCH, "no raids on the fire nest")
+
+
+func test_placed_castles_get_farms_and_a_castle_road() -> void:
+	var shape := TestLevelShape.new(TestLevelShape.SEED)
+	var castles := CastleSites.new(shape, TestLevelShape.biomes())
+	var farms := FarmSites.new(castles)
+	var roads := RoadNet.new(farms)
+	for placed: Dictionary in TestLevelShape.CASTLES:
+		var at: Vector2 = placed["at"]
+		var site := castles.site_of(CastleSites.cell_of(at.x, at.y))
+		if site == null:
+			continue
+		assert_gte(farms.farms_of(site).size(), site.def.farms_min, "%s has its farms" % site.id)
+		assert_eq(roads.roads_of(site).size() - roads.castle_roads_of(site).size(), farms.farms_of(site).size(), "a road to each farm")
+		assert_eq(roads.castle_roads_of(site).size(), 1, "and one castle road, to the other")
 
 
 func test_ancient_trees_one_of_each_kind_far_from_the_spawn() -> void:

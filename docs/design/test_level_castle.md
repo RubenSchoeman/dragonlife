@@ -28,7 +28,7 @@ level, as the wild-dragon, ancient-tree and mother groups already do. See
   within 3000 m of the spawn (`Session`); garrisons go live within 600 m.
 - Found on the way, fixed: the plains patch round the great oak (ancient-tree
   group) let the seed roll a real fort `0_-2` there (2753 m north, a grain
-  farm). `TerrainShape.rolls_castles()` (false on the test level) now stops
+  farm). `TerrainShape.rolls_sites()` (false on the test level) now stops
   every rolled castle; placed ones (below) are the only ones.
 
 ## Decisions
@@ -60,7 +60,7 @@ level, as the wild-dragon, ancient-tree and mother groups already do. See
 
 ## Plan (one commit each, each scenario 3/3 green, then all off-world twice)
 
-1. Hook + placement + zones; unit tests (two sites, styles, farms found, a road
+1. **Done.** Hook + placement + zones; unit tests (two sites, styles, farms found, a road
    between the castles, nothing rolled in a real world unchanged). Probe live:
    `castles`, `farms`, `roads`, `tpcastle`.
 2. Castle scenarios: castle, castle_break, castle_clear, garrison, human_fight,

@@ -150,10 +150,20 @@ func placed_ancient_trees() -> Array[Dictionary]:
 	return []
 
 
-## Whether castles (and so their farms and roads) are rolled from the seed.
-## A real world: yes. The test level: no; its zones of real biomes (the
-## plains round the great oak) must not grow a castle by chance.
-func rolls_castles() -> bool:
+## Castles in fixed spots: [{"style": castle def id, "at": Vector2 (x, z),
+## "yaw": float, "layout_seed": int}], at most one per CastleSites cell
+## (2500 m). They pass CastleSites.try_spot as a rolled one must; their farms
+## and roads follow from them by the usual rules. None in a real world; the
+## test level has a castle and a fort (docs/design/test_level_castle.md).
+func placed_castles() -> Array[Dictionary]:
+	return []
+
+
+## Whether castles (and so their farms and roads) and wild dragons'
+## territories are rolled from the seed. A real world: yes. The test level:
+## no; its zones of real biomes (the plains patches) must not grow a castle
+## or a lair by chance. Placed castles stand all the same.
+func rolls_sites() -> bool:
 	return true
 
 
