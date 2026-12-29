@@ -8,7 +8,10 @@ extends Scenario
 ## they attack it; one is killed (one fewer in the garrison); the dragon
 ## leaves (3 km): the party is home at once. Screenshots: march, attack.
 ## See docs/design/raids.md, "March and attack".
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const DRAGON_TYPE := &"fire"
 
@@ -58,7 +61,7 @@ func run() -> void:
 	if site == null:
 		return
 	note("site", site.describe())
-	var spot := site.centre + Vector3(200.0, 0.0, 0.0)
+	var spot := spot_clear_of_farms(site, 200.0)
 	await _put(spot.x, spot.z)
 	var nest := session.nesting.add(d.player_name, d.species.id, d.global_position, 0.0, 0.6)
 	session.brood.lay(nest)

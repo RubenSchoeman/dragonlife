@@ -303,3 +303,31 @@ func test_a_human_player_is_no_foe_to_castle_humans() -> void:
 	if wolf != null:
 		s = sim._sense(wolf, [player], [], {}, {})
 		assert_eq(s.dragon_id, 8, "animals do see a human player")
+
+
+func test_round_walls_takes_a_corner_when_the_castle_is_in_the_way() -> void:
+	var h := _site.footprint * 0.5
+	var from := _world(Vector3(-h - 1.0, 0.0, 0.0))
+	var to := _world(Vector3(h + 150.0, 0.0, 0.0))
+	var way := HumanBrain.round_walls(_site, from, to)
+	assert_ne(way, to, "behind the castle: not straight through the walls")
+	var local := _site.transform().affine_inverse() * way
+	var corner := h + HumanBrain.ROUND_MARGIN
+	assert_almost_eq(absf(local.x), corner, 0.01, "a corner, ROUND_MARGIN out")
+	assert_almost_eq(absf(local.z), corner, 0.01, "a corner, ROUND_MARGIN out")
+	assert_lt(local.x, 0.0, "the near corner first")
+	# From that corner the next is on the far side, then straight on.
+	var next := HumanBrain.round_walls(_site, way, to)
+	var ln := _site.transform().affine_inverse() * next
+	assert_almost_eq(ln.x, corner, 0.01, "then the far corner on the same side")
+	assert_almost_eq(ln.z, local.z, 0.01, "then the far corner on the same side")
+	assert_eq(HumanBrain.round_walls(_site, next, to), to, "past the walls: straight on")
+
+
+func test_round_walls_is_straight_when_clear() -> void:
+	var h := _site.footprint * 0.5
+	var from := _world(Vector3(-h - 1.0, 0.0, 0.0))
+	var to := _world(Vector3(-h - 150.0, 0.0, 30.0))
+	assert_eq(HumanBrain.round_walls(_site, from, to), to, "nothing in the way")
+	assert_false(HumanBrain.segment_hits_square(Vector2(-5, 3), Vector2(5, 3), 2.0), "a line past the square misses")
+	assert_true(HumanBrain.segment_hits_square(Vector2(-5, 1), Vector2(5, 1), 2.0), "a line through it hits")

@@ -8,7 +8,10 @@ extends Scenario
 ## struck off the garrison. A nest whose player is away keeps the news
 ## until one of its players is in the game. See docs/design/raids.md,
 ## "Off-screen raids".
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const DRAGON_TYPE := &"fire"
 
@@ -45,7 +48,7 @@ func run() -> void:
 	if site == null:
 		return
 	note("site", site.describe())
-	var spot := site.centre + Vector3(200.0, 0.0, 0.0)
+	var spot := spot_clear_of_farms(site, 200.0)
 	await _put(spot.x, spot.z)
 	var nest := session.nesting.add(d.player_name, d.species.id, d.global_position, 0.0, 0.6)
 	var first := session.brood.lay(nest)

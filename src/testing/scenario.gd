@@ -236,6 +236,27 @@ func body() -> PlayerBody:
 	return main().body
 
 
+## A spot on the ground `dist` m (flat) from castle `site`, of 16 ways round
+## the one farthest from its farms (a nest on a farm's fields or by its
+## fences tangles a raid in them). y is the ground's height.
+func spot_clear_of_farms(site: CastleSite, dist: float) -> Vector3:
+	var w := world()
+	var farms := w.farm_sites().farms_of(site)
+	var best := site.centre + Vector3(dist, 0.0, 0.0)
+	var best_d := -1.0
+	for i in 16:
+		var a := TAU * i / 16.0
+		var p := site.centre + Vector3(cos(a), 0.0, sin(a)) * dist
+		var near := INF
+		for f in farms:
+			near = minf(near, Vector2(f.centre.x - p.x, f.centre.z - p.z).length() - f.footprint * 0.5)
+		if near > best_d:
+			best_d = near
+			best = p
+	best.y = w.shape.height_at(best.x, best.z)
+	return best
+
+
 ## Waits until the dragon stands on the ground; false on timeout.
 func wait_for_landing(timeout: float = 30.0) -> bool:
 	var d := main().dragon

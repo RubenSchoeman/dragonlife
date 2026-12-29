@@ -67,7 +67,7 @@ level, as the wild-dragon, ancient-tree and mother groups already do. See
    stable, cavalry, siege, catapult.
 3. **Done.** Farm scenarios: farm, crops, farm_store, farm_defence, farm_animals,
    castle_refill, castle_food.
-4. Raids: raid_warning, raid_march, raid, raid_offline, tree_raid.
+4. **Done.** Raids: raid_warning, raid_march, raid, raid_offline, tree_raid.
 5. Human players: human_walk, human_ride, human_weapons, human_vs_dragon; road.
 6. world_effects needs a forest: a small forest zone or the placed oak (owner
    to say if it should move at all).

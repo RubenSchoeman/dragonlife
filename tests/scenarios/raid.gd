@@ -7,7 +7,10 @@ extends Scenario
 ## the rest turn for home and fold back into the garrison (one short).
 ## `raid off`: no castle raids the nest, a party out turns home; `raid on`:
 ## the timer is back. The castle cleared: no raids from it, even days on.
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const DRAGON_TYPE := &"fire"
 
@@ -56,7 +59,7 @@ func run() -> void:
 	if site == null:
 		return
 	note("site", site.describe())
-	var spot := site.centre + Vector3(200.0, 0.0, 0.0)
+	var spot := spot_clear_of_farms(site, 200.0)
 	await _put(spot.x, spot.z)
 	var nest := session.nesting.add(d.player_name, d.species.id, d.global_position, 0.0, 0.6)
 	session.brood.lay(nest)

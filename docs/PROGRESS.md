@@ -88,6 +88,18 @@ All 107 off-world scenarios + 1594 unit tests green twice (137–152 s at `-j 8`
 All 114 off-world scenarios + 1594 unit tests green twice (147–167 s at `-j 8`); `world` tags 45 → 38. FLAKY once in the second pass, green alone, cause not found (open):
   - `catapult` "Without its crew it throws no more (3 → 4)" and "It stands idle (shoot)": after `siege nocrew` the catapult threw once more; 5 other runs green. Not a spawn time budget (the garrison's cap counts humans). Next look: whether a garrison footman takes over a crewless catapult, or a stone wound up before the kill counts late.
   - `farm_defence` "A farmer runs from the dragon (0 of 0 out)": no farmer was out when the dragon landed on the fields; the earlier "Farmers are out" check passed.
+- [x] Castle group step 4: `raid_warning`, `raid_march`, `raid`, `raid_offline`, `tree_raid` on the test level (TEST_LEVEL + FAST), each 3/3 green. **Game fix:** a human just outside its castle whose goal lay behind the castle turned back in through the gate (outside: straight at the goal, through the walls; inside again: out by the gate), so the raiders dithered in the west gate of the test-level castle (yaw 0) and never reached a nest 200 m east; on the full world the castle's yaw happened to face its gate toward the nest. `HumanBrain.route` now walks round the walls by the corners (`round_walls`, `ROUND_MARGIN` 6 m) when the straight way outside crosses the footprint; unit tests in `test_human_brain`. Scenario fixes: the nest goes `200`/`300` m from the castle on the side farthest from its farms (`Scenario.spot_clear_of_farms`; at +x it lay by farm 0_0/1's fences, where a raider snagged); tree_raid takes a tree within the castle's `raid_range` (1500 m: the elder oak at 1720 m from the fort was first and outside it; the giant fir is in) and its own constant `FAST` became `CLIMB_FAST`.
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| raid_march | 172.5 | 12.5 |
+| raid | 103.9 | 11.3 |
+| raid_warning | 63.7 | 7.0 |
+| tree_raid | 50.0 | 8.3 |
+| raid_offline | 23.7 | 5.2 |
+| **Total** | **414** | **44** |
+
+All 119 off-world scenarios + 1596 unit tests green twice (164 s, 152 s at `-j 8`); `world` tags 38 → 33. FLAKY once in the first pass, green alone 3/3: `siege` "A fast circle is survivable, even with a stone (63 health)": one stone hit (~35) on top of ~24 of arrows comes near the limit (60 of 100; 58.6 in a green run with a stone). The same chance as the arrow check above; part of the owner's siege question.
 - [ ] `wild_dragon` stays on the full world: it tests the seed's territory map (`Territories`), and the test level has no territories (`wild`: "No territory within 4 km"). Moving it needs a placed territory on the test level.
 - Seen in passing: `FaunaService` (`src/life/fauna_service.gd:406`, `:489`) reads the wall clock (`Time.get_ticks_msec`) for gameplay, as the hunt sense did; under FAST that runs slower than game time. Not looked into.
 
