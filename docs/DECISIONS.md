@@ -1430,3 +1430,9 @@ Measured on the reference machine (GTX 1080 Ti), real renderer. `flythrough` (60
 | Far aiming | The crosshair's ray, meeting no collision, marches the terrain's SDF to `AimRules.FAR` (`AimRules.terrain_hit`, 2 m steps, then halved down) | Shots and breath at a hillside 64–150 m off still aim at it; projectiles already hit the SDF, not collision |
 | Server (`run_perf_server.sh`, 4 bots 2 km apart) | 2.49 ms per tick average, 60 ticks/s held, with 185 animals and 8 NPC dragons (the Phase 13 pass: 1.45 ms with 117 animals); its worst tick was not clean (another test ran alongside) | Fine; no server change |
 | Left as is | The remaining slow frames (meshes arriving) and the one-off long first frame | Engine-side; the voxel main-thread budget was already tuned (3 ms) |
+
+## Owner play-test 2026-12-29 (`fix/movement-smoothness`): air turn jitter
+
+| Decision | Choice | Why |
+|---|---|---|
+| A player's heading in flight | Eases toward the look at 8/s (`DragonMotion.AIR_TURN_EASE`), within the air turn rate; on the ground, swimming and for bots unchanged | A slow mouse moves the look by whole counts, unevenly per tick; the heading followed each tick exactly, so the turn rate (which sets the bank and the tail's swing) jumped. Measured (`air_turn_smooth`, 1.5 counts a frame): bank change per frame 0.0128 → 0.0026 rad, heading rate jitter 0.128 → 0.016 rad/s, same mean turn. The cost: the heading trails a turning look by its rate / 8 (0.06 rad at 0.5 rad/s) |

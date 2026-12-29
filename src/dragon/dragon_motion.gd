@@ -115,6 +115,9 @@ const STALL_ANGLE := -1.2
 ## Drift never lets the path lag the heading by more than this (rad).
 const MAX_DRIFT_ANGLE := 0.6
 
+## How fast (1/s) a player's flight heading eases toward the look.
+const AIR_TURN_EASE := 8.0
+
 ## The upward speed (m/s) of a step-up to start this tick (0: none).
 var _step_hop := 0.0
 
@@ -394,7 +397,11 @@ func _step_air(input: DragonInput, wants_flap: bool, sprint: bool, delta: float)
 	if wanted != Vector3.ZERO:
 		# Slow flight (hovering) can turn on the spot; fast flight turns wide.
 		var rate := lerpf(def.air_turn_rate * 2.0, def.air_turn_rate, clampf(speed / def.glide_speed, 0.0, 1.0))
-		_turn_toward(wanted, rate, delta)
+		# The player's look eases the heading round (AIR_TURN_EASE) rather
+		# than snapping to it each tick: a slow mouse sends 0, 1 or 2 counts
+		# a tick, and the heading, the bank and the tail jittered with them
+		# (owner play-test 2026-12-29).
+		_turn_toward(wanted, rate, delta, AIR_TURN_EASE if input.player_flight else 0.0)
 
 	if not flapping and not brake:
 		_glide(input, delta)
@@ -567,9 +574,12 @@ static func look_angle(input: DragonInput) -> float:
 
 ## Turns the heading toward a horizontal direction at up to `rate` rad/s.
 ## Returns the angle still left to turn (signed).
-func _turn_toward(direction: Vector3, rate: float, delta: float) -> float:
+## `ease` > 0: turns only that share per second of what is left (1/s), so
+## it follows a jittery target smoothly.
+func _turn_toward(direction: Vector3, rate: float, delta: float, ease := 0.0) -> float:
 	var target_yaw := atan2(-direction.x, -direction.z)
 	var diff := angle_difference(yaw, target_yaw)
-	var turn := clampf(diff, -rate * delta, rate * delta)
+	var step := diff * (1.0 - exp(-ease * delta)) if ease > 0.0 else diff
+	var turn := clampf(step, -rate * delta, rate * delta)
 	yaw = wrapf(yaw + turn, -PI, PI)
 	return diff - turn
