@@ -9,7 +9,8 @@ extends Scenario
 ## See docs/design/hunting.md.
 
 const TEST_LEVEL := true
-## Not FAST: the local sense runs on the wall clock (HuntService.local_now).
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const DRAGON_TYPE := &"fire"
 
 
