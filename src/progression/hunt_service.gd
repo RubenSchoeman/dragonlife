@@ -72,17 +72,19 @@ static func local_now() -> float:
 
 static func animal_material() -> ShaderMaterial:
 	if _animal_material == null:
-		_animal_material = _make_material(ANIMAL_TINT)
+		_animal_material = make_glow_material(ANIMAL_TINT)
 	return _animal_material
 
 
 static func dragon_material() -> ShaderMaterial:
 	if _dragon_material == null:
-		_dragon_material = _make_material(DRAGON_TINT)
+		_dragon_material = make_glow_material(DRAGON_TINT)
 	return _dragon_material
 
 
-static func _make_material(tint: Color) -> ShaderMaterial:
+## A new see-through glow overlay in `tint` (strength 0; the targeting
+## highlight uses it too, TargetMarker).
+static func make_glow_material(tint: Color) -> ShaderMaterial:
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = GLOW_SHADER

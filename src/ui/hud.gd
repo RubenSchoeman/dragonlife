@@ -9,7 +9,7 @@ extends CanvasLayer
 ## egg, "Hatching in m:ss" instead. Only reads state; no game rules here
 ## (HudLayout, StatusRow, ActionCooldowns hold the plain parts). Drawn in
 ## a medieval style (HudStyle): oak, iron and brass, parchment key plaques,
-## and a scroll under the aim dot naming what R would target.
+## and a line over the action bar naming what R would target.
 
 const COLORS := {
 	"health": Color(0.85, 0.2, 0.18),
@@ -326,19 +326,25 @@ func _draw_chips(font: Font) -> void:
 
 # --- Lines and markers kept from the old HUD -----------------------------------
 
-## Under the aiming dot: a scroll with what a press of R would target
-## ("[R] Target Deer", or "Next: Wolf" while one is held), and the target
-## held: "Deer, 23 m".
+## Over the action bar: what a press of R would target ("[R] Target
+## Deer", or "Next: Wolf" while one is held; the thing itself glows,
+## TargetMarker). Under the aiming dot: the target held, "Deer, 23 m".
 func _draw_target(_font: Font, size: Vector2) -> void:
 	if session.targeting == null or session.targeting.menu_open:
 		return
 	var s := layout.scale
-	var y := size.y * 0.5 + 30.0 * s
 	var hint := target_hint(session)
 	if not hint.is_empty():
-		var r := HudStyle.scroll(_canvas, Vector2(size.x * 0.5 + 14.0 * s, y), hint, _px(13), s)
-		HudStyle.plaque(_canvas, Vector2(r.position.x - 14.0 * s, r.get_center().y), HudKeys.of("target"), _px(12), s)
-		y += r.size.y + 10.0 * s
+		var px := _px(13)
+		var w := HudStyle.font().get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 16.0 * s
+		var key_w := 28.0 * s
+		# Over the oak backplate (its top is 9 px over the health bar).
+		var hy := layout.health.position.y - 9.0 * s - px * 0.5 - 10.0 * s
+		var left := size.x * 0.5 - (w + key_w) * 0.5
+		HudStyle.panel(_canvas, Rect2(left + key_w, hy - px * 0.5 - 3.0 * s, w, px + 6.0 * s), s, false)
+		HudStyle.text(_canvas, Vector2(left + key_w, hy + px * 0.35), hint, HORIZONTAL_ALIGNMENT_CENTER, w, px, TEXT)
+		HudStyle.plaque(_canvas, Vector2(left + key_w * 0.4, hy), HudKeys.of("target"), _px(12), s)
+	var y := size.y * 0.5 + 30.0 * s
 	var line := target_line(session)
 	if not line.is_empty():
 		var px := _px(13)

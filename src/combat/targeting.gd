@@ -4,10 +4,10 @@ extends Node
 ## best living thing in a cone round the aim dot (TargetRules: angle and
 ## distance, dragons first), a tap on the target goes
 ## on to the next best, a tap at nothing (or on the target with nothing
-## else near) clears it. Before the press a TargetMarker rings what a
-## tap would pick (`preview_kind`, `preview_id`). The target is kept
+## else near) clears it. Before the press a TargetMarker highlights what a
+## tap would pick (`preview_kind`, `preview_id`) and the HUD says "[R] Target ...". The target is kept
 ## until it dies, leaves this machine's knowledge or goes past TargetRules.KEEP_RANGE. With a screen the TargetMarker
-## puts a small circle on it. Candidates: animals and NPC humans (the host's FaunaSim, a
+## makes it glow (and puts a circle on the screen's edge while it is off screen). Candidates: animals and NPC humans (the host's FaunaSim, a
 ## client's FaunaService.last_states; not siege engines) and every other
 ## body (NPC dragons, players' dragons, human players). Holding R on a
 ## dragon opens the radial menu of emotes (EmoteRules.menu by the relation
@@ -486,6 +486,11 @@ static func body_radius(b: PlayerBody) -> float:
 	if b is HumanBody:
 		return (b as HumanBody).hit_radius()
 	return 0.5
+
+
+## The drawn animal or human of creature `cid` on this machine, or null.
+func view_of(cid: int) -> CreatureView:
+	return _view(cid)
 
 
 func _view(cid: int) -> CreatureView:

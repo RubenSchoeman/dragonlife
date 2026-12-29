@@ -5,8 +5,17 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, especially "Side branch feature/night-vision-fp-clip". It keeps the first-person view out of cave walls and adds night vision (G) with the Night eyes upgrade, and is pushed; the owner opens its pull request into staging and play-tests. Ask the owner what is next. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, especially "Side branch feature/target-highlight". It makes the targeted and hovered creature glow like the hunt sense with an R hint over the action bar, and is pushed; the owner opens its pull request into staging and play-tests. Ask the owner what is next. Tell me when to clear the context again.
 ```
+
+## Side branch `feature/target-highlight` (2026-12-29, owner play-test)
+
+Owner: "When hovering over a creature i just want to show the same type of view as the hunting vision ... that one creature will become highlighted. Where pressing R while highlighted it stays highlighted and all the other targeting rules apply. We can show press R to target message somewhere at the bottom of the screen." Made from `staging` after PR #22 (`feature/night-vision-fp-clip`, merged 2026-12-29: the night-vision entry below is merged). Design `docs/design/kin.md`, "Forgiving targeting"; decision added.
+- `TargetMarker`: the hover (Targeting preview) glows with the hunt sense's see-through overlay at 0.45, the target held at 0.85; pale blue dragons, pale gold others; reapplied each frame, hunt glow restored on unhover. Ring and on-screen circle removed; edge circle kept for a target off screen. `HuntService.make_glow_material` (public), `Targeting.view_of`.
+- HUD: the R hint is a line over the backplate ("[R] Target Deer" / "[R] Next: Wolf"); the scroll under the dot is gone; "Deer, 23 m" under the dot kept.
+- Unit `test_target_marker`; scenario `target` checks the glow on the target and the hover (renderer). Shots `target_preview`, `target_deer` looked right.
+- Quick check `tools/check.sh target hunt_sense hud rpg_hud`: all green (unit 1551).
+- **Play-test (owner):** hover animals, humans and dragons: does the glow read, is the hover too strong or weak against the target's? Is the R line over the bar in a good place? Does a hunt-sense glow come back after the hover leaves?
 
 ## Side branch `feature/night-vision-fp-clip` (2026-12-29, owner request)
 

@@ -51,7 +51,11 @@ func run() -> void:
 	note("hud", hud)
 	await _look(CombatRules.centre(deer))
 	if not is_headless():
-		check(t.marker != null and t.marker.drawn, "The circle is on the target")
+		await wait_frames(2)
+		check(t.marker != null and t.marker.lit.get(Targeting._key(Targeting.CREATURE, deer.id)) == TargetMarker.TARGET, "The target glows")
+		var view := t.view_of(deer.id)
+		check(view != null and view.find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool: return m.material_overlay == TargetMarker.material_for(false, TargetMarker.TARGET)), "Its parts carry the glow")
+		check(not t.marker.drawn, "On screen: no edge circle")
 		await screenshot("deer")
 
 	# A hold at the sky keeps it; a tap there clears it.
@@ -95,7 +99,8 @@ func run() -> void:
 		await _look(w2)
 		aim_dot_at(pivot + off.rotated(Vector3.UP, 0.22))
 		await wait_frames(3)
-		check(t.marker != null and t.marker.preview_drawn, "The ring is drawn")
+		check(t.marker != null and t.marker.lit.get(Targeting._key(Targeting.BODY, wild2.net_id)) == TargetMarker.HOVER, "What R would pick glows softly")
+		check(wild2.model.mesh_instance.material_overlay == TargetMarker.material_for(true, TargetMarker.HOVER), "with the dragon's highlight")
 		await screenshot("preview")
 	await _tap()
 	check(t.kind == Targeting.BODY and t.id == wild2.net_id, "A tap near (not on) the dragon targets it")

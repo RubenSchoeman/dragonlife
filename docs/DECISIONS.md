@@ -1395,3 +1395,11 @@ Design note: `docs/design/gecko_climb.md`.
 | Night vision use | A charge: 30 s, refills fully in 60 s, starts with a quarter back; kept on the client | Owner: like the hunt sense, it must regenerate; a view only, so no server state |
 | HUD | An action bar slot (eye icon, its key, charge sweep, seconds) | Owner: shown like the others with its key |
 | Dragon cave glow | Removed; the eyes glow instead (emission on an eye mesh, by darkness) | Owner: the glow is not needed now; eyes that glow without lighting the area |
+
+## Owner play-test 2026-12-29 (`feature/target-highlight`): targeting look
+
+| Decision | Choice | Why |
+|---|---|---|
+| What R would pick | Glows softly with the hunt sense's see-through overlay, no ring or name scroll | Owner: like the hunting vision, not a box with a name |
+| The target held | Glows brighter; an edge circle only while off screen; "Name, m" under the dot kept | Owner: stays highlighted after R; rules unchanged |
+| The R hint | "[R] Target ..." over the HUD's backplate | Owner: a press-R message at the bottom |
