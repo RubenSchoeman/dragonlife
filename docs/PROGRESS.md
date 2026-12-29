@@ -5,8 +5,15 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, especially "Night notes 2026-12-29". fix/climb-legs (PR #18) and feature/gecko-climb (PR #19) are merged into staging. The full check on staging (2026-12-29) left four scenarios failing that were already broken before those merges: corpse, creative, world_effects, first_person (music was flaky). Ask the owner whether to fix them on a fix branch from staging, or what is next. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, especially "Fix branch fix/staging-scenarios". It fixed the four scenarios that failed on staging (corpse, creative, world_effects, first_person) and is pushed; the owner opens its pull request into staging. Ask the owner what is next. Tell me when to clear the context again.
 ```
+
+## Fix branch `fix/staging-scenarios` (2026-12-29)
+
+Made from `staging` (`84aaf53`), carrying the night notes commit below. The four scenarios that failed in the full check now pass:
+- `world_effects`: a game bug. Forest trees are not in the physics world, so the crosshair's ray passed a trunk to the ground 3 m behind it and the spat rock landed there; the tree was never knocked down. Now the crosshair stops at a climbable trunk within 80 m (`AimRules.trunk_hit`, `FloraFinder.trunk_hit`) and a dragon's shot flying into one lands on it (server, `AbilityService._meets_trunk`). Other shooters' shots still pass through. Unit tests in `test_aim_rules`; design `docs/design/abilities.md` "Aiming", decision added. Most likely broken since `fix/aim-and-target` (not bisected).
+- `corpse`, `creative`, `first_person`: scenario fixes. Since climbing (`feature/climbing`), flying into a tree or hillside with W held grabs on. `corpse` set off at 4 m and perched on a tree (now rises 16 m first); `creative` flew inland 20 s into a hillside (now out to sea); `first_person`'s glide came down to 11 m and grabbed a tree just after turning onto the view (now flaps 7 s first; the turn itself was right, and a grab fails its own check).
+- Quick check `tools/check.sh corpse creative world_effects first_person aim_crosshair ability_earth music mp`: unit tests and all eight scenarios green (`music` too). The mp test failed once at "A growl at BotA is heard there once" (the sound-cue timing check, flaky before, see Phase 31 c2) and passed when rerun alone. Wiki `dragon-species.md` (aiming at a trunk). Pushed; the owner opens the pull request into `staging`.
 
 ## Night notes 2026-12-29
 
@@ -18,7 +25,7 @@ Continue DragonLife. Read docs/PROGRESS.md first, especially "Night notes 2026-1
   - `first_person`: "W should fly where the first-person view looks" (known; failing since before `3a5fca4`).
   - `music`: 3 timing checks; passed when run alone, so flaky.
 - `corpse`, `creative` and `world_effects` fail alone too, and fail the same way on `50e3cb6` (staging before today's merges), so the climbing work did not cause them. When or why they broke is not looked into yet.
-- **Next:** ask the owner whether to fix these four on a `fix/` branch from `staging` (find the commit each broke at), or what comes next.
+- **Next:** done on `fix/staging-scenarios` (above).
 
 ## Current phase
 
