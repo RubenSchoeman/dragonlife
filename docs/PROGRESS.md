@@ -5,8 +5,17 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. Branch feature/test-overhaul (testing overhaul) is complete, with feature/test-level-features and fix/test-overhaul-bugs merged in. This session: (1) connect the project MCP server (.mcp.json, tools/mcp/dragonlife_mcp.py; approve it when Claude Code asks) and try game_start --testlevel, game_state, game_step, game_stop; (2) the owner has said yes to a full check: run tools/check.sh in the background and report the new baseline (total, slowest parts, any FAILED/FLAKY) against the old 5547 s; then the owner opens a pull request into staging. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, section "Full check baseline after the testing overhaul". Branch feature/test-overhaul. Fix the far-free-camera regression (d109f6b adds a second VoxelViewer on the body, which breaks full-detail terrain under the free camera; biomes, flora, water, flythrough fail) without a second viewer, keep freecam_far green, run tools/check.sh biomes flora water flythrough freecam_far and --tag smoke, commit, push; then the owner opens a pull request into staging. Tell me when to clear the context again.
 ```
+
+## Full check baseline after the testing overhaul (2026-12-29, branch `feature/test-overhaul`)
+
+Owner said yes. `tools/check.sh` (`-j 8`, 16 cores): **1517 s (25 min 17 s) wall, was 5547 s (92 min)**, 3.7× faster. Parts' own times add up to 5525 s (152 scenarios 5009 s: 68 full-world 4164 s, 84 test-level 845 s; unit tests 12 s; mp_test 466 s; export 38 s). Slowest: mp_test 466, castle_refill 219, biomes 194 (failing, waits to timeout), raid_march 173, wild_dragon 166, flora 157 (failing), siege 146, chased 140, crops 122, life 118. Export smoke (scenario, bot, server) green.
+
+- **FLAKY** (failed beside others, green alone, all full world): `chased`, `perf_full`, `wild_aggression`.
+- **FAILED** (also alone): `biomes`, `flora`, `water`, `flythrough`. All four fly the free camera off and wait for full-detail ground under it (`loaded_ground_height` NaN). Cause: `d109f6b` (far free camera, `fix/test-overhaul-bugs`) adds a second `VoxelViewer` (BodyFocus) on the body, and `VoxelLodTerrain` gives full detail round one viewer only (DECISIONS: "Never add a second viewer to a terrain that a player looks through"). With that viewer off, `water` passes. In play: with the free camera on, the ground under the camera may stay coarse. **Must be fixed before the pull request into `staging`**: keep the body from falling through some other way (e.g. hold the body still while its ground is not collision-ready, or check `freecam_far` against `World.terrain_sdf`), then rerun the four + `freecam_far` + `--tag smoke`.
+
+MCP server connected and tried: `game_start` (test level), `game_state`, `game_step`, `game_cmd help`/`grow adult`, `game_stop` all answer. The game runs in real time between calls, so `tick` moves more than `step n`.
 
 ## Branch `feature/test-level-features` (2026-12-29, testing overhaul follow-up; made from `feature/test-overhaul`)
 
