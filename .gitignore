@@ -19,3 +19,6 @@ out/
 
 # Large native add-on binaries; fetched by tools/setup.sh
 addons/zylann.voxel/
+
+# Python bytecode (tools/mcp)
+__pycache__/

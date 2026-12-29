@@ -51,6 +51,9 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 | Quick check after a task (unit tests + named scenarios) | `tools/check.sh xp upgrade [mp]` |
 | Refresh the player wiki's tables from `content/` | `tools/wiki.sh` (`--check`: exit 1 if out of date) |
 | Release builds (Linux + Windows) + smoke test | `tools/export.sh` → `build/<version>/` (`--smoke-only`, `--no-smoke`; in check.sh as `export`) |
+| Live game for probing (bridge, docs/design/test_bridge.md) | `tools/game.sh start [--testlevel\|--cavelevel=<n>\|--seed=<n>] [--windowed] [--port=<p>] [-- --start=adult]` (background, headless, no save; waits until ready) |
+| Talk to the live game (one JSON line each) | `tools/game.sh cmd "<console line>"`, `state [radius]`, `step <n>`, `eval "<expr>"`, `shot [w h]` (windowed), `log`, `stop` |
+| The same as MCP tools for Claude | `tools/mcp/dragonlife_mcp.py` (in `.mcp.json`): `game_start`, `game_cmd`, `game_state`, `game_step`, `game_eval`, `game_shot`, `game_log`, `game_stop`, `run_scenario` |
 
 After adding a new `class_name` script, run with `REIMPORT=1` once (e.g. `REIMPORT=1 tools/test.sh`) so Godot rebuilds its class cache.
 
