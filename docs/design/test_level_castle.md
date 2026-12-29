@@ -77,8 +77,9 @@ level, as the wild-dragon, ancient-tree and mother groups already do. See
 - Human players now start at the test level's castle gate (2.5 km out)
   instead of the spawn. The test-level human scenarios already green
   (e.g. `wing_gust_human`) then start there too. Alternative: the castles
-  past 3 km and the human scenarios use `tpcastle`. Recommended: keep 2.5 km
-  (it is the real rule) and re-run those scenarios in step 1.
+  past 3 km and the human scenarios use `tpcastle`. **Owner 2026-12-29: at
+  the gate** (2.5 km, the real rule); re-run the test-level human scenarios
+  in step 1.
 - `farm_animals` may want the dairy farm (the only one with sheep and goats);
   if the rolled farms of the placed castle have none, a placed farm style is
   needed.
