@@ -125,6 +125,23 @@ func wait_seconds(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
 
+## Game seconds since start, from physics ticks. Measure durations with this,
+## not Time.get_ticks_msec(): a FAST scenario runs game time ahead of the clock.
+## A scenario runs in fast game time when it declares `const FAST := true`:
+## tools/run_scenario.sh starts it with `--fixed-fps 60` (no real-time sync),
+## so game seconds pass as fast as the CPU allows. Its waits for loading
+## (wait_for_ground, wait_for_area) keep wall-clock timeouts, as does the
+## runner's timeout. See docs/design/testing.md.
+func game_seconds() -> float:
+	return float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
+
+
+## game_seconds() in whole milliseconds: a drop-in for Time.get_ticks_msec()
+## when timing what happens in the game (not loading, not frame cost).
+func game_msec() -> int:
+	return Engine.get_physics_frames() * 1000 / Engine.physics_ticks_per_second
+
+
 ## Waits until nothing let go of is still falling (Falls); false on timeout.
 func wait_for_falls(timeout: float = 5.0) -> bool:
 	var falls := main().session.combat.falls

@@ -8,6 +8,8 @@ extends Scenario
 ## slope, and it never grabs on to the rough ground as if it were a wall.
 
 const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const START_STAGE := &"adult"
 ## East, up the slopes (forward = (-sin yaw, 0, -cos yaw)).
 const EAST := -PI * 0.5

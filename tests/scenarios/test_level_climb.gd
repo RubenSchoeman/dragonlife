@@ -8,6 +8,8 @@ extends Scenario
 ## `up_<n>` (bursts from behind the dragon, out from the wall).
 
 const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const START_STAGE := &"adult"
 const LEGS: Array[StringName] = [&"fl", &"fr", &"hl", &"hr"]
 

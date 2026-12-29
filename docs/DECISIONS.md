@@ -1437,3 +1437,15 @@ Measured on the reference machine (GTX 1080 Ti), real renderer. `flythrough` (60
 | Decision | Choice | Why |
 |---|---|---|
 | A player's heading in flight | Eases toward the look at 8/s (`DragonMotion.AIR_TURN_EASE`), within the air turn rate; on the ground, swimming and for bots unchanged | A slow mouse moves the look by whole counts, unevenly per tick; the heading followed each tick exactly, so the turn rate (which sets the bank and the tail's swing) jumped. Measured (`air_turn_smooth`, 1.5 counts a frame): bank change per frame 0.0128 → 0.0026 rad, heading rate jitter 0.128 → 0.016 rad/s, same mean turn. The cost: the heading trails a turning look by its rate / 8 (0.06 rad at 0.5 rad/s) |
+
+## Testing overhaul 2026-12-29 (`feature/test-overhaul`): faster checks
+
+Measured first: the full check took 5547 s (92 min). Starting a game process costs only ~2.5 s; scenarios spent their time waiting in real time, one after another, and ~139 of 151 loaded the full world.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Parts side by side | `tools/check.sh -j N` (default half the cores, at most 8); slowest parts first; each game its own `user://` (`out/run/<part>/data`, ancient tree cache linked in); logs in `out/run/<part>.log` | 16 mixed scenarios + unit tests: 391 s at `-j 1`, 122 s at `-j 4`, 85 s at `-j 8`, all green. Separate `user://` keeps options and saves from clashing; the tree cache is written aside and renamed so no game reads half a file |
+| One process per scenario | Kept | Startup is ~7 % of a scenario; fresh processes keep scenarios isolated and repeatable. Speed comes from parallel runs and fast game time instead |
+| Fast game time | Opt-in `const FAST := true`: `tools/run_scenario.sh` adds `--fixed-fps 60` (no real-time sync). `FAST=1`/`FAST=0` force it | Test-level scenarios run 3–8× faster (gecko_climb 34 → 4.4 s, uphill_heading 22 → 3.9 s), 18 of 18 runs green |
+| Not for the full world | FAST only on test and cave levels | On the full world the dragon outruns terrain streaming (voxel threads load in real time): `stamina` failed to take off 3 runs in 4. The test levels are loaded at once |
+| Timing in scenarios | `Scenario.game_seconds()`/`game_msec()` (physics ticks), not `Time.get_ticks_msec()`, for what happens in the game; wall clock only for loading and frame cost | Under FAST the clock and game time differ. The runner's timeout and the `wait_for_*` helpers stay wall-clock |

@@ -23,12 +23,12 @@ func run() -> void:
 	d.input.flap = true
 	d.input.move = Vector2(0.0, 1.0)
 	d.input.sprint = true
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	var flying_ok := false
-	while not v.exhausted and Time.get_ticks_msec() - t0 < 20000:
+	while not v.exhausted and game_msec() - t0 < 20000:
 		await get_tree().physics_frame
 		flying_ok = flying_ok or d.motion.mode == DragonMode.AIR
-	var seconds := (Time.get_ticks_msec() - t0) / 1000.0
+	var seconds := (game_msec() - t0) / 1000.0
 	note("seconds_to_exhaustion", seconds)
 	note("height_at_exhaustion", d.global_position.y - start.y)
 	check(flying_ok, "The dragon should take off")
@@ -51,10 +51,10 @@ func run() -> void:
 	d.input.move = Vector2(0.0, -1.0)
 	check(await wait_for_landing(60.0), "The exhausted dragon should glide down and land")
 	d.input.move = Vector2.ZERO
-	t0 = Time.get_ticks_msec()
-	while v.exhausted and Time.get_ticks_msec() - t0 < 10000:
+	t0 = game_msec()
+	while v.exhausted and game_msec() - t0 < 10000:
 		await get_tree().physics_frame
-	note("seconds_to_recover", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("seconds_to_recover", (game_msec() - t0) / 1000.0)
 	check(not v.exhausted, "Resting should end exhaustion within a few seconds")
 	d.input.flap = true
 	await wait_seconds(1.0)

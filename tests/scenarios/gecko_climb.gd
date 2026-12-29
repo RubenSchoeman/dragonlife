@@ -9,6 +9,8 @@ extends Scenario
 ## Screenshots: `wall_turned`, `corner`, `roof_<n>`, `roof_side`, `asleep`, `cam_*`.
 
 const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const START_STAGE := &"adult"
 
 

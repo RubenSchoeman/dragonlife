@@ -7,6 +7,8 @@ extends Scenario
 ## `hub`, `grand`, `crawl`.
 
 const CAVE_LEVEL := 1
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const START_STAGE := &"adult"
 
 

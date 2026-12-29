@@ -21,11 +21,11 @@ func run() -> void:
 	# Tunnel: walk slowly ahead while biting the ground ahead and below.
 	d.input.look_yaw = d.motion.yaw
 	d.input.dig = true
-	var t_end := Time.get_ticks_msec() + 9000
+	var t_end := game_msec() + 9000
 	var saw_digging := false
 	var saw_debris := false
 	var shot := false
-	while Time.get_ticks_msec() < t_end:
+	while game_msec() < t_end:
 		saw_digging = saw_digging or d.digging
 		if world().debris != null and world().debris.active_count() > 0:
 			saw_debris = true
@@ -57,9 +57,9 @@ func run() -> void:
 
 	# Chamber: turn on the spot, biting level all around.
 	var bites_before := player.digs
-	t_end = Time.get_ticks_msec() + 6000
+	t_end = game_msec() + 6000
 	var yaw := d.motion.yaw
-	while Time.get_ticks_msec() < t_end:
+	while game_msec() < t_end:
 		yaw += 0.02
 		var dir := Vector3(-sin(yaw), 0.0, -cos(yaw))
 		d.input.dig_target = d.dig_target_toward(d.chest() + dir * 4.0 + Vector3.UP * 0.5)
