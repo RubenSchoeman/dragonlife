@@ -48,7 +48,7 @@ Press **U** to open the upgrade screen. It shows your level, XP and points, and 
 | **Keen senses** | A sharper hunt sense (H): it lasts longer and reaches further. | +20 % hunt sense time and reach | 5 a tier, up to 100 | 1 point | 1 |
 | **Lean body** | Needs less: food and water drain more slowly. | −6 % food and water drain | 5 a tier, up to 100 | 1 point | 1 |
 | **Long sweep** | A longer reach for the tail sweep (Z), and a wider patch of ground levelled. | sweep 8 % | 5 a tier, up to 100 | 1 point | 1 |
-| **Night eyes** | Sharper night vision (G): it lights the dark more brightly and reaches further. | night 20 % | 5 a tier, up to 100 | 1 point | 1 |
+| **Night eyes** | Longer night vision (G): a charge lasts longer. | night 20 % | 5 a tier, up to 100 | 1 point | 1 |
 | **Sleek Wings** | Smoother wings: keeps more speed when climbing out of a dive (a zoom climb). | −12 % drag in a zoom climb | 5 a tier, up to 100 | 1 point | 1 |
 | **Storm wings** | Stronger wingbeats: the gust (V) blows harder and keeps what it knocks down on the ground longer. | gust 12 % | 5 a tier, up to 100 | 1 point | 1 |
 | **Strong claws** | Harder bite and claws: more damage to animals and dragons. | +10 % bite and claw damage | 5 a tier, up to 100 | 1 point | 1 |

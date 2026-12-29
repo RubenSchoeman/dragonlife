@@ -1,19 +1,25 @@
 class_name NightVisionRules
 extends RefCounted
 ## Night vision (owner request 2026-12-29): a dragon's eyes light up the
-## dark for its own player only, at night and in caves. Toggled with G; the
-## Night eyes upgrade raises `night_sight` (how bright) and `night_range`
-## (how far). Plain rules; NightVision applies them to the picture
+## dark for its own player only, at night and in caves. G turns it on and
+## off; it is a charge like the hunt sense: it runs down while on and fills
+## again while off (owner play-test 2026-12-29), and the Night eyes upgrade
+## lengthens it (`night_seconds`). Also how brightly dragons' eyes glow in
+## the dark. Plain rules; NightVision applies them to the picture
 ## (SkyRig's ambient light, fog and saturation; the `night_vision` shader
 ## global that gives cave rock its ambient light back).
 ## See docs/design/night_vision.md.
 
 ## Seconds the eyes take to adjust, on and off.
 const FADE := 0.6
-## Ambient light energy at full night vision for sight 1 (the sky rig's
+## Share of a full charge that must be back before it may start.
+const MIN_START := 0.25
+## How brightly dragons' eyes glow at full dark (emission energy).
+const EYE_GLOW := 3.0
+## Ambient light energy at full night vision (the sky rig's
 ## ambient energy is raised to at least this), and its colour: neutral
 ## grey (owner play-test 2026-12-29: not green).
-const AMBIENT := 0.9
+const AMBIENT := 1.4
 const TINT := Color(0.5, 0.5, 0.5)
 ## Colour saturation left at full night vision (a little less colour).
 const SATURATION := 0.8
@@ -25,13 +31,37 @@ const FOG_REACH := 0.7
 const MIN_DARK := 0.05
 
 
-## Why night vision cannot be turned on ("" = it can).
-static func refusal(is_egg: bool, dead: bool) -> String:
+## Why night vision cannot be turned on ("" = it can): `have` seconds of
+## charge of `full`, filling at `rate` (s of charge a second).
+static func refusal(is_egg: bool, dead: bool, have: float, full: float, rate: float) -> String:
 	if dead:
 		return "You are dead"
 	if is_egg:
 		return "An egg cannot see yet"
+	var need := full * MIN_START
+	if have < need - 0.001:
+		return "Your eyes need rest (%d s)" % ceili((need - have) / maxf(rate, 0.001))
 	return ""
+
+
+## How fast a used charge fills (s of charge a second): a full charge in
+## `cooldown` s.
+static func refill_rate(full: float, cooldown: float) -> float:
+	return full / maxf(cooldown, 0.1)
+
+
+## The charge (s) after `delta` s: running down while `on`, filling at
+## `rate` while off, within 0..`full`.
+static func charge_after(charge: float, on: bool, delta: float, full: float, rate: float) -> float:
+	if on:
+		return maxf(charge - delta, 0.0)
+	return minf(charge + delta * rate, full)
+
+
+## How brightly a dragon's eyes glow (0..1) at `dark` (0 day .. 1 night
+## or deep in a cave).
+static func eye_glow(dark: float) -> float:
+	return smoothstep(0.2, 0.8, dark)
 
 
 ## How dark the view is (0 bright day .. 1 deep night or deep in a cave),
@@ -53,10 +83,10 @@ static func strength(level: float, dark: float) -> float:
 	return clampf(level, 0.0, 1.0) * smoothstep(MIN_DARK, 0.5, dark)
 
 
-## The ambient light's energy at strength `s` with `sight`, from `base`
-## (never darker than without it).
-static func ambient_energy(base: float, s: float, sight: float) -> float:
-	return lerpf(base, maxf(base, AMBIENT * sight), s)
+## The ambient light's energy at strength `s`, from `base` (never darker
+## than without it).
+static func ambient_energy(base: float, s: float) -> float:
+	return lerpf(base, maxf(base, AMBIENT), s)
 
 
 ## The ambient light's colour at strength `s`, from `base`.

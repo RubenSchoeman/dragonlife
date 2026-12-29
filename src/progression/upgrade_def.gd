@@ -45,7 +45,7 @@ const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &
 @export var gust := 0.0
 ## The wing gust's reach (Tempest).
 @export var tempest := 0.0
-## Night vision: how brightly it lights the dark and how far (Night eyes).
+## Night vision: how long a charge lasts (Night eyes).
 @export var night := 0.0
 ## Body size: every length, reach and the model, as a growth stage's
 ## `size` does (an extra on another group: Tough hide).

@@ -11,7 +11,8 @@ extends BodyDef
 @export var color_wing := Color(0.78, 0.36, 0.18)
 @export var color_horn := Color(0.9, 0.86, 0.74)
 @export var color_eye := Color(1.0, 0.85, 0.2)
-## The soft light it carries in caves (docs/design/caves.md, "Glow").
+## The colour its eyes glow in the dark (docs/design/night_vision.md,
+## "Glowing eyes").
 @export var glow_color := Color(1.0, 0.62, 0.32)
 
 @export_group("Look")
@@ -174,10 +175,12 @@ extends BodyDef
 @export var hunt_seconds := 6.0
 @export var hunt_range := 70.0
 @export var hunt_cooldown := 20.0
-## Night vision (G): how strongly it lights the dark (1 = as hatched) and
-## how far it reaches (m). Not scaled by the stage; the Night eyes upgrade
-## raises both. docs/design/night_vision.md.
-@export var night_sight := 1.0
+## Night vision (G): seconds a full charge lasts, seconds a used-up charge
+## takes to fill again, and how far it lets the dragon see (m). Not scaled
+## by the stage; the Night eyes upgrade lengthens the time.
+## docs/design/night_vision.md.
+@export var night_seconds := 30.0
+@export var night_cooldown := 60.0
 @export var night_range := 60.0
 
 

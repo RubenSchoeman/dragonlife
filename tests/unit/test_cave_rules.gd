@@ -23,13 +23,6 @@ func test_sky_open() -> void:
 	assert_eq(CaveRules.sky_open(air, flat, Vector3(0, 5, 0)), 1.0)
 
 
-func test_glow() -> void:
-	assert_eq(CaveRules.glow(0.0, 0.0), 0.0, "off outside")
-	assert_eq(CaveRules.glow(1.0, 50.0), 0.0, "off far away")
-	assert_almost_eq(CaveRules.glow(1.0, 5.0), CaveRules.GLOW_ENERGY, 0.001)
-	assert_lt(CaveRules.glow(0.5, 5.0), CaveRules.GLOW_ENERGY)
-
-
 func test_hybrid_glow_mixes_parents() -> void:
 	var fire: DragonDef = ContentRegistry.get_def("dragons", &"fire").duplicate()
 	var ice: DragonDef = ContentRegistry.get_def("dragons", &"ice")

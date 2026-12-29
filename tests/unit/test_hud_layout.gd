@@ -22,7 +22,7 @@ func test_layout_fits_and_is_centred() -> void:
 func test_slots_do_not_overlap() -> void:
 	var l := HudLayout.compute(Vector2(1920, 1080))
 	var rects: Array[Rect2] = []
-	for name: StringName in [&"bite", &"claw", &"tail", &"gust", &"dig", &"display"]:
+	for name: StringName in [&"bite", &"claw", &"tail", &"gust", &"dig", &"display", &"night"]:
 		rects.append(l.slots[name])
 	var circle := Rect2(l.ability_centre - Vector2.ONE * l.ability_radius, Vector2.ONE * l.ability_radius * 2.0)
 	for i in rects.size():

@@ -83,6 +83,25 @@ static func build_arrays(rig: DragonRig, def: DragonDef, missing: Dictionary = {
 	return build_parts(rig, def, missing, scales)["arrays"]
 
 
+## The eyes alone, skinned to the head bone like the body (DragonModel
+## draws them with a material that glows in the dark).
+static func build_eyes(rig: DragonRig, def: DragonDef) -> ArrayMesh:
+	var b := DragonMeshBuilder.new()
+	b._rig = rig
+	b._def = def
+	b._eyes()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = b._verts
+	arrays[Mesh.ARRAY_NORMAL] = b._normals
+	arrays[Mesh.ARRAY_COLOR] = b._colors
+	arrays[Mesh.ARRAY_BONES] = b._bones
+	arrays[Mesh.ARRAY_WEIGHTS] = b._weights
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
 ## {"arrays": mesh arrays, "plain_vertices": how many vertices come before
 ## the scales (all of them without scales), "mid_vertices": how many before
 ## the near scales (the skin and the middle scales)}.
@@ -226,6 +245,16 @@ func _head_details() -> void:
 			# Swept-back fin behind each cheek.
 			var cheek := head + Vector3(side * r * 0.42, 0.0, 0.1 * k)
 			_tri2(cheek, cheek + Vector3(side * 0.5, 0.25, 0.55) * k, cheek + Vector3(side * 0.15, -0.15, 0.6) * k, &"head", &"head", &"head", _def.color_wing)
+
+
+## The two eyes: small spikes on the head, a mesh of their own
+## (`build_eyes`) so they can glow in the dark.
+func _eyes() -> void:
+	var head := _rig.position_of(&"head")
+	var tip: Vector3 = _rig.points[&"head_tip"]
+	var r := _def.body_radius
+	var k := _def.model_scale
+	for side: float in [-1.0, 1.0]:
 		var eye := head.lerp(tip, 0.36) + Vector3(side * r * 0.47, r * 0.2, 0.0)
 		_spike(eye, eye + Vector3(side * 0.07, 0.02, 0.0) * k, 0.085 * k, &"head", _def.color_eye)
 

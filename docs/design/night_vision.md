@@ -17,16 +17,22 @@ Not done: tree trunks (not in the physics world) and other dragons do not stop t
 
 ## Night vision
 
-An ability every hatched dragon has: **G** (`night_vision` action, rebindable) turns it on and off. Free to use (no stamina, no charge). It is a view on this machine only: nothing is sent, other players see nothing, the server knows nothing about it (the upgrade's rank is server state as usual). Eggs and dead dragons cannot use it.
+An ability every hatched dragon has: **G** (`night_vision` action, rebindable) turns it on and off. It is a **charge, like the hunt sense** (owner play-test 2026-12-29): a full charge lasts `DragonDef.night_seconds` (30 s), runs down while on and turns off when empty; while off it fills again, a full charge in `night_cooldown` (60 s); it may start once a quarter is back ("Your eyes need rest (n s)"). It is a view on this machine only: nothing is sent, other players see nothing, the server knows nothing about it (the upgrade's rank is server state as usual), and the charge is kept on the client (cheating it only changes your own picture). Eggs and dead dragons cannot use it.
 
 What it does (`NightVisionRules`, applied by `NightVision` through `SkyRig`):
 - The eyes adjust over 0.6 s (`level`). It shows only in the dark: strength = level × smoothstep of darkness, darkness = max(1 − daylight, how far in a cave the camera is). On a bright day it does nothing.
-- The ambient light is raised to at least `AMBIENT` × sight (0.9 at sight 1) in a neutral grey; colour saturation drops to 80 %.
+- The ambient light is raised to at least `AMBIENT` (1.4) in a neutral grey; colour saturation drops to 80 %. The brightness does not change with upgrades (owner: the first level is bright enough).
 - Cave rock and cave decor take that ambient light again: their shaders cut sky light underground to 4 % (`AO`), and the `night_vision` shader global (set to the strength each frame) lifts that cut.
-- The fog is thinned to the reach (density at most 0.7 / reach, so about half faded at the reach): beyond it things fade into the dark.
+- The fog is thinned to the reach (`night_range` 60 m; density at most 0.7 / reach, about half faded at the reach).
 
-Owner play-test 2026-12-29 (first version): it was too green, it only changed the colour of the dragon's glow and did not see further. Causes: the terrain shader's underground `AO` swallowed the ambient lift; at a 30 m reach the night-vision fog came out thicker than the cave fog, so the fog did not change; a tinted light round the head recoloured the glow. Fixed as above; the head light was dropped and the base reach doubled to 60 m.
+**HUD:** an action bar slot after the display (`night`, an eye icon, the key from the InputMap): lit while on; the sweep is the charge used; the number is the seconds left while on, or the wait before it may start while resting.
 
-**Upgrade "Night eyes"** (`content/upgrades/night_eyes.tres`, group `night`, +20 % a rank, 5 a tier): raises `DragonDef.night_sight` (brightness) and `night_range` (reach, 60 m as hatched; the U menu shows the reach). Like every upgrade it follows `UpgradeRules` (ratios, tiers).
+**Upgrade "Night eyes"** (`content/upgrades/night_eyes.tres`, group `night`, +20 % a rank, 5 a tier): lengthens `night_seconds` (the U menu shows the time). The reach and the rest time stay. Like every upgrade it follows `UpgradeRules` (ratios, tiers).
 
-Console `nightvision [on|off|show|dark <0..1>]`. Scenario `cave_view`. Unit tests `test_night_vision_rules`, `test_head_clearance`, `test_dragon_animator` (neck pull), `test_upgrade_rules` (Night eyes).
+Owner play-test 1 (2026-12-29): too green, only changed the colour of the dragon's glow and did not see further. Causes: the terrain shader's underground `AO` swallowed the ambient lift; at a 30 m reach the night-vision fog came out thicker than the cave fog; a tinted light round the head recoloured the glow. Fixed as above. Play-test 2: the brightness is enough, so the upgrade buys time instead; a charge that refills; a HUD slot; the dragons' cave glow removed.
+
+## Glowing eyes
+
+The light every dragon carried in caves (`DragonGlow`) is gone (owner: not needed with night vision). Instead its **eyes glow in the dark**: the eyes are a mesh of their own (`DragonMeshBuilder.build_eyes`, skinned to the head bone, no shadow) with an emissive material in `DragonDef.glow_color`; `DragonEyes` sets the emission each frame to `EYE_GLOW` (3) × `NightVisionRules.eye_glow(darkness)` (smoothstep 0.2–0.8 of the same darkness). Emission lights nothing round it, so it costs no light. Every dragon's eyes glow on every machine (seen by the darkness where this machine's camera is), not dead ones.
+
+Console `nightvision [on|off|show|dark <0..1>]`. Scenario `cave_view` (also the charge running out, the rest, Night eyes lasting longer, the eyes glowing), `caves` (eyes glow in a cavern; the rock shot now under night vision). Unit tests `test_night_vision_rules`, `test_head_clearance`, `test_dragon_animator` (neck pull), `test_upgrade_rules` (Night eyes), `test_hud_layout` (the slot).

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"night_eyes"
 display_name = "Night eyes"
-description = "Sharper night vision (G): it lights the dark more brightly and reaches further."
+description = "Longer night vision (G): a charge lasts longer."
 max_rank = 5
 cost = 1
 min_level = 1

@@ -6,7 +6,8 @@ extends Scenario
 ## first into a narrow tunnel's wall, looks up into the roof and round into
 ## the wall, and the camera's eye never enters the rock (terrain_sdf); with
 ## a model drawn the neck pulls in. Then night vision comes on in the dark,
-## goes off, and Night eyes reaches further. Shots (with a display):
+## goes off, runs out as a charge, Night eyes makes it last longer, and the
+## dragon's eyes glow in the dark. Shots (with a display):
 ## `wall_off`, `wall_on`.
 
 const CAVE_LEVEL := 1
@@ -113,18 +114,31 @@ func run() -> void:
 	await wait_seconds(NightVisionRules.FADE + 0.3)
 	check(nv.strength < 0.01, "Turned off it fades out (%s)" % nv.describe())
 
-	# --- Night eyes ---------------------------------------------------------
+	# --- A charge: it runs out and must fill again --------------------------
+	nv.toggle(true)
+	nv.charge = 0.5
+	await wait_seconds(1.0)
+	check(not nv.on, "It turns off when the charge runs out (%s)" % nv.describe())
+	note("tired", nv.toggle(true))
+	check(not nv.on and nv.wait() > 0.0, "Tired eyes must rest before it starts again (%.0f s)" % nv.wait())
+	nv.charge = nv.full()
+
+	# --- Night eyes: it lasts longer --------------------------------------
+	var seconds := d.def.night_seconds
 	var reach := d.def.night_range
 	note("xp", DebugConsole.execute("xp set 100000"))
 	for i in 3:
 		note("upgrade_%d" % i, DebugConsole.execute("upgrade night_eyes"))
 		await wait_physics_frames(5)
 	d = dragon()
-	note("reach", "%.0f -> %.0f m" % [reach, d.def.night_range])
+	note("seconds", "%.0f -> %.0f s" % [seconds, d.def.night_seconds])
 	check(reach >= 59.0, "A hatched dragon sees about 60 m (%.0f)" % reach)
-	check(d.def.night_range > reach * 1.5, "Night eyes reaches further (%.0f -> %.0f m)" % [reach, d.def.night_range])
-	check(d.def.night_sight > 1.5, "and sees more brightly (%.2f)" % d.def.night_sight)
+	check(d.def.night_seconds > seconds * 1.5, "Night eyes lasts longer (%.0f -> %.0f s)" % [seconds, d.def.night_seconds])
+	check(is_equal_approx(d.def.night_range, reach), "and sees as far")
 	nv.darkness_override = -1.0
+	if d.eyes != null:
+		await wait_seconds(0.5)
+		check(d.eyes.glow > 0.8, "Deep in the cave its eyes glow (%.2f)" % d.eyes.glow)
 
 
 ## Watches the camera's eye for `seconds`: how much air is round it.

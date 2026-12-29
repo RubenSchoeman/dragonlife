@@ -227,6 +227,7 @@ func _on_local_body_ready(p_body: PlayerBody) -> void:
 		night_vision = NightVision.new(dragon, world)
 		night_vision.name = "NightVision"
 		add_child(night_vision)
+		dragon.night_vision = night_vision
 	DragonCommands.register(self)
 
 	hud = Hud.new(session)

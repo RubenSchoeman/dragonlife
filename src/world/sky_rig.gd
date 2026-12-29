@@ -78,9 +78,8 @@ var storm_dark := 0.0
 ## How far in a cave the camera is (0..1, CaveSense).
 var in_cave := 0.0
 ## The local dragon's night vision (NightVision sets them): its strength
-## now (0..1, NightVisionRules.strength), sight and reach (m).
+## now (0..1, NightVisionRules.strength) and reach (m).
 var night_vision := 0.0
-var night_sight := 1.0
 var night_range := 30.0
 
 var _sky_material: ShaderMaterial
@@ -192,7 +191,7 @@ func _do_process(delta: float) -> void:
 ## Night vision over the light and fog just set (NightVisionRules).
 func _apply_night_vision() -> void:
 	var s := night_vision
-	environment.ambient_light_energy = NightVisionRules.ambient_energy(environment.ambient_light_energy, s, night_sight)
+	environment.ambient_light_energy = NightVisionRules.ambient_energy(environment.ambient_light_energy, s)
 	environment.ambient_light_color = NightVisionRules.ambient_color(_ambient_base, s)
 	environment.fog_density = NightVisionRules.fog_density(environment.fog_density, s, night_range)
 	environment.adjustment_enabled = s > 0.001
