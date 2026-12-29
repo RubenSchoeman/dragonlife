@@ -427,6 +427,10 @@ func crosshair_spot(d: Dragon) -> Array:
 			hit = ray[0].distance_to(found["position"])
 	# The sea's surface stops it too (frost on the water, not the seabed).
 	hit = minf(hit, AimRules.water_hit(ray, TerrainShape.SEA_LEVEL))
+	# So do forest trunks (they are not in the physics world).
+	var trees := _trees()
+	if trees != null:
+		hit = minf(hit, trees.trunk_hit(ray, minf(hit, AimRules.TRUNK_REACH)))
 	var c := session.targeting.candidates(d)
 	var centres: PackedVector3Array = c["centres"]
 	var radii: PackedFloat32Array = c["radii"]
@@ -472,7 +476,7 @@ func _fly(dt: float) -> void:
 				landings += 1
 				_impact(p, true)
 		elif server and (_shot_touches(p, step[0]) or session.castle_walls.stops_shot(step[0], p.castle) != null \
-				or session.farm_buildings.stops_shot(step[0]) != null):
+				or session.farm_buildings.stops_shot(step[0]) != null or _meets_trunk(p, step[0])):
 			p.position = step[0]
 			p.landed = true
 			p.done = true
@@ -489,6 +493,26 @@ func _fly(dt: float) -> void:
 			if view != null:
 				view.projectile_ended(p)
 			projectiles.erase(id)
+
+
+## Whether a dragon's shot flying from where it is to `to` meets a forest
+## trunk (server). Others' shots pass through the forest as before.
+func _meets_trunk(p: Projectile, to: Vector3) -> bool:
+	var trees := _trees()
+	if trees == null or not p.by_dragon():
+		return false
+	var span := to - p.position
+	var length := span.length()
+	if length < 0.0001:
+		return false
+	return trees.trunk_hit([p.position, span / length] as Array[Vector3], length) < INF
+
+
+## The climbable trees' finder (CombatService.trees), or null.
+func _trees() -> FloraFinder:
+	if session.combat == null:
+		return null
+	return session.combat.trees
 
 
 ## Whether a shot at `at` touches an animal or a dragon other than the one

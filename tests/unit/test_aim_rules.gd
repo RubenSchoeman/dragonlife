@@ -100,3 +100,20 @@ func test_first_person_ray_starts_at_the_eye_and_is_level_at_rest() -> void:
 	assert_almost_eq(ray[1].y, 0.0, 0.0001, "level at pitch 0, as the first-person view")
 	var third := CombatRules.aim_ray(Vector3.ZERO, 1.0, 0.0, 0.0)
 	assert_almost_eq(third[1].y, sin(DragonCamera.REST_PITCH), 0.0001, "third person: the camera's rest pitch")
+
+
+func test_trunk_hit_meets_the_near_side() -> void:
+	var ray: Array[Vector3] = [Vector3(0, 2, 0), Vector3(0, 0, -1)]
+	assert_almost_eq(AimRules.trunk_hit(ray, Vector3(0, 0, -10), 0.5, 6.0), 9.5, 0.0001, "met 0.5 m before the axis")
+	assert_eq(AimRules.trunk_hit(ray, Vector3(1, 0, -10), 0.5, 6.0), INF, "passes beside it")
+	assert_eq(AimRules.trunk_hit(ray, Vector3(0, 0, 10), 0.5, 6.0), INF, "behind")
+	assert_eq(AimRules.trunk_hit(ray, Vector3(0, 3, -10), 0.5, 6.0), INF, "under its foot")
+	assert_eq(AimRules.trunk_hit(ray, Vector3(0, -5, -10), 0.5, 6.0), INF, "over its top")
+
+
+func test_trunk_hit_sloping_ray_and_inside() -> void:
+	var down: Array[Vector3] = [Vector3(0, 10, 0), Vector3(0, -1, -1).normalized()]
+	var t := AimRules.trunk_hit(down, Vector3(0, 0, -8), 0.5, 6.0)
+	assert_almost_eq(t, 7.5 * sqrt(2.0), 0.001, "a ray coming down meets the trunk's side")
+	var inside: Array[Vector3] = [Vector3(0.1, 1, 0), Vector3(1, 0, 0)]
+	assert_eq(AimRules.trunk_hit(inside, Vector3.ZERO, 0.5, 6.0), 0.0, "starting inside it")

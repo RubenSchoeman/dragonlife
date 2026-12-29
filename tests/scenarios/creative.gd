@@ -41,10 +41,13 @@ func run() -> void:
 	await wait_frames(5)
 	await screenshot("hud")
 
-	# Flap for longer than stamina lasts (~12 s), sprinting.
+	# Flap for longer than stamina lasts (~12 s), sprinting. Out to sea:
+	# flown into a hillside with W held it would grab on and climb
+	# (climbing.md).
 	var start := d.global_position
 	var inland := world().shape.find_land(Vector2(start.x, start.z) + Vector2(300.0, 300.0))
-	var heading := atan2(-(inland.x - start.x), -(inland.y - start.z))
+	var sea := world().shape.find_water(Vector2(start.x, start.z), 4.0)
+	var heading := atan2(-(sea.x - start.x), -(sea.y - start.z))
 	d.input.look_yaw = heading
 	main().dragon_camera.yaw = heading
 	d.input.flap = true

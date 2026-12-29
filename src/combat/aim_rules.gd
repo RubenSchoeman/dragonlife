@@ -11,6 +11,9 @@ extends RefCounted
 ## The crosshair's ray is followed this far (m); meeting nothing, the shot
 ## goes toward the point this far along it.
 const FAR := 150.0
+## Forest trunks stop the crosshair's ray within this (m); past it a tree
+## is too far off to aim at by its trunk.
+const TRUNK_REACH := 80.0
 ## A player's head turns at most this far from the body's heading for a
 ## breath or a shot (as far as the drawn head turns, DragonAnimator).
 const YAW_MAX := 1.9
@@ -43,6 +46,29 @@ static func ball_hit(ray: Array[Vector3], centre: Vector3, radius: float) -> flo
 	if along + half < 0.0:
 		return INF
 	return maxf(along - half, 0.0)
+
+
+## How far along `ray` it first meets a standing trunk: an upright cylinder
+## of `radius` from `base` up `height` m; INF when it misses, passes over or
+## under it, or the trunk is behind. A ray starting inside it meets it at 0.
+static func trunk_hit(ray: Array[Vector3], base: Vector3, radius: float, height: float) -> float:
+	var o := Vector2(ray[0].x - base.x, ray[0].z - base.z)
+	var d := Vector2(ray[1].x, ray[1].z)
+	var a := d.length_squared()
+	var c := o.length_squared() - radius * radius
+	var t := 0.0
+	if c > 0.0:
+		if a < 1e-8:
+			return INF  # straight up or down, outside it
+		var b := o.dot(d)
+		var disc := b * b - a * c
+		if b >= 0.0 or disc < 0.0:
+			return INF
+		t = (-b - sqrt(disc)) / a
+	var y := ray[0].y + ray[1].y * t
+	if y < base.y or y > base.y + height:
+		return INF
+	return t
 
 
 ## How far along `ray` it comes down to the sea's surface (`sea_level`);

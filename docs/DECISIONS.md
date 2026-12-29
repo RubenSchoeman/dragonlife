@@ -1368,3 +1368,10 @@ Design note: `docs/design/gecko_climb.md`.
 | Sleep gains | Food and water × 0.5, stamina and health recovery × 2 | Owner's answer |
 | Waking | Z or any damage (also losing the surface, death); move keys do nothing asleep | Owner's answer; a hit never lands on a dragon stuck at × 8 |
 | Time × 8 | While every player is a sleeping dragon (also multiplayer); only the clock speeds up | Owner's answer; vitals stay per real second, so sleep costs little food per game hour |
+
+## Fix branch `fix/staging-scenarios` (2026-12-29): scenarios failing on staging
+
+| Decision | Choice | Why |
+|---|---|---|
+| Aiming at a tree | The crosshair's ray and a dragon's shots stop at forest trunks (climbable trees, within 80 m) | Most likely since the crosshair fix (not bisected), a rock aimed at a trunk went to the ground behind it and the tree was never knocked down (`world_effects`) |
+| Other shots | Archers', catapults' and human players' shots still pass through trunks | Unchanged balance; they aim at dragons, and the trunk test costs a cell scan per tick |

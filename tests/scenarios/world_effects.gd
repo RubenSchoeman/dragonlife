@@ -153,7 +153,7 @@ func _rock_knocks_a_tree(d: Dragon, s: Session) -> void:
 	check(s.abilities.shoot(multiplayer.get_unique_id()) == "shot", "The dragon spits a rock at it")
 	await wait_seconds(2.0)
 	var gone: Array = s.fires.field.burnt.get(tree["key"], [])
-	note("knocked", "%s; stats %s" % [str(gone), s.abilities.stats])
+	note("knocked", "%s; stats %s; foot %s; dragon %s; landing %s" % [str(gone), s.abilities.stats, foot, d.global_position, s.abilities.last_landing])
 	check(not gone.is_empty() and bool(gone[4]), "The tree is knocked down (landing %s)" % str(s.abilities.last_landing))
 	check(int(s.abilities.stats.get("plants_knocked", 0)) >= 1, "counted")
 	trunk = trees.nearest_trunk(foot + Vector3.UP, 1.5)
