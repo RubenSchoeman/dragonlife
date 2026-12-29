@@ -68,9 +68,11 @@ func run() -> void:
 	await wait_physics_frames(30)
 	check(absf(angle_difference(facing, d.motion.yaw)) < 0.05, "Standing again, the body should hold still")
 
-	# Fly up, then glide without W: looking round does not steer.
+	# Fly up, then glide without W: looking round does not steer. High
+	# enough that the glide and the W turn after it stay over the trees
+	# (flown into a trunk with W held it would grab on: climbing.md).
 	Input.action_press("flap")
-	await wait_physics_frames(180)
+	await wait_physics_frames(420)
 	Input.action_release("flap")
 	check(d.motion.mode == DragonMode.AIR, "Flapping should take off in first person")
 	await wait_physics_frames(60)
@@ -86,6 +88,7 @@ func run() -> void:
 	await wait_physics_frames(150)
 	Input.action_release("move_forward")
 	note("w_turn_left_over", angle_difference(d.motion.yaw, cam.yaw))
+	check(d.motion.mode == DragonMode.AIR, "Still flying after the W turn (%s)" % DragonMode.NAMES[d.motion.mode])
 	check(absf(angle_difference(d.motion.yaw, cam.yaw)) < 0.15, "W should fly where the first-person view looks")
 
 	# Zoom out: back to the orbit behind the dragon.
