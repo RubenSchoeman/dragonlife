@@ -412,12 +412,15 @@ func _do_physics_process(delta: float) -> void:
 	motion.velocity = velocity - knock - storm_gust
 
 
-## The normal of the roof the body was pushed against in its last move.
+## The normal of the roof the body was pushed against in its last move
+## (over its centre, not the ground under its feet seen from behind:
+## DragonClimb.is_roof).
 func _ceiling_hit() -> Vector3:
+	var centre_y := global_position.y + _capsule().y
 	for i in get_slide_collision_count():
-		var nrm := get_slide_collision(i).get_normal()
-		if nrm.y < -0.3:
-			return nrm
+		var c := get_slide_collision(i)
+		if DragonClimb.is_roof(c.get_normal(), c.get_position().y - centre_y):
+			return c.get_normal()
 	return Vector3.ZERO
 
 

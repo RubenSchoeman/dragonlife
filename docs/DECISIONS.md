@@ -1419,6 +1419,7 @@ Design note: `docs/design/gecko_climb.md`.
 | Bumps on a steep slope | A face with a floor over it no higher than 0.75 × leg length out of the slope is a step: hop up it on the feet (walking) or ignore it (flying), never grab it | Grabbing each bump turned the dragon to face into it and stood it up the face for a moment: the owner's "spins round 180 every few steps" |
 | Step height | Measured against the slope under the feet, not from the feet | Up a 40° hill the ground 2 m ahead is already 1.7 m higher; that is the hill, not a step |
 | Testing it | A rocky 40° hill (`hill_40`, four rocks) on the test level; `uphill_heading` | Owner: small test areas, a steep hill for the spin test |
+| The spin that was left (owner's movelog, CavesTest) | A contact from the move counts as a roof only when it touches above the capsule's centre (`DragonClimb.is_roof`) | Sprinting up a 42° slope the physics reported, for one tick, the slope itself turned over (normal y −0.76, at the feet) as a ceiling. The roof grab took it: one tick of `CLING` facing into it (heading 2.71 → −0.39), then back on the ground facing backwards at 4 m/s, turning round again. Five times in 25 s |
 
 ## Owner play-test 2026-12-29 (`fix/movement-smoothness`): stutter
 

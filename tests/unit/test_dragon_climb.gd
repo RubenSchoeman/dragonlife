@@ -262,3 +262,13 @@ func test_running_into_a_step_hops_up_it_without_grabbing() -> void:
 	m.surface = {"gap": 0.4, "normal": Vector3(-0.9, 0.42, 0.0).normalized(), "at_y": 1.0, "top": INF}
 	m.step(input, true, 0.0, 1.0 / 60.0)
 	assert_eq(m.mode, DragonMode.CLING, "a face with no step over it is still a wall to climb")
+
+
+func test_the_slope_under_the_feet_seen_from_behind_is_no_roof() -> void:
+	# From the owner's movelog (2026-12-29): the "ceiling" the physics
+	# reported for one tick while sprinting up a slope, at the feet.
+	var flipped := Vector3(-0.245, -0.760, 0.602).normalized()
+	assert_false(DragonClimb.is_roof(flipped, -1.2), "touching at the feet: the slope turned over")
+	assert_true(DragonClimb.is_roof(flipped, 0.9), "touching over the back: a roof")
+	assert_true(DragonClimb.is_roof(Vector3.DOWN, 1.3), "a flat cave roof over the head")
+	assert_false(DragonClimb.is_roof(Vector3(1.0, 0.0, 0.0), 0.5), "a wall is no roof")

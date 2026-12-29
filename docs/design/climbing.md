@@ -25,6 +25,8 @@ human's `ClimbRules` uses. `gap` is metres past the body capsule's radius.
 `top` is set for a plain trunk: the height its wood ends at, so the dragon
 perches there instead of climbing into the leaves.
 
+A roof contact (`_ceiling_hit`) counts only above the capsule's centre (`DragonClimb.is_roof`): sprinting up a slope, the physics sometimes reported the slope itself turned over at the feet as a ceiling, and the dragon grabbed it and turned round (owner's movelog 2026-12-29).
+
 The body also counts the wall it was pressed against in its last move
 (`CharacterBody3D.get_wall_normal`, gap 0). Walking into the curved foot of
 a dug wall, the capsule touches it below where the centre's rays reach.

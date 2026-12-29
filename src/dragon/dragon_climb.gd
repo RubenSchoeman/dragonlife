@@ -131,6 +131,17 @@ static func step_speed(rise: float, gravity: float) -> float:
 	return sqrt(2.0 * gravity * (maxf(rise, 0.0) + STEP_CLEAR))
 
 
+## Whether a contact from the body's move is a roof over it: its normal
+## points down and it touches the body above its centre (`above`: the
+## contact point's height over the capsule's centre, m). Owner play-test
+## 2026-12-29 (movelog): sprinting up a 42° slope the physics now and then
+## reported the slope's own face turned over (normal y -0.76), at the feet,
+## as a ceiling for one tick; the dragon grabbed that "roof", faced into it
+## (180° round) and let go.
+static func is_roof(contact: Vector3, above: float) -> bool:
+	return contact.y < -0.3 and above > 0.0
+
+
 static func is_floor(surface: Dictionary) -> bool:
 	return not surface.is_empty() and (surface["normal"] as Vector3).y > FLOOR_Y
 
