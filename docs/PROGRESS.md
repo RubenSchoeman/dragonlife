@@ -5,8 +5,18 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, especially "Open issues from the owner's play-test (2026-12-29)". Branch feature/target-highlight (glow targeting, target info at the bottom, Keen senses widens R range) was merged into staging by its pull request. Make fix/movement-smoothness from an up-to-date staging and work the three open issues there, one task each: (1) running or flying uphill the dragon sometimes spins round 180 degrees for a moment every few steps; (2) a lot of stuttering in the game: profile it (PerfStats, tools/run_perf_server.sh, frame times) and fix the worst; (3) in the air, turning slowly with the mouse makes the dragon's animation jitter: make it smooth. Ask the owner before the full check. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, especially "Branch fix/movement-smoothness". That branch (uphill spin, stutter, air turn jitter) is pushed; the owner opens its pull request into staging and play-tests it with the checklist there. Ask the owner whether the full check should run now (the terrain-collision change touches every scenario); run it only on a yes. Otherwise ask the owner what to work on next. Scenarios go on a test level whenever they can. Tell me when to clear the context again.
 ```
+
+## Branch `fix/movement-smoothness` (2026-12-29; pushed, pull request into `staging` for the owner to open)
+
+Three commits, one per open issue below: low ledges on a slope are steps (uphill spin), terrain collision on the finest detail level only (stutter), a player's flight heading eases toward the look (air turn jitter). New on the test level: a rocky 40° hill `hill_40` (far west, z 36). New scenarios: `uphill_heading` (test level), `motion_smoothness` (test level, vsync on, renderer for frame data), `air_turn_smooth` (test level, renderer only). `perf_full` now lists its hitch frames; `flythrough` takes `--nocollision`. Quick checks green: `uphill_heading test_level_climb dragon_climb gecko_climb cat_climb dragon_flight stamina`; `motion_smoothness aim_crosshair ability bite_aim dragon_walk human_weapons wildfire`; `air_turn_smooth dragon_flight wing_streaks uphill_heading first_person` (with unit tests each time). The full check has not run; it is worth one before `staging` goes into `main`, since terrain collision changed for every scenario (owner's call).
+
+Play-test checklist (owner, real world):
+- [ ] Run and fly up steep rough hillsides: no more turning round every few steps; small rocks are hopped up, real cliffs still grabbed and climbed.
+- [ ] Fly fast over the land: less stutter than before (it was worst in flight).
+- [ ] Breathe or shoot at a hillside 70–150 m away: the shot still goes where the crosshair shows.
+- [ ] Turn slowly with the mouse in flight: the bank and body turn smoothly; fast turns still feel responsive.
 
 ## Open issues from the owner's play-test (2026-12-29)
 
