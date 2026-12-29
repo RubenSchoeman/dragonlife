@@ -1403,3 +1403,4 @@ Design note: `docs/design/gecko_climb.md`.
 | What R would pick | Glows softly with the hunt sense's see-through overlay, no ring or name scroll | Owner: like the hunting vision, not a box with a name |
 | The target held | Glows brighter; an edge circle only while off screen; "Name, m" under the dot kept | Owner: stays highlighted after R; rules unchanged |
 | The R hint | "[R] Target ..." over the HUD's backplate | Owner: a press-R message at the bottom |
+| Targeting range | Keen senses scales it (`target_range` in the `senses` group; keep range in proportion) | Owner: hunting level upgrades should increase targeting range |

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"keen_senses"
 display_name = "Keen senses"
-description = "A sharper hunt sense (H): it lasts longer and reaches further."
+description = "Sharper senses: the hunt sense (H) lasts longer and reaches further, and R targets from further away."
 max_rank = 5
 cost = 1
 min_level = 1

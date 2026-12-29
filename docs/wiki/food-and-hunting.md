@@ -100,7 +100,7 @@ The HUD shows an eye among the status icons, its ring emptying with the time lef
 
 **Hunting pays.** An animal that glowed, killed by you within 2 minutes after the sense ended, gives **double XP** ("hunted a deer").
 
-The *Keen senses* upgrade makes the sense last longer and reach further: +20 % a rank, so 12 seconds and 140 m at rank 5.
+The *Keen senses* upgrade makes the sense last longer and reach further: +20 % a rank, so 12 seconds and 140 m at rank 5. It also lets **R** target from further away (80 m, 160 m at rank 5; a target is kept to 150 m, 300 m at rank 5).
 
 ## Bringing food home
 

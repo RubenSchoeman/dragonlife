@@ -175,6 +175,10 @@ extends BodyDef
 @export var hunt_seconds := 6.0
 @export var hunt_range := 70.0
 @export var hunt_cooldown := 20.0
+## Farthest R picks a target (m; a target is kept to TargetRules.keep_range
+## of it). Keen senses widens it with the hunt sense (owner request
+## 2026-12-29).
+@export var target_range := 80.0
 ## Night vision (G): seconds a full charge lasts, seconds a used-up charge
 ## takes to fill again, and how far it lets the dragon see (m). Not scaled
 ## by the stage; the Night eyes upgrade lengthens the time.

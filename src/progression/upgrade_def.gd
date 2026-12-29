@@ -33,7 +33,8 @@ const GROUPS: Array[StringName] = [&"health", &"stamina", &"dig", &"strength", &
 @export var hunger := 0.0
 ## Fastest climb with wing beats.
 @export var climb := 0.0
-## The hunt sense: how long it lasts and how far it reaches.
+## The hunt sense: how long it lasts and how far it reaches; and how far
+## R targets reach.
 @export var senses := 0.0
 ## Drag in a zoom climb out of a dive (negative = keeps more speed).
 @export var zoom := 0.0

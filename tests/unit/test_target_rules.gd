@@ -82,3 +82,16 @@ func test_kept_while_alive_and_near() -> void:
 func test_tap_or_hold() -> void:
 	assert_false(TargetRules.is_hold(0.1))
 	assert_true(TargetRules.is_hold(TargetRules.HOLD))
+
+
+func test_reach_widens_picking_and_keeping() -> void:
+	var ray: Array[Vector3] = [Vector3.ZERO, Vector3(0, 0, -1)]
+	var far := PackedVector3Array([Vector3(0, 0, -(TargetRules.PICK_RANGE + 10.0))])
+	var radii := PackedFloat32Array([0.5])
+	assert_eq(TargetRules.rank(ray, Vector3.ZERO, far, radii).size(), 0, "past the base reach")
+	assert_eq(TargetRules.rank(ray, Vector3.ZERO, far, radii, PackedByteArray(), TargetRules.PICK_RANGE * 1.2).size(), 1, "Keen senses reaches it")
+	assert_eq(TargetRules.keep_range(TargetRules.PICK_RANGE), TargetRules.KEEP_RANGE)
+	assert_almost_eq(TargetRules.keep_range(TargetRules.PICK_RANGE * 2.0), TargetRules.KEEP_RANGE * 2.0, 0.001)
+	var at := Vector3(0, 0, TargetRules.KEEP_RANGE + 10.0)
+	assert_false(TargetRules.keeps(Vector3.ZERO, at, true))
+	assert_true(TargetRules.keeps(Vector3.ZERO, at, true, TargetRules.keep_range(TargetRules.PICK_RANGE * 1.2)))

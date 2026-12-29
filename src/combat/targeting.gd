@@ -6,7 +6,7 @@ extends Node
 ## on to the next best, a tap at nothing (or on the target with nothing
 ## else near) clears it. Before the press a TargetMarker highlights what a
 ## tap would pick (`preview_kind`, `preview_id`) and the HUD says "[R] Target ...". The target is kept
-## until it dies, leaves this machine's knowledge or goes past TargetRules.KEEP_RANGE. With a screen the TargetMarker
+## until it dies, leaves this machine's knowledge or goes past TargetRules.keep_range of the dragon's target_range (Keen senses widens both). With a screen the TargetMarker
 ## makes it glow (and puts a circle on the screen's edge while it is off screen). Candidates: animals and NPC humans (the host's FaunaSim, a
 ## client's FaunaService.last_states; not siege engines) and every other
 ## body (NPC dragons, players' dragons, human players). Holding R on a
@@ -302,7 +302,7 @@ func ranked(d: Dragon) -> Dictionary:
 	dragons.resize(kinds.size())
 	for i in kinds.size():
 		dragons[i] = 1 if kinds[i] == BODY and session.bodies.get(ids[i]) is Dragon else 0
-	return {"c": c, "ranked": TargetRules.rank(ray, ray[0], c["centres"], c["radii"], dragons)}
+	return {"c": c, "ranked": TargetRules.rank(ray, ray[0], c["centres"], c["radii"], dragons, d.def.target_range)}
 
 
 ## The index of (kind, id) among candidates `c`, or -1.
@@ -332,11 +332,11 @@ static func _key(p_kind: StringName, p_id: int) -> String:
 	return "%s:%d" % [p_kind, p_id]
 
 
-## Targets the nearest living thing within TargetRules.PICK_RANGE (console).
+## Targets the nearest living thing within the dragon's target range (console).
 func pick_nearest(d: Dragon) -> bool:
 	var c := candidates(d)
 	var best := -1
-	var best_dist := TargetRules.PICK_RANGE
+	var best_dist := d.def.target_range
 	var centres: PackedVector3Array = c["centres"]
 	for i in centres.size():
 		var dist := d.global_position.distance_to(centres[i])
@@ -391,7 +391,7 @@ func _check(d: Dragon) -> void:
 	var at := target_centre()
 	if at == Vector3.INF:
 		clear("gone")
-	elif not TargetRules.keeps(d.global_position, at, target_alive()):
+	elif not TargetRules.keeps(d.global_position, at, target_alive(), TargetRules.keep_range(d.def.target_range)):
 		clear("dead" if not target_alive() else "far")
 
 

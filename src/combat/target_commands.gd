@@ -17,7 +17,7 @@ static func register(session: Session) -> void:
 					t.clear("console")
 				"nearest":
 					if not t.pick_nearest(d):
-						return "Nothing living within %.0f m" % TargetRules.PICK_RANGE
+						return "Nothing living within %.0f m" % d.def.target_range
 				_:
 					return "usage: target [clear | nearest]"
 		return describe(session),

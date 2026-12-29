@@ -331,3 +331,11 @@ func test_night_eyes() -> void:
 	assert_eq(d.night_cooldown, grown.night_cooldown, "rests as long")
 	assert_eq(d.hunt_seconds, grown.hunt_seconds, "the hunt sense is left alone")
 	assert_eq(UpgradeRules.shown(&"night", d, null), ["Night vision time (s)", d.night_seconds])
+
+
+func test_keen_senses_widens_targeting() -> void:
+	var keen := UpgradeRules.by_id(&"keen_senses")
+	var grown := DragonDef.new()
+	var d := UpgradeRules.apply(grown, {"keen_senses": 5})
+	assert_almost_eq(d.target_range, grown.target_range * (1.0 + 5.0 * keen.senses), 0.0001, "R targets from further")
+	assert_almost_eq(d.target_range / d.hunt_range, grown.target_range / grown.hunt_range, 0.0001, "with the hunt sense")

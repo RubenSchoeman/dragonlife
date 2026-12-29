@@ -15,7 +15,8 @@ Owner: "When hovering over a creature i just want to show the same type of view 
 - HUD: the R hint is a line over the backplate ("[R] Target Deer" / "[R] Next: Wolf"); the scroll under the dot is gone; "Deer, 23 m" under the dot kept.
 - Unit `test_target_marker`; scenario `target` checks the glow on the target and the hover (renderer). Shots `target_preview`, `target_deer` looked right.
 - Quick check `tools/check.sh target hunt_sense hud rpg_hud`: all green (unit 1551).
-- **Play-test (owner):** hover animals, humans and dragons: does the glow read, is the hover too strong or weak against the target's? Is the R line over the bar in a good place? Does a hunt-sense glow come back after the hover leaves?
+- **Keen senses widens targeting** (owner asked while play-testing): it did not before (fixed 80 m pick, 150 m keep). Now `DragonDef.target_range` (80) is in the `senses` group, +20 %/rank; keep range scales with it (`TargetRules.keep_range`). Unit tests in `test_target_rules`, `test_upgrade_rules`; quick check `target hunt_sense` green, unit 1553.
+- **Play-test (owner):** hover animals, humans and dragons: does the glow read, is the hover too strong or weak against the target's? Is the R line over the bar in a good place? Does a hunt-sense glow come back after the hover leaves? With Keen senses bought, can you target further (80 m, +20 % a rank)?
 
 ## Side branch `feature/night-vision-fp-clip` (2026-12-29, owner request)
 
