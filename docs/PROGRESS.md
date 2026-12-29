@@ -22,7 +22,7 @@ Plan (one commit each):
 - [x] 7. Docs: `docs/design/testing.md` (new), CLAUDE.md (protocol step 4, commands), CONTRIBUTING.md, `docs/design/test_level.md` (open ground, placement notes).
 
 Found while moving scenarios (fixed on branch `fix/test-overhaul-bugs`, from this branch, one commit each; see its section below), still open:
-- Knight balance: `knight` cannot move to the test level yet (see `fix/test-overhaul-bugs`).
+- Knight charge cannot be dodged on the ground (play-test, see `fix/test-overhaul-bugs`).
 - Flaky under 8 parallel games, green alone: `crops`, `wild_aggression`, `dragon_climb` (real-time, full world).
 - Test-level content that would free ~27 more scenarios: a buildable nest spot (12), a water pool (6), placed plants (6), one climbable tree (3).
 
@@ -32,12 +32,12 @@ Quick check `tools/check.sh dig stamina cave_view cave_level air_turn_smooth gec
 
 - [x] `human_vs_dragon` rock spit: not a game bug. The rock struck a forest trunk between the earth adult and the human (stopped 3 ticks out, knocked 2 plants). The scenario now turns the dragon and puts the human 7–9 m in front until no trunk or bump is on the line. Green.
 - [x] Knight wheels for ever: `KnightCharge.inside_turn` (dragon inside the turn circle, radius speed / `WHEEL_RATE`, 12.5 m at a gallop) → back to RUN_UP, ride out to `charge_run_up`, charge again. Unit tests in `test_knight` (the old code: no strike in 30 s). `knight` on the world still green.
-- [ ] `knight` on the test level: **waits on an owner decision.** With the knight fixed, on flat ground it charges every ~8 s for 30 and the adult bot loses (5–12 % health; 3–4 charges, all hit). No sidestep works: the lance takes anything within `LANCE_ARC` 46° and the adult gets only ~2 m aside (tried stepping aside from 9–26 m out, sprinting). On the world the adult wins only because the knight barely charges there (1 charge, 35 bites in 31 s). Options: make a dodge possible (narrower lance arc or slower tracking close in), a different bot tactic, or a looser check. The move itself (TEST_LEVEL + FAST, open ground at (150, 150), teleport home before the juvenile) is ready as a patch in the side-session notes (`knight-test-level.patch`).
+- [x] `knight` on the test level (TEST_LEVEL + FAST, open ground at (150, 150), teleport home before the juvenile; 15 s, 3/3). With the knight fixed, on flat ground it charges every ~8 s and **a charge cannot be dodged on the ground**: the lance takes anything within `LANCE_ARC` 46° and an adult gets only ~2 m aside (tried stepping aside from 9–26 m out, sprinting; every charge hit, the adult lost). The owner chose a new bot tactic and kept the balance: the adult flies up over the lance while the horse gallops and drops on the knight when it waits below (wins in 98 s, 14 flights, 2 charges taken, down to 37 %); the juvenile stands its ground and loses. Wiki humans and design note updated. **Owner play-test:** does a charge you cannot sidestep on the ground feel right?
 - [x] Hunt sense clock: `HuntService.local_now()` counts physics ticks, not the wall clock. `hunt_sense` is FAST (~20 → ~4 s), 3/3. Unit test in `test_hunt_rules`.
 - [x] Bite tie-break: `CombatRules.aim_better` (nearer the aim dot wins; on a tie the smaller target), so a loose part lying against a body is picked up. `dragon_parts` no longer moves the part aside (3/3; fails without the fix). Wiki: food-and-hunting.
 - [x] Far free camera: `Main.body_focus`, a collision-only terrain viewer (160 m, nothing drawn) that stays on the player's body; `World.add_viewer` takes a distance and a visuals flag. New scenario `freecam_far` (test level, FAST; fails before the fix).
 
-Quick check `tools/check.sh human_vs_dragon hunt_sense dragon_parts bite_aim freecam_far` green in 49 s (1582 unit tests). Push and open a pull request into `feature/test-overhaul` (or into `staging` once that is merged).
+Quick checks green: `tools/check.sh human_vs_dragon hunt_sense dragon_parts bite_aim freecam_far` (49 s, 1582 unit tests), `tools/check.sh knight riders cavalry` (101 s). Push and open a pull request into `feature/test-overhaul` (or into `staging` once that is merged).
 
 ## Branch `fix/unit-test-speed` (2026-12-29, testing overhaul: unit tests)
 
