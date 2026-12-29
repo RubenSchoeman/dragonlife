@@ -1404,3 +1404,10 @@ Design note: `docs/design/gecko_climb.md`.
 | The target held | Glows brighter; an edge circle only while off screen; "Name, m" over the action bar (over the R hint) | Owner: stays highlighted after R; no box in the middle of the screen |
 | The R hint | "[R] Target ..." over the HUD's backplate | Owner: a press-R message at the bottom |
 | Targeting range | Keen senses scales it (`target_range` in the `senses` group; keep range in proportion) | Owner: hunting level upgrades should increase targeting range |
+
+## Owner rule 2026-12-29: test levels first in scenarios
+
+| Decision | Choice | Why |
+|---|---|---|
+| Where scenarios run | On the flat test level or a cave level whenever possible, optional world services off; the full world only when the scenario needs it (reason in its doc comment) | Owner: scenarios take too much time; a test level loads far faster |
+| Old scenarios | Moved to a test level when next touched (only 4 of 148 use one today) | Spreads the work; a dedicated pass can be done on request |

@@ -54,7 +54,7 @@ A fresh clone needs `tools/setup.sh` once (downloads the pinned Godot binary and
 
 After adding a new `class_name` script, run with `REIMPORT=1` once (e.g. `REIMPORT=1 tools/test.sh`) so Godot rebuilds its class cache.
 
-Scenarios live in `tests/scenarios/<name>.gd` and extend `Scenario` (`src/testing/scenario.gd`): override `run()`, use `check()`, `note()`, `wait_frames()`, `screenshot()`. `dragon()` gives the player's dragon to drive by writing its `input`; `camera()` switches to the free-fly debug camera. Scenarios of movement, abilities and animation play on the flat test level first (`const TEST_LEVEL := true`: no trees in the way of screenshots), then in the real world when the terrain matters.
+Scenarios live in `tests/scenarios/<name>.gd` and extend `Scenario` (`src/testing/scenario.gd`): override `run()`, use `check()`, `note()`, `wait_frames()`, `screenshot()`. `dragon()` gives the player's dragon to drive by writing its `input`; `camera()` switches to the free-fly debug camera. **Test levels first (owner rule 2026-12-29: scenarios take too long).** Whenever a scenario can run on a test level, it must: the flat test level (`const TEST_LEVEL := true`: no trees, quick to load) or a cave level (`const CAVE_LEVEL := <n>`), leaving `wants_fauna()`, `wants_farms()`, `wants_mother()`, `wants_wild()` off (their default) unless the scenario needs them. Load the full world only when the scenario truly needs it (world generation, biomes, flora, fauna spawning, castles, farms, weather over real terrain) and say why in the scenario's doc comment. Keep scenarios short: no long waits, no screenshots headless. When you touch an old scenario that loads the full world without needing it, move it to a test level.
 
 ## Architecture rules
 

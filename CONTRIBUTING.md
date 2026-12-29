@@ -31,6 +31,7 @@ Never commit straight to `main` or `staging`.
    ```
 4. Run the quick check before opening a pull request:
    - the unit tests and the scenarios of the systems you touched: `tools/check.sh <scenario>...`
+   - scenarios run on a test level (`TEST_LEVEL` or `CAVE_LEVEL`) whenever they can; the full world only when the scenario needs it, with the reason in its doc comment (see CLAUDE.md, "Test levels first")
    - add `mp` if you changed networking: `tools/check.sh <scenario>... mp`
 
    You don't need the full check (see below) for a normal pull request.
