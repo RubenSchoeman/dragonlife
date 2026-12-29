@@ -3,10 +3,20 @@ extends AbilityScenario
 ## a gallop, strikes once as it passes, rides on, wheels and charges again;
 ## bites from the front are halved by its shield; fire hurts it far less
 ## than a footman; with its horse dead it fights on foot with a sword. An
-## adult fighting one (a bot: run at it, bite and claw whenever in reach)
-## kills it but takes a beating; a juvenile loses.
+## adult fighting one (a bot that flies up over each charge and comes down
+## on the knight between them: a charge cannot be dodged on the ground)
+## kills it but takes a beating; a juvenile standing its ground loses. On
+## open ground of the test level.
 ## See docs/design/humans.md, "Knights".
-const TAGS := ["world"]
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+## The fighting bot goes up over the lance while the horse is faster than this (m/s).
+const GALLOPING := 4.0
+## and flaps while less than this (m) above the knight (STRIKE_HEIGHT 3).
+const SAFE_HEIGHT := 6.0
 
 
 func timeout_seconds() -> float:
@@ -59,12 +69,16 @@ func _stand(at: Vector3, knight: Creature, seconds: float, until_hits: int) -> D
 
 ## The dragon fights `knight` (and its horse) until the knight is dead, the
 ## dragon is down to `give_up` of its health, or `seconds` are over, the way
-## a player would: it waits facing a charge and steps aside at the last
-## moment (`dodge`), strikes the horse or the knight as they pass, and runs
-## after them while they ride on and wheel, biting and clawing whatever is
-## in reach. Returns {"won", "lowest" (share of health), "seconds",
-## "strikes", "hit" (lance strikes taken), "horse_dead"}.
-func _fight(knight: Creature, seconds: float, give_up: float, dodge: bool = true) -> Dictionary:
+## a player would who cannot dodge a charge on the ground (the lance takes
+## anything within KnightCharge.LANCE_ARC): while the knight gallops (run-up,
+## charge, pass, wheel) it flies up over the lance (HumanBrain.STRIKE_HEIGHT);
+## when the knight slows to wait under it, it comes down on it from the side
+## or behind and bites and claws whatever is in reach, and goes up again as
+## the knight rides off. Without a horse (or `fly` false: standing its
+## ground) it just goes after the knight.
+## Returns {"won", "lowest" (share of health), "seconds", "strikes", "hit"
+## (lance strikes taken), "charges", "flights", "horse_dead", "dead"}.
+func _fight(knight: Creature, seconds: float, give_up: float, fly := true) -> Dictionary:
 	var d := dragon()
 	var s := session()
 	var fauna := s.fauna
@@ -76,8 +90,9 @@ func _fight(knight: Creature, seconds: float, give_up: float, dodge: bool = true
 	var p := player()
 	var strikes0 := p.bites + p.claws
 	var hit := 0
-	var side := 1.0
 	var charges := 0
+	var flights := 0
+	var was_up := false
 	var was := KnightCharge.NONE
 	while t < seconds and knight.is_alive() and not d.vitals.dead:
 		var share := d.vitals.health.value / full
@@ -100,17 +115,24 @@ func _fight(knight: Creature, seconds: float, give_up: float, dodge: bool = true
 			charges += 1
 		was = knight.charge
 		var move := Vector2.ZERO
-		if mount != null and knight.charge == KnightCharge.CHARGE:
-			# A charge coming: wait for it, then a step aside when it is close
-			# (every other one too late: nobody dodges them all).
-			if dodge and charges % 2 == 1 and dist < 9.0:
-				move = Vector2(side, 0.0)
-		elif mount != null and knight.charge == KnightCharge.RUN_UP and dist > 12.0:
-			side = -side  # (the next dodge goes the other way)
-		elif not in_bite and (mount == null or dist < 30.0):
-			move = Vector2(0.0, 1.0)  # after it while it rides on and wheels
+		var rise := d.global_position.y - knight.position.y
+		var galloping := fly and mount != null and mount.speed > GALLOPING
+		var up := galloping
+		d.input.flap = false
+		d.input.descend = false
+		if up:
+			# Over the lance before it comes: up, and drift after it.
+			d.input.flap = rise < SAFE_HEIGHT
+			if d.input.flap and not was_up:
+				flights += 1
+			move = Vector2(0.0, 1.0) if dist > 10.0 else Vector2.ZERO
+		elif not in_bite:
+			# It waits under us (or rides on foot): down on it.
+			move = Vector2(0.0, 1.0)
+			d.input.descend = d.motion.mode != DragonMode.GROUND and dist < 8.0
+		was_up = up
 		d.input.move = move
-		d.input.sprint = move.y > 0.0 and dist > 6.0
+		d.input.sprint = move.y > 0.0 and dist > 6.0 and d.motion.mode == DragonMode.GROUND
 		# A press each: a held bite would grip.
 		d.input.bite = in_bite and frame % 4 < 2
 		d.input.claw = in_claw and frame % 4 >= 2
@@ -122,7 +144,7 @@ func _fight(knight: Creature, seconds: float, give_up: float, dodge: bool = true
 			hit += 1
 	d.input.clear()
 	return {"won": not knight.is_alive(), "lowest": lowest, "seconds": t,
-		"strikes": p.bites + p.claws - strikes0, "hit": hit, "charges": charges,
+		"strikes": p.bites + p.claws - strikes0, "hit": hit, "charges": charges, "flights": flights,
 		"horse_dead": horse == null or not horse.is_alive(), "dead": d.vitals.dead}
 
 
@@ -132,13 +154,11 @@ func run() -> void:
 	var fauna := s.fauna
 	var w := world()
 	check(await wait_for_landing(60.0), "The dragon lands after spawning")
-	var plains := w.biomes.find(w.shape, &"plains", Vector2(d.global_position.x, d.global_position.z))
-	check(plains != Vector2.INF, "There are plains near the spawn")
-	if plains == Vector2.INF:
-		return
-	s.teleport_local(Vector3(plains.x, w.shape.height_at(plains.x, plains.y) + 2.0, plains.y))
+	# Open flat ground on the test level, well clear of its blocks.
+	var open := Vector2(150.0, 150.0)
+	s.teleport_local(Vector3(open.x, w.shape.height_at(open.x, open.y) + 2.0, open.y))
 	d.motion.mode = DragonMode.AIR
-	check(await wait_for_landing(60.0), "The dragon lands on the plains")
+	check(await wait_for_landing(60.0), "The dragon lands on open ground")
 	DebugConsole.execute("grow adult")
 	DebugConsole.execute("fauna off")
 	DebugConsole.execute("garrison off")
@@ -238,13 +258,15 @@ func run() -> void:
 	DebugConsole.execute("killall")
 	await wait_seconds(0.5)
 
-	# 5. A juvenile against a knight: it loses.
+	# 5. A juvenile against a knight: standing its ground, it loses. (Flying
+	# up it only keeps out of reach.) Back home first: the adult's fight wandered.
 	DebugConsole.execute("grow juvenile")
+	s.teleport_local(_ground(home) + Vector3.UP * 0.5)
 	await wait_seconds(0.5)
 	DebugConsole.execute("setvital stamina 1000")
 	d.vitals.health.fill()
 	knight = _pair(&"knight", home + Vector3(40.0, 0.0, 0.0), PI * 0.5)
-	var young := await _fight(knight, 120.0, 0.1)
+	var young := await _fight(knight, 120.0, 0.1, false)
 	note("juvenile_fight", young)
 	note("knight_left", knight.health)
 	check(not bool(young["won"]) and (bool(young["dead"]) or float(young["lowest"]) <= 0.1), "A juvenile loses (dead %s, down to %.0f %%; the knight has %.0f of %.0f)" % [str(young["dead"]), float(young["lowest"]) * 100.0, knight.health, k.max_health])

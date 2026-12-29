@@ -67,20 +67,27 @@ Plan (one commit each):
 - [x] 2. Fast game time: `const FAST := true` → `--fixed-fps 60`; `Scenario.game_seconds()`/`game_msec()`; wall-clock runner timeout. Six test-level scenarios FAST (gecko_climb 34 → 4.4 s). Not for the full world (terrain streaming falls behind).
 - [x] 3. Unit tests back to seconds: branch `fix/unit-test-speed`, merged here (31 → ~9 s; 4 shards, see its section below).
 - [x] 4. Test bridge + MCP server (`--bridge`, `tools/game.sh`, `tools/mcp/dragonlife_mcp.py`, `.mcp.json`; design `docs/design/test_bridge.md`): branch `feature/test-bridge`, merged here. Demo green: `tools/game.sh start --testlevel`, `state`, `step 60`, `cmd help`, `stop`.
-- [x] 5. 45 scenarios moved to the test level with FAST (each 3/3 green; all 45 + unit tests 47 s at `-j 8`, by their last times ~1300 s). `hunt_sense` is on the test level without FAST (`HuntService.local_now` follows the wall clock). `knight` stays on the world (AI bug below). Every scenario has `const TAGS`: 24 `smoke` (`tools/check.sh --tag smoke`: 38 s), 45 `visual`, 94 `world`. The unit tests' shards count in `-j`.
+- [x] 5. 45 scenarios moved to the test level with FAST (each 3/3 green; all 45 + unit tests 47 s at `-j 8`, by their last times ~1300 s). `hunt_sense` (now FAST) and `knight` followed on `fix/test-overhaul-bugs`. Every scenario has `const TAGS`: 24 `smoke` (`tools/check.sh --tag smoke`: 38 s), 45 `visual`, 94 `world`. The unit tests' shards count in `-j`.
 - [x] 6. 145 screenshot calls removed from the 79 scenarios not tagged `visual` (`tools/screenshot.sh --tag visual` runs the visual set); `tools/clean.sh`; `check.sh` reruns a failed scenario alone and reports FLAKY if it passes then.
 - [x] 7. Docs: `docs/design/testing.md` (new), CLAUDE.md (protocol step 4, commands), CONTRIBUTING.md, `docs/design/test_level.md` (open ground, placement notes).
 
-Found while moving scenarios (not fixed here):
-- `human_vs_dragon` fails on `staging` too: "Its rock spit hits the human (shot, 0.0)".
-- Knight AI: on flat ground the knight wheels round the dragon for ever (`KnightCharge` WHEEL, never faces it within `AIM`); on the world the terrain breaks the circle. Blocks `knight` from the test level.
-- `HuntService.local_now()` uses the wall clock, so the local hunt charge lags game time under FAST.
-- Bite tie-break: a loose part lying in front of a body ties at aim gap 0 and the body wins (tears a new part).
-- A dragon can fall through the ground while `camera()` is more than ~100 m away (collision unloads under it).
+Found while moving scenarios (fixed on branch `fix/test-overhaul-bugs`, from this branch, one commit each; see its section below), still open:
+- Knight charge cannot be dodged on the ground (play-test, see `fix/test-overhaul-bugs`).
 - Flaky under 8 parallel games, green alone: `crops`, `wild_aggression`, `dragon_climb` (real-time, full world).
 - Test-level content that would free ~27 more scenarios: a buildable nest spot (12), a water pool (6), placed plants (6), one climbable tree (3). Done on `feature/test-level-features` (25 moved).
 
 Quick check `tools/check.sh dig stamina cave_view cave_level air_turn_smooth gecko_climb test_level_climb uphill_heading xp hunt`: green in 54 s at `-j 8` (1561 unit tests). After merging steps 3 and 4 (REIMPORT=1): green in 67 s, 1578 unit tests (9.2 s alone). The 4 unit-test shards run beside 8 scenarios, so 12 games share 16 cores; counting the shards in `-j` is open.
+
+## Branch `fix/test-overhaul-bugs` (2026-12-29, from `feature/test-overhaul`: the bugs found moving scenarios)
+
+- [x] `human_vs_dragon` rock spit: not a game bug. The rock struck a forest trunk between the earth adult and the human (stopped 3 ticks out, knocked 2 plants). The scenario now turns the dragon and puts the human 7–9 m in front until no trunk or bump is on the line. Green.
+- [x] Knight wheels for ever: `KnightCharge.inside_turn` (dragon inside the turn circle, radius speed / `WHEEL_RATE`, 12.5 m at a gallop) → back to RUN_UP, ride out to `charge_run_up`, charge again. Unit tests in `test_knight` (the old code: no strike in 30 s). `knight` on the world still green.
+- [x] `knight` on the test level (TEST_LEVEL + FAST, open ground at (150, 150), teleport home before the juvenile; 15 s, 3/3). With the knight fixed, on flat ground it charges every ~8 s and **a charge cannot be dodged on the ground**: the lance takes anything within `LANCE_ARC` 46° and an adult gets only ~2 m aside (tried stepping aside from 9–26 m out, sprinting; every charge hit, the adult lost). The owner chose a new bot tactic and kept the balance: the adult flies up over the lance while the horse gallops and drops on the knight when it waits below (wins in 98 s, 14 flights, 2 charges taken, down to 37 %); the juvenile stands its ground and loses. Wiki humans and design note updated. **Owner play-test:** does a charge you cannot sidestep on the ground feel right?
+- [x] Hunt sense clock: `HuntService.local_now()` counts physics ticks, not the wall clock. `hunt_sense` is FAST (~20 → ~4 s), 3/3. Unit test in `test_hunt_rules`.
+- [x] Bite tie-break: `CombatRules.aim_better` (nearer the aim dot wins; on a tie the smaller target), so a loose part lying against a body is picked up. `dragon_parts` no longer moves the part aside (3/3; fails without the fix). Wiki: food-and-hunting.
+- [x] Far free camera: `Main.body_focus`, a collision-only terrain viewer (160 m, nothing drawn) that stays on the player's body; `World.add_viewer` takes a distance and a visuals flag. New scenario `freecam_far` (test level, FAST; fails before the fix).
+
+Quick checks green: `tools/check.sh human_vs_dragon hunt_sense dragon_parts bite_aim freecam_far` (49 s, 1582 unit tests), `tools/check.sh knight riders cavalry` (101 s). Push and open a pull request into `feature/test-overhaul` (or into `staging` once that is merged).
 
 ## Branch `fix/unit-test-speed` (2026-12-29, testing overhaul: unit tests)
 

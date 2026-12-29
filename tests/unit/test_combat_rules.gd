@@ -130,3 +130,13 @@ func test_aim_gap_prefers_what_the_dot_is_on() -> void:
 	assert_lt(left, right, "the nearer the dot, the smaller the gap")
 	assert_lt(CombatRules.aim_gap(ray, Vector3(3, 0, -5), 2.0), right, "a bigger body is easier to hit")
 	assert_gt(CombatRules.aim_gap(ray, Vector3(0, 0, 5), 0.5), PI * 0.9, "behind is far off the dot")
+
+
+func test_aim_tie_goes_to_the_smaller() -> void:
+	# A loose part (radius 0) lying against a dead body (1.6): the dot on both.
+	assert_true(CombatRules.aim_better(0.0, 0.0, 0.0, 1.6), "the part beats the body at gap 0")
+	assert_false(CombatRules.aim_better(0.0, 1.6, 0.0, 0.0), "the body does not beat the part")
+	assert_true(CombatRules.aim_better(0.00001, 0.0, 0.0, 1.6), "within the tie")
+	assert_true(CombatRules.aim_better(0.1, 5.0, 0.2, 0.0), "nearer the dot still wins first")
+	assert_false(CombatRules.aim_better(0.2, 0.0, 0.1, 5.0))
+	assert_true(CombatRules.aim_better(0.5, 1.0, INF, INF), "anything beats nothing")

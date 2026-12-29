@@ -7,6 +7,10 @@ extends Node3D
 ## player's dragon. `-- --seed=<n>` picks the world seed (server side).
 ## F3 (or the `freecam` command) switches to a free-flying debug camera.
 
+## View distance (m) of the collision-only terrain viewer on the player's
+## body: past the finest detail level (lod_distance, where collision is).
+const BODY_VIEW_DISTANCE := 160
+
 var config: NetConfig
 var session: Session
 ## Null on a client until the server has welcomed it.
@@ -35,6 +39,10 @@ var _controller_was_enabled := true
 var _controller_before_pause := true
 ## Terrain loads around this node; it follows whatever the player controls.
 var focus: Node3D
+## Keeps colliding terrain round the player's body while the free camera
+## (and with it `focus`) is far off: without it the ground under the body
+## unloads and it falls through.
+var body_focus: Node3D
 
 ## Set by `leave_game`: the reloaded scene shows the start menu with this
 ## message instead of reading the command line again.
@@ -204,6 +212,13 @@ func _on_local_body_ready(p_body: PlayerBody) -> void:
 	add_child(focus)
 	focus.position = body.global_position
 	world.add_viewer(focus)
+	if body_focus != null:
+		body_focus.queue_free()
+	body_focus = Node3D.new()
+	body_focus.name = "BodyFocus"
+	add_child(body_focus)
+	body_focus.position = body.global_position
+	world.add_viewer(body_focus, true, BODY_VIEW_DISTANCE, false)
 
 	dragon_camera = DragonCamera.new(body)
 	dragon_camera.name = "DragonCamera"
@@ -278,6 +293,8 @@ func _on_session_ended(reason: String) -> void:
 func _process(_delta: float) -> void:
 	if focus != null:
 		focus.global_position = subject().global_position
+	if body_focus != null and body != null and is_instance_valid(body):
+		body_focus.global_position = body.global_position
 
 
 func _unhandled_input(event: InputEvent) -> void:

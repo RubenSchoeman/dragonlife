@@ -85,3 +85,14 @@ func test_a_hunted_kill_pays_more() -> void:
 	assert_eq(LevelRules.hunt_kill_xp(40.0, true, lv), LevelRules.kill_xp(40.0, lv) * lv.hunt_xp_factor)
 	assert_eq(LevelRules.hunt_kill_xp(0.5, true, lv), lv.xp_min_kill * lv.hunt_xp_factor, "Small prey too")
 	assert_gt(LevelRules.def().hunt_xp_factor, 1.0, "The shipped levelling pays more for a hunt")
+
+
+func test_local_clock_is_game_time() -> void:
+	# The local sense counts physics ticks, not the wall clock (it lagged
+	# game time under --fixed-fps).
+	var want := float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
+	assert_almost_eq(HuntService.local_now(), want, 0.0001)
+	await wait_physics_frames(3)
+	var later := float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
+	assert_gt(later, want, "ticks went by")
+	assert_almost_eq(HuntService.local_now(), later, 0.0001)
