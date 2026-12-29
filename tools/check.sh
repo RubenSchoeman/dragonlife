@@ -11,7 +11,9 @@
 # runs them one after another). The slowest parts (by their last time in out/check_times.csv)
 # start first. Each game gets its own user:// folder (out/run/<part>/data; the ancient tree
 # cache is shared), so saves and options never clash; its log is out/run/<part>.log.
-# The export runs last, on its own.
+# The unit tests' shards (TEST_SHARDS, default 4) count as that many games. The export runs last.
+# `--tag <t>` adds every scenario tagged t (`const TAGS := ["smoke", ...]`); `tools/check.sh --tag
+# smoke` is the fixed core check.
 #
 # Prints how long each part took, the slowest parts and the total; each run's times are added to
 # out/check_times.csv (one line per part, plus a "total" line).
@@ -29,10 +31,13 @@ jobs=$((cores / 2))
 
 names=()
 args=()
+tags=()
 while (($#)); do
 	case "$1" in
 	-j) jobs="${2:?-j needs a number}"; shift 2 ;;
 	-j*) jobs="${1#-j}"; shift ;;
+	--tag) tags+=("${2:?--tag needs a tag}"); args+=("--tag=$2"); shift 2 ;;
+	--tag=*) tags+=("${1#--tag=}"); args+=("$1"); shift ;;
 	*) args+=("$1"); shift ;;
 	esac
 done
@@ -44,7 +49,9 @@ if ((${#args[@]})); then
 	run_mp=0
 	run_export=0
 	for n in "${args[@]}"; do
-		if [[ "$n" == "mp" ]]; then
+		if [[ "$n" == --tag=* ]]; then
+			continue
+		elif [[ "$n" == "mp" ]]; then
 			run_mp=1
 		elif [[ "$n" == "export" ]]; then
 			run_export=2
@@ -60,6 +67,18 @@ else
 		names+=("$(basename "$file" .gd)")
 	done
 fi
+# `--tag <t>`: every scenario whose `const TAGS := [...]` line names "t".
+for tag in "${tags[@]}"; do
+	found=0
+	for file in "$ROOT"/tests/scenarios/*.gd; do
+		if grep -qE "^const TAGS := \[.*\"$tag\"" "$file"; then
+			n="$(basename "$file" .gd)"
+			[[ " ${names[*]} " == *" $n "* ]] || names+=("$n")
+			found=1
+		fi
+	done
+	((found)) || { echo "No scenario has the tag '$tag'" >&2; exit 2; }
+done
 
 # The real user:// folder; each game's own folder links its cache here.
 USER_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/godot/app_userdata/DragonLife"
@@ -142,6 +161,13 @@ ensure_import
 echo "$run_id,import,$(since "$t")" >>"$OUT/check_times.csv"
 echo "Running ${#parts[@]} parts, $jobs at a time."
 
+# The unit tests run as TEST_SHARDS games (tools/test.sh), so they take that many slots.
+slots_of() {
+	local n=1
+	[[ "$1" == unit_tests ]] && n="${TEST_SHARDS:-4}"
+	((n > jobs)) && n=$jobs
+	echo "$n"
+}
 declare -A pid_part=()
 running=0
 reap() {
@@ -150,19 +176,19 @@ reap() {
 		if ! kill -0 "$pid" 2>/dev/null; then
 			wait "$pid" 2>/dev/null || true
 			report "${pid_part[$pid]}"
+			running=$((running - $(slots_of "${pid_part[$pid]}")))
 			unset "pid_part[$pid]"
-			running=$((running - 1))
 		fi
 	done
 }
 for part in "${parts[@]}"; do
-	while ((running >= jobs)); do
+	while ((running > 0 && running + $(slots_of "$part") > jobs)); do
 		wait -n 2>/dev/null || true
 		reap
 	done
 	run_part "$part" &
 	pid_part[$!]="$part"
-	running=$((running + 1))
+	running=$((running + $(slots_of "$part")))
 done
 while ((running > 0)); do
 	wait -n 2>/dev/null || true
