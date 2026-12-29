@@ -100,6 +100,18 @@ All 114 off-world scenarios + 1594 unit tests green twice (147–167 s at `-j 8`
 | **Total** | **414** | **44** |
 
 All 119 off-world scenarios + 1596 unit tests green twice (164 s, 152 s at `-j 8`); `world` tags 38 → 33. FLAKY once in the first pass, green alone 3/3: `siege` "A fast circle is survivable, even with a stone (63 health)": one stone hit (~35) on top of ~24 of arrows comes near the limit (60 of 100; 58.6 in a green run with a stone). The same chance as the arrow check above; part of the owner's siege question.
+- [x] Castle group step 5: `human_walk`, `human_ride`, `human_weapons`, `human_vs_dragon`, `road` on the test level (TEST_LEVEL + FAST), each 3/3 green. Scenario fixes: road takes the nearest castle (not seed 1's fort `-1_0`); human_walk swims from the water spot itself (8 m deep already; the test level's `find_land` finds the oasis's far shore, so "seaward" pointed out of the pool); human_ride, human_weapons and human_vs_dragon wait for the ground after a `tp` in wall-clock time (human_ride FAILED once under load: "Out on open ground", 30 s of fast game time ran out before the ground's collision 300 m off had loaded); human_vs_dragon times its bow kill with `game_msec()`.
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| road | 74.8 | 8.1 |
+| human_ride | 70.5 | 7.8 |
+| human_walk | 59.6 | 7.3 |
+| human_vs_dragon | 53.7 | 7.3 |
+| human_weapons | 36.7 | 4.7 |
+| **Total** | **295** | **35** |
+
+All 124 off-world scenarios + 1596 unit tests green twice (158 s, 163 s at `-j 8`; human_ride's flake in the second pass is the one fixed above); `world` tags 33 → 28.
 - [ ] `wild_dragon` stays on the full world: it tests the seed's territory map (`Territories`), and the test level has no territories (`wild`: "No territory within 4 km"). Moving it needs a placed territory on the test level.
 - Seen in passing: `FaunaService` (`src/life/fauna_service.gd:406`, `:489`) reads the wall clock (`Time.get_ticks_msec`) for gameplay, as the hunt sense did; under FAST that runs slower than game time. Not looked into.
 

@@ -5,7 +5,10 @@ extends Scenario
 ## off that the spear reaches; a short bow draw shoots nothing, a full one
 ## hits the dragon 20 m off; the crossbow shoots, then reloads; the shield
 ## blocks a wolf's bites.
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const BODY := "human"
 
@@ -263,7 +266,10 @@ func _dry_spot(from: Vector3, centre: Vector3) -> Vector3:
 
 
 func _wait_grounded(h: HumanBody, seconds: float) -> bool:
-	for i in roundi(seconds * 60.0):
+	# Wall-clock: after a `tp` the ground's collision loads in real time,
+	# which fast game time outruns.
+	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
 		await get_tree().physics_frame
 		if h.is_grounded():
 			return true

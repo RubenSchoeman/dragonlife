@@ -7,7 +7,10 @@ extends Scenario
 ## not go into deep water; the use key gets it off (the horse stands there,
 ## tame) and on again; the save keeps the horse; the horse dies and the
 ## rider is thrown (a corpse, the rider hurt, on foot).
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const BODY := "human"
 
@@ -301,7 +304,10 @@ func _dry_spot(from: Vector3, centre: Vector3) -> Vector3:
 
 
 func _wait_grounded(h: HumanBody, seconds: float) -> bool:
-	for i in roundi(seconds * 60.0):
+	# Wall-clock: after a `tp` the ground's collision loads in real time,
+	# which fast game time outruns.
+	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
 		await get_tree().physics_frame
 		if h.is_grounded():
 			return true

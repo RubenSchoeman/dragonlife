@@ -1,13 +1,16 @@
 extends Scenario
-## Phase 24: roads. The fort's road to its nearest farm and one of its
-## castle roads (seed 1): `roads` lists them, `road info` describes them;
+## Phase 24: roads. The nearest castle's road to its first farm and one of
+## its castle roads: `roads` lists them, `road info` describes them;
 ## neither climbs a cliff nor runs into water; no plant stands on them;
 ## `tproad` puts the dragon on one, where it stands on the ground; with a
 ## renderer the ribbons are drawn (screenshots). A footman sent running
 ## down the farm road (`road walk`) keeps to it and stops at the farm's
 ## gate; a walker goes road_speed × its walk on it.
 ## See docs/design/farms.md, "As built — Phase 24".
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
@@ -18,8 +21,8 @@ func run() -> void:
 	var w := world()
 	var d := dragon()
 	var net := w.road_net()
-	var fort := w.castle_sites().site_of(Vector2i(-1, 0))
-	check(fort != null, "Seed 1 has the fort -1_0")
+	var fort := w.castle_sites().nearest(d.global_position, CastleCommands.LOOK)
+	check(fort != null, "A castle nearby")
 	if fort == null:
 		return
 	var farm := w.farm_sites().farms_of(fort)[0] if not w.farm_sites().farms_of(fort).is_empty() else null

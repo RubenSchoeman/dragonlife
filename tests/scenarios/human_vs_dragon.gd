@@ -6,7 +6,10 @@ extends Scenario
 ## horse takes most of a claw, an earth adult's rock spit hits it; whole
 ## days give it XP; the adult kills it (the NPC counts the kill) and it
 ## comes back at a castle gate with its XP.
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const BODY := "human"
 
@@ -53,7 +56,7 @@ func run() -> void:
 	var xp := h.experience.xp
 	var bow := WeaponDef.by_id(&"bow")
 	var arrows := 0
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	var size := juvenile.stage.size
 	var jid := juvenile.net_id
 	var dragons := session.dragons
@@ -69,7 +72,7 @@ func run() -> void:
 		if r.begins_with("shot"):
 			arrows += 1
 		await wait_seconds(bow.swing_time + 0.6)  # the arrow flies
-	var shot_s := (Time.get_ticks_msec() - t0) / 1000.0
+	var shot_s := (game_msec() - t0) / 1000.0
 	note("juvenile_arrows", arrows)
 	note("juvenile_seconds", shot_s)
 	check(gone.call(), "The arrows kill the juvenile (%d shot)" % arrows)
@@ -301,7 +304,10 @@ func _dry_spot(from: Vector3, centre: Vector3) -> Vector3:
 
 
 func _wait_grounded(h: HumanBody, seconds: float) -> bool:
-	for i in roundi(seconds * 60.0):
+	# Wall-clock: after a `tp` the ground's collision loads in real time,
+	# which fast game time outruns.
+	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
 		await get_tree().physics_frame
 		if h.is_grounded():
 			return true

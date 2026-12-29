@@ -3,7 +3,10 @@ extends Scenario
 ## the castle's people leave it alone; it walks, runs (stamina falls; out
 ## of it, it walks), jumps, swims and drinks; a long fall kills it and it
 ## comes back at a castle gate; the save keeps it a human where it was.
-const TAGS := ["visual", "world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := ["visual"]
 
 const BODY := "human"
 const SAVE := "scenario_human_walk"
@@ -106,8 +109,10 @@ func run() -> void:
 	var land := w.shape.find_land(spot)
 	var seaward := (spot - land).normalized()
 	var deep := spot
+	# From the spot itself (already 8 m deep: on the test level `find_land`
+	# finds the pool's far shore, so "seaward" points out of it).
 	for i in 60:
-		deep = spot + seaward * (10.0 + i * 5.0)
+		deep = spot + seaward * (i * 5.0)
 		if w.shape.water_depth_at(deep.x, deep.y) > 5.0:
 			break
 	note("swim_depth", w.shape.water_depth_at(deep.x, deep.y))
