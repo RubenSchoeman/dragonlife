@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more", then docs/design/test_level_castle.md. Branch feature/test-level-more (from feature/test-overhaul). The test level has its castle 0_0 (2000, 1500) and fort 0_-1 (2300, -1200) with farms and roads (step 1 done). Next: step 2, the castle scenarios (castle, castle_break, castle_clear, garrison, human_fight, stable, cavalry, siege, catapult) to TEST_LEVEL + FAST, each 3/3; then steps 3-6, one commit each, all off-world scenarios twice after each. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more", then docs/design/test_level_castle.md. Branch feature/test-level-more (from feature/test-overhaul). Castle group steps 1-2 done. Next: step 3, the farm scenarios (farm, crops, farm_store, farm_defence, farm_animals, castle_refill, castle_food) to TEST_LEVEL + FAST, each 3/3 (farm.gd waits FarmLayer.PIN in game time: wait in real time as castle.gd does); then steps 4-6, one commit each, all off-world scenarios twice after each. Open for the owner: siege's fast-lap arrow check is chance-bound (see PROGRESS). Tell me when to clear the context again.
 ```
 
 ## Branch `feature/test-level-more` (2026-12-29, from `feature/test-overhaul`: more scenarios off the full world)
@@ -50,6 +50,24 @@ All 98 scenarios off the full world + 1592 unit tests green twice after the oasi
 
 Branch total so far: 14 scenarios moved, 1105 s → 115 s by their own times; 54 of 152 scenarios still on the full world.
 - [ ] Castle + farm + road group (~27 scenarios): design note `docs/design/test_level_castle.md` written (survey, decisions, 6-step plan, open questions). Fixed on the way: the plains patch round the great oak let the seed roll a real fort `0_-2` (2753 m north, with a grain farm) onto the test level, within human-spawn and raid range; `TerrainShape.rolls_sites()` is false on the test level now (unit test); all off-world scenarios + 1593 unit tests green after it. `wild_aggression` was FLAKY once under load: its warning stopwatch started after the landing wait, while the wild dragon's warning had already begun (7.8 s measured); it now times from the warning's start (9.999 s). Step 1 done: `TerrainShape.placed_castles()`; the test level has the big castle `0_0` at (2000, 1500) (3 farms: farm, farm, grain) and a fort `0_-1` at (2300, −1200) (2 dairies), each in a plains patch, a castle road between them (2820 m routed). `rolls_castles` became `rolls_sites`: it also stops wild dragons' territories, which the plains patches had let the seed roll (a wild earth lair at (1795, −1312) kept the castle out). Live probe: `castles`, `farms`, `roads`, `tpcastle`, `road info` as expected; at the fort the garrison killed an idle adult in 10 s. Unit tests in `test_test_level` (only the placed castles, styles, farms, roads, no lairs). All 98 off-world scenarios + 1594 unit tests green (human_climb and wing_gust_human now start at the castle gate). Next: step 2.
+- [x] Castle group step 2: `castle`, `castle_break`, `castle_clear`, `garrison`, `human_fight`, `stable`, `cavalry`, `siege`, `catapult` on the test level (TEST_LEVEL + FAST), each 3/3 green. Only `castle` needed a change: `CastleLayer`/`FarmLayer` pin a view for `PIN` s of the wall clock after a teleport (a client's round trip, rightly real time), which fast game time outruns, so it now waits in real time for the view to be freed.
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| siege | 146.2 | 19.9 |
+| cavalry | 101.2 | 15.2 |
+| castle_clear | 78.6 | 9.6 |
+| catapult | 65.8 | 13.9 |
+| castle_break | 62.7 | 9.7 |
+| garrison | 53.1 | 8.4 |
+| stable | 49.4 | 9.6 |
+| castle | 22.0 | 7.5 |
+| human_fight | 14.9 | 5.4 |
+| **Total** | **594** | **99** |
+
+All 107 off-world scenarios + 1594 unit tests green twice (137–152 s at `-j 8`); `world` tags 54 → 45. FLAKY once in the first pass, green alone:
+  - `ability_fire` "counted once": most likely the grass its breath set alight was still burning under the next corpse and cooked it first (the fire field's cooking is not counted in `corpses_cooked`). It now runs `fire clear` before the cooking part; green since.
+  - `siege` "Arrows take far less of a fast one (38 vs 61)": chance. The fast lap's arrow loss alone over 4 runs was 15.8–27.4 against 57–61 slow (ratio 0.27–0.48; limit 0.6); one lap of random archers and stones, counted as health drops ≤ 15 per 0.1 s (a glancing stone counts as arrows). The body was never held (`held_ticks` 0, now noted per lap). **Owner:** loosen the limit, fly two fast laps (slower), or leave it.
 - [ ] `wild_dragon` stays on the full world: it tests the seed's territory map (`Territories`), and the test level has no territories (`wild`: "No territory within 4 km"). Moving it needs a placed territory on the test level.
 - Seen in passing: `FaunaService` (`src/life/fauna_service.gd:406`, `:489`) reads the wall clock (`Time.get_ticks_msec`) for gameplay, as the hunt sense did; under FAST that runs slower than game time. Not looked into.
 

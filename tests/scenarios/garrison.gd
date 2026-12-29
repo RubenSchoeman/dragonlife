@@ -4,7 +4,10 @@ extends Scenario
 ## and `fill` work; killed humans leave corpses (meat) and give XP; far away
 ## they are folded back into the counts, and the dead stay dead on return.
 ## See docs/design/humans.md, "Garrison".
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:

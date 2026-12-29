@@ -67,7 +67,9 @@ func run() -> void:
 	if corpse != null:
 		session().remove_food(corpse.id)
 
-	# Cooking a corpse.
+	# Cooking a corpse. Put out the grass the breath set alight first: a
+	# ground fire under the corpse would cook it before the breath does.
+	DebugConsole.execute("fire clear")
 	var deer_corpse := fauna.make_corpse(fauna_def(&"deer"), 1.0, ahead(7.0))
 	var portions := deer_corpse.portions
 	var cooked_before := int(session().abilities.stats.get("corpses_cooked", 0))

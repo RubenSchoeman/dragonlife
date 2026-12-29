@@ -7,7 +7,10 @@ extends Scenario
 ## good; one whose horse is killed fights on foot. Back after folding: the
 ## stable is short by both horses.
 ## See docs/design/horses.md, "Cavalry in the garrison".
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:

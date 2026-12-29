@@ -6,7 +6,10 @@ extends Scenario
 ## leaves a big corpse). With a renderer: the shed with its horses, and the
 ## horses huddled away from the dragon.
 ## See docs/design/horses.md, "Tame horses".
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:

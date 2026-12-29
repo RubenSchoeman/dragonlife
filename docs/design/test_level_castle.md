@@ -63,7 +63,7 @@ level, as the wild-dragon, ancient-tree and mother groups already do. See
 1. **Done.** Hook + placement + zones; unit tests (two sites, styles, farms found, a road
    between the castles, nothing rolled in a real world unchanged). Probe live:
    `castles`, `farms`, `roads`, `tpcastle`.
-2. Castle scenarios: castle, castle_break, castle_clear, garrison, human_fight,
+2. **Done.** Castle scenarios: castle, castle_break, castle_clear, garrison, human_fight,
    stable, cavalry, siege, catapult.
 3. Farm scenarios: farm, crops, farm_store, farm_defence, farm_animals,
    castle_refill, castle_food.

@@ -6,7 +6,10 @@ extends Scenario
 ## view is hard to follow) and a stone lands only now and then. With a
 ## renderer: the castle shooting at the circling dragon.
 ## See docs/design/siege.md, "Balance (task 4)".
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const RADIUS := 90.0
 const HEIGHT := 25.0
@@ -66,6 +69,7 @@ func _lap(site: CastleSite, speed: float) -> Dictionary:
 		await wait_seconds(0.25)
 		settle += 0.25
 		d.vitals.health.fill()
+	var held0 := d.waiting_ticks
 	var shots0 := int(stats.get("human_shots", 0))
 	var hits0 := int(stats.get("human_hits", 0))
 	var stones := {}
@@ -116,4 +120,5 @@ func _lap(site: CastleSite, speed: float) -> Dictionary:
 	var hits := int(stats.get("human_hits", 0)) - hits0
 	return {"speed": speed, "shots": shots, "hits": hits, "stones": stones.size(), "stone_hits": stone_hits, "drops": drops,
 			"arrows": shots - stones.size(), "rate": float(hits) / maxf(shots, 1.0), "lost": lost,
-			"arrow_rate": float(arrow_hits) / maxf(shots - stones.size(), 1.0), "arrow_lost": arrow_lost}
+			"arrow_rate": float(arrow_hits) / maxf(shots - stones.size(), 1.0), "arrow_lost": arrow_lost,
+			"held_ticks": d.waiting_ticks - held0}

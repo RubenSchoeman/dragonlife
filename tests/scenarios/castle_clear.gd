@@ -7,7 +7,10 @@ extends Scenario
 ## day of the world clock brings one back (one group of 4 survives), the
 ## console `castle regrow` more, knights last; a cleared castle never.
 ## See docs/design/castles.md, "Phase 20 addendum".
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:

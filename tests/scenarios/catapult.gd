@@ -5,7 +5,10 @@ extends Scenario
 ## that come down near it. Kill its crew: it stops. Break it: the castle
 ## has one catapult fewer. With a renderer: the catapult and its crew.
 ## See docs/design/siege.md, "Catapults".
-const TAGS := ["world"]
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
