@@ -6,6 +6,9 @@ extends RefCounted
 
 ## Cached cells before the cache is emptied.
 const CACHE_CELLS := 256
+## A trunk's radius per unit of the tree's scale (m), for climbing reach and
+## for the crosshair and shots meeting it.
+const TRUNK_RADIUS := 0.4
 
 var shape: TerrainShape
 var biomes: BiomeSet
@@ -92,6 +95,39 @@ func within(point: Vector3, radius: float) -> Array[Dictionary]:
 	return out
 
 
+## How far along `ray` ([origin, unit dir]) it first meets a tree's trunk
+## (base to `trunk_height` × scale, radius TRUNK_RADIUS × scale, as
+## `nearest_trunk`), looking at most `reach` m; INF when none.
+func trunk_hit(ray: Array[Vector3], reach: float) -> float:
+	if _defs.is_empty() or reach <= 0.0 or reach == INF:
+		return INF
+	var end := ray[0] + ray[1] * reach
+	var lo := FloraScatter.cell_of(minf(ray[0].x, end.x) - TRUNK_RADIUS * 4.0, minf(ray[0].z, end.z) - TRUNK_RADIUS * 4.0)
+	var hi := FloraScatter.cell_of(maxf(ray[0].x, end.x) + TRUNK_RADIUS * 4.0, maxf(ray[0].z, end.z) + TRUNK_RADIUS * 4.0)
+	var best := INF
+	for cx in range(lo.x, hi.x + 1):
+		for cz in range(lo.y, hi.y + 1):
+			var cell := Vector2i(cx, cz)
+			var plants := _cell(cell)
+			for id: StringName in plants:
+				var def: FloraDef = flora.get_by_id(id)
+				var arr: PackedFloat32Array = plants[id]
+				for i in range(0, arr.size(), FloraScatter.STRIDE):
+					var scale := arr[i + 4]
+					if scale <= 0.0:
+						continue  # on a road
+					var base := Vector3(arr[i], arr[i + 1], arr[i + 2])
+					var t := AimRules.trunk_hit(ray, base, TRUNK_RADIUS * scale, def.trunk_height * scale)
+					if t > reach or t >= best:
+						continue
+					if edit_log != null and edit_log.is_dug(base, -FloraLayer.DUG_MARGIN):
+						continue
+					if hidden.has(PlantHarvest.key(cell, id, i / FloraScatter.STRIDE)):
+						continue
+					best = t
+	return best
+
+
 func _nearest(point: Vector3, reach: float, trunk: bool) -> Dictionary:
 	if _defs.is_empty():
 		return {}
@@ -113,7 +149,7 @@ func _nearest(point: Vector3, reach: float, trunk: bool) -> Dictionary:
 						var def: FloraDef = flora.get_by_id(id)
 						if point.y < base.y - 1.0 or point.y > base.y + def.trunk_height * arr[i + 4] + 1.0:
 							continue
-						d = Vector2(base.x - point.x, base.z - point.z).length() - 0.4 * arr[i + 4]
+						d = Vector2(base.x - point.x, base.z - point.z).length() - TRUNK_RADIUS * arr[i + 4]
 					else:
 						if absf(base.y - point.y) > 3.0:
 							continue

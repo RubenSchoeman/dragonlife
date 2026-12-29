@@ -93,6 +93,8 @@ The owner: "the dragons do not always fire their abilities where the crosshair i
 
 **Measured after** (`aim_crosshair`): rocks land 0.0–0.2 m from the crosshair's spot at 8–80 m, zoomed in (6 m) and out (40 m), in first person and from 20 m up while climbing; 1.3 m at the edge of the head's reach (1.8 rad to the side); the breath's axis passes within 0.2 m of the spot.
 
+**Trunks (fix 2026-12-29, `fix/staging-scenarios`).** Forest trees are not in the physics world, so the crosshair's ray went past a trunk to the ground behind it and a rock spat at a tree landed 3 m beyond it (scenario `world_effects` failed "The tree is knocked down"; most likely since this fix, not bisected). Now the ray stops at the first climbable trunk within `AimRules.TRUNK_REACH` 80 m (`FloraFinder.trunk_hit`, an upright cylinder `AimRules.trunk_hit` of 0.4 × scale from the foot to `trunk_height` × scale; knocked and burnt trees are left out), and on the server a dragon's shot that flies into such a trunk lands there (`AbilityService._meets_trunk`, as castle walls and farm buildings stop it). Archers', catapults' and human players' shots still pass through the forest.
+
 **Limits.** A hill the camera sees over but the mouth does not still takes a straight breath or a low arc (the scenario picks spots in plain view of both). Moving targets are not led. The drawn head still looks along `look_pitch`, so it points a little over a near spot while the breath goes to it. The breath's server copy of a client's look still trails by the network delay (a held breath, not one press).
 
 ## Recharge (task 4–5)
