@@ -6,6 +6,11 @@ extends Scenario
 ## screen, every animal's corpse is drawn on its side and screenshotted.
 
 
+## Height over the ground to rise before flying off with the corpse (m):
+## above the forest's trees.
+const TREETOP_CLEAR := 16.0
+
+
 func timeout_seconds() -> float:
 	return 150.0
 
@@ -33,13 +38,19 @@ func run() -> void:
 	check(absf(corpse.total_food() - ContentRegistry.get_def("fauna", &"deer").meat_for(1.0)) < 0.5, "It holds the deer's meat (%.0f food)" % corpse.total_food())
 
 	# Carry it home: fly 40 m with it (toward dry land), brake, land, let go.
+	# Up over the treetops first: flying into a trunk with W held grabs it
+	# and perches on top (climbing.md).
 	var yaw := _landward(hunt_at)
 	d.motion.yaw = yaw
 	d.rotation.y = yaw
 	d.input.look_yaw = yaw
 	d.input.flap = true
+	var ground_y := world().shape.height_at(hunt_at.x, hunt_at.z)
+	var deadline := Time.get_ticks_msec() + 10000
+	while d.global_position.y < ground_y + TREETOP_CLEAR and Time.get_ticks_msec() < deadline:
+		await get_tree().physics_frame
 	d.input.move = Vector2(0.0, 1.0)
-	var deadline := Time.get_ticks_msec() + 15000
+	deadline = Time.get_ticks_msec() + 15000
 	while Vector2(d.global_position.x - hunt_at.x, d.global_position.z - hunt_at.z).length() < 40.0 and Time.get_ticks_msec() < deadline:
 		await get_tree().physics_frame
 	d.input.flap = false
