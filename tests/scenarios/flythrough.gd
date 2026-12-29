@@ -24,6 +24,9 @@ func run() -> void:
 	if Cmdline.user_args().has("noflora") and w.flora_layer != null:
 		w.flora_layer.queue_free()
 		w.flora_layer = null
+	# `--nocollision`: no terrain collision built (to measure what it costs).
+	if Cmdline.user_args().has("nocollision"):
+		w.terrain.generate_collisions = false
 	DebugConsole.execute("time 10")
 	check(not is_nan(await wait_for_ground(cam.position.x, cam.position.z)), "Terrain should load at the start")
 	await wait_seconds(8.0)  # let the far terrain and flora settle first
