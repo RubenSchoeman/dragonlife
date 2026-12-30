@@ -1490,3 +1490,15 @@ What kept ~27 scenarios on the full world: a nest spot, water, plants, a tree. S
 | `eval` | Godot `Expression` over `main`, `session`, `world`, `dragon`, `body`, `tree`; debug builds only | Reaches any field without a new console command; kept out of release builds |
 | Scenarios | Unchanged; `run_scenario` is offered as an MCP tool beside the live game | Scenarios are the regression suite; the bridge is for exploring |
 - **Humans walk round their castle's walls** (2026-12-29, `feature/test-level-more`): outside its castle, a human whose straight way to its goal crosses the footprint goes by the corners `HumanBrain.ROUND_MARGIN` (6 m) out, the shorter way round (`HumanBrain.round_walls`). Before, a raider or sallier just out of the gate with its goal behind the castle turned back in through the gate and never left.
+
+## MCP tools to their full extent (2026-12-30, `feature/mcp-tools`, owner request)
+
+The owner asked whether the MCP server was used to its full extent. It was not: one live probe was on record, Claude ran tests through Bash, the dragon could not be driven live (writing `dragon.input` through `eval` is overwritten by the PlayerController every tick), and a step ran in real time.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Driving the player live | Bridge op `input`: `Input.action_press`/`action_release` of InputMap actions, held for `n` ticks or until released; `look` sets the camera's yaw/pitch | Goes through the same PlayerController as a person's keys (dragon or human, rebinding irrelevant); no second input path to keep in step. A bridge game counts the mouse as captured so `bite`/`claw` work headless |
+| Fast time live | `--fast` = `--fixed-fps 60` + `--lockstep`: paused between requests once ready, unpaused only for `step`/held `input`; frame rate capped at 60 while paused | Fast alone races through game days between calls (seen: the dragon starved in two minutes); lockstep makes a live probe repeatable. Test and cave levels only, as FAST scenarios |
+| Waiting for something | `step` takes `until` (an Expression checked after each tick) and `state` (the state in the same answer) | One call instead of a loop of step/state calls |
+| Tests through MCP | `run_unit_tests`, `run_check` (quick/core; full only with `full=true`), `run_scenario` `brief`, `wiki_check`; each returns a short summary (counts, failing lines, FLAKY/HUNG/FAILED) | Whole GUT and check logs cost many tokens; the protocol's quick check is now one call. The full check stays the owner's call |
+| Claude's default | CLAUDE.md: tests through the MCP tools, behaviour questions by a fast live probe before reading code to guess | The tools exist to be used; the catapult flake (2026-12-30) was found by reading code where a probe would have shown it |
