@@ -189,7 +189,7 @@ static func step(c: Creature, dt: float) -> void:
 			c.timer = maxf(c.timer, float(c.tree.get("stay", 0.0)))
 		return
 	if site != null:
-		c.position = ClimbRules.npc_descend(site, c.position, dt, speed, foot.y)
+		c.position = ClimbRules.npc_descend(site, c.position, dt, speed, foot.y, foot)
 	else:
 		c.position = c.position.move_toward(foot, speed * dt)
 	if c.position.y <= foot.y + 0.01:

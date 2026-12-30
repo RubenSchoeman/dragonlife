@@ -49,6 +49,28 @@ func test_the_crown_floor_is_solid_with_room_over_it() -> void:
 		assert_false(s.in_crown(Vector3(def.trunk_radius + 3.0, 2.0, 0)), "%s: the foot is not" % def.id)
 
 
+func test_every_crown_floor_is_flat_enough_for_a_nest() -> void:
+	# Owner request 2026-12-30: a giant fir's domed floor round its leader
+	# was too uneven for any nest. Every kind's floor is now a flat disc.
+	var flat_max: float = (ContentRegistry.get_def("nests", &"ice") as NestDef).flatness_max
+	for def: AncientTreeDef in _defs():
+		var s := AncientTreeShape.new(def)
+		var sdf := func(p: Vector3) -> float: return s.sdf(p)
+		for side in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0.3, -1)]:
+			var spot := s.floor_point(side)
+			var f := NestSurvey.flatness_at(sdf, spot)
+			assert_lt(f, flat_max * NestRules.FLAT_SHARE, "%s: flat where you come out on the crown toward %s (%.2f m)" % [def.id, side, f])
+		# Room for several nests: flat spots on a 2 m grid over the floor.
+		var room := 0
+		var r := int(def.floor_radius)
+		for x in range(-r, r + 1, 2):
+			for z in range(-r, r + 1, 2):
+				var y := NestSurvey.floor_or_nan(sdf, Vector3(x, s.crown_floor() + 1.0, z))
+				if not is_nan(y) and absf(y - s.crown_floor()) < 0.5 and NestSurvey.flatness_at(sdf, Vector3(x, y, z)) <= flat_max:
+					room += 1
+		assert_gt(room, 40, "%s: room on the crown floor (%d flat spots 2 m apart)" % [def.id, room])
+
+
 func test_limbs_reach_out_to_the_sides_and_over_the_crown() -> void:
 	for def: AncientTreeDef in _defs():
 		var s := AncientTreeShape.new(def)

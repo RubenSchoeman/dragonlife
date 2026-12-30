@@ -55,7 +55,7 @@ Owner request (2026-11-23): one kind of huge tree per biome, the **ancient tree*
    - all other faces get the bark colour.
 
    From far away it is just flat colour, like the land.
-8. **Nests: every dragon type may nest in the crown.** Inside a tree's crown zone (`AncientTreeShape.in_crown`), a nest's shelter needs (enclosure, depth) count as met. Its other needs (water within reach, spacing, quality) stay. The survey already finds the floor, since the platform is terrain.
+8. **Nests: every dragon type may nest in the crown.** Inside a tree's crown zone (`AncientTreeShape.in_crown`), a nest's shelter needs (enclosure, depth) count as met. Its other needs (water within reach, spacing, quality) stay, except in a tree of the species' own land (2026-12-30, "Nests in every kind's tree" below). The survey already finds the floor, since the platform is terrain.
 9. **Elevated ground for NPCs.** `WorldCreatureTerrain` gets a y-aware sample. Near a tree, a creature whose y is near the crown floor stands on the platform, not on the ground under it. The mate, eggs and young of a tree nest stay up.
 10. **Humans climb slowly.**
     - **Player:** a `CLIMB` mode in `HumanMotion`. At the trunk, facing it, hold forward: up at the def's `climb_speed` (~0.7 m/s, about 3 minutes to the crown); back to go down; jump lets go. At the top you step onto the platform. The server's move check gets a climb-rate cap, as dragons have.
@@ -147,6 +147,14 @@ The Phase 30 trees (capsules and ellipsoids baked from a mesh) look lopsided and
 - Scenario `tree_kinds`: the nearest tree of every kind (searching cells outward), the dragon put on each crown floor (lands within 0.2 m for all seven), pictures from the side and of the crown, frame time circling each tree (`--kinds=a,b` for some).
 - Measured (GTX 1080 Ti, 1280×720, uncapped): circling each kind 1.9–2.6 ms median, 3.6–7.4 ms p95; one long frame per kind (67–144 ms) as the circling starts (not pinned down: the vsync switch or terrain streaming at the new spot). `flythrough` unchanged (1.42 ms average, 5.65 ms p99). Server (`run_perf_server.sh`): the tree layer 0.01 ms/s.
 - Every kind's grid is ready in under 1 s after it comes near (from the cache at once).
+
+## Nests in every kind's tree (owner request 2026-12-30, `feature/tree-crown-nests`)
+
+Owner: "The giant fir has no place at the top to make a nest. We need to flatten out the top and make it that dragon can nest in it. All dragons must be able to nest in their specific biome ancient tree."
+
+- **Flat crown floor.** The crotch was an ellipsoid: a dome, flat only at its middle. A fir's leader fills that middle, so its floor was a sloping ring with a fillet up into the leader: 12 spots in the whole crown passed the nest's flatness (1.5 m over 2.5 m), and none where `tptree` and a hauling climber come out (2.6 m). The crotch is now a `DISC` part (`AncientTreeShape.Kind.DISC`: an upright cylinder, top flat out to `floor_radius` minus a 3 m rounded rim, `TreeGrower.floor_rim`), its top where the ellipsoid's was (the crown height), so the floor heights and the arrow-reach promise are unchanged. `VERSION` 4 (grids made again). The giant fir's `floor_radius` 16 → 22 m (a flat ring 8–19 m from its axis), and a leader tree's floor point is halfway out that ring. Measured (`spikes/crown_flat.gd`, flat spots on a 1 m grid): great oak 876 → 1063, elder oak 546 → 754, giant fir 12 → 736, banyan 956 → 1084, baobab 305 → 299, bald cypress 348 → 470, ashen giant 291 → 425; every floor point 0.03–0.30 m uneven.
+- **Own land's tree.** Flat was not enough: over 19 × 19 cells of seed 1 and of the owner's world, water dragons' banyans and cypresses often had no water within 45 m, volcanic ashen giants none within 400 m and their highland ground was too cold (−0.74), and one great oak's crown spot read as the coast beside it. In the crown of a tree growing in one of a species' wanted biomes (`NestRules.in_own_tree`, the survey's `tree_biome`), land, warmth and water count as met ("its own land's ancient tree"); shelter and depth as before (decision 8); flatness still counts. A tree of another land keeps decision 8's rule. Measured (`spikes/tree_nest_stats.gd`): 46 of 46 trees in both worlds nestable for their species.
+- Scenario `tree_nest_kinds` (full world: the real biomes round each kind): the nearest tree of every kind scored for its species, and an ice dragon builds in a giant fir's crown with the nest key.
 
 ## Known limits
 

@@ -14,6 +14,8 @@ extends RefCounted
 ## Roots and pillar roots reach this far under the foot (m), so a tree on a
 ## slope has no gap under it.
 const SINK := 6.0
+## The crown floor's rim is rounded by this much at most (m).
+const FLOOR_RIM := 3.0
 ## Limbs and the leader are drawn in steps of about this length (m).
 const STEP := 7.0
 ## Pipe model exponent: r_parent^E = sum of r_child^E.
@@ -40,6 +42,12 @@ static func grow(p_def: AncientTreeDef) -> Array:
 ## Height of the crotch's middle (the fork) over the foot.
 static func fork_y(p_def: AncientTreeDef) -> float:
 	return p_def.crown_height - p_def.floor_thickness
+
+
+## Rounding of the crown floor's rim (m): the floor is flat out to
+## floor_radius minus this.
+static func floor_rim(p_def: AncientTreeDef) -> float:
+	return minf(FLOOR_RIM, p_def.floor_thickness)
 
 
 ## Trunk radius at height `y` over the foot (the leader's over the fork).
@@ -78,9 +86,11 @@ func _grow() -> void:
 		var end := out * (def.trunk_radius + def.root_reach) + Vector3(0, -SINK - 2.0, 0)
 		_capsule(start, mid, def.root_radius * 1.3, def.root_radius)
 		_capsule(mid, end, def.root_radius, def.root_radius * 0.35)
-	# The crotch: its top is the crown floor.
-	parts.append([AncientTreeShape.Kind.ELLIPSOID, Vector3(0, top, 0),
-			Vector3(def.floor_radius, def.floor_thickness, def.floor_radius), 0.0, 0.0])
+	# The crotch: a flat-topped disc whose top is the crown floor, flat out to
+	# its rim so any kind's nest fits (a dome left too little flat room round
+	# a fir's leader).
+	parts.append([AncientTreeShape.Kind.DISC, Vector3(0, top, 0),
+			Vector3(def.floor_radius, def.floor_thickness, floor_rim(def)), 0.0, 0.0])
 	# Main limbs round the fork (a fir's are its lowest whorl).
 	var limb_r := def.fork_radius / pow(float(maxi(def.limbs, 1)), 1.0 / PIPE)
 	if leader:

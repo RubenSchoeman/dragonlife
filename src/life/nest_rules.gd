@@ -10,6 +10,9 @@ extends RefCounted
 const MIN_QUALITY := 0.5
 ## The shelter line's text in an ancient tree's crown.
 const IN_TREE := "in an ancient tree's crown"
+## The land, warmth and water lines' text in the crown of an ancient tree of
+## the species' own land.
+const OWN_TREE := "its own land's ancient tree"
 ## How far outside the wanted range a value still scores above 0.
 const TEMPERATURE_MARGIN := 0.3
 const ENCLOSURE_MARGIN := 0.3
@@ -50,10 +53,19 @@ static func wanted_biomes(def: NestDef, species: DragonDef) -> Array[StringName]
 static func report(def: NestDef, species: DragonDef, s: NestSurvey) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var biomes := wanted_biomes(def, species)
+	# The crown of an ancient tree of the species' own land: a home for it
+	# whatever the land round the tree is like (owner request 2026-12-30;
+	# docs/design/ancient_trees.md, "Nests in every kind's tree").
+	var own_tree := in_own_tree(def, species, s)
 	if not biomes.is_empty():
-		var ok := biomes.has(s.biome)
-		out.append(_line("Land", 1.0 if ok else 0.0, String(s.biome) if ok else "%s: wants %s" % [s.biome, " or ".join(PackedStringArray(biomes))]))
-	if def.temperature_min > -50.0 or def.temperature_max < 50.0:
+		if own_tree:
+			out.append(_line("Land", 1.0, "%s (%s)" % [s.tree_biome, OWN_TREE]))
+		else:
+			var ok := biomes.has(s.biome)
+			out.append(_line("Land", 1.0 if ok else 0.0, String(s.biome) if ok else "%s: wants %s" % [s.biome, " or ".join(PackedStringArray(biomes))]))
+	if own_tree and (def.temperature_min > -50.0 or def.temperature_max < 50.0):
+		out.append(_line("Warmth", 1.0, OWN_TREE))
+	elif def.temperature_min > -50.0 or def.temperature_max < 50.0:
 		var score := range_score(s.temperature, def.temperature_min, def.temperature_max, TEMPERATURE_MARGIN)
 		var text := "%.2f" % s.temperature
 		if score < 1.0:
@@ -85,7 +97,9 @@ static func report(def: NestDef, species: DragonDef, s: NestSurvey) -> Array[Dic
 		elif s.flatness > def.flatness_max * FLAT_SHARE:
 			text = "a little uneven (%.1f m)" % s.flatness
 		out.append(_line("Flatness", score, text))
-	if def.water_max < NestSurvey.WATER_LIMIT * 4.0:
+	if own_tree and def.water_max < NestSurvey.WATER_LIMIT * 4.0:
+		out.append(_line("Water", 1.0, OWN_TREE))
+	elif def.water_max < NestSurvey.WATER_LIMIT * 4.0:
 		var score := range_score(s.water, 0.0, def.water_max, def.water_max * WATER_MARGIN)
 		var text := "%.0f m away" % s.water
 		if is_inf(s.water):
@@ -94,6 +108,16 @@ static func report(def: NestDef, species: DragonDef, s: NestSurvey) -> Array[Dic
 			text = "too far (%.0f m, wants %.0f m)" % [s.water, def.water_max]
 		out.append(_line("Water", score, text))
 	return out
+
+
+## Whether the survey's spot is in the crown of an ancient tree growing in
+## one of the biomes a nest of `species` may be in (any tree when it may be
+## in any biome): its land, warmth and water count as met.
+static func in_own_tree(def: NestDef, species: DragonDef, s: NestSurvey) -> bool:
+	if not s.in_ancient_tree:
+		return false
+	var biomes := wanted_biomes(def, species)
+	return biomes.is_empty() or biomes.has(s.tree_biome)
 
 
 ## How far water must be looked for to score a spot for `def`.

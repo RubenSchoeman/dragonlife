@@ -52,7 +52,7 @@ Climate decides the biome: hot and dry land is desert, wet lowland is swamp, hig
 
 ## Ancient trees
 
-Here and there stands an **ancient tree**, far bigger than any other and bare of leaves: a trunk 25–40 m thick on buttress roots, great limbs forking out 60–110 m, and at the fork about 140 m up a broad crotch to land and nest on, higher than any arrow or catapult stone can reach (only a human's crossbow can). Each biome has its own kind: elder oak (forest), great oak (plains), giant fir (snow peaks), banyan (coast), bald cypress (swamp), ashen giant (volcanic highlands) and baobab (desert). They are rare: about one every 5 km² of land.
+Here and there stands an **ancient tree**, far bigger than any other and bare of leaves: a trunk 25–40 m thick on buttress roots, great limbs forking out 60–110 m, and at the fork about 140 m up a broad, flat crown floor to land and nest on (each species can nest in the trees of its own land, see [Nests](nests-and-family.md)), higher than any arrow or catapult stone can reach (only a human's crossbow can). Each biome has its own kind: elder oak (forest), great oak (plains), giant fir (snow peaks), banyan (coast), bald cypress (swamp), ashen giant (volcanic highlands) and baobab (desert). They are rare: about one every 5 km² of land.
 
 An ancient tree is part of the ground: you can land in its crotch and on its limbs, and dig into its trunk. Plants do not grow round its foot and roads go round it. The first time a kind of tree comes into view it may take a few seconds to appear.
 
@@ -64,7 +64,7 @@ An ancient tree is part of the ground: you can land in its crotch and on its lim
 | **Banyan** | Coast (70 % of 1 km squares) | 136 m | 172 m | 95 m | 0.7 m/s (3 min to the crown) |
 | **Baobab** | Desert (12 % of 1 km squares) | 136 m | 174 m | 58 m | 0.7 m/s (3 min to the crown) |
 | **Elder oak** | Forest (20 % of 1 km squares) | 140 m | 189 m | 95 m | 0.7 m/s (3 min to the crown) |
-| **Giant fir** | Snow peaks (10 % of 1 km squares) | 139 m | 213 m | 59 m | 0.7 m/s (3 min to the crown) |
+| **Giant fir** | Snow peaks (10 % of 1 km squares) | 140 m | 213 m | 59 m | 0.7 m/s (3 min to the crown) |
 | **Great oak** | Plains (20 % of 1 km squares) | 136 m | 182 m | 109 m | 0.7 m/s (3 min to the crown) |
 <!-- /table -->
 

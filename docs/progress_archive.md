@@ -2,6 +2,15 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `feature/tree-crown-nests` (2026-12-30, from `staging`, owner request)
+
+Merged into `staging` by PR #42. Owner: "The giant fir has no place at the top to make a nest. We need to flatten out the top and make it that dragon can nest in it. All dragons must be able to nest in their specific biome ancient tree." Design: docs/design/ancient_trees.md, "Nests in every kind's tree"; decision: docs/DECISIONS.md, "Nests in every kind's ancient tree".
+
+- [x] Crown floor a flat disc (`AncientTreeShape.Kind.DISC`, `VERSION` 4) instead of the ellipsoid's dome; giant fir `floor_radius` 22 m, its floor point halfway out the ring round the leader. Flat spots (1 m grid): giant fir 12 → 736, the others about the same or more; every crown spot 0.03–0.30 m uneven (was 2.6 m on the fir).
+- [x] In a tree of the species' own land, land, warmth and water count as met (`NestRules.in_own_tree`, `NestSurvey.tree_biome`): 46 of 46 trees nestable over 19 × 19 cells of seed 1 and of the owner's world (before: water dragons' banyans and cypresses with no water near, volcanic ashen giants too cold and dry).
+- [x] A cat climbs down the side it came up (`ClimbRules.npc_descend` takes its foot): `test_cat_climb` found the way down through a buttress root once the crotch was no longer deep wood.
+- Checked: 1609 unit tests, scenarios `tree_nest_kinds` (new, full world), `tree_nest`, `ancient_tree`, `tree_kinds`, `human_climb`, `tree_raid`, `nest_build`, `cat_climb`, `--tag smoke`, wiki. Run from a separate worktree with `DRAGONLIFE_BASH_TESTS=1` (the main checkout held uncommitted `fix/rain-sound` work), owner's choice.
+
 ## Branch `fix/rain-sound` (2026-12-30, from `staging`, owner request)
 
 Merged into `staging` by PR #41 (2026-12-30), after the owner's play-test ("That is better"). Owner: "The rain is too loud and also annoying. Improve that." Design: docs/design/polish.md "Ambience"; decision: docs/DECISIONS.md "Rain sound".
@@ -10,7 +19,8 @@ Merged into `staging` by PR #41 (2026-12-30), after the owner's play-test ("That
 - [x] Owner play-test 2026-12-30, "sounds better but a little sharp": the patter has a low body layer, its drops are lower (2.2 kHz / 1.1 kHz / 500 Hz, was 3 / 1.5 / 0.7) and the small ones softer.
 - [x] SoundSynth wave `drops` (`density`, `drop_decay`), checked by `SoundDef.problems`.
 - Probed live: rain weather on the test level: rain 0.60, downpour 0; storm: downpour 0.70; cave level 46 m down in rain: was 0.09, now 0. Checked: unit tests (1608), `ambience`, `sounds`, `storm` (flaky once under load on landing, passed alone).
- (2026-12-30, from `staging`, owner request)
+
+## Branch `feature/wind-sound` (2026-12-30, from `staging`, owner request)
 
 Merged into `staging` by PR #40 (2026-12-30), after the owner's play-test ("That is better"). Owner: "the sound of the wind is very noisy and becomes annoying… stop in caves and become more noisier the faster the wind travels past the dragon… in the storm event louder and stormier… keep game performance in mind." Design: docs/design/polish.md "Ambience"; decision: docs/DECISIONS.md "Wind sound".
 

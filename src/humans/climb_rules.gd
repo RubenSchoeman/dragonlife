@@ -138,9 +138,13 @@ static func npc_climb(site: AncientTreeSite, pos: Vector3, dt: float, speed: flo
 
 ## The way down (a cat's): in from the crown floor to the trunk's side by
 ## the top, then straight down that side at `speed` m/s to `ground` (world
-## height).
-static func npc_descend(site: AncientTreeSite, pos: Vector3, dt: float, speed: float, ground: float) -> Vector3:
-	var local := site.to_local(pos)
+## height). With `foot` (world), down the side that foot is on: the line it
+## came up by (the crown spot it rested on may be round the trunk from it).
+static func npc_descend(site: AncientTreeSite, pos: Vector3, dt: float, speed: float, ground: float,
+		foot := Vector3.INF) -> Vector3:
+	var local := site.to_local(pos if foot == Vector3.INF else foot)
+	if foot != Vector3.INF:
+		local.y = site.to_local(pos).y
 	var side := Vector2(local.x, local.z)
 	side = side.normalized() if side.length() > 0.01 else Vector2(1.0, 0.0)
 	var bottom := ground - site.foot.y
