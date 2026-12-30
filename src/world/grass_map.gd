@@ -118,6 +118,16 @@ func block_info(block: Vector2i) -> Dictionary:
 	return _blocks.get(block, {})
 
 
+## Every ready block's tiles for GrassLayer.list_tiles: block -> [tiles, hmin,
+## hmax]. A copy: a worker may read it while blocks come, go and change.
+func tile_blocks() -> Dictionary:
+	var out := {}
+	for b: Vector2i in _blocks:
+		var info: Dictionary = _blocks[b]
+		out[b] = [info["tiles"], info["hmin"], info["hmax"]]
+	return out
+
+
 func ready_count() -> int:
 	return _blocks.size()
 

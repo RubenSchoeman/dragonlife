@@ -179,3 +179,35 @@ func test_plains_grow_long_grass_in_patches() -> void:
 	assert_between(float(tall) / n, 0.2, 0.7, "long grass in patches (%d of %d)" % [tall, n])
 	assert_gt(float(short) / n, 0.15, "short grass between the patches (%d of %d)" % [short, n])
 	assert_lt(float(bare) / n, 0.1, "the between grass is sparse, not gone")
+
+
+## Tile lists (worked out on a worker thread): tiles with grass in reach, each
+## in its sector and at its distance's detail level, none past the reach.
+func test_list_tiles() -> void:
+	var full := PackedFloat32Array()
+	full.resize(GrassMap.TILES_PER_BLOCK * GrassMap.TILES_PER_BLOCK)
+	full.fill(1.0)
+	var one := PackedFloat32Array()
+	one.resize(full.size())
+	one[0] = 0.5
+	var blocks := {
+		Vector2i(0, 0): [full, 0.0, 4.0],
+		Vector2i(-1, 0): [one, 1.0, 2.0],  # one grassy tile, corner at (-64, 0)
+		Vector2i(20, 0): [full, 0.0, 0.0],  # past the reach
+	}
+	var out := GrassLayer.list_tiles(blocks, Vector3(8.0, 3.0, 8.0), 400.0)
+	assert_eq(out["tiles"], full.size() + 1, "every grassy tile in reach, once")
+	var plants := 0
+	var here := 0
+	for key: Vector3i in out["lists"]:
+		var buf: PackedFloat32Array = out["lists"][key]
+		plants += buf.size() / 12
+		assert_true(out["heights"].has(Vector2i(key.x, key.y)), "its sector has heights")
+		if key == Vector3i(0, 0, 0):
+			here = buf.size() / 12
+	assert_eq(plants, out["tiles"], "one transform a tile")
+	assert_gt(here, 0, "full detail where the camera is")
+	var far: PackedFloat32Array = out["lists"][Vector3i(-1, 0, GrassRules.level_for(56.0))]
+	assert_almost_eq(far[3], 64.0, 0.001, "placed from its sector's corner")
+	assert_eq(out["heights"][Vector2i(0, 0)], Vector2(0.0, 4.0))
+	assert_eq(GrassLayer.list_tiles(blocks, Vector3(8.0, 900.0, 8.0), 400.0)["tiles"], 0, "nothing drawn from high up")
