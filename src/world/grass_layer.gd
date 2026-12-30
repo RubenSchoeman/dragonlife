@@ -131,10 +131,13 @@ func update_focus(cam: Vector3, delta: float) -> void:
 	var t := Time.get_ticks_usec()
 	_time += delta
 	map.update(cam)
+	PerfStats.since(&"grass_map", t)
 	if map.version != _last_version or _last_cam == Vector3.INF or cam.distance_to(_last_cam) > REDO_DISTANCE:
 		_last_version = map.version
 		_last_cam = cam
+		var t_tiles := Time.get_ticks_usec()
 		_redo_tiles(cam)
+		PerfStats.since(&"grass_tiles", t_tiles)
 	var w := wind.at(_time)
 	_material.set_shader_parameter(&"wind", w)
 	_material.set_shader_parameter(&"wind_time", _time)

@@ -155,7 +155,13 @@ static func paint_trees(p_trees: Array[AncientTreeSite], origin: Vector2) -> Dic
 
 
 func _build_in_thread(p_center: Vector2, p_trees: Array[AncientTreeSite]) -> void:
-	_apply.call_deferred(build_data(shape, biomes, p_center, p_trees, woods))
+	_apply_timed.call_deferred(build_data(shape, biomes, p_center, p_trees, woods))
+
+
+func _apply_timed(data: Dictionary) -> void:
+	var t := Time.get_ticks_usec()
+	_apply(data)
+	PerfStats.since(&"later_world_map", t)
 
 
 func _apply(data: Dictionary) -> void:

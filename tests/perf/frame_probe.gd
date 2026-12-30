@@ -10,11 +10,19 @@ extends Node
 ## They add up to the frame. Beside them: the renderer's own CPU and GPU
 ## time and the parts PerfStats measures.
 
+## The PerfStats parts that run in `process`, each once (not those inside
+## another). `process` less these is `native`: the voxel engine's main-thread
+## work and anything not measured. Parts named later_* run in `deferred`.
+const PROCESS_PARTS: Array[StringName] = [&"world_focus", &"sky", &"clouds", &"weather", &"forest_fog", &"cave_sense",
+		&"ancient_trees", &"castles", &"farms", &"roads", &"items", &"animal_views", &"dragon_anim", &"dragon_pose", &"dragon_sounds",
+		&"ambience", &"music", &"hud"]
 const STEPS: Array[String] = ["process", "deferred", "draw", "physics", "other"]
 
 ## One entry a frame: {"ms", the STEPS in ms, "cpu_render", "gpu", "ticks", "parts"}.
 var frames: Array[Dictionary] = []
 var recording := false
+## The voxel terrain, for its own main-thread times (null: none).
+var terrain: VoxelLodTerrain
 
 var _first := Marker.new()
 var _last := Marker.new()
@@ -74,7 +82,13 @@ func _on_frame() -> void:
 		var draw := _post_draw - _pre_draw
 		var total := now - _start
 		var top := {}
+		var scripts := 0
+		var later := 0
 		for part: StringName in parts:
+			if PROCESS_PARTS.has(part):
+				scripts += int(parts[part])
+			elif String(part).begins_with("later_"):
+				later += int(parts[part])
 			if int(parts[part]) >= 300:
 				top[part] = snappedf(int(parts[part]) / 1000.0, 0.01)
 		frames.append({
@@ -86,11 +100,32 @@ func _on_frame() -> void:
 			"other": (total - process - deferred - draw - physics) / 1000.0,
 			"cpu_render": RenderingServer.viewport_get_measured_render_time_cpu(rid) + RenderingServer.get_frame_setup_time_cpu(),
 			"gpu": RenderingServer.viewport_get_measured_render_time_gpu(rid),
+			"scripts": scripts / 1000.0,
+			"native": (process - scripts) / 1000.0,
+			"later": later / 1000.0,
 			"ticks": _ticks,
 			"parts": top,
+			"voxel": _voxel_times(),
 		})
 	_ticks = 0
 	_start = now
+
+
+## What the voxel terrain says its own last update took (ms, 0.2 or more),
+## and the blocks waiting for work.
+func _voxel_times() -> Dictionary:
+	var out := {}
+	if terrain == null:
+		return out
+	var st: Dictionary = terrain.get_statistics()
+	for k: String in st:
+		if st[k] is int or st[k] is float:
+			if k.begins_with("time_"):
+				if float(st[k]) >= 200.0:
+					out[k.trim_prefix("time_")] = snappedf(float(st[k]) / 1000.0, 0.01)
+			elif float(st[k]) > 0.0:
+				out[k] = st[k]
+	return out
 
 
 ## Averages, percentiles and the slowest frames of `list`.
@@ -122,7 +157,7 @@ static func summary(list: Array[Dictionary], limit_ms: float = 16.7) -> Dictiona
 	out["over_33_per_s"] = snappedf(over_33 / (total / 1000.0), 0.01)
 	out["gpu_p95_ms"] = snappedf(gpu[int(n * 0.95)], 0.01)
 	var keys: Array[String] = STEPS.duplicate()
-	keys.append_array(["cpu_render", "gpu"])
+	keys.append_array(["scripts", "native", "later", "cpu_render", "gpu"])
 	var slow: Array[Dictionary] = list.filter(func(f: Dictionary) -> bool: return f["ms"] > limit_ms)
 	for key in keys:
 		out["avg_" + key] = _mean(list, key)

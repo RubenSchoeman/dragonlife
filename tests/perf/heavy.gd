@@ -21,6 +21,8 @@ const ROUTE_DIR := Vector3(0.8, 0.0, 0.6)
 var probe := FrameProbe.new()
 var _args := {}
 var _off := PackedStringArray()
+## Called every frame, also while things load (keeps a dragon flying).
+var _each_frame := Callable()
 
 
 func timeout_seconds() -> float:
@@ -46,6 +48,9 @@ func run() -> void:
 		check(false, "This measures drawing: it needs a renderer (tools/perf_heavy.sh)")
 		return
 	add_child(probe)
+	probe.terrain = world().terrain
+	note("voxel_terrain_stats", world().terrain.get_statistics())
+	note("voxel_engine_stats", VoxelEngine.get_stats())
 	_use_options()
 	DebugConsole.execute("creative on")
 	DebugConsole.execute("weather clear now")
@@ -60,14 +65,21 @@ func run() -> void:
 	check(true, "measured")
 
 
+func _process(delta: float) -> void:
+	if _each_frame.is_valid():
+		_each_frame.call(delta)
+
+
 func _use_options() -> void:
 	var o := GameOptions.active().copy()
+	o.window_mode = "fullscreen"
 	o.view_distance = str(_args.get("view", "1.5")).to_float()
 	o.tree_distance = int(_args.get("trees", "3072"))
 	o.quality = str(_args.get("quality", "high"))
 	o.vsync = _args.has("vsync")
 	get_tree().root.msaa_3d = Viewport.MSAA_DISABLED if _off.has("msaa") else o.msaa()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if o.vsync else DisplayServer.VSYNC_DISABLED)
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
 	Engine.max_fps = 0
 	GameOptions.set_active(o)
 	var w := world()
@@ -94,7 +106,7 @@ func _use_options() -> void:
 	if _off.has("hud"):
 		main().hud.visible = false
 	note("options", {"view": o.view_distance, "trees": o.tree_distance, "quality": o.quality, "vsync": o.vsync,
-			"window": get_tree().root.size, "off": _off})
+			"off": _off})
 
 
 ## Back to a clear day with nothing going on.
@@ -102,7 +114,7 @@ func _calm() -> void:
 	DebugConsole.execute("storm stop")
 	DebugConsole.execute("weather clear now")
 	DebugConsole.execute("fog auto")
-	DebugConsole.execute("fire out")
+	DebugConsole.execute("fire clear")
 	DebugConsole.execute("time 10")
 
 
@@ -156,25 +168,31 @@ func _storm() -> void:
 	await _measure("storm", 30.0, _fly.bind(40.0))
 
 
-## A dragon circling an awake castle with its farms.
+## A dragon circling an awake castle (the big style) with its farms, close
+## enough that the archers and catapults fight it.
 func _castle() -> void:
 	main().set_freecam(false)
-	note("castle_said", DebugConsole.execute("tpcastle nearest above"))
 	var d := dragon()
-	var site := world().castle_sites().nearest(d.global_position)
+	var site: CastleSite = null
+	for s in world().castle_sites().near(d.global_position, 9000.0):
+		if s.def.id == &"castle" and (site == null or CastleSites.flat(s.centre, d.global_position) < CastleSites.flat(site.centre, d.global_position)):
+			site = s
+	check(site != null, "A big castle within 9 km")
 	if site == null:
-		check(false, "A castle to look at")
 		return
 	var c := site.centre
-	d.global_position = c + Vector3(110.0, 70.0, 0.0)
-	await _measure("castle", 30.0, func(_dt: float) -> void:
+	main().session.teleport_local(c + Vector3(100.0, 60.0, 0.0))
+	_each_frame = func(_dt: float) -> void:
 		var flat := Vector2(d.global_position.x - c.x, d.global_position.z - c.z)
-		# Tangent, pulled in when too far out.
-		var want := flat.orthogonal().normalized() - flat.normalized() * clampf((flat.length() - 110.0) / 60.0, -0.8, 0.8)
+		# Round it, pulled in when too far out; the camera looks at the castle.
+		var want := flat.orthogonal().normalized() - flat.normalized() * clampf((flat.length() - 100.0) / 40.0, -0.8, 1.5)
 		d.input.look_yaw = atan2(-want.x, -want.y)
-		main().dragon_camera.yaw = d.input.look_yaw + 0.9
+		main().dragon_camera.yaw = atan2(flat.x, flat.y)
 		d.input.move = Vector2(0.0, 1.0)
-		d.input.flap = d.global_position.y < c.y + 70.0)
+		d.input.flap = d.global_position.y < c.y + 55.0
+	await _measure("castle", 30.0, func(_dt: float) -> void: pass)
+	note("castle_distance_m", snappedf(CastleSites.flat(d.global_position, c), 1.0))
+	_each_frame = Callable()
 	d.input.clear()
 	note("castle_garrison", DebugConsole.execute("garrison"))
 
@@ -202,12 +220,12 @@ func _wildfire() -> void:
 	var d := dragon()
 	await wait_for_ground(d.global_position.x, d.global_position.z)
 	await wait_seconds(3.0)
-	for dist in [15, 30, 45, 60]:
-		DebugConsole.execute("fire tree %d" % dist)
-		DebugConsole.execute("fire ground %d" % dist)
 	main().dragon_camera.yaw = d.heading()
 	await _settle()
-	await wait_seconds(25.0)  # it spreads
+	DebugConsole.execute("fire spread 6")
+	for dist in range(10, 100, 6):
+		DebugConsole.execute("fire tree %d" % dist)
+	await wait_seconds(20.0)  # it spreads
 	await _measure("wildfire", 20.0, func(_dt: float) -> void: pass, false)
 	note("wildfire_said", DebugConsole.execute("fire"))
 
@@ -301,13 +319,15 @@ func _measure(label: String, seconds: float, steer: Callable, settle: bool = tru
 		prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 	var out := FrameProbe.summary(probe.end())
 	out["loaded_first"] = steady
+	out["window"] = str(DisplayServer.window_get_size())
 	out["load_s"] = snappedf(load_s, 0.1)
 	out["draw_calls"] = roundi(draws / n)
 	out["primitives"] = roundi(prims / n)
 	out["video_mb"] = roundi(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)
 	out["nodes"] = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	out["mesh_blocks"] = w.terrain.debug_get_mesh_block_count()
-	out["animals"] = main().session.fauna.sim.creatures.size()
+	var sim := main().session.fauna.sim
+	out["animals"] = sim.creatures.size() if sim != null else -1  # a client has none
 	out["npc_dragons"] = main().session.npcs.size()
 	if w.flora_layer != null:
 		out["tree_multimeshes"] = w.flora_layer.tier_stats(1).nodes
@@ -320,12 +340,12 @@ func _measure(label: String, seconds: float, steer: Callable, settle: bool = tru
 		await screenshot(label)
 
 
-## The ten heaviest parts: name -> [ms a second, worst call in ms].
+## The heaviest parts: name -> [ms a second, worst call in ms].
 func _top_parts() -> Dictionary:
 	var r := PerfStats.report()
 	var names := r.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return r[a]["ms_per_s"] > r[b]["ms_per_s"])
 	var out := {}
-	for name: String in names.slice(0, 10):
+	for name: String in names.slice(0, 24):
 		out[name] = [r[name]["ms_per_s"], snappedf(r[name]["max_us"] / 1000.0, 0.01)]
 	return out

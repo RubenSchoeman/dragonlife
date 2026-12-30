@@ -49,7 +49,10 @@ func _ready() -> void:
 	_canvas.name = "Canvas"
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_canvas.draw.connect(_draw_hud)
+	_canvas.draw.connect(func() -> void:
+		var t := Time.get_ticks_usec()
+		_draw_hud()
+		PerfStats.since(&"later_hud_draw", t))
 	add_child(_canvas)
 
 
