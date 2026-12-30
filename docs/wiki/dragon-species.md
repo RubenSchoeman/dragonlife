@@ -31,7 +31,7 @@ Food and water times are for an adult standing still. Busy dragons empty them fa
 <!-- table:species_life -->
 | Species | Home biomes | Ability | Refills the ability bar (per portion) | Mother brings | Young eat | Egg keeps warm alone |
 |---|---|---|---|---|---|---|
-| **Earth dragon** | Forest, Plains | Rock spit | Boar meat (+25), Crystal (+18) | Boar meat | Boar meat | 1.5 h |
+| **Earth dragon** | Forest, Plains, Redwood forest | Rock spit | Boar meat (+25), Crystal (+18) | Boar meat | Boar meat | 1.5 h |
 | **Fire dragon** | Volcanic highlands, Desert | Fire breath | Lizard meat (+120), Fire peppers (+12) | Lizard meat | Lizard meat | 1 h, warmed by its breath |
 | **Ice dragon** | Snow peaks | Frost breath | Goat meat (+45), Frost berries (+12) | Goat meat | Goat meat | 3 h |
 | **Water dragon** | Coast, Swamp | Water jet | Fish (+100), Reed shoots (+15) | Fish | Fish | 1.2 h |

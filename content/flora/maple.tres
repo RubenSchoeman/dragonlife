@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FloraDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/flora_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"maple"
+display_name = "Maple"
+kind = &"dome"
+color_primary = Color(0.74, 0.33, 0.12, 1)
+color_secondary = Color(0.34, 0.25, 0.18, 1)
+scale_min = 1.4
+scale_max = 2.4
+draw_distance = 640.0
+max_slope = 0.7
+climbable = true
+trunk_height = 3.6
+gives = &"stick"
+gives_count = 1.0
+flammability = 0.6
+burn_seconds = 40.0

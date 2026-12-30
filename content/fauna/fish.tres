@@ -38,6 +38,7 @@ habitats = {
 &"coast": 60.0,
 &"swamp": 40.0,
 &"forest": 20.0,
+&"redwood": 20.0,
 &"plains": 20.0,
 &"snow": 10.0
 }

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FloraDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/flora_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"vine_oak"
+display_name = "Vine oak"
+kind = &"vine_tree"
+color_primary = Color(0.19, 0.41, 0.16, 1)
+color_secondary = Color(0.31, 0.25, 0.17, 1)
+scale_min = 1.8
+scale_max = 3.0
+draw_distance = 640.0
+max_slope = 0.7
+climbable = true
+trunk_height = 4.2
+gives = &"stick"
+gives_count = 1.0
+flammability = 0.5
+burn_seconds = 45.0

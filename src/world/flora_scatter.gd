@@ -84,7 +84,7 @@ static func scatter(shape: TerrainShape, biomes: BiomeSet, flora: FloraSet, defs
 				continue  # cave mouth
 			if _on_castle(castles, x, z) or _on_farm(farms, x, z) or _on_tree(trees, x, z):
 				continue
-			if not road_bits.is_empty() and _on_road(road_bits, x, z):
+			if not road_bits.is_empty() and _on_road(road_bits, x, z, _trunk_extra(def, size)):
 				size = 0.0
 			plants.append(x)
 			plants.append(h - def.sink * size)
@@ -205,13 +205,19 @@ static func _road_segments(roads: Array[RoadEdge], rect: Rect2) -> PackedFloat32
 	return out
 
 
-static func _on_road(bits: PackedFloat32Array, x: float, z: float) -> bool:
+## How much further a giant tree keeps off a road (m), so its trunk does not
+## stand in it; 0 for trees up to scale 3.
+static func _trunk_extra(def: FloraDef, size: float) -> float:
+	return maxf(size - 3.0, 0.0) * FloraFinder.TRUNK_RADIUS if def.climbable else 0.0
+
+
+static func _on_road(bits: PackedFloat32Array, x: float, z: float, extra: float = 0.0) -> bool:
 	var q := Vector2(x, z)
 	for i in range(0, bits.size(), 5):
 		var a := Vector2(bits[i], bits[i + 1])
 		var ab := Vector2(bits[i + 2], bits[i + 3]) - a
 		var t := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
-		if q.distance_squared_to(a + ab * t) <= bits[i + 4] * bits[i + 4]:
+		if q.distance_squared_to(a + ab * t) <= (bits[i + 4] + extra) * (bits[i + 4] + extra):
 			return true
 	return false
 

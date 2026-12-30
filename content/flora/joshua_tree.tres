@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FloraDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/flora_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"joshua_tree"
+display_name = "Joshua tree"
+kind = &"joshua"
+color_primary = Color(0.42, 0.52, 0.28, 1)
+color_secondary = Color(0.45, 0.36, 0.25, 1)
+scale_min = 1.0
+scale_max = 1.8
+draw_distance = 640.0
+max_slope = 0.5
+climbable = true
+trunk_height = 3.0
+gives = &"stick"
+gives_count = 1.0
+flammability = 0.6
+burn_seconds = 30.0

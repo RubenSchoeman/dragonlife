@@ -9,13 +9,14 @@ Each world is made from its **seed**: the same seed always gives the same mounta
 <!-- table:biomes -->
 | Biome | Plants (most first) | Animals (most first) | Home of | Grass |
 |---|---|---|---|---|
-| **Plains** | Bush, Berry bush, Boulder, Crystal outcrop, Oak | Rabbit, Deer, Fish, Horse, Wolf, Leopard | Earth dragon | 1.3 m tall in patches (45 % of the ground), 0.4 m between |
-| **Forest** | Pine, Bush, Oak, Berry bush, Boulder, Crystal outcrop | Deer, Rabbit, Fish, Boar, Wolf, Leopard, Black panther | Earth dragon | 100 %, 0.6 m tall |
-| **Swamp** | Reed, Swamp tree, Bush, Dead tree, Berry bush | Fish, Boar, Black panther | Water dragon | — |
-| **Desert** | Dry bush, Boulder, Cactus, Fire pepper bush | Sand lizard, Leopard | Fire dragon | — |
-| **Coast** | Reed, Palm, Boulder | Fish | Water dragon | — |
-| **Snow peaks** | Boulder, Snow pine, Frost berry bush | Mountain goat, Rabbit, Fish, Wolf, Snow leopard | Ice dragon | — |
-| **Volcanic highlands** | Basalt rock, Fire pepper bush, Dead tree | Sand lizard | Fire dragon | — |
+| **Plains** | Bush, Berry bush, Boulder, Crystal outcrop, Oak, Poplar, Wild cherry | Rabbit, Deer, Fish, Horse, Wolf, Leopard | Earth dragon | 1.3 m tall in patches (45 % of the ground), 0.4 m between |
+| **Forest** | Bush, Pine, Oak, Berry bush, Birch, Maple, Vine oak, Boulder, Crystal outcrop | Deer, Rabbit, Fish, Boar, Wolf, Leopard, Black panther | Earth dragon | 100 %, 0.6 m tall |
+| **Redwood forest** | Bush, Redwood, Berry bush, Vine oak, Pine, Boulder, Maple, Crystal outcrop | Deer, Rabbit, Fish, Boar, Wolf, Leopard, Black panther | Earth dragon | 60 %, 0.7 m tall |
+| **Swamp** | Reed, Bush, Swamp tree, Vine cypress, Berry bush, Dead tree, Willow | Fish, Boar, Black panther | Water dragon | — |
+| **Desert** | Dry bush, Boulder, Cactus, Joshua tree, Fire pepper bush, Acacia | Sand lizard, Leopard | Fire dragon | — |
+| **Coast** | Reed, Mangrove, Palm, Boulder, Stone pine | Fish | Water dragon | — |
+| **Snow peaks** | Boulder, Frost berry bush, Snow pine, Snowy spruce, Frost birch | Mountain goat, Rabbit, Fish, Wolf, Snow leopard | Ice dragon | — |
+| **Volcanic highlands** | Basalt rock, Fire pepper bush, Charred pine, Dead tree, Ember tree | Sand lizard | Fire dragon | — |
 <!-- /table -->
 
 **Grass** grows thick in the forest: low, chunky blades out to about 400 m. On the plains it grows **long** (over a metre, straw-tipped) in patches with short, sparse grass between them; the patches lie in the same places in every game of a world. It sways as gusts of wind run across it, and it bends away from dragons: one standing on it flattens it a little, one running or flying low and fast parts it round its body, and wing beats close to the ground blow it outward in rings. The grass is only a look: every machine draws its own from the world's seed, so it costs nothing on the network, and it neither hides animals nor slows anyone. Turn it off with the console (`grass off`) if your graphics card struggles; the view distance option sets how far it reaches.
@@ -27,22 +28,38 @@ Climate decides the biome: hot and dry land is desert, wet lowland is swamp, hig
 <!-- table:flora -->
 | Plant | Grows in (most first) | Eat (hold F) | Claw it for (right mouse) | Cling to it |
 |---|---|---|---|---|
+| **Acacia** | Desert | — | 1 × stick | yes |
 | **Basalt rock** | Volcanic highlands | — | — |  |
-| **Berry bush** | Forest, Swamp, Plains | 3 × berries, regrows in 5 min | — |  |
-| **Boulder** | Snow peaks, Desert, Plains, Forest, Coast | — | — |  |
-| **Bush** | Forest, Swamp, Plains | — | 1 × dry grass |  |
+| **Berry bush** | Forest, Redwood forest, Swamp, Plains | 3 × berries, regrows in 5 min | — |  |
+| **Birch** | Forest | — | 1 × stick | yes |
+| **Boulder** | Snow peaks, Desert, Plains, Forest, Redwood forest, Coast | — | — |  |
+| **Bush** | Redwood forest, Forest, Swamp, Plains | — | 1 × dry grass |  |
 | **Cactus** | Desert | 2 × cactus pulp, regrows in 10 min | — |  |
-| **Crystal outcrop** | Plains, Forest | 2 × crystal, regrows in 10 min | — |  |
+| **Charred pine** | Volcanic highlands | — | 3 × stick | yes |
+| **Crystal outcrop** | Plains, Forest, Redwood forest | 2 × crystal, regrows in 10 min | — |  |
 | **Dead tree** | Swamp, Volcanic highlands | — | 4 × stick | yes |
 | **Dry bush** | Desert | — | 3 × dry grass |  |
+| **Ember tree** | Volcanic highlands | — | 1 × stick | yes |
 | **Fire pepper bush** | Volcanic highlands, Desert | 3 × fire peppers, regrows in 6.7 min | — |  |
 | **Frost berry bush** | Snow peaks | 3 × frost berries, regrows in 6.7 min | — |  |
+| **Frost birch** | Snow peaks | — | 1 × stick | yes |
+| **Joshua tree** | Desert | — | 1 × stick | yes |
+| **Mangrove** | Coast | — | 1 × stick | yes |
+| **Maple** | Forest, Redwood forest | — | 1 × stick | yes |
 | **Oak** | Forest, Plains | — | 1 × stick | yes |
 | **Palm** | Coast | — | 1 × stick | yes |
-| **Pine** | Forest | — | 1 × stick | yes |
+| **Pine** | Forest, Redwood forest | — | 1 × stick | yes |
+| **Poplar** | Plains | — | 1 × stick | yes |
+| **Redwood** | Redwood forest | — | 3 × stick | yes |
 | **Reed** | Swamp, Coast | 2 × reed shoots, regrows in 6.7 min | 1 × dry grass |  |
 | **Snow pine** | Snow peaks | — | 1 × stick | yes |
+| **Snowy spruce** | Snow peaks | — | 1 × stick | yes |
+| **Stone pine** | Coast | — | 1 × stick | yes |
 | **Swamp tree** | Swamp | — | 1 × stick | yes |
+| **Vine cypress** | Swamp | — | 1 × stick | yes |
+| **Vine oak** | Redwood forest, Forest | — | 1 × stick | yes |
+| **Wild cherry** | Plains | — | 1 × stick | yes |
+| **Willow** | Swamp | — | 1 × stick | yes |
 <!-- /table -->
 
 - **Eat** a plant by holding **F** at it. A plant eaten bare grows back over time, and a water dragon's jet makes it grow back at once.
@@ -64,6 +81,7 @@ An ancient tree is part of the ground: you can land in its crotch and on its lim
 | **Banyan** | Coast (70 % of 1 km squares) | 136 m | 172 m | 95 m | 0.7 m/s (3 min to the crown) |
 | **Baobab** | Desert (12 % of 1 km squares) | 136 m | 174 m | 58 m | 0.7 m/s (3 min to the crown) |
 | **Elder oak** | Forest (20 % of 1 km squares) | 140 m | 189 m | 95 m | 0.7 m/s (3 min to the crown) |
+| **Elder redwood** | Redwood forest (20 % of 1 km squares) | 140 m | 189 m | 95 m | 0.7 m/s (3 min to the crown) |
 | **Giant fir** | Snow peaks (10 % of 1 km squares) | 140 m | 213 m | 59 m | 0.7 m/s (3 min to the crown) |
 | **Great oak** | Plains (20 % of 1 km squares) | 136 m | 182 m | 109 m | 0.7 m/s (3 min to the crown) |
 <!-- /table -->

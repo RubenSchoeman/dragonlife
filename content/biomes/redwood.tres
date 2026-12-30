@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="BiomeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/biome_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"redwood"
+display_name = "Redwood forest"
+priority = 55
+temperature_max = 0.05
+moisture_min = 0.08
+ground_color = Color(0.27, 0.3, 0.16, 1)
+cliff_color = Color(0.4, 0.38, 0.36, 1)
+flora = {
+&"crystal_outcrop": 2.0,
+&"berry_bush": 10.0,
+&"redwood": 24.0,
+&"pine": 6.0,
+&"vine_oak": 8.0,
+&"maple": 3.0,
+&"bush": 45.0,
+&"boulder": 4.0
+}
+grass_density = 0.6
+grass_height = 0.7
+grass_color = Color(0.22, 0.27, 0.12, 1)
+grass_tip_color = Color(0.38, 0.5, 0.2, 1)
+ancient_tree = &"elder_redwood"
+ancient_tree_chance = 0.2
+day_calls = {
+&"bird_warble": 3.0,
+&"bird_chirp": 3.0,
+&"crow": 1.0
+}
+day_call_rate = 9.0
+night_calls = {
+&"crickets": 3.0,
+&"owl": 1.0
+}
+night_call_rate = 10.0

@@ -37,6 +37,7 @@ attack_dragon_below = 1.2
 cry_sound = &"cry_yelp"
 habitats = {
 &"forest": 5.0,
+&"redwood": 5.0,
 &"snow": 6.0,
 &"plains": 3.0
 }

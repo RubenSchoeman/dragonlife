@@ -9,6 +9,7 @@ display_name = "Fort"
 biome_weights = {
 &"coast": 1.0,
 &"forest": 3.0,
+&"redwood": 3.0,
 &"plains": 1.0
 }
 footprint = 40.0

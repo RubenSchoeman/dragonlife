@@ -11,9 +11,11 @@ height_max = 3.0
 ground_color = Color(0.84, 0.78, 0.56, 1)
 cliff_color = Color(0.52, 0.48, 0.42, 1)
 flora = {
-&"palm": 5.0,
+&"palm": 4.0,
 &"boulder": 3.0,
-&"reed": 12.0
+&"reed": 12.0,
+&"mangrove": 5.0,
+&"stone_pine": 2.5
 }
 ancient_tree = &"banyan"
 ancient_tree_chance = 0.7

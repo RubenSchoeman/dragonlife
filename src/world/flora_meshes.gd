@@ -1,7 +1,13 @@
 class_name FloraMeshes
 extends RefCounted
 ## Builds the low-poly, flat-shaded flora meshes in code. Sizes are in metres
-## at scale 1; the base of each mesh is at y = 0.
+## at scale 1; the base of each mesh is at y = 0. Trees keep their trunk within
+## FloraFinder.TRUNK_RADIUS: what dragons cling to and shots hit.
+
+## Every `FloraDef.kind` there is a mesh for (an unknown one draws a bush).
+const KINDS: Array[StringName] = [&"conifer", &"spruce", &"redwood", &"broadleaf", &"birch", &"dome", &"columnar",
+	&"umbrella", &"vine_tree", &"willow", &"mangrove", &"palm", &"joshua", &"cactus", &"dead_tree", &"snag",
+	&"bush", &"berry_bush", &"rock", &"crystal", &"reed"]
 
 
 static func build(def: FloraDef) -> ArrayMesh:
@@ -17,6 +23,94 @@ static func build(def: FloraDef) -> ArrayMesh:
 			_cone(st, 1.2, 2.0, 3.0, 6, leaf)
 			_cone(st, 2.9, 1.55, 2.7, 6, leaf.lightened(0.06))
 			_cone(st, 4.5, 1.05, 2.4, 6, leaf.lightened(0.12))
+		&"redwood":
+			# A tall straight trunk, bare to nearly half way, a narrow crown.
+			_prism(st, Vector3.ZERO, Vector3(0.0, 0.8, 0.0), 0.46, 0.38, 7, wood.darkened(0.08))
+			_prism(st, Vector3(0.0, 0.8, 0.0), Vector3(0.0, 8.2, 0.0), 0.38, 0.12, 7, wood)
+			_cone(st, 3.9, 1.15, 1.9, 6, leaf.darkened(0.06))
+			_cone(st, 4.9, 1.05, 1.9, 6, leaf)
+			_cone(st, 6.0, 0.85, 1.8, 6, leaf.lightened(0.05))
+			_cone(st, 7.1, 0.58, 1.9, 6, leaf.lightened(0.1))
+		&"spruce":
+			# Narrower than a conifer, in many short layers.
+			_prism(st, Vector3.ZERO, Vector3(0.0, 1.6, 0.0), 0.26, 0.2, 5, wood)
+			for i in 5:
+				_cone(st, 0.8 + 1.25 * i, 1.35 - 0.22 * i, 1.9, 6, leaf.lightened(0.07 * i))
+		&"birch":
+			# A slim pale trunk with dark rings, a light upright crown.
+			_prism(st, Vector3.ZERO, Vector3(0.0, 4.6, 0.0), 0.2, 0.1, 5, wood)
+			for y: float in [0.7, 1.5, 2.1]:
+				_prism(st, Vector3(0.0, y, 0.0), Vector3(0.0, y + 0.13, 0.0), 0.215 - 0.02 * y, 0.21 - 0.02 * y, 5, wood.darkened(0.7))
+			_blob(st, Vector3(0.0, 4.5, 0.0), Vector3(1.1, 1.7, 1.1), leaf, 71)
+			_blob(st, Vector3(0.45, 3.4, 0.25), Vector3(0.95, 0.85, 0.95), leaf.darkened(0.08), 72)
+		&"dome":
+			# A forked trunk under a wide round crown.
+			_prism(st, Vector3.ZERO, Vector3(0.0, 2.0, 0.0), 0.34, 0.26, 5, wood)
+			_prism(st, Vector3(0.0, 1.9, 0.0), Vector3(0.9, 3.5, 0.3), 0.2, 0.1, 4, wood)
+			_prism(st, Vector3(0.0, 1.9, 0.0), Vector3(-0.8, 3.6, -0.3), 0.2, 0.1, 4, wood)
+			_blob(st, Vector3(1.05, 3.9, 0.4), Vector3(1.6, 1.25, 1.6), leaf, 73)
+			_blob(st, Vector3(-1.0, 3.9, -0.5), Vector3(1.65, 1.3, 1.65), leaf.darkened(0.08), 74)
+			_blob(st, Vector3(0.0, 4.7, 0.1), Vector3(1.5, 1.1, 1.5), leaf.lightened(0.08), 75)
+		&"columnar":
+			_prism(st, Vector3.ZERO, Vector3(0.0, 1.8, 0.0), 0.24, 0.2, 5, wood)
+			_blob(st, Vector3(0.0, 3.3, 0.0), Vector3(0.95, 2.2, 0.95), leaf, 76, 0.12)
+			_blob(st, Vector3(0.0, 5.2, 0.0), Vector3(0.7, 2.0, 0.7), leaf.lightened(0.07), 77, 0.12)
+		&"umbrella":
+			# Branches fan out under a flat top.
+			_prism(st, Vector3.ZERO, Vector3(0.0, 2.6, 0.0), 0.28, 0.2, 5, wood)
+			for i in 3:
+				var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 3.0 + 0.4)
+				_prism(st, Vector3(0.0, 2.5, 0.0), out * 1.5 + Vector3(0.0, 4.1, 0.0), 0.15, 0.08, 4, wood)
+			_blob(st, Vector3(0.0, 4.5, 0.0), Vector3(2.7, 0.55, 2.7), leaf, 78, 0.07)
+			_blob(st, Vector3(0.4, 4.95, -0.2), Vector3(1.6, 0.5, 1.6), leaf.lightened(0.07), 79, 0.1)
+		&"joshua":
+			# Thick arms ending in spiky tufts.
+			_prism(st, Vector3.ZERO, Vector3(0.0, 2.2, 0.0), 0.3, 0.24, 5, wood)
+			var ends: Array[Vector3] = [Vector3(0.1, 3.7, 0.0), Vector3(1.1, 3.0, 0.4), Vector3(-1.0, 3.2, 0.3), Vector3(-0.1, 2.9, -1.0)]
+			for i in ends.size():
+				_prism(st, Vector3(0.0, 1.7 + 0.12 * i, 0.0), ends[i], 0.18, 0.15, 4, wood.lightened(0.04 * i))
+				_blob(st, ends[i] + Vector3(0.0, 0.2, 0.0), Vector3(0.5, 0.55, 0.5), leaf.lightened(0.05 * (i % 2)), 80 + i, 0.4)
+		&"mangrove":
+			# Stands on stilt roots (it grows in shallow water).
+			for i in 6:
+				var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 6.0 + 0.3 * (i % 2))
+				_prism(st, out * (1.0 + 0.25 * (i % 2)) + Vector3(0.0, -0.4, 0.0), Vector3(0.0, 1.5 + 0.15 * (i % 2), 0.0), 0.07, 0.11, 4, wood.darkened(0.05 * (i % 2)))
+			_prism(st, Vector3(0.0, 0.9, 0.0), Vector3(0.0, 3.4, 0.0), 0.24, 0.16, 5, wood)
+			_blob(st, Vector3(0.0, 3.8, 0.0), Vector3(1.9, 1.1, 1.9), leaf, 85)
+			_blob(st, Vector3(0.9, 3.2, -0.5), Vector3(1.2, 0.8, 1.2), leaf.darkened(0.08), 86)
+		&"willow":
+			# A low dome with a curtain of drooping strands round it.
+			_prism(st, Vector3.ZERO, Vector3(0.0, 3.4, 0.0), 0.38, 0.24, 5, wood)
+			_blob(st, Vector3(0.0, 4.0, 0.0), Vector3(2.1, 1.3, 2.1), leaf, 87, 0.12)
+			for i in 22:
+				var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 22.0)
+				var r := 1.6 + 0.2 * (i % 3)
+				_prism(st, out * r + Vector3(0.0, 4.0 - 0.1 * (i % 3), 0.0), out * (r + 0.2) + Vector3(0.0, 0.9 + 0.35 * (i * 5 % 4), 0.0),
+						0.24, 0.05, 3, leaf.darkened(0.05 * (i % 4)))
+		&"vine_tree":
+			# A broadleaf with vines hanging from its crown and one winding up it.
+			_prism(st, Vector3.ZERO, Vector3(0.0, 4.0, 0.0), 0.38, 0.24, 5, wood)
+			_blob(st, Vector3(0.0, 4.7, 0.0), Vector3(2.3, 1.5, 2.3), leaf, 88)
+			_blob(st, Vector3(1.2, 4.1, 0.5), Vector3(1.4, 1.0, 1.4), leaf.darkened(0.08), 89)
+			var vine := leaf.lightened(0.16)
+			for i in 11:
+				var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 11.0 + 0.2 * (i % 2))
+				var r := 1.0 + 0.4 * (i % 3)
+				var low := 0.5 + 0.6 * (i * 3 % 5)
+				var bend := out * (r + 0.12) + Vector3(0.0, (4.3 + low) * 0.5, 0.0)
+				_prism(st, out * r + Vector3(0.0, 4.3, 0.0), bend, 0.05, 0.08, 3, vine.darkened(0.05 * (i % 3)))
+				_prism(st, bend, out * r + Vector3(0.0, low, 0.0), 0.08, 0.02, 3, vine.darkened(0.05 * (i % 3)))
+			for i in 5:
+				var from := Vector3.RIGHT.rotated(Vector3.UP, 1.5 * i) * (0.4 - 0.02 * i) + Vector3(0.0, 0.7 * i, 0.0)
+				var to := Vector3.RIGHT.rotated(Vector3.UP, 1.5 * (i + 1)) * (0.38 - 0.02 * i) + Vector3(0.0, 0.7 * (i + 1), 0.0)
+				_prism(st, from, to, 0.07, 0.07, 3, vine.darkened(0.12))
+		&"snag":
+			# A burnt conifer: a bare spike with broken branch stubs.
+			_prism(st, Vector3.ZERO, Vector3(0.1, 6.6, 0.0), 0.3, 0.05, 5, wood)
+			for i in 8:
+				var out := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i)
+				var y := 1.8 + 0.55 * i
+				_prism(st, Vector3(0.0, y, 0.0), out * (1.25 - 0.12 * i) + Vector3(0.0, y - 0.25, 0.0), 0.08, 0.02, 3, wood.lightened(0.05 * (i % 2)))
 		&"broadleaf":
 			# The trunk runs well up into the crown (its lumps reach down to ~2.7 m).
 			_prism(st, Vector3.ZERO, Vector3(0.0, 4.0, 0.0), 0.38, 0.24, 5, wood)
