@@ -4,7 +4,7 @@ extends Resource
 ## and filtered noise that SoundSynth turns into samples. No audio files
 ## (rule 8). See docs/design/polish.md "Sound is made in code".
 
-const WAVES: Array[StringName] = [&"sine", &"triangle", &"saw", &"square", &"noise"]
+const WAVES: Array[StringName] = [&"sine", &"triangle", &"saw", &"square", &"noise", &"drops"]
 const BUSES: Array[StringName] = [&"Effects", &"Music"]
 ## A layer's keys and their defaults (a missing key takes its default).
 ## freq / freq_end: Hz (noise ignores them). cutoff / cutoff_end: one-pole
@@ -18,13 +18,16 @@ const BUSES: Array[StringName] = [&"Effects", &"Music"]
 ## poles (1..4): the low-pass runs this many times (steeper: a deep rumble
 ## with no hiss). highpass: one-pole high-pass, Hz (0 = none). band: centre
 ## of a resonant band-pass, Hz (0 = none; wind's howl and whistle), band_q:
-## its sharpness (0.5..30); on noise wobble_rate / wobble_depth sway the
+## its sharpness (0.5..30). drops: noise in short ticks at random times,
+## `density` a second, each fading over `drop_decay` s with a random size
+## (rain's patter; filter them like noise). On noise or drops wobble_rate / wobble_depth sway the
 ## band's centre instead of a pitch.
 const LAYER_DEFAULTS := {
 	"wave": "sine", "freq": 220.0, "freq_end": -1.0, "cutoff": 0.0, "cutoff_end": -1.0,
 	"attack": 0.005, "decay": 0.2, "delay": 0.0, "volume": 1.0,
 	"wobble_rate": 0.0, "wobble_depth": 0.0, "tremolo_rate": 0.0, "tremolo_depth": 0.0,
 	"poles": 1, "highpass": 0.0, "band": 0.0, "band_q": 4.0,
+	"density": 20.0, "drop_decay": 0.004,
 }
 ## Shortest loop (s): shorter ones repeat audibly.
 const LOOP_MIN := 1.0
@@ -85,6 +88,8 @@ func problems() -> PackedStringArray:
 			out.append("sound %s: layer %d has unknown wave '%s'" % [id, i, l["wave"]])
 		if float(l["tremolo_depth"]) < 0.0 or float(l["tremolo_depth"]) > 1.0:
 			out.append("sound %s: layer %d tremolo_depth must be 0..1" % [id, i])
+		if StringName(str(l["wave"])) == &"drops" and (float(l["density"]) <= 0.0 or float(l["density"]) > 2000.0 or float(l["drop_decay"]) <= 0.0):
+			out.append("sound %s: layer %d drops need density 0..2000 a second and drop_decay over 0" % [id, i])
 		if int(l["poles"]) < 1 or int(l["poles"]) > 4:
 			out.append("sound %s: layer %d poles must be 1..4" % [id, i])
 		if float(l["band"]) > 0.0 and (float(l["band"]) > SoundSynth.MIX_RATE / 6.0 or float(l["band_q"]) < 0.5 or float(l["band_q"]) > 30.0):

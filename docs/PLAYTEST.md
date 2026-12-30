@@ -67,6 +67,13 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
+## Rain sound play-test checklist (owner, fix/rain-sound) (played 2026-12-30: "a little sharp", more bass added, then "That is better")
+
+- [ ] `weather rain 2 now`: a soft patter of drops, no hiss or flutter; after ten minutes it still does not grate.
+- [ ] `storm here`, wait a minute: a heavier downpour comes in over the patter (with the howl), and goes when the storm passes.
+- [ ] `cave go cavern` in the rain: muffled and duller at the mouth, gone deep in.
+- [ ] `ambience` shows `rain` and `downpour` levels; tell Claude if either is too loud or too quiet.
+
 ## Wind sound play-test checklist (owner, feature/wind-sound) (played 2026-12-30: "That is better")
 
 - [ ] Standing or walking on a calm day: the wind is silent or a faint breath now and then, never a steady hiss.

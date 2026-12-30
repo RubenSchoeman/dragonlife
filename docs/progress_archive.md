@@ -2,7 +2,15 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
-## Branch `feature/wind-sound` (2026-12-30, from `staging`, owner request)
+## Branch `fix/rain-sound` (2026-12-30, from `staging`, owner request)
+
+Merged into `staging` by PR #41 (2026-12-30), after the owner's play-test ("That is better"). Owner: "The rain is too loud and also annoying. Improve that." Design: docs/design/polish.md "Ambience"; decision: docs/DECISIONS.md "Rain sound".
+
+- [x] The rain loop (bright one-pole hiss at 3.2 and 6 kHz with a 7 Hz flutter, level 1.0 at -9 dB in any rain) is a soft patter (`rain`: quiet wash and drop ticks in three sizes, at most 0.6 at -13 dB) and a downpour (`rain_heavy`) only deep in a storm; duller in a cave, gone from 25 m below the surface.
+- [x] Owner play-test 2026-12-30, "sounds better but a little sharp": the patter has a low body layer, its drops are lower (2.2 kHz / 1.1 kHz / 500 Hz, was 3 / 1.5 / 0.7) and the small ones softer.
+- [x] SoundSynth wave `drops` (`density`, `drop_decay`), checked by `SoundDef.problems`.
+- Probed live: rain weather on the test level: rain 0.60, downpour 0; storm: downpour 0.70; cave level 46 m down in rain: was 0.09, now 0. Checked: unit tests (1608), `ambience`, `sounds`, `storm` (flaky once under load on landing, passed alone).
+ (2026-12-30, from `staging`, owner request)
 
 Merged into `staging` by PR #40 (2026-12-30), after the owner's play-test ("That is better"). Owner: "the sound of the wind is very noisy and becomes annoying… stop in caves and become more noisier the faster the wind travels past the dragon… in the storm event louder and stormier… keep game performance in mind." Design: docs/design/polish.md "Ambience"; decision: docs/DECISIONS.md "Wind sound".
 

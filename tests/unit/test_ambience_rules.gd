@@ -157,7 +157,19 @@ func test_content() -> void:
 	assert_false(SoundDef.exists(bad.day_calls.keys()[0]))
 
 
-func test_rain_is_muffled_in_a_cave() -> void:
+func test_rain_is_soft_and_muffled_in_a_cave() -> void:
 	assert_eq(AmbienceRules.rain(0.0, 0.0), 0.0)
-	assert_almost_eq(AmbienceRules.rain(1.0, 0.0), 1.0, 0.001)
-	assert_between(AmbienceRules.rain(1.0, 1.0), 0.05, 0.3, "muffled, not silent")
+	assert_almost_eq(AmbienceRules.rain(1.0, 0.0), AmbienceRules.RAIN_MAX, 0.001, "full rain is a soft patter")
+	assert_lt(AmbienceRules.rain(0.2, 0.0), AmbienceRules.rain(1.0, 0.0), "a drizzle is softer")
+	assert_between(AmbienceRules.rain(1.0, 1.0), 0.03, 0.2, "muffled, not silent")
+	assert_lt(AmbienceRules.rain_pitch(1.0), AmbienceRules.rain_pitch(0.0), "and duller")
+	assert_almost_eq(AmbienceRules.rain(1.0, 1.0, 3.0), AmbienceRules.rain(1.0, 1.0), 0.001, "heard at the mouth")
+	assert_eq(AmbienceRules.rain(1.0, 1.0, 40.0), 0.0, "not deep in")
+	assert_eq(AmbienceRules.rain_heavy(1.0, 1.0, 1.0, 40.0), 0.0)
+
+
+func test_only_a_storm_pours() -> void:
+	assert_eq(AmbienceRules.rain_heavy(1.0, 0.0, 0.0), 0.0, "plain rain has no downpour")
+	assert_almost_eq(AmbienceRules.rain_heavy(1.0, 1.0, 0.0), AmbienceRules.RAIN_HEAVY_MAX, 0.001, "deep in a storm it pours")
+	assert_eq(AmbienceRules.rain_heavy(0.0, 1.0, 0.0), 0.0, "no rain, no downpour")
+	assert_lt(AmbienceRules.rain_heavy(1.0, 1.0, 1.0), 0.1, "barely heard in a cave")
