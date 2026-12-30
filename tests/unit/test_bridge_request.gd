@@ -54,3 +54,38 @@ func test_replies_are_one_json_line() -> void:
 	var err: Dictionary = JSON.parse_string(line)
 	assert_eq(err["ok"], false)
 	assert_eq(err["error"], "bad\nthing")
+
+
+func test_step_until_and_state() -> void:
+	var r := BridgeRequest.parse('{"op": "step", "n": 600, "until": "dragon.is_grounded()", "state": true}')
+	assert_true(r.is_valid(), r.error)
+	assert_eq(r.ticks, 600)
+	assert_eq(r.until, "dragon.is_grounded()")
+	assert_eq(r.state_radius, BridgeRequest.DEFAULT_RADIUS)
+	assert_eq(BridgeRequest.parse('{"op": "step", "state": 20}').state_radius, 20.0)
+	assert_eq(BridgeRequest.parse('{"op": "step"}').state_radius, 0.0)
+	assert_eq(BridgeRequest.parse('{"op": "step"}').until, "")
+	assert_string_contains(BridgeRequest.parse('{"op": "step", "until": ""}').error, "until")
+
+
+func test_input_press_hold_release_look() -> void:
+	var r := BridgeRequest.parse('{"op": "input", "press": ["move_forward", "sprint"], "n": 120}')
+	assert_true(r.is_valid(), r.error)
+	assert_eq(r.press, ["move_forward", "sprint"] as Array[String])
+	assert_eq(r.ticks, 120)
+	var one := BridgeRequest.parse('{"op": "input", "press": "flap"}')
+	assert_eq(one.press, ["flap"] as Array[String])
+	assert_eq(one.ticks, 0)  # held until let go
+	var look := BridgeRequest.parse('{"op": "input", "look": [1.5, -0.2]}')
+	assert_true(look.is_valid(), look.error)
+	assert_true(look.has_look)
+	assert_eq(look.look, Vector2(1.5, -0.2))
+	assert_true(BridgeRequest.parse('{"op": "input", "release_all": true}').release_all)
+	assert_eq(BridgeRequest.parse('{"op": "input", "release": ["flap"]}').release, ["flap"] as Array[String])
+
+
+func test_input_errors() -> void:
+	assert_string_contains(BridgeRequest.parse('{"op": "input"}').error, "needs")
+	assert_string_contains(BridgeRequest.parse('{"op": "input", "press": [1]}').error, "action names")
+	assert_string_contains(BridgeRequest.parse('{"op": "input", "look": [1]}').error, "look")
+	assert_string_contains(BridgeRequest.parse('{"op": "input", "release": ["flap"], "n": 10}').error, "press")
