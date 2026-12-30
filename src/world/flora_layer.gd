@@ -93,14 +93,17 @@ func update_focus(pos: Vector3) -> void:
 	var cell := FloraScatter.cell_of(pos.x, pos.z)
 	if cell != _focus_cell:
 		_focus_cell = cell
+		var t := Time.get_ticks_usec()
 		_refresh_wanted()
 		_refresh_groups()
+		PerfStats.since(&"flora_wanted", t)
 	if not _held.is_empty() and Engine.get_process_frames() % 8 == 0:
 		var held := _held
 		_held = []
 		for key in held:
 			if _wanted(key):
 				_queue.append(key)  # popped next
+	var t_start := Time.get_ticks_usec()
 	while not _queue.is_empty() and _tasks.size() < MAX_TASKS:
 		var key: Vector3i = _queue.pop_back()
 		if _wanted(key) and not _cells.has(key) and not _tasks.has(key):
@@ -108,10 +111,15 @@ func update_focus(pos: Vector3) -> void:
 				_held.append(key)
 	if not _regrow.is_empty() and Engine.get_process_frames() % 8 == 0:
 		_rescatter_regrown()
+	PerfStats.since(&"flora_start", t_start)
+	var t_show := Time.get_ticks_usec()
 	for i in mini(_done.size(), MAX_CELLS_SHOWN_PER_FRAME):
 		var item: Array = _done.pop_front()
 		_show(item[0], item[1])
+	PerfStats.since(&"flora_show", t_show)
+	var t_join := Time.get_ticks_usec()
 	_update_groups()
+	PerfStats.since(&"flora_join", t_join)
 
 
 ## Starts scattering cell `key` on a worker; false if its roads are not

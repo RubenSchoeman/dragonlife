@@ -147,7 +147,8 @@ func _measure(label: String, seconds: float, steer: Callable) -> Dictionary:
 		total += ms
 	var logic := 0.0
 	for part: String in parts:
-		if part != "session":  # the session's laps are inside it
+		# The session's laps are inside it; later_* is drawing (the HUD).
+		if part != "session" and not part.begins_with("later_"):
 			logic += float(parts[part]["ms_per_s"])
 	var out := {
 		"label": label,

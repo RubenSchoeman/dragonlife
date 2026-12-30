@@ -2,6 +2,14 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `feature/performance-exam` (2026-12-30, from `staging`, owner request)
+
+Merged into `staging` by PR #48. Owner: "I want my current specs to be the recommended in order to play the game at max visual details."; then "we must keep track of our progress and what must be done next for performance improvements"; and a test "with lots of trees, clouds, dragons, humans and other game entities so that we can know what the game is capable of". Everything is in docs/PERFORMANCE.md.
+
+- [x] Measured the heavy situations, the causes, multiplayer and the limits; ranked the fixes. No change to how the game plays or looks: only clocks (`PerfStats`) round the grass, tree, map and HUD work.
+- [x] Tools: `tools/perf_heavy.sh`, `tools/perf_heavy_mp.sh`, `tools/perf_table.py`, `tools/perf_usage.py`; `tests/perf/`.
+- Checked: 1633 unit tests; `hud`, `flora`, `perf_full` headless.
+
 ## Branch `fix/far-tree-groups` (2026-12-30, from `staging`, owner report)
 
 Merged into `staging` by PR #47. Owner: "My frame rate is dropping while I'm playing." / "My frames dropped to 45fps and the game started stuttering". Design and numbers: docs/design/trees.md, "Cost"; decision: docs/DECISIONS.md, "Far trees joined".

@@ -285,13 +285,19 @@ func _do_process(delta: float) -> void:
 	if cam == null:
 		return
 	var focus := cam.global_position
+	var t := Time.get_ticks_usec()
 	map.update_focus(focus)
+	PerfStats.since(&"world_map", t)
 	if flora_layer != null:
+		t = Time.get_ticks_usec()
 		flora_layer.update_focus(focus)
+		PerfStats.since(&"flora", t)
 	if grass_layer != null:
 		grass_layer.update_focus(focus, delta)
 	if cave_decor != null:
+		t = Time.get_ticks_usec()
 		cave_decor.update_focus(focus, delta)
+		PerfStats.since(&"cave_decor", t)
 	# Snap so the plane's vertices do not swim as the camera moves.
 	water.position = Vector3(snappedf(focus.x, 64.0), TerrainShape.SEA_LEVEL, snappedf(focus.z, 64.0))
 
