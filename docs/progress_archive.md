@@ -4,7 +4,7 @@ Finished branch logs, phase notes and session notes, newest first, as they stood
 
 ## Branch `feature/tree-crown-nests` (2026-12-30, from `staging`, owner request)
 
-Merged into `staging` by PR #PRNUM. Owner: "The giant fir has no place at the top to make a nest. We need to flatten out the top and make it that dragon can nest in it. All dragons must be able to nest in their specific biome ancient tree." Design: docs/design/ancient_trees.md, "Nests in every kind's tree"; decision: docs/DECISIONS.md, "Nests in every kind's ancient tree".
+Merged into `staging` by PR #42. Owner: "The giant fir has no place at the top to make a nest. We need to flatten out the top and make it that dragon can nest in it. All dragons must be able to nest in their specific biome ancient tree." Design: docs/design/ancient_trees.md, "Nests in every kind's tree"; decision: docs/DECISIONS.md, "Nests in every kind's ancient tree".
 
 - [x] Crown floor a flat disc (`AncientTreeShape.Kind.DISC`, `VERSION` 4) instead of the ellipsoid's dome; giant fir `floor_radius` 22 m, its floor point halfway out the ring round the leader. Flat spots (1 m grid): giant fir 12 → 736, the others about the same or more; every crown spot 0.03–0.30 m uneven (was 2.6 m on the fir).
 - [x] In a tree of the species' own land, land, warmth and water count as met (`NestRules.in_own_tree`, `NestSurvey.tree_biome`): 46 of 46 trees nestable over 19 × 19 cells of seed 1 and of the owner's world (before: water dragons' banyans and cypresses with no water near, volcanic ashen giants too cold and dry).
