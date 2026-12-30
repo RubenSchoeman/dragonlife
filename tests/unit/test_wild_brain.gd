@@ -636,10 +636,29 @@ func test_a_display_while_it_warns_makes_it_watch_instead() -> void:
 	assert_lt(_brain.interest, 0.1, "interest falls with time")
 
 
-func test_a_display_from_afar_without_a_warning_is_nothing() -> void:
+func test_a_call_from_afar_brings_it_without_a_warning() -> void:
 	_resting()
-	assert_false(_brain.court(7, 0.1, 1.0), "resting, unwarned")
-	assert_eq(_brain.state, WildBrain.State.REST)
+	assert_true(_brain.court(7, 0.1, 1.0), "resting, unwarned")
+	_foe(LAIR + Vector3(EmoteRules.CALL_RANGE, 0.0, 0.0), 1.0)
+	_run(40.0)
+	assert_eq(_brain.state, WildBrain.State.COURTED)
+	assert_almost_eq(_pilot.distance_to(_s.foe_pos), WildBrain.WARN_DISTANCE, 2.0, "it came to its suitor")
+	assert_true(_pilot.on_ground(), "and landed")
+	assert_eq(_brain.warnings + _brain.attacks, 0)
+
+
+func test_a_call_calms_an_attack_unless_it_was_struck() -> void:
+	_resting()
+	_foe(LAIR + Vector3(100.0, 0.0, 0.0), 1.0)
+	_run(_brain.warn_seconds + 0.5)
+	assert_eq(_brain.state, WildBrain.State.ATTACK, "it was warned long enough")
+	assert_true(_brain.court(7, 0.1, 1.0))
+	_run(1.0)
+	assert_eq(_brain.state, WildBrain.State.COURTED)
+	_s.foe_provoked = true
+	_run(0.5)
+	assert_eq(_brain.state, WildBrain.State.ATTACK)
+	assert_false(_brain.court(7, 0.1, 1.0), "struck, it hears no call")
 
 
 func test_gifts_and_displays_win_it_and_it_follows() -> void:

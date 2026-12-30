@@ -21,6 +21,9 @@ const CHASE_RADII := 1.5
 ## busy with in mind out to KEEP_SIGHT.
 const SIGHT := 120.0
 const KEEP_SIGHT := 200.0
+## A wild dragon that heard a mating call keeps its suitor in mind this far
+## out (m): a little past the call's reach (EmoteRules.CALL_RANGE).
+const SUITOR_SIGHT := 230.0
 ## Seconds it holds a strike against the dragon that dealt it.
 const GRUDGE_SECONDS := 30.0
 

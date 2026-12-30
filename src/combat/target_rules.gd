@@ -14,6 +14,9 @@ extends RefCounted
 ## Farthest a press picks a target (m), for a dragon without Keen senses
 ## (its own is DragonDef.target_range).
 const PICK_RANGE := 80.0
+## Dragons are picked from this far at least (m): far enough off to call one
+## (EmoteRules.CALL_RANGE) before it notices the player.
+const DRAGON_RANGE := 200.0
 ## A target farther than this is dropped (m), at PICK_RANGE; it grows with
 ## the pick range (`keep_range`).
 const KEEP_RANGE := 150.0
@@ -39,18 +42,19 @@ static func score(gap: float, dist: float, dragon: bool) -> float:
 
 ## The indices of the candidates (`centres`, `radii`; `dragons`: which are
 ## dragons, may be empty) in the cone round the crosshair `ray` and within
-## `reach` (m, the dragon's target_range) of `from`, best first.
+## `reach` (m, the dragon's target_range; for a dragon `reach_to`) of `from`,
+## best first.
 static func rank(ray: Array[Vector3], from: Vector3, centres: PackedVector3Array, radii: PackedFloat32Array,
 		dragons: PackedByteArray = PackedByteArray(), reach: float = PICK_RANGE) -> PackedInt32Array:
 	var found: Array[Vector2] = []  # (score, index)
 	for i in centres.size():
 		var dist := from.distance_to(centres[i])
-		if dist > reach + radii[i]:
+		var dragon := i < dragons.size() and dragons[i] != 0
+		if dist > reach_to(dragon, reach) + radii[i]:
 			continue
 		var gap := CombatRules.aim_gap(ray, centres[i], radii[i])
 		if gap > CONE:
 			continue
-		var dragon := i < dragons.size() and dragons[i] != 0
 		found.append(Vector2(score(gap, dist, dragon), i))
 	found.sort()
 	var out := PackedInt32Array()
@@ -78,6 +82,11 @@ static func next(ranked: PackedInt32Array, current: int, visited: PackedInt32Arr
 		if i != current:
 			return i
 	return -1
+
+
+## How far a target is picked (m): a dragon from DRAGON_RANGE at least.
+static func reach_to(dragon: bool, reach: float) -> float:
+	return maxf(reach, DRAGON_RANGE) if dragon else reach
 
 
 ## Whether a target at `at`, seen from `from`, is kept within `keep` m.

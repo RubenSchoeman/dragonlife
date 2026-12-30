@@ -1533,3 +1533,9 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 - Only the shelf clouds grew (186 → 940 m on average, five times); the columns keep their number, places, sizes and colours (owner: "Leave them as they are"), so they stand some 1–2 km out of the base instead of 2–2.7 km.
 - The base grew upward, not down: its underside stays 330–420 m up, so there is as much room to fly under a storm as before. Flying up through it is longer in blind cloud.
 - Dark from afar by less haze on the base only (`CloudDef.haze`), not by darker colours alone: the haze turned even black clouds sky blue.
+
+## Mating call from far off (2026-12-30, `fix/mating-call-range`, owner request)
+
+- The call reaches 200 m (was 40) and R targets dragons from as far: past the 120 m at which a wild dragon notices the player, so it can be called before it warns. Raising the call's reach alone would have changed little: R picked nothing past 80 m, and only a dragon already warning the player heard a call.
+- The called dragon comes to the player rather than waiting to be approached; gifts must be dropped within 5 m of its mouth.
+- A call calms an attack that came from overstaying a warning, never one the player started by striking.

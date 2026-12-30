@@ -17,7 +17,7 @@ A wild dragon judges you by your size compared with its own:
 | You are | In its territory (or within 40 m of it) | Elsewhere |
 |---|---|---|
 | **Much smaller** (70 % of its size or less) | it attacks without warning | it ignores you |
-| **About its size** | it warns you: faces you, snaps its jaws, steps closer. It attacks if you stay 10 s or strike it | it ignores you |
+| **About its size** | it warns you: faces you, snaps its jaws, steps closer. It attacks if you stay 10 s or strike it. A [mating call](nests-and-family.md#courtship) calms it | it ignores you |
 | **Much bigger** (1.4 times its size or more) | it flees | it flees if you are within 40 m |
 
 By stage: an adult sees a juvenile as half its size and an adolescent as three quarters. So a **juvenile flees** from adults and adolescents, while an **adolescent and an adult** count as about the same size.

@@ -321,7 +321,9 @@ func _look_for_foe(w: WildDragon) -> void:
 			continue
 		var known := other.net_id == w.foe_id
 		var dist := at.distance_to(other.global_position)
-		if dist > (AggressionRules.KEEP_SIGHT if known else AggressionRules.SIGHT):
+		var courts := w.brain.state == WildBrain.State.COURTED and other.net_id == w.brain.suitor
+		var sight := AggressionRules.KEEP_SIGHT if known else AggressionRules.SIGHT
+		if dist > (AggressionRules.SUITOR_SIGHT if courts else sight):
 			continue
 		var provoked := NpcFight.provoked(w.npc, other)
 		if not provoked and _at_its_nest(other):
@@ -333,6 +335,9 @@ func _look_for_foe(w: WildDragon) -> void:
 			# The one it is after stays the one, out of the territory too
 			# (the brain ends the chase).
 			rank = maxi(rank, AggressionRules.rank(AggressionRules.Stance.ATTACK))
+		if courts and not AggressionRules.chase_over(Territories.flat(other.global_position, t.lair), t.radius):
+			# Its suitor holds its eye outside the territory too.
+			rank = maxi(rank, AggressionRules.rank(AggressionRules.Stance.WARN))
 		if rank == AggressionRules.rank(AggressionRules.Stance.WARN) and other.net_id == w.brain.suitor:
 			# Of those it would warn, its suitor matters most.
 			dist = 0.0
