@@ -81,7 +81,7 @@ func test_placed_plants_are_scattered_in_their_cells() -> void:
 	var kinds := {}
 	for p: Dictionary in TestLevelShape.PLANTS:
 		kinds[p["id"]] = int(kinds.get(p["id"], 0)) + 1
-	for id: StringName in [&"berry_bush", &"crystal_outcrop", &"fire_pepper_bush", &"frost_berry_bush", &"reed", &"dry_bush", &"oak"]:
+	for id: StringName in [&"berry_bush", &"crystal_outcrop", &"fire_pepper_bush", &"frost_berry_bush", &"reed", &"dry_bush", &"oak", &"pine", &"bush"]:
 		assert_true(kinds.has(id), "%s placed" % id)
 		assert_not_null(flora.get_by_id(id), "%s is real content" % id)
 	var found := 0
@@ -99,6 +99,17 @@ func test_placed_plants_are_scattered_in_their_cells() -> void:
 	var finder := FloraFinder.climbable(shape, biomes, flora)
 	var oak := TestLevelShape.plants_of(&"oak")[0]
 	assert_false(finder.nearest(oak, 2.0).is_empty(), "the oak is a climbable tree")
+	# The grove: one flora cell, past the trees' draw distance from the spawn,
+	# and the first pine has neighbours within its spread reach.
+	var grove := TestLevelShape.plants_of(&"pine") + TestLevelShape.plants_of(&"bush")
+	var first := grove[0]
+	var near := 0
+	for p: Vector3 in grove:
+		assert_eq(FloraScatter.cell_of(p.x, p.z), FloraScatter.cell_of(first.x, first.z), "the grove in one cell")
+		assert_gt(Vector2(p.x, p.z).length(), FloraLayer.FAR_RADIUS + 64.0, "past the trees' draw distance")
+		if p.distance_to(first) <= FireRules.spread_reach(3.0):
+			near += 1
+	assert_gte(near, 4, "the first pine has neighbours to spread to")
 
 
 func test_a_real_world_places_nothing() -> void:

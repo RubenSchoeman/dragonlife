@@ -17,6 +17,7 @@ extends TerrainShape
 ##   further south POOL: shore, shallows and a deep part (water)
 ##   far east DESERT: a patch where fire dragons may nest
 ##   north-east GARDEN: a few of each plant; north-west a lone oak
+##   1 km south GROVE: pines and bushes to burn
 ## TerrainGraphBuilder makes the same shape for the voxels; change both.
 
 ## The world seed that means the test level.
@@ -123,6 +124,19 @@ const PLANTS: Array[Dictionary] = [
 	{"id": &"reed", "at": Vector2(30.9, 136.0), "scale": 1.2},
 	{"id": &"reed", "at": Vector2(30.9, 124.0), "scale": 1.2},
 	{"id": &"oak", "at": Vector2(-70.0, -80.0), "scale": 2.2},
+	# The grove (scenario wildfire), 1 km south, past the trees' draw distance
+	# (FloraLayer.FAR_RADIUS) from the spawn, all in one flora cell. The first
+	# pine (Scenario.placed_plant(&"pine")) is the one to light: a big one
+	# (spread reach 8 m) with small pines 7.5 m beside it and beside-south of
+	# it, out of the breath's cone from 9 m south of it (else the breath
+	# lights them all and nothing is left to spread to), and two bushes.
+	{"id": &"pine", "at": Vector2(30.0, 990.0), "scale": 3.0},
+	{"id": &"pine", "at": Vector2(22.5, 990.0), "scale": 1.6},
+	{"id": &"pine", "at": Vector2(37.5, 990.0), "scale": 1.6},
+	{"id": &"pine", "at": Vector2(24.0, 994.5), "scale": 1.6},
+	{"id": &"pine", "at": Vector2(36.0, 994.5), "scale": 1.6},
+	{"id": &"bush", "at": Vector2(44.0, 1000.0), "scale": 1.0},
+	{"id": &"bush", "at": Vector2(48.0, 1004.0), "scale": 1.0},
 ]
 ## Ancient trees, one of each kind, one per AncientTreeSites cell (1024 m):
 ## the great oak first and nearest, the others in a row east of it. All are

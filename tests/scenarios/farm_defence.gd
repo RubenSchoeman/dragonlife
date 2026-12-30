@@ -56,10 +56,12 @@ func run() -> void:
 	for p in site.plots:
 		mid += p.centre
 	mid /= maxf(site.plots.size(), 1)
+	# Counted before the landing: while the dragon lands they may all be
+	# inside already (gone from the farm's live farmers), which is running.
+	var before := _farmers(site).size()
 	s.teleport_local(Vector3(mid.x, w.shape.height_at(mid.x, mid.z) + 1.0, mid.z))
 	check(await wait_for_landing(20.0), "Lands on the fields")
 	var sallies := fauna.sallies
-	var before := _farmers(site).size()
 	var fled := false
 	t = 0.0
 	while t < 20.0 and sallies.sally_of(site.id).is_empty():
