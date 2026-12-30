@@ -38,9 +38,14 @@ func _wait_until(cond: Callable, timeout: float) -> bool:
 	return cond.call()
 
 
-## Puts the dragon on the ground at (x, z).
+## Puts the dragon on the ground at (x, z). Waits (wall clock) for the
+## ground's collision there first: under load it was not loaded yet after
+## the 2.7 km jump from the spawn.
 func _put(x: float, z: float) -> void:
 	main().session.teleport_local(Vector3(x, world().shape.height_at(x, z) + 1.5, z))
+	var h := await wait_for_ground(x, z, 60.0)
+	if not is_nan(h):
+		main().session.teleport_local(Vector3(x, h + 1.5, z))
 	await wait_for_landing(30.0)
 
 
@@ -71,6 +76,11 @@ func run() -> void:
 	# 1. The castle finds the nest.
 	raids.update()
 	var t := raids.timer_of(nest.id)
+	if t.is_empty() or t["castle"] != site.id:
+		note("nest_found", {"nest": nest.position, "spot": spot, "dragon": d.global_position,
+				"from_castle_m": CastleSites.flat(site.centre, nest.position), "raid_range": site.def.raid_range,
+				"humans_left": g.humans_left(), "cleared": g.is_cleared(), "raids": session.settings.raids,
+				"info": DebugConsole.execute("raid info")})
 	check(not t.is_empty() and t["castle"] == site.id, "Castle %s will raid the nest (%s)" % [site.id, t])
 	if t.is_empty() or t["castle"] != site.id:
 		return
