@@ -5,8 +5,17 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more". That branch is finished and pushed (46 scenarios moved off the full world, exit-hang guard); the owner opens its pull request into staging. Ask the owner what comes next. Open: siege arrow/stone checks (owner's call), catapult flaky under load, raid flaky once under load (see PROGRESS). Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, section "Branch fix/scenario-flakes". Branches feature/test-level-more and fix/scenario-flakes (made from it) are finished and pushed; the owner opens their pull requests into staging (test-level-more first). Ask the owner what comes next. Open: nest_build would need forest/plains ground near the test level's spawn; the remaining engine-side slow frames as meshes arrive. Tell me when to clear the context again.
 ```
+
+## Branch `fix/scenario-flakes` (2026-12-30, from `feature/test-level-more`: the three open flakes)
+
+Made from `feature/test-level-more` (not `staging`): the scenarios it fixes are on the test level only there. Open its pull request into `staging` after that one.
+
+- [x] `siege`: the fast checks use the mean of two fast laps (`FAST_LAPS`, owner's pick of: loosen, two laps, leave). Per-lap notes `fast_0`, `fast_1`; `fast` is the mean (hit rates over both laps' shots). 3/3 green; one run: fast laps 27.3 and 15.6 arrow loss (mean 21.5) vs 57.3 slow.
+- [x] `catapult` "throws no more": cause found. After `siege nocrew` the castle posts its free footmen to the crewless catapult (`GarrisonService.assign_crews`, by design in docs/design/siege.md); the big castle has 10 footmen, 4 crew, so 6 free. All 6 were posted in every run; it passed only when none ran in within 15 s. The scenario now kills anyone posted to it during the wait (note `recrewed`, 6 each run). 4/4 green. Game unchanged.
+- [x] `raid` "Castle 0_0 will raid the nest ({ })": not reproduced (the raid rules are deterministic; the nest spot is 200 m from the castle). Hardened: `_put` waits in wall-clock time for the ground's collision after the 2.7 km jump (as human_ride), and a failure now notes `nest_found` (nest, spot and dragon positions, distance vs `raid_range`, humans left, raids ratio, `raid info`). Green twice beside 11 other castle scenarios at `-j 8` (27 s).
+- Only scenario files changed, so no smoke or full check was asked for.
 
 ## Branch `feature/test-level-more` (2026-12-29, from `feature/test-overhaul`: more scenarios off the full world)
 
@@ -126,7 +135,7 @@ All 124 off-world scenarios + 1596 unit tests green twice (158 s, 163 s at `-j 8
   - `farm_defence` "A farmer runs from the dragon (0 of 0 out)" (the open flake) was a scenario race: all farmers fled inside during the landing wait after the teleport, so `before` was 0. It now counts before the teleport; 6/6 alone (it had failed 2 of 6 alone that pass).
   - Off-world passes after the grove: first pass `farm_defence` (above), `siege`, and `raid` "Castle 0_0 will raid the nest ({ })" once beside others (39 s, under load; 3/3 alone, open). After the farm_defence fix: all 130 off-world scenarios + unit tests green twice (162 s), `siege` flaky once (arrow checks, the owner's question). `world` tags 23 → 22.
 **Branch done (2026-12-30), pushed; the owner opens the pull request `feature/test-level-more` → `staging`.** 46 scenarios moved off the full world, 3338 s → ~408 s by their own times; 22 of 152 still on the full world (they need it, see the survey). All 130 off-world scenarios + unit tests green twice after the last change, `--tag smoke` green. Real-world code paths are unchanged by the new hooks (`placed_territories`/`placed_castles` are empty there), so no full check is asked for; the 22 world scenarios last ran in the full check of `feature/test-overhaul`.
-- Open: `siege` arrow/stone checks under load (owner: loosen, two laps, or leave); `catapult` "throws no more" once; `raid` "Castle 0_0 will raid the nest ({ })" once beside others; `nest_build` would need forest/plains ground near the spawn.
+- Open: `nest_build` would need forest/plains ground near the spawn. (The siege, catapult and raid flakes: see `fix/scenario-flakes`.)
 - Seen in passing: `FaunaService` (`src/life/fauna_service.gd:406`, `:489`) reads the wall clock (`Time.get_ticks_msec`) for gameplay, as the hunt sense did; under FAST that runs slower than game time. Not looked into.
 
 ## Full check baseline after the testing overhaul (2026-12-29, branch `feature/test-overhaul`)
