@@ -118,6 +118,14 @@ No sexes: any two grown dragons can pair, of the same species or not (Phase 31, 
 - Tests: `test_courtship_rules` (6), `test_wild_brain` (+6), `test_dragon_state`, `test_dragon_animator` (display). Scenario `courtship_wild` (screenshots `display`, `follow`).
 - Not done here: the follower does nothing at the nest yet (task 4: the mate); nothing is saved (a follower is lost on quitting); far from its lair it does not fight back against one that strikes it (the chase ends by its lair's distance); a display in the air does nothing; no sound for the call.
 
+**Heard from far off (2026-12-30, `fix/mating-call-range`, owner request).** Owner: "It is impossible to get close enough to actually use the mating call." The call reached 40 m and was heard only by a dragon in `WARN` at the caller, so there were 10 s between being noticed (120 m) and being attacked to land, target (80 m) and call. Now (this replaces the reach and the `WARN` condition above):
+
+- `EmoteRules.CALL_RANGE` 40 → 200 m, and R picks dragons from `TargetRules.DRAGON_RANGE` (200 m; animals and humans still 80 m), so a wild dragon can be called before it notices the caller (`AggressionRules.SIGHT` 120 m). Orders reach 200 m too (was 150).
+- `WildBrain.hears`: it takes a call whatever it is doing, except with a mate, fleeing, watching, warning or fighting another dragon, or fighting the caller because it was struck. An attack that only ended a warning is calmed.
+- `COURTED`, it comes to its suitor: it flies when far, runs when near, then stands 15 m off. It keeps the suitor in sight to `SUITOR_SIGHT` 230 m, also outside its territory, up to 1.5 radii from its lair.
+- Pairing between players still needs them within 10 m of each other at a nest.
+- Tests: scenario `courtship_far`; `test_wild_brain`, `test_target_rules`.
+
 ## The mate (task 4)
 
 The mate is an NPC adult living at the player's nest (its wild territory stays empty). `MotherBrain` and `MotherService` are generalised to **guardians of a nest**: the species' nest has the mother, a built nest has the mate. The mate guards the nest (animals, strange dragons: `AggressionRules.guards_against`), fetches food for the young, never hurts the player or the young, and sits on the eggs while the player is away. It can be killed; then the player may court again. Saved with the nest (`nests.json` format 2).

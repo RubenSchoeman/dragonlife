@@ -15,7 +15,7 @@ static func register(session: Session) -> void:
 			return _list(session, d)
 		var w := _nearest(session, d)
 		if w == null:
-			return "No wild adult within %.0f m" % (CourtshipService.COURT_RANGE * 2.0)
+			return "No wild adult within %.0f m" % CourtshipService.COURT_RANGE
 		match a[0]:
 			"call":
 				# A mating call to it, as from the radial menu (whatever the reach).
@@ -42,16 +42,16 @@ static func _list(session: Session, d: Dragon) -> String:
 			session.courtship.displays, session.courtship.gifts, session.courtship.accepted])
 	for w: WildDragon in session.wild.wild.values():
 		if w.brain.suitor == d.net_id or w.brain.mate == d.net_id or (w.dragon.stage.can_nest
-				and w.dragon.global_position.distance_to(d.global_position) <= CourtshipService.COURT_RANGE * 2.0):
+				and w.dragon.global_position.distance_to(d.global_position) <= CourtshipService.COURT_RANGE):
 			lines.append(w.describe())
 	return "\n".join(lines)
 
 
-## The wild adult (any species) nearest to it (within twice the
-## display's reach), or null.
+## The wild adult (any species) nearest to it (within the
+## call's reach), or null.
 static func _nearest(session: Session, d: Dragon) -> WildDragon:
 	var best: WildDragon = null
-	var best_dist := CourtshipService.COURT_RANGE * 2.0
+	var best_dist := CourtshipService.COURT_RANGE
 	for w: WildDragon in session.wild.wild.values():
 		if not CourtshipRules.can_court(d.species, d.stage, w.dragon.species, w.dragon.stage):
 			continue

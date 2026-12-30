@@ -13,9 +13,9 @@ extends RefCounted
 ## all of that: by AggressionRules it warns it (faces it, snaps its jaws,
 ## steps toward it; attacks if it stays), attacks it (runs or flies at it,
 ## claws, bites, breathes or shoots) or flees from it (to the far side of
-## its territory). An adult of the player's species it warns may be
-## courted instead: a display (WildDragonService/CourtshipService tells it,
-## `court()`) makes it watch the suitor (COURTED) and answer its displays;
+## its territory). It may be courted instead: an adult's mating call
+## (CourtshipService tells it, `court()`), heard from far off, makes it come
+## to the suitor and watch it (COURTED) and answer its displays;
 ## its interest (CourtshipRules) rises with displays and gifts and falls
 ## with time; at 1 it follows the suitor home (FOLLOW; the mate is task 4).
 ## See docs/design/npc_dragons.md, "Wild dragons", "Hunting and eating"
@@ -202,6 +202,8 @@ var _flee_to := Vector3.INF
 var _strikes := StrikeTurn.new()
 ## Seconds until it answers the suitor's display (INF = none to answer).
 var _answer_in := INF
+## The dragon it minds struck it lately (as last sensed).
+var _provoked := false
 
 
 func _init(p_lair: Vector3 = Vector3.ZERO, p_seed: int = 0, p_can_fly: bool = true) -> void:
@@ -295,6 +297,7 @@ func step(s: WildSenses, delta: float, hours: float) -> void:
 	_food_wait = maxf(_food_wait - hours, 0.0)
 	_water_wait = maxf(_water_wait - hours, 0.0)
 	_strikes.tick(delta)
+	_provoked = s.foe_id != 0 and s.foe_provoked
 	if _react(s, delta):
 		return
 	match state:
@@ -320,17 +323,12 @@ func step(s: WildSenses, delta: float, hours: float) -> void:
 
 
 ## A display of the dragon `who` reached it with `gain` interest (already
-## scaled by CourtshipRules for its nest), held at `limit`. Taken only while
-## it warns that dragon, or is courted by it already, or rests or roams
-## with that suitor's interest still alive. Returns true when it took it.
+## scaled by CourtshipRules for its nest), held at `limit`. Taken when it
+## `hears` that dragon. Returns true when it took it.
 func court(who: int, gain: float, limit: float) -> bool:
-	if mate != 0 or who == 0:
+	if not hears(who):
 		return false
-	var mine := who == suitor
-	var warning_it := state == State.WARN and foe == who
-	if not (warning_it or (mine and state == State.COURTED)):
-		return false
-	if not mine:
+	if who != suitor:
 		_forget_suitor()
 		suitor = who
 	if state != State.COURTED:
@@ -341,6 +339,25 @@ func court(who: int, gain: float, limit: float) -> bool:
 	interest = CourtshipRules.add(interest, gain, limit)
 	_answer_in = ANSWER_SECONDS
 	_check_accept()
+	return true
+
+
+## Whether it would take a mating call of the dragon `who` now: whatever it
+## is about, but not with a mate, fleeing, courted by or at odds with
+## another dragon, or fighting `who` because it struck (an attack that only
+## ended a warning the call still calms).
+func hears(who: int) -> bool:
+	if mate != 0 or who == 0:
+		return false
+	match state:
+		State.FLEE, State.FOLLOW:
+			return false
+		State.COURTED:
+			return who == suitor
+		State.WARN:
+			return who == foe
+		State.ATTACK:
+			return who == foe and not _provoked
 	return true
 
 
@@ -463,8 +480,8 @@ func _react(s: WildSenses, delta: float) -> bool:
 	return true
 
 
-## Courted: it stands WARN_DISTANCE from its suitor facing it, without
-## showing its teeth, and answers its displays. With the suitor out of
+## Courted: it comes to its suitor (flying when it is far) and stands
+## WARN_DISTANCE from it facing it, without showing its teeth, and answers its displays. With the suitor out of
 ## sight a while, it goes home.
 func _watch(s: WildSenses, delta: float) -> void:
 	var seen := s.foe_id == suitor and suitor != 0
@@ -480,7 +497,13 @@ func _watch(s: WildSenses, delta: float) -> void:
 			_go_home(s)
 		return
 	_timer = 0.0
-	_stand_off(s)
+	var off := Vector3(s.position.x - s.foe_pos.x, 0.0, s.position.z - s.foe_pos.z)
+	if off.length() > (FLY_RANGE if s.on_ground else LAND_RANGE) + WARN_DISTANCE:
+		_travel(s, s.foe_pos + off.normalized() * WARN_DISTANCE)
+		run = true
+	else:
+		_stand_off(s)
+		run = off.length() > WARN_DISTANCE * 2.0
 	_answer_in -= delta
 	if _answer_in <= 0.0:
 		_answer_in = INF

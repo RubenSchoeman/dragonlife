@@ -2,6 +2,14 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `fix/mating-call-range` (2026-12-30, from `staging`, owner request)
+
+Merged into `staging` by PR #45. Owner: "We need to drastically increase the range of the mating call for dragons. It is impossible to get close enough to actually use the mating call." Design: docs/design/nesting.md, "Heard from far off"; decision: docs/DECISIONS.md, "Mating call from far off".
+
+- [x] Call reach 40 → 200 m; R targets dragons from 200 m (was 80); orders reach 200 m (was 150).
+- [x] A wild dragon hears a call whatever it is doing (was only while warning the caller), comes to the caller and watches it; a call calms an attack after a warning.
+- Checked: 1620 unit tests; `courtship_far` (new: called from 185 m, it is there in 16 s), `courtship_wild`, `emote`, `target`, `mate`, `orders`, `mp`, `--tag smoke`. Run from a worktree with `DRAGONLIFE_BASH_TESTS=1` (the MCP tools test the main checkout).
+
 ## Branch `feature/storm-base` (2026-12-30, from `staging`, owner request)
 
 Merged into `staging` by PR #44. Owner: "please make the storm event base thicker and more menacing. The columns rising up looks great but I think it will look better if the base of the storm is at least x4 times thicker"; then "dont add more of the tall column clouds. Leave them as they are. make the normal clouds at the base of the storm front taller." Design: docs/design/storms.md, "Clouds"; decision: docs/DECISIONS.md, "Thicker storm base".

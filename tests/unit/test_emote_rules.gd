@@ -40,7 +40,7 @@ func test_reach() -> void:
 	assert_true(EmoteRules.in_range(EmoteRules.MATING_CALL, EmoteRules.CALL_RANGE - 1.0))
 	assert_false(EmoteRules.in_range(EmoteRules.MATING_CALL, EmoteRules.CALL_RANGE + 1.0))
 	assert_true(EmoteRules.in_range(EmoteRules.FOLLOW, 100.0), "orders reach farther")
-	assert_false(EmoteRules.in_range(EmoteRules.FOLLOW, TargetRules.KEEP_RANGE + 1.0))
+	assert_false(EmoteRules.in_range(EmoteRules.FOLLOW, EmoteRules.ORDER_RANGE + 1.0))
 	assert_almost_eq(EmoteRules.CALL_REST, Dragon.DISPLAY_ANIM + Dragon.DISPLAY_REST, 0.001)
 
 

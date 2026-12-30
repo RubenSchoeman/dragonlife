@@ -391,7 +391,8 @@ func _check(d: Dragon) -> void:
 	var at := target_centre()
 	if at == Vector3.INF:
 		clear("gone")
-	elif not TargetRules.keeps(d.global_position, at, target_alive(), TargetRules.keep_range(d.def.target_range)):
+	elif not TargetRules.keeps(d.global_position, at, target_alive(),
+			TargetRules.keep_range(TargetRules.reach_to(is_dragon_target(), d.def.target_range))):
 		clear("dead" if not target_alive() else "far")
 
 

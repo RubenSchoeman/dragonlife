@@ -68,10 +68,11 @@ func call_to(player: NetPlayer, to: Dragon) -> void:
 	var limit := CourtshipRules.cap(nest != null)
 	var seen := w.brain.displays_seen if w.brain.suitor == d.net_id else 0
 	if w.brain.court(d.net_id, CourtshipRules.display_gain(seen) * factor, limit):
-		_report(player, w, nest != null, "It watches you display")
+		var far := d.global_position.distance_to(to.global_position) > WildBrain.WARN_DISTANCE * 2.0
+		_report(player, w, nest != null, "It hears you and comes to you" if far else "It watches you display")
 	else:
-		# It hears a call only while it warns the caller off (or watches it).
-		session.nesting.tell(player.peer_id, PackedStringArray(["It takes no notice of your call. Come closer, into its territory."]))
+		# WildBrain.hears: it flees, fights or minds another dragon.
+		session.nesting.tell(player.peer_id, PackedStringArray(["It takes no notice of your call: it is fighting, fleeing or busy with another dragon."]))
 
 
 ## `player` calls the player `other` at `now`: when `other` called this

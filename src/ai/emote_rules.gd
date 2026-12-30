@@ -48,10 +48,11 @@ const ICONS := {
 	ALL_ATTACK: "all, attack!",
 }
 
-## The mating call reaches this far (m): the old display's reach.
-const CALL_RANGE := 40.0
-## Orders reach as far as a target is kept (m).
-const ORDER_RANGE := TargetRules.KEEP_RANGE
+## The mating call reaches this far (m): as far as R targets a dragon, well
+## past the AggressionRules.SIGHT at which a wild one notices the caller.
+const CALL_RANGE := TargetRules.DRAGON_RANGE
+## Orders reach as far (m).
+const ORDER_RANGE := TargetRules.DRAGON_RANGE
 ## Seconds between two mating calls (a display and its rest).
 const CALL_REST := Dragon.DISPLAY_ANIM + Dragon.DISPLAY_REST
 ## Mouse offset (px) inside which a release chooses nothing.

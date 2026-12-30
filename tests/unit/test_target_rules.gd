@@ -28,6 +28,17 @@ func test_out_of_range_is_not_picked() -> void:
 	assert_eq(TargetRules.pick(_ray(), Vector3.ZERO, centres, radii), -1)
 
 
+func test_a_dragon_is_picked_from_as_far_as_a_call_reaches() -> void:
+	var radii := PackedFloat32Array([1.0])
+	var at := PackedVector3Array([Vector3(0, 0, -(EmoteRules.CALL_RANGE - 1.0))])
+	assert_eq(TargetRules.pick(_ray(), Vector3.ZERO, at, radii, PackedByteArray([1])), 0)
+	assert_eq(TargetRules.pick(_ray(), Vector3.ZERO, at, radii, PackedByteArray([0])), -1, "an animal is not")
+	at = PackedVector3Array([Vector3(0, 0, -(TargetRules.DRAGON_RANGE + 10.0))])
+	assert_eq(TargetRules.pick(_ray(), Vector3.ZERO, at, radii, PackedByteArray([1])), -1)
+	assert_gt(EmoteRules.CALL_RANGE, AggressionRules.SIGHT, "called before it notices the caller")
+	assert_gt(AggressionRules.SUITOR_SIGHT, EmoteRules.CALL_RANGE, "and it keeps the caller in sight")
+
+
 func test_a_big_body_counts_its_size() -> void:
 	# 12 m off the line at 30 m is ~0.38 rad: outside the cone for a small body, not for a 5 m one.
 	var centres := PackedVector3Array([Vector3(12, 0, -30)])

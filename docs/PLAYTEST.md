@@ -67,6 +67,14 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
+## Mating call play-test checklist (owner, fix/mating-call-range)
+
+`tools/run.sh -- --seed=1 --nosave --start=adult`; the **H** sense shows wild dragons in red.
+
+- [ ] Land some 150–200 m from a wild adult, aim at it and hold R: does it glow and open the menu from there, and is it easy enough to aim at?
+- [ ] Pick *Mating call*: it comes to you, lands and watches from about 15 m, with no warning or attack. Is 200 m the right reach?
+- [ ] Get warned or attacked first (do not strike), then call: it calms down.
+
 ## Storm base play-test checklist (owner, feature/storm-base)
 
 - [ ] `storm start`, and watch it come: is the base thick and dark enough, and do the columns still look right rising out of it?

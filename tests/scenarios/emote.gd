@@ -3,7 +3,7 @@ extends Scenario
 ## at a wild dragon opens no menu; a hold does, with the mating call only.
 ## Choosing it starts the display and courts that dragon only (another
 ## near the player takes no notice); everyone near sees the icon. Released in the
-## centre, nothing is sent. A call past 40 m and an order to a stranger are
+## centre, nothing is sent. A call past its reach (200 m) and an order to a stranger are
 ## refused and told. Accepted, the wild dragon is family: its menu has the
 ## eight orders, an order is taken, a mating call to it is refused.
 ## Screenshots: menu, icon, family_menu.
@@ -42,7 +42,6 @@ func run() -> void:
 	var w2 := session.wild.spawn_at(water, adult, _ground(at - fwd * 18.0 + side * 6.0))
 	for w: WildDragon in [w1, w2]:
 		_quiet(w.brain)
-	# A wild dragon takes a call only while it warns the caller off (WildBrain.court).
 	var warns := func(w: WildDragon) -> bool: return w.brain.state == WildBrain.State.WARN and w.brain.foe == d.net_id
 	check(await _until(func() -> bool: return warns.call(w1) and warns.call(w2), 5.0),
 			"Both wild dragons warn the player (%s %d, %s %d)" % [w1.brain.state_name(), w1.brain.foe, w2.brain.state_name(), w2.brain.foe])
