@@ -67,7 +67,7 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
-## Rain sound play-test checklist (owner, fix/rain-sound)
+## Rain sound play-test checklist (owner, fix/rain-sound) (played 2026-12-30: "a little sharp", more bass added, then "That is better")
 
 - [ ] `weather rain 2 now`: a soft patter of drops, no hiss or flutter; after ten minutes it still does not grate.
 - [ ] `storm here`, wait a minute: a heavier downpour comes in over the patter (with the howl), and goes when the storm passes.

@@ -4,7 +4,7 @@ Finished branch logs, phase notes and session notes, newest first, as they stood
 
 ## Branch `fix/rain-sound` (2026-12-30, from `staging`, owner request)
 
-Merged into `staging` by PR #N. Owner: "The rain is too loud and also annoying. Improve that." Design: docs/design/polish.md "Ambience"; decision: docs/DECISIONS.md "Rain sound".
+Merged into `staging` by PR #41 (2026-12-30), after the owner's play-test ("That is better"). Owner: "The rain is too loud and also annoying. Improve that." Design: docs/design/polish.md "Ambience"; decision: docs/DECISIONS.md "Rain sound".
 
 - [x] The rain loop (bright one-pole hiss at 3.2 and 6 kHz with a 7 Hz flutter, level 1.0 at -9 dB in any rain) is a soft patter (`rain`: quiet wash and drop ticks in three sizes, at most 0.6 at -13 dB) and a downpour (`rain_heavy`) only deep in a storm; duller in a cave, gone from 25 m below the surface.
 - [x] Owner play-test 2026-12-30, "sounds better but a little sharp": the patter has a low body layer, its drops are lower (2.2 kHz / 1.1 kHz / 500 Hz, was 3 / 1.5 / 0.7) and the small ones softer.
