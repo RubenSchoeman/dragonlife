@@ -2,6 +2,15 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `feature/mcp-gaps` (2026-12-30, from `staging`, owner's pick: the remaining MCP gaps)
+
+The MCP tools of PR #30 were first checked inside Claude Code this session (all present; smoke green, the walk/flap probe as in the resume prompt, `test_bridge_request` 10/10, wiki up to date). Decisions: docs/DECISIONS.md, "MCP gaps closed"; how: docs/design/test_bridge.md.
+
+- [x] Live multiplayer probing: `tools/game.sh start --server[=<net port>]` / `--connect=<net port>`, `stop-all`; `ping` says `role` and a dedicated server is `ready` once its world exists; `state` lists `players`. MCP `game_start_mp` (server 24610 + clients Bot1.. 24611..), `game_start` `role`/`net_port`, `game_stop all`. Probed: server + 2 ice clients on the test level, Bot1 walked from its client, the server saw it move; fast with a client and saving a client's probe are refused.
+- [x] Probe to scenario: the bridge client journals cmd/input/step/eval in `out/game/<port>.probe.jsonl`; `game_save_scenario` (`tools/mcp/probe_scenario.py`, `--selftest`) writes a `ProbeScenario` (`src/testing/probe_scenario.gd`). Kept one as `probe_replay` (smoke tag): passes, 6 checks.
+- [x] `run_perf` (2 bots: pass, server 104 ms/s) and `run_export` (`smoke_only` on build 0.13.0: pass); the Bash guard refuses `run_perf_server.sh` and `export.sh` (28 cases).
+- Merged into `staging` by PR #33 (2026-12-30), branch deleted. Unit tests 1600 green (reimport for the new class). The new tools were tested over JSON-RPC against the new server; **they reach Claude Code after `/mcp` reconnects or a restart.** Still open: `game_shot` only in real time; an hour-long full check in one `run_check` call is untested.
+
 ## Branch `feature/mcp-tools` (2026-12-30, from `staging`, owner request: use the MCP server to its full extent)
 
 Owner asked whether the MCP server was used fully. It was not: one live probe on record since 2026-12-29, Claude ran every test through Bash, the dragon could not be driven live (`eval` on `dragon.input` is overwritten each tick, measured), and steps ran in real time (120 ticks 2.0 s). Decisions: docs/DECISIONS.md, "MCP tools to their full extent".

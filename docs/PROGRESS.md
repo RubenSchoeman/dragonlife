@@ -5,26 +5,17 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. First check the new dragonlife MCP tools from feature/mcp-gaps inside Claude Code: the tool list must have game_start_mp, game_save_scenario, run_perf and run_export (if not, ask the owner to restart Claude Code). Then game_start_mp clients=2 args=["--start=adult"]; game_input port=24611 press=["move_forward"] n=120; game_state port=24610 (players lists Bot1 and Bot2, Bot1 moved); game_stop all=true; game_start fast=true args=["--start=adult"]; game_input press=["flap"]; game_step n=600 until="dragon.motion.mode == 1"; game_save_scenario name="probe_check" checks=["dragon != null"]; game_stop; run_scenario name="probe_check" brief=true (passes); delete tests/scenarios/probe_check.gd. Fix anything that fails on that branch. Then read docs/PROGRESS.md and ask the owner what comes next: Phase 32 (trade), the engine-side slow frames as meshes arrive, or nest_build off the full world. Tell me when to clear the context again.
+Continue DragonLife. First check the new dragonlife MCP tools (merged by PR #33) inside Claude Code: the tool list must have game_start_mp, game_save_scenario, run_perf and run_export (if not, ask the owner to restart Claude Code). Then game_start_mp clients=2 args=["--start=adult"]; game_input port=24611 press=["move_forward"] n=120; game_state port=24610 (players lists Bot1 and Bot2, Bot1 moved); game_stop all=true; game_start fast=true args=["--start=adult"]; game_input press=["flap"]; game_step n=600 until="dragon.motion.mode == 1"; game_save_scenario name="probe_check" checks=["dragon != null"]; game_stop; run_scenario name="probe_check" brief=true (passes); delete tests/scenarios/probe_check.gd. Fix anything that fails on a fix/ branch from staging. Then read docs/PROGRESS.md and ask the owner what comes next: Phase 32 (trade), the engine-side slow frames as meshes arrive, or nest_build off the full world. Tell me when to clear the context again.
 ```
 
 ## Where things stand (2026-12-30)
 
-- **`staging`** has everything up to the testing overhaul and the MCP tools (PRs #27–#30). Phases 1–31 are done (docs/ROADMAP.md); several side branches are merged but not yet play-tested by the owner (checklists in `docs/PLAYTEST.md`).
-- **Open branches:** `feature/mcp-gaps` (below; pushed, pull request into `staging` to open). `feature/mcp-tools` was merged by PR #30 (log in `docs/progress_archive.md`).
+- **`staging`** has everything up to the testing overhaul and the MCP tools (PRs #27–#33). Phases 1–31 are done (docs/ROADMAP.md); several side branches are merged but not yet play-tested by the owner (checklists in `docs/PLAYTEST.md`).
+- **Open branches:** none (`staging` and `main` only). `feature/mcp-gaps` was merged by PR #33 on 2026-12-30 (log in `docs/progress_archive.md`).
 - **Next (owner's pick):** Phase 32 (trade, docs/design/economy.md), the engine-side slow frames as meshes arrive, or `nest_build` off the full world (forest/plains ground near the test level's spawn).
 - **How Claude tests:** only through the `dragonlife` MCP tools (CLAUDE.md step 4); a hook refuses the test, perf and export scripts in Claude's Bash. The PR #30 tools work inside Claude Code (checked 2026-12-30); the `feature/mcp-gaps` ones (`game_start_mp`, `game_save_scenario`, `run_perf`, `run_export`) were tested over JSON-RPC only so far.
 - **MCP gaps left:** `game_shot` only in real time; an hour-long full check in one MCP call is untested.
 - **History:** finished branch logs, phase notes and old session notes are in `docs/progress_archive.md` (newest first); play-test checklists in `docs/PLAYTEST.md`.
-
-## Branch `feature/mcp-gaps` (2026-12-30, from `staging`, owner's pick: the remaining MCP gaps)
-
-The MCP tools of PR #30 were first checked inside Claude Code this session (all present; smoke green, the walk/flap probe as in the resume prompt, `test_bridge_request` 10/10, wiki up to date). Decisions: docs/DECISIONS.md, "MCP gaps closed"; how: docs/design/test_bridge.md.
-
-- [x] Live multiplayer probing: `tools/game.sh start --server[=<net port>]` / `--connect=<net port>`, `stop-all`; `ping` says `role` and a dedicated server is `ready` once its world exists; `state` lists `players`. MCP `game_start_mp` (server 24610 + clients Bot1.. 24611..), `game_start` `role`/`net_port`, `game_stop all`. Probed: server + 2 ice clients on the test level, Bot1 walked from its client, the server saw it move; fast with a client and saving a client's probe are refused.
-- [x] Probe to scenario: the bridge client journals cmd/input/step/eval in `out/game/<port>.probe.jsonl`; `game_save_scenario` (`tools/mcp/probe_scenario.py`, `--selftest`) writes a `ProbeScenario` (`src/testing/probe_scenario.gd`). Kept one as `probe_replay` (smoke tag): passes, 6 checks.
-- [x] `run_perf` (2 bots: pass, server 104 ms/s) and `run_export` (`smoke_only` on build 0.13.0: pass); the Bash guard refuses `run_perf_server.sh` and `export.sh` (28 cases).
-- Unit tests 1600 green (reimport for the new class). The new tools were tested over JSON-RPC against the new server; **they reach Claude Code after `/mcp` reconnects or a restart.** Still open: `game_shot` only in real time; an hour-long full check in one `run_check` call is untested.
 
 ## Open issues from the owner's play-test (2026-12-29)
 
