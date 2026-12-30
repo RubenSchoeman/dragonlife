@@ -4,7 +4,7 @@ Finished branch logs, phase notes and session notes, newest first, as they stood
 
 ## Branch `feature/performance-exam` (2026-12-30, from `staging`, owner request)
 
-Owner: "I want my current specs to be the recommended in order to play the game at max visual details."; then "we must keep track of our progress and what must be done next for performance improvements"; and a test "with lots of trees, clouds, dragons, humans and other game entities so that we can know what the game is capable of". Everything is in docs/PERFORMANCE.md.
+Merged into `staging` by PR #48. Owner: "I want my current specs to be the recommended in order to play the game at max visual details."; then "we must keep track of our progress and what must be done next for performance improvements"; and a test "with lots of trees, clouds, dragons, humans and other game entities so that we can know what the game is capable of". Everything is in docs/PERFORMANCE.md.
 
 - [x] Measured the heavy situations, the causes, multiplayer and the limits; ranked the fixes. No change to how the game plays or looks: only clocks (`PerfStats`) round the grass, tree, map and HUD work.
 - [x] Tools: `tools/perf_heavy.sh`, `tools/perf_heavy_mp.sh`, `tools/perf_table.py`, `tools/perf_usage.py`; `tests/perf/`.
