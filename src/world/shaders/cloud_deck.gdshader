@@ -67,5 +67,5 @@ void fragment() {
 	float deep = v_top > 0.5 ? mix(0.8, 1.05, v_lump) : mix(1.0, 0.72, v_lump);
 	ALBEDO = mix(color_base, color_top, v_top) * lean * deep;
 	ROUGHNESS = 1.0;
-	FOG = cloud_fog(VERTEX, INV_VIEW_MATRIX);
+	FOG = cloud_fog(VERTEX, INV_VIEW_MATRIX, 1.0);
 }

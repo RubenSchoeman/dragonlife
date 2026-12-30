@@ -26,8 +26,9 @@ bool cloud_near_gone(vec3 view_vertex, vec2 fragcoord) {
 	return fade < 1.0 && fade <= bayer4(fragcoord);
 }
 
-// FOG for a fragment at view-space `view_vertex`.
-vec4 cloud_fog(vec3 view_vertex, mat4 inv_view) {
+// FOG for a fragment at view-space `view_vertex`; `haze_share` thins the
+// haze (not the far fade).
+vec4 cloud_fog(vec3 view_vertex, mat4 inv_view, float haze_share) {
 	float dist = length(view_vertex);
 	// Below the horizon: the horizon colour, like the world's fog there.
 	vec3 eye = normalize((inv_view * vec4(view_vertex, 0.0)).xyz);
@@ -36,7 +37,7 @@ vec4 cloud_fog(vec3 view_vertex, mat4 inv_view) {
 		float c = 1.0 - acos(clamp(eye.y, -1.0, 1.0)) / (PI * 0.5);
 		sky = mix(fog_color, sky_top, clamp(1.0 - pow(1.0 - c, 1.0 / sky_curve), 0.0, 1.0));
 	}
-	float haze = 1.0 - exp(-dist * fog_density);
+	float haze = 1.0 - exp(-dist * fog_density * haze_share);
 	float gone = smoothstep(far_fade.x, far_fade.y, dist);
 	return vec4(sky, 1.0 - (1.0 - haze) * (1.0 - gone));
 }

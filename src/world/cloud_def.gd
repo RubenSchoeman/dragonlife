@@ -6,7 +6,7 @@ extends Resource
 ## them. See docs/design/clouds.md.
 
 ## Shapes CloudShape can build.
-const SHAPES: Array[StringName] = [&"heap", &"tower", &"sheet", &"puffs", &"streaks"]
+const SHAPES: Array[StringName] = [&"heap", &"tower", &"sheet", &"bank", &"puffs", &"streaks"]
 
 @export var id: StringName
 @export var display_name := ""
@@ -47,6 +47,9 @@ const SHAPES: Array[StringName] = [&"heap", &"tower", &"sheet", &"puffs", &"stre
 @export_group("Look")
 @export var color_top := Color(1.0, 1.0, 1.0)
 @export var color_base := Color(0.72, 0.76, 0.84)
+## Share of the distance haze it gets (1 = as every cloud; lower stays dark
+## against the sky from afar). A storm's clouds only.
+@export var haze := 1.0
 
 @export_group("Shadow")
 ## Shadow opacity of a blob's middle (0 = no shadow). Only kinds with a

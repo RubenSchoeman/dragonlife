@@ -2,6 +2,14 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `feature/storm-base` (2026-12-30, from `staging`, owner request)
+
+Merged into `staging` by PR #44. Owner: "please make the storm event base thicker and more menacing. The columns rising up looks great but I think it will look better if the base of the storm is at least x4 times thicker"; then "dont add more of the tall column clouds. Leave them as they are. make the normal clouds at the base of the storm front taller." Design: docs/design/storms.md, "Clouds"; decision: docs/DECISIONS.md, "Thicker storm base".
+
+- [x] `storm_shelf` 186 → 940 m thick on average (new cloud shape `bank`), nearly black, a quarter of the haze (`CloudDef.haze`); the scud darker too. The columns are untouched (same number, places, sizes and colours).
+- [x] The base closes round each column's foot (`StormClouds.FOOT_WIDTH`), or its pale lobes showed through.
+- Checked: unit tests, `storm_base` (new), `storm`, `sky`, `weather`, `ambience`, `--tag smoke`, wiki; screenshots before and after looked at. Run from a worktree with `DRAGONLIFE_BASH_TESTS=1` (the MCP tools test the main checkout, which another session was using).
+
 ## Branch `feature/more-trees` (2026-12-30, from `staging`, owner request)
 
 Merged into `staging` by PR #43 (2026-12-30). Owner: "Lets add more trees to the game. I want redwood forests and trees that have vines. Lets add more tree types for each biome." Design: docs/design/trees.md; decision: docs/DECISIONS.md, "Redwood forests, vines and more trees".

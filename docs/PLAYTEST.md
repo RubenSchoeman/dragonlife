@@ -67,6 +67,12 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
+## Storm base play-test checklist (owner, feature/storm-base)
+
+- [ ] `storm start`, and watch it come: is the base thick and dark enough, and do the columns still look right rising out of it?
+- [ ] Stand under it: dark and heavy, but can you still see enough to play?
+- [ ] Fly up through the base: is about a kilometre of blind cloud exciting or annoying? (`tall` in `content/clouds/storm_shelf.tres`)
+
 ## New trees play-test checklist (owner, feature/more-trees)
 
 - [ ] `findbiome redwood`: do the redwoods feel giant when you walk among them, is the forest dense enough, is a redwood forest easy enough to come across without the command?

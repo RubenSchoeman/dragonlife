@@ -207,6 +207,28 @@ func test_clouds_deterministic_in_the_footprint_towers_at_front() -> void:
 	assert_true(c2.size() != a.size() or c2[0].center != a[0].center, "another seed, other clouds")
 
 
+## Owner request 2026-12-30: the base at least 4 times thicker (it was 180 m
+## on average), dark, and closed round the columns' feet; the columns stay.
+func test_base_is_thick_and_closes_round_the_columns() -> void:
+	var s := _storm_here(Vector2.ZERO, 0.0)
+	var specs := StormClouds.specs(s)
+	var total := 0.0
+	var shelves := {}  # cell -> CloudSpec
+	for c in specs:
+		CloudShape.fill(c)
+		if c.def.id == s.def.shelf:
+			total += c.top() - c.center.y
+			shelves[c.cell] = c
+	assert_gt(total / shelves.size(), 4.0 * 180.0, "four times as thick (%.0f m)" % (total / shelves.size()))
+	for c in specs:
+		if c.def.id != s.def.tower:
+			continue
+		var low: CloudSpec = shelves[c.cell]
+		assert_almost_eq(Vector2(low.center.x - c.center.x, low.center.z - c.center.z).length(), 0.0, 0.01, "round its column")
+		assert_gt(low.width, c.width, "wider than the column")
+		assert_gt(c.top(), low.top() + 500.0, "the column rises well out of the base")
+
+
 func test_moved_spec_keeps_its_blobs_in_place() -> void:
 	var s := _storm_here(Vector2.ZERO, 0.0)
 	var spec := StormClouds.specs(s)[0]

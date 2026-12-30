@@ -1527,3 +1527,9 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 - Vines are part of the tree's mesh: no sway, no climbing. Cheap (under 240 triangles a tree).
 - Old kinds thinned, so tree counts stay about the same. More kinds mean more draw calls: +0.3 ms a frame at the default 640 m, +3.6 ms at 3072 m; accepted for now.
 - All trees burn and char (owner rule 2026-12-30): one charred mesh per mesh kind, drawn as one MultiMesh per kind of tree burnt; the breath test meets a tree at the height the breath passes its trunk, at most 4.5 m wide, instead of at its middle.
+
+## Thicker storm base (2026-12-30, `feature/storm-base`, owner request)
+
+- Only the shelf clouds grew (186 → 940 m on average, five times); the columns keep their number, places, sizes and colours (owner: "Leave them as they are"), so they stand some 1–2 km out of the base instead of 2–2.7 km.
+- The base grew upward, not down: its underside stays 330–420 m up, so there is as much room to fly under a storm as before. Flying up through it is longer in blind cloud.
+- Dark from afar by less haze on the base only (`CloudDef.haze`), not by darker colours alone: the haze turned even black clouds sky blue.

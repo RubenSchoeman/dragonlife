@@ -13,6 +13,8 @@ render_mode cull_back, shadows_disabled, specular_disabled;
 
 // 1 fully there, 0 gone (a storm building up or dying away).
 instance uniform float presence = 1.0;
+// Share of the haze it gets (CloudDef.haze): a storm's base stays dark.
+instance uniform float haze_ratio = 1.0;
 
 void fragment() {
 	if (cloud_near_gone(VERTEX, FRAGCOORD.xy)) {
@@ -23,7 +25,7 @@ void fragment() {
 	}
 	ALBEDO = COLOR.rgb;
 	ROUGHNESS = 1.0;
-	vec4 fog = cloud_fog(VERTEX, INV_VIEW_MATRIX);
+	vec4 fog = cloud_fog(VERTEX, INV_VIEW_MATRIX, haze_ratio);
 	fog.a = 1.0 - (1.0 - fog.a) * presence;
 	FOG = fog;
 }

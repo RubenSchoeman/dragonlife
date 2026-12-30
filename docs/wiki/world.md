@@ -140,8 +140,8 @@ Players can set the weather from the console (`weather rain`, `weather auto`).
 
 Now and then (about once every two in-game days) a **thunderstorm** sweeps across the land: a huge mass of dark cloud, about 7 km deep and 12 km wide, moving in one direction at about 60 km/h. It is the same storm for every player.
 
-- **Seeing it come**: a storm starts about 10 km away and heads your way, give or take. Its dark wall of towering clouds rises over the horizon a few minutes before it arrives, and you hear its thunder rumble from far off. You can try to fly round it, outrun it, or find shelter.
-- **Inside**: it is dark, it pours with rain, and low clouds hang just above the hills.
+- **Seeing it come**: a storm starts about 10 km away and heads your way, give or take. Its nearly black base, about a kilometre thick, comes over the horizon with towering columns of cloud rising out of it a few minutes before it arrives, and you hear its thunder rumble from far off. You can try to fly round it, outrun it, or find shelter.
+- **Inside**: it is dark, it pours with rain, and the underside of the storm hangs just above the hills. Flying up through its base means about a kilometre of blind grey cloud before you come out among the columns.
 - **Wind**: the storm's wind pushes anything flying the way the storm travels and throws it about with gusts, bumps and drops. Flying in it is hard work; on the ground the wind does not move you.
 - **Lightning**: bolts strike all over the storm, and they are drawn to things standing on the ground. A bolt that hits a dragon **on the ground** (standing, walking, swimming or clinging), an egg, a human or an animal **kills it**. A dragon **in the air** is not hurt: the bolt passes through it. A cave or overhang keeps you safe. A bolt sometimes sets a tree or the ground alight.
 - **Thunder**: count the seconds between the flash and the thunder: every three seconds is about a kilometre. Near bolts crack, far ones rumble.
