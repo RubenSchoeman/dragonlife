@@ -16,7 +16,7 @@ How DragonLife is tested, and why it is set up this way. The decisions behind it
 
 - **Quick check after a task** (the default): `tools/check.sh <scenarios of what you touched> [mp]`. It runs the unit tests too.
 - **Core check:** `tools/check.sh --tag smoke`. A fixed set of fast scenarios, one or more for each main system, in under a minute (38 s on 16 cores). Run it after changes to shared code when a full check is not due.
-- **Full check:** `tools/check.sh`, everything. Run it only when it is asked for (`CONTRIBUTING.md`, "When to ask for a full check").
+- **Full check:** `tools/check.sh`, everything: 585 s (9 min 45 s) with `-j 8` on 16 cores on 2026-12-30 (was 92 min on 2026-12-28 and 25 min on 2026-12-29). The slowest parts then: mp_test 390 s, perf_full 102, save_reload 89, ambience 60, siege 59, flythrough 57, storm 48, biomes 44, fauna_spawn 40, grass 39. Run it only when it is asked for (`CONTRIBUTING.md`, "When to ask for a full check").
 
 `check.sh` runs parts side by side: `-j N` games at once (default half the cores, at most 8; the unit tests' 4 shards count as 4). The slowest start first, using their last times in `out/check_times.csv`. Each game gets its own `user://` (`out/run/<part>/data`), so saves and options never clash. Only the ancient tree cache is shared, and it is written atomically. Each game's log is `out/run/<part>.log`, and a failure names its log. A scenario that fails beside others runs once more on its own: if it passes then, it is reported as FLAKY, not failed. Real-time scenarios on the full world can lose time when 8 games share the CPU (seen: crops, wild_aggression, dragon_climb).
 
