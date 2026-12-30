@@ -4,7 +4,7 @@ Finished branch logs, phase notes and session notes, newest first, as they stood
 
 ## Branch `feature/forest-fog` (2026-12-30, from `staging`, owner request)
 
-Merged into `staging` by PR #NNN. Owner: "I want to add a fog effect to the places with lots of trees after rain at night." Design: docs/design/forest_fog.md; decision: docs/DECISIONS.md, "Forest fog".
+Merged into `staging` by PR #46. Owner: "I want to add a fog effect to the places with lots of trees after rain at night." Design: docs/design/forest_fog.md; decision: docs/DECISIONS.md, "Forest fog".
 
 - [x] Fog in forest, redwood forest and swamp on nights after rain (`FogRules`, `ForestFog`, `forest_fog.gdshader`); console `fog`.
 - [x] A wing gust blows a gap in it that closes again.
