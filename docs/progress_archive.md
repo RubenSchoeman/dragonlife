@@ -4,7 +4,7 @@ Finished branch logs, phase notes and session notes, newest first, as they stood
 
 ## Branch `fix/far-tree-groups` (2026-12-30, from `staging`, owner report)
 
-Merged into `staging` by PR #NN. Owner: "My frame rate is dropping while I'm playing." / "My frames dropped to 45fps and the game started stuttering". Design and numbers: docs/design/trees.md, "Cost"; decision: docs/DECISIONS.md, "Far trees joined".
+Merged into `staging` by PR #47. Owner: "My frame rate is dropping while I'm playing." / "My frames dropped to 45fps and the game started stuttering". Design and numbers: docs/design/trees.md, "Cost"; decision: docs/DECISIONS.md, "Far trees joined".
 
 - [x] Cause: at the owner's 3072 m tree distance the new kinds of tree (PR #43) doubled the MultiMeshes to 13,300; the main thread could not keep up.
 - [x] Tree cells from 384 m off are joined in blocks of 4 × 4 (`FloraLayer`): 14 → 9 ms a frame in flight at 3072 m, slow frames 20–24 → 9–10 a second; no real change at 640 m.
