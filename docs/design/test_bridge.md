@@ -93,8 +93,12 @@ it every tick; use `input`.
 `run_unit_tests` (`select`: one script pattern) returns the passing and
 failing counts and only the failing tests' lines and script errors.
 `run_check` (`scenarios`, `tag`, `jobs`) runs `tools/check.sh` and returns
-its summary lines (each part's PASS/FAIL, FLAKY, HUNG, FAILED, the total);
-the full check needs `full=true`, given only when the owner asked for one.
+`verdict` (FAILED, FLAKY, HUNG, the total, each re-run alone), `problems`
+(the FAIL lines seen beside others, mp and export failures, parts hung at
+quit; at most 60), `parts_passed`, `slowest`, and the PASS lines themselves
+(`passes`) only when there are at most 20, so the verdict of a full check
+(150+ parts) is never pushed out; `dragonlife_mcp.py --selftest` checks it.
+The full check needs `full=true`, given only when the owner asked for one.
 `run_scenario` takes `brief=true` for just passed, failures and exit code.
 `wiki_check` runs `tools/wiki.sh --check`. Changes to the MCP server reach
 Claude Code after it reconnects the server (`/mcp`) or restarts.
@@ -152,6 +156,4 @@ both scripts in Claude's Bash now.
   without lockstep, and anything done by hand in a windowed game, is not in
   it. `game_shot` waits for a drawn frame, so it needs a windowed game in
   real time (not lockstep). The full check in one `run_check full=true`
-  call works (2026-12-30: 585 s, about 10 min), but the summary is cut at
-  60 lines: with 158 parts the PASS lines fill it and the FLAKY, HUNG and
-  Total lines are lost; read `out/run/*.result` and `out/check_times.csv`.
+  call works (2026-12-30: 585 s, about 10 min).

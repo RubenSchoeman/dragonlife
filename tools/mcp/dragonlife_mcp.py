@@ -263,13 +263,50 @@ def unit_summary(text, code):
             "tail": _tail(text, 4) if code == 0 else _tail(text, 12)}
 
 
+PASS_LINES_LISTED = 20  # a quick check lists its passing parts; a bigger run only counts them
+
+
 def check_summary(text, code):
-    """The summary block of a tools/check.sh run: failed, flaky, hung parts and the total."""
+    """A tools/check.sh run: the verdict lines (FAILED, FLAKY, HUNG, Total, the re-runs) always,
+    then the failures seen beside others; passing parts are only counted on a big run, so a full
+    check (150+ parts) cannot push the verdict out of the summary."""
     lines = text.splitlines()
-    keep = [l for l in lines if l.startswith(("FAILED", "FLAKY", "HUNG", "Total:", "All checks passed"))
-            or "[scenario] FAIL" in l or "[scenario] PASS" in l or "Passing Tests" in l or "Failing Tests" in l]
-    return {"passed": code == 0, "exit_code": code, "summary": keep[:SUMMARY_LINES] or lines[-20:],
-            "times_csv": "out/check_times.csv", "logs": "out/run/<part>.log"}
+    verdict, problems, passes, slowest, rerun = [], [], [], [], []
+    in_slowest = in_rerun = False
+    for l in lines:
+        if l.startswith("Slowest parts:"):
+            in_slowest, in_rerun = True, False
+            continue
+        if l.startswith("Running ") and "again, one at a time" in l:
+            in_rerun = True
+            verdict.append(l)
+            continue
+        if in_slowest and l.startswith("  "):
+            slowest.append(l.strip())
+            continue
+        in_slowest = False
+        if in_rerun and l.startswith("  ") and (": passed alone" in l or ": failed again" in l):
+            rerun.append(l.strip())
+            continue
+        if l.startswith(("FAILED", "FLAKY", "HUNG", "Total:", "All checks passed", "export: skipped")):
+            verdict.append(l)
+        elif "[scenario] FAIL" in l or "Failing Tests" in l or (l.startswith("[mp]") and "FAIL" in l) \
+                or "(hung at quit" in l or (l.startswith("[export]") and "FAIL" in l.upper()):
+            problems.append(l)
+        elif "[scenario] PASS" in l or "Passing Tests" in l:
+            passes.append(l)
+    out = {"passed": code == 0, "exit_code": code, "verdict": verdict + rerun,
+           "problems": problems[:SUMMARY_LINES], "parts_passed": len(passes),
+           "times_csv": "out/check_times.csv", "logs": "out/run/<part>.log"}
+    if len(problems) > SUMMARY_LINES:
+        out["problems_more"] = len(problems) - SUMMARY_LINES
+    if len(passes) <= PASS_LINES_LISTED:
+        out["passes"] = passes
+    if slowest:
+        out["slowest"] = slowest
+    if not verdict and not problems:
+        out["tail"] = lines[-20:]  # check.sh stopped before its summary (timeout, crash)
+    return out
 
 
 def _start_argv(args):
@@ -533,5 +570,51 @@ def main():
             sys.stdout.flush()
 
 
+def selftest():
+    """check_summary on a full run shaped like 2026-12-30's (158 parts, 4 flaky, mp failing)
+    and on a quick check that passed."""
+    bad = []
+    full = ["Passing Tests 1600 (unit tests: 15.5 s)"]
+    full += ["[scenario] PASS: s%d (3 checks, 0 failures) (9.0 s)" % i for i in range(150)]
+    full += ["[scenario] PASS: slow (1 checks, 0 failures) (hung at quit, killed) (99.0 s)",
+             "[scenario] FAIL: Terrain should load [scenario] FAIL: flythrough (2 checks, 1 failures) (57.2 s)",
+             "[mp] server FAIL (see out/mp_server/log.txt)", "(mp test: 390.1 s)",
+             "Running 1 failed scenario(s) again, one at a time:",
+             "  flythrough: passed alone (30.3 s), flaky under load (log: out/run/flythrough.parallel.log)",
+             "", "Slowest parts:", "    390.1 s  mp_test", "    101.6 s  perf_full",
+             "Total: 585.2 s (9m 45s) with -j 8; times kept in out/check_times.csv",
+             "HUNG AT QUIT (passed, then killed by the time limit): slow",
+             "FLAKY (failed beside others, passed alone): flythrough",
+             "FAILED: multiplayer test (see out/mp_test.txt)"]
+    s = check_summary("\n".join(full), 1)
+    joined = "\n".join(s["verdict"])
+    for want in ("Total: 585.2", "FLAKY (", "HUNG AT QUIT", "FAILED: multiplayer", "flythrough: passed alone"):
+        if want not in joined:
+            bad.append("full: verdict lacks %r" % want)
+    if not any("[mp] server FAIL" in l for l in s["problems"]):
+        bad.append("full: mp failure not in problems")
+    if not any("hung at quit" in l for l in s["problems"]):
+        bad.append("full: hung part not in problems")
+    if s["parts_passed"] != 151 or "passes" in s:
+        bad.append("full: passes should be counted (151), not listed: %r" % s.get("parts_passed"))
+    if s["slowest"][:1] != ["390.1 s  mp_test"]:
+        bad.append("full: slowest %r" % s.get("slowest"))
+    quick = ["Passing Tests 1600 (unit tests: 15.0 s)", "[scenario] PASS: xp (4 checks, 0 failures) (8.0 s)",
+             "Total: 20.1 s (0m 20s) with -j 8; times kept in out/check_times.csv", "All checks passed."]
+    q = check_summary("\n".join(quick), 0)
+    if len(q.get("passes", [])) != 2 or q["problems"] or "All checks passed." not in q["verdict"]:
+        bad.append("quick: %r" % q)
+    cut = check_summary("some error\nkilled", 124)
+    if "tail" not in cut:
+        bad.append("no summary: tail missing")
+    if bad:
+        print("selftest FAIL:\n" + "\n".join(bad))
+        return 1
+    print("selftest ok")
+    return 0
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--selftest"]:
+        sys.exit(selftest())
     main()
