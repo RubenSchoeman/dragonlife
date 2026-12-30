@@ -21,6 +21,16 @@ const LOOK_STEP := 0.5
 const NIGHT_FROM := -0.12
 const NIGHT_FULL := -0.55
 
+## In the thickest fog a body is noticed from this near (m); in thinner fog
+## from further, and not hidden at all in fog thinner than HIDE_LEAST.
+const SEEN_FULL := 20.0
+const HIDE_LEAST := 0.2
+## What already has its eye on it keeps it in sight this many times further.
+const SEEN_KNOWN := 1.5
+## Feet higher over the ground (or deeper under it) than this (m) are out
+## of the fog.
+const HIDE_HEIGHT := 9.0
+
 ## The gap of a gust: it reaches this many times the gust's own reach.
 const GUST_REACH := 3.2
 ## Its radius at the far end, as a share of its length.
@@ -74,6 +84,23 @@ static func damp(weather: WeatherState, seconds: float) -> float:
 	return most
 
 
+## The same for a storm's rain at (x, z); `hour`: clock seconds in an hour.
+static func storm_damp(storm: StormState, at: Vector2, seconds: float, hour: float) -> float:
+	if not storm.has_rained():
+		return 0.0
+	var most := 0.0
+	var h := 0.0
+	while h < DAMP_HOURS and most < 0.999:
+		most = maxf(most, storm.rain_at(at, seconds - h * hour) * damp_left(h))
+		h += LOOK_STEP
+	return most
+
+
+## From how far (m) a body in fog this thick is seen (INF: as ever).
+static func seen_from(thickness: float) -> float:
+	return INF if thickness < HIDE_LEAST else SEEN_FULL / thickness
+
+
 ## How thick the fog in the woods is, 0..1: damp land at night. None while
 ## rain still falls (`rain_now` 0..1): it rises as the rain stops.
 static func amount(sun_height: float, p_damp: float, rain_now: float) -> float:
@@ -97,6 +124,16 @@ static func gust_clear(age: float) -> float:
 	if age < 0.0 or age >= gust_seconds():
 		return 0.0
 	return smoothstep(0.0, GUST_OPEN * 0.5, age) * (1.0 - smoothstep(GUST_OPEN + GUST_HOLD, gust_seconds(), age))
+
+
+## How clear `p` is, 0..1, in `gap` (gust_gap) `age` seconds after the gust
+## (as forest_fog.gdshader draws it).
+static func gap_clear(p: Vector3, gap: Array, age: float) -> float:
+	var ab := (gap[1] as Vector3) * float(gap[2]) * gust_front(age)
+	var to := p - (gap[0] as Vector3)
+	var s := clampf(to.dot(ab) / maxf(ab.length_squared(), 0.01), 0.0, 1.0)
+	var r := float(gap[2]) * GUST_WIDTH * lerpf(0.55, 1.0, s)
+	return gust_clear(age) * (1.0 - smoothstep(0.65, 1.0, (to - ab * s).length() / r))
 
 
 ## How far along its length the gap has got, 0..1 (fast, then slowing).

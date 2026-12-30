@@ -301,13 +301,13 @@ func test_sim_a_dragon_hidden_in_steam_is_not_seen() -> void:
 	var sim := FaunaSim.new(CreatureTerrain.new())
 	var horse := _def(&"horse")
 	var h := sim.spawn(horse, 1.0, Vector3(0, 0, 0), 9)
-	var dragons: Array[Dictionary] = [{"id": 3, "position": Vector3(20, 0, 0), "length": 6.0, "hidden": true}]
+	var dragons: Array[Dictionary] = [{"id": 3, "position": Vector3(20, 0, 0), "length": 6.0, "seen": PatchField.HIDE_SEEN}]
 	var viewers: Array[Vector3] = [Vector3.ZERO]
 	var none: Array[Dictionary] = []
 	for i in 20:
 		sim.step(0.05, viewers, dragons, none)
 	assert_ne(h.state, Creature.State.FLEE, "the horse does not see the dragon in the steam")
-	dragons[0].erase("hidden")
+	dragons[0].erase("seen")
 	for i in 20:
 		sim.step(0.05, viewers, dragons, none)
 	assert_eq(h.state, Creature.State.FLEE, "out of the steam it does")

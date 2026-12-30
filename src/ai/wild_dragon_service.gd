@@ -325,6 +325,8 @@ func _look_for_foe(w: WildDragon) -> void:
 		var sight := AggressionRules.KEEP_SIGHT if known else AggressionRules.SIGHT
 		if dist > (AggressionRules.SUITOR_SIGHT if courts else sight):
 			continue
+		if not courts and dist > session.world.fog.seen_from(other.net_id, other.global_position) * (FogRules.SEEN_KNOWN if known else 1.0):
+			continue  # hidden in the fog (one it courts calls to it)
 		var provoked := NpcFight.provoked(w.npc, other)
 		if not provoked and _at_its_nest(other):
 			continue

@@ -74,3 +74,51 @@ func test_world_map_holds_the_woods() -> void:
 		wrong += 1 if is_red != (info[k * 4] > 0.5) else 0
 	assert_gt(found, 0)
 	assert_eq(wrong, 0)
+
+
+func _fog() -> FogState:
+	var shape := TerrainShape.new(1)
+	var biomes := BiomeSet.load_content()
+	return FogState.new(shape, biomes, FloraSet.load_content(biomes), _weather(), StormState.new(), WorldClock.new(23.0))
+
+
+func test_fog_hides_a_body_in_the_woods() -> void:
+	var fog := _fog()
+	fog.set_forced(1.0, false)
+	var at := fog.biomes.find(fog.shape, &"redwood", Vector2.ZERO)
+	var feet := Vector3(at.x, fog.shape.height_at(at.x, at.y), at.y)
+	assert_almost_eq(fog.seen_from(1, feet), FogRules.SEEN_FULL, 0.5)
+	assert_eq(fog.seen_from(2, feet + Vector3.UP * 30.0), INF, "flying over it")
+	assert_eq(fog.seen_from(3, feet + Vector3.DOWN * 30.0), INF, "in a cave under it")
+	var plains := fog.biomes.find(fog.shape, &"plains", Vector2.ZERO)
+	assert_eq(fog.seen_from(4, Vector3(plains.x, fog.shape.height_at(plains.x, plains.y), plains.y)), INF, "no woods")
+	fog.set_forced(0.0, false)
+	assert_eq(fog.seen_from(1, feet), INF, "no fog")
+	fog.set_forced(0.5, false)
+	assert_almost_eq(fog.seen_from(1, feet), FogRules.SEEN_FULL * 2.0, 1.0, "thin fog hides less")
+
+
+func test_a_gust_shows_who_stands_in_its_gap() -> void:
+	var fog := _fog()
+	fog.set_forced(1.0, true)
+	var at := fog.biomes.find(fog.shape, &"redwood", Vector2.ZERO)
+	var feet := Vector3(at.x, fog.shape.height_at(at.x, at.y), at.y)
+	fog.gust(feet + Vector3.UP * 1.5, GustRules.axis(0.0, false), 9.0)
+	fog.advance(1.0)
+	assert_eq(fog.seen_from(1, feet), INF, "in the gap")
+	fog.advance(FogRules.gust_seconds())
+	assert_almost_eq(fog.seen_from(1, feet), FogRules.SEEN_FULL, 0.5, "closed again")
+
+
+func test_a_storm_leaves_damp_where_it_was() -> void:
+	var storm := StormState.new()
+	var def: StormDef = ContentRegistry.get_def("storms", &"thunderstorm")
+	var rng := RandomNumberGenerator.new()
+	storm.begin_at(def, Vector2.ZERO, 1000.0, rng, 1.0)
+	var end := storm.end_time()
+	var where := storm.centre_at(end - def.fade_seconds - 5.0)
+	storm.clear()
+	assert_eq(storm.rain_at(where, end + 10.0), 0.0, "it rains no more")
+	assert_gt(FogRules.storm_damp(storm, where, end + 10.0, 50.0), 0.5, "but the land is damp")
+	assert_eq(FogRules.storm_damp(storm, where + Vector2(50000.0, 0.0), end + 10.0, 50.0), 0.0, "not far away")
+	assert_eq(FogRules.storm_damp(storm, where, end + 50.0 * 14.0, 50.0), 0.0, "and dries")

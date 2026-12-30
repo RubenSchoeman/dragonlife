@@ -3,13 +3,11 @@ extends MeshInstance3D
 ## Draws the fog in the woods on nights after rain (client only): one
 ## screen-filling quad whose shader walks from the camera to what is behind
 ## each pixel and adds up the fog on the way. Hidden, and so free, whenever
-## there is none. A wing gust blows a gap in it (`gust`). FogRules says when
+## there is none. How thick it is comes from World.fog (FogState). A wing gust blows a gap in it (`gust`). FogRules says when
 ## and where; see docs/design/forest_fog.md.
 
 const SHADER := preload("res://src/world/shaders/forest_fog.gdshader")
 const MAX_GUSTS := 8
-## The weather is looked through this often (s).
-const LOOK_EVERY := 0.5
 ## The fog thickens and thins no faster than this (share a second), however
 ## the weather jumps.
 const GLIDE := 0.12
@@ -25,18 +23,13 @@ const SEEN := Color(0.42, 0.43, 0.45)
 var world: World
 ## How thick the fog in the woods is now, 0..1.
 var level := 0.0
-## Set from the console: the thickness (< 0: from the weather).
-var forced := -1.0
-## Console, tests: fog on open land too.
-var everywhere := false
 ## Gusts blown into the fog (for tests).
 var gusts_made := 0
 
 var _mat := ShaderMaterial.new()
 var _since := INF
-var _damp := 0.0
-var _storm_damp := 0.0
-var _storm_seen := 0.0
+## The thickness it glides to.
+var _target := 0.0
 ## [start, direction, length, age] of the gusts whose gap is still open.
 var _gusts: Array[Array] = []
 var _drift := Vector2.ZERO
@@ -72,11 +65,10 @@ func _do_process(delta: float) -> void:
 	var at := cam.global_position
 	var now := world.clock.seconds
 	_since += delta
-	if _since >= LOOK_EVERY:
+	if _since >= FogState.LOOK_EVERY or world.fog.forced >= 0.0:
 		_since = 0.0
-		_look(now)
-	var target := forced if forced >= 0.0 else _target()
-	level = target if forced >= 0.0 else move_toward(level, target, GLIDE * delta)
+		_target = world.fog.level_at(Vector2(at.x, at.z))
+	level = _target if world.fog.forced >= 0.0 else move_toward(level, _target, GLIDE * delta)
 	_age_gusts(delta)
 	_drift += _wind.at(now) * 2.5 * delta
 	var here := level * (1.0 - world.sky.in_cave)
@@ -84,7 +76,7 @@ func _do_process(delta: float) -> void:
 	if not visible:
 		return
 	_mat.set_shader_parameter(&"amount", here)
-	_mat.set_shader_parameter(&"woods_min", 1.0 if everywhere else 0.0)
+	_mat.set_shader_parameter(&"woods_min", 1.0 if world.fog.everywhere else 0.0)
 	_mat.set_shader_parameter(&"drift", _drift)
 	_send_colors()
 	_send_gusts()
@@ -109,27 +101,7 @@ func open_gusts() -> int:
 
 
 func stats() -> String:
-	return "Fog %.2f in the woods (%s), damp %.2f, night %.2f, %s" % [level,
-			"set from the console" if forced >= 0.0 else "on its own", maxf(_damp, _storm_damp),
-			FogRules.night(world.clock.sun_height()), "drawn" if visible else "not drawn"]
-
-
-func _look(now: float) -> void:
-	_damp = FogRules.damp(world.weather, now)
-	# A storm's rain is not in the weather: remembered here while it is
-	# over the camera (lost when the game is left).
-	var hours := maxf(now - _storm_seen, 0.0) / world.weather.hours(1.0)
-	var raining := world.weather_layer.storm_level
-	if raining >= _storm_damp or hours > FogRules.DAMP_HOURS:
-		_storm_damp = raining
-		_storm_seen = now
-
-
-func _target() -> float:
-	var hours := maxf(world.clock.seconds - _storm_seen, 0.0) / world.weather.hours(1.0)
-	var damp := maxf(_damp, _storm_damp * FogRules.damp_left(hours))
-	var rain := maxf(world.weather_layer.mix.rain, world.weather_layer.storm_level)
-	return FogRules.amount(world.clock.sun_height(), damp, rain)
+	return "drawn %.2f, %d gaps" % [level, _gusts.size()] if visible else "not drawn"
 
 
 func _send_colors() -> void:

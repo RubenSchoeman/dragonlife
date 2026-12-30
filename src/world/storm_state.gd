@@ -28,6 +28,8 @@ var last_end := -INF
 ## The world ratio `storm_wind` (Session copies it from the settings; not
 ## saved here, the settings are).
 var wind_ratio := 1.0
+## The storm before this one, for the rain it left (not saved or sent).
+var _past: StormState
 
 
 func active() -> bool:
@@ -109,6 +111,28 @@ func distance_to(p: Vector2, t: float) -> float:
 	return Vector2(da, dc).length()
 
 
+## How hard its rain falls, or the last storm's fell, at world point (x, z)
+## at clock `t` (now or past), 0..1.
+func rain_at(p: Vector2, t: float) -> float:
+	var here := strength_at(p, t) * def.rain if def != null else 0.0
+	return maxf(here, _past.rain_at(p, t)) if _past != null else here
+
+
+## Whether there is or was a storm this machine knows of.
+func has_rained() -> bool:
+	return def != null or _past != null
+
+
+## Keeps the storm that is about to be forgotten or replaced.
+func _remember() -> void:
+	if def == null:
+		return
+	var old := StormState.new()
+	for key: String in ["def", "origin", "angle", "speed", "start", "life", "length", "width", "grow"]:
+		old.set(key, get(key))
+	_past = old
+
+
 ## Starts a storm of `p_def` from clock `now`: its middle the def's spawn
 ## distance from `near` on a random bearing, heading toward `near` turned
 ## by up to the def's aim spread; it lasts until it has gone as far again
@@ -128,6 +152,7 @@ func begin_at(p_def: StormDef, at: Vector2, now: float, rng: RandomNumberGenerat
 
 
 func _begin(p_def: StormDef, mid: Vector2, heading: float, now: float, p_life: float, grow_s: float, rng: RandomNumberGenerator) -> void:
+	_remember()
 	def = p_def
 	origin = mid
 	angle = wrapf(heading, -PI, PI)
@@ -154,6 +179,7 @@ func clear() -> void:
 	if def == null:
 		return
 	last_end = end_time()
+	_remember()
 	def = null
 	changed.emit()
 
@@ -173,6 +199,8 @@ func from_dict(d: Dictionary) -> void:
 	last_end = float(d.get("last_end", -INF))
 	var id := StringName(str(d.get("id", "")))
 	var p_def := ContentRegistry.get_def("storms", id) as StormDef if id != &"" else null
+	if p_def == null or float(d.get("start", 0.0)) != start:
+		_remember()
 	def = p_def
 	if def != null:
 		var o: Variant = d.get("origin", [0.0, 0.0])

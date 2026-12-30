@@ -1545,4 +1545,4 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 - Drawn by one screen-filling shader of our own, not Godot's volumetric fog or a stack of see-through sheets: it can follow the land and the woods, have a low-poly top and open gaps, costs about 1 ms at 1080p at worst, and nothing when there is no fog.
 - Worked out from the seed, clock and weather on every machine: no network or save change.
 - "Lots of trees" is trees per hectare in the biome's own numbers, not a list of biomes.
-- It limits what the player sees only, not what wild dragons and animals notice. Night vision does not see through it.
+- It hides whoever stands in it: noticed from 20 m at its thickest, through the way steam already hid a dragon from animals, now also for wild dragons. Castle and farm humans use the same senses, so it hides from them too. A gust's gap gives you away. Night vision does not see through it.

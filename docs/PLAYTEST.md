@@ -75,6 +75,8 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 - [ ] Press **V**: is the gap big enough and open long enough? (`GUST_REACH`, `GUST_HOLD`, `GUST_CLOSE` in `FogRules`)
 - [ ] Fly over the trees and look down on it, also in `findbiome swamp` and `findbiome forest`.
 - [ ] Night vision (**G**) brightens the fog but does not see through it: right, or should it help?
+- [ ] Hide: in the fog, walk past deer and a wild dragon (`wild earth`, then go 30 m off). Is being noticed from 20 m right? (`SEEN_FULL` in `FogRules`)
+- [ ] Run from an attack into the fog: does it lose you, and is that fair?
 - [ ] For real: `fog auto`, `time 17`, `weather rain 3 now`, and wait for the evening (`timescale` speeds it up).
 
 ## Mating call play-test checklist (owner, fix/mating-call-range)

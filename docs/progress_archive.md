@@ -9,7 +9,8 @@ Merged into `staging` by PR #46. Owner: "I want to add a fog effect to the place
 - [x] Fog in forest, redwood forest and swamp on nights after rain (`FogRules`, `ForestFog`, `forest_fog.gdshader`); console `fog`.
 - [x] A wing gust blows a gap in it that closes again.
 - [x] Cost 0.5–1.1 ms of graphics card time a frame at 1080p on a GTX 1080 Ti, nothing without fog.
-- Checked: 1626 unit tests; `forest_fog` and `forest_fog_look` with a renderer; `wing_gust`, `weather`, `--tag smoke` headless. No `mp` run: nothing networked changed.
+- [x] Whoever stands in it is hidden from animals, wild dragons and humans until 20 m near (`FogState`).
+- Checked: 1629 unit tests; `forest_fog` and `forest_fog_look` with a renderer; `fog_hide`, `wing_gust`, `weather`, `wild_aggression`, `courtship_far`, `storm`, `mp`, `--tag smoke` headless.
 
 ## Branch `fix/mating-call-range` (2026-12-30, from `staging`, owner request)
 
