@@ -37,7 +37,7 @@ Clock speed of one core matters most: see "What limits the game".
 
 Steps agreed with the owner: 1 measure, 2 rank, 3 fix one thing at a time (own branch, measured before and after on the same route, the owner tries it before it merges), 4 a repeatable test with a frame time limit.
 
-**Now: steps 1 and 2 are done. Next: step 3, the owner picks from the ranked list** (suggested first: the grass list).
+**Now: step 3. The grass list (item 2) is fixed. Next suggested: item 3, then item 1**; the owner picks. The prompt for the next session is in `docs/next_prompt.txt`.
 
 - [x] Heavy situations, first pass (2026-12-30)
 - [x] What the slow frames in flight are made of: one thing off at a time
@@ -54,7 +54,7 @@ State: open, in work, done (with the numbers after). Gains are measured by switc
 | # | What | Measured cost | Work | Look | State |
 |---|---|---|---|---|---|
 | 1 | **Terrain collision** is built on the main thread as land loads, out to 96 m at high quality | With it off, slow frames in flight fall from 9.6 to 3.1 a second (fast flight 15.3 to 7.3) | Medium; the way to do it must be tried first (a smaller distance, less at once) | No | open |
-| 2 | **Grass list** made again in one go every 6 m the camera moves (`GrassLayer._redo_tiles`) | 6 to 8 ms each time (14 at worst), 7 times a second in flight. Off: 9.6 to 3.6 slow frames a second | Small | No | open |
+| 2 | **Grass list** made again in one go every 6 m the camera moves (`GrassLayer._redo_tiles`) | 6 to 8 ms each time (14 at worst), 7 times a second in flight. Off: 9.6 to 3.6 slow frames a second | Small | No | **done** (`fix/grass-list`, 2026-12-31): worked out on a worker thread, 1.5 ms at worst on the main thread. Flight 9.6 to 3.1 slow frames a second, average 9.3 to 7.9 ms; fast flight 15.3 to 9.2, 10.9 to 9.7 ms |
 | 3 | **Tree bookkeeping** when the camera enters a new 64 m cell (`FloraLayer._refresh_wanted`: about 9,400 cells looked at and sorted) and the start of new cells | 8 to 12 ms every 64 m; starting cells up to 24 ms now and then | Small | No | open |
 | 4 | **The HUD** is drawn anew every frame (`Hud._draw_hud`) | 1.0 to 1.5 ms of every frame, a fifth of a quiet one | Small to medium | No | open |
 | 5 | **Rare long stalls** after the scripts have run (`deferred`), worst as a storm begins | 38 to 112 ms, once or twice a run; cause not found | Unknown: find the cause first | No | open |

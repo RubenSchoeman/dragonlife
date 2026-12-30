@@ -67,6 +67,12 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
+## Grass list (`fix/grass-list`, 2026-12-31)
+
+- [ ] Fly low and fast over long grass and forest: smoother than before?
+- [ ] The grass ahead does not appear late, blink or leave bare squares, also right after turning round or landing.
+- [ ] Dig in grass: the grass over the hole goes at once.
+
 ## Far trees play-test checklist (owner, fix/far-tree-groups)
 
 - [ ] Tree distance 3072 m: fly where the frame rate dropped to 45 (your save "World"). Does it hold 60 now, and is the stutter gone or much less?
