@@ -216,3 +216,14 @@ func test_filter_problems() -> void:
 	assert_eq(_def([{"wave": "noise", "band": 5000.0}]).problems().size(), 1, "a band too high for the mix rate")
 	assert_eq(_def([{"wave": "noise", "band": 500.0, "band_q": 40.0}]).problems().size(), 1, "band_q 0.5..30")
 	assert_eq(_def([{"wave": "noise", "band": 500.0, "band_q": 8.0, "poles": 3, "highpass": 100.0}]).problems().size(), 0)
+
+
+func test_drops_patter() -> void:
+	var drops := SoundSynth.render(_def([{"wave": "drops", "density": 20.0, "drop_decay": 0.004}], 2.0))
+	assert_almost_eq(_peak(drops), SoundSynth.PEAK, 0.001, "drops are normalised")
+	var quiet := 0
+	for x in drops:
+		if absf(x) < 0.01:
+			quiet += 1
+	assert_gt(quiet, drops.size() / 2, "sparse drops leave mostly quiet between them")
+	assert_eq(_def([{"wave": "drops", "density": 0.0}]).problems().size(), 1, "drops need a density")
