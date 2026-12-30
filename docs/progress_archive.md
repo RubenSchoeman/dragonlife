@@ -4,7 +4,7 @@ Finished branch logs, phase notes and session notes, newest first, as they stood
 
 ## Branch `fix/grass-list` (2026-12-31, from `staging`, owner request)
 
-Merged into `staging` by PR #NN. Owner: "lets fix the grass first." Item 2 of docs/PERFORMANCE.md; decision: docs/DECISIONS.md, "Grass list on a worker thread".
+Merged into `staging` by PR #49. Owner: "lets fix the grass first." Item 2 of docs/PERFORMANCE.md; decision: docs/DECISIONS.md, "Grass list on a worker thread".
 
 - [x] The grass tile list is worked out on a worker thread and only changed sectors are sent: 9.6 to 3.1 slow frames a second in flight, 15.3 to 9.2 in fast flight.
 - Checked: 1634 unit tests (`test_list_tiles` new); `flora`, `save_reload`, `dig` headless; `grass` with a renderer: same tiles, draws and blades, same picture before and after (its push check fails with and without the change).
