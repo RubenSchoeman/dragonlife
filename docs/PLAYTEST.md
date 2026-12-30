@@ -67,6 +67,14 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
+## Tree nests play-test checklist (owner, feature/tree-crown-nests)
+
+- [ ] Fly up to a giant fir in the snow (or load ChristiTest, `tptree tree_0_-5 crown`): its crown is a flat floor round the leader trunk, with room to walk all the way round.
+- [ ] As an ice dragon, tap **N** on the fir's crown: "Flatness: flat" and "its own land's ancient tree" for land, warmth and water; hold **N**: the nest is built.
+- [ ] The other kinds' crowns look flat-topped and still like trees from the side and from far off (elder and great oak, banyan, baobab, bald cypress, ashen giant).
+- [ ] An ashen giant in the volcanic highlands (fire dragon) and a bald cypress in a swamp (water dragon) take a nest although the land round them is cold or dry.
+- [ ] A fire dragon in a giant fir is still told the land and warmth are wrong.
+
 ## Wind sound play-test checklist (owner, feature/wind-sound) (played 2026-12-30: "That is better")
 
 - [ ] Standing or walking on a calm day: the wind is silent or a faint breath now and then, never a steady hiss.

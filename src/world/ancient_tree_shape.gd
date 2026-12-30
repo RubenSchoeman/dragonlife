@@ -1,7 +1,8 @@
 class_name AncientTreeShape
 extends RefCounted
 ## The body of one kind of ancient tree: the skeleton `TreeGrower` grows from
-## its `AncientTreeDef` (tapered capsules, and an ellipsoid for the crotch),
+## its `AncientTreeDef` (tapered capsules, and a flat-topped disc for the
+## crotch, the crown floor a nest is built on),
 ## in the tree's own frame (foot at the origin, y up), joined by a smooth
 ## union so forks swell like wood. `sdf()` is that union, worked out part by
 ## part; `fill_grid()` writes the same values into the grid the voxels use
@@ -10,7 +11,7 @@ extends RefCounted
 ## See docs/design/ancient_trees.md, "Phase 30b".
 
 ## Bump when the skeleton or the union changes: grids are cached by it.
-const VERSION := 3
+const VERSION := 4
 ## The first main limb's turn (TreeGrower.TURN).
 const TURN := TreeGrower.TURN
 const SINK := TreeGrower.SINK
@@ -30,11 +31,13 @@ const FLOOR_LOOK := 8.0
 ## Crown floor spots are this far from the axis (m).
 const FLOOR_OFF := 2.0
 
-enum Kind { CAPSULE, ELLIPSOID }
+enum Kind { CAPSULE, ELLIPSOID, DISC }
 
 var def: AncientTreeDef
 ## Each part: [Kind, a, b, r1, r2]. A capsule runs a -> b, radius r1 -> r2;
-## an ellipsoid has its middle at a and half-sizes b (r1, r2 unused).
+## an ellipsoid has its middle at a and half-sizes b (r1, r2 unused); a disc
+## (an upright cylinder with a rounded rim, its top flat) has its middle at a
+## and b = (radius, half height, rim rounding) (r1, r2 unused).
 var parts: Array = []
 ## Each part's smoothing (m) and the box it counts in (tree frame).
 var _k := PackedFloat32Array()
@@ -162,6 +165,11 @@ static func part_sdf(part: Array, p: Vector3) -> float:
 		var ba: Vector3 = part[2] - a
 		var t := clampf((p - a).dot(ba) / maxf(ba.length_squared(), 1e-6), 0.0, 1.0)
 		return (p - (a + ba * t)).length() - lerpf(part[3], part[4], t)
+	if part[0] == Kind.DISC:
+		var size: Vector3 = part[2]
+		var q := p - a
+		var d := Vector2(Vector2(q.x, q.z).length() - size.x + size.z, absf(q.y) - size.y + size.z)
+		return minf(maxf(d.x, d.y), 0.0) + d.max(Vector2.ZERO).length() - size.z
 	var r: Vector3 = part[2]
 	var k0 := ((p - a) / r).length()
 	var k1 := ((p - a) / (r * r)).length()
@@ -189,6 +197,11 @@ func _index() -> void:
 			reach = maxf(reach, flat)
 			if minf(a.y, b.y) <= 0.0:
 				ground_reach = maxf(ground_reach, flat)
+		elif part[0] == Kind.DISC:
+			var size: Vector3 = part[2]
+			var half := Vector3(size.x, size.y, size.x)
+			own = AABB(a - half, half * 2.0)
+			reach = maxf(reach, Vector2(a.x, a.z).length() + size.x)
 		else:
 			var half: Vector3 = part[2]
 			own = AABB(a - half, half * 2.0)
@@ -211,11 +224,12 @@ func _index() -> void:
 
 
 ## The crown floor: traced down near the middle of the fork, between the
-## first two limbs (a fir's leader is in the middle: just past it).
+## first two limbs (a fir's leader is in the middle: halfway out to the rim).
 func _measure_floor() -> void:
 	_floor_r = FLOOR_OFF
 	if def.leader_height > TreeGrower.fork_y(def):
-		_floor_r = def.fork_radius + 3.0
+		# Round a fir's leader: the middle of the flat ring between it and the rim.
+		_floor_r = (def.fork_radius + def.floor_radius - TreeGrower.floor_rim(def)) * 0.5
 	var gap := TAU / maxi(def.limbs, 1)
 	var a := TURN + 0.5 * gap
 	var at := Vector3(cos(a) * _floor_r, def.crown_height + FLOOR_LOOK, sin(a) * _floor_r)

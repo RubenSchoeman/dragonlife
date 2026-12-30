@@ -166,7 +166,37 @@ func test_the_crown_does_not_bring_water() -> void:
 	var dragon := DragonDef.load_by_id(&"earth")
 	var s := _survey(dragon.home_biomes[0], 0.0, 0.0, 0.0, INF)
 	s.in_ancient_tree = true
-	assert_false(NestRules.is_buildable(NestRules.report(def, dragon, s)), "no water, no nest")
+	s.tree_biome = &"snow"
+	assert_false(NestRules.is_buildable(NestRules.report(def, dragon, s)), "a tree of another land: no water, no nest")
+
+
+func test_every_species_can_nest_in_its_own_lands_trees() -> void:
+	# Owner request 2026-12-30: all dragons can nest in their biome's ancient
+	# tree, whatever the land round it (no water near, cold highlands, the
+	# crown over a biome edge).
+	for species: DragonDef in ContentRegistry.all("dragons"):
+		var def: NestDef = ContentRegistry.get_def("nests", species.id)
+		for home: StringName in NestRules.wanted_biomes(def, species):
+			var s := _survey(&"not_its_land", -5.0 if def.temperature_min > -50.0 else 5.0, 0.0, 0.0, INF)
+			s.in_ancient_tree = true
+			s.tree_biome = home
+			var lines := NestRules.report(def, species, s)
+			assert_true(NestRules.in_own_tree(def, species, s), "%s in a %s tree" % [species.id, home])
+			assert_eq(NestRules.quality(lines), 1.0, "%s: a %s tree's crown is a home: %s" % [species.id, home, NestRules.describe(lines)])
+			s.flatness = def.flatness_max + NestRules.FLATNESS_MARGIN
+			assert_false(NestRules.is_buildable(NestRules.report(def, species, s)), "%s: flatness still counts" % species.id)
+
+
+func test_a_tree_of_another_land_keeps_the_lands_needs() -> void:
+	var def: NestDef = ContentRegistry.get_def("nests", &"fire")
+	var dragon := DragonDef.load_by_id(&"fire")
+	var s := _survey(&"snow", -0.8, 0.0, 0.0, INF)
+	s.in_ancient_tree = true
+	s.tree_biome = &"snow"
+	assert_false(NestRules.in_own_tree(def, dragon, s))
+	var lines := NestRules.report(def, dragon, s)
+	assert_eq(_score(lines, "Land"), 0.0, "a fire dragon in a giant fir: wrong land")
+	assert_eq(_score(lines, "Warmth"), 0.0, "and too cold")
 
 
 func test_flatness_line() -> void:

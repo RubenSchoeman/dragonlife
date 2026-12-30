@@ -149,9 +149,9 @@ func survey(def: NestDef, pos: Vector3) -> NestSurvey:
 	var world := session.world
 	var trees := world.ancient_trees()
 	return NestSurvey.measure(world.shape, world.biomes, world.terrain_sdf, pos, NestRules.search_reach(def),
-			func(p: Vector3) -> bool:
+			func(p: Vector3) -> StringName:
 				var t := trees.covering(p.x, p.z)
-				return t != null and t.in_crown(p))
+				return t.biome if t != null and t.in_crown(p) else &"")
 
 
 ## The nest of a player (by name; its own, or the one it shares as one of
