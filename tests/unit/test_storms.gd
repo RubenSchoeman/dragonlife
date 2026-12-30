@@ -292,7 +292,6 @@ func test_bolt_shape() -> void:
 
 
 func test_storm_wind_howls_but_not_in_a_cave() -> void:
-	var calm := AmbienceRules.wind(0.0, 0.0, 0.0)
-	assert_almost_eq(AmbienceRules.wind(0.0, 0.0, 0.0, 1.0), AmbienceRules.STORM_WIND, 0.001, "deep in a storm the wind howls")
-	assert_gt(AmbienceRules.wind(0.0, 0.0, 0.0, 1.0), calm)
-	assert_eq(AmbienceRules.wind(0.0, 0.0, 1.0, 1.0), 0.0, "not in a cave")
+	assert_eq(AmbienceRules.howl(0.0, 0.0, 0.0), 0.0, "no storm, no howl")
+	assert_gt(AmbienceRules.howl(StormWind.max_speed(StormDef.new()) * AmbienceRules.WIND_GROUND, 1.0, 0.0), 0.5, "a storm's gust howls even on the ground")
+	assert_eq(AmbienceRules.howl(30.0, 1.0, 1.0), 0.0, "not in a cave")

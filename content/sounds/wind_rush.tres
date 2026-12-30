@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SoundDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wind_rush"
+layers = [{
+"wave": "noise",
+"cutoff": 1300.0,
+"poles": 2,
+"highpass": 220.0,
+"tremolo_rate": 0.5,
+"tremolo_depth": 0.2
+}, {
+"wave": "noise",
+"band": 650.0,
+"band_q": 1.5,
+"wobble_rate": 0.25,
+"wobble_depth": 0.2,
+"volume": 0.5
+}]
+length = 8.0
+volume_db = -7.0
+variants = 1
+loop = true
+pitch_jitter = 0.0
+size_pitch = false

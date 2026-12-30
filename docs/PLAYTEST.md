@@ -67,6 +67,14 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
+## Wind sound play-test checklist (owner, feature/wind-sound)
+
+- [ ] Standing or walking on a calm day: the wind is silent or a faint breath now and then, never a steady hiss.
+- [ ] Flapping along: a soft breeze; a long dive (tuck the wings): a loud, higher rush that falls away as you pull out.
+- [ ] `storm here`, then stand in it: a moaning howl that rises and whistles with the gusts; flying into it is louder than flying with it.
+- [ ] Walk into a cave in the storm: the wind fades by the mouth and is gone inside (rain still muffled at the mouth).
+- [ ] After ten minutes of play the wind still does not grate. Tell Claude which loop is too loud or too dull.
+
 ## Climbing legs and test level play-test checklist (owner, fix/climb-legs)
 
 - `tools/run.sh -- --testlevel`: flat ground, no trees; the wall ahead (north), the pillar east, the roof south, steps and ramps west. Anything in the way, or missing?

@@ -7,18 +7,21 @@ script = ExtResource("1")
 id = &"wind"
 layers = [{
 "wave": "noise",
-"cutoff": 400.0,
-"tremolo_rate": 0.5,
-"tremolo_depth": 0.6
+"cutoff": 170.0,
+"poles": 2,
+"tremolo_rate": 0.25,
+"tremolo_depth": 0.3
 }, {
 "wave": "noise",
-"cutoff": 1200.0,
-"tremolo_rate": 0.75,
-"tremolo_depth": 0.8,
-"volume": 0.4
+"cutoff": 520.0,
+"poles": 2,
+"highpass": 140.0,
+"tremolo_rate": 0.375,
+"tremolo_depth": 0.6,
+"volume": 0.3
 }]
-length = 4.0
-volume_db = -8.0
+length = 8.0
+volume_db = -6.0
 variants = 1
 loop = true
 pitch_jitter = 0.0

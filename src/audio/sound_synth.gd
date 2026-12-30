@@ -89,7 +89,6 @@ static func _add_layer(out: PackedFloat32Array, l: Dictionary, pitch: float, rat
 	var sweep_time := attack + decay
 	var start := int(float(l["delay"]) * rate)
 	var phase := 0.0
-	var lp := 0.0
 	var inv_rate := 1.0 / rate
 	# Worked out once, not per sample (the output is the same).
 	var kind := WAVES.get(wave, -1) as int
@@ -98,6 +97,18 @@ static func _add_layer(out: PackedFloat32Array, l: Dictionary, pitch: float, rat
 	var cutoff_ratio := cutoff_end / cutoff if cutoff > 0.0 else 1.0
 	var cutoff_sweeps := cutoff_ratio != 1.0
 	var lp_k := 1.0 - exp(-TAU * cutoff * inv_rate)
+	var poles := clampi(int(l["poles"]), 1, 4)
+	var lps := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+	var highpass := float(l["highpass"])
+	var hp_k := 1.0 - exp(-TAU * highpass * inv_rate)
+	var hp_lp := 0.0
+	# A Chamberlin state-variable band-pass (stable well under rate / 6).
+	var band := float(l["band"])
+	var band_damp := 1.0 / maxf(float(l["band_q"]), 0.5)
+	var band_f := 2.0 * sin(PI * band * inv_rate)
+	var sv_low := 0.0
+	var sv_band := 0.0
+	var band_sways := band > 0.0 and kind == NOISE and wobble_depth > 0.0
 	for i in range(start, out.size()):
 		var t := (i - start) * inv_rate
 		var env := 1.0
@@ -131,12 +142,24 @@ static func _add_layer(out: PackedFloat32Array, l: Dictionary, pitch: float, rat
 					s = 2.0 * phase - 1.0
 				SQUARE:
 					s = 1.0 if phase < 0.5 else -1.0
+		if band > 0.0:
+			var bf := band_f
+			if band_sways:
+				bf = 2.0 * sin(PI * band * (1.0 + wobble_depth * sin(TAU * wobble_rate * t)) * inv_rate)
+			var high := s - sv_low - band_damp * sv_band
+			sv_band += bf * high
+			sv_low += bf * sv_band
+			s = sv_band * band_damp
 		if cutoff > 0.0:
 			var k := lp_k
 			if cutoff_sweeps:
 				k = 1.0 - exp(-TAU * (cutoff * pow(cutoff_ratio, u)) * inv_rate)
-			lp += k * (s - lp)
-			s = lp
+			for pole in poles:
+				lps[pole] += k * (s - lps[pole])
+				s = lps[pole]
+		if highpass > 0.0:
+			hp_lp += hp_k * (s - hp_lp)
+			s -= hp_lp
 		out[i] += s * env * volume
 
 

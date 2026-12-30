@@ -1,5 +1,5 @@
 extends GutTest
-## AmbienceRules: wind by speed and height, water nearness, caves, and how
+## AmbienceRules: wind by the air past the ear (breeze, rush, howl), water nearness, caves, and how
 ## often wildlife calls by biome, daylight and place. Also the content:
 ## every biome's calls exist, the loops loop.
 
@@ -14,14 +14,41 @@ func _biome(day: Dictionary, day_rate: float, night: Dictionary, night_rate: flo
 	return b
 
 
-func test_wind_grows_with_speed_and_height_and_stops_in_caves() -> void:
-	var calm := AmbienceRules.wind(0.0, 0.0, 0.0)
-	assert_almost_eq(calm, AmbienceRules.WIND_CALM, 0.001, "a breath of wind standing still")
-	assert_gt(AmbienceRules.wind(0.0, 150.0, 0.0), calm + 0.3, "more high up")
-	assert_gt(AmbienceRules.wind(40.0, 0.0, 0.0), calm + 0.5, "most at speed")
-	assert_almost_eq(AmbienceRules.wind(80.0, 400.0, 0.0), 1.0, 0.001, "at most 1")
-	assert_eq(AmbienceRules.wind(40.0, 100.0, 1.0), 0.0, "none deep in a cave")
-	assert_lt(AmbienceRules.wind_pitch(0.0), AmbienceRules.wind_pitch(40.0), "faster is higher")
+func test_wind_is_the_air_past_the_ear() -> void:
+	var wind := Vector3(8.0, 0.0, 0.0)
+	assert_almost_eq(AmbienceRules.air_speed(Vector3.ZERO, wind), 8.0, 0.001, "standing in the wind: its speed")
+	assert_almost_eq(AmbienceRules.air_speed(wind, wind), 0.0, 0.001, "drifting with it: still air")
+	assert_almost_eq(AmbienceRules.air_speed(Vector3(-20.0, 0.0, 0.0), wind), 28.0, 0.001, "flying into it: both")
+
+
+func test_calm_is_near_silent_and_speed_is_loud() -> void:
+	assert_eq(AmbienceRules.breeze(1.0, 0.0), 0.0, "still air is silent")
+	assert_eq(AmbienceRules.rush(1.0, 0.0), 0.0)
+	assert_lt(AmbienceRules.breeze(3.0, 0.0), 0.05, "a light breeze is only a breath")
+	assert_almost_eq(AmbienceRules.breeze(30.0, 0.0), AmbienceRules.BREEZE_MAX, 0.001)
+	assert_eq(AmbienceRules.rush(10.0, 0.0), 0.0, "running makes no rush")
+	assert_gt(AmbienceRules.rush(38.0, 0.0), 0.75, "a dive rushes")
+	assert_lt(AmbienceRules.rush(20.0, 0.0), AmbienceRules.rush(38.0, 0.0), "faster is louder")
+	assert_lt(AmbienceRules.rush_pitch(15.0), AmbienceRules.rush_pitch(40.0), "and higher")
+	assert_lt(AmbienceRules.breeze_pitch(2.0), AmbienceRules.breeze_pitch(15.0))
+
+
+func test_the_howl_follows_the_wind_not_the_flight() -> void:
+	assert_eq(AmbienceRules.howl(3.0, 0.0, 0.0), 0.0, "fair weather does not howl")
+	assert_gt(AmbienceRules.howl(20.0, 0.0, 0.0), 0.9, "a gale howls")
+	assert_almost_eq(AmbienceRules.howl(0.0, 1.0, 0.0), AmbienceRules.HOWL_STORM, 0.001, "a storm's lull still moans")
+	assert_lt(AmbienceRules.howl_pitch(8.0), AmbienceRules.howl_pitch(25.0), "a gust whistles higher")
+
+
+func test_wind_is_less_low_down_and_gone_in_caves() -> void:
+	assert_almost_eq(AmbienceRules.exposure(0.0, 0.0), AmbienceRules.WIND_GROUND, 0.001, "sheltered on the ground")
+	assert_almost_eq(AmbienceRules.exposure(100.0, 0.0), 1.0, 0.001, "all of it high up")
+	assert_eq(AmbienceRules.exposure(100.0, AmbienceRules.CAVE_WIND_GONE), 0.0, "none half way into a cave")
+	assert_lt(AmbienceRules.shelter(0.25), 0.6, "fading at the cave's mouth")
+	for cave in [AmbienceRules.CAVE_WIND_GONE, 1.0]:
+		assert_eq(AmbienceRules.breeze(40.0, cave), 0.0, "no breeze in a cave")
+		assert_eq(AmbienceRules.rush(40.0, cave), 0.0, "no rush in a cave, even flying a tunnel")
+		assert_eq(AmbienceRules.howl(30.0, 1.0, cave), 0.0, "no storm in a cave")
 
 
 func test_water_nearness() -> void:

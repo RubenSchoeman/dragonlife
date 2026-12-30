@@ -2,7 +2,7 @@ extends Scenario
 ## Phase 13 task 3: the world's background sound round the listener (the
 ## camera). A forest at noon: a little wind, birds, no water; the same at
 ## midnight: crickets and owls; on the sea: surf; flying fast and high: a
-## loud, higher wind; in a cave: wind, water and birds gone, every sound
+## loud, higher rush of air; in a cave: wind, water and birds gone, every sound
 ## echoes, sounds from outside are not heard (play-test 2026-11-15).
 ## Nothing of it is networked; a headless run has none until asked.
 const TAGS := ["world"]
@@ -62,11 +62,11 @@ func run() -> void:
 	note("loop_bake_frames", waited)
 	check(amb.is_ready(), "The loops are baked on a worker thread")
 	check(not amb.has_node("CaveHum"), "No cave hum loop")
-	for id: StringName in [AmbienceRules.WIND, AmbienceRules.WATER]:
+	for id: StringName in [AmbienceRules.WIND, AmbienceRules.WIND_RUSH, AmbienceRules.WIND_HOWL, AmbienceRules.WATER]:
 		var p := amb.get_node(String(id).capitalize().replace(" ", "")) as AudioStreamPlayer
 		check(p != null and p.stream is AudioStreamWAV and (p.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD,
 				"The %s loop plays a looping stream" % id)
-		check(p != null and p.bus == &"Effects" and p.playing, "The %s loop plays on Effects" % id)
+		check(p != null and p.bus == &"Effects" and (p.playing or p.stream_paused), "The %s loop plays (or waits, paused while silent) on Effects" % id)
 	amb.busy = 10.0  # ten times the calls, so a few seconds hear several
 	var w := world()
 	var cam := camera()
@@ -81,7 +81,8 @@ func run() -> void:
 	await _hold(cam, ground, 4.0)
 	note("forest_noon", amb.describe())
 	check(amb.biome == &"forest", "It hears the forest (%s)" % amb.biome)
-	check(absf(_level(amb, AmbienceRules.WIND) - AmbienceRules.WIND_CALM) < 0.05, "Standing in the forest: a breath of wind (%.2f)" % _level(amb, AmbienceRules.WIND))
+	check(_level(amb, AmbienceRules.WIND) < 0.25 and _level(amb, AmbienceRules.WIND_RUSH) < 0.02, "Standing in the forest: at most a breath of wind (breeze %.2f, rush %.2f)" % [_level(amb, AmbienceRules.WIND), _level(amb, AmbienceRules.WIND_RUSH)])
+	check(_level(amb, AmbienceRules.WIND_HOWL) < 0.02, "No howl without a storm (%.2f)" % _level(amb, AmbienceRules.WIND_HOWL))
 	check(amb.echo < 0.01 and Ambience.echo_on_bus() < 0.01, "No echo outside")
 	check(float(amb.rates["day"]) > 0.0 and float(amb.rates["night"]) == 0.0, "Birds by day, no crickets")
 	var birds := _count(amb, forest_def.day_calls)
@@ -112,7 +113,7 @@ func run() -> void:
 	check(_level(amb, AmbienceRules.WATER) < 0.05, "Not heard 250 m above it (%.2f)" % _level(amb, AmbienceRules.WATER))
 
 	# Flying fast and high over the forest.
-	var wind_player := amb.get_node("Wind") as AudioStreamPlayer
+	var wind_player := amb.get_node("WindRush") as AudioStreamPlayer
 	var calm_pitch := wind_player.pitch_scale
 	var high := ground + Vector3.UP * 150.0
 	cam.global_position = high
@@ -122,7 +123,7 @@ func run() -> void:
 		cam.global_position = Vector3(high.x, w.shape.height_at(high.x, high.z) + 150.0, high.z)
 	note("flying", amb.describe())
 	check(amb.speed > 25.0, "It measures the speed (%.0f m/s)" % amb.speed)
-	check(_level(amb, AmbienceRules.WIND) > 0.8, "Fast and high: a loud wind (%.2f)" % _level(amb, AmbienceRules.WIND))
+	check(_level(amb, AmbienceRules.WIND_RUSH) > 0.6, "Fast and high: the air rushes (%.2f)" % _level(amb, AmbienceRules.WIND_RUSH))
 	check(wind_player.pitch_scale > calm_pitch + 0.2, "and a higher one (%.2f -> %.2f)" % [calm_pitch, wind_player.pitch_scale])
 	check(float(amb.rates["day"]) == 0.0, "No birds 150 m up")
 
@@ -135,7 +136,8 @@ func run() -> void:
 		check(amb.in_cave > 0.8, "It knows it is in a cave (enclosure %.2f)" % amb.enclosure)
 		check(amb.echo > AmbienceRules.ECHO_WET * 0.7 and Ambience.echo_on_bus() > AmbienceRules.ECHO_WET * 0.7,
 				"Sounds echo in it (wet %.2f on Effects)" % Ambience.echo_on_bus())
-		check(_level(amb, AmbienceRules.WIND) < 0.05, "No wind in it (%.2f)" % _level(amb, AmbienceRules.WIND))
+		for id: StringName in [AmbienceRules.WIND, AmbienceRules.WIND_RUSH, AmbienceRules.WIND_HOWL]:
+			check(_level(amb, id) < 0.03, "No %s in it (%.2f)" % [id, _level(amb, id)])
 		check(float(amb.rates["day"]) == 0.0, "No birds in it")
 		var cues := main().session.cues
 		var above := Vector3(cave.x + 30.0, w.shape.height_at(cave.x + 30.0, cave.z) + 1.0, cave.z)

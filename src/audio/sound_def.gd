@@ -15,10 +15,16 @@ const BUSES: Array[StringName] = [&"Effects", &"Music"]
 ## (gusts, surf, an insect's buzz). In a loop the layer has no envelope or
 ## sweeps: it sounds steadily, with only its tremolo (keep rate x length a
 ## whole number for a seamless loop).
+## poles (1..4): the low-pass runs this many times (steeper: a deep rumble
+## with no hiss). highpass: one-pole high-pass, Hz (0 = none). band: centre
+## of a resonant band-pass, Hz (0 = none; wind's howl and whistle), band_q:
+## its sharpness (0.5..30); on noise wobble_rate / wobble_depth sway the
+## band's centre instead of a pitch.
 const LAYER_DEFAULTS := {
 	"wave": "sine", "freq": 220.0, "freq_end": -1.0, "cutoff": 0.0, "cutoff_end": -1.0,
 	"attack": 0.005, "decay": 0.2, "delay": 0.0, "volume": 1.0,
 	"wobble_rate": 0.0, "wobble_depth": 0.0, "tremolo_rate": 0.0, "tremolo_depth": 0.0,
+	"poles": 1, "highpass": 0.0, "band": 0.0, "band_q": 4.0,
 }
 ## Shortest loop (s): shorter ones repeat audibly.
 const LOOP_MIN := 1.0
@@ -79,6 +85,10 @@ func problems() -> PackedStringArray:
 			out.append("sound %s: layer %d has unknown wave '%s'" % [id, i, l["wave"]])
 		if float(l["tremolo_depth"]) < 0.0 or float(l["tremolo_depth"]) > 1.0:
 			out.append("sound %s: layer %d tremolo_depth must be 0..1" % [id, i])
+		if int(l["poles"]) < 1 or int(l["poles"]) > 4:
+			out.append("sound %s: layer %d poles must be 1..4" % [id, i])
+		if float(l["band"]) > 0.0 and (float(l["band"]) > SoundSynth.MIX_RATE / 6.0 or float(l["band_q"]) < 0.5 or float(l["band_q"]) > 30.0):
+			out.append("sound %s: layer %d band must be under %d Hz with band_q 0.5..30" % [id, i, SoundSynth.MIX_RATE / 6])
 		if float(l["decay"]) <= 0.0:
 			out.append("sound %s: layer %d decay must be over 0" % [id, i])
 	return out
