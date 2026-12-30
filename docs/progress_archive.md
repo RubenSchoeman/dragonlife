@@ -2,6 +2,19 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `docs/progress-with-the-work` (2026-12-30, from `staging`, owner rule)
+
+Merged into `staging` by PR #39 (2026-12-30). Owner: always update the docs right after the work, so there is never a pull request just for a PROGRESS update. CLAUDE.md step 6 and CONTRIBUTING.md now say a branch's last commit writes PROGRESS and the archive as they will read after its merge (log straight to the archive, PR number added once the pull request is open). This branch also recorded PR #38 as merged, the last such catch-up.
+
+## Branch `fix/full-world-flakes` (2026-12-30, from `docs/progress-after-pr37`, owner's pick: the four flaky full-world scenarios)
+
+Merged into `staging` by PR #38 (2026-12-30) with `docs/progress-after-pr37` (its base: PROGRESS after PRs #34–#37). Decision: docs/DECISIONS.md, "Full-world flakes"; how: docs/design/testing.md.
+
+- [x] flythrough and ambience ran out of the 30 s wall-clock loading waits under -j 8 (57–60 s against 32–52 s alone): `wait_for_landing` / `wait_for_ground` / `wait_for_area` default to 90 s (`Scenario.LOAD_WAIT_SECONDS`; `tree_distance` has its own `LOAD_TIMEOUT`, hence the name).
+- [x] save_reload dug for 6 s of wall clock and made 4 edits under load: it digs 6 game seconds and on until 8 edits (at most 30 s).
+- [x] perf_full (and `fauna_spawn`, flaky in this fix's own check: 16 ms a tick against 4) check CPU-time limits headless: `const ALONE := true` makes `tools/check.sh` run them one at a time after the side-by-side parts (a failure there is a failure, not flaky).
+- Checked: `--tag world` twice (all 23 green beside each other the second time, ALONE parts last), `--tag smoke` + fauna_spawn + perf_full green, 1600 unit tests. No full check since.
+
 ## Branches after PR #33: docs, `run_check` summary, mp_test growl (2026-12-30, PRs #34–#37)
 
 - `docs/progress-after-pr33` (PR #34): PROGRESS after `feature/mcp-gaps` was merged.
