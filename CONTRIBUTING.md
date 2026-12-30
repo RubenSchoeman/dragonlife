@@ -33,6 +33,7 @@ Never commit straight to `main` or `staging`.
    - the unit tests and the scenarios of the systems you touched: `tools/check.sh <scenario>...`
    - scenarios run on a test level (`TEST_LEVEL` or `CAVE_LEVEL`) whenever they can; the full world only when the scenario needs it, with the reason in its doc comment (see CLAUDE.md, "Test levels first")
    - add `mp` if you changed networking: `tools/check.sh <scenario>... mp`
+   - Claude Code runs the same checks through the project's MCP tools (`run_check`, `run_unit_tests`, `run_scenario`; `.mcp.json`), not the scripts: a hook in `.claude/settings.json` stops it running them in Bash. If Claude says the `dragonlife` MCP server is not connected, run `/mcp` in Claude Code.
 
    You don't need the full check (see below) for a normal pull request.
 5. If `staging` has moved on while you worked, bring it into your branch and test again:
