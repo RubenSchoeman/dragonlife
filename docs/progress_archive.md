@@ -4,7 +4,7 @@ Finished branch logs, phase notes and session notes, newest first, as they stood
 
 ## Branch `fix/mating-call-range` (2026-12-30, from `staging`, owner request)
 
-Merged into `staging` by its pull request. Owner: "We need to drastically increase the range of the mating call for dragons. It is impossible to get close enough to actually use the mating call." Design: docs/design/nesting.md, "Heard from far off"; decision: docs/DECISIONS.md, "Mating call from far off".
+Merged into `staging` by PR #45. Owner: "We need to drastically increase the range of the mating call for dragons. It is impossible to get close enough to actually use the mating call." Design: docs/design/nesting.md, "Heard from far off"; decision: docs/DECISIONS.md, "Mating call from far off".
 
 - [x] Call reach 40 → 200 m; R targets dragons from 200 m (was 80); orders reach 200 m (was 150).
 - [x] A wild dragon hears a call whatever it is doing (was only while warning the caller), comes to the caller and watches it; a call calms an attack after a warning.
