@@ -12,6 +12,8 @@
 # start first. Each game gets its own user:// folder (out/run/<part>/data; the ancient tree
 # cache is shared), so saves and options never clash; its log is out/run/<part>.log.
 # A scenario that fails beside others runs once more alone; passing then, it is reported FLAKY.
+# A scenario with `const ALONE := true` (one that times the CPU, such as perf_full) runs on its own
+# after the side-by-side parts: its numbers mean nothing while other games share the CPU.
 # The unit tests' shards (TEST_SHARDS, default 4) count as that many games. The export runs last.
 # `--tag <t>` adds every scenario tagged t (`const TAGS := ["smoke", ...]`); `tools/check.sh --tag
 # smoke` is the fixed core check.
@@ -120,9 +122,20 @@ if [[ -f "$OUT/check_times.csv" ]]; then
 	done <"$OUT/check_times.csv"
 fi
 
+# Scenarios that must run alone (`const ALONE := true`) wait until the others are done.
+alone_parts=()
+side_names=()
+for n in "${names[@]}"; do
+	if ((jobs > 1)) && grep -qE "^const ALONE := true" "$ROOT/tests/scenarios/$n.gd"; then
+		alone_parts+=("$n")
+	else
+		side_names+=("$n")
+	fi
+done
+
 parts=(unit_tests)
 ((run_mp)) && parts+=(mp_test)
-parts+=("${names[@]}")
+parts+=("${side_names[@]}")
 mapfile -t parts < <(for p in "${parts[@]}"; do echo "${last_secs[$p]:-60} $p"; done | sort -rn | awk '{ print $2 }')
 
 # Prints a finished part's line and records its time.
@@ -218,6 +231,19 @@ if ((jobs > 1)) && ((${#failed_scenarios[@]})); then
 		fi
 	done
 else
+	for part in "${failed_scenarios[@]}"; do
+		failed+=("scenario $part (log: out/run/$part.log)")
+	done
+fi
+
+# The scenarios that must run alone, one after another (a failure here is a failure, not flaky).
+if ((${#alone_parts[@]})); then
+	echo "Running ${#alone_parts[@]} scenario(s) that must run alone (const ALONE):"
+	failed_scenarios=()
+	for part in "${alone_parts[@]}"; do
+		run_part "$part"
+		report "$part"
+	done
 	for part in "${failed_scenarios[@]}"; do
 		failed+=("scenario $part (log: out/run/$part.log)")
 	done
