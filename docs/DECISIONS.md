@@ -1546,3 +1546,8 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 - Worked out from the seed, clock and weather on every machine: no network or save change.
 - "Lots of trees" is trees per hectare in the biome's own numbers, not a list of biomes.
 - It hides whoever stands in it: noticed from 20 m at its thickest, through the way steam already hid a dragon from animals, now also for wild dragons. Castle and farm humans use the same senses, so it hides from them too. A gust's gap gives you away. Night vision does not see through it.
+
+## Far trees joined (2026-12-30, `fix/far-tree-groups`, owner: "My frame rate is dropping while I'm playing")
+
+- Far tree cells are joined into blocks of 4 × 4 per kind, instead of lowering the tree distance or thinning the trees: the forests look the same and the 3072 m setting costs about what it did before the new kinds came in, or less. Near blocks stay by cell for culling.
+- `FloraLayer` keeps each cell's plants itself (`_buffers`), relative to the block's corner, so joining is only appending. A block changes over within one frame.

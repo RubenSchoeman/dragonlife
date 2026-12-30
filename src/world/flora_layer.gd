@@ -4,6 +4,10 @@ extends Node3D
 ## worker threads and shown as one MultiMesh per cell and flora type.
 ## Two tiers: far types (trees) are kept out to FAR_RADIUS, near types to
 ## NEAR_RADIUS. See docs/design/world.md, "Flora".
+##
+## Every MultiMesh is a draw call, so trees further off are joined: a block of
+## GROUP x GROUP cells becomes one MultiMesh per kind. Nearer than JOIN_FROM
+## they stay by cell, so what is behind the camera is not drawn.
 
 const FLORA_ONE_SIDED := preload("res://src/world/shaders/flora_one_sided.gdshader")
 const FLORA_TWO_SIDED := preload("res://src/world/shaders/flora_two_sided.gdshader")
@@ -13,6 +17,15 @@ const MAX_TASKS := 8
 const MAX_CELLS_SHOWN_PER_FRAME := 2
 ## A plant goes when its base is this close to a dug hole (m).
 const DUG_MARGIN := 0.3
+## Side of a block of joined tree cells, in cells.
+const GROUP := 4
+## A block whose nearest cell is this many cells off is joined; it is taken
+## apart again JOIN_SLACK cells nearer (no flipping at the border).
+const JOIN_FROM := 6
+const JOIN_SLACK := 1
+## A joined block is made again only when no cell of it arrived for this long
+## (ms), so that a block loading in is not made sixteen times over.
+const JOIN_WAIT_MS := 250
 
 var shape: TerrainShape
 var biomes: BiomeSet
@@ -32,7 +45,16 @@ var _meshes := {}  # flora id -> ArrayMesh
 var _materials: Array[ShaderMaterial] = []  # [one-sided, two-sided]
 var _tiers: Array = []  # [near defs, far defs]
 var _radius_cells: Array[int] = []
-var _cells := {}  # Vector3i(cell x, cell z, tier) -> Array of MultiMeshInstance3D
+var _cells := {}  # Vector3i(cell x, cell z, tier) -> Array of MultiMeshInstance3D (empty in a joined block)
+## The plants of each shown cell: same key -> {flora id -> MultiMesh buffer},
+## relative to _origin(key).
+var _buffers := {}
+## Joined blocks: Vector2i(block) -> Array of MultiMeshInstance3D.
+var _groups := {}
+## Tree blocks drawn by cell (a set).
+var _apart := {}
+## Joined blocks to make (again): block -> the time (ms) from which to do it.
+var _stale := {}
 var _tasks := {}  # same key -> WorkerThreadPool task id
 var _queue: Array[Vector3i] = []
 var _held: Array[Vector3i] = []  # waiting for roads to be routed
@@ -72,6 +94,7 @@ func update_focus(pos: Vector3) -> void:
 	if cell != _focus_cell:
 		_focus_cell = cell
 		_refresh_wanted()
+		_refresh_groups()
 	if not _held.is_empty() and Engine.get_process_frames() % 8 == 0:
 		var held := _held
 		_held = []
@@ -88,6 +111,7 @@ func update_focus(pos: Vector3) -> void:
 	for i in mini(_done.size(), MAX_CELLS_SHOWN_PER_FRAME):
 		var item: Array = _done.pop_front()
 		_show(item[0], item[1])
+	_update_groups()
 
 
 ## Starts scattering cell `key` on a worker; false if its roads are not
@@ -138,18 +162,21 @@ func set_burnt(feet: PackedVector3Array) -> void:
 	_rescatter_regrown()
 
 
-## Takes the burnt (and dug) plants out of cell `c`'s drawn buffers.
+## Takes the burnt and dug plants out of cell `c`'s drawn buffers.
 func _filter_cell(c: Vector2i) -> void:
-	var origin := Vector2(c) * FloraScatter.CELL
 	for tier in 2:
-		for node: MultiMeshInstance3D in _cells.get(Vector3i(c.x, c.y, tier), []):
-			var mm := node.multimesh
-			var kept := _without_dug(mm.buffer, origin)
-			if kept.size() != mm.buffer.size():
-				_plant_count -= mm.instance_count - kept.size() / 12
-				mm.instance_count = kept.size() / 12
-				if not kept.is_empty():
-					mm.buffer = kept
+		var key := Vector3i(c.x, c.y, tier)
+		var buffers: Dictionary = _buffers.get(key, {})
+		var changed := false
+		for id: StringName in buffers:
+			var old: PackedFloat32Array = buffers[id]
+			var kept := _without_dug(old, _origin(key), c)
+			if kept.size() != old.size():
+				_plant_count -= (old.size() - kept.size()) / 12
+				buffers[id] = kept
+				changed = true
+		if changed:
+			_draw_cell(key)
 
 
 ## Scatters again the cells where burnt plants grew back (drawn ones only;
@@ -169,31 +196,25 @@ func _rescatter_regrown() -> void:
 
 ## Whether a plant standing at `foot` (within 0.1 m) is drawn now (tests).
 func is_drawn(foot: Vector3) -> bool:
-	var c := FloraScatter.cell_of(foot.x, foot.z)
-	for tier in 2:
-		for node: MultiMeshInstance3D in _cells.get(Vector3i(c.x, c.y, tier), []):
-			if not is_instance_valid(node) or node.is_queued_for_deletion():
-				continue
-			var buf := node.multimesh.buffer
-			for b in range(0, buf.size(), 12):
-				var dx := buf[b + 3] + node.position.x - foot.x
-				var dz := buf[b + 11] + node.position.z - foot.z
-				if dx * dx + dz * dz < 0.01:
-					return true
-	return false
+	return not is_nan(_yaw_in(foot, 0)) or not is_nan(_yaw_in(foot, 1))
 
 
 ## Which way the plant drawn at `foot` (within 0.1 m) is turned (rad), or
 ## NAN when none is drawn there: its charred trunk stands as it stood.
 func yaw_at(foot: Vector3) -> float:
+	return _yaw_in(foot, 1)
+
+
+func _yaw_in(foot: Vector3, tier: int) -> float:
 	var c := FloraScatter.cell_of(foot.x, foot.z)
-	for node: MultiMeshInstance3D in _cells.get(Vector3i(c.x, c.y, 1), []):
-		if not is_instance_valid(node) or node.is_queued_for_deletion():
-			continue
-		var buf := node.multimesh.buffer
+	var key := Vector3i(c.x, c.y, tier)
+	var origin := _origin(key)
+	var buffers: Dictionary = _buffers.get(key, {})
+	for id: StringName in buffers:
+		var buf: PackedFloat32Array = buffers[id]
 		for b in range(0, buf.size(), 12):
-			var dx := buf[b + 3] + node.position.x - foot.x
-			var dz := buf[b + 11] + node.position.z - foot.z
+			var dx := buf[b + 3] + origin.x - foot.x
+			var dz := buf[b + 11] + origin.y - foot.z
 			if dx * dx + dz * dz < 0.01:
 				return atan2(buf[b + 2], buf[b])
 	return NAN
@@ -245,6 +266,9 @@ func _rescale() -> void:
 	for key: Vector3i in _cells:
 		for node: MultiMeshInstance3D in _cells[key]:
 			node.visibility_range_end = node.get_meta("draw_distance", 0.0) * tier_scale(key.z)
+	for block: Vector2i in _groups:
+		for node: MultiMeshInstance3D in _groups[block]:
+			node.visibility_range_end = node.get_meta("draw_distance", 0.0) * tier_scale(1)
 	_focus_cell = Vector2i(1 << 30, 0)
 
 
@@ -257,22 +281,33 @@ func plant_count() -> int:
 	return _plant_count
 
 
-## Shown cells, MultiMesh nodes and plants of a tier (0 near, 1 trees).
+## Shown cells, MultiMesh nodes and plants of a tier (0 near, 1 trees), and
+## how many of its blocks are joined.
 func tier_stats(tier: int) -> Dictionary:
-	var st := {"cells": 0, "nodes": 0, "plants": 0}
+	var st := {"cells": 0, "nodes": 0, "plants": 0, "joined": _groups.size() if tier == 1 else 0}
 	for key: Vector3i in _cells:
 		if key.z != tier:
 			continue
 		st.cells += 1
-		for node: MultiMeshInstance3D in _cells[key]:
-			st.nodes += 1
-			st.plants += node.multimesh.instance_count
+		st.nodes += (_cells[key] as Array).size()
+		st.plants += _plants_in(key)
+	if tier == 1:
+		for block: Vector2i in _groups:
+			st.nodes += (_groups[block] as Array).size()
 	return st
+
+
+func _plants_in(key: Vector3i) -> int:
+	var n := 0
+	var buffers: Dictionary = _buffers.get(key, {})
+	for id: StringName in buffers:
+		n += (buffers[id] as PackedFloat32Array).size() / 12
+	return n
 
 
 ## True when every cell in range is shown.
 func is_settled() -> bool:
-	return _queue.is_empty() and _held.is_empty() and _tasks.is_empty() and _done.is_empty()
+	return _queue.is_empty() and _held.is_empty() and _tasks.is_empty() and _done.is_empty() and _stale.is_empty()
 
 
 func _exit_tree() -> void:
@@ -292,10 +327,12 @@ func _wanted(key: Vector3i) -> bool:
 func _refresh_wanted() -> void:
 	for key: Vector3i in _cells.keys():
 		if not _wanted(key):
-			for node: MultiMeshInstance3D in _cells[key]:
-				_plant_count -= node.multimesh.instance_count
-				node.queue_free()
+			_plant_count -= _plants_in(key)
+			_free_nodes(_cells[key])
 			_cells.erase(key)
+			_buffers.erase(key)
+			if key.z == 1 and _groups.has(_block_of(key)):
+				_stale[_block_of(key)] = Time.get_ticks_msec() + JOIN_WAIT_MS
 	_queue.clear()
 	for tier in 2:
 		var r := _radius_cells[tier]
@@ -315,14 +352,14 @@ func _scatter_in_thread(key: Vector3i, on: Array[CastleSite], on_farms: Array[Fa
 	var cell := Vector2i(key.x, key.y)
 	var defs: Array[FloraDef] = _tiers[key.z]
 	var plants := FloraScatter.scatter(shape, biomes, flora, defs, cell, on, on_farms, on_roads, on_trees)
-	var origin := Vector2(cell) * FloraScatter.CELL
+	var origin := _origin(key)
 	var buffers := {}
 	for id: StringName in plants:
 		buffers[id] = _to_multimesh_buffer(plants[id], origin)
 	_on_scattered.call_deferred(key, buffers)
 
 
-## MultiMesh transform buffer (12 floats per plant), relative to the cell corner.
+## MultiMesh transform buffer (12 floats per plant), relative to `origin`.
 ## Plants of scale 0 (on a road) are left out.
 static func _to_multimesh_buffer(plants: PackedFloat32Array, origin: Vector2) -> PackedFloat32Array:
 	var count := plants.size() / FloraScatter.STRIDE
@@ -365,22 +402,14 @@ func _on_scattered(key: Vector3i, buffers: Dictionary) -> void:
 ## A terrain edit landed: drop the plants it dug away in the cells it touches.
 func on_edit(op: DigOp) -> void:
 	for cell in edit_log.cells_of(op):
-		for tier in 2:
-			for node: MultiMeshInstance3D in _cells.get(Vector3i(cell.x, cell.y, tier), []):
-				var mm := node.multimesh
-				var kept := _without_dug(mm.buffer, Vector2(cell) * FloraScatter.CELL)
-				if kept.size() != mm.buffer.size():
-					_plant_count -= mm.instance_count - kept.size() / 12
-					mm.instance_count = kept.size() / 12
-					if not kept.is_empty():
-						mm.buffer = kept
+		_filter_cell(cell)
 
 
 ## A MultiMesh buffer without the plants standing in dug holes.
-## Also without burnt ones.
-func _without_dug(buffer: PackedFloat32Array, origin: Vector2) -> PackedFloat32Array:
+## Also without `cell`'s burnt ones.
+func _without_dug(buffer: PackedFloat32Array, origin: Vector2, cell: Vector2i) -> PackedFloat32Array:
 	var digs := edit_log != null and edit_log.size() > 0
-	var gone: PackedVector3Array = _burnt.get(FloraScatter.cell_of(origin.x + 1.0, origin.y + 1.0), PackedVector3Array())
+	var gone: PackedVector3Array = _burnt.get(cell, PackedVector3Array())
 	if not digs and gone.is_empty():
 		return buffer
 	var kept := PackedFloat32Array()
@@ -403,18 +432,118 @@ static func _is_burnt(base: Vector3, gone: PackedVector3Array) -> bool:
 	return false
 
 
+## What the buffers of cell `key` are relative to: trees to the corner of
+## their block (so joining cells is only appending), the rest to the cell's.
+static func _origin(key: Vector3i) -> Vector2:
+	if key.z == 1:
+		return Vector2(_block_of(key) * GROUP) * FloraScatter.CELL
+	return Vector2(key.x, key.y) * FloraScatter.CELL
+
+
+static func _block_of(key: Vector3i) -> Vector2i:
+	return Vector2i(floori(key.x / float(GROUP)), floori(key.y / float(GROUP)))
+
+
+## How many cells `focus` is from the nearest cell of `block`.
+static func _block_distance(block: Vector2i, focus: Vector2i) -> int:
+	var lo := block * GROUP
+	var hi := lo + Vector2i(GROUP - 1, GROUP - 1)
+	return maxi(maxi(lo.x - focus.x, focus.x - hi.x), maxi(maxi(lo.y - focus.y, focus.y - hi.y), 0))
+
+
 func _show(key: Vector3i, buffers: Dictionary) -> void:
-	for node: MultiMeshInstance3D in _cells.get(key, []):
-		# Scattered again (burnt plants changed): the new nodes replace these.
-		_plant_count -= node.multimesh.instance_count
-		node.queue_free()
-	var nodes: Array = []
-	var origin := Vector2(key.x, key.y) * FloraScatter.CELL
+	# Scattered again (burnt plants changed): the new ones replace the old.
+	_plant_count -= _plants_in(key)
+	var kept := {}
 	for id: StringName in buffers:
-		var def := flora.get_by_id(id)
-		var buffer: PackedFloat32Array = _without_dug(buffers[id], origin)
+		var buffer := _without_dug(buffers[id], _origin(key), Vector2i(key.x, key.y))
+		if not buffer.is_empty():
+			kept[id] = buffer
+	_buffers[key] = kept
+	_plant_count += _plants_in(key)
+	if key.z == 1 and not _groups.has(_block_of(key)) and _block_distance(_block_of(key), _focus_cell) >= JOIN_FROM:
+		_groups[_block_of(key)] = []
+	_draw_cell(key, JOIN_WAIT_MS)
+
+
+## Draws cell `key` as its buffers are now: its own nodes, or its joined block
+## made again in `wait_ms`.
+func _draw_cell(key: Vector3i, wait_ms := 0) -> void:
+	_free_nodes(_cells.get(key, []))
+	_cells[key] = []
+	if key.z == 1 and _groups.has(_block_of(key)):
+		_stale[_block_of(key)] = Time.get_ticks_msec() + wait_ms
+	else:
+		_cells[key] = _nodes_for(_buffers[key], key.z, _origin(key))
+		if key.z == 1:
+			_apart[_block_of(key)] = true
+
+
+## Joins the blocks that are far enough and takes apart those come near, at
+## most one a frame. A block changes over within one frame, so its trees never
+## blink.
+func _update_groups() -> void:
+	var now := Time.get_ticks_msec()
+	for block: Vector2i in _stale:
+		if now >= int(_stale[block]):
+			_stale.erase(block)
+			_join(block)
+			break
+
+
+## Marks the blocks that must be joined or taken apart now that the focus is
+## in another cell.
+func _refresh_groups() -> void:
+	for block: Vector2i in _groups:
+		if _block_distance(block, _focus_cell) < JOIN_FROM - JOIN_SLACK:
+			_stale[block] = 0
+	for block: Vector2i in _apart:
+		if _block_distance(block, _focus_cell) >= JOIN_FROM:
+			_stale[block] = 0
+
+
+## Draws `block` the way its distance asks for: joined, or by cell.
+func _join(block: Vector2i) -> void:
+	var near := _block_distance(block, _focus_cell) < (JOIN_FROM - JOIN_SLACK if _groups.has(block) else JOIN_FROM)
+	_free_nodes(_groups.get(block, []))
+	_groups.erase(block)
+	_apart.erase(block)
+	var joined := {}
+	var any := false
+	for dx in GROUP:
+		for dz in GROUP:
+			var key := Vector3i(block.x * GROUP + dx, block.y * GROUP + dz, 1)
+			if not _cells.has(key):
+				continue
+			any = true
+			_free_nodes(_cells[key])
+			_cells[key] = _nodes_for(_buffers[key], 1, _origin(key)) if near else []
+			if near:
+				continue
+			var buffers: Dictionary = _buffers[key]
+			for id: StringName in buffers:
+				var all: PackedFloat32Array = joined.get(id, PackedFloat32Array())
+				all.append_array(buffers[id])
+				joined[id] = all  # packed arrays are copied: put it back
+	if any and near:
+		_apart[block] = true
+	elif any:
+		_groups[block] = _nodes_for(joined, 1, Vector2(block * GROUP) * FloraScatter.CELL)
+
+
+func _free_nodes(nodes: Array) -> void:
+	for node: MultiMeshInstance3D in nodes:
+		node.queue_free()
+
+
+## One MultiMesh node per kind of plant in `buffers`.
+func _nodes_for(buffers: Dictionary, tier: int, origin: Vector2) -> Array:
+	var nodes: Array = []
+	for id: StringName in buffers:
+		var buffer: PackedFloat32Array = buffers[id]
 		if buffer.is_empty():
 			continue
+		var def := flora.get_by_id(id)
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.mesh = _meshes[id]
@@ -423,13 +552,12 @@ func _show(key: Vector3i, buffers: Dictionary) -> void:
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = multimesh
 		node.material_override = _materials[1 if FloraMeshes.is_two_sided(def.kind) else 0]
-		node.position = Vector3(key.x * FloraScatter.CELL, 0.0, key.y * FloraScatter.CELL)
+		node.position = Vector3(origin.x, 0.0, origin.y)
 		node.set_meta("draw_distance", def.draw_distance)
-		node.visibility_range_end = def.draw_distance * tier_scale(key.z)
+		node.visibility_range_end = def.draw_distance * tier_scale(tier)
 		node.visibility_range_end_margin = 16.0
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if def.casts_shadow \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		nodes.append(node)
-		_plant_count += multimesh.instance_count
-	_cells[key] = nodes
+	return nodes

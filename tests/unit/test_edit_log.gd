@@ -54,9 +54,9 @@ func test_flora_over_holes_is_dropped() -> void:
 	for base: Vector3 in [Vector3(10, 5, 10), Vector3(40, 5, 40)]:
 		buffer.append_array([1, 0, 0, base.x - 64.0, 0, 1, 0, base.y, 0, 0, 1, base.z - 128.0])
 	var origin := Vector2(64, 128)
-	assert_eq(layer._without_dug(buffer, origin).size(), 24, "nothing dug yet")
+	assert_eq(layer._without_dug(buffer, origin, Vector2i(1, 2)).size(), 24, "nothing dug yet")
 	log.add(DigOp.remove_sphere(Vector3(10, 6, 10), 1.8))
-	var kept := layer._without_dug(buffer, origin)
+	var kept := layer._without_dug(buffer, origin, Vector2i(1, 2))
 	assert_eq(kept.size(), 12, "the plant in the hole goes")
 	assert_almost_eq(kept[3] + 64.0, 40.0, 0.001, "the other one stays")
 	layer.free()

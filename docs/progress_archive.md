@@ -2,6 +2,14 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `fix/far-tree-groups` (2026-12-30, from `staging`, owner report)
+
+Merged into `staging` by PR #NN. Owner: "My frame rate is dropping while I'm playing." / "My frames dropped to 45fps and the game started stuttering". Design and numbers: docs/design/trees.md, "Cost"; decision: docs/DECISIONS.md, "Far trees joined".
+
+- [x] Cause: at the owner's 3072 m tree distance the new kinds of tree (PR #43) doubled the MultiMeshes to 13,300; the main thread could not keep up.
+- [x] Tree cells from 384 m off are joined in blocks of 4 × 4 (`FloraLayer`): 14 → 9 ms a frame in flight at 3072 m, slow frames 20–24 → 9–10 a second; no real change at 640 m.
+- Checked: 1633 unit tests (`test_flora_groups` new); `tree_fire`, `wildfire`, `world_effects`, `options` with a renderer; `flora`, `save_reload`, `--tag smoke` headless; pictures before and after differ only in the swaying grass.
+
 ## Branch `feature/forest-fog` (2026-12-30, from `staging`, owner request)
 
 Merged into `staging` by PR #46. Owner: "I want to add a fog effect to the places with lots of trees after rain at night." Design: docs/design/forest_fog.md; decision: docs/DECISIONS.md, "Forest fog".
