@@ -9,6 +9,7 @@ See docs/design/test_bridge.md. Registered for Claude Code in .mcp.json.
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -35,10 +36,14 @@ TOOLS = [
     {"name": "game_start",
      "description": "Start one persistent DragonLife game in the background (headless unless windowed; "
                     "never saves) with the test bridge, and wait until the player is in a loaded world. "
-                    "Default level: the flat test level. Use game_stop when done.",
+                    "Default level: the flat test level. Prefer fast=true on test levels. Use game_stop when done.",
      "inputSchema": _schema({
          "level": {"type": "string", "description": "'testlevel' (default), 'cavelevel=<n>' or 'seed=<n>' (full world)"},
          "windowed": {"type": "boolean", "description": "Real renderer in a window (needed for game_shot)"},
+         "fast": {"type": "boolean", "description": "Fast game time (--fixed-fps 60, as FAST scenarios) in lockstep: "
+                  "the game stands paused between calls and runs only for game_step/game_input, many times "
+                  "faster than real time. Test and cave levels only (the full world streams in real time)."},
+         "lockstep": {"type": "boolean", "description": "Paused between calls, real-time speed (implied by fast)"},
          "args": {"type": "array", "items": {"type": "string"},
                   "description": "More game arguments, e.g. ['--start=adult', '--dragon=water']"}})},
     {"name": "game_cmd",
@@ -49,8 +54,26 @@ TOOLS = [
                     "vitals, cooldowns, clock, tick, and entities within radius metres.",
      "inputSchema": _schema({"radius": {"type": "number", "description": "Metres (default 60)"}})},
     {"name": "game_step",
-     "description": "Let the game run n physics ticks (60 per second), then answer.",
-     "inputSchema": _schema({"n": {"type": "integer", "minimum": 1, "maximum": 36000}}, ["n"])},
+     "description": "Let the game run up to n physics ticks (60 per game second), then answer. With `until`, "
+                    "stop as soon as that Godot Expression is true (inputs as game_eval), e.g. "
+                    "'dragon.is_grounded()'; the answer says until_met. state=true adds game_state.",
+     "inputSchema": _schema({"n": {"type": "integer", "minimum": 1, "maximum": 36000},
+                             "until": {"type": "string", "description": "Stop early when this is true"},
+                             "state": {"type": ["boolean", "number"],
+                                       "description": "Also return game_state (true: 60 m, or a radius)"}}, ["n"])},
+    {"name": "game_input",
+     "description": "Press and let go of keys as the player (InputMap actions such as move_forward, move_back, "
+                    "move_left, move_right, sprint, flap, descend, tuck_wings, bite, claw, tail, gust, ability, "
+                    "dig, eat, nest, target, hunt; see project.godot [input]) and turn the camera. With n > 0 "
+                    "the pressed keys are held n ticks, then let go; without n they stay held until released. "
+                    "state=true adds game_state after.",
+     "inputSchema": _schema({"press": {"type": "array", "items": {"type": "string"}},
+                             "release": {"type": "array", "items": {"type": "string"}},
+                             "release_all": {"type": "boolean", "description": "Let go of every held key first"},
+                             "look": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2,
+                                      "description": "Camera [yaw, pitch] in radians (pitch 0 = level)"},
+                             "n": {"type": "integer", "minimum": 0, "maximum": 36000},
+                             "state": {"type": ["boolean", "number"]}})},
     {"name": "game_eval",
      "description": "Evaluate a Godot Expression in the game (debug builds). Inputs: main, session, world, "
                     "dragon, body, tree. E.g. 'dragon.motion.velocity.length()'.",
@@ -70,9 +93,32 @@ TOOLS = [
                     "and return out/<name>.json (passed, checks, failures, notes).",
      "inputSchema": {"type": "object", "properties": {
          "name": {"type": "string", "description": "Scenario name in tests/scenarios/"},
-         "args": {"type": "array", "items": {"type": "string"}, "description": "Extra game arguments"}},
+         "args": {"type": "array", "items": {"type": "string"}, "description": "Extra game arguments"},
+         "brief": {"type": "boolean", "description": "Only passed, failures and exit code (no checks or notes)"}},
          "required": ["name"]}},
+    {"name": "run_unit_tests",
+     "description": "Run the GUT unit tests headless (tools/test.sh; ~10 s for all). Returns passing/failing "
+                    "counts and only the failing tests' lines and script errors, not the whole log.",
+     "inputSchema": {"type": "object", "properties": {
+         "select": {"type": "string", "description": "Only scripts matching this, e.g. 'test_bridge_request'"}}}},
+    {"name": "run_check",
+     "description": "Run tools/check.sh: unit tests plus the named scenarios side by side (the quick check after "
+                    "a task), or a tag ('smoke' = the core check, ~40 s); add 'mp' to scenarios for the "
+                    "multiplayer test. Returns the summary (failed / flaky / hung parts, their logs). "
+                    "The full check (no scenarios, no tag) needs full=true and the owner's yes.",
+     "inputSchema": {"type": "object", "properties": {
+         "scenarios": {"type": "array", "items": {"type": "string"}},
+         "tag": {"type": "string", "description": "smoke, visual or world"},
+         "jobs": {"type": "integer", "minimum": 1, "maximum": 32},
+         "full": {"type": "boolean", "description": "Everything (only when the owner asked for a full check)"}}}},
+    {"name": "wiki_check",
+     "description": "tools/wiki.sh --check: whether the player wiki's tables match content/ (run tools/wiki.sh "
+                    "to refresh them after content changes).",
+     "inputSchema": {"type": "object", "properties": {}}},
 ]
+CHECK_TIMEOUT = 7200
+UNIT_TIMEOUT = 900
+SUMMARY_LINES = 60
 
 
 class ToolError(Exception):
@@ -114,6 +160,68 @@ def _text(value):
     return [{"type": "text", "text": json.dumps(value, separators=(",", ":"))}]
 
 
+def _run(cmd, timeout):
+    try:
+        return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise ToolError("%s ran over %d s" % (os.path.basename(cmd[0]), timeout))
+
+
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _plain(text):
+    return _ANSI.sub("", text)
+
+
+def _tail(text, n):
+    return "\n".join(text.strip().splitlines()[-n:])
+
+
+def _number_after(text, label):
+    for line in text.splitlines():
+        if line.strip().startswith(label):
+            parts = line.split()
+            if parts and parts[-1].isdigit():
+                return int(parts[-1])
+            if parts and parts[-1] == "none":
+                return 0
+    return None
+
+
+def unit_summary(text, code):
+    """Counts and only the failing lines of a tools/test.sh run."""
+    lines = text.splitlines()
+    keep = []
+    for i, line in enumerate(lines):
+        low = line.lower()
+        if "[failed]" in low or "script error" in low or "parse error" in low or line.startswith("ERROR:") \
+                or "shard(s) failed" in low or line.startswith("==== shard"):
+            if "[failed]" in low:
+                keep.extend(lines[max(0, i - 2):i + 2])  # the script and test names come just above
+            elif "error" in low:
+                keep.extend(lines[i:i + 3])
+            else:
+                keep.append(line)
+    seen = []
+    for line in keep:
+        if line not in seen:
+            seen.append(line)
+    return {"passed": code == 0, "exit_code": code,
+            "passing": _number_after(text, "Passing Tests"), "failing": _number_after(text, "Failing Tests") or 0,
+            "problems": seen[:SUMMARY_LINES], "more": max(0, len(seen) - SUMMARY_LINES),
+            "tail": _tail(text, 4) if code == 0 else _tail(text, 12)}
+
+
+def check_summary(text, code):
+    """The summary block of a tools/check.sh run: failed, flaky, hung parts and the total."""
+    lines = text.splitlines()
+    keep = [l for l in lines if l.startswith(("FAILED", "FLAKY", "HUNG", "Total:", "All checks passed"))
+            or "[scenario] FAIL" in l or "[scenario] PASS" in l or "Passing Tests" in l or "Failing Tests" in l]
+    return {"passed": code == 0, "exit_code": code, "summary": keep[:SUMMARY_LINES] or lines[-20:],
+            "times_csv": "out/check_times.csv", "logs": "out/run/<part>.log"}
+
+
 def call_tool(name, args):
     """MCP content list for one tool call; raises ToolError."""
     if name == "game_start":
@@ -126,6 +234,12 @@ def call_tool(name, args):
         argv.append("--" + level)
         if args.get("windowed"):
             argv.append("--windowed")
+        if args.get("fast"):
+            if level.startswith("seed="):
+                raise ToolError("fast is for the test and cave levels (the full world streams in real time)")
+            argv.append("--fast")
+        elif args.get("lockstep"):
+            argv.append("--lockstep")
         if args.get("args"):
             argv += ["--"] + [str(a) for a in args["args"]]
         return _text(_game_sh(argv, 200))
@@ -138,7 +252,17 @@ def call_tool(name, args):
         return _text(_bridge(args, req))
     if name == "game_step":
         n = int(args.get("n", 1))
-        return _text(_bridge(args, {"op": "step", "n": n}, game_bridge.step_timeout(n)))
+        req = {"op": "step", "n": n}
+        for key in ("until", "state"):
+            if key in args:
+                req[key] = args[key]
+        return _text(_bridge(args, req, game_bridge.step_timeout(n)))
+    if name == "game_input":
+        req = {"op": "input"}
+        for key in ("press", "release", "release_all", "look", "n", "state"):
+            if key in args:
+                req[key] = args[key]
+        return _text(_bridge(args, req, game_bridge.step_timeout(int(args.get("n", 0)))))
     if name == "game_eval":
         return _text(_bridge(args, {"op": "eval", "expr": str(args.get("expr", ""))}))
     if name == "game_shot":
@@ -177,7 +301,39 @@ def call_tool(name, args):
             tail = "\n".join((p.stdout + p.stderr).strip().splitlines()[-30:])
             raise ToolError("no result %s (exit %d)\n%s" % (path, p.returncode, tail))
         result["exit_code"] = p.returncode
+        if args.get("brief"):
+            result = {k: result[k] for k in ("scenario", "passed", "failures", "exit_code") if k in result}
         return _text(result)
+    if name == "run_unit_tests":
+        cmd = [os.path.join(ROOT, "tools", "test.sh")]
+        select = str(args.get("select", "")).strip()
+        if select:
+            if select.startswith("-") or "/" in select:
+                raise ToolError("select is a script name pattern, e.g. test_bridge_request")
+            cmd.append("-gselect=" + select)
+        p = _run(cmd, UNIT_TIMEOUT)
+        return _text(unit_summary(_plain(p.stdout + p.stderr), p.returncode))
+    if name == "run_check":
+        cmd = [os.path.join(ROOT, "tools", "check.sh")]
+        if "jobs" in args:
+            cmd += ["-j", str(int(args["jobs"]))]
+        scen = [str(x) for x in args.get("scenarios", [])]
+        if any(x.startswith("-") or "/" in x or ".." in x for x in scen):
+            raise ToolError("scenario names only")
+        tag = str(args.get("tag", "")).strip()
+        if tag:
+            if tag not in ("smoke", "visual", "world"):
+                raise ToolError("tag is smoke, visual or world")
+            cmd += ["--tag", tag]
+        cmd += scen
+        if not scen and not tag and not args.get("full"):
+            raise ToolError("name scenarios or a tag; the full check needs full=true (only when the owner asked)")
+        p = _run(cmd, CHECK_TIMEOUT)
+        return _text(check_summary(_plain(p.stdout + p.stderr), p.returncode))
+    if name == "wiki_check":
+        p = _run([os.path.join(ROOT, "tools", "wiki.sh"), "--check"], 300)
+        return _text({"up_to_date": p.returncode == 0, "exit_code": p.returncode,
+                      "output": _tail(p.stdout + p.stderr, 30)})
     raise ToolError("unknown tool %s" % name)
 
 
