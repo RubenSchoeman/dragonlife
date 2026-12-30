@@ -4,7 +4,7 @@ Finished branch logs, phase notes and session notes, newest first, as they stood
 
 ## Branch `feature/more-trees` (2026-12-30, from `staging`, owner request)
 
-Merged into `staging` by pull request (number to add). Owner: "Lets add more trees to the game. I want redwood forests and trees that have vines. Lets add more tree types for each biome." Design: docs/design/trees.md; decision: docs/DECISIONS.md, "Redwood forests, vines and more trees".
+Merged into `staging` by PR #43 (2026-12-30). Owner: "Lets add more trees to the game. I want redwood forests and trees that have vines. Lets add more tree types for each biome." Design: docs/design/trees.md; decision: docs/DECISIONS.md, "Redwood forests, vines and more trees".
 
 - [x] Redwood forest biome (about 4 % of the world, cut out of the forest; old saves load), with the elder redwood as its ancient tree.
 - [x] 16 kinds of tree, two or more new ones per biome; vines on the vine oak and vine cypress, a curtain of strands on the willow; 11 new mesh kinds.
