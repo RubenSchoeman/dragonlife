@@ -94,13 +94,17 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {
          "name": {"type": "string", "description": "Scenario name in tests/scenarios/"},
          "args": {"type": "array", "items": {"type": "string"}, "description": "Extra game arguments"},
-         "brief": {"type": "boolean", "description": "Only passed, failures and exit code (no checks or notes)"}},
+         "brief": {"type": "boolean", "description": "Only passed, failures and exit code (no checks or notes)"},
+         "visual": {"type": "boolean", "description": "Real renderer in a window with screenshots "
+                    "(tools/screenshot.sh; out/<name>_<label>.png, listed in the result)"}},
          "required": ["name"]}},
     {"name": "run_unit_tests",
      "description": "Run the GUT unit tests headless (tools/test.sh; ~10 s for all). Returns passing/failing "
                     "counts and only the failing tests' lines and script errors, not the whole log.",
      "inputSchema": {"type": "object", "properties": {
-         "select": {"type": "string", "description": "Only scripts matching this, e.g. 'test_bridge_request'"}}}},
+         "select": {"type": "string", "description": "Only scripts matching this, e.g. 'test_bridge_request'"},
+         "reimport": {"type": "boolean", "description": "Rebuild Godot's class cache first (after adding a "
+                      "class_name script; REIMPORT=1)"}}}},
     {"name": "run_check",
      "description": "Run tools/check.sh: unit tests plus the named scenarios side by side (the quick check after "
                     "a task), or a tag ('smoke' = the core check, ~40 s); add 'mp' to scenarios for the "
@@ -108,7 +112,7 @@ TOOLS = [
                     "The full check (no scenarios, no tag) needs full=true and the owner's yes.",
      "inputSchema": {"type": "object", "properties": {
          "scenarios": {"type": "array", "items": {"type": "string"}},
-         "tag": {"type": "string", "description": "smoke, visual or world"},
+         "tag": {"type": "string", "description": "smoke or world (visual scenarios: run_scenario visual=true)"},
          "jobs": {"type": "integer", "minimum": 1, "maximum": 32},
          "full": {"type": "boolean", "description": "Everything (only when the owner asked for a full check)"}}}},
     {"name": "wiki_check",
@@ -160,9 +164,10 @@ def _text(value):
     return [{"type": "text", "text": json.dumps(value, separators=(",", ":"))}]
 
 
-def _run(cmd, timeout):
+def _run(cmd, timeout, env=None):
     try:
-        return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+        return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout,
+                              env=dict(os.environ, **env) if env else None)
     except subprocess.TimeoutExpired:
         raise ToolError("%s ran over %d s" % (os.path.basename(cmd[0]), timeout))
 
@@ -288,7 +293,8 @@ def call_tool(name, args):
         scenario = str(args.get("name", ""))
         if not scenario or scenario.startswith("-") or ".." in scenario:
             raise ToolError("a scenario name is needed")
-        cmd = [os.path.join(ROOT, "tools", "run_scenario.sh"), scenario] + [str(a) for a in args.get("args", [])]
+        script = "screenshot.sh" if args.get("visual") else "run_scenario.sh"
+        cmd = [os.path.join(ROOT, "tools", script), scenario] + [str(a) for a in args.get("args", [])]
         try:
             p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=SCENARIO_TIMEOUT)
         except subprocess.TimeoutExpired:
@@ -311,7 +317,7 @@ def call_tool(name, args):
             if select.startswith("-") or "/" in select:
                 raise ToolError("select is a script name pattern, e.g. test_bridge_request")
             cmd.append("-gselect=" + select)
-        p = _run(cmd, UNIT_TIMEOUT)
+        p = _run(cmd, UNIT_TIMEOUT, {"REIMPORT": "1"} if args.get("reimport") else None)
         return _text(unit_summary(_plain(p.stdout + p.stderr), p.returncode))
     if name == "run_check":
         cmd = [os.path.join(ROOT, "tools", "check.sh")]
@@ -322,8 +328,8 @@ def call_tool(name, args):
             raise ToolError("scenario names only")
         tag = str(args.get("tag", "")).strip()
         if tag:
-            if tag not in ("smoke", "visual", "world"):
-                raise ToolError("tag is smoke, visual or world")
+            if tag not in ("smoke", "world"):
+                raise ToolError("tag is smoke or world (visual scenarios: run_scenario with visual=true)")
             cmd += ["--tag", tag]
         cmd += scen
         if not scen and not tag and not args.get("full"):
