@@ -1551,3 +1551,7 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 
 - Far tree cells are joined into blocks of 4 × 4 per kind, instead of lowering the tree distance or thinning the trees: the forests look the same and the 3072 m setting costs about what it did before the new kinds came in, or less. Near blocks stay by cell for culling.
 - `FloraLayer` keeps each cell's plants itself (`_buffers`), relative to the block's corner, so joining is only appending. A block changes over within one frame.
+
+## Grass list on a worker thread (2026-12-31, `fix/grass-list`, owner: "lets fix the grass first")
+
+- The tile list (6-8 ms every 6 m) is worked out on a worker from a copy of the blocks' tile data and drawn a few frames later, rather than spread over frames: simpler, and the list is always whole. In fast flight the camera is a metre or two further on by then; the detail levels' slack covers it.

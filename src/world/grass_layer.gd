@@ -28,6 +28,11 @@ var draw_range := RANGE
 var _material: ShaderMaterial
 var _meshes: Array[ArrayMesh] = []
 var _nodes := {}  # Vector3i(sector x, sector z, level) -> MultiMeshInstance3D
+## Node key -> the buffer it draws.
+var _shown := {}
+## The tile list being worked out on a worker thread (-1: none), and its result.
+var _task := -1
+var _listed := {}
 var _last_cam := Vector3.INF
 var _last_version := -1
 var _time := 0.0
@@ -110,6 +115,11 @@ func set_draw_range(metres: float) -> void:
 	_last_cam = Vector3.INF
 
 
+## Whether the tile list no longer fits the camera or the map.
+func _tiles_stale(cam: Vector3) -> bool:
+	return map.version != _last_version or _last_cam == Vector3.INF or cam.distance_to(_last_cam) > REDO_DISTANCE
+
+
 func _set_range() -> void:
 	set_draw_range(RANGE * _range_scale)
 
@@ -132,12 +142,17 @@ func update_focus(cam: Vector3, delta: float) -> void:
 	_time += delta
 	map.update(cam)
 	PerfStats.since(&"grass_map", t)
-	if map.version != _last_version or _last_cam == Vector3.INF or cam.distance_to(_last_cam) > REDO_DISTANCE:
+	var t_tiles := Time.get_ticks_usec()
+	if _task != -1 and WorkerThreadPool.is_task_completed(_task):
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_show_tiles(_listed)
+		_listed = {}
+	if _task == -1 and _tiles_stale(cam):
 		_last_version = map.version
 		_last_cam = cam
-		var t_tiles := Time.get_ticks_usec()
-		_redo_tiles(cam)
-		PerfStats.since(&"grass_tiles", t_tiles)
+		_start_tiles(cam)
+	PerfStats.since(&"grass_tiles", t_tiles)
 	var w := wind.at(_time)
 	_material.set_shader_parameter(&"wind", w)
 	_material.set_shader_parameter(&"wind_time", _time)
@@ -145,50 +160,66 @@ func update_focus(cam: Vector3, delta: float) -> void:
 	PerfStats.since(&"grass", t)
 
 
-func _redo_tiles(cam: Vector3) -> void:
-	var lists := {}  # node key -> PackedFloat32Array of transforms
-	var heights := {}  # sector -> Vector2(hmin, hmax)
+## Starts working out the tile list round `cam` on a worker thread (it takes
+## 6-8 ms); `_show_tiles` draws it a few frames later.
+func _start_tiles(cam: Vector3) -> void:
+	var blocks := map.tile_blocks()
+	var reach := draw_range
+	_task = WorkerThreadPool.add_task(func() -> void: _listed = list_tiles(blocks, cam, reach), true, "grass tiles")
+
+
+## The tiles to draw round `cam`, out to `reach` m, from GrassMap.tile_blocks()
+## (pure, safe on a worker thread): {lists: Vector3i(sector x, sector z, level)
+## -> MultiMesh buffer, heights: sector -> Vector2(lowest, highest ground),
+## blades, tiles}.
+static func list_tiles(blocks: Dictionary, cam: Vector3, reach: float) -> Dictionary:
+	var lists := {}
+	var heights := {}
 	var tile := GrassRules.TILE
-	var reach := draw_range + tile
-	var lo := GrassMap.block_of(cam.x - reach, cam.z - reach)
-	var hi := GrassMap.block_of(cam.x + reach, cam.z + reach)
-	_blades = 0
-	_tiles = 0
-	for bx in range(lo.x, hi.x + 1):
-		for bz in range(lo.y, hi.y + 1):
-			var info := map.block_info(Vector2i(bx, bz))
-			if info.is_empty():
+	var blades := 0
+	var count := 0
+	for b: Vector2i in blocks:
+		var info: Array = blocks[b]
+		var tiles: PackedFloat32Array = info[0]
+		var hmin: float = info[1]
+		var hmax: float = info[2]
+		var dy := maxf(maxf(cam.y - hmax, hmin - cam.y), 0.0)
+		for ti in tiles.size():
+			if tiles[ti] <= 0.0:
 				continue
-			var hmin: float = info["hmin"]
-			var hmax: float = info["hmax"]
-			var dy := maxf(maxf(cam.y - hmax, hmin - cam.y), 0.0)
-			var tiles: PackedFloat32Array = info["tiles"]
-			for ti in tiles.size():
-				if tiles[ti] <= 0.0:
-					continue
-				var corner := Vector2(bx * GrassMap.BLOCK + (ti % GrassMap.TILES_PER_BLOCK) * tile,
-						bz * GrassMap.BLOCK + (ti / GrassMap.TILES_PER_BLOCK) * tile)
-				var nx := clampf(cam.x, corner.x, corner.x + tile) - cam.x
-				var nz := clampf(cam.z, corner.y, corner.y + tile) - cam.z
-				var nearest := sqrt(nx * nx + nz * nz + dy * dy)
-				if nearest > draw_range:
-					continue
-				var level := GrassRules.level_for(nearest)
-				var sector := Vector2i(floori(corner.x / SECTOR), floori(corner.y / SECTOR))
-				var key := Vector3i(sector.x, sector.y, level)
-				var buf: PackedFloat32Array = lists.get(key, PackedFloat32Array())
-				var ox := corner.x - sector.x * SECTOR
-				var oz := corner.y - sector.y * SECTOR
-				buf.append_array([1.0, 0.0, 0.0, ox, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, oz])
-				lists[key] = buf
-				var hs: Vector2 = heights.get(sector, Vector2(INF, -INF))
-				heights[sector] = Vector2(minf(hs.x, hmin), maxf(hs.y, hmax))
-				_tiles += 1
-				_blades += int(GrassRules.level_blades(level) * minf(GrassRules.keep(nearest) * 1.3, 1.0))
+			var corner := Vector2(b.x * GrassMap.BLOCK + (ti % GrassMap.TILES_PER_BLOCK) * tile,
+					b.y * GrassMap.BLOCK + (ti / GrassMap.TILES_PER_BLOCK) * tile)
+			var nx := clampf(cam.x, corner.x, corner.x + tile) - cam.x
+			var nz := clampf(cam.z, corner.y, corner.y + tile) - cam.z
+			var nearest := sqrt(nx * nx + nz * nz + dy * dy)
+			if nearest > reach:
+				continue
+			var level := GrassRules.level_for(nearest)
+			var sector := Vector2i(floori(corner.x / SECTOR), floori(corner.y / SECTOR))
+			var key := Vector3i(sector.x, sector.y, level)
+			var buf: PackedFloat32Array = lists.get(key, PackedFloat32Array())
+			var ox := corner.x - sector.x * SECTOR
+			var oz := corner.y - sector.y * SECTOR
+			buf.append_array([1.0, 0.0, 0.0, ox, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, oz])
+			lists[key] = buf
+			var hs: Vector2 = heights.get(sector, Vector2(INF, -INF))
+			heights[sector] = Vector2(minf(hs.x, hmin), maxf(hs.y, hmax))
+			count += 1
+			blades += int(GrassRules.level_blades(level) * minf(GrassRules.keep(nearest) * 1.3, 1.0))
+	return {"lists": lists, "heights": heights, "blades": blades, "tiles": count}
+
+
+## Draws a tile list: only sectors whose tiles changed are sent to the card.
+func _show_tiles(listed: Dictionary) -> void:
+	var lists: Dictionary = listed["lists"]
+	var heights: Dictionary = listed["heights"]
+	_blades = listed["blades"]
+	_tiles = listed["tiles"]
 	for key: Vector3i in _nodes.keys():
 		if not lists.has(key):
 			(_nodes[key] as Node).queue_free()
 			_nodes.erase(key)
+			_shown.erase(key)
 	for key: Vector3i in lists:
 		var buf: PackedFloat32Array = lists[key]
 		var node: MultiMeshInstance3D = _nodes.get(key)
@@ -204,7 +235,12 @@ func _redo_tiles(cam: Vector3) -> void:
 			add_child(node)
 			_nodes[key] = node
 		var hs: Vector2 = heights[Vector2i(key.x, key.y)]
-		node.custom_aabb = AABB(Vector3(-2.0, hs.x - 2.0, -2.0), Vector3(SECTOR + 4.0, hs.y - hs.x + 6.0, SECTOR + 4.0))
+		var box := AABB(Vector3(-2.0, hs.x - 2.0, -2.0), Vector3(SECTOR + 4.0, hs.y - hs.x + 6.0, SECTOR + 4.0))
+		if node.custom_aabb != box:
+			node.custom_aabb = box
+		if _shown.get(key) == buf:
+			continue
+		_shown[key] = buf
 		var count := buf.size() / 12
 		if node.multimesh.instance_count != count:
 			node.multimesh.instance_count = count
@@ -309,8 +345,11 @@ func stats() -> String:
 
 
 func is_settled() -> bool:
-	return map.is_settled()
+	return map.is_settled() and _task == -1 and map.version == _last_version
 
 
 func _exit_tree() -> void:
+	if _task != -1:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
 	map.shutdown()

@@ -5,12 +5,16 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md. Ask the owner which to take on, each on a fix/ or feature/ branch from staging: the next fix in docs/PERFORMANCE.md's ranked list (performance goal: 60 fps at max settings on the owner's computer), Phase 32 (trade), the engine-side slow frames as meshes arrive, or nest_build off the full world. Tell me when to clear the context again.
+Continue the DragonLife performance work. Read CLAUDE.md, docs/PROGRESS.md and docs/PERFORMANCE.md first; PERFORMANCE.md has the goal (a steady 60 fps at the highest video options on my computer), how to measure, all results and the ranked list of fixes with their states. The grass list (item 2) is fixed and merged.
+
+First ask me whether flying over grassland looks and feels right after the grass fix (checklist at the top of the checklists in docs/PLAYTEST.md). Then take the next open item: I suggest item 3, the tree bookkeeping (FloraLayer._refresh_wanted takes 8 to 12 ms every 64 m of flight, and starting new cells up to 24 ms now and then), then item 1, the terrain collision (the biggest gain, but the way to do it must be tried first). One item at a time: its own fix/ branch from an up-to-date staging, no change to how the game looks, measured with tools/perf_heavy.sh --only=flight,flight_fast --seconds=25 once before and once after, and I try it before it merges.
+
+My computer must not be overworked: only run what is needed, never repeat a measurement whose result is already there, let it rest between runs, and check that I am not playing before a run. Quick checks only, no full check unless I say yes. Update docs/PERFORMANCE.md (the item's state and the numbers after), docs/PROGRESS.md and docs/next_prompt.txt in the same branch. Tell me when to clear the context again.
 ```
 
 ## Where things stand (2026-12-30)
 
-- **Performance** has its own document, `docs/PERFORMANCE.md`: target, how to measure, results, the ranked list and what is next (measured and ranked 2026-12-30 on `feature/performance-exam`, PR #48; no fix started).
+- **Performance** has its own document, `docs/PERFORMANCE.md`: target, how to measure, results, the ranked list and what is next (measured and ranked 2026-12-30, PR #48; first fix, the grass list, `fix/grass-list`, not play-tested by the owner yet; checklist in `docs/PLAYTEST.md`).
 - **`staging`** has everything up to the testing overhaul, the MCP tools and the fixes after them (PRs #27–#39), the reworked wind sound (`feature/wind-sound`, PR #40), rain sound (`fix/rain-sound`, PR #41) and nests in every kind's ancient tree (`feature/tree-crown-nests`, PR #42: flat crown floors, a species' own land's tree always a home; play-test checklist in `docs/PLAYTEST.md`), and redwood forests, trees with vines and 16 new kinds of tree (`feature/more-trees`, PR #43, docs/design/trees.md; play-test checklist in `docs/PLAYTEST.md`), and a five times thicker, darker storm base (`feature/storm-base`, PR #44), and fog in the woods on nights after rain (`feature/forest-fog`, PR #46, docs/design/forest_fog.md; play-test checklist in `docs/PLAYTEST.md`), and a mating call that reaches 200 m and brings the wild dragon to you (`fix/mating-call-range`, PR #45; play-test checklist in `docs/PLAYTEST.md`), and far trees joined into bigger groups against the frame drops at long tree distances (`fix/far-tree-groups`, PR #47; play-test checklist in `docs/PLAYTEST.md`). Phases 1–31 are done (docs/ROADMAP.md); several side branches are merged but not yet play-tested by the owner (checklists in `docs/PLAYTEST.md`).
 - **Open branches:** none. `feature/wind-sound` (PR #40) and `fix/rain-sound` (PR #41) are merged and play-tested ("That is better"); `feature/tree-crown-nests` was merged by PR #42, `feature/more-trees` by PR #43 and `feature/storm-base` by PR #44, `feature/forest-fog` by PR #46, `fix/far-tree-groups` by PR #47, none play-tested by the owner yet (logs in `docs/progress_archive.md`).
 - **Next (owner's pick):** a fix from docs/PERFORMANCE.md, Phase 32 (trade, docs/design/economy.md), the engine-side slow frames as meshes arrive, or `nest_build` off the full world (forest/plains ground near the test level's spawn). The full check of 2026-12-30 on `feature/more-trees` had none of the full-world flakes.
@@ -28,6 +32,8 @@ Worked on branch `fix/movement-smoothness` (pushed; pull request into `staging` 
 - [x] **Test levels first (owner rule 2026-12-29):** new and touched scenarios run on a test level when they can (CLAUDE.md). The pass moving the rest was done on branches `feature/test-overhaul` and `feature/test-level-more` (128 of 152 on a test level by 2026-12-30; what is left is under "Branch `feature/test-level-more`").
 
 ## Known issues / open questions
+
+- The `grass` scenario with a renderer fails its last push check ("A low fast pass bends the grass", 0.09, wants 0.5), also without the grass fix; not looked into. Headless and the other checks pass.
 
 - Mating call (`fix/mating-call-range`): checked on the test level only, not yet played by the owner in the real world. R has no line-of-sight test, so a dragon behind a hill can be targeted and called up to 200 m off.
 - The `dragonlife` MCP tools always test the main checkout, also for a session working in a worktree.
