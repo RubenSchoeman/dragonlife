@@ -2,6 +2,16 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `feature/forest-fog` (2026-12-30, from `staging`, owner request)
+
+Merged into `staging` by PR #46. Owner: "I want to add a fog effect to the places with lots of trees after rain at night." Design: docs/design/forest_fog.md; decision: docs/DECISIONS.md, "Forest fog".
+
+- [x] Fog in forest, redwood forest and swamp on nights after rain (`FogRules`, `ForestFog`, `forest_fog.gdshader`); console `fog`.
+- [x] A wing gust blows a gap in it that closes again.
+- [x] Cost 0.5–1.1 ms of graphics card time a frame at 1080p on a GTX 1080 Ti, nothing without fog.
+- [x] Whoever stands in it is hidden from animals, wild dragons and humans until 20 m near (`FogState`).
+- Checked: 1629 unit tests; `forest_fog` and `forest_fog_look` with a renderer; `fog_hide`, `wing_gust`, `weather`, `wild_aggression`, `courtship_far`, `storm`, `mp`, `--tag smoke` headless.
+
 ## Branch `fix/mating-call-range` (2026-12-30, from `staging`, owner request)
 
 Merged into `staging` by PR #45. Owner: "We need to drastically increase the range of the mating call for dragons. It is impossible to get close enough to actually use the mating call." Design: docs/design/nesting.md, "Heard from far off"; decision: docs/DECISIONS.md, "Mating call from far off".

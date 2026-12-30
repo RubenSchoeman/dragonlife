@@ -650,6 +650,7 @@ func _gust_strike(d: Dragon, slack: float) -> Vector4i:
 	var yaw := d.motion.yaw
 	var dir := GustRules.axis(yaw, d.motion.mode == DragonMode.AIR)
 	var size := CombatRules.dragon_radius(d.def)
+	session.world.fog.gust(chest, dir, d.def.gust_reach)
 	var hits := 0
 	var downs := 0
 	var dragon_hits := 0

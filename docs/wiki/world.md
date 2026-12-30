@@ -134,6 +134,10 @@ The weather changes on its own every few in-game hours, the same for every playe
 - **Overcast**: a grey cloud layer closes over the sky about 700 m up; the light turns soft and grey. Fly up through it and you come out above a sea of cloud in the sunshine.
 - **Rain**: under the grey layer rain falls and the ground darkens with wet. It is quieter in a cave, and above the clouds it does not rain at all.
 
+**Fog in the woods:** on a night after rain, fog lies between the trees of forests, redwood forests and swamps, up to about 16 m deep. Down in it you see some 60 m at most; from the treetops or the air you look over it. It rises after dusk, once the rain has stopped, and is gone by morning. A **wing gust** (**V**) blows a gap in it that closes again after some seconds. Night vision brightens it but does not see through it.
+
+The fog **hides you**: in thick fog animals, wild dragons and humans notice you only from about 20 m, and one that chases you loses you about 30 m off. Flying over it does not hide you, and your own wing gust shows you until its gap has closed.
+
 Players can set the weather from the console (`weather rain`, `weather auto`).
 
 ## Storms

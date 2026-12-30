@@ -493,6 +493,8 @@ func _do_process(_delta: float) -> void:
 	var gt := anim.gust_time()
 	if gt >= AttackPose.GUST_CONTACT and (_gust_seen < 0.0 or _gust_seen < AttackPose.GUST_CONTACT) and world != null and world.gust_fx != null:
 		world.gust_fx.burst(chest(), GustRules.axis(motion.yaw, motion.mode == DragonMode.AIR), def.gust_reach)
+		if world.forest_fog != null:
+			world.forest_fog.gust(chest(), GustRules.axis(motion.yaw, motion.mode == DragonMode.AIR), def.gust_reach)
 	_gust_seen = gt
 	anim.breathing = breathing
 	anim.displaying = display_anim > 0.0

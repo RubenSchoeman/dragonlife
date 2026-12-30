@@ -13,6 +13,8 @@ const NEAR_STEP := 0.1
 const FAR_STEP := 0.2
 ## Within this distance (m) of a player an animal counts as near.
 const NEAR_RANGE := 150.0
+## States in which it has its eye on a dragon already.
+const ON_IT: Array[Creature.State] = [Creature.State.FLEE, Creature.State.CHASE, Creature.State.ATTACK, Creature.State.ALERT, Creature.State.SHOOT]
 ## Predators notice corpses within this distance (m).
 const CORPSE_RANGE := 40.0
 ## Food a predator eats from a corpse per second (scaled by its size).
@@ -159,8 +161,8 @@ func dragon_attacked(foe: int) -> void:
 ## "raid", "raid_only"]}] of living dragons (an egg is prey to predators;
 ## other animals take no notice of it; archers aim at the centre and lead
 ## by the velocity; "raid": {nest id: RaidRules rank} for raiders of those
-## nests; "raid_only": only raiders see it; "hidden": in steam, seen only
-## within PatchField.HIDE_SEEN). `corpses`:
+## nests; "raid_only": only raiders see it; "seen": in steam or fog, seen
+## only within this many m). `corpses`:
 ## [{"id", "position"}] of corpses lying about. Returns the events since the
 ## last step: {"type": "died", "creature", "killer"}, {"type": "bite_dragon",
 ## "dragon", "damage", "creature"}, {"type": "eat", "item", "food"},
@@ -393,8 +395,8 @@ func _sense(c: Creature, dragons: Array[Dictionary], corpses: Array[Dictionary],
 			continue  # a human player is one of them; tame animals know it (docs/design/human_player.md)
 		var p: Vector3 = d["position"]
 		var dist := p.distance_to(c.position)
-		if dist > PatchField.HIDE_SEEN and d.get("hidden", false):
-			continue  # in a steam cloud
+		if dist > float(d.get("seen", INF)) * (FogRules.SEEN_KNOWN if c.state in ON_IT else 1.0):
+			continue  # in a steam cloud or in fog
 		if c.raid > 0 and dist >= HumanBrain.CLOSE:
 			continue  # a raider takes on only its targets, or a dragon right by it
 		if dist < s.dragon_dist:

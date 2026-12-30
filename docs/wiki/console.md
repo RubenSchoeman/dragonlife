@@ -48,6 +48,7 @@ These are the most useful ones for playing and testing.
 | `timescale <x>` | The world's own time speed (shared, saved) |
 | `findbiome <id>` | Go to the nearest biome of a kind |
 | `weather [<kind> [hours] [now]\|auto\|list]` | Show the weather; set it (clear, fair, cloudy, overcast, rain) for some in-game hours or until `weather auto`, blending in, or at once with `now`; hand it back to the weather's own changes |
+| `fog [<0..1>\|everywhere\|auto]` | Show the fog in the woods; set how thick it is; `everywhere`: on open land too; `auto`: back to nights after rain |
 | `storm [start [kind]\|here [kind]\|stop\|strike [here]\|wind\|list]` | The storm: where it is, how far, how strong here, how long it lasts, strikes so far; start one about 10 km away heading near you, or on top of you (`here`); let it die away; strike lightning (in the storm, or `here` on you); the storm's wind where you are (server) |
 | `clouds [on\|off\|stats\|cover <x>\|near [kind]\|spawn [n] [kind] [radius]\|clear\|bench [s]]` | The clouds: turn them (and their shadows) off or on; how many are drawn; more or fewer (`cover 0` is a clear sky, 1 normal); where the nearest one (of a kind) is; spawn extra clouds round you (default 20 cumulus within 5 km) and remove them; measure the frame with clouds on and off (stand still; the result shows in the console after twice the seconds) |
 | `grass [on\|off\|range <m>]` | The grass round you: blades drawn, density where you stand; turn it off or on; how far it reaches (400 m) |
