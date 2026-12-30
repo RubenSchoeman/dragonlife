@@ -30,9 +30,9 @@ back as integers.
 
 | Op | Arguments | Result |
 |---|---|---|
-| `ping` | | `{ready, game, headless, debug, port, physics_frame}`; `ready` = the local player's body is in loaded terrain |
+| `ping` | | `{ready, game, headless, debug, port, role, physics_frame}`; `ready` = the local player's body is in loaded terrain (a dedicated server: its world exists) |
 | `cmd` | `line` | The console's answer (`DebugConsole.execute`), a string |
-| `state` | `radius` (m, default 60, max 2000) | `tick`, `physics_frame`, `paused`, `server`, `clock` {day, hour, seconds, night, speed}, `player` {kind, type, stage, age_days, ability, pos, heading, grounded, climbing, flying, swimming, resting, asleep, digging, eating, xp, level, motion {mode, vel, speed, yaw, flapping, mantling}, cooldowns {slot: seconds left}}, `vitals` {health/food/water/stamina/energy: [value, max], dead, asleep, exhausted}, `nearby` [other bodies, NPC dragons and animals within `radius`, nearest first, at most 40: {kind, id, type, pos, dist, ...}] |
+| `state` | `radius` (m, default 60, max 2000) | `tick`, `physics_frame`, `paused`, `server`, `role`, `players` [every player body known: {id, name, kind, type, pos, dead}], `clock` {day, hour, seconds, night, speed}, `player` {kind, type, stage, age_days, ability, pos, heading, grounded, climbing, flying, swimming, resting, asleep, digging, eating, xp, level, motion {mode, vel, speed, yaw, flapping, mantling}, cooldowns {slot: seconds left}}, `vitals` {health/food/water/stamina/energy: [value, max], dead, asleep, exhausted}, `nearby` [other bodies, NPC dragons and animals within `radius`, nearest first, at most 40: {kind, id, type, pos, dist, ...}] |
 | `step` | `n` (1–36000, default 1), `until` (Expression), `state` (true or a radius) | Answers after `n` physics ticks have run, or as soon as `until` (inputs as `eval`, checked after each tick) is true: `{physics_frames, tick, ticks[, until_met][, state]}` |
 | `input` | `press`, `release` (InputMap action names), `release_all`, `look` [yaw, pitch rad, pitch 0 = level], `n` (ticks to hold the pressed keys, 0 = until released), `state` | Presses keys as a player would (`Input.action_press`; the PlayerController reads them, for a dragon or a human) and turns the camera; with `n` it runs those ticks, then lets go: `{held[, physics_frames, tick, ticks][, state]}`. An unknown action is an error |
 | `eval` | `expr` | A Godot `Expression` with inputs `main`, `session`, `world`, `dragon`, `body`, `tree`; **debug builds only** (release: error). Objects come back as their string form |
@@ -99,6 +99,48 @@ the full check needs `full=true`, given only when the owner asked for one.
 `wiki_check` runs `tools/wiki.sh --check`. Changes to the MCP server reach
 Claude Code after it reconnects the server (`/mcp`) or restarts.
 
+## Multiplayer, probes as scenarios, perf and export (`feature/mcp-gaps`, 2026-12-30)
+
+**Live multiplayer.** `tools/game.sh start --server[=<net port>]` starts a
+dedicated server with the bridge (no player of its own; default net port
+24565), `--connect=<net port>` a client of the server on 127.0.0.1 (its level
+comes from the server); each game needs its own `--port`, and `stop-all`
+stops them all. `ping` then says `role` (singleplayer, host, client,
+dedicated) and, on a dedicated server, `ready` once its world exists.
+`state` lists `players` on every peer (`{id, name, kind, type, pos, dead}`;
+on the server all of them, on a client the ones it knows). MCP:
+`game_start_mp` (`clients` 1–4, `args` for the server, `client_args` for
+each client) starts the server on bridge port 24610 and clients Bot1.. on
+24611.., and every game_* tool takes `port`; `game_start` `role` /
+`net_port` starts one at a time; `game_stop all=true`. A server and its
+clients run in **real time**: lockstep and fast are refused (several
+processes cannot stand still together).
+
+**Probe to scenario.** `game_bridge.py` keeps every successful `cmd`,
+`input`, `step` and `eval` request and its answer in
+`out/game/<port>.probe.jsonl`; `game.sh start` empties it and writes
+`<port>.start.json` (level, fast, lockstep, game arguments).
+`tools/mcp/probe_scenario.py` (MCP `game_save_scenario`: `name`,
+`description`, `checks`, `overwrite`) writes `tests/scenarios/<name>.gd`, a
+`ProbeScenario` (`src/testing/probe_scenario.gd`) that replays them as the
+bridge ran them: `cmd()`, `keys()` (InputMap presses read by the
+PlayerController, `look`, held ticks), `step()` (an `until` the probe met
+becomes a check), `eval_expr()` (a true/false answer becomes a check that it
+comes out the same, any other answer a note with the probe's value beside
+it), then the extra `checks`. It starts with `wait_until_ready()`, as
+`game_start` waits. Level, `FAST`, `START_STAGE` (a bridge game starts as an
+egg), `DRAGON_TYPE` and `BODY` come from how the game was started; other
+game arguments and a probe without lockstep are named in the doc comment.
+Only a single game can be saved (not a server or client). `probe_replay` is
+one, kept as its regression test; `probe_scenario.py --selftest` checks the
+generator.
+
+**Perf and export.** `run_perf` (`bots` 1–8) runs
+`tools/run_perf_server.sh` and returns `perf.json` (its per-part table only
+once, as printed lines); `run_export` (`smoke_only`, `no_smoke`) runs
+`tools/export.sh` and returns its `[export]` lines. The Bash guard refuses
+both scripts in Claude's Bash now.
+
 ## Limits
 
 - Without `--fast`, physics runs in real time (60 ticks a second); `step 600` takes 10 s.
@@ -106,3 +148,8 @@ Claude Code after it reconnects the server (`/mcp`) or restarts.
   The bridge only exists when `--bridge` is given, so normal play and
   release builds without it are unaffected; `eval` refuses in release builds.
 - One game per port; `game.sh start` refuses a port whose game still runs.
+- A saved probe replays requests only: game time that passed between them
+  without lockstep, and anything done by hand in a windowed game, is not in
+  it. `game_shot` waits for a drawn frame, so it needs a windowed game in
+  real time (not lockstep). The full check in one `run_check` call (an
+  hour) is untested.

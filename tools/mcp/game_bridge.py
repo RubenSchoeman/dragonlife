@@ -14,10 +14,15 @@ game answered with an error, 3 when it could not be reached.
 """
 import itertools
 import json
+import os
 import socket
 import sys
 
 DEFAULT_PORT = 24600
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+GAME_DIR = os.path.join(ROOT, "out", "game")
+# Requests worth replaying when a probe is saved as a scenario (probe_scenario.py).
+RECORDED_OPS = ("cmd", "input", "step", "eval")
 _ids = itertools.count(1)
 
 
@@ -42,9 +47,33 @@ def request(port, req, timeout=30.0):
     except OSError as e:
         raise BridgeError("no game on 127.0.0.1:%d (%s)" % (port, e)) from e
     try:
-        return json.loads(buf.split(b"\n", 1)[0].decode("utf-8"))
+        reply = json.loads(buf.split(b"\n", 1)[0].decode("utf-8"))
     except ValueError as e:
         raise BridgeError("bad reply: %r" % buf[:200]) from e
+    record(port, req, reply)
+    return reply
+
+
+def probe_path(port):
+    return os.path.join(GAME_DIR, "%d.probe.jsonl" % port)
+
+
+def record(port, req, reply):
+    """Appends a successful replayable request (and what it answered) to the
+    game's probe journal, which tools/game.sh start empties."""
+    if req.get("op") not in RECORDED_OPS or not reply.get("ok"):
+        return
+    if not os.path.exists(os.path.join(GAME_DIR, "%d.pid" % port)):
+        return
+    result = reply.get("result")
+    if isinstance(result, dict):
+        result = {k: v for k, v in result.items() if k != "state"}
+    entry = {k: v for k, v in req.items() if k not in ("id", "state")}
+    try:
+        with open(probe_path(port), "a") as f:
+            f.write(json.dumps({"req": entry, "result": result}) + "\n")
+    except OSError:
+        pass
 
 
 def step_timeout(ticks):

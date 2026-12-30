@@ -56,6 +56,16 @@ func is_active() -> bool:
 	return _server != null
 
 
+## A ProbeScenario (a probe saved as a scenario) presses keys as the bridge
+## does, so the PlayerController counts the mouse as captured for it too.
+var keys_driven := false
+
+
+## The PlayerController reads bite and claw without a captured mouse.
+func counts_mouse_captured() -> bool:
+	return is_active() or keys_driven
+
+
 func _process(_delta: float) -> void:
 	while _server.is_connection_available():
 		var c := BridgeConnection.new()
@@ -152,13 +162,17 @@ func _run(r: BridgeRequest) -> Dictionary:
 	return {"error": "Unhandled op %s" % r.op}
 
 
-## `ready` = the local player's body is in a loaded world (state is useful).
+## `ready` = the local player's body is in a loaded world (state is useful);
+## on a dedicated server (no player of its own): its world exists.
+## `role` = singleplayer, host, client or dedicated.
 func _ping() -> Dictionary:
 	var s := _session()
 	var b := s.local_body if s != null else null
+	var dedicated := s != null and s.config != null and not s.config.has_local_player()
+	var ready := s.world != null if dedicated else (b != null and b.is_inside_tree() and b.is_terrain_ready())
 	return {"port": port, "headless": DisplayServer.get_name() == "headless",
-			"debug": OS.is_debug_build(), "game": s != null,
-			"ready": b != null and b.is_inside_tree() and b.is_terrain_ready(),
+			"debug": OS.is_debug_build(), "game": s != null, "ready": ready,
+			"role": s.config.mode_name() if s != null and s.config != null else "",
 			"physics_frame": Engine.get_physics_frames()}
 
 
@@ -170,7 +184,7 @@ func _eval(text: String) -> Dictionary:
 	var e := _expression(text)
 	if e == null:
 		return {"error": "Parse: %s" % _parse_error}
-	var v: Variant = e.execute(_inputs(), self, false)
+	var v: Variant = e.execute(expression_inputs(), self, false)
 	if e.has_execute_failed():
 		return {"error": "Execute: %s" % e.get_error_text()}
 	return {"result": _jsonable(v)}
@@ -192,7 +206,8 @@ func _expression(text: String) -> Expression:
 	return e
 
 
-func _inputs() -> Array:
+## The values of INPUT_NAMES in the running game (ProbeScenario uses them too).
+func expression_inputs() -> Array:
 	var s := _session()
 	return [get_tree().current_scene as Main, s, s.world if s != null else null,
 			s.local_dragon if s != null else null, s.local_body if s != null else null, get_tree()]
@@ -213,7 +228,7 @@ func _advance(n: int, until: Expression = null) -> Dictionary:
 		await get_tree().physics_frame
 		if until != null and i > 0:
 			# The signal comes before a tick's nodes run: the last tick is done.
-			var v: Variant = until.execute(_inputs(), self, false)
+			var v: Variant = until.execute(expression_inputs(), self, false)
 			if until.has_execute_failed():
 				failed = until.get_error_text()
 				break
@@ -223,7 +238,7 @@ func _advance(n: int, until: Expression = null) -> Dictionary:
 	# After the next process frame the last tick has run too.
 	await get_tree().process_frame
 	if until != null and not met and failed.is_empty():
-		var v: Variant = until.execute(_inputs(), self, false)
+		var v: Variant = until.execute(expression_inputs(), self, false)
 		met = not until.has_execute_failed() and bool(v)
 	_running -= 1
 	if not failed.is_empty():

@@ -124,11 +124,30 @@ static func of_session(session: Session, radius: float) -> Dictionary:
 	out["server"] = session.is_server()
 	if session.world != null:
 		out["clock"] = clock(session.world.clock)
+	if session.config != null:
+		out["role"] = session.config.mode_name()
+	out["players"] = players(session)
 	var player := session.local_body
 	out["player"] = body(player)
 	out["vitals"] = vitals(session.local_vitals()) if player != null else {}
 	if player != null:
 		out["nearby"] = nearby(player.global_position, radius, entities(session, player))
+	return out
+
+
+## Every player's body this machine knows (not NPC dragons), by net id:
+## {id, name, kind, type, pos, dead}. On a dedicated server these are all
+## the players; on a client, the ones near it.
+static func players(session: Session) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ids := session.bodies.keys()
+	ids.sort()
+	for net_id: int in ids:
+		var b: PlayerBody = session.bodies[net_id]
+		if session.npcs.has(net_id) or not is_instance_valid(b):
+			continue
+		out.append({"id": net_id, "name": b.player_name, "kind": str(b.body_kind()), "type": type_of(b),
+				"pos": vec(b.global_position) if b.is_inside_tree() else vec(b.position), "dead": b.is_dead()})
 	return out
 
 

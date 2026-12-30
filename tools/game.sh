@@ -9,8 +9,16 @@
 #       --lockstep: once ready, the game stands paused between requests and
 #       runs only for `step` and held `input`. --fast: lockstep with fast
 #       game time (--fixed-fps 60, as a FAST scenario); test levels only.
+#       --server[=<net port>]: a dedicated server (no player of its own;
+#       default net port 24565) on the chosen level. --connect=<net port>: a
+#       client of the server on 127.0.0.1:<net port> (its level comes from
+#       the server). Neither takes --fast or --lockstep (several processes
+#       cannot stand still together). Use one --port per game.
+#       Every request is kept in out/game/<port>.probe.jsonl (game_bridge.py;
+#       start.json: how the game was started) for tools/mcp/probe_scenario.py.
 #   tools/game.sh [--port=<p>] cmd "<console line>" | state [radius] | step <n> [until]
 #       | input '<json fields>' | eval "<expression>" | shot [w h] | log | ping | stop
+#   tools/game.sh stop-all     stops every game started here (a server and its clients)
 # Without --port the port of the last `start` is used (else 24600).
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 DIR="$OUT/game"
@@ -29,6 +37,8 @@ if [[ "$OP" == "start" ]]; then
 	EXTRA=()
 	ENGINE=()
 	LOCK=()
+	ROLE=()
+	ROLE_NAME=single
 	while [[ $# -gt 0 ]]; do
 		case "$1" in
 			--testlevel|--cavelevel*|--seed=*) LEVEL=("$1") ;;
@@ -36,18 +46,33 @@ if [[ "$OP" == "start" ]]; then
 			--fast) ENGINE=(--fixed-fps 60); LOCK=(--lockstep) ;;
 			--lockstep) LOCK=(--lockstep) ;;
 			--port=*) PORT="${1#--port=}" ;;
+			--server) ROLE=(--server=24565); ROLE_NAME=server ;;
+			--server=*) ROLE=("$1"); ROLE_NAME=server ;;
+			--connect=*) ROLE=(--connect="127.0.0.1:${1#--connect=}"); ROLE_NAME=client ;;
 			--) shift; EXTRA=("$@"); break ;;
 			*) echo "unknown start option: $1" >&2; exit 2 ;;
 		esac
 		shift
 	done
+	if [[ "$ROLE_NAME" != single && ${#LOCK[@]} -gt 0 ]]; then
+		echo '{"ok": false, "error": "--fast and --lockstep are for a single game, not a server or client"}'
+		exit 2
+	fi
+	[[ "$ROLE_NAME" == client ]] && LEVEL=()
 	if alive "$PORT"; then
 		echo "{\"ok\": false, \"error\": \"a game is already running on port $PORT (pid $(cat "$DIR/$PORT.pid")); tools/game.sh stop first\"}"
 		exit 1
 	fi
 	ensure_import
 	LOG="$DIR/$PORT.log"
-	nohup "$GODOT" "${HEADLESS[@]}" "${ENGINE[@]}" --path "$ROOT" -- --bridge="$PORT" "${LOCK[@]}" "${LEVEL[@]}" --nosave "${EXTRA[@]}" \
+	rm -f "$DIR/$PORT.probe.jsonl"
+	python3 - "$DIR/$PORT.start.json" "$ROLE_NAME" "${#ENGINE[@]}" "${#LOCK[@]}" "${LEVEL[@]}" -- "${EXTRA[@]}" <<'PY'
+import json, sys
+path, role, fast, lock, rest = sys.argv[1], sys.argv[2], sys.argv[3] != "0", sys.argv[4] != "0", sys.argv[5:]
+cut = rest.index("--")
+json.dump({"role": role, "fast": fast, "lockstep": lock, "level": rest[:cut], "args": rest[cut + 1:]}, open(path, "w"))
+PY
+	nohup "$GODOT" "${HEADLESS[@]}" "${ENGINE[@]}" --path "$ROOT" -- --bridge="$PORT" "${LOCK[@]}" "${ROLE[@]}" "${LEVEL[@]}" --nosave "${EXTRA[@]}" \
 		>"$LOG" 2>&1 </dev/null &
 	echo $! >"$DIR/$PORT.pid"
 	echo "$PORT" >"$DIR/port"
@@ -66,6 +91,14 @@ if [[ "$OP" == "start" ]]; then
 	done
 	echo "{\"ok\": false, \"error\": \"no ready answer after 120 s; see $LOG\"}"
 	exit 1
+fi
+
+if [[ "$OP" == "stop-all" ]]; then
+	for f in "$DIR"/*.pid; do
+		[[ -e "$f" ]] || continue
+		"${BASH_SOURCE[0]}" --port="$(basename "$f" .pid)" stop
+	done
+	exit 0
 fi
 
 PORT="${PORT:-$(cat "$DIR/port" 2>/dev/null || echo 24600)}"

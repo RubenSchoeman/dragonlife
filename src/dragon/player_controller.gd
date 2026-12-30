@@ -62,7 +62,7 @@ func _physics_process(_delta: float) -> void:
 	input.switch_weapon = Input.is_action_pressed("switch_weapon")
 	# The click that captures the mouse is not a bite. A game driven through
 	# the test bridge has no mouse to capture (docs/design/test_bridge.md).
-	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or TestBridge.is_active()
+	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or TestBridge.counts_mouse_captured()
 	input.bite = captured and Input.is_action_pressed("bite")
 	input.claw = captured and Input.is_action_pressed("claw")
 	input.tail = Input.is_action_pressed("tail")
