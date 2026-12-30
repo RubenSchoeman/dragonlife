@@ -5,13 +5,13 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md. PR #34 (progress after PR #33) and PR #35-ish docs/full-check-times (full check 2026-12-30, 585 s) may still be open: if merged, move their logs to docs/progress_archive.md. Then ask the owner which to take on, each on a fix/ or feature/ branch from staging: the run_check summary cut at 60 lines (FLAKY/Total lost on a full run), the mp_test growl failure, the four flaky full-world scenarios (flythrough, ambience, save_reload, perf_full), Phase 32 (trade), the engine-side slow frames as meshes arrive, or nest_build off the full world. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md. PR #34 (progress after PR #33) and PR #35 (docs/full-check-times: full check 2026-12-30, 585 s) may still be open: if merged, move their logs to docs/progress_archive.md. Then ask the owner which to take on, each on a fix/ or feature/ branch from staging: the run_check summary cut at 60 lines (FLAKY/Total lost on a full run), the mp_test growl failure, the four flaky full-world scenarios (flythrough, ambience, save_reload, perf_full), Phase 32 (trade), the engine-side slow frames as meshes arrive, or nest_build off the full world. Tell me when to clear the context again.
 ```
 
 ## Where things stand (2026-12-30)
 
 - **`staging`** has everything up to the testing overhaul and the MCP tools (PRs #27–#33). Phases 1–31 are done (docs/ROADMAP.md); several side branches are merged but not yet play-tested by the owner (checklists in `docs/PLAYTEST.md`).
-- **Open branches:** `docs/progress-after-pr33` (PR #34) and `docs/full-check-times` (built on it: the full check of 2026-12-30 and its measured time in the docs; merge PR #34 first). `feature/mcp-gaps` was merged by PR #33 on 2026-12-30 (log in `docs/progress_archive.md`).
+- **Open branches:** `docs/progress-after-pr33` (PR #34) and `docs/full-check-times` (PR #35, built on it: the full check of 2026-12-30 and its measured time in the docs; merge PR #34 first). `feature/mcp-gaps` was merged by PR #33 on 2026-12-30 (log in `docs/progress_archive.md`).
 - **Next (owner's pick):** Phase 32 (trade, docs/design/economy.md), the engine-side slow frames as meshes arrive, or `nest_build` off the full world (forest/plains ground near the test level's spawn).
 - **How Claude tests:** only through the `dragonlife` MCP tools (CLAUDE.md step 4); a hook refuses the test, perf and export scripts in Claude's Bash. The PR #30 tools work inside Claude Code (checked 2026-12-30); the `feature/mcp-gaps` ones (`game_start_mp`, `game_save_scenario`, `run_perf`, `run_export`) were tested over JSON-RPC only so far.
 - **MCP gaps left:** `game_shot` only in real time. A full check in one `run_check full=true` call works (2026-12-30: 585 s, about 10 min), but its summary is cut at 60 lines, and with 158 parts the PASS lines fill it, so the FLAKY, failed-again, HUNG and Total lines at the end are lost (`check_summary` in `tools/mcp/dragonlife_mcp.py`); read `out/run/*.result` and `out/check_times.csv` after a full run until that is fixed.
