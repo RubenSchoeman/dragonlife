@@ -5,7 +5,7 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first (short now: history is in docs/progress_archive.md, play-test checklists in docs/PLAYTEST.md). Everything is merged into staging (PR #30 was the last). Run every test and live probe through the dragonlife MCP tools (a hook blocks the test scripts in Bash; if the new tools such as run_check and game_input are missing, ask the owner to run /mcp). Ask the owner what comes next: Phase 32 (trade), the engine-side slow frames as meshes arrive, or nest_build off the full world. Tell me when to clear the context again.
+Continue DragonLife. First verify the dragonlife MCP tools in Claude Code itself (not yet done; the session that built them had the old server): the tool list must have game_input, run_check, run_unit_tests and wiki_check. Then run_check tag="smoke"; game_start fast=true args=["--start=adult"]; game_input press=["move_forward"] n=120 state=true (the dragon walks ~9.5 m); game_input press=["flap"]; game_step n=600 until="dragon.motion.mode == 1" (until_met true); game_stop; run_unit_tests select="test_bridge_request"; wiki_check. If the new tools are missing, ask the owner to restart Claude Code. Fix anything that fails on a fix/ branch from staging. Then read docs/PROGRESS.md (history: docs/progress_archive.md, play-test checklists: docs/PLAYTEST.md) and ask the owner what comes next: Phase 32 (trade), the engine-side slow frames as meshes arrive, the remaining MCP gaps (live multiplayer probing, probe-to-scenario, perf and export tools), or nest_build off the full world. Tell me when to clear the context again.
 ```
 
 ## Where things stand (2026-12-30)
@@ -13,7 +13,8 @@ Continue DragonLife. Read docs/PROGRESS.md first (short now: history is in docs/
 - **`staging`** has everything up to the testing overhaul and the MCP tools (PRs #27–#30). Phases 1–31 are done (docs/ROADMAP.md); several side branches are merged but not yet play-tested by the owner (checklists in `docs/PLAYTEST.md`).
 - **Open branches:** none (`staging` and `main` only). `feature/mcp-tools` (below) was merged by PR #30 on 2026-12-30.
 - **Next (owner's pick):** Phase 32 (trade, docs/design/economy.md), the engine-side slow frames as meshes arrive, or `nest_build` off the full world (forest/plains ground near the test level's spawn).
-- **How Claude tests:** only through the `dragonlife` MCP tools (CLAUDE.md step 4); a hook refuses the test scripts in Claude's Bash.
+- **How Claude tests:** only through the `dragonlife` MCP tools (CLAUDE.md step 4); a hook refuses the test scripts in Claude's Bash. **Not yet verified inside Claude Code** (tested over JSON-RPC only; the session that built them kept the old server even after `/mcp`): the resume prompt's first step.
+- **MCP gaps left:** no live multiplayer probing (a server and two clients to drive), no tool that saves a probe as a scenario, no MCP tools for `tools/run_perf_server.sh` and `tools/export.sh`, `game_shot` only in real time, and an hour-long full check in one MCP call is untested.
 - **History:** finished branch logs, phase notes and old session notes are in `docs/progress_archive.md` (newest first); play-test checklists in `docs/PLAYTEST.md`.
 
 ## Branch `feature/mcp-tools` (2026-12-30, from `staging`, owner request: use the MCP server to its full extent)
