@@ -702,6 +702,7 @@ func _update_storm(cam: Vector3, delta: float) -> void:
 		node.position = s.center
 		node.rotation.y = s.yaw
 		node.set_instance_shader_parameter(&"presence", maxf(_storm_scale, 0.0))
+		node.set_instance_shader_parameter(&"haze_ratio", s.def.haze)
 		node.set_meta(&"spec", s)
 		_storm_root.add_child(node)
 		_storm_nodes[i] = node

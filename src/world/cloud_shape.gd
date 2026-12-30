@@ -20,6 +20,8 @@ static func fill(s: CloudSpec) -> void:
 			_tower(s, rng, n)
 		&"sheet":
 			_sheet(s, rng, n)
+		&"bank":
+			_bank(s, rng, n)
 		&"puffs":
 			_puffs(s, rng, n)
 		&"streaks":
@@ -244,6 +246,39 @@ static func _sheet(s: CloudSpec, rng: RandomNumberGenerator, n: int) -> void:
 		var r := s.width * rng.randf_range(d.blob_size.x, d.blob_size.y)
 		var rv := minf(r * d.squash, s.tall * 0.6)
 		_add(s, Vector3(p.x, rv * 0.5 + rng.randf() * maxf(0.0, s.tall - rv * 1.5), p.y), Vector3(r, rv, r))
+
+
+## A deep heavy bank, solid from base to top (a storm's base): pouches
+## hanging at different heights under it, a wall of big lobes round its side
+## that bulges out over the foot, and a broken, domed top.
+static func _bank(s: CloudSpec, rng: RandomNumberGenerator, n: int) -> void:
+	var d := s.def
+	var hx := s.width * 0.5
+	var hz := s.depth * 0.5
+	var pouches := n * 3 / 10
+	var top := n * 3 / 10
+	var wall := n - pouches - top
+	for i in pouches:
+		var p := _spot(s, rng, 0.85)
+		var r := s.width * rng.randf_range(d.blob_size.x, d.blob_size.y)
+		var rv := minf(r * d.squash, s.tall * 0.3)
+		_add(s, Vector3(p.x, rv * rng.randf_range(0.75, 1.3), p.y), Vector3(r, rv, r))
+	# Rings one above the other, the middle ones the widest.
+	var rings := 3
+	for i in wall:
+		var ring := i % rings
+		var share := (ring + 0.5) / rings
+		var a := TAU * (float(i) / wall * rings + ring * 0.37 + rng.randf_range(-0.05, 0.05))
+		var out: float = [0.62, 0.8, 0.66][ring] * rng.randf_range(0.88, 1.1)
+		var r := s.width * lerpf(d.blob_size.x, d.blob_size.y, rng.randf_range(0.45, 1.0))
+		var rv := minf(r * d.squash, s.tall * 0.3)
+		_add(s, Vector3(cos(a) * hx * out, lerpf(rv, s.tall - rv, share) + rng.randf_range(-0.06, 0.06) * s.tall, sin(a) * hz * out),
+				Vector3(r, rv, r))
+	for i in top:
+		var p := _spot(s, rng, 0.7) if i > 0 else Vector3.ZERO
+		var r := s.width * lerpf(d.blob_size.y, d.blob_size.x, p.z) * rng.randf_range(0.9, 1.15)
+		var rv := minf(r * d.squash, s.tall * 0.3)
+		_add(s, Vector3(p.x, (s.tall - rv) * lerpf(1.0, 0.8, p.z), p.y), Vector3(r, rv, r))
 
 
 ## A field of separate small puffs, each one to three blobs.
