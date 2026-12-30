@@ -4,7 +4,7 @@ Finished branch logs, phase notes and session notes, newest first, as they stood
 
 ## Branch `feature/wind-sound` (2026-12-30, from `staging`, owner request)
 
-Merged into `staging` by PR #N. Owner: "the sound of the wind is very noisy and becomes annoying… stop in caves and become more noisier the faster the wind travels past the dragon… in the storm event louder and stormier… keep game performance in mind." Design: docs/design/polish.md "Ambience"; decision: docs/DECISIONS.md "Wind sound".
+Merged into `staging` by PR #40 (2026-12-30), after the owner's play-test ("That is better"). Owner: "the sound of the wind is very noisy and becomes annoying… stop in caves and become more noisier the faster the wind travels past the dragon… in the storm event louder and stormier… keep game performance in mind." Design: docs/design/polish.md "Ambience"; decision: docs/DECISIONS.md "Wind sound".
 
 - [x] The single always-on loop (white noise through a gentle low-pass, 0.15 everywhere) is three 8 s loops: `wind` (breeze), `wind_rush` (fast flight), `wind_howl` (storm), set by the air speed past the ear (the dragon's velocity against breeze + storm wind, times exposure) and, for the howl, the storm wind's own speed; pitches follow; all gone half way into a cave. Silent loops are paused.
 - [x] SoundSynth layer keys `poles`, `highpass`, `band` / `band_q` (a resonant band-pass that sways with `wobble_*` on noise), checked by `SoundDef.problems`.

@@ -67,7 +67,7 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
-## Wind sound play-test checklist (owner, feature/wind-sound)
+## Wind sound play-test checklist (owner, feature/wind-sound) (played 2026-12-30: "That is better")
 
 - [ ] Standing or walking on a calm day: the wind is silent or a faint breath now and then, never a steady hiss.
 - [ ] Flapping along: a soft breeze; a long dive (tuck the wings): a loud, higher rush that falls away as you pull out.
