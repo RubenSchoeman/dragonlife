@@ -17,6 +17,8 @@ func run() -> void:
 	if s.is_server():
 		DebugConsole.execute("creative on")
 	if _args.has("measure"):
+		while main().dragon == null or main().world == null:  # a client waits to be let in
+			await wait_seconds(0.25)
 		add_child(probe)
 		probe.terrain = world().terrain
 		_use_options()

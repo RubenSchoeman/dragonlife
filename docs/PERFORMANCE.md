@@ -35,17 +35,41 @@ Clock speed of one core matters most: see "What limits the game".
 
 ## Progress
 
+Steps agreed with the owner: 1 measure, 2 rank, 3 fix one thing at a time (own branch, measured before and after on the same route, the owner tries it before it merges), 4 a repeatable test with a frame time limit.
+
+**Now: steps 1 and 2 are done. Next: step 3, the owner picks from the ranked list** (suggested first: the grass list).
+
 - [x] Heavy situations, first pass (2026-12-30)
 - [x] What the slow frames in flight are made of: one thing off at a time
-- [ ] Castle and wildfire closer up
-- [ ] Stress test in stages (owner request)
-- [ ] Multiplayer: hosting, joining, players spread out
-- [ ] As played, with vsync
-- [ ] Not looked at yet: caves and digging, a raid on a nest, breath fights, the first minutes of a new world, long play (memory), 2560x1440
+- [x] Castle and wildfire closer up
+- [x] Stress test in stages (owner request)
+- [x] Multiplayer: hosting and joining with 3 players near
+- [x] As played, with vsync
+- [ ] Not measured yet: players spread out (`tools/perf_heavy_mp.sh <label> host --spread=1500`), caves and digging, a raid on a nest, breath fights, the first minutes of a new world, long play (memory), 2560x1440
+
+## Ranked list
+
+State: open, in work, done (with the numbers after). Gains are measured by switching the thing off, so a fix gains at most that. "Look" is whether the picture changes.
+
+| # | What | Measured cost | Work | Look | State |
+|---|---|---|---|---|---|
+| 1 | **Terrain collision** is built on the main thread as land loads, out to 96 m at high quality | With it off, slow frames in flight fall from 9.6 to 3.1 a second (fast flight 15.3 to 7.3) | Medium; the way to do it must be tried first (a smaller distance, less at once) | No | open |
+| 2 | **Grass list** made again in one go every 6 m the camera moves (`GrassLayer._redo_tiles`) | 6 to 8 ms each time (14 at worst), 7 times a second in flight. Off: 9.6 to 3.6 slow frames a second | Small | No | open |
+| 3 | **Tree bookkeeping** when the camera enters a new 64 m cell (`FloraLayer._refresh_wanted`: about 9,400 cells looked at and sorted) and the start of new cells | 8 to 12 ms every 64 m; starting cells up to 24 ms now and then | Small | No | open |
+| 4 | **The HUD** is drawn anew every frame (`Hud._draw_hud`) | 1.0 to 1.5 ms of every frame, a fifth of a quiet one | Small to medium | No | open |
+| 5 | **Rare long stalls** after the scripts have run (`deferred`), worst as a storm begins | 38 to 112 ms, once or twice a run; cause not found | Unknown: find the cause first | No | open |
+| 6 | **All animals and humans think on the same tick**, ten times a second (`FaunaSim.step`) | 9 ms at 200, 20 ms at 400, all in one frame; about 5 ms at an awake castle | Small: spread them over the ticks | No | open |
+| 7 | **Dragon poses** worked out in full for every dragon, every frame (`DragonModel`) | 0.1 ms a dragon, half of all the cost of a crowd of them | Medium: far or unseen dragons less often | Slightly, far off | open |
+| 8 | **Wildfire step** in one go | 12 to 15 ms each time with 200 to 300 fires; once 24 ms in `entities` | Small to medium | No | open |
+| 9 | **Drawing animals and humans** (`CreatureView`) | 1.3 ms for 100, 3.5 ms for 400 | Medium: far ones less often | Slightly, far off | open |
+| 10 | **Tree draw calls**, still half of all | About 1 ms of every frame at 3072 m | Medium to large | Depends | open |
+| 11 | **A performance test with a frame time limit** (step 4), from `tests/perf/heavy.gd` | Keeps the gains | Small, after 1 to 4 | No | open |
+
+Not worth touching: clouds and anti-aliasing (no gain measured), and anything else on the graphics card, which has more than half its time free. The processor time won by the list is what could pay for more to look at.
 
 ## Measured: the heavy situations (2026-12-30, `staging` at e988940)
 
-One run each, milliseconds a frame. Frames over 16.7 ms a second is what is felt.
+One run each, milliseconds a frame, vsync off.
 
 | Situation | Average | 99 % under | Worst | Over 16.7 ms a second | Graphics card |
 |---|---|---|---|---|---|
@@ -56,13 +80,23 @@ One run each, milliseconds a frame. Frames over 16.7 ms a second is what is felt
 | Flight in a storm | 11.8 | 28.6 | 134 | **15** | 3.5 |
 | Walking pace in redwoods | 6.8 | 17.7 | 35 | 2 | 3.1 |
 | Redwoods, foggy night | 6.5 | 12.7 | 17 | 0.1 | 3.7 |
+| Circling an awake castle (32 humans, 114 creatures) | 10.5 | 21.9 | 31 | **5** | 3.6 |
 | 60 animals and 6 dragons in view | 10.3 | 15.0 | 18 | 0.1 | 3.7 |
+| Wildfire, 211 fires | 6.8 | 12.0 | 32 | 1 | 3.3 |
+| Hosting, 3 players near, on the ground | 8.5 | 12.7 | 16 | 0 | 3.6 |
+| Hosting, flight | 14.0 | 31.6 | 51 | **22** | 3.4 |
+| Joined to a server, on the ground | 7.6 | 11.0 | 18 | 0.1 | 3.6 |
+| Joined to a server, flight | 13.4 | 31.6 | 52 | **17** | 3.4 |
+
+The server and the other players ran on this same computer, so real multiplayer should be a little better than these.
+
+**As played, with vsync:** flight at 40 m/s averages 59.9 fps, fast flight 58.8, a storm 58.5. Vsync hides many of the short slow frames; what is left to feel is about 2 a second over 25 ms in fast flight and in a storm.
 
 ## What limits the game
 
-One processor core (the main thread) is always full; the graphics card needs 3 to 4 ms of the 16.7 and is never the limit. Moving over land is the problem, not looking at it: every heavy situation holds 60 while standing.
+One processor core (the main thread) is always full; the graphics card needs 3 to 5 ms of the 16.7 and is never the limit. **Moving over land is the problem, not looking at it.** The earlier belief that the slow frames in flight are the engine's and "nothing in the game's code to fix" (docs/DECISIONS.md, Phase 13) no longer holds: about half of a slow frame is now our own scripts (grass and tree lists), the other half mostly terrain collision.
 
-Flight with one thing switched off (40 and 75 m/s, 25 s each):
+Flight with one thing switched off (40 and 75 m/s, 25 s each, one run; runs differ by about 10 % of themselves):
 
 | Off | Average ms (40 / 75) | Over 16.7 ms a second (40 / 75) |
 |---|---|---|
@@ -72,7 +106,33 @@ Flight with one thing switched off (40 and 75 m/s, 25 s each):
 | trees | 6.1 / 6.9 | 3.3 / 7.9 |
 | HUD | 5.5 / 6.4 | 2.9 / 8.3 |
 | shadows | 8.2 / 10.6 | 7.0 / 15.7 |
-| clouds | 9.4 / 12.7 | 9.8 / 19.1 (no gain) |
-| anti-aliasing | 8.9 / 12.1 | 8.9 / 18.1 (no gain) |
+| clouds | 9.4 / 12.7 | 9.8 / 19.1 |
+| anti-aliasing | 8.9 / 12.1 | 8.9 / 18.1 |
 
-These add up: a slow frame is several of them landing on the same frame.
+A slow frame is several of these landing on the same frame, so taking any one away brings many of them under the limit.
+
+## What the game can take
+
+`tests/perf/stress.gd`: standing still on grassland, one kind at a time in steps, then together; the rest between steps kept the computer under 83 C. "Holds 60" is 99 % of frames under 16.7 ms.
+
+| Kind | Holds 60 up to | Next step tried | What runs out |
+|---|---|---|---|
+| Dragons in view (standing) | **40** (average 13.2 ms) | 80: 45 fps | posing them |
+| Animals | **100** (6.3 ms) | 200: just over at 17.1; 400: 67 fps with 32 ms jerks | all thinking on one tick |
+| Humans, fighting | **100** (7.9 ms) | 200: 81 fps with 19 ms jerks | the same, and drawing them |
+| Clouds, extra | **800** (7.5 ms), the most tried | | |
+| Trees | **4 times** as many drawn over each other (7.2 ms; 3 times the draw calls), the most tried | | |
+| Fires | **300**, the game's own limit (4.4 ms, with a 15 to 24 ms jerk about once a second) | | the fire step |
+
+All together, per step 5 dragons, 25 animals, 12 humans, 50 clouds and 15 fires (fires spread, some go out):
+
+| Step | Dragons | Animals and humans alive | Fires | Average | 99 % under |
+|---|---|---|---|---|---|
+| 1 | 5 | 33 | 70 | 7.0 | 11.0 |
+| 2 | 10 | 57 | 78 | 8.8 | 14.9 |
+| 3 | 15 | 91 | 72 | 11.0 | 18.4 |
+| 4 | 20 | 126 | 95 | 13.5 | 23.8 |
+| 6 | 30 | 196 | 136 | 18.5 | 33.8 |
+| 8 | 40 | 267 | 132 | 24.6 | 45.1 |
+
+So a mixed battle holds a steady 60 up to step 2 and averages 60 or more up to step 4. Flying at the same time costs extra (the ranked list, 1 to 3). Dragons that fly and fight were not tried; they cost more than standing ones.

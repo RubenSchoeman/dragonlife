@@ -138,12 +138,14 @@ static func summary(list: Array[Dictionary], limit_ms: float = 16.7) -> Dictiona
 	var total := 0.0
 	var over := 0
 	var over_33 := 0
+	var over_25 := 0  # with vsync on: a picture surely missed
 	for f in list:
 		ms.append(f["ms"])
 		gpu.append(f["gpu"])
 		total += f["ms"]
 		over += 1 if f["ms"] > limit_ms else 0
 		over_33 += 1 if f["ms"] > 33.4 else 0
+		over_25 += 1 if f["ms"] > 25.0 else 0
 	ms.sort()
 	gpu.sort()
 	var n := list.size()
@@ -154,6 +156,7 @@ static func summary(list: Array[Dictionary], limit_ms: float = 16.7) -> Dictiona
 	out["p99_ms"] = snappedf(ms[int(n * 0.99)], 0.01)
 	out["worst_ms"] = snappedf(ms[-1], 0.1)
 	out["over_16_7_per_s"] = snappedf(over / (total / 1000.0), 0.01)
+	out["over_25_per_s"] = snappedf(over_25 / (total / 1000.0), 0.01)
 	out["over_33_per_s"] = snappedf(over_33 / (total / 1000.0), 0.01)
 	out["gpu_p95_ms"] = snappedf(gpu[int(n * 0.95)], 0.01)
 	var keys: Array[String] = STEPS.duplicate()

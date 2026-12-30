@@ -59,6 +59,10 @@ func run() -> void:
 	cam.global_position = _here + Vector3(0.0, 30.0, 0.0) - ROUTE_DIR * 30.0
 	cam.aim_at(_here + ROUTE_DIR * 90.0)
 	await _settle()
+	# The standing dragons live through the archers and the fires.
+	_each_frame = func(_dt: float) -> void:
+		for npc: NpcDragon in main().session.npcs.values():
+			npc.dragon.vitals.health.value = npc.dragon.vitals.health.max_value
 	await _step("nothing", 0)
 	for stage: String in str(_args.get("stages", ",".join(STAGES.keys()))).split(",", false):
 		var had := 0
