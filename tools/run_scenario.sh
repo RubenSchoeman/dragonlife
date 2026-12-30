@@ -10,4 +10,8 @@ FAST_ARGS=()
 if [[ "${FAST:-}" == "1" ]] || grep -qE '^const FAST := true' "$ROOT/tests/scenarios/$NAME.gd" 2>/dev/null; then
 	[[ "${FAST:-}" == "0" ]] || FAST_ARGS=(--fixed-fps 60)
 fi
-exec "$GODOT" --headless "${FAST_ARGS[@]}" --path "$ROOT" -- --scenario="$NAME" --out="$OUT" "$@"
+JSON="$OUT/${NAME##*/}.json"
+rm -f "$JSON"  # a stale result must not count as this run's
+# Hard wall-clock limit (common.sh scenario_limit): a game that hangs at quit is killed.
+run_limited "$(scenario_limit "$NAME")" "$JSON" \
+	"$GODOT" --headless "${FAST_ARGS[@]}" --path "$ROOT" -- --scenario="$NAME" --out="$OUT" "$@"

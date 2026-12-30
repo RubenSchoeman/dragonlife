@@ -96,11 +96,11 @@ run_part() {
 	t="$(now)"
 	case "$part" in
 	unit_tests)
-		XDG_DATA_HOME="$data" "$ROOT/tools/test.sh" >"$RUN/$part.log" 2>&1 || ok=0
+		XDG_DATA_HOME="$data" timeout --kill-after=10 600 "$ROOT/tools/test.sh" >"$RUN/$part.log" 2>&1 || ok=0
 		cp "$RUN/$part.log" "$OUT/unit_tests.txt"
 		;;
 	mp_test)
-		XDG_DATA_HOME="$data" "$ROOT/tools/run_mp_test.sh" >"$RUN/$part.log" 2>&1 || ok=0
+		XDG_DATA_HOME="$data" timeout --kill-after=10 600 "$ROOT/tools/run_mp_test.sh" >"$RUN/$part.log" 2>&1 || ok=0
 		cp "$RUN/$part.log" "$OUT/mp_test.txt"
 		;;
 	*)
@@ -130,6 +130,7 @@ times=()
 failed=()
 failed_scenarios=()
 flaky=()
+hung=()
 report() {
 	local part="$1" secs verdict
 	read -r secs verdict <"$RUN/$part.result"
@@ -149,6 +150,7 @@ report() {
 	*)
 		if [[ $verdict == pass ]]; then
 			grep -E "^\[scenario\] PASS" "$RUN/$part.log" | tr '\n' ' ' || echo -n "[scenario] PASS: $part "
+			grep -q "^\[scenario\] HUNG" "$RUN/$part.log" && { echo -n "(hung at quit, killed) "; hung+=("$part"); }
 		else
 			grep -E "^\[scenario\] FAIL" "$RUN/$part.log" | tr '\n' ' ' || echo -n "[scenario] FAIL: $part (no result; see out/run/$part.log) "
 			failed_scenarios+=("$part")
@@ -245,6 +247,7 @@ echo "Slowest parts:"
 printf '%s\n' "${times[@]}" | sort -rn | head -10 | awk '{ printf "  %7.1f s  %s\n", $1, $2 }'
 awk -v t="$total" -v j="$jobs" 'BEGIN { printf "Total: %.1f s (%dm %02ds) with -j %d; times kept in out/check_times.csv\n", t, t / 60, t % 60, j }'
 
+((${#hung[@]})) && printf 'HUNG AT QUIT (passed, then killed by the time limit): %s\n' "${hung[*]}"
 ((${#flaky[@]})) && printf 'FLAKY (failed beside others, passed alone): %s\n' "${flaky[*]}"
 if ((${#failed[@]})); then
 	printf 'FAILED: %s\n' "${failed[@]}"

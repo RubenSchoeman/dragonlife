@@ -12,7 +12,8 @@ if [[ "${1:-}" == "--tag" ]]; then
 	for file in "$ROOT"/tests/scenarios/*.gd; do
 		grep -qE "^const TAGS := \[.*\"$TAG\"" "$file" || continue
 		name="$(basename "$file" .gd)"
-		"$GODOT" --path "$ROOT" --windowed --resolution 1280x720 -- --scenario="$name" --out="$OUT" \
+		run_limited "$(scenario_limit "$name")" "$OUT/$name.json" \
+			"$GODOT" --path "$ROOT" --windowed --resolution 1280x720 -- --scenario="$name" --out="$OUT" \
 			>"$OUT/screenshot_$name.log" 2>&1 || failed+=("$name")
 		echo "$name: $(grep -c "screenshot: " "$OUT/screenshot_$name.log") shots"
 	done
@@ -20,4 +21,5 @@ if [[ "${1:-}" == "--tag" ]]; then
 	exit 0
 fi
 NAME="${1:?usage: screenshot.sh <name> | --tag <tag>}"; shift
-exec "$GODOT" --path "$ROOT" --windowed --resolution 1280x720 -- --scenario="$NAME" --out="$OUT" "$@"
+run_limited "$(scenario_limit "$NAME")" "$OUT/${NAME##*/}.json" \
+	"$GODOT" --path "$ROOT" --windowed --resolution 1280x720 -- --scenario="$NAME" --out="$OUT" "$@"
