@@ -41,6 +41,8 @@ var sky: SkyRig
 var cloud_layer: CloudLayer
 ## Client only: the overcast deck, rain, grey sky and wet ground.
 var weather_layer: WeatherLayer
+## Client only: fog in the woods on nights after rain.
+var forest_fog: ForestFog
 ## How far in a cave the camera is (dark fog, dim light, the glow, sound).
 var cave_sense: CaveSense
 ## Stalactites, stalagmites and crystals round the camera underground.
@@ -154,6 +156,8 @@ func _ready() -> void:
 	if has_visuals():
 		map = WorldMap.new(shape, biomes)
 		map.trees = ancient_trees()
+		for biome in biomes.all():
+			map.woods[biome.id] = FogRules.woods(FogRules.trees_per_hectare(biome, flora))
 		map.name = "Map"
 		add_child(map)
 		_add_water()
@@ -215,6 +219,9 @@ func _ready() -> void:
 		weather_layer = WeatherLayer.new(self)
 		weather_layer.name = "Weather"
 		add_child(weather_layer)
+		forest_fog = ForestFog.new(self)
+		forest_fog.name = "ForestFog"
+		add_child(forest_fog)
 		if Cmdline.user_args().has("noclouds"):
 			cloud_layer.set_enabled(false)  # measuring without them
 	cave_sense = CaveSense.new(self)
@@ -291,6 +298,8 @@ func _add_water() -> void:
 	plane.size = Vector2(WATER_SIZE, WATER_SIZE)
 	var material := ShaderMaterial.new()
 	material.shader = WATER_SHADER
+	# Under the forest fog, which is under everything else see-through.
+	material.render_priority = -2
 	water = MeshInstance3D.new()
 	water.name = "Water"
 	water.mesh = plane

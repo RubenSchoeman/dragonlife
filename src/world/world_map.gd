@@ -16,6 +16,8 @@ var shape: TerrainShape
 var biomes: BiomeSet
 ## Optional; the ancient trees painted on the terrain.
 var trees: AncientTreeSites
+## Biome id -> how wooded it is for fog, 0..1 (FogRules.woods; not named: 0).
+var woods := {}
 
 var _center := Vector2.INF
 var _task := -1
@@ -35,7 +37,7 @@ func update_focus(pos: Vector3) -> void:
 	var focus := Vector2(pos.x, pos.z)
 	if _center == Vector2.INF:
 		var c := snap_center(focus)
-		_apply(build_data(shape, biomes, c, _trees_near(c)))
+		_apply(build_data(shape, biomes, c, _trees_near(c), woods))
 	elif _task == -1 and focus.distance_to(_center) > RECENTER_DISTANCE:
 		var c := snap_center(focus)
 		_task = WorkerThreadPool.add_task(_build_in_thread.bind(c, _trees_near(c)))
@@ -67,13 +69,16 @@ func _trees_near(p_center: Vector2) -> Array[AncientTreeSite]:
 ## Returns {center, ground, cliff, leaf, bark, info}: float RGBA arrays of
 ## SIZE*SIZE texels, colours in linear space; ground alpha holds the surface
 ## height and cliff alpha the biome's `cliff_start`; leaf, bark and info
-## paint the ancient trees `p_trees` (see terrain.gdshader).
+## paint the ancient trees `p_trees` (see terrain.gdshader); info's red
+## holds how wooded the land is (`p_woods`, for forest_fog.gdshader).
 static func build_data(p_shape: TerrainShape, p_biomes: BiomeSet, p_center: Vector2,
-		p_trees: Array[AncientTreeSite] = []) -> Dictionary:
+		p_trees: Array[AncientTreeSite] = [], p_woods: Dictionary = {}) -> Dictionary:
 	var ground := PackedFloat32Array()
 	var cliff := PackedFloat32Array()
 	ground.resize(SIZE * SIZE * 4)
 	cliff.resize(SIZE * SIZE * 4)
+	var wooded := PackedFloat32Array()
+	wooded.resize(SIZE * SIZE)
 	var default_ground := DEFAULT_GROUND.srgb_to_linear()
 	var default_cliff := DEFAULT_CLIFF.srgb_to_linear()
 	var origin := p_center - Vector2.ONE * (SIZE * TEXEL * 0.5)
@@ -90,6 +95,7 @@ static func build_data(p_shape: TerrainShape, p_biomes: BiomeSet, p_center: Vect
 				g = biome.ground_linear
 				c = biome.cliff_linear
 				cliff_start = biome.cliff_start
+				wooded[i >> 2] = p_woods.get(biome.id, 0.0)
 			ground[i] = g.r
 			ground[i + 1] = g.g
 			ground[i + 2] = g.b
@@ -101,6 +107,10 @@ static func build_data(p_shape: TerrainShape, p_biomes: BiomeSet, p_center: Vect
 			i += 4
 	var out := {"center": p_center, "ground": ground, "cliff": cliff}
 	out.merge(paint_trees(p_trees, origin))
+	var info: PackedFloat32Array = out["info"]
+	for k in SIZE * SIZE:
+		info[k * 4] = wooded[k]
+	out["info"] = info
 	return out
 
 
@@ -145,7 +155,7 @@ static func paint_trees(p_trees: Array[AncientTreeSite], origin: Vector2) -> Dic
 
 
 func _build_in_thread(p_center: Vector2, p_trees: Array[AncientTreeSite]) -> void:
-	_apply.call_deferred(build_data(shape, biomes, p_center, p_trees))
+	_apply.call_deferred(build_data(shape, biomes, p_center, p_trees, woods))
 
 
 func _apply(data: Dictionary) -> void:

@@ -1539,3 +1539,10 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 - The call reaches 200 m (was 40) and R targets dragons from as far: past the 120 m at which a wild dragon notices the player, so it can be called before it warns. Raising the call's reach alone would have changed little: R picked nothing past 80 m, and only a dragon already warning the player heard a call.
 - The called dragon comes to the player rather than waiting to be approached; gifts must be dropped within 5 m of its mouth.
 - A call calms an attack that came from overstaying a warning, never one the player started by striking.
+
+## Forest fog (2026-12-30, `feature/forest-fog`, owner request)
+
+- Drawn by one screen-filling shader of our own, not Godot's volumetric fog or a stack of see-through sheets: it can follow the land and the woods, have a low-poly top and open gaps, costs about 1 ms at 1080p at worst, and nothing when there is no fog.
+- Worked out from the seed, clock and weather on every machine: no network or save change.
+- "Lots of trees" is trees per hectare in the biome's own numbers, not a list of biomes.
+- It limits what the player sees only, not what wild dragons and animals notice. Night vision does not see through it.

@@ -66,7 +66,7 @@ As the tail, one stat line per group:
 
 ## Not in this branch
 
-NPC dragons do not gust. The gust does not blow out fires, bend grass or move loose things. It gives the gusting flier no lift.
+NPC dragons do not gust. The gust does not blow out fires, bend grass or move loose things. (Since 2026-12-30 it blows a gap in forest fog: docs/design/forest_fog.md.) It gives the gusting flier no lift.
 
 ## Console and tests
 

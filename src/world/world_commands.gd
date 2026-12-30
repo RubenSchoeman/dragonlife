@@ -145,6 +145,26 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 				", at once" if blend == 0.0 else ""],
 		"weather [<kind> [hours] [now] | auto | list]: show or set the weather (clear, fair, cloudy, overcast, rain)")
 
+	DebugConsole.register("fog", func(a: PackedStringArray) -> String:
+		var f := world.forest_fog
+		if f == null:
+			return "No fog here (no renderer)"
+		match a[0] if a.size() >= 1 else "":
+			"":
+				pass
+			"auto":
+				f.forced = -1.0
+				f.everywhere = false
+			"everywhere":
+				f.everywhere = true
+				f.forced = 1.0
+			var x:
+				if not x.is_valid_float():
+					return "usage: fog [<0..1> | everywhere | auto]"
+				f.forced = clampf(x.to_float(), 0.0, 1.0)
+		return f.stats(),
+		"fog [<0..1> | everywhere | auto]: show or set the fog in the woods (everywhere: on open land too; auto: nights after rain)")
+
 	DebugConsole.register("clouds", func(a: PackedStringArray) -> String:
 		var c := world.cloud_layer
 		if c == null:
