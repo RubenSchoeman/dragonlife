@@ -70,9 +70,13 @@ A storm's clouds are worked out from its seed in *storm space* (x along the
 travel, z across, the middle at 0): a grid of `cell` (1.1 km) cells over the
 footprint, each with
 
-- a **shelf**: a dark low sheet (`storm_shelf`, base 330–420 m, 1.4–2 km
-  wide, 120–240 m thick) in every cell whose middle is inside the footprint:
-  the thick low ceiling;
+- a **shelf**: a deep, nearly black bank (`storm_shelf`, shape `bank`, base
+  330–420 m, 1.4–2 km wide, 800–1050 m thick) in every cell whose middle is
+  inside the footprint: the storm's thick base. In a cell with a tower it is
+  centred on the tower and made at least 1.2 times as wide, so the tower's
+  pale foot does not show through the dark base. Owner request 2026-12-30:
+  "I think it will look better if the base of the storm is at least x4 times
+  thicker" (it was a sheet 120–240 m thick, 186 m on average; now 940 m);
 - a **tower**: a dark cumulonimbus (`storm_tower`, base 420–520 m, up to
   2.8 km tall, anvil) in a share of cells, most at the front third (the
   moving wall), fewer behind;
@@ -89,7 +93,9 @@ clouds fade in and out into the sky behind them (`presence`, an instance
 uniform in `cloud.gdshader`: the far fade's sky colour, the last third
 dithered away; their shadows and the in-cloud fog fade with them). Owner
 play-test 2026-12-27: they first shrank, which looked as if they ran off
-every way. They fade with distance like every cloud (3.8 to 5.8 km), so the storm
+every way. The shelf and the scud
+get a quarter of the clouds' distance haze (`CloudDef.haze` 0.25), or the base
+turns sky blue from afar; the towers get all of it. They fade with distance like every cloud (3.8 to 5.8 km), so the storm
 comes into view as a dark wall, not with a pop: its front clouds (2.2 km
 ahead of its middle) appear when the middle is about 7 km away, some three
 minutes before the rain reaches you. Shadows: copies of their specs at
@@ -196,6 +202,9 @@ you, else at random in the storm); the wind where you are.
   it, in the air does not; `storm stop`; save and load keep the storm; with
   a renderer, screenshots of the wall from afar, inside, and a bolt, and the
   frame cost.
+- Scenario `storm_base` (test level) — the base is at least 4 times its old
+  thickness, cloud nearly everywhere half way up, clear air under it; with a
+  renderer, screenshots from in front, near, the side and under it.
 - Multiplayer: the server starts a storm; both bots are told the same storm;
   a strike reaches them.
 
@@ -205,3 +214,5 @@ you, else at random in the storm); the wind where you are.
   (0.14–0.47 ms over a few runs: run-to-run noise is about as large).
 - A strike: about 1 ms (bolt mesh of some 300 faces).
 - Hovering 3 s in the storm: blown 27–33 m downwind; gusts 3–20 m/s.
+- With the thick base (2026-12-30): 76 storm clouds, 281,000 faces all drawn
+  (168,000 before); the storm costs 0.1 ms a frame in the scenario `storm`.

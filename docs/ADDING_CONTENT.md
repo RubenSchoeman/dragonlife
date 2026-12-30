@@ -291,7 +291,7 @@ A weapon a human player carries (Phase 22 part C). `held` is the mesh in the han
 
 ## Cloud kind — `content/clouds/<id>.tres` (`CloudDef`)
 
-How often it appears (`weight` against `CloudField.CLEAR_WEIGHT`, `min_cover`), base height, width, depth ratio and height ranges, `shape` (one of `CloudDef.SHAPES`: heap, tower, sheet, puffs, streaks), blob count and size, squash and lumpiness, `forms` (heaps: which of `CloudShape.HEAP_FORMS` a cloud may take), top and base colours, and `shadow` (0 = casts none). Changing a kind changes the sky of every world, which is fine: clouds are not saved. See `docs/design/clouds.md`.
+How often it appears (`weight` against `CloudField.CLEAR_WEIGHT`, `min_cover`), base height, width, depth ratio and height ranges, `shape` (one of `CloudDef.SHAPES`: heap, tower, sheet, bank, puffs, streaks), blob count and size, squash and lumpiness, `forms` (heaps: which of `CloudShape.HEAP_FORMS` a cloud may take), top and base colours, `haze` (share of the distance haze, storm clouds only) and `shadow` (0 = casts none). Changing a kind changes the sky of every world, which is fine: clouds are not saved. See `docs/design/clouds.md`.
 
 ## Weather kind — `content/weather/<id>.tres` (`WeatherDef`)
 
