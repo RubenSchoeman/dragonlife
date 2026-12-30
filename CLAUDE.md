@@ -10,7 +10,7 @@
 3. Do the next task. Keep to one phase per session; do not start a new phase late in a session.
 4. Run the tests. After each task: the quick check `tools/check.sh <scenarios>` (unit tests + scenarios of the systems the task touched; add `mp` when networking changed; parts run side by side). That is the default for everyone. After changes to shared code, add the core check `tools/check.sh --tag smoke` (~40 s). **Claude runs every test through the `dragonlife` MCP tools, never the scripts in Bash** (`run_check`, `run_unit_tests`, `run_scenario`, `wiki_check`: short summaries instead of whole logs). A hook (`.claude/settings.json`, `tools/mcp/bash_guard.py`) refuses those scripts in Claude's Bash; if the MCP server is not connected, ask the owner to run `/mcp` (escape hatch: `DRAGONLIFE_BASH_TESTS=1` in front of the command, and say so). People run the scripts as before. To find out how something behaves, probe the live game (`game_start` with `fast=true` on a test level, then `game_input` to press keys, `game_step` with `until`, `game_state`, `game_cmd`, `game_eval`; `tools/game.sh` for people) instead of writing a throwaway scenario or reading code to guess, and read state as JSON rather than screenshots (`docs/design/testing.md`). **The full `tools/check.sh` is not routine**: not per task, not per pull request, and not automatically at the end of a phase or before `staging` goes into `main`. When Claude judges a full check is needed (see "When to ask for a full check" in `CONTRIBUTING.md`), it says so and why, and runs it only when the owner says yes.
 5. Commit on the feature branch (one commit per completed task) and push it.
-6. Update `docs/PROGRESS.md` (and tick boxes in `docs/ROADMAP.md`) before ending.
+6. Update `docs/PROGRESS.md` (and tick boxes in `docs/ROADMAP.md`) before ending. Keep PROGRESS short: the current state, open branches and open issues. When a branch is merged, move its log to the top of `docs/progress_archive.md`; play-test checklists go at the top of `docs/PLAYTEST.md`.
 
 ### Context clears (owner request)
 
@@ -86,5 +86,6 @@ src/      core, net, world, dragon, vitals, combat, abilities, ai, life, progres
 content/  dragons, abilities, foods, fauna, flora, biomes, upgrades
 tests/    unit, integration, scenarios
 tools/    shell scripts for running and testing
-docs/     ROADMAP, PROGRESS, DECISIONS, ADDING_CONTENT, design/<system>.md, wiki/ (player wiki)
+docs/     ROADMAP, PROGRESS (current state only), PLAYTEST (play-test checklists), progress_archive (history),
+          DECISIONS, ADDING_CONTENT, design/<system>.md, wiki/ (player wiki)
 ```

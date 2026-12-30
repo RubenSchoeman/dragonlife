@@ -72,7 +72,7 @@ Claude follows the same rule: it tells you when it thinks a full check is needed
 Several people editing the same lines of `docs/PROGRESS.md`, `docs/ROADMAP.md` or `docs/DECISIONS.md` will clash. To avoid it:
 
 - Add new entries at the end of a section instead of rewriting other people's entries.
-- In `PROGRESS.md`, keep your branch's status in its own paragraph that starts with the branch name.
+- In `PROGRESS.md`, keep your branch's status in its own paragraph that starts with the branch name. Once it is merged, move that paragraph to `docs/progress_archive.md`; play-test checklists go in `docs/PLAYTEST.md`.
 - Save files that come with a format version (see rule 7 in `CLAUDE.md`) are a hot spot. If two branches both bump the same format version, the second one to merge takes the next number and adds its own migration.
 - Network protocol numbers work the same way: the second branch to merge takes the next number.
 
