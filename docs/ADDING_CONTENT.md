@@ -49,9 +49,9 @@ A biome can only reuse the land shapes the generator makes. A new land shape nee
 | Field | Meaning |
 |---|---|
 | `id`, `display_name` | Unique id and shown name |
-| `kind` | Mesh builder: `conifer`, `broadleaf`, `palm`, `cactus`, `dead_tree`, `bush`, `berry_bush`, `rock`, `crystal` (rock with crystal spikes in the secondary colour), `reed` |
+| `kind` | Mesh builder (`FloraMeshes.KINDS`): trees `conifer`, `spruce`, `redwood`, `broadleaf`, `birch`, `dome`, `columnar`, `umbrella` (flat top), `vine_tree` (hanging vines), `willow`, `mangrove`, `palm`, `joshua`, `dead_tree`, `snag` (burnt conifer); others `cactus`, `bush`, `berry_bush`, `rock`, `crystal` (rock with crystal spikes in the secondary colour), `reed` |
 | `color_primary`, `color_secondary` | Leaves (or rock) and trunk |
-| `scale_min/max` | Size range |
+| `scale_min/max` | Size range (a tree at most `FloraFinder.MAX_TREE_SCALE`; its trunk counts as 0.4 m × scale thick) |
 | `draw_distance` | Metres; above 200 it is treated as a tree and kept loaded to 640 m |
 | `max_slope` | Steepest ground it grows on (1 = 45°) |
 | `max_water_depth` | Grows in water up to this depth (0 = dry land only) |
@@ -60,6 +60,8 @@ A biome can only reuse the land shapes the generator makes. A new land shape nee
 | `food`, `servings`, `regrow_seconds` | Edible plants: the FoodDef id eaten from it (hold F at it), whole portions on a full plant, seconds to grow them back |
 | `gives`, `gives_count`, `gives_regrow_seconds` | Nest material: the ThingDef id a claw strike at the plant knocks off (dry grass, a stick), how many a full plant holds, seconds to grow them back (600) |
 | `flammability`, `burn_seconds` | Wildfire: how readily it catches and passes fire on, 0–1 (0 = never, rocks; 1 = dry wood), and how long it burns before it is gone (a climbable tree leaves a charred trunk). See `docs/design/abilities.md`, "Wildfire" |
+
+The test level's arboretum (`TestLevelShape.PLANTS`, scenario `tree_types`) is the place to look at a new tree.
 
 Then give it a density in one or more biomes' `flora` table. A new *shape* of plant needs a new `kind` in `src/world/flora_meshes.gd`.
 

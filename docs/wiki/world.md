@@ -19,9 +19,9 @@ Each world is made from its **seed**: the same seed always gives the same mounta
 | **Volcanic highlands** | Basalt rock, Fire pepper bush, Charred pine, Dead tree, Ember tree | Sand lizard | Fire dragon | — |
 <!-- /table -->
 
-**Grass** grows thick in the forest: low, chunky blades out to about 400 m. On the plains it grows **long** (over a metre, straw-tipped) in patches with short, sparse grass between them; the patches lie in the same places in every game of a world. It sways as gusts of wind run across it, and it bends away from dragons: one standing on it flattens it a little, one running or flying low and fast parts it round its body, and wing beats close to the ground blow it outward in rings. The grass is only a look: every machine draws its own from the world's seed, so it costs nothing on the network, and it neither hides animals nor slows anyone. Turn it off with the console (`grass off`) if your graphics card struggles; the view distance option sets how far it reaches.
+**Grass** grows thick in the forest, a little thinner under the redwoods: low, chunky blades out to about 400 m. On the plains it grows **long** (over a metre, straw-tipped) in patches with short, sparse grass between them; the patches lie in the same places in every game of a world. It sways as gusts of wind run across it, and it bends away from dragons: one standing on it flattens it a little, one running or flying low and fast parts it round its body, and wing beats close to the ground blow it outward in rings. The grass is only a look: every machine draws its own from the world's seed, so it costs nothing on the network, and it neither hides animals nor slows anyone. Turn it off with the console (`grass off`) if your graphics card struggles; the view distance option sets how far it reaches.
 
-Climate decides the biome: hot and dry land is desert, wet lowland is swamp, high ground is snow. Volcanic highlands rise where the land is volcanic. Console `findbiome <id>` takes you to the nearest one (ids: `plains`, `forest`, `swamp`, `desert`, `coast`, `snow`, `volcanic`).
+Climate decides the biome: hot and dry land is desert, wet lowland is swamp, cool and damp woodland is redwood forest, high ground is snow. Volcanic highlands rise where the land is volcanic. Console `findbiome <id>` takes you to the nearest one (ids: `plains`, `forest`, `redwood`, `swamp`, `desert`, `coast`, `snow`, `volcanic`).
 
 ## Plants
 
@@ -65,11 +65,14 @@ Climate decides the biome: hot and dry land is desert, wet lowland is swamp, hig
 - **Eat** a plant by holding **F** at it. A plant eaten bare grows back over time, and a water dragon's jet makes it grow back at once.
 - **Claw** a bush, reed or tree (**Right mouse**) to knock off dry grass or a stick for your nest. They grow back in 10 minutes.
 - **Cling** to a tree trunk with **Left mouse**.
+- **Redwoods** are the tallest ordinary trees, 40 to 67 m: their trunks are bare for the first third, and you can climb one nearly to its tip and perch there. They give 3 sticks.
+- **Vines** hang from the vine oaks (forest, redwood forest) and vine cypresses (swamp); willows trail their branches to the ground. They are only a look.
+- **Mangroves** stand on stilt roots in the shallows along the coast.
 - Plants are full again after restarting the game.
 
 ## Ancient trees
 
-Here and there stands an **ancient tree**, far bigger than any other and bare of leaves: a trunk 25–40 m thick on buttress roots, great limbs forking out 60–110 m, and at the fork about 140 m up a broad, flat crown floor to land and nest on (each species can nest in the trees of its own land, see [Nests](nests-and-family.md)), higher than any arrow or catapult stone can reach (only a human's crossbow can). Each biome has its own kind: elder oak (forest), great oak (plains), giant fir (snow peaks), banyan (coast), bald cypress (swamp), ashen giant (volcanic highlands) and baobab (desert). They are rare: about one every 5 km² of land.
+Here and there stands an **ancient tree**, far bigger than any other and bare of leaves: a trunk 25–40 m thick on buttress roots, great limbs forking out 60–110 m, and at the fork about 140 m up a broad, flat crown floor to land and nest on (each species can nest in the trees of its own land, see [Nests](nests-and-family.md)), higher than any arrow or catapult stone can reach (only a human's crossbow can). Each biome has its own kind: elder oak (forest), elder redwood (redwood forest), great oak (plains), giant fir (snow peaks), banyan (coast), bald cypress (swamp), ashen giant (volcanic highlands) and baobab (desert). They are rare: about one every 5 km² of land.
 
 An ancient tree is part of the ground: you can land in its crotch and on its limbs, and dig into its trunk. Plants do not grow round its foot and roads go round it. The first time a kind of tree comes into view it may take a few seconds to appear.
 

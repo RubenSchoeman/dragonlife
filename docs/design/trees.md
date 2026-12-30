@@ -1,0 +1,56 @@
+# Trees: redwood forests, vines and more kinds per biome
+
+Owner request (2026-12-30): "Lets add more trees to the game. I want redwood forests and trees that have vines. Lets add more tree types for each biome."
+
+These are ordinary flora (`FloraDef`, `FloraScatter`, `FloraLayer`; see `world.md`, "Flora"), not ancient trees.
+
+## Redwood forest: a biome cut out of the forest
+
+`content/biomes/redwood.tres` (priority 55, just before the forest's 60) takes the cool (temperature ≤ 0.05), damp (moisture ≥ 0.08) part of what was forest: about 4 % of the world against 7 % forest left (seeds 1 and 2), the nearest one 136–560 m from the origin on the four seeds tried. `findbiome redwood`.
+
+**Old saves still load.** `GENERATOR_VERSION` is not raised, because nothing a save depends on moves:
+- the ground's shape does not depend on the biome;
+- redwood land is only ever former forest, and castles, farms, dragons' home lands and ancient trees treat the two the same, so they stay where they were;
+- its ancient tree, the elder redwood, is the elder oak's body in red bark (same numbers and seed), so a nest saved in a crown still lies on its floor.
+
+`test_redwoods_grow_only_where_forest_was` guards all of this. Changing the elder redwood's shape, or giving redwood its own castle weights, needs a new generator version. Plants themselves do move (they are recomputed from the seed); a tree burnt in an old save may come back early.
+
+## Kinds
+
+| Biome | New trees |
+|---|---|
+| Redwood forest | redwood (40–67 m), with vine oaks, maples and pines under them |
+| Forest | birch, maple (autumn red), vine oak |
+| Plains | poplar, wild cherry (pink) |
+| Swamp | vine cypress, willow |
+| Desert | acacia, joshua tree |
+| Coast | mangrove (stilt roots, grows in up to 1.2 m of water), stone pine |
+| Snow peaks | snowy spruce, frost birch |
+| Volcanic highlands | charred pine, ember tree |
+
+Vines: the `vine_tree` mesh (vine oak, vine cypress) hangs 11 vines from the crown and winds one up the trunk; the willow has a curtain of strands. They are part of the tree's mesh: only a look, they do not sway and cannot be climbed apart from the trunk.
+
+The old kinds were thinned as the new ones came in, so a forest has about as many trees as before.
+
+## A redwood is a big scale, not a special case
+
+Its mesh is 9 m tall and drawn at scale 4.5–7.5, so its trunk (0.4 m × scale: 1.8–3 m radius) fits the rules every trunk follows: clinging, shots stopping at it, fire. Two things had to know about big trees: `FloraFinder.MAX_TREE_SCALE` (how far over a cell's edge a shot looks for trunks) and `FloraScatter._trunk_extra` (trees over scale 3 keep further off roads).
+
+As with every plain tree, a dragon flies or walks through the trunk unless it grabs it.
+
+## Cost
+
+`tree_distance` (free camera over woods, real renderer, vsync off), average ms a frame. The old forest spot is redwood now, so those two columns look at the same place.
+
+| Trees drawn to | before | redwood |
+|---|---|---|
+| 640 m (default) | 3.34 | 3.68 |
+| 1280 m | 3.21 | 4.40 |
+| 2048 m | 3.67 | 5.49 |
+| 3072 m | 5.18 | 8.82 |
+
+The cost is draw calls (one MultiMesh per kind per 64 m cell: 444 → 968 at 640 m, 5699 → 11661 at 3072 m), not triangles. If the far settings need it back, join far cells of one kind into bigger MultiMeshes.
+
+## Tests
+
+Units `test_flora_meshes` (every kind has a mesh, under 240 triangles, two or more trees per biome), `test_biome_set`. Scenario `tree_types`: the test level's arboretum has one of each, and an adult climbs the redwood's 39 m of trunk and perches; with a renderer, a picture of each. `tree_distance -- --biome=redwood` measures.

@@ -1518,3 +1518,11 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 
 - The crown floor is a flat disc (`AncientTreeShape.Kind.DISC`, top at the crown height, 3 m rounded rim) instead of an ellipsoid's dome: the giant fir's leader left only a sloping ring (12 flat spots, 2.6 m uneven where you come out). Fir `floor_radius` 22 m. Grids keyed by `VERSION` 4.
 - In the crown of an ancient tree growing in one of the species' nest biomes, land, warmth and water count as met (`NestRules.in_own_tree`); flatness and spacing still count. Chosen over measuring water and warmth from the tree's foot, which still failed for most swamp, coast and volcanic trees (no water within a water dragon's 45 m or a fire dragon's 400 m; volcanic highlands too cold). Another land's tree keeps the Phase 30 rule (shelter only). Numbers in docs/design/ancient_trees.md, "Nests in every kind's tree".
+
+## Redwood forests, vines and more trees (2026-12-30, `feature/more-trees`, owner request)
+
+- Redwood forest is a biome of its own (findable, own ground colour, own mix), not a variant inside the forest, cut out of the forest's cool damp part only. `GENERATOR_VERSION` stays 2 although biomes and flora changed: nothing saved moves (`docs/design/trees.md`; guarded by `test_redwoods_grow_only_where_forest_was`). Players of one multiplayer game need the same build, or they see different trees.
+- The elder redwood is the elder oak's shape in red bark: a new shape could bury nests already saved in a crown.
+- Redwoods are ordinary flora at a big scale (4.5–7.5), so climbing, shots and fire work unchanged.
+- Vines are part of the tree's mesh: no sway, no climbing. Cheap (under 240 triangles a tree).
+- Old kinds thinned, so tree counts stay about the same. More kinds mean more draw calls: +0.3 ms a frame at the default 640 m, +3.6 ms at 3072 m; accepted for now.

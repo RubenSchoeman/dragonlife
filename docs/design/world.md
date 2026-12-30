@@ -1,6 +1,6 @@
 # World generation (Phase 1)
 
-Goal: an infinite, seeded world with mountains, valleys, caves, sea and lakes, seven biomes, flora, and a day/night cycle, inside the terrain performance budget (3 ms average, 8 ms worst frame at 2048 m view distance).
+Goal: an infinite, seeded world with mountains, valleys, caves, sea and lakes, eight biomes, flora, and a day/night cycle, inside the terrain performance budget (3 ms average, 8 ms worst frame at 2048 m view distance).
 
 ## Overview
 
@@ -51,7 +51,7 @@ Biomes are `BiomeDef` resources in `content/biomes/*.tres`, loaded by `BiomeSet`
 
 Effective temperature falls with altitude, so high ground turns to snow.
 
-Order: volcanic → snow → coast (also sea and lake beds) → desert → swamp → forest → plains.
+Order: volcanic → snow → coast (also sea and lake beds) → desert → swamp → redwood → forest → plains. Redwood is cut out of the forest alone, so old saves still load (`trees.md`).
 
 Adding a biome that reuses existing terrain shape is a new `.tres` only. A biome that needs a new land shape also needs a formula change (see rule above).
 
@@ -70,7 +70,7 @@ Chosen over per-voxel material channels because it costs no extra voxel memory o
 
 `FloraDef` resources in `content/flora/*.tres` (mesh kind, colours, size range, draw distance). `FloraScatter` is a plain class: for a 64 m cell and a flora type it produces the same instances on every machine from the seed. It skips water, steep slopes and cave mouths, and uses the biome's density for that flora.
 
-`FloraLayer` (client only) keeps cells around the viewer, generates them on worker threads and draws them as one `MultiMesh` per cell and type. Trees are drawn far (the tree distance option, default 640 m, up to 3072 m; `set_tree_distance`), small plants and rocks near (≈192 m × the view distance ratio; `set_range_scale`). Console `trees [stats | range <m>]`; scenario `tree_distance` measures the cost. Meshes are built in code (`FloraMeshes`).
+`FloraLayer` (client only) keeps cells around the viewer, generates them on worker threads and draws them as one `MultiMesh` per cell and type. Trees are drawn far (the tree distance option, default 640 m, up to 3072 m; `set_tree_distance`), small plants and rocks near (≈192 m × the view distance ratio; `set_range_scale`). Console `trees [stats | range <m>]`; scenario `tree_distance` measures the cost. Meshes are built in code (`FloraMeshes`). The kinds of tree: `trees.md`.
 
 The server will use `FloraScatter` directly when flora gets gameplay (Phase 6: holding onto trees, edible plants). Flora on dug-away ground is not handled yet (Phase 4).
 
@@ -115,7 +115,7 @@ Owner request after a play-test. Top right of the screen (`TimeMenu`, a node tha
 | Scenario | Checks |
 |---|---|
 | `worldgen` | terrain collides where `TerrainShape` says, a cave is really hollow, water areas exist |
-| `biomes` | all seven biomes are found near the origin; screenshot of each |
+| `biomes` | all biomes are found near the origin; screenshot of each |
 | `flora` | flora appears around the viewer; none in water |
 | `daynight` | clock drives sun; screenshots at noon, dusk and night |
 | `time_menu` | five buttons top right; x8 runs the clock and growth 8× as fast; pause stops the clock, growth and the dragon; keys and `speed` do the same; time scale × speed; screenshots menu, paused |

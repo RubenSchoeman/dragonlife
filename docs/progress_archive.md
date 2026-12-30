@@ -2,6 +2,15 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `feature/more-trees` (2026-12-30, from `staging`, owner request)
+
+Merged into `staging` by pull request (number to add). Owner: "Lets add more trees to the game. I want redwood forests and trees that have vines. Lets add more tree types for each biome." Design: docs/design/trees.md; decision: docs/DECISIONS.md, "Redwood forests, vines and more trees".
+
+- [x] Redwood forest biome (about 4 % of the world, cut out of the forest; old saves load), with the elder redwood as its ancient tree.
+- [x] 16 kinds of tree, two or more new ones per biome; vines on the vine oak and vine cypress, a curtain of strands on the willow; 11 new mesh kinds.
+- [x] Test level arboretum and scenario `tree_types`; `flora` also visits the redwoods; `tree_distance -- --biome=<id>`.
+- Checked: 1615 unit tests; `tree_types`, `tree_kinds`, `tree_nest`, `ancient_tree`, `dragon_climb`, `cat_climb`, `wildfire`, `flora`, `biomes`, `grass`, `ambience`, `save_reload`, `ability_fire`, `fauna_spawn`, `world_effects`, `mp`; `--tag smoke`; pictures of every kind and biome looked at. No full check run (suggested: biomes changed).
+
 ## Branch `feature/tree-crown-nests` (2026-12-30, from `staging`, owner request)
 
 Merged into `staging` by PR #42. Owner: "The giant fir has no place at the top to make a nest. We need to flatten out the top and make it that dragon can nest in it. All dragons must be able to nest in their specific biome ancient tree." Design: docs/design/ancient_trees.md, "Nests in every kind's tree"; decision: docs/DECISIONS.md, "Nests in every kind's ancient tree".

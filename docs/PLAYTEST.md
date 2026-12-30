@@ -67,6 +67,15 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
+## New trees play-test checklist (owner, feature/more-trees)
+
+- [ ] `findbiome redwood`: do the redwoods feel giant when you walk among them, is the forest dense enough, is a redwood forest easy enough to come across without the command?
+- [ ] Walk into a redwood holding **W**: you climb nearly to its tip and perch.
+- [ ] `findbiome swamp` and `findbiome forest`: do the vines on the vine cypresses and vine oaks, and the willows, read as vines?
+- [ ] Look round every other biome (`findbiome plains`, `desert`, `coast`, `snow`, `volcanic`): are there too many or too few of any new tree, any colour that does not fit (red maples, pink cherries, ember trees)?
+- [ ] An old save loads, with castles, nests and ancient trees where they were.
+- [ ] Frame rate in a redwood forest, also with the tree distance option turned up.
+
 ## Tree nests play-test checklist (owner, feature/tree-crown-nests)
 
 - [ ] Fly up to a giant fir in the snow (or load ChristiTest, `tptree tree_0_-5 crown`): its crown is a flat floor round the leader trunk, with room to walk all the way round.
