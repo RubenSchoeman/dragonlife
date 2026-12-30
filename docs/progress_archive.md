@@ -10,7 +10,7 @@ Merged into `staging` by pull request (number to add). Owner: "Lets add more tre
 - [x] 16 kinds of tree, two or more new ones per biome; vines on the vine oak and vine cypress, a curtain of strands on the willow; 11 new mesh kinds.
 - [x] Owner, before the merge: "First make sure that all tress can catch fire and has a charred version." Every kind of tree leaves its own charred wood (was one plain post for all); a breath lights a tree anywhere up its trunk (redwoods could not be lit from the ground); ember tree flammability 0.1 → 0.3; scenario `tree_fire`.
 - [x] Test level arboretum and scenario `tree_types`; `flora` also visits the redwoods; `tree_distance -- --biome=<id>`.
-- Checked: 1615 unit tests; `tree_types`, `tree_kinds`, `tree_nest`, `ancient_tree`, `dragon_climb`, `cat_climb`, `wildfire`, `flora`, `biomes`, `grass`, `ambience`, `save_reload`, `ability_fire`, `fauna_spawn`, `world_effects`, `mp`; `--tag smoke`; pictures of every kind and biome looked at. No full check run (suggested: biomes changed).
+- Checked: 1615 unit tests; `tree_types`, `tree_kinds`, `tree_nest`, `ancient_tree`, `dragon_climb`, `cat_climb`, `wildfire`, `flora`, `biomes`, `grass`, `ambience`, `save_reload`, `ability_fire`, `fauna_spawn`, `world_effects`, `mp`; `tree_fire`, `hybrid_effects`; pictures of every kind and biome, living and burnt, looked at. Full check 2026-12-30 (530 s, -j 8): every scenario, `mp` and the export green, 1616 of 1617 unit tests; the one failure, `test_warm_bakes_all_quickly` (sounds baked in 3.7 s, limit 3 s), is a timing limit under load and passed alone.
 
 ## Branch `feature/tree-crown-nests` (2026-12-30, from `staging`, owner request)
 
