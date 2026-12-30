@@ -2,6 +2,8 @@ extends Scenario
 ## Phase 6: animals appear by themselves round the player (never right next
 ## to it), are drawn, and go when the player leaves; killed ones are missed.
 const TAGS := ["world"]
+## tools/check.sh runs it on its own: its tick-time limit means nothing beside other games.
+const ALONE := true
 
 
 func wants_fauna() -> bool:

@@ -11,6 +11,8 @@ extends Scenario
 ## docs/DECISIONS.md; headless it checks the server's own parts against
 ## theirs (the game logic must leave the frame to drawing).
 const TAGS := ["visual", "world"]
+## tools/check.sh runs it on its own: its CPU budgets mean nothing beside other games.
+const ALONE := true
 
 const START_STAGE := &"juvenile"
 const BUDGET_AVG_MS := 8.0

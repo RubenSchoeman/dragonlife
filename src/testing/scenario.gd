@@ -121,6 +121,13 @@ func wait_physics_frames(count: int) -> void:
 		await get_tree().physics_frame
 
 
+## Wall-clock seconds the loading waits (wait_for_landing, wait_for_ground,
+## wait_for_area) give by default. Loading the full world beside 7 other games
+## in a full check took over 30 s (2026-12-30); a run that loads in time
+## returns as soon as it has, so a long limit costs nothing.
+const LOAD_WAIT_SECONDS := 90.0
+
+
 func wait_seconds(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
@@ -258,7 +265,7 @@ func spot_clear_of_farms(site: CastleSite, dist: float) -> Vector3:
 
 
 ## Waits until the dragon stands on the ground; false on timeout.
-func wait_for_landing(timeout: float = 30.0) -> bool:
+func wait_for_landing(timeout: float = LOAD_WAIT_SECONDS) -> bool:
 	var d := main().dragon
 	var deadline := Time.get_ticks_msec() + int(timeout * 1000.0)
 	while Time.get_ticks_msec() < deadline:
@@ -271,7 +278,7 @@ func wait_for_landing(timeout: float = 30.0) -> bool:
 ## Waits until collidable ground is loaded at (x, z); returns its height or NAN on timeout.
 ## Collision shapes arrive a few frames after the mesh, so the height must
 ## read the same for several physics frames before it is trusted.
-func wait_for_ground(x: float, z: float, timeout: float = 30.0) -> float:
+func wait_for_ground(x: float, z: float, timeout: float = LOAD_WAIT_SECONDS) -> float:
 	var deadline := Time.get_ticks_msec() + int(timeout * 1000.0)
 	var last := NAN
 	var steady := 0
@@ -286,7 +293,7 @@ func wait_for_ground(x: float, z: float, timeout: float = 30.0) -> float:
 
 
 ## Waits until voxels around `center` are loaded; false on timeout.
-func wait_for_area(center: Vector3, half_size: float, timeout: float = 30.0) -> bool:
+func wait_for_area(center: Vector3, half_size: float, timeout: float = LOAD_WAIT_SECONDS) -> bool:
 	var deadline := Time.get_ticks_msec() + int(timeout * 1000.0)
 	while Time.get_ticks_msec() < deadline:
 		if world().is_area_loaded(center, half_size):

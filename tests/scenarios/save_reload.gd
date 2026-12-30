@@ -31,13 +31,16 @@ func _phase_one() -> void:
 	var d := dragon()
 	check(await wait_for_landing(60.0), "The dragon should land after spawning")
 
-	# Dig down and around for a while.
+	# Dig down and around for a while: 6 game seconds, and on until 8 edits
+	# (a busy machine runs fewer ticks and rebuilds the hole's collision later,
+	# so a wall-clock time made only 4 in a full check), at most 30 s.
 	d.input.look_yaw = d.motion.yaw
 	d.input.dig = true
 	var start := d.global_position
-	var t_end := Time.get_ticks_msec() + 6000
+	var frame_end := Engine.get_physics_frames() + 6 * Engine.physics_ticks_per_second
+	var t_end := Time.get_ticks_msec() + 30000
 	var yaw := d.motion.yaw
-	while Time.get_ticks_msec() < t_end:
+	while Time.get_ticks_msec() < t_end and (Engine.get_physics_frames() < frame_end or w.edits.edit_log.size() < 8):
 		var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
 		d.input.dig_target = d.dig_target_toward(d.chest() + forward * 3.0 + Vector3.DOWN * 3.0)
 		d.input.move = Vector2(0.0, 0.35) if d.input.dig_target == Vector3.INF and d.global_position.distance_to(start) < 20.0 else Vector2.ZERO

@@ -2,6 +2,14 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branches after PR #33: docs, `run_check` summary, mp_test growl (2026-12-30, PRs #34–#37)
+
+- `docs/progress-after-pr33` (PR #34): PROGRESS after `feature/mcp-gaps` was merged.
+- `docs/full-check-times` (PR #35, on #34): the full check of 2026-12-30 13:15 on `staging` (-j 8, 16 cores) took 585 s; unit tests 1600 green, export green, no part hung at quit; `corpse`, `creative`, `world_effects`, `first_person`, `music` (failing or flaky on 2026-12-29) passed. Failed: `mp_test` (1 of 317 checks, the growl at BotA). Flaky (failed beside others, passed alone): `flythrough`, `ambience`, `save_reload`, `perf_full`, all on the full world.
+- `fix/check-summary` (PR #36, on #35): `run_check`'s summary had been cut at 60 lines, so a full check's 158 PASS lines pushed out the FLAKY, failed-again, HUNG and Total lines. Now verdict and problems first, passes only counted on a big run (`dragonlife_mcp.py --selftest`); checked inside Claude Code (`run_check scenarios=["dig"]`).
+- `fix/mp-growl` (PR #37): the mp_test growl check resends the cue up to 3 times. Cues go unreliable and one was lost under the full check's load (BotB heard it, BotA did not; the reliable level chime arrived; headless bots have no ambience to mute it). mp test green twice alone, 318 checks.
+- All four merged into `staging` 2026-12-30 in that order.
+
 ## Branch `feature/mcp-gaps` (2026-12-30, from `staging`, owner's pick: the remaining MCP gaps)
 
 The MCP tools of PR #30 were first checked inside Claude Code this session (all present; smoke green, the walk/flap probe as in the resume prompt, `test_bridge_request` 10/10, wiki up to date). Decisions: docs/DECISIONS.md, "MCP gaps closed"; how: docs/design/test_bridge.md.
