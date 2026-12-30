@@ -5,8 +5,17 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first, section "Branch fix/scenario-flakes". The testing overhaul is all in staging (PRs #27 and #28, 2026-12-30). Ask the owner what comes next: Phase 32 (trade), the engine-side slow frames as meshes arrive, or nest_build off the full world (forest/plains ground near the test level's spawn). Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/mcp-tools". That branch is finished and pushed (live input, fast lockstep games, test tools in the MCP server); the owner opens its pull request into staging, and Claude Code must reconnect the dragonlife MCP server (/mcp) to see the new tools. Use the MCP tools for tests and live probes. Ask the owner what comes next: Phase 32 (trade), the engine-side slow frames as meshes arrive, or nest_build off the full world. Tell me when to clear the context again.
 ```
+
+## Branch `feature/mcp-tools` (2026-12-30, from `staging`, owner request: use the MCP server to its full extent)
+
+Owner asked whether the MCP server was used fully. It was not: one live probe on record since 2026-12-29, Claude ran every test through Bash, the dragon could not be driven live (`eval` on `dragon.input` is overwritten each tick, measured), and steps ran in real time (120 ticks 2.0 s). Decisions: docs/DECISIONS.md, "MCP tools to their full extent".
+
+- [x] Bridge: op `input` (press/release InputMap actions as the player's keys, `look` turns the camera, `n` holds them that many ticks; a bridge game counts the mouse as captured, so bite/claw work headless); `step` takes `until` (an Expression) and `state`; `--lockstep` (paused between requests once ready) and `tools/game.sh --fast` (lockstep + `--fixed-fps 60`). Probed: W 120 ticks walks 9.5 m in 0.12 s of wall clock; idle 2 s leaves the tick unchanged; flap + `until` "airborne" stops after 3 ticks; bites counted. Unit tests in `test_bridge_request` (+3).
+- [x] MCP server: `game_input`, `game_step` `until`/`state`, `game_start` `fast`/`lockstep` (fast refused on the full world), `run_unit_tests` (counts + failing lines only, colour codes stripped), `run_check` (summary lines; full check only with `full=true`), `run_scenario` `brief`, `wiki_check`. Tested over JSON-RPC (a test made to fail, a quick check, a fast game session).
+- [x] Docs: CLAUDE.md (tests through the MCP tools, fast live probes before reading code to guess), test_bridge.md, testing.md, DECISIONS.md.
+- Quick check `test_level_climb dragon_walk` and `--tag smoke` green (1600 unit tests). **The new tools reach Claude Code only after the server reconnects (`/mcp`) or a restart.** Pushed; the owner opens the pull request into `staging`.
 
 ## Branch `fix/scenario-flakes` (2026-12-30, from `feature/test-level-more`: the three open flakes)
 
