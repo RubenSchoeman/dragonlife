@@ -7,32 +7,40 @@ script = ExtResource("1")
 id = &"rain"
 layers = [{
 "wave": "noise",
-"cutoff": 1600.0,
+"cutoff": 1400.0,
 "poles": 2,
-"highpass": 250.0,
+"highpass": 120.0,
 "tremolo_rate": 0.25,
 "tremolo_depth": 0.15,
-"volume": 0.45
+"volume": 0.5
+}, {
+"wave": "noise",
+"cutoff": 220.0,
+"poles": 2,
+"tremolo_rate": 0.125,
+"tremolo_depth": 0.25,
+"volume": 0.55
 }, {
 "wave": "drops",
 "density": 90.0,
 "drop_decay": 0.003,
-"band": 3000.0,
-"band_q": 2.5
+"band": 2200.0,
+"band_q": 2.0,
+"volume": 0.6
 }, {
 "wave": "drops",
-"density": 25.0,
-"drop_decay": 0.006,
-"band": 1500.0,
+"density": 30.0,
+"drop_decay": 0.007,
+"band": 1100.0,
 "band_q": 3.0,
 "volume": 0.8
 }, {
 "wave": "drops",
-"density": 6.0,
-"drop_decay": 0.012,
-"band": 700.0,
+"density": 8.0,
+"drop_decay": 0.014,
+"band": 500.0,
 "band_q": 4.0,
-"volume": 0.6
+"volume": 0.7
 }]
 length = 8.0
 volume_db = -13.0
