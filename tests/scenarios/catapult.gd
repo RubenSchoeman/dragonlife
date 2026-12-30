@@ -77,9 +77,15 @@ func run() -> void:
 	note("nearest_stone_m", nearest)
 	check(nearest < 12.0, "A stone comes down near the dragon (%.1f m)" % nearest)
 
-	# Kill the crew: it stops.
+	# Kill the crew: it stops. The castle posts free footmen to a crewless
+	# catapult (GarrisonService.assign_crews, by design); one that ran in
+	# made this flaky under load, so any new crewman is killed as soon as
+	# he is posted.
 	note("nocrew", DebugConsole.execute("siege nocrew"))
+	var recrewed := 0
+	recrewed += _kill_crew(cat)
 	await wait_seconds(1.0)
+	recrewed += _kill_crew(cat)
 	_track(stones)
 	var before := stones.values().filter(func(v: Array) -> bool: return v[1] == cat.id).size()
 	waited = 0.0
@@ -87,7 +93,9 @@ func run() -> void:
 		await wait_seconds(0.1)
 		waited += 0.1
 		d.vitals.health.fill()
+		recrewed += _kill_crew(cat)
 		_track(stones)
+	note("recrewed", recrewed)
 	var after := stones.values().filter(func(v: Array) -> bool: return v[1] == cat.id).size()
 	check(after == before, "Without its crew it throws no more (%d → %d)" % [before, after])
 	check(cat.state == Creature.State.IDLE, "It stands idle (%s)" % cat.state_name())
@@ -117,6 +125,14 @@ func _crew(cat: Creature) -> Array[Creature]:
 		if c.post_of == cat.id:
 			out.append(c)
 	return out
+
+
+## Kills whoever is posted to `cat` now; returns how many.
+func _kill_crew(cat: Creature) -> int:
+	var men := _crew(cat)
+	for c in men:
+		main().session.fauna.damage(c.id, 1.0e6)
+	return men.size()
 
 
 ## Notes where each catapult stone in flight is now.
