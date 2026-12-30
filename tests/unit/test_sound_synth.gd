@@ -184,3 +184,35 @@ func test_loop_problems() -> void:
 	var text := "\n".join(d.problems())
 	assert_string_contains(text, "at least")
 	assert_string_contains(text, "tremolo_depth")
+
+
+## Mean step between samples over mean level: high for hiss, low for rumble.
+func _roughness(s: PackedFloat32Array) -> float:
+	var step := 0.0
+	var level := 0.0
+	for i in range(1, s.size()):
+		step += absf(s[i] - s[i - 1])
+		level += absf(s[i])
+	return step / maxf(level, 0.0001)
+
+
+func test_more_poles_is_a_deeper_rumble() -> void:
+	var one := SoundSynth.render(_def([{"wave": "noise", "cutoff": 300.0}], 1.0))
+	var two := SoundSynth.render(_def([{"wave": "noise", "cutoff": 300.0, "poles": 2}], 1.0))
+	assert_lt(_roughness(two), _roughness(one) * 0.8, "a steeper low-pass leaves less hiss")
+
+
+func test_highpass_and_band_shape_noise() -> void:
+	var low := SoundSynth.render(_def([{"wave": "noise", "cutoff": 2000.0}], 1.0))
+	var high := SoundSynth.render(_def([{"wave": "noise", "cutoff": 2000.0, "highpass": 800.0}], 1.0))
+	assert_gt(_roughness(high), _roughness(low), "a high-pass takes out the low end")
+	var band := SoundSynth.render(_def([{"wave": "noise", "band": 400.0, "band_q": 12.0, "wobble_rate": 0.5, "wobble_depth": 0.3}], 2.0))
+	assert_almost_eq(_peak(band), SoundSynth.PEAK, 0.001, "a resonant band stays stable and is normalised")
+	assert_lt(_roughness(band), _roughness(low), "a 400 Hz band is no hiss")
+
+
+func test_filter_problems() -> void:
+	assert_eq(_def([{"wave": "noise", "poles": 5}]).problems().size(), 1, "poles 1..4")
+	assert_eq(_def([{"wave": "noise", "band": 5000.0}]).problems().size(), 1, "a band too high for the mix rate")
+	assert_eq(_def([{"wave": "noise", "band": 500.0, "band_q": 40.0}]).problems().size(), 1, "band_q 0.5..30")
+	assert_eq(_def([{"wave": "noise", "band": 500.0, "band_q": 8.0, "poles": 3, "highpass": 100.0}]).problems().size(), 0)

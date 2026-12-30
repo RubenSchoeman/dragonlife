@@ -1,7 +1,8 @@
 class_name Ambience
 extends Node3D
 ## The world's background sound where this machine's listener (its camera)
-## is: wind by speed and height, the sea and lakes nearby, birds by day and
+## is: wind by the air rushing past (the body's or ear's velocity against the
+## breeze and a storm's gusts), the sea and lakes nearby, birds by day and
 ## insects by night by biome; in a cave every sound echoes and the world
 ## outside fades away (`outside_gain`). Worked out here
 ## from the seed's terrain formula, the clock and the camera alone: nothing
@@ -14,6 +15,9 @@ const MEASURE_EVERY := 0.25
 const GLIDE := 0.6
 ## 3D players for the calls.
 const CALL_POOL := 4
+## The local body's velocity is the ear's while the ear is this near it
+## (the follow camera: turning it is not a gust); else the ear's own.
+const BODY_NEAR := 30.0
 
 ## The ambience of this machine's player (null: none, e.g. a server), for
 ## the players of other sounds to ask how much of a source is heard.
@@ -28,6 +32,10 @@ var listener: Node3D
 ## What was measured last, for the `ambience` command and scenarios.
 var biome: StringName = &""
 var speed := 0.0
+## Air past the ear (m/s) and the storm wind's own speed there (m/s, times
+## its exposure; 0 outside a storm), as measured last.
+var air := 0.0
+var wind_speed := 0.0
 var height := 0.0
 var depth := 0.0
 var enclosure := 0.0
@@ -51,6 +59,11 @@ var _next_call := 0
 var _waits := {"day": INF, "night": INF}
 var _since_measure := INF
 var _last_pos := Vector3.INF
+var _ear_velocity := Vector3.ZERO
+## Loop id -> wanted pitch, glided to like the levels.
+var _pitch_targets := {}
+var _breeze := WindField.new()
+var _breeze_t := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -63,7 +76,9 @@ func _ready() -> void:
 	GameOptions.ensure_buses()
 	_rng.randomize()
 	current = self
-	for id: StringName in [AmbienceRules.WIND, AmbienceRules.WATER, AmbienceRules.RAIN]:
+	if world != null:
+		_breeze = WindField.new(world.world_seed)
+	for id: StringName in AmbienceRules.LOOPS:
 		var p := AudioStreamPlayer.new()
 		p.name = String(id).capitalize().replace(" ", "")
 		p.bus = &"Effects"
@@ -107,6 +122,7 @@ func _do_process(delta: float) -> void:
 			if _loops.has(id):
 				_start_loop(id)
 	var at := _ear()
+	_breeze_t += delta
 	_since_measure += delta
 	if _since_measure >= MEASURE_EVERY:
 		_measure(at, _since_measure if _since_measure < 10.0 else 0.0)
@@ -119,7 +135,10 @@ func _do_process(delta: float) -> void:
 			continue
 		var def := SoundDef.load_by_id(id)
 		p.volume_db = AmbienceRules.level_db(float(levels[id]), def.volume_db if def != null else 0.0)
-	(_loops[AmbienceRules.WIND] as AudioStreamPlayer).pitch_scale = AmbienceRules.wind_pitch(speed)
+		# A silent loop is paused: it costs no mixing.
+		p.stream_paused = float(levels[id]) <= 0.001 and float(targets[id]) <= 0.001
+		if _pitch_targets.has(id):
+			p.pitch_scale = lerpf(p.pitch_scale, float(_pitch_targets[id]), k)
 	echo = lerpf(echo, AmbienceRules.echo(in_cave), k)
 	_set_echo(echo)
 	for kind: String in _waits:
@@ -132,7 +151,7 @@ func _do_process(delta: float) -> void:
 ## Every sound the ambience plays: its loops and every biome's calls.
 ## Baked on worker threads when it starts, not at game start.
 static func sound_ids() -> Array[StringName]:
-	var out: Array[StringName] = [AmbienceRules.WIND, AmbienceRules.WATER, AmbienceRules.RAIN]
+	var out: Array[StringName] = AmbienceRules.LOOPS.duplicate()
 	for b: BiomeDef in ContentRegistry.all("biomes"):
 		for calls: Dictionary in [b.day_calls, b.night_calls]:
 			for id: Variant in calls:
@@ -174,8 +193,14 @@ func _measure(at: Vector3, dt: float) -> void:
 	var shape := world.shape
 	if _last_pos != Vector3.INF and dt > 0.0:
 		# Smoothed, so one jump of the camera is not a gale.
-		speed = lerpf(speed, at.distance_to(_last_pos) / dt, 0.5)
+		_ear_velocity = _ear_velocity.lerp((at - _last_pos) / dt, 0.5)
 	_last_pos = at
+	var velocity := _ear_velocity
+	var held: Variant = get_parent().get("body") if get_parent() != null else null
+	var body: CharacterBody3D = held as CharacterBody3D if is_instance_valid(held) else null
+	if body != null and body.is_inside_tree() and body.global_position.distance_to(at) < BODY_NEAR:
+		velocity = body.velocity
+	speed = velocity.length()
 	var ground := shape.height_at(at.x, at.z)
 	height = maxf(at.y - maxf(ground, TerrainShape.SEA_LEVEL), 0.0)
 	depth = maxf(ground - at.y, 0.0)
@@ -192,7 +217,27 @@ func _measure(at: Vector3, dt: float) -> void:
 	var b := world.biome_at(at.x, at.z)
 	biome = b.id if b != null else &""
 	var storm := world.weather_layer.storm_level if world.weather_layer != null else 0.0
-	targets[AmbienceRules.WIND] = AmbienceRules.wind(speed, height, in_cave, storm)
+	# The wind at the ear: the fair-weather breeze with its travelling
+	# gusts, and a storm's (StormWind: the same gusts the flight feels).
+	var b2 := _breeze.at(_breeze_t)
+	var gust := WindField.gust(b2, Vector2(at.x, at.z), _breeze_t)
+	var wind := Vector3(b2.x, 0.0, b2.y) * gust * AmbienceRules.BREEZE_MS
+	var gale := Vector3.ZERO
+	var in_storm := 0.0
+	if world.storm != null and world.storm.active() and world.storm.is_on(world.clock.seconds):
+		gale = world.storm.wind_at(at, world.clock.seconds)
+		in_storm = world.storm.strength_at(Vector2(at.x, at.z), world.clock.seconds)
+	var exposed := AmbienceRules.exposure(height, in_cave)
+	wind = (wind + gale) * exposed
+	# Only a storm's wind howls; fair weather only breathes.
+	wind_speed = gale.length() * exposed
+	air = AmbienceRules.air_speed(velocity, wind)
+	targets[AmbienceRules.WIND] = AmbienceRules.breeze(air, in_cave)
+	targets[AmbienceRules.WIND_RUSH] = AmbienceRules.rush(air, in_cave)
+	targets[AmbienceRules.WIND_HOWL] = AmbienceRules.howl(wind_speed, in_storm, in_cave)
+	_pitch_targets[AmbienceRules.WIND] = AmbienceRules.breeze_pitch(air)
+	_pitch_targets[AmbienceRules.WIND_RUSH] = AmbienceRules.rush_pitch(air)
+	_pitch_targets[AmbienceRules.WIND_HOWL] = AmbienceRules.howl_pitch(wind_speed)
 	var rain := 0.0
 	if world.weather_layer != null:
 		rain = world.weather_layer.rain_level
@@ -310,8 +355,9 @@ func calls_played() -> int:
 
 ## One line on what is heard here (the `ambience` command).
 func describe() -> String:
-	return "%s, %s, speed %.0f m/s, %.0f m up, %.1f m down (enclosure %.2f) | wind %.2f, water %.2f, cave %.2f, echo %.2f | calls/min day %.1f, night %.1f | played %s" % [
+	return "%s, %s, speed %.0f m/s, %.0f m up, %.1f m down (enclosure %.2f) | air %.0f m/s, storm wind %.0f m/s: breeze %.2f, rush %.2f, howl %.2f | water %.2f, cave %.2f, echo %.2f | calls/min day %.1f, night %.1f | played %s" % [
 		biome if biome != &"" else &"?", "day" if daylight > 0.5 else "night", speed, height, depth, enclosure,
-		float(levels[AmbienceRules.WIND]), float(levels[AmbienceRules.WATER]), in_cave, echo,
+		air, wind_speed, float(levels[AmbienceRules.WIND]), float(levels[AmbienceRules.WIND_RUSH]), float(levels[AmbienceRules.WIND_HOWL]),
+		float(levels[AmbienceRules.WATER]), in_cave, echo,
 		float(rates.get("day", 0.0)) * 60.0, float(rates.get("night", 0.0)) * 60.0,
 		played]

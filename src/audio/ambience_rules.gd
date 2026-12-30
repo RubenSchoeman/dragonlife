@@ -11,15 +11,77 @@ const WIND := &"wind"
 const WATER := &"surf"
 const RAIN := &"rain"
 
-## Wind: a breath of it everywhere, more higher up, most at speed.
-const WIND_CALM := 0.15
-const WIND_HEIGHT := 0.35
-const WIND_HIGH := 150.0
-const WIND_SPEED := 0.6
-const WIND_FAST := 40.0
-## Wind pitch from still to WIND_FAST (gusts rush higher).
-const WIND_PITCH_MIN := 0.8
-const WIND_PITCH_MAX := 1.4
+## The wind is three loops by the air rushing past the ear (owner 2026-12-30:
+## the old single loop hissed all the time): a soft breeze, the rush of
+## flying fast, and a storm's howl. Calm and low down it is near silent.
+const WIND_RUSH := &"wind_rush"
+const WIND_HOWL := &"wind_howl"
+## Every loop the ambience plays.
+const LOOPS: Array[StringName] = [WIND, WIND_RUSH, WIND_HOWL, WATER, RAIN]
+
+## The fair-weather wind (WindField strength 1, times its gust) in m/s.
+const BREEZE_MS := 9.0
+## Share of the wind felt on the ground; all of it from WIND_OPEN m up.
+const WIND_GROUND := 0.6
+const WIND_OPEN := 40.0
+## The wind is gone this far into a cave (AmbienceRules.cave 0..1).
+const CAVE_WIND_GONE := 0.5
+## Breeze: from BREEZE_FROM to BREEZE_FULL m/s of air, up to BREEZE_MAX.
+const BREEZE_FROM := 1.5
+const BREEZE_FULL := 16.0
+const BREEZE_MAX := 0.55
+## Rush (flying, diving): RUSH_FROM to RUSH_FULL m/s of air.
+const RUSH_FROM := 12.0
+const RUSH_FULL := 45.0
+## Howl: by the wind's own speed (m/s), HOWL_FROM to HOWL_FULL; at least
+## HOWL_STORM x the storm's depth wherever a storm is.
+const HOWL_FROM := 4.0
+const HOWL_FULL := 18.0
+const HOWL_STORM := 0.3
+
+## How much of the wind reaches the ear (0..1): less near the ground, none
+## a little way into a cave. `height`: above the ground or water (m).
+static func exposure(height: float, cave: float) -> float:
+	return lerpf(WIND_GROUND, 1.0, smoothstep(0.0, WIND_OPEN, height)) * shelter(cave)
+
+
+## 1 out in the open, 0 from CAVE_WIND_GONE into a cave on.
+static func shelter(cave: float) -> float:
+	return 1.0 - smoothstep(0.0, CAVE_WIND_GONE, cave)
+
+
+## The air speed past the ear (m/s): its velocity against the wind's.
+static func air_speed(velocity: Vector3, wind: Vector3) -> float:
+	return (velocity - wind).length()
+
+
+## The breeze loop's level (0..BREEZE_MAX) for `air` m/s past the ear.
+static func breeze(air: float, cave: float) -> float:
+	return BREEZE_MAX * smoothstep(BREEZE_FROM, BREEZE_FULL, air) * shelter(cave)
+
+
+static func rush(air: float, cave: float) -> float:
+	return smoothstep(RUSH_FROM, RUSH_FULL, air) * shelter(cave)
+
+
+## The howl's level for the wind's speed at the ear (`wind`, m/s, already
+## times its exposure) and how deep in a storm (0..1).
+static func howl(wind: float, storm: float, cave: float) -> float:
+	return maxf(smoothstep(HOWL_FROM, HOWL_FULL, wind), HOWL_STORM * clampf(storm, 0.0, 1.0)) * shelter(cave)
+
+
+## Pitches: faster air rushes higher; a stronger gust whistles higher.
+static func breeze_pitch(air: float) -> float:
+	return lerpf(0.9, 1.15, smoothstep(0.0, BREEZE_FULL, air))
+
+
+static func rush_pitch(air: float) -> float:
+	return lerpf(0.85, 1.35, smoothstep(RUSH_FROM, 50.0, air))
+
+
+static func howl_pitch(wind: float) -> float:
+	return lerpf(0.85, 1.3, smoothstep(HOWL_FROM, 26.0, wind))
+
 
 ## Water is looked for on rings this far out (m), RING_POINTS points each
 ## (the first ring is the spot itself).
@@ -47,23 +109,6 @@ const CALLS_HIGH_TO := 120.0
 ## Calls come from this far round the listener (m, flat distance).
 const CALL_NEAR := 12.0
 const CALL_FAR := 45.0
-
-## Wind loop level deep in a storm.
-const STORM_WIND := 0.85
-
-## Wind level by the listener's speed (m/s), height above the ground or
-## water (m) and how far in a cave it is (0..1).
-## `storm`: how deep in a storm (WeatherLayer.storm_level): its wind howls.
-static func wind(speed: float, height: float, cave: float, storm: float = 0.0) -> float:
-	var level := WIND_CALM + WIND_HEIGHT * smoothstep(0.0, WIND_HIGH, height) \
-			+ WIND_SPEED * smoothstep(3.0, WIND_FAST, speed)
-	level = maxf(level, STORM_WIND * storm)
-	return clampf(level, 0.0, 1.0) * (1.0 - cave)
-
-
-static func wind_pitch(speed: float) -> float:
-	return lerpf(WIND_PITCH_MIN, WIND_PITCH_MAX, smoothstep(0.0, WIND_FAST, speed))
-
 
 ## How near and how much water there is round `pos`: 1 on it or next to a
 ## wide sea, falling with distance and height. `water_depth`:

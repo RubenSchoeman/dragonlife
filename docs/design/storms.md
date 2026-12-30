@@ -106,8 +106,8 @@ weather's), less above 1.5 km (over the shelf, among the towers). The rain
 slants the way the storm blows (a steady 6 m/s: the rain shader moves each
 drop by wind × time, so the gusts themselves would scatter the drops). Deep
 in the storm the sky's colour and the ambient light fall to half
-(`SkyRig.storm_dark`), and inside a cloud the white-out turns grey. The ambience's rain and wind loops follow; a
-wind howl rises with the storm wind.
+(`SkyRig.storm_dark`), and inside a cloud the white-out turns grey. The ambience's rain and wind loops follow; the
+`wind_howl` loop rises and whistles higher with the storm wind at the ear (polish.md, "Ambience").
 
 ## Wind and turbulence (`StormWind`, plain, unit-tested)
 
