@@ -91,6 +91,13 @@ const CASTLES: Array[Dictionary] = [
 	{"style": &"castle", "at": Vector2(2000.0, 1500.0), "yaw": 0.0, "layout_seed": 1},
 	{"style": &"fort", "at": Vector2(2300.0, -1200.0), "yaw": 0.0, "layout_seed": 1},
 ]
+## One wild dragon's territory (Territories, scenario wild_dragon): an earth
+## adult's lair 1.5 km west on the open ground, clear of the blocks, pools,
+## nests, castles and the tree row, and more than Territories.DESPAWN_RADIUS
+## from the spawn, so other scenarios with wild dragons on never meet it.
+const TERRITORIES: Array[Dictionary] = [
+	{"lair": Vector2(-1500.0, 0.0), "species": &"earth", "stage": &"adult", "brain_seed": 1},
+]
 ## How far from its zone's moisture a zone's biome copy still matches.
 const ZONE_MOISTURE_BAND := 0.05
 ## Plants in fixed spots (no scatter): flora id, (x, z), scale.
@@ -274,6 +281,10 @@ func rolls_sites() -> bool:
 
 func placed_castles() -> Array[Dictionary]:
 	return CASTLES
+
+
+func placed_territories() -> Array[Dictionary]:
+	return TERRITORIES
 
 
 ## (`h` already holds the pool.)

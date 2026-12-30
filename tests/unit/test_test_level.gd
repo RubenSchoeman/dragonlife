@@ -104,7 +104,36 @@ func test_placed_plants_are_scattered_in_their_cells() -> void:
 func test_a_real_world_places_nothing() -> void:
 	assert_true(TerrainShape.new(1).placed_flora(Vector2i.ZERO).is_empty())
 	assert_true(TerrainShape.new(1).placed_ancient_trees().is_empty())
+	assert_true(TerrainShape.new(1).placed_territories().is_empty())
 	assert_true(TerrainShape.new(1).rolls_sites())
+
+
+func test_only_the_placed_territory_has_a_wild_dragon() -> void:
+	var shape := TestLevelShape.new(TestLevelShape.SEED)
+	var species: Array[DragonDef] = []
+	species.assign(ContentRegistry.all("dragons"))
+	var territories := Territories.new(shape, TestLevelShape.biomes(), species, [], GrowthRules.stages())
+	var placed: Dictionary = TestLevelShape.TERRITORIES[0]
+	var at: Vector2 = placed["lair"]
+	var t := territories.nearest(Vector3.ZERO, 4000.0)
+	assert_not_null(t, "the placed territory is the nearest")
+	if t == null:
+		return
+	assert_almost_eq(Vector2(t.lair.x, t.lair.z).distance_to(at), 0.0, 0.001, "its lair where it is placed")
+	assert_almost_eq(t.lair.y, TestLevelShape.GROUND, 0.001, "on the ground")
+	assert_eq(t.species.id, placed["species"])
+	assert_eq(t.stage.id, placed["stage"])
+	assert_eq(t.cell, Territories.cell_of(t.lair))
+	assert_gt(at.length(), Territories.DESPAWN_RADIUS, "out of reach of the spawn")
+	var again := Territories.new(shape, TestLevelShape.biomes(), species, [], GrowthRules.stages()).territory_of(t.cell)
+	assert_true(again != null and again.lair == t.lair and again.species == t.species, "the same worked out again")
+	var count := 0
+	var reach := 6
+	for dx in range(-reach, reach + 1):
+		for dz in range(-reach, reach + 1):
+			if territories.territory_of(Vector2i(dx, dz)) != null:
+				count += 1
+	assert_eq(count, TestLevelShape.TERRITORIES.size(), "no other territory within 4.6 km")
 
 
 func test_only_the_placed_castles_stand() -> void:

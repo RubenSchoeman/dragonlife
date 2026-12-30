@@ -159,6 +159,14 @@ func placed_castles() -> Array[Dictionary]:
 	return []
 
 
+## Wild dragons' territories in fixed spots, used where rolls_sites() is false:
+## [{"lair": Vector2 (x, z), "species": dragon id, "stage": stage id,
+## "brain_seed": int}], at most one per Territories cell (768 m). None in a
+## real world (empty: the seed decides).
+func placed_territories() -> Array[Dictionary]:
+	return []
+
+
 ## Whether castles (and so their farms and roads) and wild dragons'
 ## territories are rolled from the seed. A real world: yes. The test level:
 ## no; its zones of real biomes (the plains patches) must not grow a castle

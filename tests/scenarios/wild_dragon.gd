@@ -3,12 +3,18 @@ extends AbilityScenario
 ## seed) gets its dragon when the player comes near; it rests at its lair,
 ## flies a round of its territory and lands again; it goes when the player
 ## is far away and is there again on return; killed, it stays dead for two
-## in-game days; the `wild` command lists, makes and switches them off.
-const TAGS := ["world"]
+## in-game days; the `wild` command lists, makes and switches them off. On
+## the test level: its one placed territory (TestLevelShape.TERRITORIES, an
+## earth adult 1.5 km west); the seed's rolls are in the unit tests
+## (test_territories).
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
-	return 420.0
+	return 120.0
 
 
 func wants_wild() -> bool:
@@ -88,7 +94,7 @@ func run() -> void:
 	if not is_headless():
 		await wait_seconds(2.5)
 		await _shot("patrol", wd)
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	var furthest := [0.0]
 	var highest := [0.0]
 	var lowest := [INF]
@@ -98,7 +104,7 @@ func run() -> void:
 		highest[0] = maxf(highest[0], p.y - t.lair.y)
 		lowest[0] = minf(lowest[0], p.y - world().shape.height_at(p.x, p.z))
 		return w.brain.patrols >= 1, 240.0)
-	note("round_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("round_seconds", (game_msec() - t0) / 1000.0)
 	note("round_furthest", furthest[0])
 	note("round_highest", highest[0])
 	note("round_lowest_over_ground", lowest[0])
@@ -185,10 +191,10 @@ func _body(species_id: StringName) -> FoodItem:
 	return null
 
 
-## Waits until `done` returns true; false after `seconds`.
+## Waits until `done` returns true; false after `seconds` of game time.
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame
