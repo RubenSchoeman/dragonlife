@@ -19,8 +19,8 @@ const TAIL_FADE := 0.005
 const LOOP_FADE := 0.25
 const LOOP_FADE_MAX := 0.5
 
-enum { NOISE, SINE, TRIANGLE, SAW, SQUARE }
-const WAVES := {&"noise": NOISE, &"sine": SINE, &"triangle": TRIANGLE, &"saw": SAW, &"square": SQUARE}
+enum { NOISE, SINE, TRIANGLE, SAW, SQUARE, DROPS }
+const WAVES := {&"noise": NOISE, &"sine": SINE, &"triangle": TRIANGLE, &"saw": SAW, &"square": SQUARE, &"drops": DROPS}
 
 
 ## Mono samples in -PEAK..PEAK (all zero if the recipe makes silence).
@@ -108,7 +108,11 @@ static func _add_layer(out: PackedFloat32Array, l: Dictionary, pitch: float, rat
 	var band_f := 2.0 * sin(PI * band * inv_rate)
 	var sv_low := 0.0
 	var sv_band := 0.0
-	var band_sways := band > 0.0 and kind == NOISE and wobble_depth > 0.0
+	var band_sways := band > 0.0 and (kind == NOISE or kind == DROPS) and wobble_depth > 0.0
+	# Drops: a chance a sample to start one; each fades by drop_k a sample.
+	var drop_chance := float(l["density"]) * inv_rate
+	var drop_k := exp(-inv_rate / maxf(float(l["drop_decay"]), 0.0001))
+	var drop_env := 0.0
 	for i in range(start, out.size()):
 		var t := (i - start) * inv_rate
 		var env := 1.0
@@ -123,6 +127,13 @@ static func _add_layer(out: PackedFloat32Array, l: Dictionary, pitch: float, rat
 		var s := 0.0
 		if kind == NOISE:
 			s = rng.randf() * 2.0 - 1.0
+		elif kind == DROPS:
+			if rng.randf() < drop_chance:
+				# Most drops are small, a few are big.
+				var size := rng.randf()
+				drop_env = maxf(drop_env, size * size)
+			s = (rng.randf() * 2.0 - 1.0) * drop_env
+			drop_env *= drop_k
 		else:
 			var f := freq
 			if freq <= 0.0:

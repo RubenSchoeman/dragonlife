@@ -246,7 +246,10 @@ func _measure(at: Vector3, dt: float) -> void:
 	# The deck's rain covers a cave mouth too: use the weather, muffled by the cave.
 	if world.weather_layer != null and in_cave > 0.0:
 		rain = maxf(world.weather_layer.mix.rain * world.weather_layer.below, storm * world.storm.def.rain if storm > 0.0 else 0.0)
-	targets[AmbienceRules.RAIN] = AmbienceRules.rain(rain, in_cave)
+	targets[AmbienceRules.RAIN] = AmbienceRules.rain(rain, in_cave, depth)
+	targets[AmbienceRules.RAIN_HEAVY] = AmbienceRules.rain_heavy(rain, in_storm, in_cave, depth)
+	_pitch_targets[AmbienceRules.RAIN] = AmbienceRules.rain_pitch(in_cave)
+	_pitch_targets[AmbienceRules.RAIN_HEAVY] = AmbienceRules.rain_pitch(in_cave)
 	targets[AmbienceRules.WATER] = AmbienceRules.water(AmbienceRules.water_nearness(shape.water_depth_at, at, TerrainShape.SEA_LEVEL), in_cave)
 	var old := rates
 	rates = AmbienceRules.call_rates(b, daylight, in_cave, height)
@@ -355,9 +358,9 @@ func calls_played() -> int:
 
 ## One line on what is heard here (the `ambience` command).
 func describe() -> String:
-	return "%s, %s, speed %.0f m/s, %.0f m up, %.1f m down (enclosure %.2f) | air %.0f m/s, storm wind %.0f m/s: breeze %.2f, rush %.2f, howl %.2f | water %.2f, cave %.2f, echo %.2f | calls/min day %.1f, night %.1f | played %s" % [
+	return "%s, %s, speed %.0f m/s, %.0f m up, %.1f m down (enclosure %.2f) | air %.0f m/s, storm wind %.0f m/s: breeze %.2f, rush %.2f, howl %.2f | rain %.2f, downpour %.2f | water %.2f, cave %.2f, echo %.2f | calls/min day %.1f, night %.1f | played %s" % [
 		biome if biome != &"" else &"?", "day" if daylight > 0.5 else "night", speed, height, depth, enclosure,
 		air, wind_speed, float(levels[AmbienceRules.WIND]), float(levels[AmbienceRules.WIND_RUSH]), float(levels[AmbienceRules.WIND_HOWL]),
-		float(levels[AmbienceRules.WATER]), in_cave, echo,
+		float(levels[AmbienceRules.RAIN]), float(levels[AmbienceRules.RAIN_HEAVY]), float(levels[AmbienceRules.WATER]), in_cave, echo,
 		float(rates.get("day", 0.0)) * 60.0, float(rates.get("night", 0.0)) * 60.0,
 		played]

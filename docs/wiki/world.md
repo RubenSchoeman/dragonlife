@@ -129,4 +129,4 @@ The world settings `storms` (how often they come; 0 = never on their own) and `s
 
 ## Sound and music
 
-All sound in the game is made in code: wind that rushes louder the faster you fly and howls in a storm (and falls silent in caves), surf near the shore, animal calls, wing beats and footsteps. Quiet music plays now and then: calm by day, slower at night, and faster when you are in danger. Volumes are in **Options → Sound**.
+All sound in the game is made in code: wind that rushes louder the faster you fly and howls in a storm (and falls silent in caves), surf near the shore, a soft patter of rain (a downpour in a storm), animal calls, wing beats and footsteps. Quiet music plays now and then: calm by day, slower at night, and faster when you are in danger. Volumes are in **Options → Sound**.

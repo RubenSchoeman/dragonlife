@@ -17,7 +17,19 @@ const RAIN := &"rain"
 const WIND_RUSH := &"wind_rush"
 const WIND_HOWL := &"wind_howl"
 ## Every loop the ambience plays.
-const LOOPS: Array[StringName] = [WIND, WIND_RUSH, WIND_HOWL, WATER, RAIN]
+## Rain (owner 2026-12-30: too loud, annoying): a soft patter of drops in
+## any rain, and a downpour's wash over it only in a storm.
+const RAIN_HEAVY := &"rain_heavy"
+const LOOPS: Array[StringName] = [WIND, WIND_RUSH, WIND_HOWL, WATER, RAIN, RAIN_HEAVY]
+## The patter's level at full rain; it is full from RAIN_FULL rain on.
+const RAIN_MAX := 0.6
+const RAIN_FULL := 0.6
+## The downpour's level in full rain deep in a storm.
+const RAIN_HEAVY_MAX := 0.7
+## Below the land's surface rain fades from RAIN_DEEP_FROM to RAIN_DEEP_TO m:
+## muffled at a cave's mouth, not heard deep in.
+const RAIN_DEEP_FROM := 8.0
+const RAIN_DEEP_TO := 25.0
 
 ## The fair-weather wind (WindField strength 1, times its gust) in m/s.
 const BREEZE_MS := 9.0
@@ -135,11 +147,26 @@ static func water(nearness: float, cave: float) -> float:
 	return clampf(nearness, 0.0, 1.0) * (1.0 - cave)
 
 
-## Rain's loudness from how hard it falls where the listener is (0..1;
+## The patter's loudness from how hard it falls where the listener is (0..1;
 ## WeatherLayer.rain_level, already none above the deck) and the cave:
-## muffled, not silent, just inside.
-static func rain(level: float, cave: float) -> float:
-	return clampf(level, 0.0, 1.0) * (1.0 - 0.85 * cave)
+## muffled, not silent, just inside; gone deep below (`depth`, m).
+static func rain(level: float, cave: float, depth: float = 0.0) -> float:
+	return RAIN_MAX * smoothstep(0.0, RAIN_FULL, clampf(level, 0.0, 1.0)) * (1.0 - 0.85 * clampf(cave, 0.0, 1.0)) * rain_reach(depth)
+
+
+## The downpour's loudness: the rain times how deep in a storm (0..1).
+static func rain_heavy(level: float, storm: float, cave: float, depth: float = 0.0) -> float:
+	return RAIN_HEAVY_MAX * clampf(level, 0.0, 1.0) * smoothstep(0.2, 0.8, storm) * (1.0 - 0.9 * clampf(cave, 0.0, 1.0)) * rain_reach(depth)
+
+
+## How much rain still reaches `depth` m below the land's surface.
+static func rain_reach(depth: float) -> float:
+	return 1.0 - smoothstep(RAIN_DEEP_FROM, RAIN_DEEP_TO, depth)
+
+
+## Rain heard from a cave is duller (lower).
+static func rain_pitch(cave: float) -> float:
+	return 1.0 - 0.3 * clampf(cave, 0.0, 1.0)
 
 
 ## How far in a cave the listener is, from its depth below the land's
