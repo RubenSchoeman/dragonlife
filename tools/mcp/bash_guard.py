@@ -47,9 +47,11 @@ RULES = [
     (_script(r"run_scenario\.sh") + "|" + START + GODOT + r"--scenario=", "run_scenario (brief=true for just the verdict)"),
     (_script(r"screenshot\.sh"), "run_scenario with visual=true"),
     (_script(r"run_mp_test\.sh"), "run_check with scenarios=['mp']"),
+    (_script(r"run_perf_server\.sh"), "run_perf (bots=<n>)"),
+    (_script(r"export\.sh"), "run_export (smoke_only=true / no_smoke=true)"),
     (START + r"(?:\S*/)?tools/wiki\.sh\s+--check", "wiki_check"),
-    (_script(r"game\.sh"), "game_start (fast=true on a test level), game_input, game_step, game_state, game_cmd, "
-                            "game_eval, game_log, game_stop"),
+    (_script(r"game\.sh"), "game_start (fast=true on a test level), game_start_mp, game_input, game_step, "
+                            "game_state, game_cmd, game_eval, game_log, game_stop, game_save_scenario"),
 ]
 
 
@@ -76,7 +78,8 @@ CASES = [
     ("tools/wiki.sh", False), ("grep -n tools/check.sh CLAUDE.md", False), ("sed -i s/a/b/ tools/test.sh", False),
     ("cat tools/game.sh", False), ("git commit -m 'run tools/check.sh'", False),
     ("grep -- --scenario= tools/run_scenario.sh", False), ("DRAGONLIFE_BASH_TESTS=1 tools/check.sh x", False),
-    ("tools/export.sh --no-smoke", False), ("tools/clean.sh", False),
+    ("tools/export.sh --no-smoke", True), ("PERF_BOTS=2 tools/run_perf_server.sh", True),
+    ("cat tools/export.sh", False), ("tools/clean.sh", False),
     ("python3 - <<'EOF'\ns = 'x'\ntools/check.sh <scenarios> | tools/test.sh\nEOF\necho done", False),
     ("cat > f.md <<EOF\n(MCP `run_check`, i.e. `tools/check.sh a`)\nEOF", False),
     ("python3 -c \"import x; print('| tools/test.sh')\"", False),

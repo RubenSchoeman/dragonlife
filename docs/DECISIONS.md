@@ -1502,3 +1502,11 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 | Waiting for something | `step` takes `until` (an Expression checked after each tick) and `state` (the state in the same answer) | One call instead of a loop of step/state calls |
 | Tests through MCP | `run_unit_tests`, `run_check` (quick/core; full only with `full=true`), `run_scenario` `brief`, `wiki_check`; each returns a short summary (counts, failing lines, FLAKY/HUNG/FAILED) | Whole GUT and check logs cost many tokens; the protocol's quick check is now one call. The full check stays the owner's call |
 | Claude's default | CLAUDE.md: tests through the MCP tools, behaviour questions by a fast live probe before reading code to guess | The tools exist to be used; the catapult flake (2026-12-30) was found by reading code where a probe would have shown it |
+
+## MCP gaps closed (2026-12-30, `feature/mcp-gaps`, owner's pick)
+
+| Decision | Choice | Why |
+|---|---|---|
+| Live multiplayer probing | `game.sh start --server` / `--connect` with the bridge in each process; MCP `game_start_mp` (server on bridge port 24610, clients 24611..); real time only; `state` lists `players` | One bridge per process reuses every op unchanged. Lockstep across processes would pause one peer's network while another runs |
+| Probe to scenario | Requests journalled by the client (`game_bridge.py`), turned into a `ProbeScenario` by `probe_scenario.py` (`game_save_scenario`); met `until`s and true/false evals become checks | Recording in the client covers `game.sh` and MCP alike and leaves the game untouched; the replay uses the bridge's own semantics (InputMap keys read by the PlayerController, the same Expression inputs) so a probe and its scenario behave the same (probe_replay: 15.28 m vs 15.33 m walked) |
+| Perf and export | `run_perf`, `run_export` MCP tools; the Bash guard refuses `run_perf_server.sh` and `export.sh` | Same rule as the tests: short summaries instead of logs |

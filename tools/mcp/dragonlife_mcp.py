@@ -17,9 +17,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import game_bridge  # noqa: E402
+import probe_scenario  # noqa: E402
 
 PROTOCOL = "2025-06-18"
-SERVER_INFO = {"name": "dragonlife", "version": "1.0.0"}
+SERVER_INFO = {"name": "dragonlife", "version": "1.1.0"}
 SCENARIO_TIMEOUT = 1800
 
 _PORT = {"port": {"type": "integer", "description": "Bridge port (default: the last game started, else 24600)"}}
@@ -45,7 +46,25 @@ TOOLS = [
                   "faster than real time. Test and cave levels only (the full world streams in real time)."},
          "lockstep": {"type": "boolean", "description": "Paused between calls, real-time speed (implied by fast)"},
          "args": {"type": "array", "items": {"type": "string"},
-                  "description": "More game arguments, e.g. ['--start=adult', '--dragon=water']"}})},
+                  "description": "More game arguments, e.g. ['--start=adult', '--dragon=water']"},
+         "role": {"type": "string", "enum": ["single", "server", "client"],
+                  "description": "single (default); server: a dedicated server, no player of its own; client: "
+                  "joins the server on 127.0.0.1:net_port (give each game its own port). Not with fast/lockstep. "
+                  "game_start_mp starts a server and its clients in one call"},
+         "net_port": {"type": "integer", "description": "Server's network port (default 24565)"}})},
+    {"name": "game_start_mp",
+     "description": "Start a live multiplayer game to probe: a headless dedicated server (bridge port `port`, "
+                    "default 24610) and `clients` headless clients (ports port+1...) named Bot1.., in real time. "
+                    "Drive each with the game_* tools and its port; game_state on the server lists every "
+                    "player (players). Stop them all with game_stop all=true.",
+     "inputSchema": _schema({
+         "clients": {"type": "integer", "minimum": 1, "maximum": 4, "description": "Default 2"},
+         "level": {"type": "string", "description": "As game_start (default testlevel)"},
+         "net_port": {"type": "integer", "description": "Server's network port (default 24565)"},
+         "args": {"type": "array", "items": {"type": "string"},
+                  "description": "Server arguments, e.g. ['--start=adult']"},
+         "client_args": {"type": "array", "items": {"type": "string"},
+                         "description": "Arguments for every client, e.g. ['--dragon=ice'] or ['--body=human']"}})},
     {"name": "game_cmd",
      "description": "Run one debug-console command in the game and return its answer ('help' lists them).",
      "inputSchema": _schema({"line": {"type": "string"}}, ["line"])},
@@ -86,8 +105,18 @@ TOOLS = [
      "description": "The game's printed lines (and errors) since the last game_log call.",
      "inputSchema": _schema()},
     {"name": "game_stop",
-     "description": "Stop the game started with game_start.",
-     "inputSchema": _schema()},
+     "description": "Stop the game started with game_start (all=true: every game, e.g. a server and its clients).",
+     "inputSchema": _schema({"all": {"type": "boolean"}})},
+    {"name": "game_save_scenario",
+     "description": "Save what was done to the live game since game_start (its cmd, input, step and eval "
+                    "requests) as tests/scenarios/<name>.gd, a ProbeScenario that replays them: an `until` the "
+                    "probe met and true/false evals become checks, other evals notes; `checks` are more "
+                    "Expressions that must be true at the end. Then run it with run_scenario and tidy it.",
+     "inputSchema": _schema({
+         "name": {"type": "string", "description": "lower_snake_case scenario name"},
+         "description": {"type": "string", "description": "The doc comment: what the scenario shows"},
+         "checks": {"type": "array", "items": {"type": "string"}},
+         "overwrite": {"type": "boolean"}}, ["name"])},
     {"name": "run_scenario",
      "description": "Run one scripted scenario headless (tools/run_scenario.sh, its own game process) "
                     "and return out/<name>.json (passed, checks, failures, notes).",
@@ -115,12 +144,28 @@ TOOLS = [
          "tag": {"type": "string", "description": "smoke or world (visual scenarios: run_scenario visual=true)"},
          "jobs": {"type": "integer", "minimum": 1, "maximum": 32},
          "full": {"type": "boolean", "description": "Everything (only when the owner asked for a full check)"}}}},
+    {"name": "run_perf",
+     "description": "Server performance pass (tools/run_perf_server.sh, ~1.5 min): a headless dedicated server "
+                    "and `bots` spread-out bot clients; returns out/perf_server/perf.json and each part's "
+                    "PASS/FAIL.",
+     "inputSchema": {"type": "object", "properties": {
+         "bots": {"type": "integer", "minimum": 1, "maximum": 8, "description": "Default 4"}}}},
+    {"name": "run_export",
+     "description": "Release builds for Linux and Windows plus the smoke test (tools/export.sh; minutes; needs "
+                    "the export templates). smoke_only: only the smoke test on the last Linux build; no_smoke: "
+                    "only build. Returns the [export] lines.",
+     "inputSchema": {"type": "object", "properties": {
+         "smoke_only": {"type": "boolean"}, "no_smoke": {"type": "boolean"}}}},
     {"name": "wiki_check",
      "description": "tools/wiki.sh --check: whether the player wiki's tables match content/ (run tools/wiki.sh "
                     "to refresh them after content changes).",
      "inputSchema": {"type": "object", "properties": {}}},
 ]
 CHECK_TIMEOUT = 7200
+PERF_TIMEOUT = 600
+EXPORT_TIMEOUT = 3600
+MP_PORT = 24610
+NET_PORT = 24565
 UNIT_TIMEOUT = 900
 SUMMARY_LINES = 60
 
@@ -227,27 +272,127 @@ def check_summary(text, code):
             "times_csv": "out/check_times.csv", "logs": "out/run/<part>.log"}
 
 
+def _start_argv(args):
+    """tools/game.sh start arguments for a game_start call."""
+    argv = ["start"]
+    if "port" in args:
+        argv.append("--port=%d" % int(args["port"]))
+    level = str(args.get("level", "testlevel")).lstrip("-")
+    if not (level == "testlevel" or level.startswith("cavelevel") or level.startswith("seed=")):
+        raise ToolError("level must be 'testlevel', 'cavelevel=<n>' or 'seed=<n>'")
+    argv.append("--" + level)
+    role = str(args.get("role", "single"))
+    net_port = int(args.get("net_port", NET_PORT))
+    if role not in ("single", "server", "client"):
+        raise ToolError("role is single, server or client")
+    if role != "single" and (args.get("fast") or args.get("lockstep")):
+        raise ToolError("fast and lockstep are for a single game (a server and its clients run in real time)")
+    if role == "server":
+        argv.append("--server=%d" % net_port)
+    elif role == "client":
+        argv.append("--connect=%d" % net_port)
+    if args.get("windowed"):
+        argv.append("--windowed")
+    if args.get("fast"):
+        if level.startswith("seed="):
+            raise ToolError("fast is for the test and cave levels (the full world streams in real time)")
+        argv.append("--fast")
+    elif args.get("lockstep"):
+        argv.append("--lockstep")
+    if args.get("args"):
+        argv += ["--"] + [str(a) for a in args["args"]]
+    return argv
+
+
+def _started(out):
+    try:
+        return json.loads(out.splitlines()[-1]).get("result", out)
+    except (ValueError, IndexError, AttributeError):
+        return out
+
+
+def start_mp(args):
+    """A server and its clients; stops the ones started when one fails."""
+    base = int(args.get("port", MP_PORT))
+    net_port = int(args.get("net_port", NET_PORT))
+    level = args.get("level", "testlevel")
+    clients = int(args.get("clients", 2))
+    if not 1 <= clients <= 4:
+        raise ToolError("clients is 1 to 4")
+    started = []
+    try:
+        out = _game_sh(_start_argv({"port": base, "level": level, "role": "server", "net_port": net_port,
+                                    "args": args.get("args", [])}), 200)
+        started.append(base)
+        result = {"server": {"port": base, "net_port": net_port, "ping": _started(out)}, "clients": []}
+        for i in range(1, clients + 1):
+            cargs = ["--name=Bot%d" % i] + [str(a) for a in args.get("client_args", [])]
+            out = _game_sh(_start_argv({"port": base + i, "role": "client", "net_port": net_port,
+                                        "args": cargs}), 200)
+            started.append(base + i)
+            result["clients"].append({"port": base + i, "name": "Bot%d" % i, "ping": _started(out)})
+    except (ToolError, subprocess.TimeoutExpired) as e:
+        for port in started:
+            try:
+                _game_sh(["--port=%d" % port, "stop"], 30)
+            except (ToolError, subprocess.TimeoutExpired):
+                pass
+        raise ToolError("could not start the multiplayer game (stopped what had started): %s" % e)
+    return result
+
+
+def perf_summary(text, code):
+    path = os.path.join(ROOT, "out", "perf_server", "perf.json")
+    try:
+        with open(path) as f:
+            perf = json.load(f)
+    except (OSError, ValueError):
+        perf = None
+    if isinstance(perf, dict) and isinstance(perf.get("notes"), dict):
+        perf["notes"].pop("parts", None)  # the same numbers as the table in `lines`
+        perf.pop("screenshots", None)
+    lines = [l for l in text.splitlines() if l.startswith("[perf]") or "ms/s" in l or "measured" in l]
+    return {"passed": code == 0, "exit_code": code, "perf": perf, "lines": lines[:SUMMARY_LINES],
+            "logs": "out/perf_server/log.txt, out/perf_bot<n>/log.txt"}
+
+
+def export_summary(text, code):
+    lines = [l for l in text.splitlines() if l.startswith("[export]") or l.startswith("  ")]
+    return {"passed": code == 0, "exit_code": code, "lines": lines[:SUMMARY_LINES] or _tail(text, 20).splitlines(),
+            "logs": "out/export/"}
+
+
 def call_tool(name, args):
     """MCP content list for one tool call; raises ToolError."""
     if name == "game_start":
-        argv = ["start"]
-        if "port" in args:
-            argv.append("--port=%d" % int(args["port"]))
-        level = str(args.get("level", "testlevel")).lstrip("-")
-        if not (level == "testlevel" or level.startswith("cavelevel") or level.startswith("seed=")):
-            raise ToolError("level must be 'testlevel', 'cavelevel=<n>' or 'seed=<n>'")
-        argv.append("--" + level)
-        if args.get("windowed"):
-            argv.append("--windowed")
-        if args.get("fast"):
-            if level.startswith("seed="):
-                raise ToolError("fast is for the test and cave levels (the full world streams in real time)")
-            argv.append("--fast")
-        elif args.get("lockstep"):
-            argv.append("--lockstep")
-        if args.get("args"):
-            argv += ["--"] + [str(a) for a in args["args"]]
-        return _text(_game_sh(argv, 200))
+        return _text(_game_sh(_start_argv(args), 200))
+    if name == "game_start_mp":
+        return _text(start_mp(args))
+    if name == "game_save_scenario":
+        try:
+            path, source, n = probe_scenario.save(_port(args), str(args.get("name", "")),
+                                                  str(args.get("description", "")),
+                                                  [str(c) for c in args.get("checks", [])],
+                                                  bool(args.get("overwrite")))
+        except probe_scenario.ProbeError as e:
+            raise ToolError(str(e))
+        return _text({"path": os.path.relpath(path, ROOT), "requests": n, "source": source})
+    if name == "run_perf":
+        bots = int(args.get("bots", 4))
+        if not 1 <= bots <= 8:
+            raise ToolError("bots is 1 to 8")
+        p = _run([os.path.join(ROOT, "tools", "run_perf_server.sh")], PERF_TIMEOUT, {"PERF_BOTS": str(bots)})
+        return _text(perf_summary(_plain(p.stdout + p.stderr), p.returncode))
+    if name == "run_export":
+        if args.get("smoke_only") and args.get("no_smoke"):
+            raise ToolError("smoke_only and no_smoke together leave nothing to do")
+        cmd = [os.path.join(ROOT, "tools", "export.sh")]
+        if args.get("smoke_only"):
+            cmd.append("--smoke-only")
+        if args.get("no_smoke"):
+            cmd.append("--no-smoke")
+        p = _run(cmd, EXPORT_TIMEOUT)
+        return _text(export_summary(_plain(p.stdout + p.stderr), p.returncode))
     if name == "game_cmd":
         return _text(_bridge(args, {"op": "cmd", "line": str(args.get("line", ""))}))
     if name == "game_state":
@@ -287,6 +432,8 @@ def call_tool(name, args):
             text = "(%d older lines dropped)\n%s" % (result["dropped"], text)
         return _text(text if text else "(no new lines)")
     if name == "game_stop":
+        if args.get("all"):
+            return _text(_game_sh(["stop-all"], 120) or "stopped all")
         argv = ["--port=%d" % _port(args), "stop"]
         return _text(_game_sh(argv, 30) or "stopped")
     if name == "run_scenario":
