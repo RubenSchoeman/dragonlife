@@ -6,7 +6,11 @@ extends Node
 ## and answers one JSON line each, in order per connection. Everything runs
 ## on the main thread (`_process` polls the sockets), so commands see the
 ## game exactly as the debug console does.
-## Ops: ping, cmd, state, step, eval (debug builds), shot (windowed), log, quit.
+## Ops: ping, cmd, state, step, input, eval (debug builds), shot (windowed),
+## log, quit. With `--lockstep` too, the game stands paused between requests
+## once it is ready, and runs only for a `step` or a held `input`: with
+## `--fixed-fps 60` (tools/game.sh --fast) game time then runs as fast as
+## the CPU allows without racing on while nobody asks.
 
 const DEFAULT_PORT := 24600
 ## A request line longer than this closes the connection.
@@ -17,6 +21,15 @@ var _server: TCPServer
 var _clients: Array[BridgeConnection] = []
 var _log: BridgeLog
 var _shots := 0
+## The game stands paused between requests (`--lockstep`).
+var lockstep := false
+## Actions the bridge holds pressed (InputMap names -> true).
+var _held := {}
+## Requests running ticks now (lockstep unpauses for them).
+var _running := 0
+var _was_ready := false
+## Frame cap while paused in lockstep (so a --fixed-fps game does not spin).
+const IDLE_FPS := 60
 
 
 func _ready() -> void:
@@ -35,7 +48,8 @@ func _ready() -> void:
 		_server = null
 		set_process(false)
 		return
-	print("[bridge] listening on 127.0.0.1:%d" % port)
+	lockstep = args.has("lockstep")
+	print("[bridge] listening on 127.0.0.1:%d%s" % [port, " (lockstep)" if lockstep else ""])
 
 
 func is_active() -> bool:
@@ -49,6 +63,12 @@ func _process(_delta: float) -> void:
 		_clients.append(c)
 	for c in _clients.duplicate():
 		_poll(c)
+	if lockstep and _running == 0:
+		if not _was_ready:
+			_was_ready = _ping()["ready"]
+		if _was_ready and not get_tree().paused:
+			get_tree().paused = true
+			Engine.max_fps = IDLE_FPS
 
 
 func _poll(c: BridgeConnection) -> void:
@@ -109,16 +129,17 @@ func _run(r: BridgeRequest) -> Dictionary:
 		"state":
 			return {"result": StateDump.of_session(_session(), r.radius)}
 		"step":
-			var start := Engine.get_physics_frames()
-			var tick0 := _session().tick if _session() != null else 0
-			for i in r.ticks:
-				await get_tree().physics_frame
-			# The signal comes before the tick's nodes run; after the next
-			# process frame the last tick has run too.
-			await get_tree().process_frame
-			return {"result": {"physics_frames": Engine.get_physics_frames() - start,
-					"tick": _session().tick if _session() != null else 0,
-					"ticks": (_session().tick if _session() != null else 0) - tick0}}
+			var until: Expression = null
+			if not r.until.is_empty():
+				until = _expression(r.until)
+				if until == null:
+					return {"error": "Parse: %s" % _parse_error}
+			var out: Dictionary = await _advance(r.ticks, until)
+			if out.has("error"):
+				return out
+			return {"result": _with_state(out, r)}
+		"input":
+			return await _hold_input(r)
 		"eval":
 			return _eval(r.text)
 		"shot":
@@ -126,6 +147,7 @@ func _run(r: BridgeRequest) -> Dictionary:
 		"log":
 			return {"result": {"lines": _log.take(), "dropped": _log.dropped}}
 		"quit":
+			_release_all()
 			return {"result": "Quitting"}
 	return {"error": "Unhandled op %s" % r.op}
 
@@ -145,18 +167,117 @@ func _ping() -> Dictionary:
 func _eval(text: String) -> Dictionary:
 	if not OS.is_debug_build():
 		return {"error": "eval works in debug builds only"}
-	var main := get_tree().current_scene as Main
-	var s := _session()
-	var names := PackedStringArray(["main", "session", "world", "dragon", "body", "tree"])
-	var values := [main, s, s.world if s != null else null, s.local_dragon if s != null else null,
-			s.local_body if s != null else null, get_tree()]
-	var e := Expression.new()
-	if e.parse(text, names) != OK:
-		return {"error": "Parse: %s" % e.get_error_text()}
-	var v: Variant = e.execute(values, self, false)
+	var e := _expression(text)
+	if e == null:
+		return {"error": "Parse: %s" % _parse_error}
+	var v: Variant = e.execute(_inputs(), self, false)
 	if e.has_execute_failed():
 		return {"error": "Execute: %s" % e.get_error_text()}
 	return {"result": _jsonable(v)}
+
+
+const INPUT_NAMES: PackedStringArray = ["main", "session", "world", "dragon", "body", "tree"]
+var _parse_error := ""
+
+
+## A parsed Expression over INPUT_NAMES, or null (`_parse_error` says why).
+func _expression(text: String) -> Expression:
+	if not OS.is_debug_build():
+		_parse_error = "expressions work in debug builds only"
+		return null
+	var e := Expression.new()
+	if e.parse(text, INPUT_NAMES) != OK:
+		_parse_error = e.get_error_text()
+		return null
+	return e
+
+
+func _inputs() -> Array:
+	var s := _session()
+	return [get_tree().current_scene as Main, s, s.world if s != null else null,
+			s.local_dragon if s != null else null, s.local_body if s != null else null, get_tree()]
+
+
+## Lets `n` physics ticks run (unpaused in lockstep), stopping early once
+## `until` is true. {physics_frames, tick, ticks[, until_met]} or {error}.
+func _advance(n: int, until: Expression = null) -> Dictionary:
+	_running += 1
+	if lockstep:
+		get_tree().paused = false
+		Engine.max_fps = 0
+	var start := Engine.get_physics_frames()
+	var tick0 := _session().tick if _session() != null else 0
+	var met := false
+	var failed := ""
+	for i in n:
+		await get_tree().physics_frame
+		if until != null and i > 0:
+			# The signal comes before a tick's nodes run: the last tick is done.
+			var v: Variant = until.execute(_inputs(), self, false)
+			if until.has_execute_failed():
+				failed = until.get_error_text()
+				break
+			if v:
+				met = true
+				break
+	# After the next process frame the last tick has run too.
+	await get_tree().process_frame
+	if until != null and not met and failed.is_empty():
+		var v: Variant = until.execute(_inputs(), self, false)
+		met = not until.has_execute_failed() and bool(v)
+	_running -= 1
+	if not failed.is_empty():
+		return {"error": "Execute (until): %s" % failed}
+	var out := {"physics_frames": Engine.get_physics_frames() - start,
+			"tick": _session().tick if _session() != null else 0,
+			"ticks": (_session().tick if _session() != null else 0) - tick0}
+	if until != null:
+		out["until_met"] = met
+	return out
+
+
+func _with_state(out: Dictionary, r: BridgeRequest) -> Dictionary:
+	if r.state_radius > 0.0:
+		out["state"] = StateDump.of_session(_session(), r.state_radius)
+	return out
+
+
+## Presses and lets go of InputMap actions as a player's keys (the
+## PlayerController reads them), turns the camera, and holds the pressed
+## ones for `n` ticks when `n` > 0.
+func _hold_input(r: BridgeRequest) -> Dictionary:
+	for a in r.press + r.release:
+		if not InputMap.has_action(a):
+			return {"error": "Unknown action \"%s\" (see project.godot [input])" % a}
+	if r.release_all:
+		_release_all()
+	for a in r.release:
+		Input.action_release(a)
+		_held.erase(a)
+	for a in r.press:
+		Input.action_press(a)
+		_held[a] = true
+	if r.has_look:
+		var main := get_tree().current_scene as Main
+		var cam: DragonCamera = main.controller.camera if main != null and main.controller != null else null
+		if cam == null:
+			return {"error": "No player camera to turn"}
+		cam.yaw = wrapf(r.look.x, -PI, PI)
+		cam.pitch = DragonCamera.REST_PITCH + r.look.y
+	var out := {}
+	if r.ticks > 0:
+		out = await _advance(r.ticks)
+		for a in r.press:
+			Input.action_release(a)
+			_held.erase(a)
+	out["held"] = _held.keys()
+	return {"result": _with_state(out, r)}
+
+
+func _release_all() -> void:
+	for a: String in _held:
+		Input.action_release(a)
+	_held.clear()
 
 
 ## Saves the drawn picture, scaled to `size`, as a PNG under out/bridge/.

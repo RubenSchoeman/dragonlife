@@ -5,7 +5,7 @@ extends RefCounted
 ## the defaults; `reply` / `error_reply` make the JSON line sent back.
 ## No scene tree here, so it is unit-tested headless.
 
-const OPS: Array[String] = ["ping", "cmd", "state", "step", "eval", "shot", "log", "quit"]
+const OPS: Array[String] = ["ping", "cmd", "state", "step", "input", "eval", "shot", "log", "quit"]
 ## The most physics ticks one `step` may wait (10 minutes of game time).
 const MAX_STEP := 36000
 const DEFAULT_RADIUS := 60.0
@@ -26,6 +26,19 @@ var ticks := 1
 var radius := DEFAULT_RADIUS
 ## `shot`: the saved picture's size.
 var size := DEFAULT_SHOT
+## `step`: stop early once this Expression (inputs as `eval`) is true.
+var until := ""
+## `step`, `input`: also answer with the state within this radius (0: no).
+var state_radius := 0.0
+## `input`: InputMap actions to press and to let go (held until let go, or
+## for `ticks` when `ticks` > 0; checked against the InputMap by TestBridge).
+var press: Array[String] = []
+var release: Array[String] = []
+## `input`: let go of every action the bridge holds first.
+var release_all := false
+## `input`: the camera's look (yaw, pitch from the rest, rad), when `has_look`.
+var look := Vector2.ZERO
+var has_look := false
 
 
 static func parse(line: String) -> BridgeRequest:
@@ -55,6 +68,26 @@ static func parse(line: String) -> BridgeRequest:
 			r.text = _string(r, d, "expr")
 		"step":
 			r.ticks = _int(r, d, "n", 1, 1, MAX_STEP)
+			if d.has("until"):
+				r.until = _string(r, d, "until")
+			r.state_radius = _state(r, d)
+		"input":
+			r.ticks = _int(r, d, "n", 0, 0, MAX_STEP)
+			r.press = _names(r, d, "press")
+			r.release = _names(r, d, "release")
+			r.release_all = d.get("release_all", false) == true
+			if d.has("look"):
+				var v: Variant = d["look"]
+				if v is Array and (v as Array).size() == 2 and (v[0] is float or v[0] is int) and (v[1] is float or v[1] is int):
+					r.look = Vector2(float(v[0]), float(v[1]))
+					r.has_look = true
+				else:
+					_fail(r, "\"look\" must be [yaw, pitch] in radians")
+			if r.press.is_empty() and r.release.is_empty() and not r.release_all and not r.has_look:
+				_fail(r, "\"input\" needs \"press\", \"release\", \"release_all\" or \"look\"")
+			if r.ticks > 0 and r.press.is_empty():
+				_fail(r, "\"n\" holds the pressed actions that long: give \"press\" too")
+			r.state_radius = _state(r, d)
 		"state":
 			r.radius = _number(r, d, "radius", DEFAULT_RADIUS, 0.0, MAX_RADIUS)
 		"shot":
@@ -105,6 +138,33 @@ static func _number(r: BridgeRequest, d: Dictionary, key: String, default: float
 		_fail(r, "\"%s\" must be a number above %s, at most %s" % [key, lo, hi])
 		return default
 	return float(v)
+
+
+## A list of action names (a single string counts as one).
+static func _names(r: BridgeRequest, d: Dictionary, key: String) -> Array[String]:
+	var out: Array[String] = []
+	if not d.has(key):
+		return out
+	var v: Variant = d[key]
+	if v is String:
+		v = [v]
+	if not v is Array:
+		_fail(r, "\"%s\" must be a list of action names" % key)
+		return out
+	for x: Variant in v:
+		if not x is String or (x as String).is_empty():
+			_fail(r, "\"%s\" must be a list of action names" % key)
+			return []
+		out.append(x)
+	return out
+
+
+## "state": true (the default radius) or a radius; absent or false: 0.
+static func _state(r: BridgeRequest, d: Dictionary) -> float:
+	var v: Variant = d.get("state", false)
+	if v is bool:
+		return DEFAULT_RADIUS if v else 0.0
+	return _number(r, d, "state", 0.0, 0.0, MAX_RADIUS)
 
 
 static func _fail(r: BridgeRequest, message: String) -> void:

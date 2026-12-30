@@ -33,7 +33,8 @@ back as integers.
 | `ping` | | `{ready, game, headless, debug, port, physics_frame}`; `ready` = the local player's body is in loaded terrain |
 | `cmd` | `line` | The console's answer (`DebugConsole.execute`), a string |
 | `state` | `radius` (m, default 60, max 2000) | `tick`, `physics_frame`, `paused`, `server`, `clock` {day, hour, seconds, night, speed}, `player` {kind, type, stage, age_days, ability, pos, heading, grounded, climbing, flying, swimming, resting, asleep, digging, eating, xp, level, motion {mode, vel, speed, yaw, flapping, mantling}, cooldowns {slot: seconds left}}, `vitals` {health/food/water/stamina/energy: [value, max], dead, asleep, exhausted}, `nearby` [other bodies, NPC dragons and animals within `radius`, nearest first, at most 40: {kind, id, type, pos, dist, ...}] |
-| `step` | `n` (1–36000, default 1) | Answers after `n` physics ticks have run: `{physics_frames, tick, ticks}` |
+| `step` | `n` (1–36000, default 1), `until` (Expression), `state` (true or a radius) | Answers after `n` physics ticks have run, or as soon as `until` (inputs as `eval`, checked after each tick) is true: `{physics_frames, tick, ticks[, until_met][, state]}` |
+| `input` | `press`, `release` (InputMap action names), `release_all`, `look` [yaw, pitch rad, pitch 0 = level], `n` (ticks to hold the pressed keys, 0 = until released), `state` | Presses keys as a player would (`Input.action_press`; the PlayerController reads them, for a dragon or a human) and turns the camera; with `n` it runs those ticks, then lets go: `{held[, physics_frames, tick, ticks][, state]}`. An unknown action is an error |
 | `eval` | `expr` | A Godot `Expression` with inputs `main`, `session`, `world`, `dragon`, `body`, `tree`; **debug builds only** (release: error). Objects come back as their string form |
 | `shot` | `w`, `h` (default 640×360) | Waits for a drawn frame, saves it scaled to `out/bridge/shot_<port>_<n>.png`: `{path, w, h}`. Headless: an error |
 | `log` | | `{lines, dropped}`: printed lines and errors since the last `log` (the newest 2000 are kept) |
@@ -62,15 +63,45 @@ game starts at the game's default stage (an egg) unless `-- --start=<stage>`
 is given. Without `--port`, later calls use the last started port. The game's
 output is in `out/game/<port>.log`.
 
-Through MCP (Claude Code reads `.mcp.json` in the project): `game_start`,
-`game_cmd`, `game_state`, `game_step`, `game_eval`, `game_shot` (image
-content), `game_log`, `game_stop`, and `run_scenario` (runs
-`tools/run_scenario.sh <name>` and returns `out/<name>.json` plus the exit
-code).
+Through MCP (Claude Code reads `.mcp.json` in the project): `game_start`
+(`fast`, `lockstep`), `game_cmd`, `game_state`, `game_step` (`until`,
+`state`), `game_input`, `game_eval`, `game_shot` (image content),
+`game_log`, `game_stop`, `run_scenario` (runs `tools/run_scenario.sh <name>`
+and returns `out/<name>.json` plus the exit code), `run_unit_tests`,
+`run_check` and `wiki_check` (below).
+
+## Lockstep and fast time (`feature/mcp-tools`, 2026-12-30)
+
+`tools/game.sh start --lockstep` (`-- --lockstep`): once the game is ready it
+stands paused (`SceneTree.paused`) between requests and runs only for a
+`step` or an `input` with `n`, so nothing happens between two calls.
+`--fast` adds `--fixed-fps 60` (as a FAST scenario): game time then runs as
+fast as the CPU allows during a step (120 ticks: 0.12 s against 2.0 s in
+real time) without racing on while idle. Without lockstep a fast game ran
+whole game days unasked and the dragon starved within two minutes. While
+paused the frame rate is capped at 60 (`IDLE_FPS`) so it does not spin.
+Fast time is for test and cave levels: the full world streams terrain in
+real time (`game_start` refuses `fast` with `seed=`).
+
+Keys: a bridge game counts the mouse as captured, so `bite` and `claw`
+work headless (`PlayerController`, `TestBridge.is_active()`). Writing
+`dragon.input` through `eval` does nothing: the PlayerController rewrites
+it every tick; use `input`.
+
+## MCP tools beyond the bridge
+
+`run_unit_tests` (`select`: one script pattern) returns the passing and
+failing counts and only the failing tests' lines and script errors.
+`run_check` (`scenarios`, `tag`, `jobs`) runs `tools/check.sh` and returns
+its summary lines (each part's PASS/FAIL, FLAKY, HUNG, FAILED, the total);
+the full check needs `full=true`, given only when the owner asked for one.
+`run_scenario` takes `brief=true` for just passed, failures and exit code.
+`wiki_check` runs `tools/wiki.sh --check`. Changes to the MCP server reach
+Claude Code after it reconnects the server (`/mcp`) or restarts.
 
 ## Limits
 
-- Physics runs in real time (60 ticks a second); `step 600` takes 10 s.
+- Without `--fast`, physics runs in real time (60 ticks a second); `step 600` takes 10 s.
 - Only this machine can connect (127.0.0.1); there is no authentication.
   The bridge only exists when `--bridge` is given, so normal play and
   release builds without it are unaffected; `eval` refuses in release builds.

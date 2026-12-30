@@ -9,7 +9,7 @@ How DragonLife is tested, and why it is set up this way. The decisions behind it
 | Unit tests | Rule classes, no scene tree (GUT, `tests/unit/`) | `tools/test.sh` (`-gselect=<file>` for one) | ~9 s, 4 shards |
 | Scenarios | A real game, headless, driven by a script (`tests/scenarios/`) | `tools/run_scenario.sh <name>` | 3–5 s on a test level with FAST; 20–180 s on the full world |
 | Multiplayer | 1 server + 3 bots | `tools/run_mp_test.sh` | ~6 min |
-| Live game | One persistent game Claude (or you) can query and drive | `tools/game.sh`, MCP tools | — |
+| Live game | One persistent game Claude (or you) can query and drive with keys | `tools/game.sh` (`--fast`), MCP tools | 120 ticks in 0.12 s with `--fast` |
 | Pictures | Scenarios with a real renderer | `tools/screenshot.sh <name>`, `--tag visual` | — |
 
 ## Checks
@@ -45,7 +45,15 @@ tools/game.sh step 120
 tools/game.sh stop
 ```
 
-Claude Code can use the same through the MCP server in `.mcp.json` (`game_start`, `game_cmd`, `game_state`, ...). Turn a probe that found something into a scenario or a unit test.
+Claude Code uses the same through the MCP server in `.mcp.json`, and only that way (a PreToolUse hook, `.claude/settings.json` → `tools/mcp/bash_guard.py`, refuses the test scripts and `game.sh` in Claude's Bash and names the MCP tool to use; `--selftest` checks its 20 cases; escape hatch `DRAGONLIFE_BASH_TESTS=1` when the server is not connected): `game_start` with `fast=true` on a test level (paused between calls, fast game time), `game_input` to press keys and turn the camera (`{"press": ["move_forward"], "n": 120, "state": true}`), `game_step` with `until` (`"dragon.is_grounded()"`), `game_state`, `game_cmd`, `game_eval`. The tests too: `run_check` (quick or core check), `run_unit_tests`, `run_scenario`, `wiki_check`, each returning a short summary instead of the whole log. Turn a probe that found something into a scenario or a unit test.
+
+```
+tools/game.sh start --fast -- --start=adult
+tools/game.sh input '{"press": ["flap"]}'
+tools/game.sh step 600 "dragon.motion.mode == 1"
+tools/game.sh input '{"release_all": true, "press": ["move_forward"], "n": 180, "state": 10}'
+tools/game.sh stop
+```
 
 ## Disk
 

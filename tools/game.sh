@@ -2,12 +2,15 @@
 # One persistent game for Claude (or you) to drive through the live-game
 # bridge (docs/design/test_bridge.md). Every request prints one JSON line.
 #
-#   tools/game.sh start [--testlevel|--cavelevel=<n>|--seed=<n>] [--windowed] [--port=<p>] [-- <more game args>]
+#   tools/game.sh start [--testlevel|--cavelevel=<n>|--seed=<n>] [--windowed] [--fast|--lockstep] [--port=<p>] [-- <more game args>]
 #       Starts the game in the background (headless unless --windowed; the
 #       flat test level by default; never saves) and waits until the player
 #       is in a loaded world. Log: out/game/<port>.log.
-#   tools/game.sh [--port=<p>] cmd "<console line>" | state [radius] | step <n>
-#       | eval "<expression>" | shot [w h] | log | ping | stop
+#       --lockstep: once ready, the game stands paused between requests and
+#       runs only for `step` and held `input`. --fast: lockstep with fast
+#       game time (--fixed-fps 60, as a FAST scenario); test levels only.
+#   tools/game.sh [--port=<p>] cmd "<console line>" | state [radius] | step <n> [until]
+#       | input '<json fields>' | eval "<expression>" | shot [w h] | log | ping | stop
 # Without --port the port of the last `start` is used (else 24600).
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 DIR="$OUT/game"
@@ -15,7 +18,7 @@ mkdir -p "$DIR"
 CLIENT=(python3 "$ROOT/tools/mcp/game_bridge.py")
 PORT=""
 if [[ "${1:-}" == --port=* ]]; then PORT="${1#--port=}"; shift; fi
-OP="${1:?usage: tools/game.sh start|cmd|state|step|eval|shot|log|ping|stop ...}"; shift
+OP="${1:?usage: tools/game.sh start|cmd|state|step|input|eval|shot|log|ping|stop ...}"; shift
 
 alive() { [[ -f "$DIR/$1.pid" ]] && kill -0 "$(cat "$DIR/$1.pid")" 2>/dev/null; }
 
@@ -24,10 +27,14 @@ if [[ "$OP" == "start" ]]; then
 	LEVEL=(--testlevel)
 	HEADLESS=(--headless)
 	EXTRA=()
+	ENGINE=()
+	LOCK=()
 	while [[ $# -gt 0 ]]; do
 		case "$1" in
 			--testlevel|--cavelevel*|--seed=*) LEVEL=("$1") ;;
 			--windowed) HEADLESS=() ;;
+			--fast) ENGINE=(--fixed-fps 60); LOCK=(--lockstep) ;;
+			--lockstep) LOCK=(--lockstep) ;;
 			--port=*) PORT="${1#--port=}" ;;
 			--) shift; EXTRA=("$@"); break ;;
 			*) echo "unknown start option: $1" >&2; exit 2 ;;
@@ -40,7 +47,7 @@ if [[ "$OP" == "start" ]]; then
 	fi
 	ensure_import
 	LOG="$DIR/$PORT.log"
-	nohup "$GODOT" "${HEADLESS[@]}" --path "$ROOT" -- --bridge="$PORT" "${LEVEL[@]}" --nosave "${EXTRA[@]}" \
+	nohup "$GODOT" "${HEADLESS[@]}" "${ENGINE[@]}" --path "$ROOT" -- --bridge="$PORT" "${LOCK[@]}" "${LEVEL[@]}" --nosave "${EXTRA[@]}" \
 		>"$LOG" 2>&1 </dev/null &
 	echo $! >"$DIR/$PORT.pid"
 	echo "$PORT" >"$DIR/port"
@@ -69,7 +76,7 @@ case "$OP" in
 		if alive "$PORT"; then kill "$(cat "$DIR/$PORT.pid")" 2>/dev/null || true; fi
 		rm -f "$DIR/$PORT.pid"
 		;;
-	cmd|state|step|eval|shot|log|ping)
+	cmd|state|step|input|eval|shot|log|ping)
 		exec "${CLIENT[@]}" --port="$PORT" "$OP" "$@"
 		;;
 	*) echo "unknown op: $OP" >&2; exit 2 ;;

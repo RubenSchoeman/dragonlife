@@ -3,7 +3,11 @@
 
 Standard library only. Used by tools/game.sh and tools/mcp/dragonlife_mcp.py.
 
-    game_bridge.py [--port=N] ping|state [radius]|cmd <line>|step <n>|eval <expr>|shot [w h]|log|quit
+    game_bridge.py [--port=N] ping|state [radius]|cmd <line>|step <n> [until-expr]
+                   |input '<json fields>'|eval <expr>|shot [w h]|log|quit
+
+`input` takes the request's fields as JSON, e.g.
+    input '{"press": ["move_forward"], "n": 120, "state": true}'
 
 Prints the reply JSON line; exit 0 when the reply has "ok": true, 1 when the
 game answered with an error, 3 when it could not be reached.
@@ -59,7 +63,15 @@ def build(op, args):
     if op == "eval":
         return {"op": op, "expr": " ".join(args)}
     if op == "step":
-        return {"op": op, "n": int(args[0]) if args else 1}
+        req = {"op": op, "n": int(args[0]) if args else 1}
+        if len(args) > 1:
+            req["until"] = " ".join(args[1:])
+        return req
+    if op == "input":
+        fields = json.loads(" ".join(args)) if args else {}
+        if not isinstance(fields, dict):
+            raise ValueError("input takes a JSON object of fields")
+        return dict(fields, op=op)
     if op == "shot":
         return {"op": op, "w": int(args[0]), "h": int(args[1])} if len(args) >= 2 else {"op": op}
     raise ValueError("unknown op %s" % op)
@@ -77,7 +89,7 @@ def main(argv):
     except (ValueError, IndexError) as e:
         print(e, file=sys.stderr)
         return 2
-    timeout = step_timeout(req["n"]) if req["op"] == "step" else 30.0
+    timeout = step_timeout(int(req.get("n", 0))) if req["op"] in ("step", "input") else 30.0
     try:
         reply = request(port, req, timeout)
     except BridgeError as e:
