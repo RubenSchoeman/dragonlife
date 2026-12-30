@@ -151,5 +151,7 @@ both scripts in Claude's Bash now.
 - A saved probe replays requests only: game time that passed between them
   without lockstep, and anything done by hand in a windowed game, is not in
   it. `game_shot` waits for a drawn frame, so it needs a windowed game in
-  real time (not lockstep). The full check in one `run_check` call (an
-  hour) is untested.
+  real time (not lockstep). The full check in one `run_check full=true`
+  call works (2026-12-30: 585 s, about 10 min), but the summary is cut at
+  60 lines: with 158 parts the PASS lines fill it and the FLAKY, HUNG and
+  Total lines are lost; read `out/run/*.result` and `out/check_times.csv`.
