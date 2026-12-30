@@ -32,6 +32,10 @@ Vines: the `vine_tree` mesh (vine oak, vine cypress) hangs 11 vines from the cro
 
 The old kinds were thinned as the new ones came in, so a forest has about as many trees as before.
 
+## Fire
+
+Owner rule (2026-12-30): all trees can catch fire and have a charred version. Every kind leaves its own bare black wood (`FloraMeshes.build_charred`; oak, swamp tree, willow and the vine trees share one). See `abilities.md`, "Wildfire". Redwoods first could not be lit from the ground (a breath had to meet a tree's middle, 20 m up); now it may meet it anywhere up the trunk.
+
 ## A redwood is a big scale, not a special case
 
 Its mesh is 9 m tall and drawn at scale 4.5–7.5, so its trunk (0.4 m × scale: 1.8–3 m radius) fits the rules every trunk follows: clinging, shots stopping at it, fire. Two things had to know about big trees: `FloraFinder.MAX_TREE_SCALE` (how far over a cell's edge a shot looks for trunks) and `FloraScatter._trunk_extra` (trees over scale 3 keep further off roads).
@@ -53,4 +57,4 @@ The cost is draw calls (one MultiMesh per kind per 64 m cell: 444 → 968 at 640
 
 ## Tests
 
-Units `test_flora_meshes` (every kind has a mesh, under 240 triangles, two or more trees per biome), `test_biome_set`. Scenario `tree_types`: the test level's arboretum has one of each, and an adult climbs the redwood's 39 m of trunk and perches; with a renderer, a picture of each. `tree_distance -- --biome=redwood` measures.
+Units `test_flora_meshes` (every kind has a mesh, under 240 triangles, two or more trees per biome), `test_biome_set`. Scenario `tree_fire`: a dragon breathes on one of every kind of tree until it burns, and each leaves its charred wood. Scenario `tree_types`: the test level's arboretum has one of each, and an adult climbs the redwood's 39 m of trunk and perches; with a renderer, a picture of each. `tree_distance -- --biome=redwood` measures.

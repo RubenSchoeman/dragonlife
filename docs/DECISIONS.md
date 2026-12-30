@@ -1526,3 +1526,4 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 - Redwoods are ordinary flora at a big scale (4.5–7.5), so climbing, shots and fire work unchanged.
 - Vines are part of the tree's mesh: no sway, no climbing. Cheap (under 240 triangles a tree).
 - Old kinds thinned, so tree counts stay about the same. More kinds mean more draw calls: +0.3 ms a frame at the default 640 m, +3.6 ms at 3072 m; accepted for now.
+- All trees burn and char (owner rule 2026-12-30): one charred mesh per mesh kind, drawn as one MultiMesh per kind of tree burnt; the breath test meets a tree at the height the breath passes its trunk, at most 4.5 m wide, instead of at its middle.

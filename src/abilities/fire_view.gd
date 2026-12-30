@@ -1,8 +1,8 @@
 class_name FireView
 extends Node3D
 ## Draws the wildfires (client): every flame in one MultiMesh, the smoke over
-## burning trees in another, charred trunks where trees burnt down in a
-## third. Flames flicker, grow and die down in their shader (each instance
+## burning trees in another, and the charred wood each kind of tree leaves
+## (FloraMeshes.build_charred) in one per kind. Flames flicker, grow and die down in their shader (each instance
 ## carries its start and end time), so a frame costs one uniform; the
 ## buffers are rebuilt only when the server's fire list changes. Burnt plants
 ## are hidden in the FloraLayer. When it is dark, a small pool of shadowless
@@ -62,7 +62,14 @@ var burnt_feet := PackedVector3Array()
 var _clock := 0.0
 var _flames: MultiMeshInstance3D
 var _smoke: MultiMeshInstance3D
-var _char: MultiMeshInstance3D
+## Felled trees: logs, one mesh for all kinds.
+var _logs: MultiMeshInstance3D
+var _char_material: StandardMaterial3D
+## Charred trees standing: flora id -> MultiMeshInstance3D (made when the
+## first of its kind burns down).
+var _char := {}
+## Burnt trees' feet -> which way they stood (rad).
+var _char_yaw := {}
 var _flame_material: ShaderMaterial
 var _smoke_material: ShaderMaterial
 var _lights: Array[OmniLight3D] = []
@@ -89,12 +96,12 @@ func _ready() -> void:
 	_smoke_material.shader.code = SMOKE_SHADER
 	_flames = _layer(_flame_mesh(), _flame_material, true)
 	_smoke = _layer(_puff_mesh(), _smoke_material, true)
-	var char_material := StandardMaterial3D.new()
-	char_material.vertex_color_use_as_albedo = true
-	char_material.roughness = 1.0
-	char_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_char = _layer(_trunk_mesh(), char_material, false)
-	_char.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_char_material = StandardMaterial3D.new()
+	_char_material.vertex_color_use_as_albedo = true
+	_char_material.roughness = 1.0
+	_char_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_logs = _layer(_trunk_mesh(), _char_material, false)
+	_logs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for i in FireLightRules.MAX_LIGHTS:
 		var light := OmniLight3D.new()
 		light.light_color = FireLightRules.COLOR
@@ -196,7 +203,7 @@ func set_state(records: Array, burnt: Array) -> void:
 		feet.append(b[0])
 		var def := ContentRegistry.get_def("flora", StringName(b[2])) as FloraDef
 		if def != null and def.climbable:
-			trunks.append([b[0], float(b[1]), def.trunk_height, (b as Array).size() > 3 and bool(b[3])])
+			trunks.append([b[0], float(b[1]), def, (b as Array).size() > 3 and bool(b[3])])
 	if feet != burnt_feet:
 		burnt_feet = feet
 		_rebuild_char(trunks)
@@ -216,8 +223,17 @@ func flame_count() -> int:
 	return _flames.multimesh.instance_count if _flames != null else 0
 
 
+## Charred trees and felled logs drawn right now (for tests).
 func char_count() -> int:
-	return _char.multimesh.instance_count if _char != null else 0
+	var n := _logs.multimesh.instance_count if _logs != null else 0
+	for id: StringName in _char:
+		n += charred_of(id)
+	return n
+
+
+## Charred trees of kind `id` drawn standing right now (for tests).
+func charred_of(id: StringName) -> int:
+	return (_char[id] as MultiMeshInstance3D).multimesh.instance_count if _char.has(id) else 0
 
 
 func _rebuild_flames() -> void:
@@ -239,20 +255,40 @@ func _rebuild_flames() -> void:
 
 
 func _rebuild_char(trunks: Array) -> void:
-	var buf := PackedFloat32Array()
+	var layer: FloraLayer = session.world.flora_layer if session != null and session.world != null else null
+	var logs := PackedFloat32Array()
+	var by_kind := {}  # flora id -> instance buffer
+	var yaws := {}
 	for t: Array in trunks:
 		var foot: Vector3 = t[0]
 		var scale: float = t[1]
-		var h: float = t[2] * scale * 0.85
+		var def: FloraDef = t[2]
 		var a := foot.x * 1.7 + foot.z * 0.9  # a fixed twist per trunk
-		if t.size() > 3 and t[3]:
-			_append_log(buf, foot, scale, h, a)
+		if t[3]:
+			_append_log(logs, foot, scale, def.trunk_height * scale * 0.85, a)
 			continue
-		var c := cos(a) * scale
-		var sn := sin(a) * scale
-		buf.append_array([c, 0.0, sn, foot.x, 0.0, h, 0.0, foot.y - 0.2, -sn, 0.0, c, foot.z,
+		# As the tree stood (still drawn now, set_burnt comes after this).
+		var yaw: float = _char_yaw.get(foot, NAN)
+		if is_nan(yaw) and layer != null:
+			yaw = layer.yaw_at(foot)
+		if is_nan(yaw):
+			yaw = a
+		yaws[foot] = yaw
+		var c := cos(yaw) * scale
+		var sn := sin(yaw) * scale
+		var buf: PackedFloat32Array = by_kind.get(def.id, PackedFloat32Array())
+		buf.append_array([c, 0.0, sn, foot.x, 0.0, scale, 0.0, foot.y, -sn, 0.0, c, foot.z,
 				0.0081, 0.0064, 0.0049, 1.0, 0.0, 0.0, 0.0, 0.0])
-	_fill(_char.multimesh, buf, trunks.size())
+		by_kind[def.id] = buf  # packed arrays are copied: put it back
+		if not _char.has(def.id):
+			var node := _layer(FloraMeshes.build_charred(def), _char_material, false)
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			_char[def.id] = node
+	_char_yaw = yaws
+	_fill(_logs.multimesh, logs, logs.size() / 20)
+	for id: StringName in _char:
+		var buf: PackedFloat32Array = by_kind.get(id, PackedFloat32Array())
+		_fill((_char[id] as MultiMeshInstance3D).multimesh, buf, buf.size() / 20)
 
 
 ## A knocked-down tree: a bark-brown log from its foot, fallen downhill
@@ -349,7 +385,7 @@ static func _puff_mesh() -> ArrayMesh:
 	return st.commit()
 
 
-## A charred trunk: a tapered six-sided post 1 m high with a broken top.
+## A felled log: a tapered six-sided post 1 m high with a broken top.
 static func _trunk_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

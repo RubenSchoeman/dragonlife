@@ -29,6 +29,9 @@ const GROUND_LIGHT_PER_SECOND := 0.35
 ## Chance per breath hit pass (10 a second) that a fully flammable plant in
 ## the cone catches.
 const BREATH_LIGHT := 0.35
+## The widest (m) a plant counts for a breath: a giant is not lit from well
+## beside its trunk.
+const BREATH_WIDEST := 4.5
 ## Touching a fire: damage a second, then burning for a while after.
 const CONTACT_DPS := 12.0
 const AFTER_BURN_DPS := 4.0
@@ -98,6 +101,18 @@ static func plant_radius(def: FloraDef, scale: float) -> float:
 ## How high a burning plant's flames reach over its foot (m).
 static func plant_height(def: FloraDef, scale: float) -> float:
 	return (def.trunk_height + 1.0) * scale if def.climbable else 1.2 * scale
+
+
+## The part of a plant at `foot` a breath from `origin` along `dir` must meet
+## to light it: a tree anywhere up its trunk (where the breath passes it), so
+## a giant catches at its foot and in its crown alike; a bush at its middle.
+static func breath_target(def: FloraDef, scale: float, foot: Vector3, origin: Vector3, dir: Vector3) -> Vector3:
+	var height := plant_height(def, scale)
+	if not def.climbable:
+		return foot + Vector3.UP * 0.5 * height
+	var flat := Vector2(foot.x - origin.x, foot.z - origin.z).length()
+	var y := origin.y + dir.y * flat / maxf(Vector2(dir.x, dir.z).length(), 0.2)
+	return Vector3(foot.x, clampf(y, foot.y + minf(0.5, height), foot.y + height), foot.z)
 
 
 ## Chance in `dt` seconds that a fire at `dist` m lights a plant of

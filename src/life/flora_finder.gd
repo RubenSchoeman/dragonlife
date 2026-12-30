@@ -72,7 +72,9 @@ func nearest_trunk(point: Vector3, reach: float) -> Dictionary:
 
 
 ## Every plant whose base is within `radius` of `point` (3D): [{"key", "def", "position", "scale"}].
-func within(point: Vector3, radius: float) -> Array[Dictionary]:
+## `trunks`: a tree counts from the nearest point of its trunk, not its foot
+## (a dragon at a redwood's crown is 40 m over its foot).
+func within(point: Vector3, radius: float, trunks := false) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if _defs.is_empty():
 		return out
@@ -85,9 +87,11 @@ func within(point: Vector3, radius: float) -> Array[Dictionary]:
 			var plants := _cell(cell)
 			for id: StringName in plants:
 				var arr: PackedFloat32Array = plants[id]
+				var tall: float = flora.get_by_id(id).trunk_height if trunks and flora.get_by_id(id).climbable else 0.0
 				for i in range(0, arr.size(), FloraScatter.STRIDE):
 					var base := Vector3(arr[i], arr[i + 1], arr[i + 2])
-					if arr[i + 4] <= 0.0 or base.distance_squared_to(point) > radius * radius:
+					var near := base + Vector3.UP * clampf(point.y - base.y, 0.0, tall * arr[i + 4])
+					if arr[i + 4] <= 0.0 or near.distance_squared_to(point) > radius * radius:
 						continue
 					if edit_log != null and edit_log.is_dug(base, -FloraLayer.DUG_MARGIN):
 						continue

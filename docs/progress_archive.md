@@ -8,6 +8,7 @@ Merged into `staging` by pull request (number to add). Owner: "Lets add more tre
 
 - [x] Redwood forest biome (about 4 % of the world, cut out of the forest; old saves load), with the elder redwood as its ancient tree.
 - [x] 16 kinds of tree, two or more new ones per biome; vines on the vine oak and vine cypress, a curtain of strands on the willow; 11 new mesh kinds.
+- [x] Owner, before the merge: "First make sure that all tress can catch fire and has a charred version." Every kind of tree leaves its own charred wood (was one plain post for all); a breath lights a tree anywhere up its trunk (redwoods could not be lit from the ground); ember tree flammability 0.1 → 0.3; scenario `tree_fire`.
 - [x] Test level arboretum and scenario `tree_types`; `flora` also visits the redwoods; `tree_distance -- --biome=<id>`.
 - Checked: 1615 unit tests; `tree_types`, `tree_kinds`, `tree_nest`, `ancient_tree`, `dragon_climb`, `cat_climb`, `wildfire`, `flora`, `biomes`, `grass`, `ambience`, `save_reload`, `ability_fire`, `fauna_spawn`, `world_effects`, `mp`; `--tag smoke`; pictures of every kind and biome looked at. No full check run (suggested: biomes changed).
 

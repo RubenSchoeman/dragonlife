@@ -171,6 +171,117 @@ static func build(def: FloraDef) -> ArrayMesh:
 	return st.commit()
 
 
+## What is left of a tree of this kind after a fire: its bare wood, leaves
+## and vines gone, broken off at the top. Shades of white: the drawer gives
+## the black (FireView). Null for plants that leave nothing (bushes, reeds).
+static func build_charred(def: FloraDef) -> ArrayMesh:
+	if not def.climbable:
+		return null
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0xFFFFFFFF)
+	var wood := Color.WHITE
+	match def.kind:
+		&"redwood":
+			_prism(st, Vector3.ZERO, Vector3(0.0, 0.8, 0.0), 0.46, 0.38, 7, wood)
+			_prism(st, Vector3(0.0, 0.8, 0.0), Vector3(0.0, 6.6, 0.0), 0.38, 0.17, 7, wood)
+			_splinters(st, Vector3(0.0, 6.6, 0.0), 0.17)
+			_stubs(st, 3.6, 6.2, 9, 0.85, 0.09)
+		&"conifer":
+			_prism(st, Vector3.ZERO, Vector3(0.0, 5.6, 0.0), 0.28, 0.08, 5, wood)
+			_splinters(st, Vector3(0.0, 5.6, 0.0), 0.08)
+			_stubs(st, 1.4, 5.0, 8, 0.9, 0.07)
+		&"spruce":
+			_prism(st, Vector3.ZERO, Vector3(0.0, 6.0, 0.0), 0.26, 0.06, 5, wood)
+			_splinters(st, Vector3(0.0, 6.0, 0.0), 0.06)
+			_stubs(st, 0.9, 5.4, 11, 0.7, 0.06)
+		&"snag":
+			# Burnt once already: only a broken half is left.
+			_prism(st, Vector3.ZERO, Vector3(0.05, 3.2, 0.0), 0.3, 0.17, 5, wood)
+			_splinters(st, Vector3(0.05, 3.2, 0.0), 0.17)
+			_stubs(st, 1.8, 2.8, 3, 0.5, 0.07)
+		&"birch":
+			_prism(st, Vector3.ZERO, Vector3(0.0, 4.3, 0.0), 0.2, 0.09, 5, wood)
+			_splinters(st, Vector3(0.0, 4.3, 0.0), 0.09)
+			_limbs(st, 2.6, 4, 0.75, 1.1, 0.06)
+		&"columnar":
+			_prism(st, Vector3.ZERO, Vector3(0.0, 5.2, 0.0), 0.24, 0.07, 5, wood)
+			_splinters(st, Vector3(0.0, 5.2, 0.0), 0.07)
+			_limbs(st, 1.7, 6, 0.45, 1.4, 0.06)
+		&"dome":
+			_prism(st, Vector3.ZERO, Vector3(0.0, 2.0, 0.0), 0.34, 0.26, 5, wood)
+			for tip: Vector3 in [Vector3(0.9, 3.5, 0.3), Vector3(-0.8, 3.6, -0.3)]:
+				_prism(st, Vector3(0.0, 1.9, 0.0), tip, 0.2, 0.1, 4, wood)
+				_prism(st, tip * 0.98, tip + Vector3(tip.x * 0.5, 0.8, -tip.z), 0.1, 0.02, 3, wood.darkened(0.1))
+				_prism(st, tip * 0.98, tip + Vector3(-tip.x * 0.3, 0.9, tip.z * 1.5), 0.09, 0.02, 3, wood)
+		&"umbrella":
+			_prism(st, Vector3.ZERO, Vector3(0.0, 2.6, 0.0), 0.28, 0.2, 5, wood)
+			for i in 3:
+				var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 3.0 + 0.4)
+				var tip := out * 1.5 + Vector3(0.0, 4.1, 0.0)
+				_prism(st, Vector3(0.0, 2.5, 0.0), tip, 0.15, 0.08, 4, wood)
+				_prism(st, tip, tip + out.rotated(Vector3.UP, 0.6) * 0.8 + Vector3(0.0, 0.25, 0.0), 0.07, 0.02, 3, wood)
+				_prism(st, tip, tip + out.rotated(Vector3.UP, -0.7) * 0.7 + Vector3(0.0, 0.35, 0.0), 0.07, 0.02, 3, wood)
+		&"joshua":
+			_prism(st, Vector3.ZERO, Vector3(0.0, 2.2, 0.0), 0.3, 0.24, 5, wood)
+			var ends: Array[Vector3] = [Vector3(0.1, 3.7, 0.0), Vector3(1.1, 3.0, 0.4), Vector3(-1.0, 3.2, 0.3), Vector3(-0.1, 2.9, -1.0)]
+			for i in ends.size():
+				_prism(st, Vector3(0.0, 1.7 + 0.12 * i, 0.0), ends[i], 0.18, 0.12, 4, wood)
+				_splinters(st, ends[i], 0.12)
+		&"mangrove":
+			for i in 6:
+				var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 6.0 + 0.3 * (i % 2))
+				_prism(st, out * (1.0 + 0.25 * (i % 2)) + Vector3(0.0, -0.4, 0.0), Vector3(0.0, 1.5 + 0.15 * (i % 2), 0.0), 0.07, 0.11, 4, wood)
+			_prism(st, Vector3(0.0, 0.9, 0.0), Vector3(0.0, 3.2, 0.0), 0.24, 0.12, 5, wood)
+			_splinters(st, Vector3(0.0, 3.2, 0.0), 0.12)
+			_limbs(st, 2.3, 4, 1.0, 0.9, 0.09)
+		&"palm":
+			# The leaning trunk, its head of leaves gone.
+			_prism(st, Vector3.ZERO, Vector3(0.5, 2.6, 0.0), 0.24, 0.2, 5, wood)
+			_prism(st, Vector3(0.5, 2.6, 0.0), Vector3(1.1, 4.3, 0.0), 0.2, 0.15, 5, wood)
+			_splinters(st, Vector3(1.1, 4.3, 0.0), 0.15)
+		&"dead_tree":
+			_prism(st, Vector3.ZERO, Vector3(0.2, 3.2, 0.0), 0.32, 0.18, 5, wood)
+			_splinters(st, Vector3(0.2, 3.2, 0.0), 0.18)
+			_prism(st, Vector3(0.1, 2.4, 0.0), Vector3(0.8, 3.15, 0.2), 0.13, 0.07, 4, wood)
+			_prism(st, Vector3(0.15, 2.9, 0.0), Vector3(-0.5, 3.45, -0.4), 0.12, 0.07, 4, wood)
+		_:  # broadleaf, vine_tree, willow: a thick trunk and bare limbs
+			_prism(st, Vector3.ZERO, Vector3(0.0, 3.6, 0.0), 0.38, 0.22, 5, wood)
+			_splinters(st, Vector3(0.0, 3.6, 0.0), 0.22)
+			_limbs(st, 2.6, 5, 1.5, 1.5, 0.14)
+	st.generate_normals()
+	return st.commit()
+
+
+## Charred wood: the jagged top of a trunk broken off at `at`, `radius` thick.
+static func _splinters(st: SurfaceTool, at: Vector3, radius: float) -> void:
+	for i in 3:
+		var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 3.0) * radius * 0.5
+		_prism(st, at + out - Vector3(0.0, radius * 0.5, 0.0), at + out * 1.3 + Vector3(0.0, radius * (1.6 + 0.9 * i), 0.0), radius * 0.62, 0.0, 4, Color.WHITE)
+
+
+## Charred wood: `count` short drooping branch stubs round a straight trunk
+## between two heights, `length` long at the bottom and less higher up.
+static func _stubs(st: SurfaceTool, from_y: float, to_y: float, count: int, length: float, radius: float) -> void:
+	for i in count:
+		var k := float(i) / maxi(count - 1, 1)
+		var out := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i)
+		var y := lerpf(from_y, to_y, k)
+		_prism(st, Vector3(0.0, y, 0.0), out * length * (1.0 - 0.6 * k) + Vector3(0.0, y - 0.15, 0.0), radius, radius * 0.3, 3, Color.WHITE.darkened(0.08 * (i % 3)))
+
+
+## Charred wood: `count` bare limbs rising from the trunk from `from_y` up,
+## each reaching `out_by` m out and `up` m up, with a twig.
+static func _limbs(st: SurfaceTool, from_y: float, count: int, out_by: float, up: float, radius: float) -> void:
+	for i in count:
+		var out := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i + 0.3)
+		var y := from_y + 0.22 * i
+		var tip := out * out_by * (1.0 - 0.1 * i) + Vector3(0.0, y + up, 0.0)
+		var root := Vector3(0.0, y, 0.0)
+		_prism(st, root, tip, radius, radius * 0.35, 4, Color.WHITE)
+		_prism(st, root.lerp(tip, 0.6), root.lerp(tip, 0.6) + out.rotated(Vector3.UP, 0.9) * out_by * 0.4 + Vector3(0.0, up * 0.35, 0.0), radius * 0.5, 0.01, 3, Color.WHITE.darkened(0.1))
+
+
 ## True for kinds made of single flat triangles, which must be drawn two-sided.
 static func is_two_sided(kind: StringName) -> bool:
 	return kind == &"palm" or kind == &"reed"

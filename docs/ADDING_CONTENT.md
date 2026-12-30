@@ -63,7 +63,7 @@ A biome can only reuse the land shapes the generator makes. A new land shape nee
 
 The test level's arboretum (`TestLevelShape.PLANTS`, scenario `tree_types`) is the place to look at a new tree.
 
-Then give it a density in one or more biomes' `flora` table. A new *shape* of plant needs a new `kind` in `src/world/flora_meshes.gd`.
+Then give it a density in one or more biomes' `flora` table. A new *shape* of plant needs a new `kind` in `src/world/flora_meshes.gd`; a tree also its charred wood in `build_charred`, and every tree a `flammability` of at least 0.2 (owner rule: all trees burn and char; checked by `test_flora_meshes`).
 
 Changing densities or adding flora changes where plants stand in existing worlds (plants are not saved; they are recomputed from the seed).
 

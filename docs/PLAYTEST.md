@@ -73,6 +73,7 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 - [ ] Walk into a redwood holding **W**: you climb nearly to its tip and perch.
 - [ ] `findbiome swamp` and `findbiome forest`: do the vines on the vine cypresses and vine oaks, and the willows, read as vines?
 - [ ] Look round every other biome (`findbiome plains`, `desert`, `coast`, `snow`, `volcanic`): are there too many or too few of any new tree, any colour that does not fit (red maples, pink cherries, ember trees)?
+- [ ] As a fire dragon, burn some trees in each biome: every kind catches, and its charred version looks like that tree burnt down. Light a redwood from the ground and from the air.
 - [ ] An old save loads, with castles, nests and ancient trees where they were.
 - [ ] Frame rate in a redwood forest, also with the tree distance option turned up.
 

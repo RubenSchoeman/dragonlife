@@ -497,3 +497,21 @@ func test_plants_standing_in_burning_grass_always_catch() -> void:
 		f.light_ground(Vector3.ZERO, 0.0, f.new_blaze())
 		_run(f, 0.0, FireRules.CATCH_SECONDS + FireRules.SPREAD_EVERY + 0.5)
 		assert_true(f.is_burning("t0"), "seed %d: a bush inside the flames caught" % seed)
+
+
+func test_a_breath_lights_a_giant_at_its_foot_and_in_its_crown() -> void:
+	# A redwood's middle is 20 m up: judged by it, no breath from the ground
+	# could light one (owner request 2026-12-30: all trees can catch fire).
+	var ab := AbilityDef.load_by_id(&"fire_breath")
+	var tree := ContentRegistry.get_def("flora", &"redwood") as FloraDef
+	var foot := Vector3(0.0, 10.0, 0.0)
+	var scale := 6.0
+	for y: float in [12.0, 30.0, 48.0]:
+		var origin := Vector3(0.0, y, 8.0)
+		var at := FireRules.breath_target(tree, scale, foot, origin, Vector3.FORWARD)
+		assert_true(AbilityRules.in_cone(ab, origin, Vector3.FORWARD, at, 1.0), "level at %.0f m" % y)
+		assert_false(AbilityRules.in_cone(ab, origin, Vector3.BACK, at, 1.0), "not behind it")
+	var over := Vector3(0.0, 100.0, 8.0)
+	var top := FireRules.breath_target(tree, scale, foot, over, Vector3.FORWARD)
+	assert_almost_eq(top.y, foot.y + FireRules.plant_height(tree, scale), 0.01, "no higher than its top")
+	assert_false(AbilityRules.in_cone(ab, over, Vector3.FORWARD, top, 1.0), "flying far over it")

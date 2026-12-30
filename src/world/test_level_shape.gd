@@ -18,7 +18,7 @@ extends TerrainShape
 ##   far east DESERT: a patch where fire dragons may nest
 ##   north-east GARDEN: a few of each plant; north-west a lone oak
 ##   1 km south GROVE: pines and bushes to burn
-##   1 km south-west ARBORETUM: one of each newer kind of tree
+##   1 km south-west ARBORETUM: one of each kind of tree
 ## TerrainGraphBuilder makes the same shape for the voxels; change both.
 
 ## The world seed that means the test level.
@@ -139,7 +139,7 @@ const PLANTS: Array[Dictionary] = [
 	{"id": &"bush", "at": Vector2(44.0, 1000.0), "scale": 1.0},
 	{"id": &"bush", "at": Vector2(48.0, 1004.0), "scale": 1.0},
 	# The arboretum (scenario tree_types), 1 km south-west, past the trees'
-	# draw distance: one of each newer kind of tree, 24 m apart in two rows.
+	# draw distance: one of each kind of tree, 24 m apart in three rows.
 	{"id": &"redwood", "at": Vector2(-600.0, 900.0), "scale": 6.0},
 	{"id": &"maple", "at": Vector2(-576.0, 900.0), "scale": 1.9},
 	{"id": &"vine_oak", "at": Vector2(-552.0, 900.0), "scale": 2.4},
@@ -156,6 +156,11 @@ const PLANTS: Array[Dictionary] = [
 	{"id": &"frost_birch", "at": Vector2(-480.0, 940.0), "scale": 1.6},
 	{"id": &"charred_pine", "at": Vector2(-456.0, 940.0), "scale": 2.15},
 	{"id": &"ember_tree", "at": Vector2(-432.0, 940.0), "scale": 1.5},
+	# (the older kinds that stand nowhere else here)
+	{"id": &"palm", "at": Vector2(-600.0, 980.0), "scale": 1.75},
+	{"id": &"snow_pine", "at": Vector2(-576.0, 980.0), "scale": 1.85},
+	{"id": &"swamp_tree", "at": Vector2(-552.0, 980.0), "scale": 1.8},
+	{"id": &"dead_tree", "at": Vector2(-528.0, 980.0), "scale": 1.8},
 ]
 ## Ancient trees, one of each kind, one per AncientTreeSites cell (1024 m):
 ## the great oak first and nearest, the others in a row east of it. All are

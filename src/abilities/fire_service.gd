@@ -137,11 +137,11 @@ func breath(d: Dragon, ab: AbilityDef, origin: Vector3, dir: Vector3) -> void:
 			hit = ground_hit(origin, low, ab.reach)
 	if hit != Vector3.INF and _world.shape.water_depth_at(hit.x, hit.z) <= 0.0:
 		field.light_ground(hit, now, blaze)
-	for plant in _finder.within(origin, ab.reach + 2.0):
+	for plant in _finder.within(origin, ab.reach + 2.0, true):
 		var def: FloraDef = plant["def"]
 		var scale := float(plant["scale"])
-		var at: Vector3 = plant["position"] + Vector3.UP * 0.5 * FireRules.plant_height(def, scale)
-		if not AbilityRules.in_cone(ab, origin, dir, at, FireRules.plant_radius(def, scale) + 0.4 * scale):
+		var at := FireRules.breath_target(def, scale, plant["position"], origin, dir)
+		if not AbilityRules.in_cone(ab, origin, dir, at, minf(FireRules.plant_radius(def, scale) + 0.4 * scale, FireRules.BREATH_WIDEST)):
 			continue
 		if field.rng.randf() < FireRules.BREATH_LIGHT * def.flammability:
 			field.light_plant(plant, now, blaze)
