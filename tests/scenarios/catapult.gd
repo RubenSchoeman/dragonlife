@@ -5,6 +5,10 @@ extends Scenario
 ## that come down near it. Kill its crew: it stops. Break it: the castle
 ## has one catapult fewer. With a renderer: the catapult and its crew.
 ## See docs/design/siege.md, "Catapults".
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
@@ -63,7 +67,6 @@ func run() -> void:
 			cam.global_position = cat.position + side * 5.0 - cat.forward() * 9.0 + Vector3.UP * 5.0
 			cam.aim_at(cat.position + Vector3.UP * 1.5)
 			await wait_frames(10)
-			await screenshot("catapult")
 	var mine := stones.values().filter(func(v: Array) -> bool: return v[1] == cat.id)
 	note("stones", mine.size())
 	check(mine.size() >= 2, "The catapult throws stones (%d in 30 s)" % mine.size())

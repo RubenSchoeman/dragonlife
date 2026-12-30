@@ -56,14 +56,12 @@ func run() -> void:
 	check(menu.page() == "Connecting", "the menu says it is joining: %s" % menu.page())
 	var status := menu.find_child("Status", true, false) as Label
 	check(status.text.contains("127.0.0.1:%d" % (PORT + 1)), "naming the address: %s" % status.text)
-	await screenshot("connecting")
 	menu = await _menu_after(old, 15.0)
 	check(menu != null, "an unreachable server brings back the start menu")
 	if menu == null:
 		return
 	check(menu.message.contains("Could not reach"), "saying why: %s" % menu.message)
 	check(menu.page() == "Main" and _message_shown(menu), "on the main page")
-	await screenshot("unreachable")
 
 	# The real server.
 	check(await _wait_server_ready(30.0), "the dedicated server is listening")
@@ -97,7 +95,6 @@ func run() -> void:
 	if menu == null:
 		return
 	check(menu.message.contains("closed the connection"), "saying why: %s" % menu.message)
-	await screenshot("server_gone")
 	# The exit code (not is_process_running, which counts a child nobody has
 	# waited for) says whether it ended.
 	var t0 := Time.get_ticks_msec()
@@ -123,7 +120,6 @@ func run() -> void:
 	check(problem.text.contains("port"), "a bad port is refused by the page: %s" % problem.text)
 	g.port_text = str(PORT + 2)
 	menu.fill(g)
-	await screenshot("host")
 	_press(menu, "NewGame", "StartButton")
 	await wait_frames(3)
 	var session := main().session

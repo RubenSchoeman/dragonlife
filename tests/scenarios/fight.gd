@@ -5,7 +5,13 @@ extends AbilityScenario
 ## claw, teeth and its breath; the player bites and claws until it is dead,
 ## hurt but alive. Its body lies there: the player eats from it and tears a
 ## part off it; no dragon lives in that territory for a while.
-## Screenshots: fight, won.
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
+## The lair on the test level: open ground south-east, nothing in the way
+## for hundreds of metres east (the pillar by the spawn was).
+const LAIR_FROM_OPEN_GROUND := Vector2(20.0, 200.0)
 
 
 func timeout_seconds() -> float:
@@ -18,7 +24,7 @@ func run() -> void:
 	var p := player()
 	check(await wait_for_landing(60.0), "The dragon should land after spawning")
 	check(d.stage.id == &"adult", "The player is an adult")
-	var lair := _ground(d.global_position)
+	var lair := open_ground(LAIR_FROM_OPEN_GROUND)
 	s.teleport_local(_ground(lair + Vector3(25.0, 0.0, 0.0)) + Vector3.UP * 1.5)
 	check(await wait_for_landing(30.0), "The player lands 25 m from the lair")
 	var w := s.wild.spawn_at(DragonDef.load_by_id(&"ice"), GrowthRules.by_id(&"adolescent"), lair)
@@ -133,12 +139,12 @@ func _fight(w: WildDragon, picture: String) -> float:
 	var s := session()
 	var wd := w.dragon
 	var wild_id := wd.net_id
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	var pictured := is_headless() or picture == ""
 	var frame := 0
 	var over := false
 	_lowest = d.vitals.health.value
-	while not over and Time.get_ticks_msec() - t0 < 90000:
+	while not over and game_msec() - t0 < 90000:
 		var to := wd.global_position - d.global_position
 		d.input.look_yaw = atan2(-to.x, -to.z)
 		var in_bite := s.combat.bite_would_reach_dragon(d, wd)
@@ -157,7 +163,7 @@ func _fight(w: WildDragon, picture: String) -> float:
 			d.input.clear()
 			await _shot(picture, wd)
 	d.input.clear()
-	return (Time.get_ticks_msec() - t0) / 1000.0
+	return (game_msec() - t0) / 1000.0
 
 
 func _ground(at: Vector3) -> Vector3:
@@ -165,8 +171,8 @@ func _ground(at: Vector3) -> Vector3:
 
 
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame
@@ -182,5 +188,4 @@ func _shot_at(label: String, mid: Vector3) -> void:
 	cam.global_position = mid + Vector3(9.0, 6.0, 14.0)
 	cam.look_at(mid + Vector3.UP * 1.5)
 	await wait_seconds(0.4)
-	await screenshot(label)
 	dragon()

@@ -1,6 +1,7 @@
 extends Scenario
 ## Phase 2: the dragon model and its animation. Builds one in front of the free
 ## camera and (with a renderer) takes screenshots of each pose.
+const TAGS := ["visual", "world"]
 
 
 func run() -> void:

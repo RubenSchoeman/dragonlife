@@ -7,6 +7,11 @@ extends AbilityScenario
 ## the player comes back (no new warning), displays, gives a horn (a stick
 ## is no gift) and displays until it is accepted; the wild dragon then
 ## follows it home, out of its territory. Screenshots: display, follow.
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"fire"
 
@@ -56,9 +61,9 @@ func run() -> void:
 	var answered := false
 	var still := true
 	var start := d.global_position
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	d.input.move = Vector2(0.0, 1.0)
-	while Time.get_ticks_msec() - t0 < 1000:
+	while game_msec() - t0 < 1000:
 		await get_tree().physics_frame
 		still = still and Territories.flat(d.global_position, start) < 0.3
 	d.input.move = Vector2.ZERO
@@ -67,8 +72,8 @@ func run() -> void:
 	if not is_headless():
 		await _shot("display", wd)
 	await _display_next()
-	t0 = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < int((brain.warn_seconds + 3.0) * 1000.0):
+	t0 = game_msec()
+	while game_msec() - t0 < int((brain.warn_seconds + 3.0) * 1000.0):
 		await get_tree().physics_frame
 		answered = answered or wd.display_anim > 0.0
 	check(answered, "It answers a display with its own")
@@ -151,9 +156,9 @@ func run() -> void:
 	# It follows the player home, out of its territory.
 	_go(home + Vector3(6.0, 0.0, 0.0))
 	await wait_for_landing(30.0)
-	t0 = Time.get_ticks_msec()
+	t0 = game_msec()
 	var came := await _until(func() -> bool: return Territories.flat(wd.global_position, d.global_position) < 15.0 and w.pilot.on_ground(), 90.0)
-	note("follow_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("follow_seconds", (game_msec() - t0) / 1000.0)
 	check(came, "It follows the player home (%.0f m off, %s)" % [Territories.flat(wd.global_position, d.global_position), brain.state_name()])
 	check(s.wild.wild.has(wd.net_id) and brain.state == WildBrain.State.FOLLOW, "and stays with it")
 	check(DebugConsole.execute("court").contains("follows its mate"), "`court` says so")
@@ -235,8 +240,8 @@ func _ground(at: Vector3) -> Vector3:
 
 
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame
@@ -256,5 +261,4 @@ func _shot(label: String, at: Dragon) -> void:
 	cam.global_position = mid + across * (apart * 0.6 + 12.0) + Vector3.UP * 5.0
 	cam.look_at(mid + Vector3.UP * 2.0)
 	await wait_seconds(0.4)
-	await screenshot(label)
 	dragon()

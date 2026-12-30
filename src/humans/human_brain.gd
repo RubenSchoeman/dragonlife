@@ -420,6 +420,8 @@ static func route(c: Creature, castle: CastleSite, to: Vector3) -> Vector3:
 		var inside := castle.covers(c.position.x, c.position.z)
 		if inside != castle.covers(to.x, to.z):
 			goal = _gate_waypoint(c, castle, inside)
+		elif not inside:
+			goal = round_walls(castle, c.position, to)
 	var dir := Vector3(goal.x - c.position.x, 0.0, goal.z - c.position.z)
 	dir = dir.normalized() if dir != Vector3.ZERO else c.forward()
 	if c.mount_id != 0 and c.blocked:
@@ -434,6 +436,59 @@ static func route(c: Creature, castle: CastleSite, to: Vector3) -> Vector3:
 		var side := 1.0 if (c.id + int(c.zigzag / DETOUR_SECONDS)) % 2 == 0 else -1.0
 		dir = dir.rotated(Vector3.UP, PI * 0.5 * side)
 	return dir
+
+
+## How far out from the walls (m) a human walks round its castle.
+const ROUND_MARGIN := 6.0
+
+
+## Outside the castle, from `from` toward `to` (also outside): `to` when the
+## straight way misses the walls, else the corner (ROUND_MARGIN out) to walk
+## to first, by the shorter way round. Without it a human just out of the
+## gate with its goal behind the castle turned back in through the gate.
+static func round_walls(castle: CastleSite, from: Vector3, to: Vector3) -> Vector3:
+	var inv := castle.transform().affine_inverse()
+	var p := inv * from
+	var g := inv * to
+	var a := Vector2(p.x, p.z)
+	var b := Vector2(g.x, g.z)
+	var wall := castle.footprint * 0.5 + 0.5
+	if not segment_hits_square(a, b, wall):
+		return to
+	var h := castle.footprint * 0.5 + ROUND_MARGIN
+	var best := to
+	var best_d := INF
+	for corner: Vector2 in [Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]:
+		if a.distance_to(corner) < 2.0 or segment_hits_square(a, corner, wall):
+			continue
+		var d := a.distance_to(corner) + corner.distance_to(b)
+		if d < best_d:
+			best_d = d
+			best = castle.transform() * Vector3(corner.x, 0.0, corner.y)
+	best.y = to.y
+	return best
+
+
+## Whether the segment a-b passes through the square |x|, |y| < `half`
+## (slab test).
+static func segment_hits_square(a: Vector2, b: Vector2, half: float) -> bool:
+	var t0 := 0.0
+	var t1 := 1.0
+	var d := b - a
+	for axis in 2:
+		var s := a[axis]
+		var v := d[axis]
+		if absf(v) < 1e-6:
+			if absf(s) >= half:
+				return false
+			continue
+		var ta := (-half - s) / v
+		var tb := (half - s) / v
+		t0 = maxf(t0, minf(ta, tb))
+		t1 = minf(t1, maxf(ta, tb))
+		if t0 >= t1:
+			return false
+	return true
 
 
 ## Leaving (inside): first to the yard side of the gate, then through and

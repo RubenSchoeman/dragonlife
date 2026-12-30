@@ -3,6 +3,7 @@ extends Scenario
 ## time against the budget in docs/DECISIONS.md. Frame times only mean
 ## something with a real renderer (tools/screenshot.sh flythrough); headless
 ## it only checks that terrain keeps loading under a fast-moving viewer.
+const TAGS := ["visual", "world"]
 
 const SPEED := 40.0
 const BUDGET_AVG_MS := 8.0

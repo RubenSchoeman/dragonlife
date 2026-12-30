@@ -6,6 +6,10 @@ extends Scenario
 ## size, leaves one further off alone until it hurts her, and never minds
 ## her own young. Wild dragons leave the young and the mother at their
 ## nest alone, but not a grown dragon. Screenshots: broken, fight.
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const START_STAGE := &"egg"
 
@@ -42,11 +46,11 @@ func run() -> void:
 
 	# No mother: a wolf kills the egg.
 	var wolf := s.fauna.spawn(wolf_def, 1.0, _ground(d.global_position + side * 18.0))
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	check(await _until(func() -> bool: return d.vitals.health.value < full, 10.0), "A wolf comes for the egg and bites it (%s)" % Creature.State.keys()[wolf.state])
-	note("first_bite_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("first_bite_seconds", (game_msec() - t0) / 1000.0)
 	check(await _until(func() -> bool: return d.vitals.dead, 15.0), "It kills the egg (health %.0f)" % d.vitals.health.value)
-	note("egg_dead_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("egg_dead_seconds", (game_msec() - t0) / 1000.0)
 	var deaths := player.deaths
 	await wait_frames(3)
 	if World.has_visuals():
@@ -55,7 +59,6 @@ func run() -> void:
 	if not is_headless():
 		main().dragon_camera.pitch = -0.5
 		await wait_seconds(0.5)
-		await screenshot("broken")
 	s.fauna.remove(wolf.id)
 	check(await _until(func() -> bool: return not d.vitals.dead, Session.RESPAWN_SECONDS + 3.0), "A new egg starts in the nest")
 	var bodies := 0
@@ -100,10 +103,10 @@ func run() -> void:
 	if not is_headless():
 		await _until(func() -> bool: return m.npc.claws + m.npc.bites > 0 or not s.dragons.has(small_id), 10.0)
 		await _shot("fight", md)
-	t0 = Time.get_ticks_msec()
+	t0 = game_msec()
 	var kills := m.npc.kills
 	check(await _until(func() -> bool: return not s.dragons.has(small_id), 30.0), "and kills it")
-	note("juvenile_dead_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("juvenile_dead_seconds", (game_msec() - t0) / 1000.0)
 	# (One that burns to death after her breath is not counted.)
 	check(m.npc.kills == kills + 1 or m.npc.breath_seconds > 0.0, "by her claw, teeth or breath (%d claws, %d bites, %d shots, %.1f s of breath)" % [m.npc.claws, m.npc.bites, m.npc.shots, m.npc.breath_seconds])
 	check(await _until(func() -> bool: return m.brain.state == MotherBrain.State.GUARD, 30.0), "Then she goes back to her post (%s)" % m.brain.state_name())
@@ -163,8 +166,8 @@ func _ground(at: Vector3) -> Vector3:
 
 ## Waits until `done` returns true; false after `seconds`.
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame
@@ -182,4 +185,3 @@ func _shot(label: String, at: Dragon) -> void:
 	main().dragon_camera.yaw = atan2(-to.x, -to.z)
 	main().dragon_camera.pitch = -0.2
 	await wait_seconds(0.8)
-	await screenshot(label)

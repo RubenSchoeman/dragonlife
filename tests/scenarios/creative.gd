@@ -4,6 +4,10 @@ extends Scenario
 ## can flap for far longer than its stamina would last. Turning it off
 ## brings the drain back.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 150.0
@@ -39,24 +43,22 @@ func run() -> void:
 	note("kill", DebugConsole.execute("kill"))
 	check(DebugConsole.execute("kill").contains("cannot die") and not v.dead, "kill should be refused in creative mode")
 	await wait_frames(5)
-	await screenshot("hud")
 
-	# Flap for longer than stamina lasts (~12 s), sprinting. Out to sea:
-	# flown into a hillside with W held it would grab on and climb
-	# (climbing.md).
+	# Flap for longer than stamina lasts (~12 s), sprinting. North-east,
+	# between the test level's wall and pillar: flown into a block with W
+	# held it would grab on and climb (climbing.md).
 	var start := d.global_position
 	var inland := world().shape.find_land(Vector2(start.x, start.z) + Vector2(300.0, 300.0))
-	var sea := world().shape.find_water(Vector2(start.x, start.z), 4.0)
-	var heading := atan2(-(sea.x - start.x), -(sea.y - start.z))
+	var heading := -PI * 0.25
 	d.input.look_yaw = heading
 	main().dragon_camera.yaw = heading
 	d.input.flap = true
 	d.input.sprint = true
 	d.input.move = Vector2(0.0, 1.0)
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	var min_stamina := v.stamina.value
 	var ever_exhausted := false
-	while Time.get_ticks_msec() - t0 < 20000:
+	while game_msec() - t0 < 20000:
 		await get_tree().physics_frame
 		min_stamina = minf(min_stamina, v.stamina.value)
 		ever_exhausted = ever_exhausted or v.exhausted
@@ -86,10 +88,10 @@ func run() -> void:
 	await wait_physics_frames(15)
 	player.last_fall_impact = 0.0
 	d.input.descend = true
-	t0 = Time.get_ticks_msec()
-	while d.motion.mode != DragonMode.AIR and Time.get_ticks_msec() - t0 < 20000:
+	t0 = game_msec()
+	while d.motion.mode != DragonMode.AIR and game_msec() - t0 < 20000:
 		await get_tree().physics_frame
-	while d.motion.mode == DragonMode.AIR and Time.get_ticks_msec() - t0 < 30000:
+	while d.motion.mode == DragonMode.AIR and game_msec() - t0 < 30000:
 		await get_tree().physics_frame
 	await wait_physics_frames(3)
 	d.input.clear()

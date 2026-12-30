@@ -8,6 +8,11 @@ extends AbilityScenario
 ## get up again (a deer, a cow, an archer); a mounted knight is thrown off
 ## (its horse bolts) and knocked down; a riderless horse is only pushed.
 ## Screenshots (renderer only): wind-up, contact, follow-through.
+const TAGS := ["smoke"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -158,11 +163,8 @@ func _press(d: Dragon, shots: bool = false) -> void:
 	d.input.gust = true
 	if shots and not is_headless():
 		await wait_seconds(AttackPose.GUST_WIND)
-		await screenshot("gust_windup")
 		await wait_seconds(AttackPose.GUST_CONTACT - AttackPose.GUST_WIND)
-		await screenshot("gust_contact")
 		await wait_seconds(0.15)
-		await screenshot("gust_through")
 	await wait_physics_frames(3)
 	d.input.gust = false
 	await wait_physics_frames(2)

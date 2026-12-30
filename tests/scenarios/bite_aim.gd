@@ -4,6 +4,10 @@ extends Scenario
 ## a lizard on the other, aiming picks which is bitten; with food beside a
 ## rabbit, aiming at the food picks it up instead of biting the rabbit.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 90.0

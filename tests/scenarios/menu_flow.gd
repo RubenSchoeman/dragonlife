@@ -7,6 +7,7 @@ extends Scenario
 ## them. Main menu → Load → the same dragon, the keys still bound → Main
 ## menu → Delete. Real renderer: `tools/screenshot.sh menu_flow` (controls,
 ## game, loaded).
+const TAGS := ["visual"]
 
 const MENU := true
 const WORLD := "Scenario Flow"

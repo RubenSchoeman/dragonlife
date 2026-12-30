@@ -4,6 +4,9 @@ extends Node
 ## writes `<out>/<name>.json` and quits with exit code 0 (pass) or 1 (fail).
 
 var _finished := false
+## Wall-clock msec after which the running scenario fails (0 = none).
+var _deadline_msec := 0
+var _watch := Callable()
 
 
 func _ready() -> void:
@@ -33,12 +36,13 @@ func _run(scenario_name: String, out_dir: String) -> void:
 	scenario.out_dir = out_dir
 	add_child(scenario)
 
-	get_tree().create_timer(scenario.timeout_seconds(), true, false, true).timeout.connect(
-		func() -> void:
-			if not _finished:
-				scenario.failures.append("Timed out after %.0f s" % scenario.timeout_seconds())
-				_finish(scenario_name, out_dir, scenario, [])
-	)
+	# Wall-clock deadline, not a scene timer: under `--fixed-fps` (FAST
+	# scenarios) game time runs ahead of the clock while terrain loads.
+	_deadline_msec = Time.get_ticks_msec() + int(scenario.timeout_seconds() * 1000.0)
+	_watch = func() -> void:
+		if not _finished:
+			scenario.failures.append("Timed out after %.0f s" % scenario.timeout_seconds())
+			_finish(scenario_name, out_dir, scenario, [])
 
 	# Let the main scene finish loading before the scenario starts.
 	await get_tree().process_frame
@@ -56,6 +60,12 @@ func _run(scenario_name: String, out_dir: String) -> void:
 	print("[scenario] start: ", scenario_name)
 	await scenario.run()
 	_finish(scenario_name, out_dir, scenario, [])
+
+
+func _process(_delta: float) -> void:
+	if _deadline_msec > 0 and Time.get_ticks_msec() > _deadline_msec and _watch.is_valid():
+		_deadline_msec = 0
+		_watch.call()
 
 
 func _finish(scenario_name: String, out_dir: String, scenario: Scenario, extra_failures: Array) -> void:

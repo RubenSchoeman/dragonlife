@@ -7,6 +7,10 @@ extends Scenario
 ## the raid starts (task 3 marches it: scenario raid_march), the next one is 2-4
 ## days on. The castle cleared: no more raids. Screenshot: sign.
 ## See docs/design/raids.md, "Timer and warning".
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const DRAGON_TYPE := &"fire"
 
@@ -29,7 +33,7 @@ func run() -> void:
 	if site == null:
 		return
 	note("site", site.describe())
-	var spot := site.centre + Vector3(300.0, 0.0, 0.0)
+	var spot := spot_clear_of_farms(site, 300.0)
 	DebugConsole.execute("tp %f %f" % [spot.x, spot.z])
 	await wait_for_landing(30.0)
 	var nest := session.nesting.add(d.player_name, d.species.id, d.global_position, 0.0, 0.6)
@@ -70,7 +74,6 @@ func run() -> void:
 		var hs := m.hud.home_spot(d, size)
 		if not hs.is_empty() and hs["raid"] and not hs["edge"]:
 			found = true
-			await screenshot("sign")
 			break
 	check(found, "The HUD marker knows a raid is coming")
 

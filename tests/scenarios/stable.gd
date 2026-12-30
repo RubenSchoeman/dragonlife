@@ -6,6 +6,10 @@ extends Scenario
 ## leaves a big corpse). With a renderer: the shed with its horses, and the
 ## horses huddled away from the dragon.
 ## See docs/design/horses.md, "Tame horses".
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
@@ -77,7 +81,6 @@ func run() -> void:
 		cam.global_position = shed + toward * 12.0 + Vector3.UP * 6.0
 		cam.aim_at(shed + Vector3.UP * 1.2)
 		await wait_frames(10)
-		await screenshot("stable")
 
 	# The dragon lands by the stable: the horses run to the far side.
 	var by := shed + (site.centre - shed).normalized() * 5.0
@@ -118,7 +121,6 @@ func run() -> void:
 		for i in 10:
 			d.vitals.health.fill()  # the garrison fights it
 			await wait_frames(1)
-		await screenshot("shy")
 		d.vitals.health.fill()
 
 	# Kill one: the stable has one fewer, for good.

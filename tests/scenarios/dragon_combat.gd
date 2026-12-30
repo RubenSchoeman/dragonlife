@@ -5,7 +5,10 @@ extends AbilityScenario
 ## or two; a dragon that counts the player's species as family cannot be
 ## hurt; a water jet shoves an NPC dragon; a mother can be killed and her
 ## nest is then orphaned until `mother on`.
-## Screenshots: still, burning, body.
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
@@ -94,7 +97,6 @@ func run() -> void:
 	if body != null:
 		check(body.position.distance_to(d.global_position) < 10.0 and is_equal_approx(body.scale, 1.0), "where it stood, full size")
 	await wait_seconds(0.3)
-	await screenshot("body")
 
 	# A hatchling is a small target with little health: one bite.
 	var baby := NpcCommands.spawn_still(s, DragonDef.load_by_id(&"ice"), GrowthRules.by_id(&"hatchling"), d.mouth() + d.motion.forward() * 0.5, d.motion.yaw)
@@ -123,19 +125,24 @@ func run() -> void:
 	await breathe(0.5)
 	check(kin.vitals.health.is_full() and not s.npc_of(kin).effects.is_burning(), "nor does fire")
 
-	# A water jet shoves an NPC dragon as it shoves a player.
+	# A water jet shoves an NPC dragon as it shoves a player. It is moved
+	# 10 m off first: on flat ground the crosshair stops on the back of an
+	# adult 4.5 m off, under the mouth, and the jet points down past it.
 	s.npc_of(kin).family = &""
-	var start := kin.global_position
+	var target := kin
+	s.npc_of(target).pilot.place(ahead(10.0), d.motion.yaw + PI, false)
+	await wait_physics_frames(3)
+	var start := target.global_position
 	DebugConsole.execute("ability water_jet")
 	DebugConsole.execute("setvital energy 1000")
-	aim_at(CombatRules.dragon_centre(kin.def, kin.global_position))
+	aim_at(CombatRules.dragon_centre(target.def, target.global_position))
 	await breathe(1.0)
 	await wait_seconds(0.6)
-	var pushed := (kin.global_position - start).dot(d.motion.forward())
+	var pushed := (target.global_position - start).dot(d.motion.forward())
 	note("pushed", pushed)
 	check(pushed > 3.0, "The jet pushes it away (%.1f m)" % pushed)
-	ground = world().shape.height_at(kin.global_position.x, kin.global_position.z)
-	check(absf(kin.global_position.y - ground) < 0.3, "along the ground")
+	ground = world().shape.height_at(target.global_position.x, target.global_position.z)
+	check(absf(target.global_position.y - ground) < 0.3, "along the ground")
 	check(DebugConsole.execute("npc clear").begins_with("Removed 1") and s.npcs.is_empty(), "npc clear removes the still ones")
 
 	# A mother can be killed; her nest is then orphaned.
@@ -186,8 +193,8 @@ func _body_of(species: StringName) -> FoodItem:
 
 
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame
@@ -203,4 +210,3 @@ func _shot(label: String, at: Dragon) -> void:
 	main().dragon_camera.yaw = atan2(-to.x, -to.z) + PI * 0.5
 	main().dragon_camera.pitch = -0.2
 	await wait_seconds(0.5)
-	await screenshot(label)

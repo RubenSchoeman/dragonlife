@@ -7,6 +7,10 @@ extends Scenario
 ## good; one whose horse is killed fights on foot. Back after folding: the
 ## stable is short by both horses.
 ## See docs/design/horses.md, "Cavalry in the garrison".
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
@@ -105,7 +109,6 @@ func run() -> void:
 		cam.global_position = riders[0].position + Vector3(6.0, 4.0, 6.0)
 		cam.aim_at(riders[0].position)
 		await wait_frames(10)
-		await screenshot("courtyard")
 		main().set_freecam(false)
 
 	# A dragon 60 m out of the gate: the riders gallop out and strike it.
@@ -130,7 +133,6 @@ func run() -> void:
 		for i in 10:
 			d.vitals.health.fill()
 			await wait_frames(1)
-		await screenshot("charge")
 		main().set_freecam(false)
 
 	# It runs off ~190 m across dry ground: the riders follow, footmen do not.

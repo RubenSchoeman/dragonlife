@@ -2,6 +2,7 @@ extends Scenario
 ## Phase 7: the four species side by side. Headless it checks each model and
 ## the `dragontypes` list; with a renderer it takes screenshots of all four
 ## standing (side and front three-quarter) and gliding from above with wings spread.
+const TAGS := ["visual", "world"]
 
 const SPECIES: Array[StringName] = [&"fire", &"water", &"ice", &"earth"]
 const GAP := 12.0

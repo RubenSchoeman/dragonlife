@@ -9,8 +9,11 @@ extends Scenario
 ## goes off, runs out as a charge, Night eyes makes it last longer, and the
 ## dragon's eyes glow in the dark. Shots (with a display):
 ## `wall_off`, `wall_on`.
+const TAGS := ["visual"]
 
 const CAVE_LEVEL := 1
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const START_STAGE := &"adult"
 
 ## Least terrain value at the eye allowed (m of air; the eye sphere is
@@ -145,8 +148,8 @@ func run() -> void:
 func _watch(seconds: float) -> void:
 	var cam := main().dragon_camera
 	var d := dragon()
-	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < end:
+	var end := game_msec() + int(seconds * 1000.0)
+	while game_msec() < end:
 		await wait_frames(1)
 		var air := world().terrain_sdf(cam.global_position)
 		_worst = minf(_worst, air)

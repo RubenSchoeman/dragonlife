@@ -1,6 +1,10 @@
 extends Scenario
 ## Phase 1: day/night cycle. The clock runs, the debug commands set it, and
 ## (with a renderer) the light follows it.
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func run() -> void:
@@ -18,6 +22,8 @@ func run() -> void:
 	DebugConsole.execute("timescale 0")
 
 	var spot := w.biomes.find(w.shape, &"forest", Vector2(cam.position.x, cam.position.z))
+	if spot == Vector2.INF:  # the test level has no forest: where it is
+		spot = Vector2(cam.position.x, cam.position.z)
 	cam.position = Vector3(spot.x, w.shape.height_at(spot.x, spot.y) + 25.0, spot.y)
 	cam.aim_at(cam.position + Vector3(-80.0, -8.0, 30.0))
 
@@ -31,7 +37,6 @@ func run() -> void:
 			continue
 		await wait_seconds(3.0 if label == "noon" else 1.0)
 		note(label + "_light", snappedf(w.sky.light.light_energy, 0.01))
-		await screenshot(label)
 		match label:
 			"noon":
 				check(w.sky.light.light_energy > 1.0, "Noon should be bright")

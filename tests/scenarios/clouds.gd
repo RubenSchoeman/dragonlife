@@ -6,6 +6,7 @@ extends Scenario
 ## With a real renderer (`tools/screenshot.sh clouds`): screenshots
 ## clouds_ground, clouds_fade, clouds_cumulus, clouds_tower, clouds_shadows (and _off), clouds_inside,
 ## clouds_dusk. Headless (no clouds drawn) it checks the CloudField itself.
+const TAGS := ["visual", "world"]
 
 const MEASURE_SECONDS := 6.0
 

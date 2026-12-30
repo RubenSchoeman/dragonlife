@@ -8,6 +8,11 @@ extends AbilityScenario
 ## displays. It is in the nest's record (saved), comes back when taken out
 ## of the game, moves with a new nest, and when killed is gone from the
 ## record and the player may court again. Screenshot: guard.
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"fire"
 
@@ -53,9 +58,9 @@ func run() -> void:
 	check(mates.has_mate(player()), "The player has a mate (following)")
 	_go(nest.position + Vector3(3.0, 0.0, 0.0))
 	await wait_for_landing(30.0)
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	check(await _until(func() -> bool: return mates.mate_of(d.player_name) != null, 90.0), "It follows the player home and settles (%s)" % w.brain.state_name())
-	note("settle_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("settle_seconds", (game_msec() - t0) / 1000.0)
 	var g := mates.mate_of(d.player_name)
 	if g == null:
 		return
@@ -75,8 +80,8 @@ func run() -> void:
 	check(not s.combat.can_hurt(d, md) and not s.combat.can_hurt(md, d), "Its player and it cannot hurt each other")
 	check(s.combat.hurt_dragon(md, 20.0, d) == 0.0, "A strike of its player does nothing")
 	var minded := false
-	t0 = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 2000:
+	t0 = game_msec()
+	while game_msec() - t0 < 2000:
 		await get_tree().physics_frame
 		minded = minded or g.foe_id == d.net_id
 	check(not minded and d.vitals.health.value >= d.vitals.health.max_value - 0.01, "It never minds its player")
@@ -193,8 +198,8 @@ func _ground(at: Vector3) -> Vector3:
 
 
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame
@@ -213,5 +218,4 @@ func _shot(label: String, at: Dragon) -> void:
 	cam.global_position = mid + across * 16.0 + Vector3.UP * 6.0
 	cam.look_at(mid + Vector3.UP * 2.0)
 	await wait_seconds(0.4)
-	await screenshot(label)
 	dragon()

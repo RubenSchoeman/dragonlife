@@ -6,7 +6,11 @@ extends AbilityScenario
 ## is scalded (burns). As a magma dragon (`hybrid earth fire`) its shot sets
 ## a deer burning where it hits (shots carry their effect now). As a mud
 ## dragon its shot slows a goat. `hybrid fire` makes it pure again.
-## Screenshots: steam young beside the player, each hybrid's look.
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"fire"
 
@@ -69,6 +73,7 @@ func run() -> void:
 	check(d.ability.id == &"magma_spit", "`hybrid earth fire`: magma spit (%s)" % said)
 	deer = fauna.spawn(fauna_def(&"deer"), 1.0, ahead(14.0))
 	d.vitals.energy.fill()
+	await wait_seconds(1.0)  # the aim settles (as for the mud shot below)
 	aim_at(CombatRules.centre(deer))
 	await _shoot_and_wait()
 	var gone := fauna.sim.get_creature(deer.id) == null
@@ -120,4 +125,3 @@ func _shot_of(label: String, x: Dragon) -> void:
 	cam.global_position = at + Vector3(6.0, 2.0, 6.0)
 	cam.look_at(at)
 	await wait_physics_frames(6)
-	await screenshot(label)

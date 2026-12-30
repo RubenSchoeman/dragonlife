@@ -4,6 +4,11 @@ extends AbilityScenario
 ## of one of them (both bodies come up in a few eggs), and eats the young
 ## foods of both parents' species. A mate of its own species gives pure
 ## fire young. See docs/design/kin.md, "Lineage".
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"fire"
 

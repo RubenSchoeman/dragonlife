@@ -218,7 +218,7 @@ Design: `docs/design/vitals.md`.
 
 Findings to carry forward:
 
-- **`VoxelLodTerrain` has full detail round one viewer only.** Never add a second viewer to a terrain that a player looks through. Server-side simulation away from the host's camera (Phase 6 fauna, Phase 9 NPC dragons) must use `World.terrain_sdf` / `TerrainShape.height_at`, or a separate multi-viewer `VoxelTerrain` for the server.
+- **`VoxelLodTerrain` has full detail round one viewer only.** Never add a second viewer to a terrain that a player looks through. Server-side simulation away from the host's camera (Phase 6 fauna, Phase 9 NPC dragons) must use `World.terrain_sdf` / `TerrainShape.height_at`, or a separate multi-viewer `VoxelTerrain` for the server. (Broken once on 2026-12-29 by a collision-only viewer on the body for the free camera; reverted. The free camera's far-off body is held still by `PlayerBody.is_terrain_ready` instead.)
 - `World.terrain_sdf` matches the voxels within ~0.03 (multiplayer test); read voxels at `pos.floor()` when comparing.
 - A dragon frozen by `is_terrain_ready()` keeps its last motion state; anything reported from it must be safe while frozen (wing beats are now cleared).
 - Damage, healing and stamina must go through `Vitals` (`damage`, `spend_stamina`) so the world ratios and creative mode apply.
@@ -1437,3 +1437,56 @@ Measured on the reference machine (GTX 1080 Ti), real renderer. `flythrough` (60
 | Decision | Choice | Why |
 |---|---|---|
 | A player's heading in flight | Eases toward the look at 8/s (`DragonMotion.AIR_TURN_EASE`), within the air turn rate; on the ground, swimming and for bots unchanged | A slow mouse moves the look by whole counts, unevenly per tick; the heading followed each tick exactly, so the turn rate (which sets the bank and the tail's swing) jumped. Measured (`air_turn_smooth`, 1.5 counts a frame): bank change per frame 0.0128 → 0.0026 rad, heading rate jitter 0.128 → 0.016 rad/s, same mean turn. The cost: the heading trails a turning look by its rate / 8 (0.06 rad at 0.5 rad/s) |
+
+## Testing overhaul 2026-12-29 (`feature/test-overhaul`): faster checks
+
+Measured first: the full check took 5547 s (92 min). Starting a game process costs only ~2.5 s; scenarios spent their time waiting in real time, one after another, and ~139 of 151 loaded the full world.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Parts side by side | `tools/check.sh -j N` (default half the cores, at most 8); slowest parts first; each game its own `user://` (`out/run/<part>/data`, ancient tree cache linked in); logs in `out/run/<part>.log` | 16 mixed scenarios + unit tests: 391 s at `-j 1`, 122 s at `-j 4`, 85 s at `-j 8`, all green. Separate `user://` keeps options and saves from clashing; the tree cache is written aside and renamed so no game reads half a file |
+| One process per scenario | Kept | Startup is ~7 % of a scenario; fresh processes keep scenarios isolated and repeatable. Speed comes from parallel runs and fast game time instead |
+| Fast game time | Opt-in `const FAST := true`: `tools/run_scenario.sh` adds `--fixed-fps 60` (no real-time sync). `FAST=1`/`FAST=0` force it | Test-level scenarios run 3–8× faster (gecko_climb 34 → 4.4 s, uphill_heading 22 → 3.9 s), 18 of 18 runs green |
+| Not for the full world | FAST only on test and cave levels | On the full world the dragon outruns terrain streaming (voxel threads load in real time): `stamina` failed to take off 3 runs in 4. The test levels are loaded at once |
+| Timing in scenarios | `Scenario.game_seconds()`/`game_msec()` (physics ticks), not `Time.get_ticks_msec()`, for what happens in the game; wall clock only for loading and frame cost | Under FAST the clock and game time differ. The runner's timeout and the `wait_for_*` helpers stay wall-clock |
+| Which scenarios moved | Those that need only flat ground and what they spawn by command (45); the rest need castles, farms, nests, mothers, wild territories, water, plants or trees | Classified one by one; moving more needs test-level content first (nest spot, pool, plants, a tree: added on `feature/test-level-features`, 25 more moved) |
+| Tags | `const TAGS`: `smoke` (fixed core check, fast), `visual` (screenshots matter), `world` (needs the full world) | A core check that does not depend on what the last task touched; one place to see which scenarios still load the world |
+| Screenshots | Only in `visual` scenarios | They cost nothing headless but filled `out/` and gave Claude pictures where numbers say more |
+| Failures beside others | Rerun once alone; passing then = FLAKY | Real-time full-world scenarios can lose time under load; a flaky one should not read as broken, nor be hidden |
+
+## Test-level content 2026-12-29 (`feature/test-level-features`)
+
+What kept ~27 scenarios on the full world: a nest spot, water, plants, a tree. See docs/design/test_level.md.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Nest spot | A desert zone (x 180–300, z −60…60): the shape's climate there is warm and dry, and the test level's biome set has a bare copy of the real desert, picked by the real `BiomeSet.classify` | The nest rules (home biome, warmth, water) pass for real; nothing in `NestRules` knows about the test level, so no bypass can reach real play. Only fire (the default dragon) has a home there; other species would need their own zone |
+| Water | A round pool south (centre (0, 130)) cut into the ground height; the water is the sea plane | Water depth everywhere is `SEA_LEVEL − height`, so a dip below 0 is all it takes: swimming, drinking, fish depth and ice all work as on the sea. A height (2D) dip, not an SDF hole, so `height_at`/`water_depth_at` see it |
+| Placed plants | `TerrainShape.placed_flora(cell)` (empty in a real world); `FloraScatter.scatter` puts them first in their cell | One hook, so drawing, finding, eating, burning, climbing and harvest keys all work with no other change. Real worlds place none, so their plant indexes (saved harvest and fire keys) are unchanged |
+| No GENERATOR_VERSION bump | Left at 2 | Only the test level's shape changed; it plays unsaved unless `--save` is given, and bumping would refuse every real-world save |
+| Ancient trees (`feature/test-level-more`) | `TerrainShape.placed_ancient_trees()` (empty in a real world); when any are placed, `AncientTreeSites` uses only them (one per 1024 m cell, foot as a rolled tree's, no other checks). The test level places one of each of the 7 kinds in a row from the great oak at (0, −2600) east | One hook, so `AncientTreeLayer`, `tptree`, `terrain_sdf`, climbing and nests all work unchanged. All past the 2048 m view distance from the spawn (plus reach), so no other scenario bakes or loads a tree |
+| Zones of a biome that matches anything | A zone's biome copy matches only its zone's moisture (± 0.05) and sorts before the bare biome | The plains and forest match the bare level's climate too; a plains zone (round the great oak, for an earth nest in its crown) would otherwise tie with the bare biome or a forest one take the whole level |
+| Castles (`feature/test-level-more`) | `TerrainShape.placed_castles()` (empty in a real world): `CastleSites` returns the placed castle of a cell, through the real `try_spot` (a failing spot is an error); `TerrainShape.rolls_sites()` false on the test level stops rolled castles and wild dragons' territories | The plains patches made the seed roll a fort and a wild earth lair onto the test level; the lair then kept the placed castle out (400 m clearance). Farms and roads are left to their usual rules from the placed castle. Design: `docs/design/test_level_castle.md` |
+| Wild territory (`feature/test-level-more`) | `TerrainShape.placed_territories()` (empty in a real world): where `rolls_sites()` is false, `Territories` gives the placed territory of a cell (species, stage, brain seed as placed; lair on the ground, no other checks). The test level places one earth adult at (−1500, 0) | `WildDragonService`, the `wild` command and despawn/respawn work unchanged; the seed's rolls stay covered by `test_territories`. Far enough west that the spawn, castles and tree row never bring it in |
+| More pools | `POOL_CENTRES`: the first pool, one 200 m south of the great oak (0, −2400), and an oasis just north of the desert (240, 100), all the same profile; `ground_at` and the voxel graph take the lowest | A nest needs water within 300 m (`NestRules`), and the species' nest site (`NestSites`) wants it within 120 m: with the oasis the fire nest is no longer the dry fallback, so the hatchling can walk to water (`new_game`) |
+
+## Unit test speed 2026-12-29 (`fix/unit-test-speed`)
+
+`tools/test.sh` had grown from 4.5 s (2026-11-15) to 30.7 s: ~2.5 s of it is Godot compiling the project per process, the rest test code spread over many scripts (top 30 ≈ 20 s, the other 144 ≈ 3 s). GUT itself waits for nothing.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Sharding | `tools/test.sh` with no arguments splits the scripts over `TEST_SHARDS` Godot processes (default 4; `1` = one process as before), balanced by each script's wall time in the last run (`out/unit_test_times.tsv`), each with its own `XDG_DATA_HOME`; one merged `Passing Tests` / `Failing Tests` summary, exit 1 and that shard's output when one fails. Any GUT argument (`-gselect=` …) runs one process unchanged | 30.7 → ~9 s wall on the 16-core machine (6 shards ~8 s). The default stays 4 because check.sh runs unit tests beside up to 8 scenarios |
+| Slow rule code | Fixed in the rule class, never by checking less: `FarmPaths.clear` grows the layout's boxes once and checks only those near the walk (test_farmer 5.7 → 1.0 s); `SoundSynth` hoists its wave switch and skips `pow` without a sweep (bit-identical samples), `SoundBank.warm` runs one pool job a take and encodes off the main thread, the content-sound test renders on the pool (3.3 → 1.6 s); wiki tables built once per `apply` run | Also speeds the game (farm paths, the sound warm-up at start) |
+| Rule for new unit tests | A unit test script should take well under 0.5 s: no sims of in-game days at 60 steps a second, no full-content loops that redo the same work, and no waiting on real time or frames. A slower check belongs in a scenario | The suite grew 7× in six weeks from a few heavy scripts |
+
+## Testing overhaul 2026-12-29 (`feature/test-bridge`): live-game bridge
+
+| Decision | Choice | Why |
+|---|---|---|
+| How Claude drives a running game | Our own bridge: the `TestBridge` autoload (`--bridge[=port]`, TCP on 127.0.0.1, one JSON line per request), `tools/game.sh`, and a stdlib Python MCP server (`tools/mcp/dragonlife_mcp.py`, `.mcp.json`). docs/design/test_bridge.md | The third-party Godot MCP servers do not fit: godot-mcp-pro, Beckett and GDAI need the editor open; Coding-Solo/godot-mcp only runs the project and reads its log; godot-mcp-runtime needs a display and knows none of our ~112 console commands or state. Ours is ~900 lines, no new dependency, reuses `DebugConsole`, and works headless |
+| What Claude looks at | JSON (`state`, `cmd`, `eval`) first; `shot` (640×360 PNG, windowed only) when the picture itself is the question | A screenshot costs ≈ 1,500 tokens and is imprecise; JSON is exact and ≈ 100–800 tokens |
+| Threads | The socket is polled in `_process`; every op runs on the main thread | No locking around game state; same as the console (ServerConsole reads stdin on a thread but runs commands deferred for the same reason) |
+| `eval` | Godot `Expression` over `main`, `session`, `world`, `dragon`, `body`, `tree`; debug builds only | Reaches any field without a new console command; kept out of release builds |
+| Scenarios | Unchanged; `run_scenario` is offered as an MCP tool beside the live game | Scenarios are the regression suite; the bridge is for exploring |
+- **Humans walk round their castle's walls** (2026-12-29, `feature/test-level-more`): outside its castle, a human whose straight way to its goal crosses the footprint goes by the corners `HumanBrain.ROUND_MARGIN` (6 m) out, the shorter way round (`HumanBrain.round_walls`). Before, a raider or sallier just out of the gate with its goal behind the castle turned back in through the gate and never left.

@@ -4,6 +4,10 @@ extends AbilityScenario
 ## (the players' rules) and eats the body where it lies; it eats its fill
 ## of a dead dragon it finds; thirsty, it flies to the nearest water,
 ## drinks and comes home. Screenshots: eating, drinking.
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
@@ -74,12 +78,12 @@ func run() -> void:
 	var said := DebugConsole.execute("wild hungry")
 	check(said.contains("hungry now"), "wild hungry (%s)" % said)
 	check(await _until(func() -> bool: return brain.state == WildBrain.State.HUNT and w.prey_id == deer_id, 2.0), "Hungry, it goes after the deer (%s)" % brain.state_name())
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	var flew := [false]
 	var killed := await _until(func() -> bool:
 		flew[0] = flew[0] or wd.motion.mode == DragonMode.AIR
 		return s.fauna.sim.get_creature(deer_id) == null, WildBrain.HUNT_SECONDS + 5.0)
-	note("hunt_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("hunt_seconds", (game_msec() - t0) / 1000.0)
 	note("hunt_claws", w.npc.claws)
 	note("hunt_bites", w.npc.bites)
 	note("hunt_flew", flew[0])
@@ -129,9 +133,9 @@ func run() -> void:
 	# Thirsty, it goes to the water, drinks and comes home.
 	said = DebugConsole.execute("wild thirsty")
 	check(await _until(func() -> bool: return brain.state == WildBrain.State.TO_WATER, 2.0), "Thirsty, it sets off for the water (%s; %s)" % [brain.state_name(), said])
-	t0 = Time.get_ticks_msec()
+	t0 = game_msec()
 	var at_water := await _until(func() -> bool: return brain.state == WildBrain.State.DRINK and wd.eating, WildBrain.WATER_TRIP_SECONDS)
-	note("to_water_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("to_water_seconds", (game_msec() - t0) / 1000.0)
 	check(at_water, "It gets there and lowers its head (%s)" % brain.state_name())
 	var mouth := wd.mouth()
 	check(FeedRules.can_drink(mouth, shape.water_depth_at(mouth.x, mouth.z)), "with its mouth at the water (%.2f m deep there)" % shape.water_depth_at(mouth.x, mouth.z))
@@ -173,8 +177,8 @@ func _corpse(fauna_id: StringName) -> FoodItem:
 
 ## Waits until `done` returns true; false after `seconds`.
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame
@@ -188,4 +192,3 @@ func _shot(label: String, at: Dragon) -> void:
 	main().dragon_camera.yaw = atan2(-to.x, -to.z) + 0.35
 	main().dragon_camera.pitch = clampf(atan2(to.y, Vector2(to.x, to.z).length()) - 0.1, -0.3, 0.2)
 	await wait_seconds(0.8)
-	await screenshot(label)

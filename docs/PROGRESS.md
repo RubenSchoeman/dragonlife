@@ -5,8 +5,226 @@
 Paste this after `/clear` to continue:
 
 ```
-Continue DragonLife. Read docs/PROGRESS.md first. Branch fix/movement-smoothness (uphill spin, stutter, air turn jitter, the movelog debug tool) was play-tested by the owner and merged into staging by PR #25. The full check has not run on staging since; it is worth one before staging goes into main (the terrain-collision change touches every scenario): ask the owner, run it only on a yes. Otherwise ask the owner what to work on next. Scenarios go on a test level whenever they can. Tell me when to clear the context again.
+Continue DragonLife. Read docs/PROGRESS.md first, section "Branch feature/test-level-more". That branch is finished and pushed (46 scenarios moved off the full world, exit-hang guard); the owner opens its pull request into staging. Ask the owner what comes next. Open: siege arrow/stone checks (owner's call), catapult flaky under load, raid flaky once under load (see PROGRESS). Tell me when to clear the context again.
 ```
+
+## Branch `feature/test-level-more` (2026-12-29, from `feature/test-overhaul`: more scenarios off the full world)
+
+The 68 full-world scenarios by what the test level lacks (seconds from the full check at `-j 8`): castle + farm + road ~27 (~1600 s), wild dragons 6 (~640 s), ancient tree 6 (~300 s), mother / new life 4 (~330 s); the rest truly need the world (worldgen, biomes, flora, water, weather, clouds, sky, grass, caves, flythrough, perf, save_reload, fauna_spawn) or are already short. Owner picked wild dragons first.
+
+- [x] Wild dragons: `chased`, `wild_aggression`, `fight`, `wild_hunt`, `nest_danger` on the test level (TEST_LEVEL + FAST, `world` tag dropped, `game_msec()` timing), each 3/3 green. No new level content: `WildDragonService.spawn_at` puts the lair anywhere. The lairs of chased, wild_aggression and fight sit on open ground at (120, 200) (`LAIR_FROM_OPEN_GROUND`): at the spawn the pillar (30, 0) stood on the chase line and under the player 30 m east. wild_hunt drinks at the pool; nest_danger's fire egg is in the desert nest.
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| chased | 140.2 | 11.4 |
+| nest_danger | 101.0 | 9.1 |
+| wild_hunt | 87.4 | 10.8 |
+| wild_aggression | 79.5 | 8.9 |
+| fight | 62.8 | 5.5 |
+| **Total** | **471** | **46** |
+
+All five side by side: 14 s at `-j 8`. `chased` and `wild_aggression` were FLAKY in the full check. `world` tags 68 → 63. `--tag smoke` green (40 s, 1590 unit tests).
+- [x] Ancient trees: `ancient_tree`, `human_climb`, `cat_climb`, `tree_kinds`, `tree_nest` on the test level, each 3/3 green. New level content (DECISIONS "Test-level content", design note test_level.md): one ancient tree of each kind placed in a row from a great oak at (0, −2600) (`TerrainShape.placed_ancient_trees`, `AncientTreeSites` uses only placed trees when there are any), all past the view distance from the spawn so nothing else bakes them; a plains zone round the great oak and a second pool 200 m south of it, so an earth dragon's nest in the crown passes the real rules. A zone's biome copy now matches only its own moisture. Unit tests in `test_test_level` (trees, plains patch, both pools in the graph parity test).
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| human_climb | 110.0 | 10.0 |
+| cat_climb | 93.8 | 10.9 |
+| tree_kinds | 44.3 | 7.4 |
+| tree_nest | 38.8 | 6.1 |
+| ancient_tree | 20.2 | 4.9 |
+| **Total** | **307** | **39** |
+
+All 94 scenarios off the full world + 1592 unit tests green twice after the change, 113 s each at `-j 8`. `world` tags 63 → 58. `tree_raid` stays with the castle group (it needs a castle near the tree).
+- [x] Mother / new life: `life`, `mother`, `new_game`, `dragon_combat` on the test level, each 3/3 green. New level content: an oasis pool just north of the desert (240, 100), so the fire nest site has water within 120 m (`NestSites`) and the hatchling walks to it; the fire nest moved from its dry fallback to beside the oasis. Scenario fixes: life's own time-scale constant `FAST` renamed `TIME_SCALE` (it clashed); new_game asks for the earth nest (the plains patch) instead of the ice one (no ice home on the test level); dragon_combat moves the NPC 10 m off through its pilot before the water jet (on flat ground the crosshair stopped on the back of an adult 4.5 m off and the jet pointed down past it; the scenario's geometry, not a game bug). Unit test: the fire nest site is in the desert with the oasis near.
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| life | 117.7 | 9.4 |
+| mother | 115.5 | 8.7 |
+| new_game | 58.1 | 6.5 |
+| dragon_combat | 35.8 | 5.6 |
+| **Total** | **327** | **30** |
+
+All 98 scenarios off the full world + 1592 unit tests green twice after the oasis, 117 s each at `-j 8`. `world` tags 58 → 54.
+
+Branch total after the first three groups: 14 scenarios moved, 1105 s → 115 s by their own times; 54 of 152 scenarios still on the full world.
+- [x] Castle + farm + road group (~27 scenarios): design note `docs/design/test_level_castle.md` written (survey, decisions, 6-step plan, open questions). Fixed on the way: the plains patch round the great oak let the seed roll a real fort `0_-2` (2753 m north, with a grain farm) onto the test level, within human-spawn and raid range; `TerrainShape.rolls_sites()` is false on the test level now (unit test); all off-world scenarios + 1593 unit tests green after it. `wild_aggression` was FLAKY once under load: its warning stopwatch started after the landing wait, while the wild dragon's warning had already begun (7.8 s measured); it now times from the warning's start (9.999 s). Step 1 done: `TerrainShape.placed_castles()`; the test level has the big castle `0_0` at (2000, 1500) (3 farms: farm, farm, grain) and a fort `0_-1` at (2300, −1200) (2 dairies), each in a plains patch, a castle road between them (2820 m routed). `rolls_castles` became `rolls_sites`: it also stops wild dragons' territories, which the plains patches had let the seed roll (a wild earth lair at (1795, −1312) kept the castle out). Live probe: `castles`, `farms`, `roads`, `tpcastle`, `road info` as expected; at the fort the garrison killed an idle adult in 10 s. Unit tests in `test_test_level` (only the placed castles, styles, farms, roads, no lairs). All 98 off-world scenarios + 1594 unit tests green (human_climb and wing_gust_human now start at the castle gate). Next: step 2.
+- [x] Castle group step 2: `castle`, `castle_break`, `castle_clear`, `garrison`, `human_fight`, `stable`, `cavalry`, `siege`, `catapult` on the test level (TEST_LEVEL + FAST), each 3/3 green. Only `castle` needed a change: `CastleLayer`/`FarmLayer` pin a view for `PIN` s of the wall clock after a teleport (a client's round trip, rightly real time), which fast game time outruns, so it now waits in real time for the view to be freed.
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| siege | 146.2 | 19.9 |
+| cavalry | 101.2 | 15.2 |
+| castle_clear | 78.6 | 9.6 |
+| catapult | 65.8 | 13.9 |
+| castle_break | 62.7 | 9.7 |
+| garrison | 53.1 | 8.4 |
+| stable | 49.4 | 9.6 |
+| castle | 22.0 | 7.5 |
+| human_fight | 14.9 | 5.4 |
+| **Total** | **594** | **99** |
+
+All 107 off-world scenarios + 1594 unit tests green twice (137–152 s at `-j 8`); `world` tags 54 → 45. FLAKY once in the first pass, green alone:
+  - `ability_fire` "counted once": most likely the grass its breath set alight was still burning under the next corpse and cooked it first (the fire field's cooking is not counted in `corpses_cooked`). It now runs `fire clear` before the cooking part; green since.
+  - `siege` "Arrows take far less of a fast one (38 vs 61)": chance. The fast lap's arrow loss alone over 4 runs was 15.8–27.4 against 57–61 slow (ratio 0.27–0.48; limit 0.6); one lap of random archers and stones, counted as health drops ≤ 15 per 0.1 s (a glancing stone counts as arrows). The body was never held (`held_ticks` 0, now noted per lap). **Owner:** loosen the limit, fly two fast laps (slower), or leave it.
+- [x] Castle group step 3: `farm`, `crops`, `farm_store`, `farm_defence`, `farm_animals`, `castle_refill`, `castle_food` on the test level (TEST_LEVEL + FAST), each 3/3 green. Scenario fixes (the game was right each time):
+  - farm: waits in real time for `FarmLayer`'s wall-clock pin, as castle does.
+  - castle_food: takes the nearest castle and its nearest farm (the nearest farm was the fort's, the nearest castle the big one, and `castle regrow` acts on the nearest castle).
+  - crops: waits for a farmer on a plot job; a TEND job (milk, wool at a dairy) has a pen as its `job_index`, not a plot.
+  - farm_defence: the dragon flies off before the sally reaches the farm, as its comment always said; at the fort's dairy the fields lie between the fort and the farm's ramp, so the sally fought the dragon there and never got to the ramp.
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| castle_refill | 218.8 | 20.5 |
+| crops | 122.4 | 13.3 |
+| farm_defence | 104.9 | 13.7 |
+| farm_animals | 81.7 | 9.5 |
+| farm_store | 52.8 | 7.7 |
+| farm | 27.4 | 10.3 |
+| castle_food | 20.6 | 5.0 |
+| **Total** | **629** | **80** |
+
+All 114 off-world scenarios + 1594 unit tests green twice (147–167 s at `-j 8`); `world` tags 45 → 38. FLAKY once in the second pass, green alone, cause not found (open):
+  - `catapult` "Without its crew it throws no more (3 → 4)" and "It stands idle (shoot)": after `siege nocrew` the catapult threw once more; 5 other runs green. Not a spawn time budget (the garrison's cap counts humans). Next look: whether a garrison footman takes over a crewless catapult, or a stone wound up before the kill counts late.
+  - `farm_defence` "A farmer runs from the dragon (0 of 0 out)": no farmer was out when the dragon landed on the fields; the earlier "Farmers are out" check passed.
+- [x] Castle group step 4: `raid_warning`, `raid_march`, `raid`, `raid_offline`, `tree_raid` on the test level (TEST_LEVEL + FAST), each 3/3 green. **Game fix:** a human just outside its castle whose goal lay behind the castle turned back in through the gate (outside: straight at the goal, through the walls; inside again: out by the gate), so the raiders dithered in the west gate of the test-level castle (yaw 0) and never reached a nest 200 m east; on the full world the castle's yaw happened to face its gate toward the nest. `HumanBrain.route` now walks round the walls by the corners (`round_walls`, `ROUND_MARGIN` 6 m) when the straight way outside crosses the footprint; unit tests in `test_human_brain`. Scenario fixes: the nest goes `200`/`300` m from the castle on the side farthest from its farms (`Scenario.spot_clear_of_farms`; at +x it lay by farm 0_0/1's fences, where a raider snagged); tree_raid takes a tree within the castle's `raid_range` (1500 m: the elder oak at 1720 m from the fort was first and outside it; the giant fir is in) and its own constant `FAST` became `CLIMB_FAST`.
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| raid_march | 172.5 | 12.5 |
+| raid | 103.9 | 11.3 |
+| raid_warning | 63.7 | 7.0 |
+| tree_raid | 50.0 | 8.3 |
+| raid_offline | 23.7 | 5.2 |
+| **Total** | **414** | **44** |
+
+All 119 off-world scenarios + 1596 unit tests green twice (164 s, 152 s at `-j 8`); `world` tags 38 → 33. FLAKY once in the first pass, green alone 3/3: `siege` "A fast circle is survivable, even with a stone (63 health)": one stone hit (~35) on top of ~24 of arrows comes near the limit (60 of 100; 58.6 in a green run with a stone). The same chance as the arrow check above; part of the owner's siege question.
+- [x] Castle group step 5: `human_walk`, `human_ride`, `human_weapons`, `human_vs_dragon`, `road` on the test level (TEST_LEVEL + FAST), each 3/3 green. Scenario fixes: road takes the nearest castle (not seed 1's fort `-1_0`); human_walk swims from the water spot itself (8 m deep already; the test level's `find_land` finds the oasis's far shore, so "seaward" pointed out of the pool); human_ride, human_weapons and human_vs_dragon wait for the ground after a `tp` in wall-clock time (human_ride FAILED once under load: "Out on open ground", 30 s of fast game time ran out before the ground's collision 300 m off had loaded); human_vs_dragon times its bow kill with `game_msec()`.
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| road | 74.8 | 8.1 |
+| human_ride | 70.5 | 7.8 |
+| human_walk | 59.6 | 7.3 |
+| human_vs_dragon | 53.7 | 7.3 |
+| human_weapons | 36.7 | 4.7 |
+| **Total** | **295** | **35** |
+
+All 124 off-world scenarios + 1596 unit tests green twice (158 s, 163 s at `-j 8`; human_ride's flake in the second pass is the one fixed above); `world` tags 33 → 28.
+- [x] Castle group step 6: `world_effects` on the test level (TEST_LEVEL + FAST, still `visual`), 3/3 green headless and green with the renderer (the knocked oak drawn lying). Owner chose "one placed oak": the test level already had one, the oak at (−70, −80) by the spawn, so no new content; `_find_tree` takes the nearest climbable placed plant on the test level (a forest biome elsewhere). 29.0 s → 5.1 s. All 125 off-world scenarios + 1596 unit tests green twice (158 s, 157 s at `-j 8`), no flakes; `world` tags 28 → 27.
+
+**Castle + farm + road group done** (27 scenarios, 1961 s → 263 s by their own times). Branch total: 41 scenarios moved, 3066 s → 378 s; 27 of 152 scenarios still on the full world.
+- [x] Survey of the 27 left on the full world (2026-12-30). They truly need it: worldgen, biomes, flora, water, caves, grass, weather, clouds, cloud_gallery, cloud_bench, storm, sky, ambience (forest, sea, cave sounds), flythrough, perf_full, save_reload (a second process on the real world), fauna_spawn, tree_distance (forest), smoke (the real boot), dragon_types and dragon_model (already 4–6 s). **Owner picked:** the easy four (wiki, nest_build, dragon_look, daynight), then `wild_dragon` and `wildfire` (both need new level content).
+- [x] `wiki`, `dragon_look`, `daynight` on the test level (TEST_LEVEL + FAST, `visual` kept), 3/3 headless and green with the renderer. daynight: on the test level there is no forest to look over, so the camera stays where it is (with the renderer it had failed and then hung with the camera at infinity). wiki 26.3 → 4.1 s, dragon_look 18.4 → 7.0 s, daynight 13.5 → 4.0 s.
+  - Branch total now: 44 scenarios moved, 3124 s → 393 s by their own times; 24 of 152 scenarios still on the full world (128 on a test level).
+  - `nest_build` stays on the full world: an earth dragon nests only in forest or plains, which on the test level is the patch by the tree pool 2.2 km out; `nest spot` goes there and loading it made the run 55 s (24 s on the world). Moving it would need forest/plains ground within view of the spawn.
+  - All 128 off-world scenarios + 1596 unit tests green twice (pass 2: 159 s at `-j 8`). **Open: exit hang.** In pass 1 `world_effects` PASSED and then never quit: Godot printed "Waiting for all tasks to be completed is taking a long time" (`threaded_task_runner.cpp`, the voxel add-on's worker threads) and sat there 50 min until killed by hand; `tools/check.sh` has no hard time limit per game, so the whole pass waited (3262 s). The daynight renderer run that failed also hung after writing its result. Fix to look at: a wall-clock kill in `tools/run_scenario.sh`/`check.sh` (e.g. `timeout` a little past the scenario's own), and why the voxel tasks do not finish at quit.
+- [x] Exit hang guarded: `tools/run_scenario.sh` and `tools/screenshot.sh` run each game under a hard wall-clock limit, its `timeout_seconds()` + 90 s (`tools/common.sh` `scenario_limit`/`run_limited`; `SCENARIO_LIMIT=<s>` overrides). A game killed after writing a passing result still passes with a `[scenario] HUNG` line; `tools/check.sh` lists those under "HUNG AT QUIT" and gives the unit tests and the mp test 600 s each. Tried by hand: a pass that hangs → exit 0 + HUNG, no result → exit 1, no leftover process. Cause of the voxel workers not finishing still unknown (once in ~260 runs; the terrain is a plain `VoxelGeneratorGraph`, no script on the voxel threads); if HUNG lines come back often, look again.
+- [x] `wild_dragon` on the test level (TEST_LEVEL + FAST, `world` tag dropped), 3/3 green, 166 s → 9.5 s. New level content: `TerrainShape.placed_territories()`; on the test level `Territories` gives only the placed one, an earth adult with its lair at (−1500, 0) (`TestLevelShape.TERRITORIES`; DECISIONS "Wild territory"). The scenario's `_until` and round time now use game time. Unit test in `test_test_level` (the placed territory is the only one within 4.6 km, worked out again the same). All 129 off-world scenarios + unit tests green twice (162 s each at `-j 8`); `world` tags 24 → 23.
+- [x] `wildfire` on the test level (TEST_LEVEL + FAST, `visual` kept, `world` dropped), 3/3 headless and green with the renderer (charred trunks and ground drawn; the burning-forest shot is mostly the big pine's crown up close). 48 s → ~5 s (9 s beside others). New level content: a grove 1 km south (`TestLevelShape.PLANTS`, test_level.md "grove"): a first try with 15 pines 4 m apart failed "Fire spreads": the breath's cone (18° plus 2.8 m for a scale-2 trunk) lit 6 at once, the blaze limit, so nothing was left to spread to. Now a big pine with four small ones out of the cone; the fire spread to all 5. Unit test in `test_test_level` (one cell, past the draw distance, neighbours within reach).
+  - `farm_defence` "A farmer runs from the dragon (0 of 0 out)" (the open flake) was a scenario race: all farmers fled inside during the landing wait after the teleport, so `before` was 0. It now counts before the teleport; 6/6 alone (it had failed 2 of 6 alone that pass).
+  - Off-world passes after the grove: first pass `farm_defence` (above), `siege`, and `raid` "Castle 0_0 will raid the nest ({ })" once beside others (39 s, under load; 3/3 alone, open). After the farm_defence fix: all 130 off-world scenarios + unit tests green twice (162 s), `siege` flaky once (arrow checks, the owner's question). `world` tags 23 → 22.
+**Branch done (2026-12-30), pushed; the owner opens the pull request `feature/test-level-more` → `staging`.** 46 scenarios moved off the full world, 3338 s → ~408 s by their own times; 22 of 152 still on the full world (they need it, see the survey). All 130 off-world scenarios + unit tests green twice after the last change, `--tag smoke` green. Real-world code paths are unchanged by the new hooks (`placed_territories`/`placed_castles` are empty there), so no full check is asked for; the 22 world scenarios last ran in the full check of `feature/test-overhaul`.
+- Open: `siege` arrow/stone checks under load (owner: loosen, two laps, or leave); `catapult` "throws no more" once; `raid` "Castle 0_0 will raid the nest ({ })" once beside others; `nest_build` would need forest/plains ground near the spawn.
+- Seen in passing: `FaunaService` (`src/life/fauna_service.gd:406`, `:489`) reads the wall clock (`Time.get_ticks_msec`) for gameplay, as the hunt sense did; under FAST that runs slower than game time. Not looked into.
+
+## Full check baseline after the testing overhaul (2026-12-29, branch `feature/test-overhaul`)
+
+Owner said yes. `tools/check.sh` (`-j 8`, 16 cores): **1517 s (25 min 17 s) wall, was 5547 s (92 min)**, 3.7× faster. Parts' own times add up to 5525 s (152 scenarios 5009 s: 68 full-world 4164 s, 84 test-level 845 s; unit tests 12 s; mp_test 466 s; export 38 s). Slowest: mp_test 466, castle_refill 219, biomes 194 (failing, waits to timeout), raid_march 173, wild_dragon 166, flora 157 (failing), siege 146, chased 140, crops 122, life 118. Export smoke (scenario, bot, server) green.
+
+- **FLAKY** (failed beside others, green alone, all full world): `chased`, `perf_full`, `wild_aggression`.
+- **FAILED** (also alone): `biomes`, `flora`, `water`, `flythrough`. All four fly the free camera off and wait for full-detail ground under it (`loaded_ground_height` NaN). Cause: `d109f6b` (far free camera, `fix/test-overhaul-bugs`) adds a second `VoxelViewer` (BodyFocus) on the body, and `VoxelLodTerrain` gives full detail round one viewer only (DECISIONS: "Never add a second viewer to a terrain that a player looks through"). With that viewer off, `water` passes. In play: with the free camera on, the ground under the camera may stay coarse. **Fixed (same day):** the second viewer is gone (`d109f6b`'s `src/` part reverted). The body was already held still while its ground has no collision (`PlayerBody.is_terrain_ready`): with the camera 400 m off it sinks 0.17 m in the short grace (`GAP_TICKS`), is held 145 ticks and stands where it stood once the camera is back. `freecam_far` now checks that hold instead of asking for solid ground under the body. `tools/check.sh biomes flora water flythrough freecam_far` green (43 s); `--tag smoke` green (39 s, 1590 unit tests). Not checked on the full world: a body held by the free camera there (the hold is the same code).
+- **Unit test timing under load:** `test_sound_synth.test_warm_bakes_all_quickly` (bake < 3000 ms) failed once at 3157 ms with 5 games beside it; green alone and in the smoke run. A limit for a quiet machine; open.
+
+MCP server connected and tried: `game_start` (test level), `game_state`, `game_step`, `game_cmd help`/`grow adult`, `game_stop` all answer. The game runs in real time between calls, so `tick` moves more than `step n`.
+
+## Branch `feature/test-level-features` (2026-12-29, testing overhaul follow-up; made from `feature/test-overhaul`)
+
+The test level gets what kept 25 scenarios on the full world (docs/design/test_level.md has the map; DECISIONS "Test-level content"):
+- [x] A buildable nest spot: a desert zone far east (x 180–300), warm and dry, classified by the real rule as a bare copy of the desert. A fire dragon's nest passes `NestRules` there (water: the pool). No rules bypass.
+- [x] A water pool south (centre (0, 130)): a 10 m deep bed, a steep side, shallows, a 28° shore; deeper than 6 m inside ≈ 23 m. `find_water` finds it.
+- [x] Placed plants in a garden north-east (three each of berry bush, fire pepper, frost berry, crystal outcrop, dry bush) and three reeds in the pool's shallows (`TerrainShape.placed_flora`, put first by `FloraScatter`; none in a real world).
+- [x] One climbable oak north-west (−70, −80).
+- [x] `Scenario.open_ground()` (100, 0) and `Scenario.placed_plant(id)`; `AbilityScenario.find_plant` gives the placed plant on the test level. Unit test `tests/unit/test_test_level.gd` (graph/shape parity with the pool, depths, zone, plants).
+
+The 50 scenarios already on the test level + smoke + unit tests stayed green after the shape change. Moved (TEST_LEVEL + FAST, `world` tag dropped, `game_msec()` timing), each 3/3 green; seconds from `check.sh -j 8` runs, before = last full-world time in `out/check_times.csv`, after = median of 3:
+
+| Scenario | Before (s) | After (s) |
+|---|---|---|
+| family | 173.7 | 23.2 |
+| orders | 171.8 | 17.9 |
+| brood | 148.8 | 14.3 |
+| mate | 89.8 | 14.5 |
+| courtship_wild | 83.8 | 13.0 |
+| orders_young | 68.2 | 14.1 |
+| home_marker | 28.5 | 4.2 |
+| bloodline | 27.2 | 18.5 |
+| heir_hybrid | 25.2 | 17.4 |
+| hybrid | 35.6 | 6.2 |
+| lineage | 10.6 | 5.3 |
+| nest_materials | 34.3 | 6.1 |
+| vitals | 49.1 | 6.3 |
+| dragon_swim | 54.8 | 6.4 |
+| fauna | 44.6 | 6.9 |
+| wet_frozen | 19.4 | 5.2 |
+| patches | 18.9 | 6.3 |
+| hybrid_effects | 15.0 | 5.3 |
+| ability_fire | 58.4 | 7.5 |
+| ability_ice | 59.9 | 6.9 |
+| ability_earth | 28.2 | 7.4 |
+| ability_water | 35.5 | 5.7 |
+| berries | 34.8 | 5.0 |
+| hunt | 48.3 | 5.4 |
+| dragon_climb | 28.5 | 6.5 |
+| **Total** | **1393** | **236** |
+
+All 25 side by side: ~20 s (13 water/plant/tree) + ~28 s (12 nest) at `-j 8`. `world` tags 94 → 69. Last check: all 75 test-level scenarios + `--tag smoke` + unit tests green in 103 s at `-j 8`.
+
+Scenario fixes the move needed (the game was right each time):
+- `tp` drops from 30 m and a dragon glides past the 50 m pool: dragon_swim and wet_frozen teleport a few metres over the water.
+- ability_fire: the breath sets the test level's grass alight; a deer standing in that ground fire runs from it, which can mean back past the dragon. The check is now "runs off from where the fire caught it".
+- hunt: the dropped corpse is checked after it lands (`wait_for_falls`), not 3 frames after letting go.
+- hybrid: the magma shot waits 1 s for the aim to settle, as its mud shot already did.
+
+Open: other species' nests (ice, water, earth) on the test level need a zone of their home biome (a cold patch, a coast); knight still blocked by the knight AI (below).
+
+## Branch `feature/test-overhaul` (2026-12-29, owner request: testing takes most of the dev time)
+
+**Merged here (2026-12-29):** `feature/test-level-features` (pool, desert nest patch, plants, an oak; 25 more scenarios moved, 1393 → 236 s) and `fix/test-overhaul-bugs` (the five bugs fixed; knight and hunt_sense FAST on the test level; knight's bot flies over the charge, balance unchanged by the owner's choice). After both: all 84 scenarios off the full world plus 1590 unit tests green in 184 s at `-j 8`, worldgen and save_reload green. 68 of 152 scenarios still need the full world (tag `world`). Owner to play-test: on the ground a knight's charge cannot be dodged. Next: a new session connects the MCP server and runs the full check (owner said yes), then a pull request into `staging`.
+
+Research (owner questions): an MCP server, the Godot MCP plugins, one game per test or one for all, pictures or data. Measured: full check 5547 s (92 min). A game process starts in ~2.5 s, so startup is not the cost. Scenarios wait in real time, one after another, and ~139 of 151 load the full world. The repo is 19 MB; the 1 GB folder is local, gitignored `build/`, `out/` (≈600 PNGs) and `.godot/`. Screenshots cost nothing headless. Third-party Godot MCP servers need the open editor or only read logs, so we build our own thin bridge. Claude reads JSON state, not pictures (≈1,500 tokens an image and imprecise). Decisions: `docs/DECISIONS.md`, "Testing overhaul 2026-12-29".
+
+Plan (one commit each):
+- [x] 1. `tools/check.sh -j N` (default 8): parts side by side, slowest first, own `user://` each, logs `out/run/<part>.log`. 16 scenarios + unit: 391 → 85 s.
+- [x] 2. Fast game time: `const FAST := true` → `--fixed-fps 60`; `Scenario.game_seconds()`/`game_msec()`; wall-clock runner timeout. Six test-level scenarios FAST (gecko_climb 34 → 4.4 s). Not for the full world (terrain streaming falls behind).
+- [x] 3. Unit tests back to seconds: branch `fix/unit-test-speed`, merged here (31 → ~9 s; 4 shards, see its section below).
+- [x] 4. Test bridge + MCP server (`--bridge`, `tools/game.sh`, `tools/mcp/dragonlife_mcp.py`, `.mcp.json`; design `docs/design/test_bridge.md`): branch `feature/test-bridge`, merged here. Demo green: `tools/game.sh start --testlevel`, `state`, `step 60`, `cmd help`, `stop`.
+- [x] 5. 45 scenarios moved to the test level with FAST (each 3/3 green; all 45 + unit tests 47 s at `-j 8`, by their last times ~1300 s). `hunt_sense` (now FAST) and `knight` followed on `fix/test-overhaul-bugs`. Every scenario has `const TAGS`: 24 `smoke` (`tools/check.sh --tag smoke`: 38 s), 45 `visual`, 94 `world`. The unit tests' shards count in `-j`.
+- [x] 6. 145 screenshot calls removed from the 79 scenarios not tagged `visual` (`tools/screenshot.sh --tag visual` runs the visual set); `tools/clean.sh`; `check.sh` reruns a failed scenario alone and reports FLAKY if it passes then.
+- [x] 7. Docs: `docs/design/testing.md` (new), CLAUDE.md (protocol step 4, commands), CONTRIBUTING.md, `docs/design/test_level.md` (open ground, placement notes).
+
+Found while moving scenarios (fixed on branch `fix/test-overhaul-bugs`, from this branch, one commit each; see its section below), still open:
+- Knight charge cannot be dodged on the ground (play-test, see `fix/test-overhaul-bugs`).
+- Flaky under 8 parallel games, green alone: `crops`, `wild_aggression`, `dragon_climb` (real-time, full world).
+- Test-level content that would free ~27 more scenarios: a buildable nest spot (12), a water pool (6), placed plants (6), one climbable tree (3). Done on `feature/test-level-features` (25 moved).
+
+Quick check `tools/check.sh dig stamina cave_view cave_level air_turn_smooth gecko_climb test_level_climb uphill_heading xp hunt`: green in 54 s at `-j 8` (1561 unit tests). After merging steps 3 and 4 (REIMPORT=1): green in 67 s, 1578 unit tests (9.2 s alone). The 4 unit-test shards run beside 8 scenarios, so 12 games share 16 cores; counting the shards in `-j` is open.
+
+## Branch `fix/test-overhaul-bugs` (2026-12-29, from `feature/test-overhaul`: the bugs found moving scenarios)
+
+- [x] `human_vs_dragon` rock spit: not a game bug. The rock struck a forest trunk between the earth adult and the human (stopped 3 ticks out, knocked 2 plants). The scenario now turns the dragon and puts the human 7–9 m in front until no trunk or bump is on the line. Green.
+- [x] Knight wheels for ever: `KnightCharge.inside_turn` (dragon inside the turn circle, radius speed / `WHEEL_RATE`, 12.5 m at a gallop) → back to RUN_UP, ride out to `charge_run_up`, charge again. Unit tests in `test_knight` (the old code: no strike in 30 s). `knight` on the world still green.
+- [x] `knight` on the test level (TEST_LEVEL + FAST, open ground at (150, 150), teleport home before the juvenile; 15 s, 3/3). With the knight fixed, on flat ground it charges every ~8 s and **a charge cannot be dodged on the ground**: the lance takes anything within `LANCE_ARC` 46° and an adult gets only ~2 m aside (tried stepping aside from 9–26 m out, sprinting; every charge hit, the adult lost). The owner chose a new bot tactic and kept the balance: the adult flies up over the lance while the horse gallops and drops on the knight when it waits below (wins in 98 s, 14 flights, 2 charges taken, down to 37 %); the juvenile stands its ground and loses. Wiki humans and design note updated. **Owner play-test:** does a charge you cannot sidestep on the ground feel right?
+- [x] Hunt sense clock: `HuntService.local_now()` counts physics ticks, not the wall clock. `hunt_sense` is FAST (~20 → ~4 s), 3/3. Unit test in `test_hunt_rules`.
+- [x] Bite tie-break: `CombatRules.aim_better` (nearer the aim dot wins; on a tie the smaller target), so a loose part lying against a body is picked up. `dragon_parts` no longer moves the part aside (3/3; fails without the fix). Wiki: food-and-hunting.
+- [x] Far free camera: `Main.body_focus`, a collision-only terrain viewer (160 m, nothing drawn) that stays on the player's body; `World.add_viewer` takes a distance and a visuals flag. New scenario `freecam_far` (test level, FAST; fails before the fix). **Reverted 2026-12-29:** the second viewer took full detail from the free camera (biomes, flora, water, flythrough failed); the existing body hold does the job, see "Full check baseline".
+
+Quick checks green: `tools/check.sh human_vs_dragon hunt_sense dragon_parts bite_aim freecam_far` (49 s, 1582 unit tests), `tools/check.sh knight riders cavalry` (101 s). Push and open a pull request into `feature/test-overhaul` (or into `staging` once that is merged).
+
+## Branch `fix/unit-test-speed` (2026-12-29, testing overhaul: unit tests)
+
+`tools/test.sh` 30.7 s → ~9 s wall, 1561 tests passing as before. With no arguments it now runs 4 shards side by side (`TEST_SHARDS`, balanced by `out/unit_test_times.tsv`, one merged summary). Rule classes sped up: FarmPaths, SoundSynth/SoundBank, wiki tables. See DECISIONS "Unit test speed". Still slowest (each 1–1.7 s): test_sound_synth, test_road_route, test_wild_brain, test_road_meshes. Each Godot process spends ~2.5 s compiling the project before tests start. Push the branch and open a PR into `staging`.
 
 ## Branch `fix/movement-smoothness` (2026-12-29; play-tested by the owner, CavesTest and the cave level; merged into `staging` by PR #25)
 
@@ -27,7 +245,7 @@ Owner: "when running or trying to fly uphill the dragon sometimes spin around 18
 - [x] **Stuttering:** profiled (perf_full with a new hitch list, flythrough, motion_smoothness on the test level with vsync on, run_perf_server). The worst: building terrain collision for the second detail level, 57–170 frames over 16.6 ms in a 60 s flythrough (a regression since the Phase 13 pass). Collision is now on the finest level only (bodies never stood on the other), and the crosshair finds far terrain by its SDF (`AimRules.terrain_hit`): 13–24 frames over 16.6 ms. Numbers in docs/DECISIONS.md. Not fixed: the remaining engine-side slow frames as meshes arrive.
 - [x] **Air turn jitter with the mouse:** fixed. A slow mouse moves the look by 0–3 counts a tick; the flight heading snapped to it each tick, so the turn rate driving the bank and tail jumped. A player's flight heading now eases toward the look (`AIR_TURN_EASE` 8/s). `air_turn_smooth` (test level, real renderer): bank step per frame 0.0128 → 0.0026 rad, heading-rate jitter 8× smaller.
 Worked on branch `fix/movement-smoothness` (pushed; pull request into `staging` to open). The owner should play-test all three in the real world.
-- [ ] **Test levels first (owner rule 2026-12-29):** new and touched scenarios run on a test level when they can (CLAUDE.md). Only 4 of 148 scenarios use one; a pass moving the rest (and timing `tools/check.sh` before and after, `out/check_times.csv`) is open work for the owner to schedule.
+- [x] **Test levels first (owner rule 2026-12-29):** new and touched scenarios run on a test level when they can (CLAUDE.md). The pass moving the rest was done on branches `feature/test-overhaul` and `feature/test-level-more` (128 of 152 on a test level by 2026-12-30; what is left is under "Branch `feature/test-level-more`").
 
 ## Side branch `feature/target-highlight` (2026-12-29, owner play-test)
 

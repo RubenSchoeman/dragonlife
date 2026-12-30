@@ -51,6 +51,8 @@ func breathe_at(c: Creature, seconds: float) -> float:
 ## The nearest edible plant of `flora_id` in the nearest `biome`, or {}.
 func find_plant(biome: StringName, flora_id: StringName) -> Dictionary:
 	var w := world()
+	if w.shape is TestLevelShape:
+		return placed_plant(flora_id)  # its plants stand in fixed spots
 	var d := dragon()
 	var area := w.biomes.find(w.shape, biome, Vector2(d.global_position.x, d.global_position.z))
 	if area == Vector2.INF:

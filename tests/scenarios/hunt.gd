@@ -2,6 +2,11 @@ extends Scenario
 ## Phase 6: Mouse 1 bites (a rabbit dies and is carried), grips a living
 ## deer until it dies, carries the corpse in flight (a heavy load climbs
 ## slower), drops it on release; with nothing to bite it grabs a tree and climbs it (docs/design/climbing.md).
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -29,6 +34,7 @@ func run() -> void:
 	await wait_physics_frames(3)
 	check(corpse != null and corpse.carried_by == 0, "Letting go drops it")
 	if corpse != null:
+		await wait_for_falls(3.0)  # it falls a moment (Falls)
 		var ground := world().shape.height_at(corpse.position.x, corpse.position.z)
 		check(absf(corpse.position.y - ground) < 1.0, "It lies on the ground (%.1f vs %.1f)" % [corpse.position.y, ground])
 	check(player.carried_item == 0, "Nothing carried after dropping")
@@ -61,7 +67,6 @@ func run() -> void:
 	var climb_loaded := d.global_position.y - y0
 	main().dragon_camera.yaw = d.motion.yaw + 0.8
 	await wait_frames(5)
-	await screenshot("carry_deer")
 	if carcass != null:
 		check(carcass.position.distance_to(d.carry_point()) < 0.5, "The corpse hangs from the mouth")
 	d.input.bite = false
@@ -102,7 +107,6 @@ func run() -> void:
 	check(absf(d.global_position.y - held_at.y) < 0.2, "It hangs on without falling (pulled in to the bark: %.1f m)" % d.global_position.distance_to(held_at))
 	main().dragon_camera.yaw = yaw + 1.2
 	await wait_frames(10)
-	await screenshot("cling")
 	d.input.bite = false
 	await wait_physics_frames(3)
 	check(d.motion.mode == DragonMode.CLING, "It holds on with the bite let go (a climb)")
@@ -132,16 +136,5 @@ func _press_bite(d: Dragon) -> void:
 	await wait_physics_frames(4)
 
 
-func _find_tree(d: Dragon) -> Dictionary:
-	var trees := main().session.combat.trees
-	var p := d.global_position
-	for ring in 30:
-		for q in TerrainShape._ring_points(ring):
-			var at := Vector2(p.x, p.z) + Vector2(q) * 20.0
-			var h := world().shape.height_at(at.x, at.y)
-			if h < 1.0:
-				continue
-			var t := trees.nearest_trunk(Vector3(at.x, h + 1.0, at.y), 12.0)
-			if not t.is_empty():
-				return t
-	return {}
+func _find_tree(_from: Dragon) -> Dictionary:
+	return placed_plant(&"oak")  # the test level's lone oak

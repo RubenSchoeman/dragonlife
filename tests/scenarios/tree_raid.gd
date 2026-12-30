@@ -4,9 +4,13 @@ extends Scenario
 ## crown floor and go for the eggs. To keep the test short the raiders are
 ## put by the tree when they set out and the tree's climb is made 10 times
 ## faster. See docs/design/ancient_trees.md, decision 10.
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const DRAGON_TYPE := &"fire"
-const FAST := 10.0
+const CLIMB_FAST := 10.0
 
 
 func timeout_seconds() -> float:
@@ -45,7 +49,7 @@ func run() -> void:
 	var castle: CastleSite = null
 	for t in w.ancient_trees().near(d.global_position, WorldCommands.TREE_LOOK):
 		castle = w.castle_sites().nearest(t.foot, RaidRules.SEARCH * 0.9)
-		if castle != null:
+		if castle != null and t.flat_distance(castle.centre) < castle.def.raid_range * 0.95:
 			site = t
 			break
 	check(site != null, "An ancient tree near a castle")
@@ -74,7 +78,7 @@ func run() -> void:
 	if party.is_empty():
 		return
 	var speed := site.def.climb_speed
-	site.def.climb_speed = speed * FAST
+	site.def.climb_speed = speed * CLIMB_FAST
 	var foot := site.foot
 	var k := 0
 	for c in _raiders():

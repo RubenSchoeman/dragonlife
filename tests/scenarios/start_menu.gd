@@ -5,6 +5,7 @@ extends Scenario
 ## loads as the same player and dragon (also from the command line without
 ## --dragon), a delete asks first and removes it.
 ## Real renderer: `tools/screenshot.sh start_menu` (main, new_game, load).
+const TAGS := ["smoke", "visual"]
 
 const MENU := true
 const WORLD := "Scenario Menu"

@@ -22,9 +22,16 @@ func _peak(s: PackedFloat32Array) -> float:
 func test_every_sound_in_content_is_well_made() -> void:
 	var defs := ContentRegistry.all("sounds")
 	assert_gt(defs.size(), 10)
-	for def: SoundDef in defs:
+	# Rendered on the worker pool (render is plain and static), checked here.
+	var renders := []
+	renders.resize(defs.size())
+	var task := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		renders[i] = SoundSynth.render(defs[i], 0), defs.size())
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	for k in defs.size():
+		var def: SoundDef = defs[k]
 		assert_eq(def.problems(), PackedStringArray(), "%s has no problems" % def.id)
-		var s := SoundSynth.render(def, 0)
+		var s: PackedFloat32Array = renders[k]
 		assert_eq(s.size(), int(def.length * SoundSynth.MIX_RATE), "%s length" % def.id)
 		assert_almost_eq(_peak(s), SoundSynth.PEAK, 0.001, "%s is normalised" % def.id)
 		if not def.loop:

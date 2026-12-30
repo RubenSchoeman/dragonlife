@@ -134,6 +134,8 @@ static func flat(a: Vector3, b: Vector3) -> float:
 
 
 func _work_out(cell: Vector2i) -> Territory:
+	if not shape.rolls_sites():
+		return _placed(cell)
 	var rng := RandomNumberGenerator.new()
 	# Hashed well: neighbouring cells must not get like rolls.
 	rng.seed = hash([shape.world_seed, cell.x, cell.y, 0x77116d])
@@ -171,6 +173,31 @@ func _work_out(cell: Vector2i) -> Territory:
 		t.stage = stages.get(stage_id)
 		t.radius = CELL * 0.5
 		t.brain_seed = brain_seed
+		return t
+	return null
+
+
+## The shape's placed territory in `cell` (TerrainShape.placed_territories),
+## or null. Its lair is where it is placed, on the ground.
+func _placed(cell: Vector2i) -> Territory:
+	for p: Dictionary in shape.placed_territories():
+		var at: Vector2 = p["lair"]
+		var lair := Vector3(at.x, shape.height_at(at.x, at.y), at.y)
+		if cell_of(lair) != cell:
+			continue
+		var def: DragonDef = null
+		for d in species:
+			if d.id == p["species"]:
+				def = d
+		if def == null or not stages.has(p["stage"]):
+			return null
+		var t := Territory.new()
+		t.cell = cell
+		t.lair = lair
+		t.species = def
+		t.stage = stages[p["stage"]]
+		t.radius = CELL * 0.5
+		t.brain_seed = int(p.get("brain_seed", 0))
 		return t
 	return null
 

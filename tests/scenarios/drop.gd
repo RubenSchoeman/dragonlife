@@ -4,6 +4,10 @@ extends Scenario
 ## let out of the jaws high up falls (out of play on the way), is hurt
 ## landing, and is back in play on its feet.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 120.0
@@ -27,14 +31,14 @@ func run() -> void:
 	check(meat.carried_by == d.net_id, "The meat is picked up (%s)" % player.last_bite)
 	d.teleport(d.global_position + Vector3.UP * 30.0)
 	await wait_physics_frames(2)
-	var start := Time.get_ticks_msec()
+	var start := game_msec()
 	d.input.bite = false
 	await wait_physics_frames(6)
 	var ground := world().shape.height_at(meat.position.x, meat.position.z)
 	check(meat.carried_by == 0 and meat.falling() and falls.count() == 1, "Let go high up, it falls")
 	check(meat.position.y > ground + 10.0, "...and is still high in the air (%.1f m up)" % (meat.position.y - ground))
 	check(await wait_for_falls(), "It lands")
-	var seconds := (Time.get_ticks_msec() - start) / 1000.0
+	var seconds := (game_msec() - start) / 1000.0
 	note("meat_fall_s", seconds)
 	check(seconds > 1.0, "The fall takes a while (%.2f s)" % seconds)
 	ground = world().shape.height_at(meat.position.x, meat.position.z)

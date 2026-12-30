@@ -5,6 +5,10 @@ extends Scenario
 ## under the dragon, it walks, and a sound bakes. (The server half — saving,
 ## answering a bot — is tests/release/bot.gd.)
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 120.0

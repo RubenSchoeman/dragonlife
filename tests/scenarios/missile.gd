@@ -5,6 +5,10 @@ extends Scenario
 ## not the deer beside the dragon, and knocks no crater. With a renderer:
 ## an arrow and a stone in flight. See docs/design/siege.md.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 90.0
@@ -36,7 +40,6 @@ func run() -> void:
 	if not is_headless():
 		await wait_seconds(0.3)
 		_look_at(p.position, d.global_position)
-		await screenshot("arrow")
 	var waited := await _wait_shots_done(5.0)
 	var lost := full - health.value
 	note("arrow_loss", lost)
@@ -61,7 +64,6 @@ func run() -> void:
 		var stone: Projectile = session.abilities.projectiles.values()[0] if not session.abilities.projectiles.is_empty() else null
 		if stone != null:
 			_look_at(stone.position, d.global_position)
-			await screenshot("stone")
 	await _wait_shots_done(8.0)
 	lost = full - health.value
 	note("stone_loss", lost)

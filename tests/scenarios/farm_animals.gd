@@ -10,6 +10,10 @@ extends Scenario
 ## cow by its pen and flies off with it (struck off; its corpse is beef);
 ## away 2 km and back, the counts hold: the dead and run-off stay gone.
 ## See docs/design/farms.md, "Phase 25".
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const ROW: Array[StringName] = [&"cow", &"pig", &"sheep", &"goat", &"chicken", &"chicken"]
 
@@ -69,18 +73,15 @@ func _look(d: Dragon, fauna: FaunaService, w: World) -> void:
 	await wait_seconds(1.5)
 	if not is_headless():
 		check(w.fauna_layer.views.size() == made.size(), "All %d animals are drawn (%d)" % [made.size(), w.fauna_layer.views.size()])
-	await screenshot("row")
 	var hen := made[made.size() - 2].position.lerp(runner.position, 0.5)
 	cam.global_position = _over(w, hen + Vector3(-0.4, 0.0, 2.0), 0.6)
 	cam.look_at(hen + Vector3(0.0, 0.25, 0.0))
 	cam.sync_look()
 	await wait_seconds(0.4)
-	await screenshot("chickens")
 	cam.global_position = _over(w, made[0].position + Vector3(-1.5, 0.0, 3.5), 1.5)
 	cam.look_at(made[0].position + Vector3(0.5, 0.9, 0.0))
 	cam.sync_look()
 	await wait_seconds(0.4)
-	await screenshot("cow")
 	DebugConsole.execute("killall")
 	main().set_freecam(false)
 	fauna.paused = false
@@ -128,7 +129,6 @@ func _pens(d: Dragon, fauna: FaunaService, w: World) -> void:
 		cam.look_at(site.centre)
 		cam.sync_look()
 		await wait_seconds(0.6)
-		await screenshot("pens")
 		main().set_freecam(false)
 	# The dragon lands in the yard beside the cow pen's gate.
 	var cows := l.pen_of(&"cow")
@@ -155,7 +155,6 @@ func _pens(d: Dragon, fauna: FaunaService, w: World) -> void:
 			cam.look_at(PenBrain.world_spot(site, Vector3(cows.rect.get_center().x, 0.0, cows.rect.get_center().y)))
 			cam.sync_look()
 			await wait_seconds(0.4)
-			await screenshot("cows_shy")
 			main().set_freecam(false)
 	# Chickens scatter when the dragon is by their coop.
 	var coop := l.pen_of(&"chicken")

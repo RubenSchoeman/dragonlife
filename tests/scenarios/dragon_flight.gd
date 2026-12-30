@@ -1,6 +1,11 @@
 extends Scenario
 ## Phase 2: flying. A scripted dragon takes off straight up, flies forward,
 ## glides when the flap key is released, dives, and comes back down to land.
+const TAGS := ["smoke"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -36,7 +41,6 @@ func run() -> void:
 	check(top.y - start.y > 12.0, "3 s of flapping should climb well over 12 m (got %.1f)" % (top.y - start.y))
 	check(Vector2(top.x - start.x, top.z - start.z).length() < 3.0, "Flapping without a direction should go straight up")
 	check(d.motion.flapping, "The motion should report flapping (stamina hook)")
-	await screenshot("takeoff")
 
 	# Flap forward.
 	d.input.move = Vector2(0.0, 1.0)
@@ -45,7 +49,6 @@ func run() -> void:
 	check(absf(d.motion.horizontal_speed() - d.def.flap_speed) < 1.0, "Flapping forward should reach flap speed (got %.1f)" % d.motion.horizontal_speed())
 	check(d.global_position.y > top.y + 15.0, "Flapping forward should keep climbing")
 	check(absf(angle_difference(d.motion.yaw, heading)) < 0.05, "It should fly where the camera looks")
-	await screenshot("flap")
 
 	# Release everything: glide.
 	d.input.clear()
@@ -59,14 +62,12 @@ func run() -> void:
 	check(d.motion.mode == DragonMode.AIR and not d.motion.flapping, "Releasing flap should glide")
 	check(glide.y < -3.0 and glide.y > -12.0, "A glide should sink slowly (%.1f m in 3 s)" % glide.y)
 	check(glide_ratio > 5.0, "A glide should go far for the height it loses (ratio %.1f)" % glide_ratio)
-	await screenshot("glide")
 
 	# Turn left while gliding: the look direction leads, the dragon follows.
 	d.input.look_yaw = heading + PI * 0.5
 	cam.yaw = d.input.look_yaw
 	d.input.move = Vector2(0.0, 1.0)
 	await wait_physics_frames(45)
-	await screenshot("turn")
 	await wait_physics_frames(75)
 	check(absf(angle_difference(d.motion.yaw, heading + PI * 0.5)) < 0.1, "It should turn to the new look direction in the air")
 	d.input.move = Vector2.ZERO
@@ -78,7 +79,6 @@ func run() -> void:
 	await wait_physics_frames(150)
 	note("dive_sink", -d.motion.velocity.y)
 	check(d.motion.velocity.y < -12.0, "Diving should drop fast (got %.1f m/s)" % d.motion.velocity.y)
-	await screenshot("dive")
 	d.input.descend = false
 	d.input.player_flight = true
 	d.input.move = Vector2(0.0, 1.0)
@@ -108,7 +108,6 @@ func run() -> void:
 	check(d.motion.mode == DragonMode.GROUND, "It should be in ground mode after landing")
 	check(absf(here.y - w.loaded_ground_height(here.x, here.z)) < 0.6, "It should stand on the ground after landing")
 	check(d.motion.horizontal_speed() < 0.1, "It should come to a stop after landing")
-	await screenshot("landed")
 
 	# Fast flight: terrain must load ahead quickly enough that the dragon
 	# never has to wait for it.

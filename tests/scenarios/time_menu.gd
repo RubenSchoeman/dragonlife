@@ -3,6 +3,11 @@ extends Scenario
 ## Fast forward runs in-game time faster (the clock, growth); pause stops
 ## the game and the clock; play goes back to normal. Keys and the console
 ## command do the same. Screenshots: menu, paused.
+const TAGS := ["smoke", "visual"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func run() -> void:

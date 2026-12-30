@@ -7,6 +7,10 @@ extends Scenario
 ## not go into deep water; the use key gets it off (the horse stands there,
 ## tame) and on again; the save keeps the horse; the horse dies and the
 ## rider is thrown (a corpse, the rider hurt, on foot).
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const BODY := "human"
 
@@ -89,7 +93,6 @@ func run() -> void:
 	check(h.capture_state(h.net_id).ride == RideRules.kind_index(h.horse), "Its state says it rides a horse")
 	check(DebugConsole.execute("ride").begins_with("Horse"), "`ride` shows the horse's health")
 	await wait_seconds(0.5)
-	await screenshot("mounted")
 
 	# Open ground away from the castle.
 	var spot := _dry_spot(h.global_position, site.centre)
@@ -113,7 +116,6 @@ func run() -> void:
 	note("gallop", gallop)
 	check(absf(gallop - def.run_speed) < 0.6, "Sprint gallops at the horse's speed (%.1f m/s)" % gallop)
 	check(h.vitals.stamina.value >= stamina - 0.01, "Galloping costs the rider no stamina")
-	await screenshot("gallop")
 	h.input.move = Vector2.ZERO
 	h.input.sprint = false
 	await wait_seconds(3.5)
@@ -233,7 +235,6 @@ func run() -> void:
 			corpse = true
 	check(corpse, "The horse lies dead there")
 	await wait_seconds(0.5)
-	await screenshot("thrown")
 	check(h.capture_state(h.net_id).ride == 0, "Its state says it is on foot")
 
 
@@ -303,7 +304,10 @@ func _dry_spot(from: Vector3, centre: Vector3) -> Vector3:
 
 
 func _wait_grounded(h: HumanBody, seconds: float) -> bool:
-	for i in roundi(seconds * 60.0):
+	# Wall-clock: after a `tp` the ground's collision loads in real time,
+	# which fast game time outruns.
+	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
 		await get_tree().physics_frame
 		if h.is_grounded():
 			return true

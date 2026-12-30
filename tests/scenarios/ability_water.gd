@@ -3,6 +3,11 @@ extends AbilityScenario
 ## a little (6/s), pushed away along the jet and runs; a berry bush eaten
 ## bare grows back at once when watered. Recharge: a portion of fish meat
 ## and a reed (swamp) eaten bare refill the bar.
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"water"
 
@@ -58,7 +63,6 @@ func run() -> void:
 			d.input.ability = true
 			await wait_seconds(0.6)
 			await look_from_side()
-			await screenshot("watering")
 			d.input.ability = false
 	note("ability", DebugConsole.execute("ability"))
 	# Recharge from its own foods.

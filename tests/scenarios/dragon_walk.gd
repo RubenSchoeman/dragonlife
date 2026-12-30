@@ -2,6 +2,11 @@ extends Scenario
 ## Phase 2: walking and looking. A scripted dragon spawns, lands on its feet,
 ## looks around with its head only, walks and runs where it is told relative
 ## to the look direction, and stays on the ground.
+const TAGS := ["smoke"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -35,7 +40,6 @@ func run() -> void:
 		var wanted := Basis.from_euler(Vector3(0.3, heading + 1.1, 0.0)) * Vector3.FORWARD
 		note("head_off_target_rad", facing.angle_to(wanted))
 		check(facing.angle_to(wanted) < 0.25, "The head should face the look direction (off by %.2f rad)" % facing.angle_to(wanted))
-		await screenshot("look")
 	d.input.look_pitch = 0.0
 
 	# Walk the way the dragon already faces.
@@ -78,8 +82,6 @@ func run() -> void:
 		check(d.model != null, "A drawn dragon should have a model")
 		main().dragon_camera.look_from_behind(d.motion.yaw + 0.6)
 		await wait_seconds(4.0)
-		await screenshot("stand")
 		d.input.look_yaw = d.motion.yaw
 		d.input.move = Vector2(0.0, 1.0)
 		await wait_seconds(1.5)
-		await screenshot("walk")

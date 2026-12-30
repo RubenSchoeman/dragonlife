@@ -5,6 +5,11 @@ extends AbilityScenario
 ## Misses and fire send none. Claw swipes alternate sides.
 ## Screenshots (renderer only): bite wind-up, contact, follow-through; claw
 ## left and right; the deer's flinch.
+const TAGS := ["visual"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:

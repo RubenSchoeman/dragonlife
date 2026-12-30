@@ -1,6 +1,7 @@
 extends Scenario
 ## Phase 6: animals appear by themselves round the player (never right next
 ## to it), are drawn, and go when the player leaves; killed ones are missed.
+const TAGS := ["world"]
 
 
 func wants_fauna() -> bool:

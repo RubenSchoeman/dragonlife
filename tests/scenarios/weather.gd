@@ -7,6 +7,7 @@ extends Scenario
 ## With a real renderer (`tools/screenshot.sh weather`): screenshots
 ## weather_cloudy, weather_congestus, weather_overcast, weather_rain,
 ## weather_rain_up, weather_above, weather_dusk_rain.
+const TAGS := ["visual", "world"]
 
 const MEASURE_SECONDS := 5.0
 

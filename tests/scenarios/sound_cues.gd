@@ -8,6 +8,10 @@ extends Scenario
 ## their own scenarios (ability_fire, ability_earth, mother,
 ## wild_aggression, nest_build, brood, menu_flow) and the mp test.
 
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+
 
 func timeout_seconds() -> float:
 	return 90.0

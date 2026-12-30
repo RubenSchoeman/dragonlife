@@ -46,6 +46,10 @@ var max_reach := 0.0
 var max_ground_reach := 0.0
 ## cell -> AncientTreeSite or null.
 var _cache := {}
+## cell -> [AncientTreeDef, Vector2 (x, z), yaw]: the shape's placed trees
+## (TerrainShape.placed_ancient_trees). When any are placed, they are the
+## only trees: no cell rolls one from the seed.
+var _placed := {}
 
 
 func _init(p_shape: TerrainShape, p_biomes: BiomeSet, p_castles: CastleSites = null,
@@ -61,6 +65,16 @@ func _init(p_shape: TerrainShape, p_biomes: BiomeSet, p_castles: CastleSites = n
 		if def == null:
 			continue
 		_defs[biome.id] = def
+		var body := shape_of(def)
+		max_reach = maxf(max_reach, body.reach)
+		max_ground_reach = maxf(max_ground_reach, body.ground_reach)
+	for placed: Dictionary in shape.placed_ancient_trees():
+		var def := ContentRegistry.get_def("ancient_trees", placed["id"]) as AncientTreeDef
+		if def == null:
+			push_error("Placed ancient tree of unknown kind %s" % placed["id"])
+			continue
+		var at: Vector2 = placed["at"]
+		_placed[cell_of(at.x, at.y)] = [def, at, float(placed.get("yaw", 0.0))]
 		var body := shape_of(def)
 		max_reach = maxf(max_reach, body.reach)
 		max_ground_reach = maxf(max_ground_reach, body.ground_reach)
@@ -142,6 +156,8 @@ func sdf(p: Vector3) -> float:
 
 
 func _work_out(cell: Vector2i) -> AncientTreeSite:
+	if not _placed.is_empty():
+		return _placed_site(cell)
 	if _defs.is_empty():
 		return null
 	var rng := RandomNumberGenerator.new()
@@ -195,4 +211,30 @@ func try_spot(pos: Vector2, yaw: float, roll: float = 0.0) -> AncientTreeSite:
 	site.foot = Vector3(pos.x, lo - FOOT_SINK, pos.y)
 	site.yaw = yaw
 	site.biome = biome.id
+	return site
+
+
+## The placed tree of `cell` (or null): its foot FOOT_SINK under the lowest
+## ground on the ring at its roots' reach, as a rolled tree's; no other checks.
+func _placed_site(cell: Vector2i) -> AncientTreeSite:
+	if not _placed.has(cell):
+		return null
+	var entry: Array = _placed[cell]
+	var def: AncientTreeDef = entry[0]
+	var pos: Vector2 = entry[1]
+	var lo := shape.height_at(pos.x, pos.y)
+	var ring := def.root_reach + def.root_radius
+	for k in RING:
+		var p := pos + Vector2.from_angle(k * TAU / RING) * ring
+		lo = minf(lo, shape.height_at(p.x, p.y))
+	var s := shape.sample(pos.x, pos.y)
+	var biome := biomes.classify(s[0], s[1], s[2], s[3])
+	var site := AncientTreeSite.new()
+	site.def = def
+	site.shape = shape_of(def)
+	site.foot = Vector3(pos.x, lo - FOOT_SINK, pos.y)
+	site.yaw = entry[2]
+	site.biome = biome.id if biome != null else &""
+	site.cell = cell
+	site.id = id_of(cell)
 	return site

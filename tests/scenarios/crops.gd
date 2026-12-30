@@ -5,6 +5,10 @@ extends Scenario
 ## Part 3 (task 4): the console; a dragon eats a ripe wheat plot down to
 ## stubble; away 2 km and a day on, the fields moved on as worked out; at
 ## night the farmers go in. See docs/design/farms.md, "Phase 26".
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
@@ -53,7 +57,6 @@ func run() -> void:
 			cam.global_position = mid + dir * (14.0 + 10.0 * i) + Vector3.UP * (7.0 + 8.0 * i)
 			cam.aim_at(mid)
 			await wait_seconds(3.0)
-			await screenshot("fields%d" % i)
 	else:
 		check(view == null or view.fields == null, "Not drawn headless")
 
@@ -81,7 +84,8 @@ func run() -> void:
 		await wait_seconds(1.0)
 		t += 1.0
 		for c in _farmers(fw, site):
-			if c.state == Creature.State.WORK:
+			# A plot job: TEND is pen work (milk, wool), its job_index a pen.
+			if c.state == Creature.State.WORK and c.job != FarmerBrain.TEND:
 				worker = c
 	if worker == null:
 		for c in _farmers(fw, site):
@@ -98,7 +102,6 @@ func run() -> void:
 			cam.global_position = worker.position + side * 4.0 + Vector3.UP * 2.2
 			cam.aim_at(worker.position + Vector3.UP * 0.8)
 			await wait_seconds(1.5)
-			await screenshot("farmer_work")
 
 
 	# Part 3: the console.

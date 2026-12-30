@@ -74,6 +74,11 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 	if c.charge == WHEEL:
 		if absf(fwd.signed_angle_to(dir, Vector3.UP)) <= AIM:
 			c.charge = CHARGE
+		elif inside_turn(c.position, fwd, c.speed, s.dragon_pos):
+			# It would circle the dragon for ever: ride off and come again.
+			c.charge = RUN_UP
+			c.want_dir = (-dir).rotated(Vector3.UP, RUN_UP_BEND * side(c))
+			return
 		else:
 			c.want_dir = turn(fwd, dir, WHEEL_RATE * dt)
 			return
@@ -83,6 +88,18 @@ static func think(c: Creature, s: CreatureSenses, dt: float) -> void:
 		c.want_dir = fwd
 		return
 	c.want_dir = turn(fwd, dir, CHARGE_RATE * dt)
+
+
+## Whether `target` is inside the circle a knight at `pos` heading `fwd`
+## (flat) at `speed` wheels round toward it (radius speed / WHEEL_RATE): wheeling on, it would never face it.
+static func inside_turn(pos: Vector3, fwd: Vector3, speed: float, target: Vector3) -> bool:
+	var to := Vector3(target.x - pos.x, 0.0, target.z - pos.z)
+	var a := fwd.signed_angle_to(to, Vector3.UP)
+	if absf(a) <= AIM:
+		return false
+	var r := maxf(speed, 0.0) / WHEEL_RATE
+	var centre := Vector3(pos.x, 0.0, pos.z) + fwd.rotated(Vector3.UP, signf(a) * PI / 2.0).normalized() * r
+	return centre.distance_to(Vector3(target.x, 0.0, target.z)) < r
 
 
 ## Which way (+1 / −1) it bends its run-up (by its id: knights split up).

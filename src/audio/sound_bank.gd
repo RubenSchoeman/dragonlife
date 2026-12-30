@@ -43,14 +43,22 @@ static func takes_of(id: StringName) -> Array:
 ## threads while this waits for them (performance pass: ~1 s alone).
 static func warm(skip: Array = []) -> void:
 	var t0 := Time.get_ticks_msec()
-	var tasks := {}
+	# One job per take, so a sound with many takes is not one long job.
+	var jobs := []
 	for def: SoundDef in ContentRegistry.all("sounds"):
-		if not skip.has(def.id):
-			var task := bake_in_background(def.id)
-			if task >= 0:
-				tasks[def.id] = task
-	for id: StringName in tasks:
-		finish_background(id, tasks[id])
+		if not skip.has(def.id) and not _streams.has(def.id) and not _pending.has(def.id):
+			for v in def.variants:
+				jobs.append([def, v])
+	var bytes := []
+	bytes.resize(jobs.size())
+	var task := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		bytes[i] = SoundSynth.to_bytes(SoundSynth.render(jobs[i][0], jobs[i][1])), jobs.size())
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	for i in jobs.size():
+		var def: SoundDef = jobs[i][0]
+		if not _streams.has(def.id):
+			_streams[def.id] = []
+		(_streams[def.id] as Array).append(SoundSynth.stream_of(bytes[i], SoundSynth.MIX_RATE, def.loop))
 	bake_msec += Time.get_ticks_msec() - t0
 
 
@@ -66,8 +74,8 @@ static func bake_in_background(id: StringName) -> int:
 	return WorkerThreadPool.add_task(func() -> void:
 		var takes := []
 		for v in def.variants:
-			takes.append(SoundSynth.render(def, v))
-		holder["samples"] = takes)
+			takes.append(SoundSynth.to_bytes(SoundSynth.render(def, v)))
+		holder["bytes"] = takes)
 
 
 ## Collects a finished background bake (main thread) and keeps its streams.
@@ -76,12 +84,12 @@ static func finish_background(id: StringName, task: int) -> void:
 		WorkerThreadPool.wait_for_task_completion(task)
 	var holder: Dictionary = _pending.get(id, {})
 	_pending.erase(id)
-	if _streams.has(id) or not holder.has("samples"):
+	if _streams.has(id) or not holder.has("bytes"):
 		return
 	var def := SoundDef.load_by_id(id)
 	var takes := []
-	for samples: PackedFloat32Array in holder["samples"]:
-		takes.append(SoundSynth.to_stream(samples, SoundSynth.MIX_RATE, def.loop))
+	for bytes: PackedByteArray in holder["bytes"]:
+		takes.append(SoundSynth.stream_of(bytes, SoundSynth.MIX_RATE, def.loop))
 	_streams[id] = takes
 
 

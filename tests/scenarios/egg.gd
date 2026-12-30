@@ -4,6 +4,11 @@ extends Scenario
 ## it, each rock a second off the hatching time), its bars do not drain, the HUD counts down to hatching. Time
 ## (fast-forwarded) hatches it into a hatchling on the same spot, with the
 ## shell halves left behind. Screenshots: egg, egg_rocking, hatched.
+const TAGS := ["smoke"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -36,7 +41,7 @@ func run() -> void:
 	var bites := player.bites
 	session.spawn_food(FoodDef.load_by_id(&"meat"), d.mouth())
 	var left_before := session.hatch_seconds_left(d)
-	var t_rock := Time.get_ticks_msec()
+	var t_rock := game_msec()
 	d.input.look_yaw = d.motion.yaw
 	d.input.move = Vector2(0.0, 1.0)
 	d.input.sprint = true
@@ -67,7 +72,7 @@ func run() -> void:
 	check(session.combat.bite(multiplayer.get_unique_id()) == "an egg", "and its bites")
 	check(is_equal_approx(d.vitals.water.value, water), "An egg does not get thirsty")
 	d.input.clear()
-	var rocked_s := (Time.get_ticks_msec() - t_rock) / 1000.0
+	var rocked_s := (game_msec() - t_rock) / 1000.0
 	var saved := left_before - session.hatch_seconds_left(d) - rocked_s
 	note("rocking_saved_seconds", saved)
 	# Each rock takes a second off: ROCK_RATE rocks a second while rocking.
@@ -79,11 +84,11 @@ func run() -> void:
 
 	# Time hatches it: 0.1 day at time scale 60 is 2 s.
 	session.world.clock.time_scale = 60.0
-	var t0 := Time.get_ticks_msec()
-	while d.is_egg() and Time.get_ticks_msec() - t0 < 8000:
+	var t0 := game_msec()
+	while d.is_egg() and game_msec() - t0 < 8000:
 		await get_tree().physics_frame
 	session.world.clock.time_scale = 1.0
-	note("hatched_after_ms", Time.get_ticks_msec() - t0)
+	note("hatched_after_ms", game_msec() - t0)
 	check(d.stage.id == &"hatchling", "Time hatches the egg into a hatchling (%s, day %.3f)" % [d.stage.id, d.age_days])
 	check(d.global_position.distance_to(at) < 1.0, "on the same spot")
 	if World.has_visuals():
@@ -111,4 +116,3 @@ func _shot(label: String) -> void:
 	main().dragon_camera.yaw = d.motion.yaw + PI * 0.6
 	main().dragon_camera.pitch = -0.3
 	await wait_seconds(0.6)
-	await screenshot(label)

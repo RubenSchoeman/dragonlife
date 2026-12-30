@@ -5,6 +5,10 @@ extends Scenario
 ## the farm is calm the sally turns home and marches back into the
 ## courtyard. Then the house is broken: a farmer seeing the dragon runs to
 ## the fort by road. See docs/design/farms.md, "Phase 28".
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
@@ -52,10 +56,12 @@ func run() -> void:
 	for p in site.plots:
 		mid += p.centre
 	mid /= maxf(site.plots.size(), 1)
+	# Counted before the landing: while the dragon lands they may all be
+	# inside already (gone from the farm's live farmers), which is running.
+	var before := _farmers(site).size()
 	s.teleport_local(Vector3(mid.x, w.shape.height_at(mid.x, mid.z) + 1.0, mid.z))
 	check(await wait_for_landing(20.0), "Lands on the fields")
 	var sallies := fauna.sallies
-	var before := _farmers(site).size()
 	var fled := false
 	t = 0.0
 	while t < 20.0 and sallies.sally_of(site.id).is_empty():
@@ -87,10 +93,11 @@ func run() -> void:
 		cam.global_position = lead.position + side * 14.0 + Vector3.UP * 8.0
 		cam.aim_at(lead.position + Vector3.UP)
 		await wait_seconds(1.5)
-		await screenshot("sally_road")
 
 	# They reach the farm; the dragon flies off (out of the farm's area,
-	# still near enough that they are not folded).
+	# still near enough that they are not folded). Moved off, or the sally
+	# fights it on the fields and never gets to the farm's ramp.
+	_put(site.centre + away * (SallyRules.AREA + 20.0))
 	t = 0.0
 	while t < 120.0 and p["at_farm"] == INF:
 		dragon().vitals.health.fill()

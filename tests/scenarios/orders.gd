@@ -8,8 +8,12 @@ extends AbilityScenario
 ## dragon that bit its player and a deer its player struck. The order is in
 ## the nest's record and a mate brought back into the game keeps it, by
 ## its player. "All: go home" reaches it too.
-## Screenshots: follow, stay, attack.
 ## See docs/design/kin.md, "Task c3 — plan".
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"fire"
 
@@ -204,8 +208,8 @@ func _ground(at: Vector3) -> Vector3:
 
 
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame
@@ -224,4 +228,3 @@ func _shot(label: String, other: Dragon) -> void:
 	cam.global_position = mid + side * 22.0 + Vector3.UP * 8.0
 	cam.look_at(mid + Vector3.UP * 2.0)
 	await wait_frames(4)
-	await screenshot(label)

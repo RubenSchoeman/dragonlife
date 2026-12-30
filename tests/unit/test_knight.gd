@@ -121,6 +121,40 @@ func test_close_dragon_rides_off_first() -> void:
 	assert_gte(farthest, _knight().charge_run_up - 1.0, "after riding off to %.0f m" % farthest)
 
 
+func test_inside_turn_circle() -> void:
+	var fwd := Vector3.FORWARD
+	var r := 12.0 / KnightCharge.WHEEL_RATE
+	# Dragon 0.5 r to the left, abeam: inside the circle it wheels on.
+	assert_true(KnightCharge.inside_turn(Vector3.ZERO, fwd, 12.0, Vector3(-r * 0.5, 0.0, 0.0)))
+	assert_true(KnightCharge.inside_turn(Vector3.ZERO, fwd, 12.0, Vector3(r * 0.9, 0.0, 0.0)), "either side")
+	assert_false(KnightCharge.inside_turn(Vector3.ZERO, fwd, 12.0, Vector3(-r * 3.0, 0.0, 0.0)), "far off it turns to face it")
+	assert_false(KnightCharge.inside_turn(Vector3.ZERO, fwd, 12.0, Vector3(0.0, 0.0, -5.0)), "ahead: it charges")
+	assert_false(KnightCharge.inside_turn(Vector3.ZERO, fwd, 0.0, Vector3(-1.0, 0.0, 0.0)), "standing it turns on the spot")
+
+
+func test_dragon_inside_the_wheel_is_charged_again() -> void:
+	# As it starts to wheel after a pass, the dragon stands 10 m abeam on the
+	# side it turns to: inside its turn circle. It used to circle it for
+	# ever, never facing it; now it rides off and charges again.
+	var sim := FaunaSim.new()
+	var p := _pair(sim)
+	var rider := p[0]
+	var pos := Vector3(0.0, 0.0, -60.0)
+	var viewers: Array[Vector3] = [Vector3.ZERO]
+	for i in 200:
+		sim.step(0.1, viewers, _dragon(pos), [])
+		if rider.charge == KnightCharge.WHEEL:
+			break
+	assert_eq(rider.charge, KnightCharge.WHEEL, "a pass, then the wheel")
+	var fwd := rider.forward()
+	var to := Vector3(pos.x - rider.position.x, 0.0, pos.z - rider.position.z)
+	var turn_side := signf(fwd.signed_angle_to(to, Vector3.UP))
+	pos = rider.position + fwd.rotated(Vector3.UP, turn_side * PI / 2.0) * 10.0
+	pos.y = 0.0
+	var strikes := _run(sim, rider, 30.0, pos)
+	assert_gte(strikes.size(), 1, "it charges the dragon again (%s)" % [strikes])
+
+
 func test_strike_needs_speed_and_the_dragon_ahead() -> void:
 	var sim := FaunaSim.new()
 	var p := _pair(sim)

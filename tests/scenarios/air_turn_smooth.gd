@@ -9,8 +9,11 @@ extends Scenario
 ## heading; a smooth turn changes them little from frame to frame.
 ## Only meaningful with a real renderer (the model is drawn there):
 ## `tools/screenshot.sh air_turn_smooth`.
+const TAGS := ["visual"]
 
 const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 const START_STAGE := &"adult"
 ## Mean mouse counts a frame, and the camera's turn per count (rad; the
 ## camera's default mouse_sensitivity).

@@ -9,11 +9,16 @@ extends AbilityScenario
 ## grass and leaves charred ground, which (with the burnt trees) comes back
 ## after a few in-game days; rain puts fires out.
 ## With a renderer: pictures of the burning forest (by day and lit up at
-## night) and of charred trunks.
+## night) and of charred trunks. On the test level: its grove of pines and
+## bushes 1 km south (TestLevelShape.PLANTS), in its short grass.
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := ["visual"]
 
 
 func timeout_seconds() -> float:
-	return 240.0
+	return 120.0
 
 
 func run() -> void:
@@ -228,11 +233,13 @@ func _small_plant(at: Vector3) -> Dictionary:
 	return best
 
 
-## A tree in the nearest forest with at least three flammable plants
-## within its spread reach, or {}.
+## The grove's first pine (TestLevelShape.PLANTS): a tree with at least
+## three flammable plants within its spread reach, or {}.
 func _forest_tree() -> Dictionary:
 	var w := world()
 	var d := dragon()
+	if w.shape is TestLevelShape:
+		return placed_plant(&"pine")
 	var area := w.biomes.find(w.shape, &"forest", Vector2(d.global_position.x, d.global_position.z))
 	if area == Vector2.INF:
 		return {}

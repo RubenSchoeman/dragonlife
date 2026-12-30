@@ -5,6 +5,10 @@ extends AbilityScenario
 ## hurt. Rock spit breaks a second piece in a few shots; fire breath wears a
 ## third. The dragon then lands on the rubble, not the old wall top.
 ## See docs/design/castles.md, "Phase 20 addendum".
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const DRAGON_TYPE := &"earth"
 ## Outward normal of each side in the castle's frame (CastleSegment.side).
@@ -76,7 +80,6 @@ func run() -> void:
 	if not is_headless():
 		main().dragon_camera.yaw = d.motion.yaw + PI * 0.75
 		await wait_seconds(1.0)
-		await screenshot("rubble")
 
 	# 2. Rock spit.
 	var seg2 := pieces[1]

@@ -4,6 +4,10 @@ extends Scenario
 ## water near); the hatchling can walk to the water and drink; a death
 ## leaves the body and starts a new egg in the nest (a dead egg leaves
 ## nothing). Screenshots: nest_egg, nest_hatchling, nest_new_egg.
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const START_STAGE := &"egg"
 
@@ -51,8 +55,8 @@ func run() -> void:
 
 	# Hatch (0.1 day at time scale 60 is 2 s).
 	session.world.clock.time_scale = 60.0
-	var t0 := Time.get_ticks_msec()
-	while d.is_egg() and Time.get_ticks_msec() - t0 < 8000:
+	var t0 := game_msec()
+	while d.is_egg() and game_msec() - t0 < 8000:
 		await get_tree().physics_frame
 	session.world.clock.time_scale = 1.0
 	check(d.stage.id == &"hatchling", "The egg hatches (%s)" % d.stage.id)
@@ -62,9 +66,9 @@ func run() -> void:
 	# Walk to the water and drink.
 	DebugConsole.execute("setvital water 10")
 	var start_water := d.vitals.water.value
-	t0 = Time.get_ticks_msec()
+	t0 = game_msec()
 	var reached := false
-	while Time.get_ticks_msec() - t0 < 60000:
+	while game_msec() - t0 < 60000:
 		await get_tree().physics_frame
 		var m := d.mouth()
 		if world().shape.water_depth_at(m.x, m.z) > 0.0 and m.y - TerrainShape.SEA_LEVEL <= FeedRules.DRINK_HEIGHT:
@@ -75,7 +79,7 @@ func run() -> void:
 		d.input.move = Vector2(0.0, 1.0)
 		d.input.sprint = true
 	d.input.clear()
-	note("walk_to_water_ms", Time.get_ticks_msec() - t0)
+	note("walk_to_water_ms", game_msec() - t0)
 	check(reached, "The hatchling walks to the water (%.0f m left)" % Vector2(d.global_position.x, d.global_position.z).distance_to(water))
 	d.input.eat = true
 	await wait_seconds(3.0)
@@ -87,8 +91,8 @@ func run() -> void:
 	var dead_at := d.global_position
 	note("kill", DebugConsole.execute("kill"))
 	check(d.vitals.dead, "kill kills the hatchling")
-	t0 = Time.get_ticks_msec()
-	while d.vitals.dead and Time.get_ticks_msec() - t0 < 8000:
+	t0 = game_msec()
+	while d.vitals.dead and game_msec() - t0 < 8000:
 		await get_tree().physics_frame
 	check(not d.vitals.dead, "A new life starts after the countdown")
 	check(d.is_egg() and d.age_days == 0.0, "as a new egg (%s, day %.2f)" % [d.stage.id, d.age_days])
@@ -112,8 +116,8 @@ func run() -> void:
 	# A dead egg leaves nothing and is a new egg again.
 	var items := world().items.items.size()
 	DebugConsole.execute("kill")
-	t0 = Time.get_ticks_msec()
-	while (d.vitals.dead or t0 == Time.get_ticks_msec()) and Time.get_ticks_msec() - t0 < 8000:
+	t0 = game_msec()
+	while (d.vitals.dead or t0 == game_msec()) and game_msec() - t0 < 8000:
 		await get_tree().physics_frame
 	check(d.is_egg() and not d.vitals.dead, "A dead egg starts again as an egg")
 	check(world().items.items.size() == items, "and leaves no body")
@@ -122,7 +126,7 @@ func run() -> void:
 	var said := DebugConsole.execute("nest")
 	note("nest_command", said)
 	check(said.begins_with("%s nest at" % d.species.id), "nest says where the nest is")
-	check(DebugConsole.execute("nest ice").begins_with("ice nest at"), "and another species' nest")
+	check(DebugConsole.execute("nest earth").begins_with("earth nest at"), "and another species' nest")
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:
@@ -136,4 +140,3 @@ func _shot(label: String) -> void:
 	main().dragon_camera.yaw = d.motion.yaw + PI * 0.7
 	main().dragon_camera.pitch = -0.45
 	await wait_seconds(0.8)
-	await screenshot(label)

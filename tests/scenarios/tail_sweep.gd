@@ -9,6 +9,11 @@ extends AbilityScenario
 ## (the server's terrain and the voxels agree; screenshots `slope`,
 ## `levelled`). Task 5: the nest report's Flatness line gets better.
 ## Screenshots (renderer only): wind-up, contact, follow-through.
+const TAGS := ["smoke"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -94,26 +99,16 @@ func run() -> void:
 	s.fauna.paused = false
 
 
-## Goes to a slope near by, sweeps there and checks the ground round it is
-## flat at its feet.
+## Goes to the test level's 30° ramp (`ramp_30`, docs/design/test_level.md),
+## sweeps there and checks the ground round it is flat at its feet.
 func _level_a_slope(d: Dragon, p: NetPlayer) -> void:
 	var w := world()
-	var spot := Vector2.INF
-	var from := Vector2(d.global_position.x, d.global_position.z)
-	for ring in range(1, 40):
-		for k in 12:
-			var q := from + Vector2.from_angle(TAU * k / 12.0) * ring * 8.0
-			var rise := absf(w.shape.height_at(q.x + 3.0, q.y) - w.shape.height_at(q.x - 3.0, q.y))
-			if rise > 1.5 and rise < 3.5 and w.shape.height_at(q.x, q.y) > TerrainShape.SEA_LEVEL + 2.0:
-				spot = q
-				break
-		if spot != Vector2.INF:
-			break
-	check(spot != Vector2.INF, "A slope near by")
-	if spot == Vector2.INF:
-		return
+	var ramp := TestLevelShape.place_of("ramp_30")
+	var spot := Vector2(ramp.x, ramp.z)
+	# The ramp's top at its middle: it rises east from its west edge, 10 m off.
+	var top := TestLevelShape.GROUND + 10.0 * tan(PI / 6.0)
 	# Onto the ground there (a `tp` from 30 m up glides off down the slope).
-	main().session.teleport_player(p.peer_id, Vector3(spot.x, w.shape.height_at(spot.x, spot.y) + 3.0, spot.y))
+	main().session.teleport_player(p.peer_id, Vector3(spot.x, top + 3.0, spot.y))
 	var h := await wait_for_ground(spot.x, spot.y)
 	main().session.teleport_player(p.peer_id, Vector3(spot.x, h + 0.3, spot.y))
 	check(await wait_for_landing(30.0), "It stands on the slope")
@@ -127,7 +122,6 @@ func _level_a_slope(d: Dragon, p: NetPlayer) -> void:
 	var flat_before := _flatness_line(nest_def, d, feet)
 	note("nest_flatness_before", flat_before)
 	await _side_view()
-	await screenshot("slope")
 	var levels := p.levels
 	await wait_seconds(d.def.tail_cooldown)
 	var waited := d.waiting_ticks
@@ -154,7 +148,6 @@ func _level_a_slope(d: Dragon, p: NetPlayer) -> void:
 	check(float(flat_after["score"]) == 1.0 and float(flat_after["score"]) >= float(flat_before["score"]) and String(flat_after["text"]).begins_with("flat"),
 			"The nest report's Flatness gets better (%s → %s)" % [flat_before["text"], flat_after["text"]])
 	await wait_seconds(0.5)
-	await screenshot("levelled")
 	# In the air a sweep does not level.
 	d.input.flap = true
 	await wait_seconds(1.0)
@@ -212,11 +205,8 @@ func _press(d: Dragon, shots: bool = false) -> void:
 	d.input.tail = true
 	if shots and not is_headless():
 		await wait_seconds(AttackPose.TAIL_WIND)
-		await screenshot("tail_windup")
 		await wait_seconds(AttackPose.TAIL_CONTACT - AttackPose.TAIL_WIND)
-		await screenshot("tail_contact")
 		await wait_seconds(0.1)
-		await screenshot("tail_through")
 	await wait_physics_frames(3)
 	d.input.tail = false
 	await wait_physics_frames(2)

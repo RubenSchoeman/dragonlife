@@ -7,6 +7,10 @@ extends Scenario
 ## A farm cart arrives: the farm's purse grows by the load's price, the
 ## fort's falls; over the next hours the fort is fed better again. See
 ## docs/design/economy.md, "Phase 29".
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
@@ -26,11 +30,17 @@ func run() -> void:
 	DebugConsole.execute("garrison on")
 	DebugConsole.execute("time 19")  # after the day's carts and rent
 	check(await wait_for_landing(60.0), "The dragon lands after spawning")
-	var farm := w.farm_sites().nearest(dragon().global_position, FarmCommands.LOOK)
+	# The nearest castle (the one `castle regrow` acts on) and its nearest farm.
+	var at := dragon().global_position
+	var site := w.castle_sites().nearest(at, FarmCommands.LOOK)
+	var farm: FarmSite = null
+	if site != null:
+		for f in w.farm_sites().farms_of(site):
+			if farm == null or CastleSites.flat(f.centre, at) < CastleSites.flat(farm.centre, at):
+				farm = f
 	check(farm != null, "A farm near the start")
 	if farm == null:
 		return
-	var site := w.castle_sites().by_id(farm.castle_id)
 	note("castle", site.describe())
 	var g := gs.garrison_of(site)
 	await wait_seconds(2.0)  # the fort is looked at: its clock of meals starts

@@ -3,6 +3,11 @@ extends Scenario
 ## dragon and surviving a day give XP; enough XP is a new level with a HUD
 ## line; `xp_gain` 0 gives none; a new life starts at 0 XP.
 ## See docs/design/levelling.md.
+const TAGS := ["smoke"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -67,7 +72,6 @@ func run() -> void:
 	check(lines.contains("Level 2"), "The HUD tells of the new level (%s)" % lines)
 	note("xp", DebugConsole.execute("xp"))
 	await wait_frames(5)
-	await screenshot("level2")
 
 	# Killing a dragon: XP by its size.
 	xp0 = d.experience.xp

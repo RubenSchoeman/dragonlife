@@ -1,7 +1,12 @@
 extends Scenario
 ## Phase 2: swimming. A scripted dragon drops into the sea, floats, swims,
 ## goes under and comes back up, takes off from the water, and walks out of
-## the shallows onto the shore.
+## the shallows onto the shore. On the test level's pool.
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -15,15 +20,19 @@ func run() -> void:
 	DebugConsole.execute("time 10")
 	check(await wait_for_landing(), "The dragon should land on its feet after spawning")
 	var start := d.global_position
-	var spot := shape.find_water(Vector2(start.x, start.z), 8.0)
-	var land := shape.find_land(spot)
-	var seaward := (spot - land).normalized()
-	var deep := spot + seaward * 60.0
+	# The test level's pool: toward its middle from the spawn, a deep spot
+	# short of the middle, the deep edge and the dry shore behind it.
+	var middle := TestLevelShape.POOL_CENTRE
+	var seaward := (middle - Vector2(start.x, start.z)).normalized()
+	var deep := middle - seaward * 15.0
+	var spot := middle - seaward * 22.0
+	var land := middle - seaward * 50.0
 	check(shape.water_depth_at(deep.x, deep.y) > 6.0, "The test spot should be deep water")
 	var float_y := TerrainShape.SEA_LEVEL - d.def.float_depth
 
-	# Drop in from 30 m, braking so it comes down steeply.
-	DebugConsole.execute("tp %f %f" % [deep.x, deep.y])
+	# Drop in from 8 m, braking so it comes down steeply (from the 30 m of
+	# `tp` it would glide past the pool).
+	main().session.teleport_local(Vector3(deep.x, TerrainShape.SEA_LEVEL + 8.0, deep.y))
 	d.input.look_yaw = atan2(-seaward.x, -seaward.y)
 	main().dragon_camera.yaw = d.input.look_yaw
 	d.motion.yaw = d.input.look_yaw
@@ -42,18 +51,20 @@ func run() -> void:
 	check(absf(d.global_position.y - float_y) < 0.2, "It should float with its feet %.1f m under water (got %.2f)" % [d.def.float_depth, d.global_position.y])
 	check(d.submersion() > 0.0, "It should know it is in water")
 	check(DebugConsole.execute("dragon").contains("mode swim"), "`dragon` should report swim mode")
-	await screenshot("float")
 
 	# Swim forward.
 	var from := d.global_position
+	# Across the pool, through its deep middle.
+	var across := Vector2(middle.x - from.x, middle.y - from.z).normalized()
+	d.motion.yaw = atan2(-across.x, -across.y)
 	d.input.look_yaw = d.motion.yaw
+	main().dragon_camera.yaw = d.motion.yaw
 	d.input.move = Vector2(0.0, 1.0)
 	await wait_physics_frames(240)
 	var swum := Vector2(d.global_position.x - from.x, d.global_position.z - from.z).length()
 	note("swum_4s_m", swum)
 	check(swum > d.def.swim_speed * 4.0 * 0.75, "4 s of swimming should cover most of %.0f m (got %.1f)" % [d.def.swim_speed * 4.0, swum])
 	check(absf(d.global_position.y - float_y) < 0.3, "It should stay at the surface while swimming")
-	await screenshot("swim")
 	d.input.clear()
 
 	# Under and back up.
@@ -101,4 +112,3 @@ func run() -> void:
 	check(dry, "It should walk out of the water onto dry land (y %.2f)" % d.global_position.y)
 	check(d.motion.mode == DragonMode.GROUND, "It should be in ground mode on the shore")
 	await wait_physics_frames(30)
-	await screenshot("ashore")

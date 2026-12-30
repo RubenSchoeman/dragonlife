@@ -1,6 +1,11 @@
 extends Scenario
 ## Phase 6: a dragon eats from a berry bush (held F) until it is bare; the
 ## bush grows back over time.
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -14,20 +19,9 @@ func run() -> void:
 	var w := world()
 	check(await wait_for_landing(60.0), "The dragon should land after spawning")
 
-	# A berry bush in the nearest forest.
-	var forest := w.biomes.find(w.shape, &"forest", Vector2(d.global_position.x, d.global_position.z))
-	check(forest != Vector2.INF, "There should be a forest")
-	var bush := {}
-	for ring in 12:
-		for p in TerrainShape._ring_points(ring):
-			var at := forest + Vector2(p) * 16.0
-			bush = session.plants.nearest(Vector3(at.x, w.shape.height_at(at.x, at.y), at.y), 10.0)
-			if not bush.is_empty() and (bush["def"] as FloraDef).id == &"berry_bush":
-				break
-			bush = {}
-		if not bush.is_empty():
-			break
-	check(not bush.is_empty(), "There should be a berry bush in the forest")
+	# One of the test level's berry bushes.
+	var bush := placed_plant(&"berry_bush")
+	check(not bush.is_empty(), "There should be a berry bush (the test level's)")
 	if bush.is_empty():
 		return
 	var base: Vector3 = bush["position"]
@@ -45,13 +39,11 @@ func run() -> void:
 	check(await wait_for_landing(30.0), "The dragon should stand by the bush")
 	note("mouth_to_bush", Vector2(d.mouth().x - base.x, d.mouth().z - base.z).length())
 	await wait_frames(30)
-	await screenshot("bush")
 
 	DebugConsole.execute("setvital food 20")
 	DebugConsole.execute("setvital water 20")
 	d.input.eat = true
 	await wait_seconds(0.5)
-	await screenshot("eating")
 	check(player.last_feed == "plant:berry_bush", "The dragon should eat from the bush (%s)" % player.last_feed)
 	await wait_seconds(2.0)
 	d.input.eat = false

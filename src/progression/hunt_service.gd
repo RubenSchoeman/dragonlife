@@ -65,9 +65,11 @@ func _init(p_session: Session = null) -> void:
 	session = p_session
 
 
-## Seconds on this machine's clock (the local sense and its glow).
+## Seconds of game time on this machine (the local sense and its glow):
+## physics ticks, so it keeps step with the server's sense under
+## `--fixed-fps` and while the game hitches.
 static func local_now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
 
 
 static func animal_material() -> ShaderMaterial:

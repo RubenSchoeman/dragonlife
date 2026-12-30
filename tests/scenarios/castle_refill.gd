@@ -7,6 +7,10 @@ extends Scenario
 ## `castle levy`) brings more. Then the soldiers die again and the farm's
 ## farmers too: a ruin for good, with XP. See docs/design/farms.md,
 ## "Phase 28".
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
@@ -92,7 +96,6 @@ func run() -> void:
 		cam.global_position = r.position + side * 10.0 + Vector3.UP * 5.0
 		cam.aim_at(r.position + Vector3.UP)
 		await wait_seconds(1.5)
-		await screenshot("recruit_road")
 	t = 0.0
 	while t < 200.0 and gs.recruits.has(cid):
 		await wait_seconds(1.0)

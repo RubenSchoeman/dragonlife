@@ -11,6 +11,11 @@ extends AbilityScenario
 ## line ends: it starts again at the start stage, generation 1, its nest is
 ## given up and the mate leaves. Phase 2 quits (saving) and phase 1 reads
 ## the saved generation back.
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"fire"
 const SAVE := "scenario_bloodline"
@@ -204,8 +209,8 @@ func _go(at: Vector3) -> void:
 
 
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame

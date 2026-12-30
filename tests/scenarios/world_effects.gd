@@ -5,6 +5,10 @@ extends AbilityScenario
 ## out) and freezes the sea into ice; rock spit knocks down the tree it
 ## lands on (gone for climbing, drawn lying, grows back). With a renderer:
 ## pictures of each. See docs/design/kin.md, "Part b".
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := ["visual"]
 
 
 func timeout_seconds() -> float:
@@ -182,10 +186,20 @@ func _spots(field: PatchField, id: StringName) -> Array:
 	return field.patches.values().filter(func(p: PatchSpot) -> bool: return p.def.id == id)
 
 
-## A climbable tree in the nearest forest, or {}.
+## A climbable tree in the nearest forest (on the test level: the nearest
+## placed one, the oak by the spawn), or {}.
 func _find_tree() -> Dictionary:
 	var w := world()
 	var d := dragon()
+	if w.shape is TestLevelShape:
+		var best := {}
+		for p: Dictionary in TestLevelShape.PLANTS:
+			for at in TestLevelShape.plants_of(p["id"]):
+				for plant in session().fires.plants_near(at, 1.0):
+					if (plant["def"] as FloraDef).climbable and (best.is_empty() \
+							or d.global_position.distance_to(plant["position"]) < d.global_position.distance_to(best["position"])):
+						best = plant
+		return best
 	var area := w.biomes.find(w.shape, &"forest", Vector2(d.global_position.x, d.global_position.z))
 	if area == Vector2.INF:
 		return {}

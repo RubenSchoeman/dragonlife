@@ -3,6 +3,11 @@ extends Scenario
 ## standing still: they stop, draw and shoot; most arrows hit and it loses
 ## health. Three more at 115 m: they shoot too, but most arrows miss. With
 ## a renderer: an archer at full draw. See docs/design/siege.md, "Archer aim".
+const TAGS := ["smoke"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -71,7 +76,6 @@ func _volley(dist: float, seconds: float) -> Dictionary:
 					cam.global_position = c.position + side * 3.5 + c.forward() * 1.5 + Vector3.UP * 1.6
 					cam.aim_at(c.position + Vector3.UP * 1.3)
 					await wait_frames(10)
-					await screenshot("archer")
 		d.vitals.health.value = maxf(d.vitals.health.value, 20.0)  # never dies here
 	# Let the last arrows land.
 	await wait_seconds(3.0)

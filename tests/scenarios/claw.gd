@@ -2,6 +2,11 @@ extends Scenario
 ## Phase 6: Mouse 2 strikes with a claw: it hits the animals in front of the
 ## chest (not behind), has a cooldown and costs stamina; a few strikes kill a
 ## deer, which leaves a corpse.
+const TAGS := ["smoke"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -49,7 +54,6 @@ func run() -> void:
 		if i == 0:
 			main().dragon_camera.yaw = d.motion.yaw + PI * 0.5
 			await wait_frames(2)
-			await screenshot("strike")
 	note("deer_strikes", strikes)
 	check(fauna.sim.get_creature(deer.id) == null, "A few strikes kill a deer (%d)" % strikes)
 	check(strikes >= 2, "A deer survives one strike")

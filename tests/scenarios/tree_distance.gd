@@ -8,6 +8,7 @@ extends Scenario
 ## Frame times only mean something with a real renderer
 ## (`tools/screenshot.sh tree_distance`, screenshots `trees_<m>`); headless it
 ## checks the counts and ranges only.
+const TAGS := ["visual", "world"]
 
 const DISTANCES: Array[int] = [640, 1280, 2048, 3072]
 const MEASURE_SECONDS := 5.0

@@ -3,6 +3,10 @@ extends Scenario
 ## an adult dragon lands among them: one spots it and shouts, the others
 ## hear, they gather and strike it (it loses health); with three of the four
 ## dead the last one runs for the gate. See docs/design/humans.md, "Brain".
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 
 func timeout_seconds() -> float:
@@ -57,7 +61,6 @@ func run() -> void:
 		cam.global_position = at + (xf.basis * l.gate_out) * 12.0 + Vector3(0, 5, 0)
 		cam.aim_at(at + Vector3(0, 1, 0))
 		await wait_frames(10)
-		await screenshot("fight")
 
 	# Three of four killed: the last one runs.
 	for c in men.slice(0, 3):

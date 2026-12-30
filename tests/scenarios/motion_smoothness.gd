@@ -7,6 +7,7 @@ extends Scenario
 ## it sits in the view; a smooth picture moves it the same distance per
 ## second every frame and keeps it still in the view. Frame times only mean
 ## something with a real renderer (`tools/screenshot.sh motion_smoothness`).
+const TAGS := ["visual"]
 
 const TEST_LEVEL := true
 const START_STAGE := &"adult"

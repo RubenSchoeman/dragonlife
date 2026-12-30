@@ -61,9 +61,14 @@ static func make_grid(shape: AncientTreeShape, cached: bool) -> Dictionary:
 	var grid := shape.fill_grid()
 	if cached:
 		DirAccess.make_dir_recursive_absolute(CACHE_DIR)
-		var f := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+		# Write aside, then rename: games running side by side (tools/check.sh
+		# -j) share this cache and must never read a half-written file.
+		var tmp := "%s.%d.tmp" % [path, OS.get_process_id()]
+		var f := FileAccess.open_compressed(tmp, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 		if f != null:
 			f.store_var(grid)
+			f.close()
+			DirAccess.rename_absolute(tmp, path)
 	return grid
 
 

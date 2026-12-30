@@ -1,6 +1,11 @@
 extends Scenario
 ## Phase 5: the HUD shows the player's vitals, and the on-screen console
 ## runs commands while the dragon ignores the keyboard.
+const TAGS := ["smoke", "visual"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func run() -> void:

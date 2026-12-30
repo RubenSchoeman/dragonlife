@@ -135,6 +135,46 @@ func sample(x: float, z: float) -> PackedFloat64Array:
 	return PackedFloat64Array([h, t - maxf(h, 0.0) * LAPSE, w, volc, smoothstep(0.25, 0.45, hill)])
 
 
+## Plants standing in fixed spots in one FloraScatter cell, besides the
+## scattered ones: flora id -> PackedFloat32Array of [x, z, scale] per
+## plant. None in a real world; the test level has some.
+func placed_flora(_cell: Vector2i) -> Dictionary:
+	return {}
+
+
+## Ancient trees in fixed spots instead of the seed's rolls (AncientTreeSites):
+## [{"id": kind, "at": Vector2 (x, z), "yaw": float}], at most one per
+## AncientTreeSites cell. None in a real world (empty: the seed decides);
+## the test level has one of each kind.
+func placed_ancient_trees() -> Array[Dictionary]:
+	return []
+
+
+## Castles in fixed spots: [{"style": castle def id, "at": Vector2 (x, z),
+## "yaw": float, "layout_seed": int}], at most one per CastleSites cell
+## (2500 m). They pass CastleSites.try_spot as a rolled one must; their farms
+## and roads follow from them by the usual rules. None in a real world; the
+## test level has a castle and a fort (docs/design/test_level_castle.md).
+func placed_castles() -> Array[Dictionary]:
+	return []
+
+
+## Wild dragons' territories in fixed spots, used where rolls_sites() is false:
+## [{"lair": Vector2 (x, z), "species": dragon id, "stage": stage id,
+## "brain_seed": int}], at most one per Territories cell (768 m). None in a
+## real world (empty: the seed decides).
+func placed_territories() -> Array[Dictionary]:
+	return []
+
+
+## Whether castles (and so their farms and roads) and wild dragons'
+## territories are rolled from the seed. A real world: yes. The test level:
+## no; its zones of real biomes (the plains patches) must not grow a castle
+## or a lair by chance. Placed castles stand all the same.
+func rolls_sites() -> bool:
+	return true
+
+
 ## Ground height (before caves and digging) at (x, z).
 func height_at(x: float, z: float) -> float:
 	return sample(x, z)[0]

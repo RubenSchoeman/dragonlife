@@ -157,6 +157,12 @@ static func flat(a: Vector3, b: Vector3) -> float:
 
 
 func _work_out(cell: Vector2i) -> CastleSite:
+	for placed: Dictionary in shape.placed_castles():
+		var at: Vector2 = placed["at"]
+		if cell_of(at.x, at.y) == cell:
+			return _placed_site(cell, placed)
+	if not shape.rolls_sites():
+		return null
 	var rng := RandomNumberGenerator.new()
 	# Hashed well: neighbouring cells must not get like rolls.
 	rng.seed = hash([shape.world_seed, cell.x, cell.y, 0xca57e5])
@@ -236,3 +242,26 @@ func lair_near(pos: Vector2, clearance: float = CLEARANCE) -> bool:
 			if t != null and Territories.flat(t.lair, at) < clearance:
 				return true
 	return false
+
+
+## The placed castle `placed` (TerrainShape.placed_castles) of `cell`, or
+## null with an error when its style is unknown or its spot fails try_spot.
+func _placed_site(cell: Vector2i, placed: Dictionary) -> CastleSite:
+	var def: CastleDef = null
+	for d in defs:
+		if d.id == placed["style"]:
+			def = d
+	if def == null:
+		push_error("Placed castle of unknown style %s" % placed["style"])
+		return null
+	var at: Vector2 = placed["at"]
+	var site := try_spot(at, float(placed.get("yaw", 0.0)))
+	if site == null:
+		push_error("Placed castle at %s fails the castle spot checks" % at)
+		return null
+	site.def = def
+	site.footprint = def.footprint
+	site.cell = cell
+	site.id = id_of(cell)
+	site.layout_seed = int(placed.get("layout_seed", 1))
+	return site

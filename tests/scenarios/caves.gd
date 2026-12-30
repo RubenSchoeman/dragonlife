@@ -2,6 +2,7 @@ extends Scenario
 ## Big caves (docs/design/caves.md): every kind is near the start, hollow in
 ## the loaded voxels, big enough for its users; with the renderer, shots
 ## inside each kind and from outside into a mouth.
+const TAGS := ["visual", "world"]
 
 const KINDS := [TerrainShape.CAVERN, TerrainShape.TUNNEL, TerrainShape.NOODLE]
 

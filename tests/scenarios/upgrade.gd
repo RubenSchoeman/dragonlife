@@ -6,6 +6,11 @@ extends AbilityScenario
 ## reset` gives the points back; the ranks are in the save record and give
 ## the same numbers when loaded; a new life starts without them.
 ## See docs/design/levelling.md.
+const TAGS := ["smoke"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:

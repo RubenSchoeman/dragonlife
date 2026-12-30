@@ -6,6 +6,10 @@ extends Scenario
 ## horse takes most of a claw, an earth adult's rock spit hits it; whole
 ## days give it XP; the adult kills it (the NPC counts the kill) and it
 ## comes back at a castle gate with its XP.
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const BODY := "human"
 
@@ -52,7 +56,7 @@ func run() -> void:
 	var xp := h.experience.xp
 	var bow := WeaponDef.by_id(&"bow")
 	var arrows := 0
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	var size := juvenile.stage.size
 	var jid := juvenile.net_id
 	var dragons := session.dragons
@@ -68,7 +72,7 @@ func run() -> void:
 		if r.begins_with("shot"):
 			arrows += 1
 		await wait_seconds(bow.swing_time + 0.6)  # the arrow flies
-	var shot_s := (Time.get_ticks_msec() - t0) / 1000.0
+	var shot_s := (game_msec() - t0) / 1000.0
 	note("juvenile_arrows", arrows)
 	note("juvenile_seconds", shot_s)
 	check(gone.call(), "The arrows kill the juvenile (%d shot)" % arrows)
@@ -101,7 +105,6 @@ func run() -> void:
 	lost = before - h.vitals.health.value
 	note("claw", [clawed, lost])
 	check(absf(lost - adult.def.claw_damage) < 0.5, "Its claw takes its claw damage (%s, %.1f)" % [clawed, lost])
-	await screenshot("clawed")
 
 	# Behind a raised shield (the sword's), facing the dragon.
 	h.vitals.health.set_value(full)
@@ -147,7 +150,6 @@ func run() -> void:
 	note("burn_lost", after_breath - h.vitals.health.value)
 	check(h.vitals.health.value < after_breath, "and burns on after the breath (%.1f)" % (after_breath - h.vitals.health.value))
 	player.effects.clear()
-	await screenshot("burnt")
 
 	# Mounted: most of a claw falls on the horse.
 	h.vitals.health.set_value(full)
@@ -168,13 +170,16 @@ func run() -> void:
 		DebugConsole.execute("ride off")
 	DebugConsole.execute("npc clear")
 
-	# An earth adult's rock spit, 15 m off.
+	# An earth adult's rock spit, 7–10 m off along a line no forest trunk
+	# or bump of ground stands in (a rock that meets a trunk stops there).
 	h.vitals.health.set_value(full)
 	DebugConsole.execute("npc earth adult 15")
 	var earth := _last_npc()
 	var enpc := session.npc_of(earth) if earth != null else null
 	if enpc != null:
 		await wait_seconds(1.0)
+		var clear := await _clear_shot(h, earth)
+		check(clear, "A clear line from the earth adult to the human")
 		var origin := AbilityRules.mouth(earth.def, earth.global_position, earth.motion.yaw)
 		var to := h.hit_centre() - origin
 		earth.input.look_yaw = atan2(-to.x, -to.z)
@@ -211,13 +216,40 @@ func run() -> void:
 		await wait_seconds(adult.def.bite_cooldown + 0.1)
 	check(h.vitals.dead, "The adult's bites kill the human")
 	check(npc.kills == kills + 1, "The NPC counts the kill (%d)" % npc.kills)
-	await screenshot("dead")
 	check(await _wait_until(func() -> bool: return not h.vitals.dead, Session.RESPAWN_SECONDS + 5.0), "It comes back")
 	check(absf(h.experience.xp - xp) < 0.01, "with its XP (%.0f)" % h.experience.xp)
 	check(h.days < 0.01, "its days counted again (%.3f)" % h.days)
 	if site != null:
 		check(h.global_position.distance_to(site.centre) < 200.0, "at a castle gate (%.0f m from %s)" % [h.global_position.distance_to(site.centre), site.id])
 	DebugConsole.execute("npc clear")
+
+
+## Turns `d` and puts the human in front of it until nothing (a forest
+## trunk, the ground) stands on the straight line from its mouth to the
+## human. Returns whether such a spot was found.
+func _clear_shot(h: HumanBody, d: Dragon) -> bool:
+	var yaw0 := d.motion.yaw
+	var trees := main().session.combat.trees
+	var shape := world().shape
+	for i in 12:
+		for gap: float in [9.0, 7.0]:
+			d.motion.yaw = yaw0 + TAU * i / 12.0
+			d.rotation.y = d.motion.yaw
+			_in_front(h, d, gap)
+			await wait_physics_frames(2)
+			var origin := AbilityRules.mouth(d.def, d.global_position, d.motion.yaw)
+			var to := h.hit_centre() - origin
+			var ray: Array[Vector3] = [origin, to.normalized()]
+			if trees != null and trees.trunk_hit(ray, to.length()) < INF:
+				continue
+			var low := false
+			for k in range(1, 10):
+				var p := origin + to * (k / 10.0)
+				low = low or p.y < shape.height_at(p.x, p.z) + 0.3
+			if not low:
+				note("rock_spit_gap", [i, gap])
+				return true
+	return false
 
 
 ## The upper half of a dragon's body (over a bump in the ground).
@@ -272,7 +304,10 @@ func _dry_spot(from: Vector3, centre: Vector3) -> Vector3:
 
 
 func _wait_grounded(h: HumanBody, seconds: float) -> bool:
-	for i in roundi(seconds * 60.0):
+	# Wall-clock: after a `tp` the ground's collision loads in real time,
+	# which fast game time outruns.
+	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
 		await get_tree().physics_frame
 		if h.is_grounded():
 			return true

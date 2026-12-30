@@ -5,6 +5,10 @@ extends Scenario
 ## (`catclimb down`). Then at an ancient tree (`tptree foot`) it climbs the
 ## trunk to the crown floor and starts back down. Screenshots: `plain`,
 ## `trunk`, `crown`.
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const START_STAGE := &"adult"
 
@@ -54,7 +58,6 @@ func run() -> void:
 		cam.global_position = cat.position + Vector3(6.0, 0.5, 6.0)
 		cam.look_at(cat.position)
 		await wait_seconds(0.6)
-		await screenshot("plain")
 	await wait_seconds(2.0)
 	check(CatClimb.resting(cat) and fauna.sim.get_creature(id) != null, "It stays up there resting")
 	DebugConsole.execute("catclimb down")
@@ -84,13 +87,13 @@ func run() -> void:
 	var floor_y := site.to_world(Vector3(0.0, site.shape.crown_floor(), 0.0)).y
 	var shot := false
 	t = 0.0
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	var y0 := cat.position.y
 	while t < 150.0 and not CatClimb.resting(cat):
 		await wait_seconds(0.25)
 		t += 0.25
 		if is_equal_approx(fmod(t, 10.0), 0.0):
-			note("climb_%d" % int(t), [snappedf(cat.position.y - y0, 0.1), cat.tree_climb, (Time.get_ticks_msec() - t0) / 1000.0, Engine.get_frames_per_second()])
+			note("climb_%d" % int(t), [snappedf(cat.position.y - y0, 0.1), cat.tree_climb, (game_msec() - t0) / 1000.0, Engine.get_frames_per_second()])
 		if not shot and cat.tree_climb > 0 and cat.position.y > site.foot.y + 20.0 and not is_headless():
 			shot = true
 			var cam := camera()
@@ -98,7 +101,6 @@ func run() -> void:
 			cam.global_position = cat.position + away * 16.0 + Vector3.UP * 3.0
 			cam.look_at(cat.position)
 			await wait_seconds(0.4)
-			await screenshot("trunk")
 	note("climb_seconds", t)
 	check(CatClimb.resting(cat), "The leopard climbed the ancient tree (%.0f s)" % t)
 	check(absf(cat.position.y - floor_y) < 0.5, "It rests on the crown floor (%.1f m up)" % (cat.position.y - site.foot.y))
@@ -108,7 +110,6 @@ func run() -> void:
 		cam.global_position = cat.position + out2 * 8.0 + Vector3.UP * 4.0
 		cam.look_at(cat.position)
 		await wait_seconds(0.6)
-		await screenshot("crown")
 	DebugConsole.execute("catclimb down")
 	var from_y := cat.position.y
 	await wait_seconds(6.0)

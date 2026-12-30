@@ -125,6 +125,23 @@ func wait_seconds(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
 
+## Game seconds since start, from physics ticks. Measure durations with this,
+## not Time.get_ticks_msec(): a FAST scenario runs game time ahead of the clock.
+## A scenario runs in fast game time when it declares `const FAST := true`:
+## tools/run_scenario.sh starts it with `--fixed-fps 60` (no real-time sync),
+## so game seconds pass as fast as the CPU allows. Its waits for loading
+## (wait_for_ground, wait_for_area) keep wall-clock timeouts, as does the
+## runner's timeout. See docs/design/testing.md.
+func game_seconds() -> float:
+	return float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
+
+
+## game_seconds() in whole milliseconds: a drop-in for Time.get_ticks_msec()
+## when timing what happens in the game (not loading, not frame cost).
+func game_msec() -> int:
+	return Engine.get_physics_frames() * 1000 / Engine.physics_ticks_per_second
+
+
 ## Waits until nothing let go of is still falling (Falls); false on timeout.
 func wait_for_falls(timeout: float = 5.0) -> bool:
 	var falls := main().session.combat.falls
@@ -165,6 +182,27 @@ func world() -> World:
 	return main().world
 
 
+## On the test level: a spot on open ground (y = the ground) clear of the
+## blocks, the pool, the garden and the desert by 40 m or more
+## (TestLevelShape.OPEN_GROUND; docs/design/test_level.md). `offset` (x, z)
+## moves it; keep it under 20 m to stay clear.
+func open_ground(offset: Vector2 = Vector2.ZERO) -> Vector3:
+	var g := TestLevelShape.OPEN_GROUND + offset
+	return Vector3(g.x, TestLevelShape.GROUND, g.y)
+
+
+## On the test level: the `index`th placed plant of a kind (a
+## TestLevelShape.PLANTS entry) as the plant finders give it ({"key", "def",
+## "position", "scale"}), or {} if there is none.
+func placed_plant(id: StringName, index: int = 0) -> Dictionary:
+	var spots := TestLevelShape.plants_of(id)
+	if index >= spots.size():
+		return {}
+	var w := world()
+	var finder := FloraFinder.new(w.shape, w.biomes, w.flora, func(d: FloraDef) -> bool: return d.id == id)
+	return finder.nearest(spots[index], 0.5)
+
+
 ## Switches to the free-flying debug camera (the terrain then loads around
 ## it, and `tp`/`findbiome` move it) and returns it.
 func camera() -> FreeFlyCamera:
@@ -196,6 +234,27 @@ func body() -> PlayerBody:
 	main().set_freecam(false)
 	main().controller.enabled = false
 	return main().body
+
+
+## A spot on the ground `dist` m (flat) from castle `site`, of 16 ways round
+## the one farthest from its farms (a nest on a farm's fields or by its
+## fences tangles a raid in them). y is the ground's height.
+func spot_clear_of_farms(site: CastleSite, dist: float) -> Vector3:
+	var w := world()
+	var farms := w.farm_sites().farms_of(site)
+	var best := site.centre + Vector3(dist, 0.0, 0.0)
+	var best_d := -1.0
+	for i in 16:
+		var a := TAU * i / 16.0
+		var p := site.centre + Vector3(cos(a), 0.0, sin(a)) * dist
+		var near := INF
+		for f in farms:
+			near = minf(near, Vector2(f.centre.x - p.x, f.centre.z - p.z).length() - f.footprint * 0.5)
+		if near > best_d:
+			best_d = near
+			best = p
+	best.y = w.shape.height_at(best.x, best.z)
+	return best
 
 
 ## Waits until the dragon stands on the ground; false on timeout.

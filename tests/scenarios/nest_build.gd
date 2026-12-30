@@ -4,6 +4,7 @@ extends Scenario
 ## build there (hold it); in a hollow dug into the same land it can. Too
 ## young, it cannot. A second nest replaces the first. Other species want
 ## other places. Screenshots: report, built.
+const TAGS := ["world"]
 
 const DRAGON_TYPE := &"earth"
 
@@ -113,4 +114,3 @@ func _shot(label: String) -> void:
 	main().dragon_camera.yaw = d.motion.yaw + PI * 0.7
 	main().dragon_camera.pitch = -0.6
 	await wait_seconds(0.8)
-	await screenshot(label)

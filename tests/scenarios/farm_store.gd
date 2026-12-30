@@ -5,6 +5,10 @@ extends AbilityScenario
 ## stands in it and eats the eggs and the milk, most filling first, while
 ## the wool stays. A water jet then washes a pen's gate away and the pen's
 ## animals are gone. See docs/design/farms.md, "Phase 27".
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const DRAGON_TYPE := &"fire"
 
@@ -105,7 +109,6 @@ func run() -> void:
 		cam.global_position = centre + site.transform().basis * (out * 16.0) + Vector3.UP * 9.0
 		cam.aim_at(centre)
 		await wait_seconds(2.0)
-		await screenshot("barn_burnt")
 
 	# In the broken barn the dragon eats the store, most filling first.
 	var long_x := l.barn.bounds.size.x >= l.barn.bounds.size.z

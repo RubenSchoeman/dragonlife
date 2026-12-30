@@ -3,6 +3,11 @@ extends AbilityScenario
 ## hurt (12/s), slowed to 30 % for 5 s and runs; a corpse frozen does not
 ## rot for 10 minutes. Recharge: a portion of goat meat and a frost berry
 ## bush (snow) eaten bare refill the bar.
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"ice"
 
@@ -31,7 +36,6 @@ func run() -> void:
 	check(deer.speed <= deer.def.run_speed * 0.3 + 0.1, "but slowly (%.1f m/s, runs %.1f)" % [deer.speed, deer.def.run_speed])
 	if not is_headless():
 		await look_from_side()
-		await screenshot("frozen_deer")
 	await wait_seconds(4.0)
 	check(not deer.effects.is_slowed(), "After 5 s it thaws")
 	await wait_seconds(1.0)
@@ -52,7 +56,6 @@ func run() -> void:
 	check(corpse.shown == 2, "and looks frozen")
 	if not is_headless():
 		await look_from_side()
-		await screenshot("frozen_corpse")
 	await wait_seconds(3.0)
 	session().fauna.rot_items()
 	check(world().items.items.has(corpse.id), "It is still there once its rot time has passed")

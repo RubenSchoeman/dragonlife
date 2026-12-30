@@ -4,10 +4,14 @@ extends Scenario
 ## fetches food and the hatchling eats its share; at a high time scale it
 ## grows into a juvenile, still alive and still fed, and flies for the
 ## first time. Screenshots: hatchling_fed, juvenile.
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
 
 const START_STAGE := &"egg"
 ## Growing from hatchling to juvenile (1.9 days) takes 19 s at this scale.
-const FAST := 120.0
+const TIME_SCALE := 120.0
 
 
 func timeout_seconds() -> float:
@@ -50,9 +54,9 @@ func run() -> void:
 	note("hatchling", DebugConsole.execute("age"))
 
 	# The mother fetches food; the hatchling eats its share.
-	var t0 := Time.get_ticks_msec()
+	var t0 := game_msec()
 	check(await _until(func() -> bool: return m.deliveries > 0, 150.0), "Its mother brings food (%s)" % m.brain.state_name())
-	note("first_food_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("first_food_seconds", (game_msec() - t0) / 1000.0)
 	var food := _food_at(nest, d.species.mother_food)
 	check(food != null, "The food (%s) lies in the nest" % d.species.mother_food)
 	if food == null:
@@ -63,9 +67,9 @@ func run() -> void:
 	var before := d.vitals.food.value
 	await _walk_to(d, food)
 	d.input.eat = true
-	t0 = Time.get_ticks_msec()
+	t0 = game_msec()
 	await _until(func() -> bool: return not world().items.items.has(food.id), 10.0)
-	var eat_seconds := (Time.get_ticks_msec() - t0) / 1000.0
+	var eat_seconds := (game_msec() - t0) / 1000.0
 	d.input.clear()
 	var gained := d.vitals.food.value - before
 	note("eat_seconds", eat_seconds)
@@ -79,11 +83,11 @@ func run() -> void:
 
 	# Grow up at a high time scale: a juvenile, alive, still its mother's.
 	var trips := m.deliveries
-	clock.time_scale = FAST
-	t0 = Time.get_ticks_msec()
+	clock.time_scale = TIME_SCALE
+	t0 = game_msec()
 	var grown := await _until(func() -> bool: return d.stage.id != &"hatchling", 40.0)
 	clock.time_scale = 1.0
-	note("grow_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("grow_seconds", (game_msec() - t0) / 1000.0)
 	note("juvenile", DebugConsole.execute("age"))
 	check(grown and d.stage.id == &"juvenile", "The hatchling grows into a juvenile (%s, day %.2f)" % [d.stage.id, d.age_days])
 	check(not d.is_dead() and d.vitals.health.fraction() > 0.99, "alive and well (health %.0f %%)" % (d.vitals.health.fraction() * 100.0))
@@ -124,8 +128,8 @@ func _food_at(nest: Vector3, food_id: StringName) -> FoodItem:
 
 ## Walks the dragon until its mouth reaches `food` (20 s at most).
 func _walk_to(d: Dragon, food: FoodItem) -> void:
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 20000 and world().items.items.has(food.id) and d.mouth().distance_to(food.position) > FeedRules.FOOD_REACH * 0.7:
+	var t0 := game_msec()
+	while game_msec() - t0 < 20000 and world().items.items.has(food.id) and d.mouth().distance_to(food.position) > FeedRules.FOOD_REACH * 0.7:
 		await get_tree().physics_frame
 		var to := food.position - d.global_position
 		d.input.look_yaw = atan2(-to.x, -to.z)
@@ -135,8 +139,8 @@ func _walk_to(d: Dragon, food: FoodItem) -> void:
 
 ## Waits until `done` returns true; false after `seconds`.
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame
@@ -158,4 +162,3 @@ func _shot(label: String, at: Dragon) -> void:
 		main().dragon_camera.yaw = atan2(-to.x, -to.z)
 	main().dragon_camera.pitch = -0.2
 	await wait_seconds(0.8)
-	await screenshot(label)

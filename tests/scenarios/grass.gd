@@ -7,6 +7,7 @@ extends Scenario
 ## the GrassLayer (screenshots grass_near, grass_far, grass_flap,
 ## grass_push, grass_plains). Headless (no grass drawn) it builds a GrassMap of its own and
 ## checks where grass grows.
+const TAGS := ["visual", "world"]
 
 const START_STAGE := &"adult"
 const MEASURE_SECONDS := 6.0

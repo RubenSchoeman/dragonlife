@@ -5,6 +5,13 @@ extends AbilityScenario
 ## kills a much smaller dragon in its territory with claw, teeth and its
 ## ability; a juvenile flees from an adult; `wild calm` switches it all
 ## off. Screenshots: warning, attack, fleeing.
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+const TAGS := []
+## The lair on the test level: open ground south-east, nothing in the way
+## for hundreds of metres east (the pillar by the spawn was).
+const LAIR_FROM_OPEN_GROUND := Vector2(20.0, 200.0)
 
 
 func timeout_seconds() -> float:
@@ -17,7 +24,7 @@ func run() -> void:
 	var service := s.wild
 	check(await wait_for_landing(60.0), "The dragon should land after spawning")
 	var adult := GrowthRules.adult(GrowthRules.stages())
-	var lair := _ground(d.global_position)
+	var lair := open_ground(LAIR_FROM_OPEN_GROUND)
 	var side := Vector3(1.0, 0.0, 0.0)
 	var out := Vector3(0.0, 0.0, 1.0)
 	var away := lair + side * 600.0
@@ -52,13 +59,16 @@ func run() -> void:
 	# The player comes back and stays: after the warning it attacks.
 	_go(lair + side * 30.0)
 	await wait_for_landing(30.0)
-	var t0 := Time.get_ticks_msec()
+	# Timed from the start of the warning (it may begin before the landing
+	# wait is over, more so with other games beside this one).
+	await _until(func() -> bool: return brain.state == WildBrain.State.WARN, 2.0)
+	var t0 := game_msec() - int(brain._timer * 1000.0)
 	check(await _until(func() -> bool: return brain.state == WildBrain.State.ATTACK, brain.warn_seconds + 4.0), "The player stays: it attacks (%s)" % brain.state_name())
-	var warned := (Time.get_ticks_msec() - t0) / 1000.0
+	var warned := (game_msec() - t0) / 1000.0
 	note("warned_seconds", warned)
 	check(warned > brain.warn_seconds - 2.0, "after about %.0f s of warning (%.1f s)" % [brain.warn_seconds, warned])
 	var hurt := await _until(func() -> bool: return d.vitals.health.value < d.vitals.health.max_value - 1.0, 20.0)
-	note("first_hit_seconds", (Time.get_ticks_msec() - t0) / 1000.0 - warned)
+	note("first_hit_seconds", (game_msec() - t0) / 1000.0 - warned)
 	note("attack_claws", w.npc.claws)
 	note("attack_bites", w.npc.bites)
 	note("attack_shots", w.npc.shots)
@@ -92,9 +102,9 @@ func run() -> void:
 	var small_id := small.net_id
 	check(await _until(func() -> bool: return brain.state == WildBrain.State.ATTACK and w.foe_id == small_id, 2.0), "It attacks a juvenile in its territory (%s)" % brain.state_name())
 	check(brain.warnings == warnings, "without a warning")
-	t0 = Time.get_ticks_msec()
+	t0 = game_msec()
 	var killed := await _until(func() -> bool: return not s.dragons.has(small_id), 60.0)
-	note("kill_seconds", (Time.get_ticks_msec() - t0) / 1000.0)
+	note("kill_seconds", (game_msec() - t0) / 1000.0)
 	note("kill_claws_bites_shots", [w.npc.claws, w.npc.bites, w.npc.shots])
 	check(killed and w.npc.kills >= 1, "and kills it (%d kills)" % w.npc.kills)
 	check(w.npc.shots > 0, "It spat rocks in the fight (%d shots, ability bar %.0f)" % [w.npc.shots, wd.vitals.energy.value])
@@ -181,8 +191,8 @@ func _clear_corpses() -> void:
 
 ## Waits until `done` returns true; false after `seconds`.
 func _until(done: Callable, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + int(seconds * 1000.0)
+	while game_msec() < deadline:
 		if done.call():
 			return true
 		await get_tree().physics_frame
@@ -202,5 +212,4 @@ func _shot(label: String, at: Dragon) -> void:
 	cam.global_position = (a if along.length() > 60.0 else mid) + across * (apart * 0.6 + 14.0) + Vector3.UP * 7.0
 	cam.look_at((a if along.length() > 60.0 else mid) + Vector3.UP * 2.0)
 	await wait_seconds(0.8)
-	await screenshot(label)
 	dragon()

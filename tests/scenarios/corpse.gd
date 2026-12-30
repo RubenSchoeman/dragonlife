@@ -4,11 +4,16 @@ extends Scenario
 ## with held F (food fills, the corpse shrinks and goes). Then rotting: a
 ## corpse lying about and one being carried both rot away at `rot_at`. With a
 ## screen, every animal's corpse is drawn on its side and screenshotted.
+const TAGS := ["smoke"]
 
-
-## Height over the ground to rise before flying off with the corpse (m):
-## above the forest's trees.
-const TREETOP_CLEAR := 16.0
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
+## Height over the ground to rise before flying off with the corpse (m).
+const CLIMB := 8.0
+## The way home (yaw): north-east, clear of the test level's blocks (the
+## wall north, the pillar east).
+const HOME_YAW := -PI * 0.25
 
 
 func timeout_seconds() -> float:
@@ -37,21 +42,20 @@ func run() -> void:
 	check(corpse.rot_at > world().clock.seconds + 60.0, "A fresh corpse rots later (in %.0f s)" % (corpse.rot_at - world().clock.seconds))
 	check(absf(corpse.total_food() - ContentRegistry.get_def("fauna", &"deer").meat_for(1.0)) < 0.5, "It holds the deer's meat (%.0f food)" % corpse.total_food())
 
-	# Carry it home: fly 40 m with it (toward dry land), brake, land, let go.
-	# Up over the treetops first: flying into a trunk with W held grabs it
-	# and perches on top (climbing.md).
-	var yaw := _landward(hunt_at)
+	# Carry it home: fly 40 m with it, brake, land, let go. Up a little
+	# first, then forward.
+	var yaw := HOME_YAW
 	d.motion.yaw = yaw
 	d.rotation.y = yaw
 	d.input.look_yaw = yaw
 	d.input.flap = true
 	var ground_y := world().shape.height_at(hunt_at.x, hunt_at.z)
-	var deadline := Time.get_ticks_msec() + 10000
-	while d.global_position.y < ground_y + TREETOP_CLEAR and Time.get_ticks_msec() < deadline:
+	var deadline := game_msec() + 10000
+	while d.global_position.y < ground_y + CLIMB and game_msec() < deadline:
 		await get_tree().physics_frame
 	d.input.move = Vector2(0.0, 1.0)
-	deadline = Time.get_ticks_msec() + 15000
-	while Vector2(d.global_position.x - hunt_at.x, d.global_position.z - hunt_at.z).length() < 40.0 and Time.get_ticks_msec() < deadline:
+	deadline = game_msec() + 15000
+	while Vector2(d.global_position.x - hunt_at.x, d.global_position.z - hunt_at.z).length() < 40.0 and game_msec() < deadline:
 		await get_tree().physics_frame
 	d.input.flap = false
 	d.input.move = Vector2(0.0, -1.0)  # S in the air brakes
@@ -69,7 +73,6 @@ func run() -> void:
 	check(absf(corpse.position.y - ground) < 1.0, "It lies on the ground")
 	main().dragon_camera.yaw = d.motion.yaw + 0.9
 	await wait_frames(20)
-	await screenshot("dropped_deer")
 
 	# Eat it: food fills, the corpse shrinks and goes.
 	var meat := corpse.total_food()
@@ -81,9 +84,8 @@ func run() -> void:
 	await wait_seconds(0.3)
 	check(player.last_feed.begins_with("food"), "Holding F eats the corpse (%s)" % player.last_feed)
 	check(corpse.left < 1.0 and FoodItems.draw_scale(corpse) < size0, "It shrinks as it is eaten (left %.2f)" % corpse.left)
-	await screenshot("eating_deer")
-	deadline = Time.get_ticks_msec() + 15000
-	while items.items.has(corpse.id) and Time.get_ticks_msec() < deadline:
+	deadline = game_msec() + 15000
+	while items.items.has(corpse.id) and game_msec() < deadline:
 		await get_tree().physics_frame
 	d.input.eat = false
 	note("food", [food0, d.vitals.food.value, meat])
@@ -130,25 +132,7 @@ func run() -> void:
 		cam.look_at(lineup + Vector3(0.0, 0.3, 0.0))
 		cam.sync_look()
 		await wait_seconds(1.0)
-		await screenshot("corpses")
 		for item in made:
 			session.remove_food(item.id)
 	fauna.paused = false
 
-
-## The heading (yaw) from `from` whose ground 30-60 m away is highest above
-## the sea, so the flight home ends on land.
-func _landward(from: Vector3) -> float:
-	var best := 0.0
-	var best_h := -INF
-	for i in 12:
-		var yaw := float(i) * TAU / 12.0
-		var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
-		var low := INF
-		for dist in [30.0, 45.0, 60.0]:
-			var p: Vector3 = from + forward * dist
-			low = minf(low, world().shape.height_at(p.x, p.z))
-		if low > best_h:
-			best_h = low
-			best = yaw
-	return best

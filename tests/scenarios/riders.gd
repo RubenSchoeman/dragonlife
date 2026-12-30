@@ -1,9 +1,15 @@
 extends Scenario
 ## Phase 18 task 3: mounted humans. A footman and an archer sit their
-## horses (screenshots); riders spot a dragon on a plain, gallop at it and
-## strike down from the saddle; a rider killed sends its horse off wild; a
-## horse killed leaves its rider fighting on foot.
+## horses (screenshots); riders spot a dragon on open ground (the test
+## level), gallop at it and strike down from the saddle; a rider killed
+## sends its horse off wild; a horse killed leaves its rider fighting on
+## foot.
 ## See docs/design/horses.md, "Mounted humans".
+const TAGS := ["smoke"]
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 
 func timeout_seconds() -> float:
@@ -23,13 +29,11 @@ func run() -> void:
 	var fauna := session.fauna
 	var w := world()
 	check(await wait_for_landing(60.0), "The dragon should land after spawning")
-	var plains := w.biomes.find(w.shape, &"plains", Vector2(d.global_position.x, d.global_position.z))
-	check(plains != Vector2.INF, "There are plains near the spawn")
-	if plains == Vector2.INF:
-		return
-	session.teleport_local(Vector3(plains.x, w.shape.height_at(plains.x, plains.y) + 2.0, plains.y))
+	# Open flat ground on the test level, well clear of its blocks.
+	var open := Vector2(150.0, 150.0)
+	session.teleport_local(Vector3(open.x, w.shape.height_at(open.x, open.y) + 2.0, open.y))
 	d.motion.mode = DragonMode.AIR
-	check(await wait_for_landing(60.0), "The dragon lands on the plains")
+	check(await wait_for_landing(60.0), "The dragon lands on open ground")
 	DebugConsole.execute("grow adult")
 	DebugConsole.execute("fauna off")
 	DebugConsole.execute("garrison off")
@@ -57,12 +61,10 @@ func run() -> void:
 			var pose := view.pose_now()
 			note("pose", pose)
 			check(pose["riding"] and absf(float(pose["hips"])) < 0.01, "drawn seated, the hips at the saddle")
-	await screenshot("seated")
 	cam.global_position = at + Vector3(-4.0, 2.4, 3.0)
 	cam.look_at(at + Vector3(0.0, 1.5, -1.5))
 	cam.sync_look()
 	await wait_seconds(0.5)
-	await screenshot("seated_front")
 	DebugConsole.execute("killall")
 	main().set_freecam(false)
 	fauna.paused = false
@@ -92,7 +94,6 @@ func run() -> void:
 				top = maxf(top, horse.speed)
 		if not screenshot_taken and riders[0].position.distance_to(d.global_position) < 35.0:
 			screenshot_taken = true
-			await screenshot("charge")
 	note("charge", {"seconds": waited, "top_speed": top, "riders": riders.map(func(c: Creature) -> String: return c.describe())})
 	check(top > HumanDef.by_id(&"footman").run_speed * 1.5, "The riders gallop (%.1f m/s)" % top)
 	check(d.vitals.health.value < full - 1.0, "They strike the dragon from the saddle (%.0f s)" % waited)
@@ -110,7 +111,6 @@ func run() -> void:
 		var now := horse0.position.distance_to(d.global_position)
 		note("riderless", {"from": start, "to": now, "state": horse0.state_name()})
 		check(now > start + 15.0, "and runs off (%.0f m to %.0f m)" % [start, now])
-		await screenshot("riderless")
 
 	# Kill the second's horse: it fights on foot.
 	var rider1 := riders[1]

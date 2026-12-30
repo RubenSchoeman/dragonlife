@@ -3,6 +3,7 @@ extends Scenario
 ## clouds of a kind built from different seeds under a clear sky, to see how
 ## different they look. `tools/screenshot.sh cloud_gallery` → screenshots
 ## cloud_gallery_cumulus, _humilis, _congestus. Headless: the forms only.
+const TAGS := ["visual", "world"]
 
 const KINDS: Array[StringName] = [&"cumulus", &"cumulus_humilis", &"cumulus_congestus"]
 const COUNT := 8

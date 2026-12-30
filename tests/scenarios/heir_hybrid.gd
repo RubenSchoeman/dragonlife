@@ -6,6 +6,11 @@ extends AbilityScenario
 ## process (`--phase=2`) asking for fire loads it back as the steam hybrid.
 ## Killed there with no young, its line ends: a pure fire egg again (the
 ## type it chose).
+const TAGS := []
+
+const TEST_LEVEL := true
+## Fast game time (tools/run_scenario.sh: --fixed-fps 60); see Scenario.game_seconds().
+const FAST := true
 
 const DRAGON_TYPE := &"fire"
 const SAVE := "scenario_heir_hybrid"
@@ -107,8 +112,8 @@ func _phase_two() -> void:
 
 
 func _until(done: Callable, seconds: float) -> bool:
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < int(seconds * 1000.0):
+	var t0 := game_msec()
+	while game_msec() - t0 < int(seconds * 1000.0):
 		if done.call():
 			return true
 		await get_tree().physics_frame
