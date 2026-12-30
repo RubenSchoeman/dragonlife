@@ -9,6 +9,7 @@ display_name = "Grain farm"
 biome_weights = {
 &"coast": 1.0,
 &"forest": 0.5,
+&"redwood": 0.5,
 &"plains": 3.0
 }
 barn_size = Vector3(14, 5.5, 9)

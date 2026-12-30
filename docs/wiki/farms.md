@@ -20,9 +20,9 @@ No trees or bushes grow on a farm's yard, ramp or fields. You can land in the ya
 <!-- table:farms -->
 | Style | Built in (most first) | Yard | Animals | Fields | Crops (most first) | Farmers |
 |---|---|---|---|---|---|---|
-| **Dairy** | Forest, Coast, Plains | 32 m | 6 cows, 6 sheep, 5 goats | 4 plots of 8 m | barley, turnip | 3 |
-| **Farm** | Plains, Coast, Forest | 32 m | 10 chickens, 4 pigs, 3 cows | 10 plots of 8 m | wheat, cabbage, carrot, turnip | 3 |
-| **Grain farm** | Plains, Coast, Forest | 32 m | 14 chickens, 3 pigs | 18 plots of 8 m | wheat, barley | 4 |
+| **Dairy** | Forest, Redwood forest, Coast, Plains | 32 m | 6 cows, 6 sheep, 5 goats | 4 plots of 8 m | barley, turnip | 3 |
+| **Farm** | Plains, Coast, Forest, Redwood forest | 32 m | 10 chickens, 4 pigs, 3 cows | 10 plots of 8 m | wheat, cabbage, carrot, turnip | 3 |
+| **Grain farm** | Plains, Coast, Forest, Redwood forest | 32 m | 14 chickens, 3 pigs | 18 plots of 8 m | wheat, barley | 4 |
 <!-- /table -->
 
 The animals are in the pens and the crops in the fields (see [Crops and farmers](#crops-and-farmers)).

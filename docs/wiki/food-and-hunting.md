@@ -44,21 +44,21 @@ Hold **F** with food in front of your mouth. A portion is what one piece holds: 
 <!-- table:fauna -->
 | Animal | Kind | Lives in (most first) | Group | Health | Weight | Food in its body | Top speed (m/s) | XP for a kill | Notes |
 |---|---|---|---|---|---|---|---|---|---|
-| **Black panther** | predator | Swamp, Forest | 1 | 60 | 70 kg | 12 (meat) | 14 | 35 (hunted 70) | hunts deer, boar, sand lizard, rabbit; friend of dragons: attacks whatever hurts a dragon within 60 m |
-| **Boar** | grazer | Swamp, Forest | 1–4 | 60 | 90 kg | 24 (boar meat) | 8 | 45 (hunted 90) |  |
+| **Black panther** | predator | Swamp, Forest, Redwood forest | 1 | 60 | 70 kg | 12 (meat) | 14 | 35 (hunted 70) | hunts deer, boar, sand lizard, rabbit; friend of dragons: attacks whatever hurts a dragon within 60 m |
+| **Boar** | grazer | Swamp, Forest, Redwood forest | 1–4 | 60 | 90 kg | 24 (boar meat) | 8 | 45 (hunted 90) |  |
 | **Chicken** | prey | farm pens (Farm, Grain farm) | 4–12 | 6 | 2 kg | 2 (chicken) | 4.5 | 1 (hunted 2) |  |
 | **Cow** | grazer | farm pens (Dairy, Farm) | 3–6 | 70 | 90 kg | 38 (beef) | 6 | 45 (hunted 90) |  |
-| **Deer** | grazer | Plains, Forest | 3–6 | 50 | 80 kg | 21 (meat) | 11 | 40 (hunted 80) |  |
-| **Fish** | fish | Coast, Swamp, Forest, Plains, Snow peaks | 3–7 | 6 | 3 kg | 4 (fish) | 5 | 1.5 (hunted 3) |  |
+| **Deer** | grazer | Plains, Forest, Redwood forest | 3–6 | 50 | 80 kg | 21 (meat) | 11 | 40 (hunted 80) |  |
+| **Fish** | fish | Coast, Swamp, Forest, Plains, Redwood forest, Snow peaks | 3–7 | 6 | 3 kg | 4 (fish) | 5 | 1.5 (hunted 3) |  |
 | **Mountain goat** | grazer | Snow peaks, farm pens (Dairy) | 2–5 | 35 | 50 kg | 14 (goat meat) | 9 | 25 (hunted 50) |  |
 | **Horse** | grazer | Plains | 4–9 | 120 | 350 kg | 49 (meat) | 15 | 50 (hunted 100) |  |
-| **Leopard** | predator | Forest, Plains, Desert | 1 | 55 | 60 kg | 10 (meat) | 13.5 | 30 (hunted 60) | hunts deer, mountain goat, rabbit, boar; friend of dragons: attacks whatever hurts a dragon within 60 m |
+| **Leopard** | predator | Forest, Redwood forest, Plains, Desert | 1 | 55 | 60 kg | 10 (meat) | 13.5 | 30 (hunted 60) | hunts deer, mountain goat, rabbit, boar; friend of dragons: attacks whatever hurts a dragon within 60 m |
 | **Sand lizard** | prey | Desert, Volcanic highlands | 1–2 | 10 | 6 kg | 4 (lizard meat) | 9 | 3 (hunted 6) |  |
 | **Pig** | grazer | farm pens (Farm, Grain farm) | 2–5 | 50 | 70 kg | 28 (pork) | 6.5 | 35 (hunted 70) |  |
-| **Rabbit** | prey | Plains, Forest, Snow peaks | 1–3 | 8 | 2.5 kg | 3 (meat) | 12 | 1.25 (hunted 2.5) |  |
+| **Rabbit** | prey | Plains, Forest, Redwood forest, Snow peaks | 1–3 | 8 | 2.5 kg | 3 (meat) | 12 | 1.25 (hunted 2.5) |  |
 | **Sheep** | grazer | farm pens (Dairy) | 3–8 | 35 | 45 kg | 14 (mutton) | 7 | 22.5 (hunted 45) |  |
 | **Snow leopard** | predator | Snow peaks | 1–2 | 50 | 50 kg | 9 (meat) | 13 | 25 (hunted 50) | hunts mountain goat, rabbit, deer; friend of dragons: attacks whatever hurts a dragon within 60 m |
-| **Wolf** | predator | Snow peaks, Forest, Plains | 2–3 | 45 | 40 kg | 10 (meat) | 13 | 20 (hunted 40) | hunts deer, mountain goat, rabbit; attacks eggs and dragons under 1.2 m long |
+| **Wolf** | predator | Snow peaks, Forest, Redwood forest, Plains | 2–3 | 45 | 40 kg | 10 (meat) | 13 | 20 (hunted 40) | hunts deer, mountain goat, rabbit; attacks eggs and dragons under 1.2 m long |
 <!-- /table -->
 
 - **Grazers** wander in herds and run from dragons and wolves. When they tire they must rest, so a long chase wins.

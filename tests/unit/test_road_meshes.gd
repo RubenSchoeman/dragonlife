@@ -144,7 +144,8 @@ func test_no_plant_on_a_road_and_indexes_kept() -> void:
 				var d := RoadNet.distance_to_line(_farm_road.drawn_line(), at)
 				if a[i + 4] <= 0.0:
 					gone += 1
-					assert_lte(d, _farm_road.width() * 0.5 + RoadMeshes.VERGE + FloraScatter.ROAD_MARGIN + 0.01)
+					assert_lte(d, _farm_road.width() * 0.5 + RoadMeshes.VERGE + FloraScatter.ROAD_MARGIN
+							+ FloraScatter._trunk_extra(flora.get_by_id(id), flora.get_by_id(id).scale_max) + 0.01)
 				else:
 					kept += 1
 					if d < _farm_road.width() * 0.5 + RoadMeshes.VERGE:

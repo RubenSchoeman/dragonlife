@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FloraDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/flora_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wild_cherry"
+display_name = "Wild cherry"
+kind = &"dome"
+color_primary = Color(0.93, 0.66, 0.74, 1)
+color_secondary = Color(0.33, 0.22, 0.19, 1)
+scale_min = 1.1
+scale_max = 1.8
+draw_distance = 640.0
+max_slope = 0.6
+climbable = true
+trunk_height = 3.6
+gives = &"stick"
+gives_count = 1.0
+flammability = 0.6
+burn_seconds = 35.0

@@ -18,6 +18,7 @@ extends TerrainShape
 ##   far east DESERT: a patch where fire dragons may nest
 ##   north-east GARDEN: a few of each plant; north-west a lone oak
 ##   1 km south GROVE: pines and bushes to burn
+##   1 km south-west ARBORETUM: one of each kind of tree
 ## TerrainGraphBuilder makes the same shape for the voxels; change both.
 
 ## The world seed that means the test level.
@@ -137,6 +138,29 @@ const PLANTS: Array[Dictionary] = [
 	{"id": &"pine", "at": Vector2(36.0, 994.5), "scale": 1.6},
 	{"id": &"bush", "at": Vector2(44.0, 1000.0), "scale": 1.0},
 	{"id": &"bush", "at": Vector2(48.0, 1004.0), "scale": 1.0},
+	# The arboretum (scenario tree_types), 1 km south-west, past the trees'
+	# draw distance: one of each kind of tree, 24 m apart in three rows.
+	{"id": &"redwood", "at": Vector2(-600.0, 900.0), "scale": 6.0},
+	{"id": &"maple", "at": Vector2(-576.0, 900.0), "scale": 1.9},
+	{"id": &"vine_oak", "at": Vector2(-552.0, 900.0), "scale": 2.4},
+	{"id": &"birch", "at": Vector2(-528.0, 900.0), "scale": 2.0},
+	{"id": &"poplar", "at": Vector2(-504.0, 900.0), "scale": 2.25},
+	{"id": &"wild_cherry", "at": Vector2(-480.0, 900.0), "scale": 1.45},
+	{"id": &"willow", "at": Vector2(-456.0, 900.0), "scale": 2.0},
+	{"id": &"vine_cypress", "at": Vector2(-432.0, 900.0), "scale": 2.25},
+	{"id": &"acacia", "at": Vector2(-600.0, 940.0), "scale": 1.65},
+	{"id": &"joshua_tree", "at": Vector2(-576.0, 940.0), "scale": 1.4},
+	{"id": &"mangrove", "at": Vector2(-552.0, 940.0), "scale": 1.6},
+	{"id": &"stone_pine", "at": Vector2(-528.0, 940.0), "scale": 2.2},
+	{"id": &"spruce", "at": Vector2(-504.0, 940.0), "scale": 2.0},
+	{"id": &"frost_birch", "at": Vector2(-480.0, 940.0), "scale": 1.6},
+	{"id": &"charred_pine", "at": Vector2(-456.0, 940.0), "scale": 2.15},
+	{"id": &"ember_tree", "at": Vector2(-432.0, 940.0), "scale": 1.5},
+	# (the older kinds that stand nowhere else here)
+	{"id": &"palm", "at": Vector2(-600.0, 980.0), "scale": 1.75},
+	{"id": &"snow_pine", "at": Vector2(-576.0, 980.0), "scale": 1.85},
+	{"id": &"swamp_tree", "at": Vector2(-552.0, 980.0), "scale": 1.8},
+	{"id": &"dead_tree", "at": Vector2(-528.0, 980.0), "scale": 1.8},
 ]
 ## Ancient trees, one of each kind, one per AncientTreeSites cell (1024 m):
 ## the great oak first and nearest, the others in a row east of it. All are
@@ -150,6 +174,7 @@ const ANCIENT_TREES: Array[Dictionary] = [
 	{"id": &"baobab", "at": Vector2(4400.0, -2600.0), "yaw": 0.0},
 	{"id": &"bald_cypress", "at": Vector2(5400.0, -2600.0), "yaw": 0.0},
 	{"id": &"ashen_giant", "at": Vector2(6500.0, -2600.0), "yaw": 0.0},
+	{"id": &"elder_redwood", "at": Vector2(7600.0, -2600.0), "yaw": 0.0},
 ]
 ## Open ground, clear of everything above by 40 m or more (for scenarios).
 const OPEN_GROUND := Vector2(100.0, 0.0)

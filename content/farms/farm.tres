@@ -9,6 +9,7 @@ display_name = "Farm"
 biome_weights = {
 &"coast": 2.0,
 &"forest": 2.0,
+&"redwood": 2.0,
 &"plains": 3.0
 }
 pens = {

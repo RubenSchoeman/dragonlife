@@ -9,6 +9,9 @@ const CACHE_CELLS := 256
 ## A trunk's radius per unit of the tree's scale (m), for climbing reach and
 ## for the crosshair and shots meeting it.
 const TRUNK_RADIUS := 0.4
+## The biggest tree scale in the game (redwoods): how far over a cell's edge a
+## trunk can reach.
+const MAX_TREE_SCALE := 8.0
 
 var shape: TerrainShape
 var biomes: BiomeSet
@@ -69,7 +72,9 @@ func nearest_trunk(point: Vector3, reach: float) -> Dictionary:
 
 
 ## Every plant whose base is within `radius` of `point` (3D): [{"key", "def", "position", "scale"}].
-func within(point: Vector3, radius: float) -> Array[Dictionary]:
+## `trunks`: a tree counts from the nearest point of its trunk, not its foot
+## (a dragon at a redwood's crown is 40 m over its foot).
+func within(point: Vector3, radius: float, trunks := false) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if _defs.is_empty():
 		return out
@@ -82,9 +87,11 @@ func within(point: Vector3, radius: float) -> Array[Dictionary]:
 			var plants := _cell(cell)
 			for id: StringName in plants:
 				var arr: PackedFloat32Array = plants[id]
+				var tall: float = flora.get_by_id(id).trunk_height if trunks and flora.get_by_id(id).climbable else 0.0
 				for i in range(0, arr.size(), FloraScatter.STRIDE):
 					var base := Vector3(arr[i], arr[i + 1], arr[i + 2])
-					if arr[i + 4] <= 0.0 or base.distance_squared_to(point) > radius * radius:
+					var near := base + Vector3.UP * clampf(point.y - base.y, 0.0, tall * arr[i + 4])
+					if arr[i + 4] <= 0.0 or near.distance_squared_to(point) > radius * radius:
 						continue
 					if edit_log != null and edit_log.is_dug(base, -FloraLayer.DUG_MARGIN):
 						continue
@@ -102,8 +109,8 @@ func trunk_hit(ray: Array[Vector3], reach: float) -> float:
 	if _defs.is_empty() or reach <= 0.0 or reach == INF:
 		return INF
 	var end := ray[0] + ray[1] * reach
-	var lo := FloraScatter.cell_of(minf(ray[0].x, end.x) - TRUNK_RADIUS * 4.0, minf(ray[0].z, end.z) - TRUNK_RADIUS * 4.0)
-	var hi := FloraScatter.cell_of(maxf(ray[0].x, end.x) + TRUNK_RADIUS * 4.0, maxf(ray[0].z, end.z) + TRUNK_RADIUS * 4.0)
+	var lo := FloraScatter.cell_of(minf(ray[0].x, end.x) - TRUNK_RADIUS * MAX_TREE_SCALE, minf(ray[0].z, end.z) - TRUNK_RADIUS * MAX_TREE_SCALE)
+	var hi := FloraScatter.cell_of(maxf(ray[0].x, end.x) + TRUNK_RADIUS * MAX_TREE_SCALE, maxf(ray[0].z, end.z) + TRUNK_RADIUS * MAX_TREE_SCALE)
 	var best := INF
 	for cx in range(lo.x, hi.x + 1):
 		for cz in range(lo.y, hi.y + 1):

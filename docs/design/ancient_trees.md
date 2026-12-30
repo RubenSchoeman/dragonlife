@@ -33,6 +33,7 @@ Owner request (2026-11-23): one kind of huge tree per biome, the **ancient tree*
    | Biome | Tree (id) | Look |
    |---|---|---|
    | forest | Elder oak (`elder_oak`) | broad crown, 6 long branches |
+   | redwood forest | Elder redwood (`elder_redwood`) | the elder oak's body in red bark (must stay so: `trees.md`) |
    | plains | Great oak (`great_oak`) | widest spread, 7 branches |
    | snow | Giant fir (`giant_fir`) | narrow trunk, 4 tiers of branches growing longer downwards, a spire on top |
    | coast | Banyan (`banyan`) | 5 pillar roots hanging from its branches, flat wide crown |

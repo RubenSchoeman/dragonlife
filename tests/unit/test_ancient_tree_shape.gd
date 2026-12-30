@@ -14,7 +14,7 @@ func _oak() -> AncientTreeDef:
 
 
 func test_every_biome_kind_exists() -> void:
-	assert_eq(_defs().size(), 7, "one kind for each of the seven biomes")
+	assert_eq(_defs().size(), 8, "one kind for each of the eight biomes")
 
 
 func test_the_same_kind_grows_the_same_tree() -> void:

@@ -15,7 +15,9 @@ flora = {
 &"fire_pepper_bush": 2.5,
 &"cactus": 6.0,
 &"dry_bush": 10.0,
-&"boulder": 7.0
+&"boulder": 7.0,
+&"acacia": 1.2,
+&"joshua_tree": 3.0
 }
 ancient_tree = &"baobab"
 ancient_tree_chance = 0.12

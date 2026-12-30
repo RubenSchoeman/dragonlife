@@ -20,9 +20,9 @@ func _share(result: Dictionary) -> float:
 	return float(n) / (raw.size() / 4)
 
 
-func test_only_forest_and_plains_set_grass() -> void:
+func test_only_forests_and_plains_set_grass() -> void:
 	for def in biomes.all():
-		if def.id in [&"forest", &"plains"]:
+		if def.id in [&"forest", &"plains", &"redwood"]:
 			assert_gt(def.grass_density, 0.0, "%s has grass" % def.id)
 		else:
 			assert_eq(def.grass_density, 0.0, "%s has none yet" % def.id)
@@ -41,7 +41,7 @@ func _forest_corners(x: float, z: float) -> int:
 
 ## The same for every biome with grass.
 func _grassy_corners(x: float, z: float) -> int:
-	return _corners_in(x, z, [&"forest", &"plains"])
+	return _corners_in(x, z, [&"forest", &"plains", &"redwood"])
 
 
 func _corners_in(x: float, z: float, ids: Array) -> int:

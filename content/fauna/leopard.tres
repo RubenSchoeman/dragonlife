@@ -42,6 +42,7 @@ defend_range = 60.0
 cry_sound = &"growl"
 habitats = {
 &"forest": 2.0,
+&"redwood": 2.0,
 &"plains": 1.5,
 &"desert": 0.5
 }

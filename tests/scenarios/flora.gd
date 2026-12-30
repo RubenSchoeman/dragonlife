@@ -5,7 +5,7 @@ const TAGS := ["visual", "world"]
 
 
 func timeout_seconds() -> float:
-	return 150.0
+	return 180.0
 
 
 func run() -> void:
@@ -47,7 +47,7 @@ func run() -> void:
 	cam.aim_at(cam.position + Vector3(200.0, -90.0, 150.0))
 	await wait_seconds(5.0)
 	await screenshot("forest_high")
-	for id: String in ["swamp", "desert", "snow", "volcanic", "coast", "plains"]:
+	for id: String in ["redwood", "swamp", "desert", "snow", "volcanic", "coast", "plains"]:
 		DebugConsole.execute("findbiome " + id)
 		cam.position.y -= 14.0
 		cam.aim_at(cam.position + Vector3(60.0, -10.0, 40.0))

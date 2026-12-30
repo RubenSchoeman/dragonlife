@@ -14,8 +14,10 @@ cliff_color = Color(0.5, 0.52, 0.57, 1)
 cliff_start = 0.4
 flora = {
 &"frost_berry_bush": 6.0,
-&"snow_pine": 10.0,
-&"boulder": 10.0
+&"snow_pine": 6.0,
+&"boulder": 10.0,
+&"spruce": 5.0,
+&"frost_birch": 2.0
 }
 ancient_tree = &"giant_fir"
 ancient_tree_chance = 0.1

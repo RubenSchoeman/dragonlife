@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FloraDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/flora_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mangrove"
+display_name = "Mangrove"
+kind = &"mangrove"
+color_primary = Color(0.22, 0.46, 0.2, 1)
+color_secondary = Color(0.39, 0.29, 0.22, 1)
+scale_min = 1.2
+scale_max = 2.0
+draw_distance = 640.0
+max_slope = 0.4
+max_water_depth = 1.2
+climbable = true
+trunk_height = 3.6
+gives = &"stick"
+gives_count = 1.0
+flammability = 0.2
+burn_seconds = 45.0

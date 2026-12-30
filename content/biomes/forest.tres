@@ -13,10 +13,13 @@ cliff_color = Color(0.4, 0.38, 0.36, 1)
 flora = {
 &"crystal_outcrop": 2.0,
 &"berry_bush": 14.0,
-&"pine": 45.0,
-&"oak": 35.0,
+&"pine": 30.0,
+&"oak": 24.0,
 &"bush": 40.0,
-&"boulder": 4.0
+&"boulder": 4.0,
+&"birch": 14.0,
+&"maple": 8.0,
+&"vine_oak": 6.0
 }
 grass_density = 1.0
 grass_height = 0.6

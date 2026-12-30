@@ -11,7 +11,7 @@ Each species wants a different kind of place:
 <!-- table:nests -->
 | Species | Land | Warmth (−1 cold … 1 hot) | Shelter (enclosed) | Depth below the surface | Water within | Materials |
 |---|---|---|---|---|---|---|
-| **Earth dragon** | Forest, Plains | any | ≥ 60 % | ≥ 3 m | 200 m | 2 claw, 6 dry grass, 4 stick |
+| **Earth dragon** | Forest, Plains, Redwood forest | any | ≥ 60 % | ≥ 3 m | 200 m | 2 claw, 6 dry grass, 4 stick |
 | **Fire dragon** | Volcanic highlands, Desert | ≥ 0.15 | any | any | 400 m | 6 dry grass, 2 horn, 2 stick |
 | **Ice dragon** | Snow peaks | ≤ −0.2 | ≥ 45 % | any | 300 m | 4 scale, 4 stick |
 | **Water dragon** | Coast, Swamp | any | any | ≤ 2 m | 30 m | 8 dry grass, 2 scale, 2 stick |
@@ -39,7 +39,7 @@ A nest wants things brought to it. Carry one in your jaws and let go of it insid
 | Item | Weight | Where from | Nests that want it | As a courtship gift |
 |---|---|---|---|---|
 | **Dry grass** | 1 kg | claw a bush, dry bush, reed | Earth dragon 6, Fire dragon 6, Water dragon 8 | nothing |
-| **Stick** | 3 kg | claw a dead tree, oak, palm, pine, snow pine, swamp tree | Earth dragon 4, Fire dragon 2, Ice dragon 4, Water dragon 2 | nothing |
+| **Stick** | 3 kg | claw a acacia, birch, charred pine, dead tree, ember tree, frost birch, joshua tree, mangrove, maple, oak, palm, pine, poplar, redwood, snow pine, snowy spruce, stone pine, swamp tree, vine cypress, vine oak, wild cherry, willow | Earth dragon 4, Fire dragon 2, Ice dragon 4, Water dragon 2 | nothing |
 | **Claw** | 2 kg | a dead dragon (bite it to tear one off) | Earth dragon 2 | worth 20 % interest |
 | **Horn** | 6 kg | a dead dragon (bite it to tear one off) | Fire dragon 2 | worth 30 % interest |
 | **Scale** | 1 kg | a dead dragon (bite it to tear one off) | Ice dragon 4, Water dragon 2 | worth 12 % interest |

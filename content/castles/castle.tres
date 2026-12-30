@@ -9,6 +9,7 @@ display_name = "Stone castle"
 biome_weights = {
 &"coast": 2.0,
 &"forest": 1.0,
+&"redwood": 1.0,
 &"plains": 2.0
 }
 footprint = 56.0

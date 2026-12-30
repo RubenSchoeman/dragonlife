@@ -13,7 +13,9 @@ cliff_color = Color(0.15, 0.13, 0.13, 1)
 flora = {
 &"fire_pepper_bush": 4.0,
 &"basalt": 22.0,
-&"dead_tree": 1.5
+&"dead_tree": 1.5,
+&"charred_pine": 2.5,
+&"ember_tree": 1.5
 }
 ancient_tree = &"ashen_giant"
 ancient_tree_chance = 0.7

@@ -5,6 +5,8 @@ extends Scenario
 ## trees are loaded, then frames are timed. Notes per distance: cells,
 ## MultiMeshes, trees, load time, average and 99th-percentile frame.
 ##
+## `-- --biome=redwood` measures another biome's trees.
+##
 ## Frame times only mean something with a real renderer
 ## (`tools/screenshot.sh tree_distance`, screenshots `trees_<m>`); headless it
 ## checks the counts and ranges only.
@@ -88,7 +90,7 @@ func _inland_forest(w: World, from: Vector2) -> Vector2:
 		for p in TerrainShape._ring_points(ring):
 			var pos := from + Vector2(p) * 192.0
 			var b := w.biome_at(pos.x, pos.y)
-			if b == null or b.id != &"forest":
+			if b == null or b.id != StringName(str(Cmdline.user_args().get("biome", "forest"))):
 				continue
 			if fallback == Vector2.INF:
 				fallback = pos

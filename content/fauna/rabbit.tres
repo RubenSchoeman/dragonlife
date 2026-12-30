@@ -35,5 +35,6 @@ cry_sound = &"cry_squeak"
 habitats = {
 &"plains": 50.0,
 &"forest": 30.0,
+&"redwood": 30.0,
 &"snow": 25.0
 }
