@@ -67,6 +67,12 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
+## Far trees play-test checklist (owner, fix/far-tree-groups)
+
+- [ ] Tree distance 3072 m: fly where the frame rate dropped to 45 (your save "World"). Does it hold 60 now, and is the stutter gone or much less?
+- [ ] Do the forests look the same, near and far? Watch for trees blinking some 300–400 m off, or coming in as squares at the horizon.
+- [ ] Burn a tree and fly away and back: it stays burnt.
+
 ## Forest fog play-test checklist (owner, feature/forest-fog)
 
 `tools/run.sh -- --seed=1 --nosave --start=adult`, then `findbiome redwood`, `time 23`, `fog 1` (`fog auto` hands it back).
