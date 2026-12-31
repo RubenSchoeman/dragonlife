@@ -2,6 +2,13 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `fix/perf-later-notes` (2026-12-31, from `staging`, owner request)
+
+Merged into `staging` by PR #51. Owner: "lets rather note these possible fixes for a later stage." Documents and spikes only.
+
+- [x] Terrain collision and the HUD researched and written out in docs/PERFORMANCE.md, "Postponed"; the prompt in `docs/next_prompt.txt` marked postponed.
+- [x] Trial scripts kept: `spikes/collision_shape_time.gd`, `spikes/own_collision.gd`.
+
 ## Branch `fix/tree-list` (2026-12-31, from `staging`, owner request)
 
 Merged into `staging` by PR #50. Owner: "Continue with the performance work", then "Keep the tree and grass fix and make sure it gets into staging." Item 3 of docs/PERFORMANCE.md; decision: docs/DECISIONS.md, "Tree list on a worker thread".
