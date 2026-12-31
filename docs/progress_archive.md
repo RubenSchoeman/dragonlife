@@ -2,6 +2,15 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `fix/tree-list` (2026-12-31, from `staging`, owner request)
+
+Merged into `staging`. Owner: "Continue with the performance work". Item 3 of docs/PERFORMANCE.md; decision: docs/DECISIONS.md, "Tree list on a worker thread".
+
+- [x] The list of tree cells to load and drop is worked out on a worker thread: 14.3 to 1.4 ms at worst on the main thread.
+- [x] The castles, farms and roads of new land are worked out a piece at a time (`RoadNet.prepare`). All tree work in fast flight: 55 to 29 ms a second.
+- The count of slow frames did not change (5.2 and 5.8 a second, fast 14.2 and 14.4): what is left is mostly the voxel engine. The longest frame in fast flight went from 35 to 28 ms.
+- Checked: 1638 unit tests (`test_list_cells`, `test_an_old_list_keeps_wanted_cells`, `test_the_list_is_made_off_the_main_thread`, `test_prepare_in_pieces_gives_the_same_roads` new); `tree_fire`, `flora` with a renderer. Run from a worktree with `DRAGONLIFE_BASH_TESTS=1` (the MCP tools test the main checkout, where the owner was playing).
+
 ## Branch `fix/grass-list` (2026-12-31, from `staging`, owner request)
 
 Merged into `staging` by PR #49. Owner: "lets fix the grass first." Item 2 of docs/PERFORMANCE.md; decision: docs/DECISIONS.md, "Grass list on a worker thread".
