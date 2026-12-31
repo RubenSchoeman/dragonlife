@@ -93,8 +93,8 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 		elif not a.is_empty() and a[0] != "stats":
 			return "usage: trees [stats | range <m> | leaves <m>]"
 		var st := layer.tier_stats(1)
-		return "Trees to %.0f m, leaves to %.0f m: %d cells (%d close, %d full, %d thin, %d bare), %d multimeshes, %d trees (near plants: %d)%s" % [
-				layer.tree_distance(), layer.leaf_distance(), st.cells, st.levels[0], st.levels[1], st.levels[2], st.levels[3], st.nodes, st.plants, layer.tier_stats(0).plants,
+		return "Trees to %.0f m, leaves to %.0f m: %d cells (%d close, %d full, %d thin, %d sparse, %d bare), %d multimeshes, %d trees (near plants: %d)%s" % [
+				layer.tree_distance(), layer.leaf_distance(), st.cells, st.levels[0], st.levels[1], st.levels[2], st.levels[3], st.levels[4], st.nodes, st.plants, layer.tier_stats(0).plants,
 				"" if layer.is_settled() else ", still loading"],
 		"trees [stats | range <m> | leaves <m>]: how far trees are drawn, how far they have leaves, and how many (range, leaves: this run only, not saved)")
 

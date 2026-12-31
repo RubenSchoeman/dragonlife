@@ -195,4 +195,4 @@ func test_leaf_distance_none_and_all() -> void:
 	layer.set_leaf_distance(0.0)
 	assert_eq(layer._level_for(0), FloraLeaves.SIMPLE)
 	layer.set_leaf_distance(layer.tree_distance())
-	assert_eq(layer._level_for(1000), FloraLeaves.THIN, "every tree drawn has leaves")
+	assert_eq(layer._level_for(1000), FloraLeaves.SPARSE, "every tree drawn has leaves")

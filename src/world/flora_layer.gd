@@ -298,6 +298,14 @@ func _yaw_in(foot: Vector3, tier: int) -> float:
 	return NAN
 
 
+## The FloraLeaves level the trees standing at `pos` are drawn at, -1 when that
+## cell is not drawn (tests).
+func level_at(pos: Vector3) -> int:
+	var c := FloraScatter.cell_of(pos.x, pos.z)
+	var key := Vector3i(c.x, c.y, 1)
+	return int(_cell_levels.get(key, _block_levels.get(_block_of(key), -1)))
+
+
 ## Burnt plants not drawn (for tests).
 func burnt_count() -> int:
 	var n := 0
@@ -376,7 +384,7 @@ func plant_count() -> int:
 ## how many of its blocks are joined.
 func tier_stats(tier: int) -> Dictionary:
 	var st := {"cells": 0, "nodes": 0, "plants": 0, "joined": _groups.size() if tier == 1 else 0,
-			"levels": [0, 0, 0, 0]}  # cells wearing each FloraLeaves level
+			"levels": [0, 0, 0, 0, 0]}  # cells wearing each FloraLeaves level
 	for key: Vector3i in _cells:
 		if key.z != tier:
 			continue
@@ -663,15 +671,21 @@ func _level_for(cells: int, now: int = -1) -> int:
 ## Marks what must change its level of detail now that the focus is in another
 ## cell or the leaf distance is another.
 func _refresh_levels() -> void:
+	# Looked up, not worked out, for the hundreds that stay as they are.
+	var by_cells := PackedInt32Array()
+	for cells in _radius_cells[1] + GROUP + 2:
+		by_cells.append(_level_for(cells))
 	for key: Vector3i in _cell_levels:
 		var level: int = _cell_levels[key]
-		if _level_for(_cell_distance(key), level) != level:
+		var off := _cell_distance(key)
+		if (off >= by_cells.size() or by_cells[off] != level) and _level_for(off, level) != level:
 			_relevel[key] = true
 		else:
 			_relevel.erase(key)
 	for block: Vector2i in _block_levels:
 		var level: int = _block_levels[block]
-		if not _stale.has(block) and _level_for(_block_distance(block, _focus_cell), level) != level:
+		var off := _block_distance(block, _focus_cell)
+		if (off >= by_cells.size() or by_cells[off] != level) and not _stale.has(block) and _level_for(off, level) != level:
 			_stale[block] = 0
 
 

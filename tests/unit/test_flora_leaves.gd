@@ -18,7 +18,7 @@ func _bounds(v: PackedVector3Array) -> AABB:
 	return box
 
 
-func test_every_tree_has_four_levels() -> void:
+func test_every_tree_has_every_level() -> void:
 	assert_gt(_trees().size(), 15)
 	for def in _trees():
 		var before := 1 << 30
@@ -27,7 +27,8 @@ func test_every_tree_has_four_levels() -> void:
 			var out := FloraLeaves.arrays(def, level)
 			var v: PackedVector3Array = out[Mesh.ARRAY_VERTEX]
 			var tris := v.size() / 3
-			assert_lt(tris, before, "%s: level %d is lighter than the one before" % [def.id, level])
+			if level < FloraLeaves.SIMPLE:
+				assert_lt(tris, before, "%s: level %d is lighter than the one before" % [def.id, level])
 			before = tris
 			assert_eq((out[Mesh.ARRAY_NORMAL] as PackedVector3Array).size(), v.size())
 			assert_eq((out[Mesh.ARRAY_COLOR] as PackedColorArray).size(), v.size())
@@ -37,6 +38,7 @@ func test_every_tree_has_four_levels() -> void:
 				if not n.is_normalized():
 					fail_test("%s: level %d has a bad normal %s" % [def.id, level, n])
 					break
+		assert_lt(FloraLeaves.arrays(def, FloraLeaves.SPARSE)[Mesh.ARRAY_VERTEX].size() / 3, 175, "%s: light far off" % def.id)
 		assert_lt(before, 240, "%s: the bare shape stays light" % def.id)
 
 
@@ -83,5 +85,6 @@ func test_level_at() -> void:
 	assert_eq(FloraLeaves.level_at(0.0, 500.0), FloraLeaves.CLOSE)
 	assert_eq(FloraLeaves.level_at(100.0, 500.0), FloraLeaves.FULL)
 	assert_eq(FloraLeaves.level_at(300.0, 500.0), FloraLeaves.THIN)
+	assert_eq(FloraLeaves.level_at(800.0, 3072.0), FloraLeaves.SPARSE)
 	assert_eq(FloraLeaves.level_at(500.0, 500.0), FloraLeaves.SIMPLE)
 	assert_eq(FloraLeaves.level_at(0.0, 0.0), FloraLeaves.SIMPLE, "no leaves at all")

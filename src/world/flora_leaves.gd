@@ -1,7 +1,7 @@
 class_name FloraLeaves
 extends RefCounted
 ## Gives the trees of FloraMeshes their leaves: hundreds of small triangles
-## over each crown, as the grass is made of blades, in four levels of detail.
+## over each crown, as the grass is made of blades, in five levels of detail.
 ## Which one a tree wears depends on how far off it is and on the Leaf distance
 ## option. See docs/design/trees.md, "Leaves".
 ##
@@ -10,15 +10,17 @@ extends RefCounted
 ## tree's own tint), y = 1 at a leaf's tip (it flutters).
 
 ## Levels of detail, finest first. SIMPLE is the bare shape in leaf colours.
-enum { CLOSE, FULL, THIN, SIMPLE }
-const LEVELS := 4
+enum { CLOSE, FULL, THIN, SPARSE, SIMPLE }
+const LEVELS := 5
 ## Leaves per level, as a share of LEAVES; fewer leaves are bigger ones.
-const SHARE: Array[float] = [2.4, 1.0, 0.22]
-## How a leaf's size goes with the share: share ^ -SIZE_POWER.
-const SIZE_POWER := 0.45
-## A tree wears CLOSE or FULL while less than this (m) off.
+const SHARE: Array[float] = [2.4, 1.0, 0.22, 0.06]
+const SIZE: Array[float] = [0.67, 1.0, 1.97, 2.7]
+## A tree wears CLOSE, FULL or THIN while less than this (m) off. Nine trees
+## in ten stand past THIN_TO when every tree has leaves: SPARSE is the level
+## that must be cheap.
 const CLOSE_TO := 64.0
 const FULL_TO := 250.0
+const THIN_TO := 700.0
 ## Leaves on a crown at FULL, by kind of crown.
 const LEAVES := {&"redwood": 1480, &"conifer": 1000, &"spruce": 1000}
 const LEAVES_OTHER := 760
@@ -32,7 +34,7 @@ const BARE: Array[StringName] = [&"cactus", &"dead_tree", &"snag"]
 const GRASS := Color(0.4, 0.58, 0.2)
 ## SIMPLE crowns are this much darker than their colour: as dark as a leafy
 ## crown with its small shadows looks from afar.
-const SIMPLE_SHADE := 0.14
+const SIMPLE_SHADE := 0.24
 
 
 static func has_leaves(def: FloraDef) -> bool:
@@ -45,7 +47,9 @@ static func level_at(metres: float, leafy: float) -> int:
 		return SIMPLE
 	if metres < CLOSE_TO:
 		return CLOSE
-	return FULL if metres < FULL_TO else THIN
+	if metres < FULL_TO:
+		return FULL
+	return THIN if metres < THIN_TO else SPARSE
 
 
 static func mesh(surface: Array) -> ArrayMesh:
@@ -82,6 +86,8 @@ static func arrays(def: FloraDef, level: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([def.id, level])
 	for i in vines:
+		if level == SPARSE and (def.kind != &"willow" or i / 18 % 2 == 0):
+			continue  # vines cannot be made out; a willow keeps every other strand
 		_vine(out, v[i], v[i + 1], v[i + 2], col[i], level, rng)
 	if def.kind == &"palm" and level != SIMPLE:
 		_fronds(out, crown, level, rng)
@@ -89,7 +95,7 @@ static func arrays(def: FloraDef, level: int) -> Array:
 	_crown_shape(out, crown, level)
 	if level != SIMPLE:
 		_leaves(out, crown, int(LEAVES.get(def.kind, LEAVES_OTHER) * SHARE[level]),
-				float(LENGTH.get(def.kind, LENGTH_OTHER)) * pow(SHARE[level], -SIZE_POWER), rng)
+				float(LENGTH.get(def.kind, LENGTH_OTHER)) * SIZE[level], rng)
 	return out.finish()
 
 
@@ -149,25 +155,27 @@ static func _leaves(out: Surface, crown: Crown, count: int, length: float, rng: 
 ## up small leaves along it.
 static func _vine(out: Surface, a: Vector3, b: Vector3, c: Vector3, color: Color, level: int, rng: RandomNumberGenerator) -> void:
 	var n := _face(a, b, c)
-	var solid := Color(color, 1.0)
+	var solid := Color(color.darkened(0.12), 1.0)
 	for p: Vector3 in [a, b, c]:
 		out.put(p, n, solid, 1.0, 0.0)
 	if level > FULL:
 		return
-	var count := 3 if level == CLOSE else 1
-	for i in count:
+	var area := _area(a, b, c)
+	var size := clampf(sqrt(area) * 0.6, 0.17, 0.34)
+	var many := area * (24.0 if level == CLOSE else 10.0)
+	for i in int(many) + (1 if rng.randf() < fposmod(many, 1.0) else 0):
 		var p := a.lerp(b, rng.randf()).lerp(c, rng.randf())
-		var dir := (n * 0.8 + Vector3.DOWN * 0.7 + _any(rng) * 0.4).normalized()
-		var size := (0.2 if level == CLOSE else 0.26) * rng.randf_range(0.7, 1.3)
-		var side := dir.cross(n + _any(rng) * 0.5).normalized() * size * 0.3
-		out.leaf(p - dir * size * 0.2, side, p + dir * size * 0.8, (n + Vector3.UP * 0.4).normalized(), solid.lightened(0.1 * rng.randf()))
+		var dir := (n * 0.6 + Vector3.DOWN * 1.1 + _any(rng) * 0.4).normalized()
+		var long := size * rng.randf_range(0.7, 1.3)
+		var side := dir.cross(n + _any(rng) * 0.5).normalized() * long * 0.3
+		out.leaf(p - dir * long * 0.2, side, p + dir * long * 0.8, (n + Vector3.UP * 0.4).normalized(), solid.lightened(0.12 * rng.randf()))
 
 
 ## A palm's head: arching fronds, each a row of narrow leaves on both sides.
 static func _fronds(out: Surface, crown: Crown, level: int, rng: RandomNumberGenerator) -> void:
 	var top := Vector3(1.3, 5.0, 0.0)  # FloraMeshes' palm
 	var fronds := 10
-	var rows: int = [16, 10, 4][level]
+	var rows: int = [16, 10, 4, 2][level]
 	for f in fronds:
 		var dir := Vector3.RIGHT.rotated(Vector3.UP, TAU * f / fronds + rng.randf_range(-0.15, 0.15))
 		var side := dir.cross(Vector3.UP)
