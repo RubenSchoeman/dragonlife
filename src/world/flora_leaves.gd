@@ -64,6 +64,7 @@ static func arrays(def: FloraDef, level: int) -> Array:
 	var v: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
 	var col: PackedColorArray = src[Mesh.ARRAY_COLOR]
 	var out := Surface.new()
+	out.one_color = level > FULL
 	var crown := Crown.new()
 	crown.conifer = CONIFERS.has(def.kind)
 	crown.color = def.color_primary.lerp(GRASS, 0.22) if def.color_primary.g > def.color_primary.r else def.color_primary
@@ -249,6 +250,9 @@ class Surface extends RefCounted:
 	var _n := PackedVector3Array()
 	var _c := PackedColorArray()
 	var _uv := PackedVector2Array()
+	## Leaves of one colour each, not darker to lighter: far off a leaf is less
+	## than a pixel, and a gradient over it only sparkles.
+	var one_color := false
 
 	func put(p: Vector3, n: Vector3, c: Color, leafy: float, tip: float) -> void:
 		_v.append(p)
@@ -258,9 +262,10 @@ class Surface extends RefCounted:
 
 	## One leaf: `side` is half its width; darker at the root, lighter at the tip.
 	func leaf(root: Vector3, side: Vector3, tip: Vector3, n: Vector3, c: Color) -> void:
-		put(root - side, n, c.darkened(0.16), 1.0, 0.0)
-		put(root + side, n, c.darkened(0.16), 1.0, 0.0)
-		put(tip, n, c.lightened(0.2), 1.0, 1.0)
+		var dark := c if one_color else c.darkened(0.16)
+		put(root - side, n, dark, 1.0, 0.0)
+		put(root + side, n, dark, 1.0, 0.0)
+		put(tip, n, c if one_color else c.lightened(0.2), 1.0, 1.0)
 
 	func finish() -> Array:
 		var out := []

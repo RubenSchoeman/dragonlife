@@ -16,7 +16,7 @@ So: **at the highest video options, 1920x1080, on the computer below, a steady 6
 | Disk | NVMe |
 | Display | 1920x1080 at 60 Hz (two of them; the game on one) |
 | System | Ubuntu 24.04, KDE on X11 |
-| Highest options | quality high (sun shadows, 2x anti-aliasing), view distance 150 % (3072 m), tree distance 3072 m; what the owner plays at, fullscreen with vsync |
+| Highest options | quality high (sun shadows, 2x anti-aliasing), view distance 150 % (3072 m), tree distance 3072 m, leafy trees "All trees"; what the owner plays at, fullscreen with vsync |
 
 Clock speed of one core matters most: see "What limits the game".
 
@@ -31,6 +31,7 @@ Clock speed of one core matters most: see "What limits the game".
 - `tests/perf/frame_probe.gd` splits each frame: `process` (game scripts and the voxel engine), `deferred`, `draw` (the renderer, with any wait for the graphics card), `physics`, `other`.
 - Compare only runs made the same day with the same script: the same code gave 3.1 slow frames a second in flight on one night and 5.2 the next morning (2026-12-31), so an old run is no "before".
 - One run a measurement is enough to rank; repeat only to compare a fix before and after. The computer rests between runs: `tools/perf_usage.py` waits until it has cooled and stops a run over 88 C (processor), 82 C (graphics card) or under 5 GB free memory.
+- `PERF_SCENARIO=leaves tools/perf_heavy.sh <label>`: what the leafy trees cost, part by part.
 - `PERF_SCENARIO=stress tools/perf_heavy.sh <label>`: how many things the game can take, in stages. `tools/perf_heavy_mp.sh <label> host|client`: multiplayer. `tools/perf_table.py <label...> [--parts]` prints runs side by side.
 
 ## Progress
@@ -99,6 +100,24 @@ Headless trials outside flight, on 120 pieces of real surface (Godot 4.7.2, voxe
 `Hud._do_process` asks for a redraw every frame, also when nothing on it changed. From the runs of 2026-12-30 with and without it, in flight: `deferred` 1.8 to 0.1 ms and `draw` 3.0 to 2.4 ms a frame.
 
 Idea, not tried: redraw only when a shown value changes, and keep the parts that move all the time (cooldown sweeps, the target ring, the way home) apart from the still ones.
+
+## Leafy trees
+
+2026-12-31, `feature/leafy-trees`, highest options with *Leafy trees* at "All trees" (32,600 trees). One planned session (`PERF_SCENARIO=leaves tools/perf_heavy.sh <label>`, `tests/perf/leaves.gd`) that takes the trees' parts away one by one, so it says by itself where the time goes; run once to find out and once to confirm. Milliseconds of the graphics card a frame:
+
+| Standing over woods | First build | With the level for far trees |
+|---|---|---|
+| Everything | 5.5 | **4.3** |
+| Without any trees | 2.9 | 2.9 |
+| So the trees cost | 2.6 | **1.4** |
+| of it: past 250 m | 2.2 | 0.9 (0.8 of it past 700 m) |
+| to 250 m | 0.7 | 0.4 |
+| their shadows | 0.3 | 0.2 |
+
+- What the data said: nine tenths of the triangles were on trees past 250 m, a few pixels each. So trees past 700 m got a level of their own (SPARSE), so what is past 250 m went from 9 to 4 million triangles in reach. Shadows and near trees were not worth touching.
+- **In flight** (graphics card 4.1 to 3.6 ms) slow frames are what they were: 5.1 and 6.8 a second at 40 m/s in the two runs, against 3.8 and 5.3 without leaves the same day; at 75 m/s 14.1 and 14.4, against 14.4 on `staging` that morning. Two runs differ by as much. What is left in a slow frame is the voxel engine (item 1).
+- The trees' own work on the main thread in flight is 20 ms a second (31 at 75 m/s), about as before.
+- Frame time standing over woods: 5.7 to 4.9 ms.
 
 ## Measured: the heavy situations (2026-12-30, `staging` at e988940)
 

@@ -12,6 +12,8 @@ extends CanvasLayer
 signal applied(options: GameOptions)
 signal closed
 
+## Height (px) of the title, tabs, status line, buttons and margins round a page.
+const AROUND_PAGE := 225.0
 const WIDTH := 640.0
 const TABS: Array[String] = ["General", "Controls"]
 
@@ -25,6 +27,8 @@ var _window_mode: OptionButton
 var _resolution: OptionButton
 var _vsync: OptionButton
 var _view_distance: OptionButton
+## The General page: it scrolls when the window is too low for all of it.
+var _general: ScrollContainer
 var _tree_distance: OptionButton
 var _leaf_distance: OptionButton
 var _quality: OptionButton
@@ -65,12 +69,19 @@ func _ready() -> void:
 		_tab_buttons[t] = b
 		tabs.append(b)
 	MenuKit.buttons(col, "Tabs", tabs)
+	_general = ScrollContainer.new()
+	_general.name = "GeneralPage"
+	_general.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(_general)
 	var general := VBoxContainer.new()
-	general.name = "GeneralPage"
+	general.name = "Rows"
+	general.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	general.add_theme_constant_override("separation", 10)
-	col.add_child(general)
-	_pages["General"] = general
+	_general.add_child(general)
+	_pages["General"] = _general
 	_build_general(general)
+	general.minimum_size_changed.connect(_fit)
+	_back.resized.connect(_fit)
 	var controls := VBoxContainer.new()
 	controls.name = "ControlsPage"
 	controls.add_theme_constant_override("separation", 10)
@@ -86,6 +97,12 @@ func _ready() -> void:
 		MenuKit.button("Apply", "ApplyButton", apply),
 	])
 	show_tab("General")
+
+
+## Keeps Back and Apply on the screen, however low the window.
+func _fit() -> void:
+	var rows := (_general.get_child(0) as Control).get_combined_minimum_size().y
+	_general.custom_minimum_size.y = minf(rows, maxf(_back.size.y - AROUND_PAGE, 120.0))
 
 
 func _build_general(col: VBoxContainer) -> void:

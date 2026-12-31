@@ -1560,3 +1560,11 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 
 - `FloraLayer.list_cells` (which cells to scatter, which to drop) runs on a worker from a copy of the keys, as the grass list does, rather than keeping the queue up to date by strips as the camera moves: the whole list each time, so no cell can be forgotten. What it drops and queues is checked again against the camera when used.
 - `RoadNet.prepare` works out one castle, farm, plot set or ancient tree a call; `FloraLayer` starts cells for at most 1 ms a frame and goes on next frame. Not moved to a worker: the sites' caches are shared with the rest of the game. One piece still takes 4 to 9 ms. With nothing shown yet (a new game) there is no limit, so the first trees come as soon as before.
+
+## Leafy trees (2026-12-31, `feature/leafy-trees`, owner: "it looks amazing so we have to implement it")
+
+- Leaves are opaque single triangles made in code, not textured cards: they match the grass and the flat low-poly look (rule 8), need no see-through drawing, and grow on any kind of tree from its bare shape.
+- Levels of detail instead of pictures of trees far off: a tree past 700 m is about 110 triangles, and the graphics card has room. The number of draw calls, what limits the game, stays the same.
+- An option of its own, *Leafy trees*, beside *Tree distance*: the owner asked to set how far trees stay leafy. Default 500 m; "All trees" is the highest.
+- Options file version not raised: a file without the value gets the default.
+- The Options screen scrolls when the window is too low: at 1280 × 720 the new row pushed Back and Apply off the screen.

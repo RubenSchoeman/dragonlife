@@ -43,7 +43,10 @@ void fragment() {
 	vec3 world_n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	// Chunky tint as on the grass; gone far off, where it would shimmer.
 	float px = mix(0.88 + 0.24 * hash13(floor(v_local * 3.0) + 0.5), 1.0, smoothstep(150.0, 350.0, -VERTEX.z));
-	ALBEDO = v_color * px * cloud_shadow_factor(world_pos, world_n);
+	// A leaf smaller than a pixel is shaded beside itself, where its colours
+	// run on past their ends (even below black): kept in range.
+	vec3 color = clamp(v_color, vec3(0.0), vec3(1.0));
+	ALBEDO = color * px * cloud_shadow_factor(world_pos, world_n);
 	ROUGHNESS = 1.0;
-	BACKLIGHT = v_color * 0.25 * v_leaf;
+	BACKLIGHT = color * 0.25 * clamp(v_leaf, 0.0, 1.0);
 }

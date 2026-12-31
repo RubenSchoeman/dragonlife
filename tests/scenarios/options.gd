@@ -48,6 +48,10 @@ func _run() -> void:
 			"ViewDistance", "TreeDistance", "LeafDistance", "Quality", "PlayerName", "Autosave", "ApplyButton", "BackButton"]:
 		check(screen.find_child(c, true, false) != null, "it has %s" % c)
 	check(screen.edited().equals(GameOptions.active()), "it shows the options in use")
+	await wait_frames(3)
+	var apply_button := screen.find_child("ApplyButton", true, false) as Button
+	if not is_headless():  # headless the window is 64 px
+		check(get_viewport().get_visible_rect().encloses(apply_button.get_global_rect()), "Apply is on the screen (%s)" % apply_button.get_global_rect())
 
 	# Back drops the changes.
 	var wanted := GameOptions.active().copy()

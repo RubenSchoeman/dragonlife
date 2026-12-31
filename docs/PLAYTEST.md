@@ -67,6 +67,15 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
+## Leafy trees (`feature/leafy-trees`, 2026-12-31)
+
+- [ ] Options, Picture: set *Leafy trees* to "All trees" and Apply. The trees change while you watch, out to the horizon.
+- [ ] Fly towards a wood and through it: can you see trees change as they come nearer (at about 700, 250 and 64 m)? Does it stutter?
+- [ ] Stand beside an oak, a pine, a willow, a palm and a vine oak (`findbiome` forest, swamp, coast): leaf size, vines, colours beside the grass.
+- [ ] Watch a crown for a while: it leans and flutters with the grass's wind, not too much. Climb a redwood and perch: does the trunk stay under you?
+- [ ] Burn a tree: it burns and leaves its black wood as before.
+- [ ] Try "No leaves" and 250 m: the far trees have the same colours as the leafy ones.
+
 ## Tree list (`fix/tree-list`, 2026-12-31)
 
 - [ ] Tree distance 3072 m: fly fast over woods for a few minutes. Do the trees come in at the horizon as before, with no gaps left behind?
