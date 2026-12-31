@@ -4,7 +4,7 @@ Finished branch logs, phase notes and session notes, newest first, as they stood
 
 ## Branch `fix/tree-list` (2026-12-31, from `staging`, owner request)
 
-Merged into `staging`. Owner: "Continue with the performance work". Item 3 of docs/PERFORMANCE.md; decision: docs/DECISIONS.md, "Tree list on a worker thread".
+Merged into `staging` by PR #50. Owner: "Continue with the performance work", then "Keep the tree and grass fix and make sure it gets into staging." Item 3 of docs/PERFORMANCE.md; decision: docs/DECISIONS.md, "Tree list on a worker thread".
 
 - [x] The list of tree cells to load and drop is worked out on a worker thread: 14.3 to 1.4 ms at worst on the main thread.
 - [x] The castles, farms and roads of new land are worked out a piece at a time (`RoadNet.prepare`). All tree work in fast flight: 55 to 29 ms a second.
