@@ -37,7 +37,7 @@ Clock speed of one core matters most: see "What limits the game".
 
 Steps agreed with the owner: 1 measure, 2 rank, 3 fix one thing at a time (own branch, measured before and after on the same route, the owner tries it before it merges), 4 a repeatable test with a frame time limit.
 
-**Now: step 3. The grass list (item 2) and the tree bookkeeping (item 3) are fixed. Next: item 1, terrain collision**: most of a slow frame in flight is now the voxel engine (`native`, 8 to 9 ms of it), so fixes to our own scripts no longer bring the count of slow frames down. The prompt for the next session is in `docs/next_prompt.txt`.
+**Now: postponed by the owner (2026-12-31)**: "lets rather note these possible fixes for a later stage"; the looks of the trees come first. The grass list (item 2) and the tree bookkeeping (item 3) are fixed. When this work is taken up again: item 1, terrain collision, then item 4, the HUD, both researched and written out under "Postponed" below. Most of a slow frame in flight is now the voxel engine (`native`, 8 to 9 ms of it). The prompt for it is in `docs/next_prompt.txt`.
 
 - [x] Heavy situations, first pass (2026-12-30)
 - [x] What the slow frames in flight are made of: one thing off at a time
@@ -49,14 +49,14 @@ Steps agreed with the owner: 1 measure, 2 rank, 3 fix one thing at a time (own b
 
 ## Ranked list
 
-State: open, in work, done (with the numbers after). Gains are measured by switching the thing off, so a fix gains at most that. "Look" is whether the picture changes.
+State: open, in work, postponed, done (with the numbers after). Gains are measured by switching the thing off, so a fix gains at most that. "Look" is whether the picture changes.
 
 | # | What | Measured cost | Work | Look | State |
 |---|---|---|---|---|---|
-| 1 | **Terrain collision** is built on the main thread as land loads, out to 96 m at high quality | With it off, slow frames in flight fall from 9.6 to 3.1 a second (fast flight 15.3 to 7.3) | Medium; the way to do it must be tried first (a smaller distance, less at once) | No | open |
+| 1 | **Terrain collision** is built on the main thread as land loads, out to 96 m at high quality | With it off, slow frames in flight fall from 9.6 to 3.1 a second (fast flight 15.3 to 7.3) | Medium | No | **postponed** (owner, 2026-12-31); method found, see "Postponed" |
 | 2 | **Grass list** made again in one go every 6 m the camera moves (`GrassLayer._redo_tiles`) | 6 to 8 ms each time (14 at worst), 7 times a second in flight. Off: 9.6 to 3.6 slow frames a second | Small | No | **done** (`fix/grass-list`, 2026-12-31): worked out on a worker thread, 1.5 ms at worst on the main thread. Flight 9.6 to 3.1 slow frames a second, average 9.3 to 7.9 ms; fast flight 15.3 to 9.2, 10.9 to 9.7 ms. Played by the owner 2026-12-31: "The grass fills in smooth and it does still bend when flying over it." |
 | 3 | **Tree bookkeeping** when the camera enters a new 64 m cell (`FloraLayer._refresh_wanted`: about 9,400 cells looked at and sorted) and the start of new cells | 8 to 12 ms every 64 m; starting cells up to 24 ms now and then | Small | No | **done** (`fix/tree-list`, 2026-12-31): the list on a worker thread, the lookups in new land one piece at a time. Its own cost in fast flight 55 to 29 ms a second, worst 15.2 to 6.9 ms (list alone 14.3 to 1.4). **The count of slow frames did not change** (table below) |
-| 4 | **The HUD** is drawn anew every frame (`Hud._draw_hud`) | 1.0 to 1.5 ms of every frame, a fifth of a quiet one | Small to medium | No | open |
+| 4 | **The HUD** is drawn anew every frame (`Hud._draw_hud`) | About 1 ms of every frame standing still, 2.3 ms in flight. Off: 9.6 to 2.9 slow frames a second (fast flight 15.3 to 8.3) | Small to medium | No | **postponed** (owner, 2026-12-31), see "Postponed" |
 | 5 | **Rare long stalls** after the scripts have run (`deferred`), worst as a storm begins | 38 to 112 ms, once or twice a run; cause not found | Unknown: find the cause first | No | open |
 | 6 | **All animals and humans think on the same tick**, ten times a second (`FaunaSim.step`) | 9 ms at 200, 20 ms at 400, all in one frame; about 5 ms at an awake castle | Small: spread them over the ticks | No | open |
 | 7 | **Dragon poses** worked out in full for every dragon, every frame (`DragonModel`) | 0.1 ms a dragon, half of all the cost of a crowd of them | Medium: far or unseen dragons less often | Slightly, far off | open |
@@ -66,6 +66,39 @@ State: open, in work, done (with the numbers after). Gains are measured by switc
 | 11 | **A performance test with a frame time limit** (step 4), from `tests/perf/heavy.gd` | Keeps the gains | Small, after 1 to 4 | No | open |
 
 Not worth touching: clouds and anti-aliasing (no gain measured), and anything else on the graphics card, which has more than half its time free. The processor time won by the list is what could pay for more to look at.
+
+## Postponed: terrain collision and the HUD
+
+Researched 2026-12-31; nothing is built. The owner chose to do these at a later stage. Both gains were measured before the grass and tree fixes, so expect less now.
+
+### Terrain collision (item 1)
+
+**Cause.** For each 32 m block of full-detail ground, out to 96 m, the voxel add-on builds a triangle collision shape on the main thread. Its 3 ms budget (`voxel/threads/main/time_budget_ms`) is only looked at between blocks, so one big block goes over it.
+
+Headless trials outside flight, on 120 pieces of real surface (Godot 4.7.2, voxel add-on 1.7, seed 1), main-thread time a block or piece:
+
+| Way | Average | Worst | Verdict |
+|---|---|---|---|
+| As now: 32 m blocks, about 4,700 triangles | 2.2 ms | 6.4 ms | |
+| **Our own 8 m pieces near the player** | 0.05 ms | 0.1 ms | **the pick** |
+| Our own 16 m pieces | 0.34 ms | 0.94 ms | the same way, fewer pieces |
+| `physics/3d/run_on_separate_thread` | 0.02 ms | 0.04 ms | second choice |
+| Jolt instead of Godot's physics | 2.7 ms | 6.8 ms | no gain |
+| 16 m mesh blocks (`mesh_block_size`) | 0.41 ms | 0.96 ms | more blocks and more draw calls; not tried in flight |
+
+- **The pick, our own pieces:** `terrain.generate_collisions` off. A worker thread copies the voxels (`VoxelTool.copy`) and meshes them (`VoxelMesherTransvoxel.build_mesh`, `get_faces`), 3 to 7 ms a piece; the main thread only makes the shape. About 4,700 rays found the same ground height as the engine's collision. The copy must be on the worker too: for a 16 m piece it took 5 to 9 ms.
+  - Risk: landing, running or digging before a piece is ready. Pieces must be made ahead of a fast flight, and made again after a dig.
+  - To change with it: `World.is_collision_ready` and `loaded_ground_height` (they ask `is_area_meshed`), `World.ground_below`, the rays of the camera, the aim and the climbing, human bodies.
+  - Not checked: dug holes and ancient trees on their own, how many pieces a second a fast flight needs, a real flight.
+- **Second choice, physics on its own thread:** one setting, but the physics step waits for whatever is still queued, so many blocks at once could still stall (not measured). `direct_space_state` is refused outside the physics step, so the camera's and the aim's rays would have to move there.
+- **Left out:** a shorter `lod_distance` (changes the look); height map shapes (no caves or overhangs).
+- Trial scripts: `spikes/collision_shape_time.gd`, `spikes/own_collision.gd`.
+
+### The HUD (item 4)
+
+`Hud._do_process` asks for a redraw every frame, also when nothing on it changed. From the runs of 2026-12-30 with and without it, in flight: `deferred` 1.8 to 0.1 ms and `draw` 3.0 to 2.4 ms a frame.
+
+Idea, not tried: redraw only when a shown value changes, and keep the parts that move all the time (cooldown sweeps, the target ring, the way home) apart from the still ones.
 
 ## Measured: the heavy situations (2026-12-30, `staging` at e988940)
 
