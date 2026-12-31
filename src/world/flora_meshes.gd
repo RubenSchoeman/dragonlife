@@ -10,12 +10,29 @@ const KINDS: Array[StringName] = [&"conifer", &"spruce", &"redwood", &"broadleaf
 	&"bush", &"berry_bush", &"rock", &"crystal", &"reed"]
 
 
+## What a triangle of a plant is, in its colour's alpha (never drawn):
+## FloraLeaves hangs leaves on LEAF and VINE.
+const LEAF := 1.0
+const VINE := 0.5
+const WOOD := 0.0
+
+
+## The bare shape of a plant. Trees are drawn with FloraLeaves' meshes.
 static func build(def: FloraDef) -> ArrayMesh:
+	return _tool(def).commit()
+
+
+## The surface arrays of the same (no mesh is made: safe on a worker thread).
+static func arrays(def: FloraDef) -> Array:
+	return _tool(def).commit_to_arrays()
+
+
+static func _tool(def: FloraDef) -> SurfaceTool:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(0xFFFFFFFF)  # flat shading
-	var leaf := def.color_primary
-	var wood := def.color_secondary
+	var leaf := Color(def.color_primary, LEAF)
+	var wood := Color(def.color_secondary, WOOD)
 	match def.kind:
 		&"conifer":
 			# The trunk runs up into the lowest branch layer.
@@ -86,13 +103,13 @@ static func build(def: FloraDef) -> ArrayMesh:
 				var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 22.0)
 				var r := 1.6 + 0.2 * (i % 3)
 				_prism(st, out * r + Vector3(0.0, 4.0 - 0.1 * (i % 3), 0.0), out * (r + 0.2) + Vector3(0.0, 0.9 + 0.35 * (i * 5 % 4), 0.0),
-						0.24, 0.05, 3, leaf.darkened(0.05 * (i % 4)))
+						0.24, 0.05, 3, Color(leaf.darkened(0.05 * (i % 4)), VINE))
 		&"vine_tree":
 			# A broadleaf with vines hanging from its crown and one winding up it.
 			_prism(st, Vector3.ZERO, Vector3(0.0, 4.0, 0.0), 0.38, 0.24, 5, wood)
 			_blob(st, Vector3(0.0, 4.7, 0.0), Vector3(2.3, 1.5, 2.3), leaf, 88)
 			_blob(st, Vector3(1.2, 4.1, 0.5), Vector3(1.4, 1.0, 1.4), leaf.darkened(0.08), 89)
-			var vine := leaf.lightened(0.16)
+			var vine := Color(leaf.lightened(0.16), VINE)
 			for i in 11:
 				var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 11.0 + 0.2 * (i % 2))
 				var r := 1.0 + 0.4 * (i % 3)
@@ -168,7 +185,7 @@ static func build(def: FloraDef) -> ArrayMesh:
 			_blob(st, Vector3(0.0, 0.5, 0.0), Vector3(0.9, 0.65, 0.9), leaf, 31)
 			_blob(st, Vector3(0.6, 0.35, 0.3), Vector3(0.55, 0.42, 0.55), leaf.darkened(0.1), 32)
 	st.generate_normals()
-	return st.commit()
+	return st
 
 
 ## What is left of a tree of this kind after a fire: its bare wood, leaves

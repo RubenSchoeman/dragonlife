@@ -8,6 +8,10 @@ extends Node3D
 ## Every MultiMesh is a draw call, so trees further off are joined: a block of
 ## GROUP x GROUP cells becomes one MultiMesh per kind. Nearer than JOIN_FROM
 ## they stay by cell, so what is behind the camera is not drawn.
+##
+## Trees have leaves out to the leaf distance, in levels of detail
+## (FloraLeaves); a cell or block that comes to need another level is drawn
+## again from its buffers. See docs/design/trees.md, "Leaves".
 
 const FLORA_ONE_SIDED := preload("res://src/world/shaders/flora_one_sided.gdshader")
 const FLORA_TWO_SIDED := preload("res://src/world/shaders/flora_two_sided.gdshader")
@@ -30,6 +34,10 @@ const JOIN_SLACK := 1
 ## A joined block is made again only when no cell of it arrived for this long
 ## (ms), so that a block loading in is not made sixteen times over.
 const JOIN_WAIT_MS := 250
+const TREE := preload("res://src/world/shaders/flora_tree.gdshader")
+const LEAVES := preload("res://src/world/shaders/flora_leaves.gdshader")
+## Cells drawn again in one frame because their level of detail changed.
+const MAX_RELEVEL_PER_FRAME := 2
 
 var shape: TerrainShape
 var biomes: BiomeSet
@@ -47,6 +55,17 @@ var roads: RoadNet
 
 var _meshes := {}  # flora id -> ArrayMesh
 var _materials: Array[ShaderMaterial] = []  # [one-sided, two-sided]
+var _tree_meshes := {}  # flora id -> Array[ArrayMesh], one per FloraLeaves level
+var _tree_materials: Array[ShaderMaterial] = []  # [bare shape, leaves]
+## Trees less than this far off (m) have leaves (the leaf distance option).
+var _leaf_distance := float(GameOptions.BASE_LEAF_DISTANCE)
+## The level each tree cell drawn by cell, and each joined block, wears.
+var _cell_levels := {}
+var _block_levels := {}
+## Tree cells to draw again at another level (a set).
+var _relevel := {}
+var _wind: WindField
+var _time := 0.0
 var _tiers: Array = []  # [near defs, far defs]
 var _radius_cells: Array[int] = []
 var _cells := {}  # Vector3i(cell x, cell z, tier) -> Array of MultiMeshInstance3D (empty in a joined block)
@@ -93,8 +112,34 @@ func _init(p_shape: TerrainShape, p_biomes: BiomeSet, p_flora: FloraSet) -> void
 		var material := ShaderMaterial.new()
 		material.shader = FLORA_TWO_SIDED if two_sided else FLORA_ONE_SIDED
 		_materials.append(material)
+	for shader: Shader in [TREE, LEAVES]:
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		_tree_materials.append(material)
+	_wind = WindField.new(shape.world_seed)
+	var trees_with_leaves: Array[FloraDef] = []
 	for def in flora.all():
-		_meshes[def.id] = FloraMeshes.build(def)
+		if FloraLeaves.has_leaves(def):
+			trees_with_leaves.append(def)
+		else:
+			_meshes[def.id] = FloraMeshes.build(def)
+	_build_trees(trees_with_leaves)
+
+
+## Every tree's mesh at every level, worked out on the worker threads.
+func _build_trees(defs: Array[FloraDef]) -> void:
+	if defs.is_empty():
+		return
+	var surfaces := []
+	surfaces.resize(defs.size() * FloraLeaves.LEVELS)
+	var task := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		surfaces[i] = FloraLeaves.arrays(defs[i / FloraLeaves.LEVELS], i % FloraLeaves.LEVELS), surfaces.size(), -1, true, "tree meshes")
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	for i in defs.size():
+		var levels: Array[ArrayMesh] = []
+		for level in FloraLeaves.LEVELS:
+			levels.append(FloraLeaves.mesh(surfaces[i * FloraLeaves.LEVELS + level]))
+		_tree_meshes[defs[i].id] = levels
 
 
 ## Call every frame with the camera position.
@@ -105,6 +150,7 @@ func update_focus(pos: Vector3) -> void:
 		_list_stale = true
 		var t := Time.get_ticks_usec()
 		_refresh_groups()
+		_refresh_levels()
 		PerfStats.since(&"flora_groups", t)
 	var t_list := Time.get_ticks_usec()
 	_update_list()
@@ -136,6 +182,14 @@ func update_focus(pos: Vector3) -> void:
 	var t_join := Time.get_ticks_usec()
 	_update_groups()
 	PerfStats.since(&"flora_join", t_join)
+	var t_level := Time.get_ticks_usec()
+	_update_levels()
+	PerfStats.since(&"flora_level", t_level)
+	_time += get_process_delta_time()
+	var wind := _wind.at(_time)
+	for material in _tree_materials:
+		material.set_shader_parameter(&"wind", wind)
+		material.set_shader_parameter(&"wind_time", _time)
 
 
 ## Starts scattering cell `key` on a worker; false if its roads are not
@@ -280,6 +334,19 @@ func tree_distance() -> float:
 	return FAR_RADIUS * _tree_scale
 
 
+## The leaf distance option: trees less than `metres` off have leaves, those
+## further off are the bare shape in the same colours (0: none has leaves).
+func set_leaf_distance(metres: float) -> void:
+	if is_equal_approx(metres, _leaf_distance):
+		return
+	_leaf_distance = metres
+	_focus_cell = Vector2i(1 << 30, 0)  # looked at anew with the next focus
+
+
+func leaf_distance() -> float:
+	return _leaf_distance
+
+
 ## The draw-distance ratio of a tier (0 near, 1 far).
 func tier_scale(tier: int) -> float:
 	return _tree_scale if tier == 1 else _range_scale
@@ -308,13 +375,16 @@ func plant_count() -> int:
 ## Shown cells, MultiMesh nodes and plants of a tier (0 near, 1 trees), and
 ## how many of its blocks are joined.
 func tier_stats(tier: int) -> Dictionary:
-	var st := {"cells": 0, "nodes": 0, "plants": 0, "joined": _groups.size() if tier == 1 else 0}
+	var st := {"cells": 0, "nodes": 0, "plants": 0, "joined": _groups.size() if tier == 1 else 0,
+			"levels": [0, 0, 0, 0]}  # cells wearing each FloraLeaves level
 	for key: Vector3i in _cells:
 		if key.z != tier:
 			continue
 		st.cells += 1
 		st.nodes += (_cells[key] as Array).size()
 		st.plants += _plants_in(key)
+		if tier == 1:
+			st.levels[int(_cell_levels[key] if _cell_levels.has(key) else _block_levels.get(_block_of(key), FloraLeaves.SIMPLE))] += 1
 	if tier == 1:
 		for block: Vector2i in _groups:
 			st.nodes += (_groups[block] as Array).size()
@@ -331,7 +401,7 @@ func _plants_in(key: Vector3i) -> int:
 
 ## True when every cell in range is shown.
 func is_settled() -> bool:
-	return not _list_stale and _list_task == -1 and _queue.is_empty() and _held.is_empty() and _tasks.is_empty() and _done.is_empty() and _stale.is_empty()
+	return not _list_stale and _list_task == -1 and _queue.is_empty() and _held.is_empty() and _tasks.is_empty() and _done.is_empty() and _stale.is_empty() and _relevel.is_empty()
 
 
 func _exit_tree() -> void:
@@ -410,6 +480,8 @@ func _take_list(listed: Dictionary) -> void:
 		_free_nodes(_cells[key])
 		_cells.erase(key)
 		_buffers.erase(key)
+		_cell_levels.erase(key)
+		_relevel.erase(key)
 		if key.z == 1 and _groups.has(_block_of(key)):
 			_stale[_block_of(key)] = Time.get_ticks_msec() + JOIN_WAIT_MS
 	_queue = listed["queue"]
@@ -539,10 +611,13 @@ func _show(key: Vector3i, buffers: Dictionary) -> void:
 func _draw_cell(key: Vector3i, wait_ms := 0) -> void:
 	_free_nodes(_cells.get(key, []))
 	_cells[key] = []
+	_relevel.erase(key)
 	if key.z == 1 and _groups.has(_block_of(key)):
 		_stale[_block_of(key)] = Time.get_ticks_msec() + wait_ms
 	else:
-		_cells[key] = _nodes_for(_buffers[key], key.z, _origin(key))
+		if key.z == 1:
+			_cell_levels[key] = _level_for(_cell_distance(key), int(_cell_levels.get(key, -1)))
+		_cells[key] = _nodes_for(_buffers[key], key.z, _origin(key), int(_cell_levels.get(key, 0)))
 		if key.z == 1:
 			_apart[_block_of(key)] = true
 
@@ -570,12 +645,52 @@ func _refresh_groups() -> void:
 			_stale[block] = 0
 
 
+func _cell_distance(key: Vector3i) -> int:
+	return maxi(absi(key.x - _focus_cell.x), absi(key.y - _focus_cell.y))
+
+
+## The level for trees `cells` cells off (they may be all but one cell nearer).
+## One that wears `now` keeps it a cell longer before it gets a coarser one,
+## so nothing flips to and fro at a border.
+func _level_for(cells: int, now: int = -1) -> int:
+	var leafy := INF if _leaf_distance >= tree_distance() else _leaf_distance
+	var level := FloraLeaves.level_at(maxi(cells - 1, 0) * FloraScatter.CELL, leafy)
+	if now >= 0 and now < level:
+		return maxi(now, FloraLeaves.level_at(maxi(cells - 2, 0) * FloraScatter.CELL, leafy))
+	return level
+
+
+## Marks what must change its level of detail now that the focus is in another
+## cell or the leaf distance is another.
+func _refresh_levels() -> void:
+	for key: Vector3i in _cell_levels:
+		var level: int = _cell_levels[key]
+		if _level_for(_cell_distance(key), level) != level:
+			_relevel[key] = true
+		else:
+			_relevel.erase(key)
+	for block: Vector2i in _block_levels:
+		var level: int = _block_levels[block]
+		if not _stale.has(block) and _level_for(_block_distance(block, _focus_cell), level) != level:
+			_stale[block] = 0
+
+
+## Draws a few of the marked cells again, each within one frame.
+func _update_levels() -> void:
+	for i in MAX_RELEVEL_PER_FRAME:
+		if _relevel.is_empty():
+			return
+		_draw_cell(_relevel.keys()[0])
+
+
 ## Draws `block` the way its distance asks for: joined, or by cell.
 func _join(block: Vector2i) -> void:
 	var near := _block_distance(block, _focus_cell) < (JOIN_FROM - JOIN_SLACK if _groups.has(block) else JOIN_FROM)
 	_free_nodes(_groups.get(block, []))
 	_groups.erase(block)
 	_apart.erase(block)
+	var worn := int(_block_levels.get(block, -1))
+	_block_levels.erase(block)
 	var joined := {}
 	var any := false
 	for dx in GROUP:
@@ -585,9 +700,12 @@ func _join(block: Vector2i) -> void:
 				continue
 			any = true
 			_free_nodes(_cells[key])
-			_cells[key] = _nodes_for(_buffers[key], 1, _origin(key)) if near else []
+			_cells[key] = []
+			_relevel.erase(key)
 			if near:
+				_draw_cell(key)
 				continue
+			_cell_levels.erase(key)
 			var buffers: Dictionary = _buffers[key]
 			for id: StringName in buffers:
 				var all: PackedFloat32Array = joined.get(id, PackedFloat32Array())
@@ -596,7 +714,8 @@ func _join(block: Vector2i) -> void:
 	if any and near:
 		_apart[block] = true
 	elif any:
-		_groups[block] = _nodes_for(joined, 1, Vector2(block * GROUP) * FloraScatter.CELL)
+		_block_levels[block] = _level_for(_block_distance(block, _focus_cell), worn)
+		_groups[block] = _nodes_for(joined, 1, Vector2(block * GROUP) * FloraScatter.CELL, _block_levels[block])
 
 
 func _free_nodes(nodes: Array) -> void:
@@ -604,8 +723,8 @@ func _free_nodes(nodes: Array) -> void:
 		node.queue_free()
 
 
-## One MultiMesh node per kind of plant in `buffers`.
-func _nodes_for(buffers: Dictionary, tier: int, origin: Vector2) -> Array:
+## One MultiMesh node per kind of plant in `buffers`; trees at `level`.
+func _nodes_for(buffers: Dictionary, tier: int, origin: Vector2, level: int = 0) -> Array:
 	var nodes: Array = []
 	for id: StringName in buffers:
 		var buffer: PackedFloat32Array = buffers[id]
@@ -614,12 +733,16 @@ func _nodes_for(buffers: Dictionary, tier: int, origin: Vector2) -> Array:
 		var def := flora.get_by_id(id)
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		multimesh.mesh = _meshes[id]
+		multimesh.mesh = _tree_meshes[id][level] if _tree_meshes.has(id) else _meshes[id]
 		multimesh.instance_count = buffer.size() / 12
 		multimesh.buffer = buffer
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = multimesh
-		node.material_override = _materials[1 if FloraMeshes.is_two_sided(def.kind) else 0]
+		var two_sided := FloraMeshes.is_two_sided(def.kind)
+		if _tree_meshes.has(id):
+			node.material_override = _tree_materials[1 if two_sided or level != FloraLeaves.SIMPLE else 0]
+		else:
+			node.material_override = _materials[1 if two_sided else 0]
 		node.position = Vector3(origin.x, 0.0, origin.y)
 		node.set_meta("draw_distance", def.draw_distance)
 		node.visibility_range_end = def.draw_distance * tier_scale(tier)

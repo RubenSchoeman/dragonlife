@@ -16,6 +16,10 @@ const VIEW_DISTANCES: Array[float] = [0.5, 0.75, 1.0, 1.25, 1.5]
 const TREE_DISTANCES: Array[int] = [320, 480, 640, 960, 1280, 1600, 2048, 2560, 3072]
 ## Tree distance (m) before the option existed (at view distance 100 %).
 const BASE_TREE_DISTANCE := 640
+## Trees nearer than this (m) have leaves, the choices of the Leaf distance
+## option: 0 = none, the last = every tree.
+const LEAF_DISTANCES: Array[int] = [0, 250, 500, 1000, 1500, 2048, 3072]
+const BASE_LEAF_DISTANCE := 500
 const AUTOSAVE_MINUTES: Array[int] = [0, 1, 5, 10]
 ## What each quality level sets: sun shadows, 3D anti-aliasing (MSAA), and
 ## the distance (m) of the terrain's finest detail level.
@@ -48,6 +52,8 @@ var vsync := true
 var view_distance := 1.0
 ## Trees are drawn this far (m), never past the terrain (tree_range).
 var tree_distance := BASE_TREE_DISTANCE
+## Trees have leaves this far (m); past it they are bare shapes.
+var leaf_distance := BASE_LEAF_DISTANCE
 var quality := "medium"
 ## The default name in New game and Join.
 var player_name := "Dragon"
@@ -92,6 +98,7 @@ func to_config() -> ConfigFile:
 	cfg.set_value("video", "vsync", vsync)
 	cfg.set_value("video", "view_distance", view_distance)
 	cfg.set_value("video", "tree_distance", tree_distance)
+	cfg.set_value("video", "leaf_distance", leaf_distance)
 	cfg.set_value("video", "quality", quality)
 	cfg.set_value("game", "player_name", player_name)
 	cfg.set_value("game", "autosave_minutes", autosave_minutes)
@@ -123,6 +130,9 @@ func from_config(cfg: ConfigFile) -> void:
 	var td: Variant = cfg.get_value("video", "tree_distance", tree_distance)
 	if td is int or td is float:
 		tree_distance = closest_tree_distance(float(td))
+	var ld: Variant = cfg.get_value("video", "leaf_distance", leaf_distance)
+	if ld is int or ld is float:
+		leaf_distance = closest_leaf_distance(float(ld))
 	var q: Variant = cfg.get_value("video", "quality", quality)
 	if q is String and QUALITY.has(q):
 		quality = q
@@ -193,6 +203,14 @@ static func closest_view_distance(ratio: float) -> float:
 static func closest_tree_distance(metres: float) -> int:
 	var best := BASE_TREE_DISTANCE
 	for d in TREE_DISTANCES:
+		if absf(d - metres) < absf(best - metres):
+			best = d
+	return best
+
+
+static func closest_leaf_distance(metres: float) -> int:
+	var best := BASE_LEAF_DISTANCE
+	for d in LEAF_DISTANCES:
 		if absf(d - metres) < absf(best - metres):
 			best = d
 	return best

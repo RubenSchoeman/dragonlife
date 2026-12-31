@@ -29,6 +29,8 @@ var lod_distance := 64.0
 var flora_scale := 1.0
 ## How far trees are drawn (m; the tree distance option, never past the terrain).
 var tree_distance := GameOptions.BASE_TREE_DISTANCE
+## How far (m) trees have leaves (the leaf distance option).
+var leaf_distance := GameOptions.BASE_LEAF_DISTANCE
 var terrain: VoxelLodTerrain
 ## Client only (null on a headless server).
 var map: WorldMap
@@ -166,6 +168,7 @@ func _ready() -> void:
 		flora_layer = FloraLayer.new(shape, biomes, flora)
 		flora_layer.set_range_scale(flora_scale)
 		flora_layer.set_tree_distance(tree_distance)
+		flora_layer.set_leaf_distance(leaf_distance)
 		flora_layer.edit_log = edits.edit_log
 		flora_layer.castles = castle_sites()
 		flora_layer.trees = ancient_trees()
@@ -242,6 +245,7 @@ func use_options(o: GameOptions) -> void:
 	lod_distance = o.lod_distance()
 	flora_scale = o.view_distance
 	tree_distance = o.tree_range()
+	leaf_distance = o.leaf_distance
 	if terrain == null:
 		return
 	terrain.view_distance = view_distance
@@ -255,6 +259,7 @@ func use_options(o: GameOptions) -> void:
 	if flora_layer != null:
 		flora_layer.set_range_scale(flora_scale)
 		flora_layer.set_tree_distance(tree_distance)
+		flora_layer.set_leaf_distance(leaf_distance)
 	if grass_layer != null:
 		grass_layer.set_range_scale(flora_scale)
 	if castle_layer != null:

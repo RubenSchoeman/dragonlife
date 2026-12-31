@@ -88,13 +88,15 @@ static func register(world: World, get_subject: Callable, teleport: Callable) ->
 			return "No plants are drawn here (headless)"
 		if a.size() >= 2 and a[0] == "range" and a[1].is_valid_float():
 			layer.set_tree_distance(clampf(a[1].to_float(), 64.0, 8192.0))
+		elif a.size() >= 2 and a[0] == "leaves" and a[1].is_valid_float():
+			layer.set_leaf_distance(clampf(a[1].to_float(), 0.0, 8192.0))
 		elif not a.is_empty() and a[0] != "stats":
-			return "usage: trees [stats | range <m>]"
+			return "usage: trees [stats | range <m> | leaves <m>]"
 		var st := layer.tier_stats(1)
-		return "Trees to %.0f m: %d cells, %d multimeshes, %d trees (near plants: %d)%s" % [
-				layer.tree_distance(), st.cells, st.nodes, st.plants, layer.tier_stats(0).plants,
+		return "Trees to %.0f m, leaves to %.0f m: %d cells (%d close, %d full, %d thin, %d bare), %d multimeshes, %d trees (near plants: %d)%s" % [
+				layer.tree_distance(), layer.leaf_distance(), st.cells, st.levels[0], st.levels[1], st.levels[2], st.levels[3], st.nodes, st.plants, layer.tier_stats(0).plants,
 				"" if layer.is_settled() else ", still loading"],
-		"trees [stats | range <m>]: how far trees are drawn and how many (range: this run only, not saved)")
+		"trees [stats | range <m> | leaves <m>]: how far trees are drawn, how far they have leaves, and how many (range, leaves: this run only, not saved)")
 
 	DebugConsole.register("findbiome", func(a: PackedStringArray) -> String:
 		if a.size() < 1 or world.biomes.get_by_id(StringName(a[0])) == null:

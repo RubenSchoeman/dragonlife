@@ -7,7 +7,7 @@ extends Scenario
 ## Needs the full world: forests, castles, farms and weather over real land.
 ##   --only=<name,...>   these situations only (default all, in SITUATIONS' order)
 ##   --off=<thing,...>   without: shadows clouds grass trees water msaa roads fauna hud
-##   --trees=<m> --view=<ratio> --quality=<level>   other video options
+##   --trees=<m> --leaves=<m> --view=<ratio> --quality=<level>   other video options
 ##   --seconds=<n>       measured per situation
 ##   --vsync             as played: vsync on
 ##   --shots             a picture of each
@@ -75,6 +75,7 @@ func _use_options() -> void:
 	o.window_mode = "fullscreen"
 	o.view_distance = str(_args.get("view", "1.5")).to_float()
 	o.tree_distance = int(_args.get("trees", "3072"))
+	o.leaf_distance = int(_args.get("leaves", "3072"))
 	o.quality = str(_args.get("quality", "high"))
 	o.vsync = _args.has("vsync")
 	get_tree().root.msaa_3d = Viewport.MSAA_DISABLED if _off.has("msaa") else o.msaa()
@@ -105,7 +106,7 @@ func _use_options() -> void:
 		main().session.wild.enabled = false
 	if _off.has("hud"):
 		main().hud.visible = false
-	note("options", {"view": o.view_distance, "trees": o.tree_distance, "quality": o.quality, "vsync": o.vsync,
+	note("options", {"view": o.view_distance, "trees": o.tree_distance, "leaves": o.leaf_distance, "quality": o.quality, "vsync": o.vsync,
 			"off": _off})
 
 
