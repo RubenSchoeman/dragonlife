@@ -127,6 +127,19 @@ func near(from: Vector3, radius: float) -> Array[AncientTreeSite]:
 	return out
 
 
+## Works out at most one cell that `near` with the same arguments still needs;
+## true when none is left. For spreading the work over frames.
+func prepare(from: Vector3, radius: float) -> bool:
+	var lo := cell_of(from.x - radius - SPREAD, from.z - radius - SPREAD)
+	var hi := cell_of(from.x + radius + SPREAD, from.z + radius + SPREAD)
+	for cx in range(lo.x, hi.x + 1):
+		for cz in range(lo.y, hi.y + 1):
+			if not _cache.has(Vector2i(cx, cz)):
+				site_of(Vector2i(cx, cz))
+				return false
+	return true
+
+
 ## The nearest tree within `max_distance` (flat, m), or null.
 func nearest(from: Vector3, max_distance: float = 6000.0) -> AncientTreeSite:
 	var best: AncientTreeSite = null

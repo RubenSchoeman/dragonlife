@@ -67,7 +67,14 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
-## Grass list (`fix/grass-list`, 2026-12-31)
+## Tree list (`fix/tree-list`, 2026-12-31)
+
+- [ ] Tree distance 3072 m: fly fast over woods for a few minutes. Do the trees come in at the horizon as before, with no gaps left behind?
+- [ ] Turn round and fly back: the trees behind you are all there.
+- [ ] Start the game, and jump somewhere far (`findbiome redwood`): the trees round you appear as fast as before.
+- [ ] Burn a tree, fly off and come back: it stays burnt.
+
+## Grass list (`fix/grass-list`, 2026-12-31) (played 2026-12-31: "The grass fills in smooth and it does still bend when flying over it.")
 
 - [ ] Fly low and fast over long grass and forest: smoother than before?
 - [ ] The grass ahead does not appear late, blink or leave bare squares, also right after turning round or landing.

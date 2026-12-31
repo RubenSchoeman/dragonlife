@@ -185,6 +185,12 @@ static func routes_ready(net: RoadNet, cell: Vector2i) -> bool:
 	return all_routed
 
 
+## Does one piece of the slow lookups `routes_ready` needs in new land; true
+## when none is left (RoadNet.prepare). Call on the main thread.
+static func prepare_routes(net: RoadNet, cell: Vector2i) -> bool:
+	return net == null or net.prepare(_road_rect(cell))
+
+
 static func _road_rect(cell: Vector2i) -> Rect2:
 	return Rect2(Vector2(cell) * CELL, Vector2(CELL, CELL)).grow(RoadEdge.CASTLE_WIDTH * 0.5 + RoadMeshes.VERGE + ROAD_MARGIN)
 

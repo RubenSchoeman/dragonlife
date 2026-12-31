@@ -1555,3 +1555,8 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 ## Grass list on a worker thread (2026-12-31, `fix/grass-list`, owner: "lets fix the grass first")
 
 - The tile list (6-8 ms every 6 m) is worked out on a worker from a copy of the blocks' tile data and drawn a few frames later, rather than spread over frames: simpler, and the list is always whole. In fast flight the camera is a metre or two further on by then; the detail levels' slack covers it.
+
+## Tree list on a worker thread (2026-12-31, `fix/tree-list`, owner: "Continue with the performance work")
+
+- `FloraLayer.list_cells` (which cells to scatter, which to drop) runs on a worker from a copy of the keys, as the grass list does, rather than keeping the queue up to date by strips as the camera moves: the whole list each time, so no cell can be forgotten. What it drops and queues is checked again against the camera when used.
+- `RoadNet.prepare` works out one castle, farm, plot set or ancient tree a call; `FloraLayer` starts cells for at most 1 ms a frame and goes on next frame. Not moved to a worker: the sites' caches are shared with the rest of the game. One piece still takes 4 to 9 ms. With nothing shown yet (a new game) there is no limit, so the first trees come as soon as before.

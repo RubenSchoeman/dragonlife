@@ -95,7 +95,7 @@ func test_burnt_trees_go_from_near_cells_and_joined_blocks() -> void:
 func test_cells_out_of_range_leave_their_block() -> void:
 	_fill(Vector2i(0, 0))
 	layer._radius_cells = [1, 8]  # one cell of slack: cells 0..9 stay
-	layer._refresh_wanted()
+	layer._take_list(FloraLayer.list_cells(layer._cells.keys(), [], layer._focus_cell, layer._radius_cells))
 	layer._refresh_groups()
 	_work_off()
 	var gone: Array[Vector3] = []
@@ -105,3 +105,53 @@ func test_cells_out_of_range_leave_their_block() -> void:
 				gone.append(_tree(x, z))
 	assert_eq(_drawn(), _all_but(gone))
 	assert_eq(layer.plant_count(), 100)
+
+
+## The cell list (worked out on a worker thread): what is missing in range,
+## nearest last; what is shown out of range is dropped, with a cell of slack.
+func test_list_cells() -> void:
+	var have := [Vector3i(0, 0, 1), Vector3i(4, 0, 1), Vector3i(5, 0, 1), Vector3i(2, 0, 0), Vector3i(3, 0, 0)]
+	var busy := [Vector3i(1, 0, 1)]
+	var out := FloraLayer.list_cells(have, busy, Vector2i(0, 0), [1, 3])
+	assert_eq(out["drop"], [Vector3i(5, 0, 1), Vector3i(3, 0, 0)] as Array[Vector3i])
+	var queue: Array[Vector3i] = out["queue"]
+	assert_eq(queue.size(), 9 + 49 - 2, "both tiers, but not what is shown or on its way")
+	assert_false(queue.has(Vector3i(0, 0, 1)) or queue.has(Vector3i(1, 0, 1)))
+	assert_eq(queue.back(), Vector3i(0, 0, 0), "nearest last")
+	for i in range(1, queue.size()):
+		assert_true(_off_centre(queue[i - 1]) >= _off_centre(queue[i]), "in order of distance")
+
+
+func _off_centre(key: Vector3i) -> int:
+	return key.x * key.x + key.y * key.y
+
+
+## A list started before the viewer turned back drops nothing that is wanted.
+func test_an_old_list_keeps_wanted_cells() -> void:
+	_fill(Vector2i(0, 0))
+	layer._radius_cells = [1, 11]
+	var old := FloraLayer.list_cells(layer._cells.keys(), [], Vector2i(40, 40), layer._radius_cells)
+	assert_eq(old["drop"].size(), CELLS * CELLS)
+	layer._take_list(old)
+	assert_eq(_drawn(), _all_but([]))
+
+
+## Through update_focus: the list comes a little later, and the layer is not
+## settled until then.
+func test_the_list_is_made_off_the_main_thread() -> void:
+	layer._radius_cells = [0, 1]
+	layer.update_focus(Vector3(32.0, 0.0, 32.0))
+	assert_false(layer.is_settled())
+	var t0 := Time.get_ticks_msec()
+	while not layer.is_settled() and Time.get_ticks_msec() - t0 < 10000:
+		await wait_process_frames(1)
+		layer.update_focus(Vector3(32.0, 0.0, 32.0))
+	assert_true(layer.is_settled())
+	assert_eq(layer._cells.size(), 1 + 9, "every cell in range, once")
+	layer.update_focus(Vector3(32.0 + 64.0 * 10, 0.0, 32.0))
+	t0 = Time.get_ticks_msec()
+	while not layer.is_settled() and Time.get_ticks_msec() - t0 < 10000:
+		await wait_process_frames(1)
+		layer.update_focus(Vector3(32.0 + 64.0 * 10, 0.0, 32.0))
+	assert_eq(layer._cells.size(), 1 + 9, "the old ones are gone")
+	assert_true(layer._cells.has(Vector3i(10, 0, 1)))

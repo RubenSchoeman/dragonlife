@@ -20,6 +20,11 @@ const TILE := 256.0
 ## middle (m): the farthest farm (350 m) and its gate, the box's diagonal
 ## and its pad.
 const FARM_ROAD_REACH := 1000.0
+## The same for a castle road and either of its ends: its search box lies
+## within √2 × span + 2 × pad.
+const CASTLE_ROAD_REACH := MAX_CASTLE_ROAD * (1.415 + 2.0 * RoadRoute.PAD_RATIO) + 200.0
+## From a tile's middle to its corner (m), a little over.
+const TILE_HALF := TILE * 0.71
 
 var castles: CastleSites
 var farms: FarmSites
@@ -153,19 +158,73 @@ func candidates(rect: Rect2) -> Array[RoadEdge]:
 	return out
 
 
+## Does one piece of what `candidates(rect)` and asking for their routes still
+## need (a castle, its farms, a farm's plots, an ancient tree: a few ms each);
+## true when nothing is left and both are quick. In new land all of it at once
+## takes up to 24 ms, so a caller with time asks again next frame. The result
+## is the same with or without it. Call on the main thread.
+func prepare(rect: Rect2) -> bool:
+	var lo := Vector2i(floori(rect.position.x / TILE), floori(rect.position.y / TILE))
+	var hi := Vector2i(floori(rect.end.x / TILE), floori(rect.end.y / TILE))
+	for tx in range(lo.x, hi.x + 1):
+		for tz in range(lo.y, hi.y + 1):
+			var t := Vector2i(tx, tz)
+			if not _tiles.has(t):
+				if _prepare_tile(t):
+					_tile(t)
+				return false
+	for r in candidates(rect):
+		if not r.routed and not _tasks.has(r.id) and not _prepare_route(r):
+			return false
+	return true
+
+
+func _prepare_tile(t: Vector2i) -> bool:
+	var mid := _tile_middle(t)
+	if not castles.prepare(mid, TILE_HALF + CASTLE_ROAD_REACH):
+		return false
+	for c in castles.near(mid, TILE_HALF + CASTLE_ROAD_REACH):
+		if _castle_roads.has(c.id) and _of_castle.has(c.id):
+			continue
+		if not castles.prepare(c.centre, MAX_CASTLE_ROAD):
+			return false
+		if CastleSites.flat(c.centre, mid) <= TILE_HALF + FARM_ROAD_REACH and not farms.is_known(c.id):
+			farms.farms_of(c)
+			return false
+	return true
+
+
+## What RoadRoute.for_road looks up for `r`.
+func _prepare_route(r: RoadEdge) -> bool:
+	var box := RoadRoute.search_box(r.a_point, r.b_point)
+	var mid := Vector3(box.get_center().x, 0.0, box.get_center().y)
+	var reach := maxf(box.size.x, box.size.y) * 0.5 + farms.reach() + RoadRoute.SITE_MARGIN + FarmSites.FAR + 2.0 * castles.footprint
+	if not castles.prepare(mid, reach):
+		return false
+	for c in castles.near(mid, reach * 1.415):
+		if not farms.is_known(c.id):
+			farms.farms_of(c)
+			return false
+	for f in farms.touching(box, farms.reach() + RoadRoute.SITE_MARGIN):
+		if not f.plots_laid:
+			farms.plots_of(f)
+			return false
+	return trees == null or trees.prepare(mid, box.size.length() * 0.5 + trees.max_ground_reach)
+
+
+static func _tile_middle(t: Vector2i) -> Vector3:
+	return Vector3((t.x + 0.5) * TILE, 0.0, (t.y + 0.5) * TILE)
+
+
 func _tile(t: Vector2i) -> Array:
 	if _tiles.has(t):
 		return _tiles[t]
 	var rect := Rect2(Vector2(t) * TILE, Vector2(TILE, TILE))
-	var mid := Vector3(rect.get_center().x, 0.0, rect.get_center().y)
-	var half := TILE * 0.71
+	var mid := _tile_middle(t)
 	var out: Array = []
-	# A road's search box lies within √2 × span + 2 × pad of either end; a
-	# farm road's stays near its castle.
-	var castle_reach := MAX_CASTLE_ROAD * (1.415 + 2.0 * RoadRoute.PAD_RATIO) + 200.0
-	for c in castles.near(mid, half + castle_reach):
+	for c in castles.near(mid, TILE_HALF + CASTLE_ROAD_REACH):
 		var roads: Array[RoadEdge] = castle_roads_of(c)
-		if CastleSites.flat(c.centre, mid) <= half + FARM_ROAD_REACH:
+		if CastleSites.flat(c.centre, mid) <= TILE_HALF + FARM_ROAD_REACH:
 			roads = roads_of(c)
 		for r in roads:
 			if not out.has(r) and RoadRoute.search_box(r.a_point, r.b_point).intersects(rect, true):

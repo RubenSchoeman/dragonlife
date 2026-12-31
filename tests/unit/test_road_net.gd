@@ -149,3 +149,26 @@ func test_same_seed_same_roads() -> void:
 		for i in mini(a.size(), b.size()):
 			assert_eq(a[i].id, b[i].id)
 			assert_eq(a[i].a_point, b[i].a_point)
+
+
+## `prepare` spreads the slow lookups over calls and changes no result.
+func test_prepare_in_pieces_gives_the_same_roads() -> void:
+	var castles := CastleSites.new(_shape, BiomeSet.load_content())
+	var net := RoadNet.new(FarmSites.new(castles))
+	net.trees = AncientTreeSites.new(_shape, castles.biomes, castles)
+	var at := _list[0].centre
+	var rect := Rect2(at.x + 100.0, at.z, 64.0, 64.0)
+	var calls := 0
+	while not net.prepare(rect) and calls < 5000:
+		calls += 1
+	assert_between(calls, 2, 4999, "in pieces, and it ends")
+	var ids := func(roads: Array[RoadEdge]) -> Array: return roads.map(func(r: RoadEdge) -> String: return String(r.id))
+	var known := castles._cache.size()
+	var ours := net.candidates(rect)
+	for r in ours:
+		net.request_route(r)
+	assert_eq(castles._cache.size(), known, "nothing left to work out")
+	assert_gt(ours.size(), 0)
+	assert_eq(ids.call(ours), ids.call(_net.candidates(rect)))
+	assert_true(net.prepare(rect), "stays ready")
+	net.wait_all()
