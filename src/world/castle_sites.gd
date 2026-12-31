@@ -114,6 +114,20 @@ func near(from: Vector3, radius: float) -> Array[CastleSite]:
 	return out
 
 
+## Works out at most one castle cell that `near` with the same arguments still
+## needs (each takes a few ms); true when none is left. For spreading the
+## work over frames.
+func prepare(from: Vector3, radius: float) -> bool:
+	var lo := cell_of(from.x - radius, from.z - radius)
+	var hi := cell_of(from.x + radius, from.z + radius)
+	for cx in range(lo.x, hi.x + 1):
+		for cz in range(lo.y, hi.y + 1):
+			if not is_known(Vector2i(cx, cz)):
+				site_of(Vector2i(cx, cz))
+				return false
+	return true
+
+
 ## The castle nearest `from` within `max_distance`, or null.
 func nearest(from: Vector3, max_distance: float = 10000.0) -> CastleSite:
 	var all := near(from, max_distance)

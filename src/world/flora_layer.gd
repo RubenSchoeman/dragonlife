@@ -17,6 +17,10 @@ const MAX_TASKS := 8
 const MAX_CELLS_SHOWN_PER_FRAME := 2
 ## A plant goes when its base is this close to a dug hole (m).
 const DUG_MARGIN := 0.3
+## No more cells are started in a frame that spent this long on it (µs): the
+## first cell in new land works out the castles, farms and roads near it, one
+## at a time (FloraScatter.prepare_routes).
+const START_BUDGET_USEC := 1000
 ## Side of a block of joined tree cells, in cells.
 const GROUP := 4
 ## A block whose nearest cell is this many cells off is joined; it is taken
@@ -60,6 +64,11 @@ var _queue: Array[Vector3i] = []
 var _held: Array[Vector3i] = []  # waiting for roads to be routed
 var _done: Array = []  # [key, {flora id -> multimesh buffer}] waiting to be shown
 var _focus_cell := Vector2i(1 << 30, 0)
+## The cell list being worked out on a worker thread (-1: none), and its result.
+var _list_task := -1
+var _listed := {}
+## The focus or the radii changed since the last list was started.
+var _list_stale := false
 ## Burnt plants, not drawn until they grow back: scatter cell ->
 ## PackedVector3Array of their feet (set_burnt).
 var _burnt := {}
@@ -93,10 +102,13 @@ func update_focus(pos: Vector3) -> void:
 	var cell := FloraScatter.cell_of(pos.x, pos.z)
 	if cell != _focus_cell:
 		_focus_cell = cell
+		_list_stale = true
 		var t := Time.get_ticks_usec()
-		_refresh_wanted()
 		_refresh_groups()
-		PerfStats.since(&"flora_wanted", t)
+		PerfStats.since(&"flora_groups", t)
+	var t_list := Time.get_ticks_usec()
+	_update_list()
+	PerfStats.since(&"flora_wanted", t_list)
 	if not _held.is_empty() and Engine.get_process_frames() % 8 == 0:
 		var held := _held
 		_held = []
@@ -104,10 +116,14 @@ func update_focus(pos: Vector3) -> void:
 			if _wanted(key):
 				_queue.append(key)  # popped next
 	var t_start := Time.get_ticks_usec()
-	while not _queue.is_empty() and _tasks.size() < MAX_TASKS:
+	# With nothing shown yet the first cells come first, whatever they take.
+	var budget := START_BUDGET_USEC if not _cells.is_empty() else 1 << 30
+	while not _queue.is_empty() and _tasks.size() < MAX_TASKS and Time.get_ticks_usec() - t_start < budget:
 		var key: Vector3i = _queue.pop_back()
 		if _wanted(key) and not _cells.has(key) and not _tasks.has(key):
-			if not _start(key):
+			if not FloraScatter.prepare_routes(roads, Vector2i(key.x, key.y)):
+				_queue.append(key)  # the next piece: now, or next frame
+			elif not _start(key):
 				_held.append(key)
 	if not _regrow.is_empty() and Engine.get_process_frames() % 8 == 0:
 		_rescatter_regrown()
@@ -315,10 +331,13 @@ func _plants_in(key: Vector3i) -> int:
 
 ## True when every cell in range is shown.
 func is_settled() -> bool:
-	return _queue.is_empty() and _held.is_empty() and _tasks.is_empty() and _done.is_empty() and _stale.is_empty()
+	return not _list_stale and _list_task == -1 and _queue.is_empty() and _held.is_empty() and _tasks.is_empty() and _done.is_empty() and _stale.is_empty()
 
 
 func _exit_tree() -> void:
+	if _list_task != -1:
+		WorkerThreadPool.wait_for_task_completion(_list_task)
+		_list_task = -1
 	for key: Vector3i in _tasks:
 		WorkerThreadPool.wait_for_task_completion(_tasks[key])
 	_tasks.clear()
@@ -327,32 +346,73 @@ func _exit_tree() -> void:
 
 
 func _wanted(key: Vector3i) -> bool:
+	return _in_range(key, _focus_cell, _radius_cells)
+
+
+static func _in_range(key: Vector3i, focus: Vector2i, radii: Array[int]) -> bool:
 	# One cell of slack so cells on the edge are not dropped and remade.
-	var d := Vector2i(key.x, key.y) - _focus_cell
-	return maxi(absi(d.x), absi(d.y)) <= _radius_cells[key.z] + 1
+	return maxi(absi(key.x - focus.x), absi(key.y - focus.y)) <= radii[key.z] + 1
 
 
-func _refresh_wanted() -> void:
-	for key: Vector3i in _cells.keys():
-		if not _wanted(key):
-			_plant_count -= _plants_in(key)
-			_free_nodes(_cells[key])
-			_cells.erase(key)
-			_buffers.erase(key)
-			if key.z == 1 and _groups.has(_block_of(key)):
-				_stale[_block_of(key)] = Time.get_ticks_msec() + JOIN_WAIT_MS
-	_queue.clear()
-	for tier in 2:
-		var r := _radius_cells[tier]
+## Takes a finished cell list and starts the next one when it no longer fits.
+## Made on a worker thread: at 3072 m it looks at 9,400 cells (8-12 ms).
+func _update_list() -> void:
+	if _list_task != -1 and WorkerThreadPool.is_task_completed(_list_task):
+		WorkerThreadPool.wait_for_task_completion(_list_task)
+		_list_task = -1
+		_take_list(_listed)
+		_listed = {}
+	if _list_task == -1 and _list_stale:
+		_list_stale = false
+		var have := _cells.keys()
+		var busy := _tasks.keys()
+		for item: Array in _done:
+			busy.append(item[0])
+		var focus := _focus_cell
+		var radii := _radius_cells.duplicate()
+		_list_task = WorkerThreadPool.add_task(func() -> void: _listed = list_cells(have, busy, focus, radii), true, "flora cells")
+
+
+## What to do about the cells round `focus` (pure, safe on a worker thread).
+## `have`: the keys of the shown cells; `busy`: of those on their way;
+## `radii`: per tier, in cells. Gives {drop: shown cells out of range, queue:
+## cells to scatter, nearest last}.
+static func list_cells(have: Array, busy: Array, focus: Vector2i, radii: Array[int]) -> Dictionary:
+	var known := {}
+	var drop: Array[Vector3i] = []
+	for key: Vector3i in have:
+		known[key] = true
+		if not _in_range(key, focus, radii):
+			drop.append(key)
+	for key: Vector3i in busy:
+		known[key] = true
+	var queue: Array[Vector3i] = []
+	for tier in radii.size():
+		var r := radii[tier]
 		for dx in range(-r, r + 1):
 			for dz in range(-r, r + 1):
-				var key := Vector3i(_focus_cell.x + dx, _focus_cell.y + dz, tier)
-				if not _cells.has(key) and not _tasks.has(key):
-					_queue.append(key)
+				var key := Vector3i(focus.x + dx, focus.y + dz, tier)
+				if not known.has(key):
+					queue.append(key)
 	# Nearest last, because the queue is popped from the back.
-	var focus := _focus_cell
-	_queue.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:
+	queue.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:
 		return (Vector2i(a.x, a.y) - focus).length_squared() > (Vector2i(b.x, b.y) - focus).length_squared())
+	return {"drop": drop, "queue": queue}
+
+
+## Uses a cell list. The focus may have moved on since it was started, so
+## what is dropped is checked again (as what is queued is when popped).
+func _take_list(listed: Dictionary) -> void:
+	for key: Vector3i in listed["drop"]:
+		if _wanted(key) or not _cells.has(key):
+			continue
+		_plant_count -= _plants_in(key)
+		_free_nodes(_cells[key])
+		_cells.erase(key)
+		_buffers.erase(key)
+		if key.z == 1 and _groups.has(_block_of(key)):
+			_stale[_block_of(key)] = Time.get_ticks_msec() + JOIN_WAIT_MS
+	_queue = listed["queue"]
 
 
 func _scatter_in_thread(key: Vector3i, on: Array[CastleSite], on_farms: Array[FarmSite], on_roads: Array[RoadEdge],
