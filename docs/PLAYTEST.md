@@ -67,6 +67,13 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
+## Scent compass (`feature/smell-compass`, 2027-01-01) (prototype played 2027-01-01: "The markers are ok for now.")
+
+- [ ] Follow a marker to a wild dragon (`wild go` for the nearest): is it where the compass says, also while flying and climbing?
+- [ ] As a juvenile an adult smells red; grown up it smells green. Court it: it turns blue once it follows you.
+- [ ] With a friend: each sees the other as a grey marker.
+- [ ] Is 300 m a good range to start with, and is the line in the way of anything?
+
 ## Leafy trees (`feature/leafy-trees`, 2026-12-31) (played 2027-01-01: "That looks great.")
 
 - [ ] Options, Picture: set *Leafy trees* to "All trees" and Apply. The trees change while you watch, out to the horizon.

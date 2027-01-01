@@ -118,6 +118,7 @@ These are the most useful ones for playing and testing.
 |---|---|
 | `mother [feed\|on\|off]` | What the mothers do; send one for food |
 | `wild` | Wild dragons near you; `wild <species> [stage]` makes one; `wild calm` / `wild fierce` |
+| `scent` | The dragons you smell; `scent range <m>` sets how far (server), `scent arch <px>` how much the compass line is bent (0 = straight) |
 | `npc <species> [stage]` | A still dragon to practise on |
 | `nest check` | How well this spot suits your species |
 | `nest spot` | Go to a spot that suits your species |

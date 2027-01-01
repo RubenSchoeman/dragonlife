@@ -80,6 +80,10 @@ func _run_server() -> void:
 	check(_near(view_a, id_b, pb.dragon.global_position, NEAR), "BotA should see BotB where the server has it: %s" % _miss(view_a, id_b, pb.dragon.global_position))
 	check(_near(view_a, id_a, pa.dragon.global_position, NEAR), "The server's copy of BotA should match BotA's own dragon")
 
+	# Each smells the other: always a player's mark on the scent compass.
+	check(view_a.get("scents", {}).get(id_b, -1) == ScentRules.Mood.PLAYER and view_b.get("scents", {}).get(id_a, -1) == ScentRules.Mood.PLAYER,
+			"Both bots should smell the other as a player (%s, %s)" % [view_a.get("scents"), view_b.get("scents")])
+
 	# Weather set on the server reaches both clients at once.
 	world().weather.set_override(&"rain", world().clock.seconds, 2.0)
 	await wait_seconds(1.0)
@@ -1551,6 +1555,7 @@ func _run_bot() -> void:
 			"view":
 				result["time"] = world().clock.seconds
 				result["weather"] = world().weather.to_dict()
+				result["scents"] = main().session.scents.smelled
 				result["storm"] = world().storm.to_dict()
 				for id: int in main().session.dragons:
 					result[id] = (main().session.dragons[id] as Dragon).global_position

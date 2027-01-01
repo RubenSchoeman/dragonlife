@@ -45,6 +45,7 @@ In single player you can speed up the in-game time with **]** (up to ×8) so you
   - The **action bar**: bite, claw, your **ability** in the big circle in the middle, dig and display, each with its key under it. A dark sweep shows when a bite, claw strike, shot or display can be used again. The ability circle shows your element and its ring is your ability bar: it drains as you use it. The icon dims when the bar is too low to use it.
   - **Food** (brown, left) and **water** (blue, right) as upright gauges at the two ends of the action bar. They blink when nearly empty.
   - The **XP bar** with your level in a badge at its right end.
+- **Top centre:** the **scent compass**: what you smell of other dragons, and where north is. See [The scent compass](wild-dragons.md#the-scent-compass).
 - **Top right:** the day and the hour. In single player there are also the time buttons.
 - **Top left:** messages: nest reports, courtship, level-ups and warnings.
 - **On screen:** a small green see-through circle marks your nest, always, even when you are next to it. When the nest is off screen, the circle sits at the edge of the screen in its direction. You can turn it off in Options.

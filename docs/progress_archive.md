@@ -2,6 +2,13 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `feature/smell-compass` (2027-01-01, from `staging`, owner request)
+
+Merged into `staging` by PR #53. Owner: "I want to add a compass for the dragons at the top of the screen", and after playing the prototype: "The markers are ok for now. Get it in staging". Design: docs/design/scent_compass.md; decisions: docs/DECISIONS.md, "Scent compass".
+
+- [x] `ScentRules`, `ScentService` (server moods, `PROTOCOL_VERSION` 44), `ScentCompass` on the HUD, console `scent`; wiki.
+- Checked: 1653 unit tests (`test_scent_compass` new), scenario `scent_compass` (new), `mp` (new check), `--tag smoke`. No full check. Run from a worktree with `DRAGONLIFE_BASH_TESTS=1` (the MCP tools test the main checkout).
+
 ## Branch `feature/leafy-trees` (2026-12-31, from `staging`, owner request)
 
 Merged into `staging` by PR #52. Owner: "The landscape and grass looks amazing but the trees looks almost as if it is from another game", and after a trial in the running game: "it looks amazing so we have to implement it. we also have to add setting to the options menu so we can set the trees leafy mode LOD and we can check if we can make performance improvement on it on max setting." Design: docs/design/trees.md, "Leaves"; decisions: docs/DECISIONS.md, "Leafy trees"; cost: docs/PERFORMANCE.md, "Leafy trees".

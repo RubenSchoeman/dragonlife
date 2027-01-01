@@ -166,6 +166,7 @@ func start_game(c: NetConfig) -> Error:
 	LifeCommands.register(session)
 	NpcCommands.register(session)
 	WildCommands.register(session)
+	ScentCommands.register(session)
 	CourtshipCommands.register(session)
 	PartCommands.register(session)
 	LevelCommands.register(session)
