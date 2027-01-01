@@ -1,8 +1,9 @@
 class_name Ambience
 extends Node3D
 ## The world's background sound where this machine's listener (its camera)
-## is: wind by the air rushing past (the body's or ear's velocity against the
-## breeze and a storm's gusts), the sea and lakes nearby, birds by day and
+## is: wind by the air rushing past the player's body (its velocity against the
+## breeze and a storm's gusts, so turning or zooming the camera is never
+## wind), the sea and lakes nearby, birds by day and
 ## insects by night by biome; in a cave every sound echoes and the world
 ## outside fades away (`outside_gain`). Worked out here
 ## from the seed's terrain formula, the clock and the camera alone: nothing
@@ -13,11 +14,10 @@ extends Node3D
 const MEASURE_EVERY := 0.25
 ## Seconds for a loop to glide most of the way to a new level.
 const GLIDE := 0.6
+## The cave round the body is measured this far over its feet (m).
+const EAR_UP := 1.0
 ## 3D players for the calls.
 const CALL_POOL := 4
-## The local body's velocity is the ear's while the ear is this near it
-## (the follow camera: turning it is not a gust); else the ear's own.
-const BODY_NEAR := 30.0
 
 ## The ambience of this machine's player (null: none, e.g. a server), for
 ## the players of other sounds to ask how much of a source is heard.
@@ -32,8 +32,9 @@ var listener: Node3D
 ## What was measured last, for the `ambience` command and scenarios.
 var biome: StringName = &""
 var speed := 0.0
-## Air past the ear (m/s) and the storm wind's own speed there (m/s, times
-## its exposure; 0 outside a storm), as measured last.
+## Air past the body (m/s) and the storm wind's own speed there (m/s, times
+## its exposure; 0 outside a storm), as measured last; past the ear when
+## there is no body to follow (`_wind_body`).
 var air := 0.0
 var wind_speed := 0.0
 var height := 0.0
@@ -189,17 +190,33 @@ func _ear() -> Vector3:
 	return cam.global_position if cam != null else Vector3.ZERO
 
 
+## The body the wind is felt by: the local player's, however far the camera
+## is from it. Null in the free camera (or with a `listener` set), which
+## hears the wind of its own flight.
+func _wind_body() -> CharacterBody3D:
+	var m := get_parent() as Main
+	if m == null or listener != null or m.is_freecam():
+		return null
+	return m.body if is_instance_valid(m.body) and m.body.is_inside_tree() else null
+
+
+## How far in a cave `pos` is (0..1), by the same measure as the camera's.
+func _cave_at(pos: Vector3) -> float:
+	var down := world.shape.height_at(pos.x, pos.z) - pos.y
+	if down < AmbienceRules.CAVE_DEPTH:
+		return 0.0
+	return CaveRules.level(down, NestSurvey.enclosure_at(world.terrain_sdf, pos),
+			CaveRules.sky_open(world.terrain_sdf, world.shape.height_at, pos) if down >= CaveRules.DEEP_FROM else 1.0)
+
+
 func _measure(at: Vector3, dt: float) -> void:
 	var shape := world.shape
 	if _last_pos != Vector3.INF and dt > 0.0:
 		# Smoothed, so one jump of the camera is not a gale.
 		_ear_velocity = _ear_velocity.lerp((at - _last_pos) / dt, 0.5)
 	_last_pos = at
-	var velocity := _ear_velocity
-	var held: Variant = get_parent().get("body") if get_parent() != null else null
-	var body: CharacterBody3D = held as CharacterBody3D if is_instance_valid(held) else null
-	if body != null and body.is_inside_tree() and body.global_position.distance_to(at) < BODY_NEAR:
-		velocity = body.velocity
+	var body := _wind_body()
+	var velocity := body.velocity if body != null else _ear_velocity
 	speed = velocity.length()
 	var ground := shape.height_at(at.x, at.z)
 	height = maxf(at.y - maxf(ground, TerrainShape.SEA_LEVEL), 0.0)
@@ -217,24 +234,32 @@ func _measure(at: Vector3, dt: float) -> void:
 	var b := world.biome_at(at.x, at.z)
 	biome = b.id if b != null else &""
 	var storm := world.weather_layer.storm_level if world.weather_layer != null else 0.0
-	# The wind at the ear: the fair-weather breeze with its travelling
-	# gusts, and a storm's (StormWind: the same gusts the flight feels).
+	# The wind at the body (the free camera: at the ear), so the camera's
+	# place does not change it either: the fair-weather breeze with its
+	# travelling gusts, and a storm's (StormWind: the same gusts the flight feels).
+	var felt_at := at
+	var felt_height := height
+	var felt_cave := in_cave
+	if body != null:
+		felt_at = body.global_position
+		felt_height = maxf(felt_at.y - maxf(shape.height_at(felt_at.x, felt_at.z), TerrainShape.SEA_LEVEL), 0.0)
+		felt_cave = _cave_at(felt_at + Vector3.UP * EAR_UP)
 	var b2 := _breeze.at(_breeze_t)
-	var gust := WindField.gust(b2, Vector2(at.x, at.z), _breeze_t)
+	var gust := WindField.gust(b2, Vector2(felt_at.x, felt_at.z), _breeze_t)
 	var wind := Vector3(b2.x, 0.0, b2.y) * gust * AmbienceRules.BREEZE_MS
 	var gale := Vector3.ZERO
 	var in_storm := 0.0
 	if world.storm != null and world.storm.active() and world.storm.is_on(world.clock.seconds):
-		gale = world.storm.wind_at(at, world.clock.seconds)
-		in_storm = world.storm.strength_at(Vector2(at.x, at.z), world.clock.seconds)
-	var exposed := AmbienceRules.exposure(height, in_cave)
+		gale = world.storm.wind_at(felt_at, world.clock.seconds)
+		in_storm = world.storm.strength_at(Vector2(felt_at.x, felt_at.z), world.clock.seconds)
+	var exposed := AmbienceRules.exposure(felt_height, felt_cave)
 	wind = (wind + gale) * exposed
 	# Only a storm's wind howls; fair weather only breathes.
 	wind_speed = gale.length() * exposed
 	air = AmbienceRules.air_speed(velocity, wind)
-	targets[AmbienceRules.WIND] = AmbienceRules.breeze(air, in_cave)
-	targets[AmbienceRules.WIND_RUSH] = AmbienceRules.rush(air, in_cave)
-	targets[AmbienceRules.WIND_HOWL] = AmbienceRules.howl(wind_speed, in_storm, in_cave)
+	targets[AmbienceRules.WIND] = AmbienceRules.breeze(air, felt_cave)
+	targets[AmbienceRules.WIND_RUSH] = AmbienceRules.rush(air, felt_cave)
+	targets[AmbienceRules.WIND_HOWL] = AmbienceRules.howl(wind_speed, in_storm, felt_cave)
 	_pitch_targets[AmbienceRules.WIND] = AmbienceRules.breeze_pitch(air)
 	_pitch_targets[AmbienceRules.WIND_RUSH] = AmbienceRules.rush_pitch(air)
 	_pitch_targets[AmbienceRules.WIND_HOWL] = AmbienceRules.howl_pitch(wind_speed)
