@@ -4,7 +4,7 @@ Finished branch logs, phase notes and session notes, newest first, as they stood
 
 ## Branch `feature/leafy-trees` (2026-12-31, from `staging`, owner request)
 
-Merged into `staging` by PR #NN. Owner: "The landscape and grass looks amazing but the trees looks almost as if it is from another game", and after a trial in the running game: "it looks amazing so we have to implement it. we also have to add setting to the options menu so we can set the trees leafy mode LOD and we can check if we can make performance improvement on it on max setting." Design: docs/design/trees.md, "Leaves"; decisions: docs/DECISIONS.md, "Leafy trees"; cost: docs/PERFORMANCE.md, "Leafy trees".
+Merged into `staging` by PR #52. Owner: "The landscape and grass looks amazing but the trees looks almost as if it is from another game", and after a trial in the running game: "it looks amazing so we have to implement it. we also have to add setting to the options menu so we can set the trees leafy mode LOD and we can check if we can make performance improvement on it on max setting." Design: docs/design/trees.md, "Leaves"; decisions: docs/DECISIONS.md, "Leafy trees"; cost: docs/PERFORMANCE.md, "Leafy trees".
 
 - [x] `FloraLeaves`: leaves on every kind of tree in four levels of detail and the bare shape past them; palms get fronds, vines and willow strands small leaves; crowns sway in the grass's wind.
 - [x] Video option *Leafy trees* (none to all trees, default 500 m); console `trees leaves <m>`. The Options screen scrolls in a low window.
