@@ -53,7 +53,7 @@ static func place(at: float, heading: float) -> Array:
 ## A marker's (half width, height) at scale 1, `distance` m off.
 static func marker_size(distance: float, reach: float) -> Vector2:
 	var near := 1.0 - clampf(distance / maxf(reach, 1.0), 0.0, 1.0)
-	return Vector2(lerpf(FAR_HALF_WIDTH, NEAR_HALF_WIDTH, near), lerpf(FAR_HEIGHT, NEAR_HEIGHT, near * near))
+	return Vector2(lerpf(FAR_HALF_WIDTH, NEAR_HALF_WIDTH, near), lerpf(FAR_HEIGHT, NEAR_HEIGHT, near * near * near))
 
 
 ## The line's point at `x` (-1..1) on a screen `size` at HUD scale `s`.
@@ -90,6 +90,10 @@ static func draw(ci: CanvasItem, size: Vector2, s: float, session: Session, d: D
 			continue
 		var to := b.global_position - d.global_position
 		marks.append({"dist": to.length(), "at": bearing(to), "mood": int(session.scents.smelled[id])})
+	for l in session.scents.lairs:
+		# The distance on the flat: a lair's height is not sent.
+		var to := Vector3(l.x - d.global_position.x, 0.0, l.y - d.global_position.z)
+		marks.append({"dist": to.length(), "at": bearing(to), "mood": l.z})
 	# The nearest on top.
 	marks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["dist"] > b["dist"])
 	for m in marks:
@@ -101,19 +105,30 @@ static func draw(ci: CanvasItem, size: Vector2, s: float, session: Session, d: D
 		ci.draw_polyline(pts, Color(color, alpha), 3.0 * s, true)
 
 
+## The line's points and colours, worked out again only when the screen or
+## the arch changes.
+static var _line_for := []
+static var _line_points := PackedVector2Array()
+static var _line_shadow := PackedColorArray()
+static var _line_colors := PackedColorArray()
+
+
 static func _draw_line(ci: CanvasItem, size: Vector2, s: float) -> void:
-	var pts := PackedVector2Array()
-	var shadow := PackedColorArray()
-	var colors := PackedColorArray()
-	for i in 49:
-		var x := i / 24.0 - 1.0
-		# Fading out to both ends.
-		var a := 1.0 - 0.85 * pow(absf(x), 3.0)
-		pts.append(line_point(x, size, s))
-		shadow.append(Color(0, 0, 0, 0.4 * a))
-		colors.append(Color(LINE, 0.75 * a))
-	ci.draw_polyline_colors(pts, shadow, 4.0 * s, true)
-	ci.draw_polyline_colors(pts, colors, 1.8 * s, true)
+	var key := [size, s, sag]
+	if key != _line_for:
+		_line_for = key
+		_line_points.clear()
+		_line_shadow.clear()
+		_line_colors.clear()
+		for i in 49:
+			var x := i / 24.0 - 1.0
+			# Fading out to both ends.
+			var a := 1.0 - 0.85 * pow(absf(x), 3.0)
+			_line_points.append(line_point(x, size, s))
+			_line_shadow.append(Color(0, 0, 0, 0.4 * a))
+			_line_colors.append(Color(LINE, 0.75 * a))
+	ci.draw_polyline_colors(_line_points, _line_shadow, 4.0 * s, true)
+	ci.draw_polyline_colors(_line_points, _line_colors, 1.8 * s, true)
 
 
 ## North: a small brass diamond on the line with an N under it.

@@ -1575,4 +1575,11 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 - Both the compass line and the markers are parabolas open at the bottom; the owner's words fit either. `scent arch 0` makes the line straight.
 - Moods are worked out on the server, which alone knows a wild dragon's mind, and sent twice a second when they changed (`PROTOCOL_VERSION` 44); directions and distances are the client's own, so the compass turns smoothly.
 - A dragon that has not noticed the player smells of how it would take it in its territory: red warns before the fight, not during it. Attack comes before courtship.
-- Range 300 m: past a wild dragon's sight (120 m), so the player smells it first, and half the 600 m at which wild dragons come into the game, so the upgrade can double it.
+- Range 300 m in the first version.
+
+## Scent range 1000 m (2027-01-01, `feature/smell-range`, owner: "I am thinking of making it a constant and remove it from the upgrades. Lets make it 1000m for now")
+
+- No upgrade: `ScentRules.RANGE` is the same for every dragon.
+- Wild dragons past 600 m are not in the game, so their lairs are smelled instead, from the seed. Bringing the dragons in at 1000 m would mean about 2.8 times as many of them, each thinking and moving every tick, and a higher `MAX_LIVE` (6); the lairs cost next to nothing. At most one new territory cell is worked out per look.
+- A marker's height goes with the cube of nearness (was the square), so the last 300 m still show clearly on the longer range.
+- `PROTOCOL_VERSION` 45 (lairs in the message).

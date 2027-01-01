@@ -12,9 +12,10 @@ A killed wild dragon's territory stays empty for two in-game days. Wild dragons 
 
 ## The scent compass
 
-The arched line at the top of the screen is your nose. It covers the half circle in front of you, and the small diamond with the **N** is north. When you are within **300 m** of another dragon you catch its **smell**: a small arch on the line, in the direction it comes from. Turn until it is in the middle and follow it.
+The arched line at the top of the screen is your nose. It covers the half circle in front of you, and the small diamond with the **N** is north. When you are within **1000 m** of another dragon you catch its **smell**: a small arch on the line, in the direction it comes from. Turn until it is in the middle and follow it.
 
 - **Tall and narrow:** the dragon is near. **Low and wide:** it is far off.
+- **The smell of a lair** reaches you too, before you can see its dragon: a marker may lead you to a dragon still at home.
 - **Faint, at an end of the line:** it is behind you. Turn that way.
 
 | Colour | The dragon |

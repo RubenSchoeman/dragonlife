@@ -72,7 +72,8 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 - [ ] Follow a marker to a wild dragon (`wild go` for the nearest): is it where the compass says, also while flying and climbing?
 - [ ] As a juvenile an adult smells red; grown up it smells green. Court it: it turns blue once it follows you.
 - [ ] With a friend: each sees the other as a grey marker.
-- [ ] Is 300 m a good range to start with, and is the line in the way of anything?
+- [ ] Is 1000 m a good range, and is the line in the way of anything?
+- [ ] Follow a low, wide marker from far off: it leads to a lair, and the dragon is there when you come near (about 600 m), without the marker jumping.
 
 ## Leafy trees (`feature/leafy-trees`, 2026-12-31) (played 2027-01-01: "That looks great.")
 

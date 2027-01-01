@@ -21,7 +21,8 @@ func test_moods() -> void:
 
 func test_wire() -> void:
 	var service := ScentService.new()
-	service.receive(ScentService.pack({12: M.HOSTILE, 5: M.PLAYER}, 300.0))
+	service.receive(ScentService.pack({12: M.HOSTILE, 5: M.PLAYER}, [Vector3i(-1500, 20, M.WARY)], 300.0))
+	assert_eq(service.lairs, [Vector3i(-1500, 20, M.WARY)] as Array[Vector3i])
 	assert_eq(service.smelled, {5: M.PLAYER, 12: M.HOSTILE})
 	assert_eq(service.reach, 300.0)
 
@@ -40,6 +41,12 @@ func test_further_is_flatter() -> void:
 	var far := ScentCompass.marker_size(280.0, 300.0)
 	assert_gt(near.y, far.y * 3.0)
 	assert_lt(near.x, far.x)
+	# Over the whole range a marker keeps growing visibly as you come nearer.
+	var last := 0.0
+	for d: float in [800.0, 500.0, 300.0, 150.0, 30.0]:
+		var h := ScentCompass.marker_size(d, ScentRules.RANGE).y
+		assert_gt(h, last + 0.2)
+		last = h
 
 
 func test_arch_is_open_at_the_bottom() -> void:
