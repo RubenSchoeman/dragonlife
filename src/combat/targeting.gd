@@ -2,17 +2,17 @@ class_name Targeting
 extends Node
 ## The local dragon's target (R), on this machine only: a press picks the
 ## best living thing in a cone round the aim dot (TargetRules: angle and
-## distance, dragons first), a tap on the target goes
-## on to the next best, a tap at nothing (or on the target with nothing
+## distance, dragons first), a press on the target goes
+## on to the next best, a press at nothing (or on the target with nothing
 ## else near) clears it. Before the press a TargetMarker highlights what a
-## tap would pick (`preview_kind`, `preview_id`) and the HUD says "[R] Target ...". The target is kept
+## press would pick (`preview_kind`, `preview_id`) and the HUD says "[R] Target ...". The target is kept
 ## until it dies, leaves this machine's knowledge or goes past TargetRules.keep_range of the dragon's target_range (Keen senses widens both). With a screen the TargetMarker
 ## makes it glow (and puts a circle on the screen's edge while it is off screen). Candidates: animals and NPC humans (the host's FaunaSim, a
 ## client's FaunaService.last_states; not siege engines) and every other
-## body (NPC dragons, players' dragons, human players). Holding R on a
-## dragon opens the radial menu of emotes (EmoteRules.menu by the relation
-## EmoteService knows); releasing R sends the one the mouse points at
-## (`emote`). Node `Session/Targeting` (`Session.targeting`).
+## body (NPC dragons, players' dragons, human players). T opens the
+## call wheel on a targeted dragon, the radial menu of emotes
+## (EmoteRules.menu by the relation EmoteService knows), and closes it
+## again; the bite button sends the one the mouse points at (`emote`). Node `Session/Targeting` (`Session.targeting`).
 ## See docs/design/kin.md, "Part c — plan" and "Task c2 — plan".
 
 const CREATURE := &"creature"
@@ -22,20 +22,20 @@ var session: Session
 ## What is targeted: CREATURE (a fauna id) or BODY (a body's net id); &"" = nothing.
 var kind: StringName = &""
 var id := 0
-## Presses that picked something, taps that cleared, targets dropped (tests).
+## Presses that picked something, presses that cleared, targets dropped (tests).
 var picked_count := 0
 var cleared_count := 0
 var dropped_count := 0
 ## Why the last target went ("tap", "dead", "far", "gone", "console").
 var last_drop := ""
-## With a screen: the circle on the target and the ring on what a tap of R
+## With a screen: the circle on the target and the ring on what a press of R
 ## would target.
 var marker: TargetMarker
-## What a tap of R would target now (kind, id; &"" = none: a tap would
+## What a press of R would target now (kind, id; &"" = none: a press would
 ## clear the target or do nothing). Updated every PREVIEW_EVERY ticks.
 var preview_kind: StringName = &""
 var preview_id := 0
-## Taps that went on to the next candidate (tests).
+## Presses that went on to the next candidate (tests).
 var cycled_count := 0
 ## With a screen: the menu drawn and the icons over emoting dragons.
 var menu: RadialMenu
@@ -51,17 +51,17 @@ var emotes_sent := 0
 var calls_failed := 0
 
 var _was_pressed := false
-## The press was on the target already held: a tap goes on to the next.
-var _cycle_on_tap := false
+var _was_wheel := false
+var _was_choosing := false
+## The dragon (net id) the radial menu was opened for.
+var _menu_for := 0
 ## The candidates and their ranking at the press.
 var _press := {}
-## "kind:id" of the targets taps went through since the last fresh pick.
+## "kind:id" of the targets presses went through since the last fresh pick.
 var _round: Array[String] = []
 var _ticks := 0
 ## Physics ticks between updates of the preview.
 const PREVIEW_EVERY := 6
-var _held := 0.0
-var _found_on_press := false
 ## A mating call waiting for its display to start: the emote, the target's
 ## net id, ticks waited.
 var _call: StringName = &""
@@ -108,42 +108,53 @@ func set_target(p_kind: StringName, p_id: int) -> void:
 	id = p_id
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	var d := session.local_dragon if session != null else null
 	if d == null or d.is_dead():
 		clear("dead" if d != null else "gone")
 		_was_pressed = false
+		_was_wheel = false
+		_was_choosing = false
 		close_menu()
 		_end_call(d)
 		return
 	var pressed := d.input.target
 	if pressed and not _was_pressed:
-		_held = 0.0
-		_found_on_press = _on_press(d)
-	elif pressed:
-		_held += delta
-		if not menu_open and TargetRules.is_hold(_held):
-			open_menu()
-	elif _was_pressed:
-		if menu_open:
-			var i := EmoteRules.sector(menu_cursor, menu_items.size())
-			var chosen := menu_items[i] if i >= 0 else &""
-			close_menu()
-			if chosen != &"":
-				emote(chosen)
-		elif not TargetRules.is_hold(_held):
-			if _cycle_on_tap:
-				_cycle()
-			elif not _found_on_press:
-				clear("tap")
+		_on_press(d)
 	_was_pressed = pressed
+	if d.input.choose and not _was_choosing and menu_open:
+		choose()
+	_was_choosing = d.input.choose
+	if d.input.call_wheel and not _was_wheel:
+		toggle_menu()
+	_was_wheel = d.input.call_wheel
 	_check(d)
 	_ticks += 1
 	if not pressed and _ticks % PREVIEW_EVERY == 0:
 		_update_preview(d)
-	if menu_open and not is_dragon_target():
+	if menu_open and (not is_dragon_target() or id != _menu_for):
 		close_menu()
 	_wait_call(d)
+
+
+## A press of T: closes the radial menu (nothing is sent), or opens it on
+## the dragon targeted (said on the HUD when none is).
+func toggle_menu() -> void:
+	if menu_open:
+		close_menu()
+	elif not open_menu():
+		session.nesting.say(PackedStringArray(["Target a dragon first (%s), then press %s to call to it." % [
+				InputDefaults.key_name("target"), InputDefaults.key_name("call_wheel")]]))
+
+
+## Sends the emote the radial menu's cursor points at and closes the menu;
+## in the centre it does nothing.
+func choose() -> void:
+	var chosen := menu_choice()
+	if chosen == &"":
+		return
+	close_menu()
+	emote(chosen)
 
 
 ## Opens the radial menu on the target when it is a dragon with emotes for it.
@@ -156,6 +167,7 @@ func open_menu() -> bool:
 	menu_items.assign(items)
 	menu_cursor = Vector2.ZERO
 	menu_open = true
+	_menu_for = id
 	menus_opened += 1
 	return true
 
@@ -233,23 +245,22 @@ func _pick_from(r: Dictionary) -> bool:
 	return true
 
 
-## A press of R: on the target already held (in the cone) it stays, so a
-## hold opens its menu and a tap goes on to the next; else the best
-## candidate is targeted. Returns whether there was anything.
-func _on_press(d: Dragon) -> bool:
+## A press of R: on the target already held (in the cone) it goes on to the
+## next; else the best candidate is targeted, or with none the target is
+## cleared.
+func _on_press(d: Dragon) -> void:
 	_press = ranked(d)
 	var order: PackedInt32Array = _press["ranked"]
 	var current := index_of(_press["c"], kind, id)
-	_cycle_on_tap = has_target() and current >= 0 and order.has(current)
-	if _cycle_on_tap:
-		return true
-	return _pick_from(_press)
+	if has_target() and current >= 0 and order.has(current):
+		_cycle()
+	elif not _pick_from(_press):
+		clear("tap")
 
 
-## A tap on the target held: the next candidate of the press (TargetRules.next),
+## A press on the target held: the next candidate of the press (TargetRules.next),
 ## or none left (it clears).
 func _cycle() -> void:
-	_cycle_on_tap = false
 	var c: Dictionary = _press["c"]
 	var order: PackedInt32Array = _press["ranked"]
 	var n := TargetRules.next(order, index_of(c, kind, id), _visited(c))
@@ -269,7 +280,7 @@ func _take(c: Dictionary, i: int) -> void:
 	picked_count += 1
 
 
-## What a tap of R would target now: the best candidate, or the next one
+## What a press of R would target now: the best candidate, or the next one
 ## when the dot is near the target held.
 func _update_preview(d: Dragon) -> void:
 	preview_kind = &""
@@ -291,7 +302,7 @@ func _update_preview(d: Dragon) -> void:
 
 ## The candidates round `d`'s aim dot: {"c": candidates, "ranked": their
 ## indices in the cone, best first}. No line-of-sight test: the marker
-## shows what a tap would pick, and a small rise grazed by the look must
+## shows what a press would pick, and a small rise grazed by the look must
 ## not hide what the player sees.
 func ranked(d: Dragon) -> Dictionary:
 	var ray := d.aim_ray()

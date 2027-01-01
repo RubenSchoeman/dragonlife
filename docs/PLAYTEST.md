@@ -67,6 +67,14 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
+## Call wheel on T (`feature/call-wheel-key`, 2027-01-01)
+
+- [ ] R targets what glows; a second press goes on to the next one near the dot, or clears it. However long R is held, no wheel opens.
+- [ ] With a dragon targeted, T opens the call wheel and T again closes it, with nothing sent.
+- [ ] With the wheel open, point with the mouse and press the left button: the call goes out, the wheel closes, and the dragon does not bite.
+- [ ] T with no dragon targeted: a line says to target one first.
+- [ ] Options, Controls lists "Dragon call wheel" on T, and it can be changed.
+
 ## Scent compass (`feature/smell-compass`, `feature/smell-range`, 2027-01-01) (played 2027-01-01, the 1000 m range too: "We can get it into staging.")
 
 - [ ] Follow a marker to a wild dragon (`wild go` for the nearest): is it where the compass says, also while flying and climbing?
@@ -119,7 +127,7 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 `tools/run.sh -- --seed=1 --nosave --start=adult`; the **H** sense shows wild dragons in red.
 
-- [ ] Land some 150–200 m from a wild adult, aim at it and hold R: does it glow and open the menu from there, and is it easy enough to aim at?
+- [ ] Land some 150–200 m from a wild adult, aim at it, press R and then T: does it glow and open the call wheel from there, and is it easy enough to aim at?
 - [ ] Pick *Mating call*: it comes to you, lands and watches from about 15 m, with no warning or attack. Is 200 m the right reach?
 - [ ] Get warned or attacked first (do not strike), then call: it calms down.
 
@@ -229,7 +237,7 @@ Start a new world (old saves no longer load): `tools/run.sh -- --seed=1 --nosave
 
 - [ ] The block at the bottom centre reads well at your window size; nothing overlaps the dragon too much.
 - [ ] The ability circle: the ring drains while you breathe or shoot and fills back; the icon is your element; the key under it is yours (rebind Q in Options to see it change); it dims when the bar is too low.
-- [ ] Bite, claw and a shot show a dark sweep until they can be used again; the bite slot lights while carrying; dig lights while digging; a mating call (R held) sweeps the display slot.
+- [ ] Bite, claw and a shot show a dark sweep until they can be used again; the bite slot lights while carrying; dig lights while digging; a mating call (T) sweeps the display slot.
 - [ ] Status chips: set burning (fire breath from a wild dragon, a wildfire), then jump in water: the flame goes, a drop with 30 s comes; frost breath or frost ground shows the snowflake, mud the snail; carrying shows the load; running out of stamina shows exhausted; H shows the eye.
 - [ ] Food and water gauges blink when nearly empty; the level badge shows your level.
 - [ ] Rain makes you wet (`weather rain now`).
@@ -271,7 +279,7 @@ Start a new world (old saves no longer load): `tools/run.sh -- --seed=1 --nosave
 - [ ] Earth dragon: put the crosshair on the ground near (5–10 m), far (50+ m), to the side and from the air; the rocks land on it. Zoomed in, zoomed out, first person.
 - [ ] Fire, ice, water: the breath goes to the crosshair, also on the sea (frost makes ice where you aim).
 - [ ] R: look toward a dragon, not exactly on it: the ring shows it; a tap targets it. With two dragons near the dot, tapping R on the target goes to the other and back; alone, a tap clears it. Is 17° the right cone? Should dragons be preferred over animals? Should a tap on a lone target clear it or keep it?
-- [ ] Hold R on a dragon still opens the emote menu (also on the one already targeted).
+- [ ] T opens the call wheel on the dragon targeted.
 
 ## Dragon kin part a play-test checklist (owner, 2026-11-28)
 

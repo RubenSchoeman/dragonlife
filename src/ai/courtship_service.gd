@@ -1,7 +1,7 @@
 class_name CourtshipService
 extends RefCounted
 ## Courting wild dragons (server; `Session.courtship`). A player's mating
-## call (EmoteService, the radial menu on R) charges the stamina and courts
+## call (EmoteService, the call wheel on T) charges the stamina and courts
 ## the one dragon called (WildBrain.court); the display it starts only
 ## animates (Phase 31, task c2). A gift
 ## (a part or food) let go in front of a courted dragon by its suitor is
@@ -95,7 +95,7 @@ func _call_player(player: NetPlayer, other: NetPlayer, now: float) -> void:
 		last_pair_refusal = why
 		session.nesting.tell(player.peer_id, PackedStringArray(["You cannot pair with %s: %s." % [other.player_name, why]]))
 		return
-	session.nesting.tell(other.peer_id, PackedStringArray(["%s calls to you. Call back (hold R on it) to pair with it." % player.player_name]))
+	session.nesting.tell(other.peer_id, PackedStringArray(["%s calls to you. Call back (target it with R, then T) to pair with it." % player.player_name]))
 	session.nesting.tell(player.peer_id, PackedStringArray(["You call to %s. If it calls back, you are a pair." % other.player_name]))
 
 
@@ -197,7 +197,7 @@ func _report(player: NetPlayer, w: WildDragon, has_nest: bool, what: String) -> 
 		if not has_nest and brain.interest >= CourtshipRules.NO_NEST_CAP - 0.001:
 			lines.append("It will go no further: you have no nest.")
 		elif brain.displays_seen == 1 and brain.gifts == 0:
-			lines.append("Call again (hold R on it), or drop a gift in front of it.")
+			lines.append("Call again (target it with R, then T), or drop a gift in front of it.")
 	session.nesting.tell(player.peer_id, lines)
 
 

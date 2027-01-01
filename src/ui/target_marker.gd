@@ -1,7 +1,7 @@
 class_name TargetMarker
 extends CanvasLayer
 ## The target on screen (owner play-test 2026-12-29: like the hunt sense's
-## view, not a box with a name). What a tap of R would target now
+## view, not a box with a name). What a press of R would target now
 ## (Targeting.preview_kind / preview_id) glows softly through the land
 ## with the hunt sense's see-through overlay; the target held (Targeting)
 ## glows brighter. Pale blue for a dragon, pale gold for an animal or a

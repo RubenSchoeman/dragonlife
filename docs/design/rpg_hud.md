@@ -25,7 +25,7 @@ height (1080 px = 1.0, clamped 0.75–1.5; `HudLayout.scale_for`):
        ┌──────────────── Health ─────────────────┐ 
        └──────────────── Stamina ────────────────┘
   ▮    [ Bite ][ Claw ] ( ABILITY ) [ Dig ][ Display ]    ▮
- food     M1      M2         Q         E      R hold      water
+ food     M1      M2         Q         E      T           water
        ════════════════ XP ════════════════ (7)
 ```
 
@@ -79,10 +79,10 @@ square slots so it reads as the main one):
 | Claw | `claw` | three slashes | `DragonDef.claw_cooldown` from the press | — |
 | Ability | `ability` | element (above) | projectile `cooldown` | breathing |
 | Dig | `dig` | pick | none (digging repeats while held) | digging; dim with nothing in reach |
-| Display | `target`, "R hold" | sound waves | the display and its rest (`Dragon.DISPLAY_ANIM` + `DISPLAY_REST`) | displaying |
+| Display | `call_wheel` (T) | sound waves | the display and its rest (`Dragon.DISPLAY_ANIM` + `DISPLAY_REST`) | displaying |
 
 There is no separate roar in the game: the courtship display (the mating
-call, from the radial menu on R held at a dragon) is the dragon's roar, so
+call, from the call wheel on T) is the dragon's roar, so
 the fifth slot is that, with "hold" under its key. It is a hint more than a
 button: pressing R there still targets, as before.
 

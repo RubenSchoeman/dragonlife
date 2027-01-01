@@ -1,7 +1,7 @@
 extends Scenario
 ## Phase 31 task c1: targeting (R) and its marker (a circle on the target; the light line of c1 was replaced 2026-12-27). A tap aimed at a
-## deer targets it (a wild dragon behind the player is not picked); a hold
-## aimed at the sky keeps the target, a tap there clears it; aimed at a
+## deer targets it (a wild dragon behind the player is not picked); a tap
+## aimed at the sky clears it; aimed at a
 ## dragon, R targets it (a tap does not call it: see scenario emote); a target taken past 150 m or killed is dropped; the HUD names the
 ## target; console `target nearest`. With a screen the circle is drawn.
 ## Forgiving targeting (owner play-test 2026-12-27): the dot ~13 degrees off a
@@ -59,10 +59,8 @@ func run() -> void:
 		check(view != null and view.find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool: return m.material_overlay == TargetMarker.material_for(false, TargetMarker.TARGET)), "Its parts carry the glow")
 		check(not t.marker.drawn, "On screen: no edge circle")
 
-	# A hold at the sky keeps it; a tap there clears it.
+	# A tap at the sky clears it.
 	_aim_up()
-	await _press(0.5)
-	check(t.kind == Targeting.CREATURE and t.id == deer.id, "A hold at the sky keeps the target")
 	await _tap()
 	check(not t.has_target() and t.cleared_count == 1, "A tap at the sky clears it")
 

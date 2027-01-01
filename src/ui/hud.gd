@@ -247,7 +247,7 @@ func _draw_action_bar(font: Font, d: Dragon, v: Vitals) -> void:
 				lit = d.display_anim > 0.0
 				left = d.display_cooldown()
 				cool = left / (Dragon.DISPLAY_ANIM + Dragon.DISPLAY_REST)
-				key = HudKeys.of("target") + " hold"
+				key = HudKeys.of("call_wheel")
 			&"night":
 				# On: the sweep shows the charge used and the seconds left;
 				# off: the charge still to fill, and the wait before it may start.

@@ -11,6 +11,10 @@ var body: PlayerBody
 ## `body` if it is a dragon (bank turns, digging), else null.
 var dragon: Dragon
 var camera: DragonCamera
+## Its call wheel: a bite pressed while it is open chooses a call instead.
+var targeting: Targeting
+var _bite_down := false
+var _choosing := false
 var enabled := true:
 	set(value):
 		enabled = value
@@ -58,12 +62,18 @@ func _physics_process(_delta: float) -> void:
 	input.ability = Input.is_action_pressed("ability")
 	input.nest = Input.is_action_pressed("nest")
 	input.target = Input.is_action_pressed("target")
+	input.call_wheel = Input.is_action_pressed("call_wheel")
 	input.hunt = Input.is_action_pressed("hunt")
 	input.switch_weapon = Input.is_action_pressed("switch_weapon")
 	# The click that captures the mouse is not a bite. A game driven through
 	# the test bridge has no mouse to capture (docs/design/test_bridge.md).
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or TestBridge.counts_mouse_captured()
-	input.bite = captured and Input.is_action_pressed("bite")
+	var bite := captured and Input.is_action_pressed("bite")
+	if bite and not _bite_down:
+		_choosing = targeting != null and targeting.menu_open
+	_bite_down = bite
+	input.choose = bite and _choosing
+	input.bite = bite and not _choosing
 	input.claw = captured and Input.is_action_pressed("claw")
 	input.tail = Input.is_action_pressed("tail")
 	input.gust = Input.is_action_pressed("gust")

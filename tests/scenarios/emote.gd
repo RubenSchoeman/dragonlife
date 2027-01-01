@@ -1,9 +1,9 @@
 extends Scenario
-## Phase 31 task c2: the radial menu of emotes (hold R on a dragon). A tap
-## at a wild dragon opens no menu; a hold does, with the mating call only.
+## Phase 31 task c2: the radial menu of emotes, the call wheel. R
+## at a wild dragon opens no menu; T then does, with the mating call only.
 ## Choosing it starts the display and courts that dragon only (another
-## near the player takes no notice); everyone near sees the icon. Released in the
-## centre, nothing is sent. A call past its reach (200 m) and an order to a stranger are
+## near the player takes no notice); everyone near sees the icon. Closed with
+## T, or chosen in the centre, nothing is sent. A call past its reach (200 m) and an order to a stranger are
 ## refused and told. Accepted, the wild dragon is family: its menu has the
 ## eight orders, an order is taken, a mating call to it is refused.
 ## Screenshots: menu, icon, family_menu.
@@ -53,10 +53,9 @@ func run() -> void:
 	check(t.menus_opened == 0 and not t.menu_open, "A tap opens no menu")
 	check(DebugConsole.execute("emote").contains("unknown"), "It is unknown (%s)" % DebugConsole.execute("emote"))
 
-	# A hold: the menu, with the mating call only.
-	d.input.target = true
-	await wait_seconds(TargetRules.HOLD + 0.15)
-	check(t.menu_open and t.menu_items == [EmoteRules.MATING_CALL], "Held, the menu opens with the mating call (%s)" % [t.menu_items])
+	# T: the menu, with the mating call only.
+	await _wheel()
+	check(t.menu_open and t.menu_items == [EmoteRules.MATING_CALL], "T opens the menu with the mating call (%s)" % [t.menu_items])
 	t.move_cursor(Vector2(0.0, -90.0))
 	check(t.menu_choice() == EmoteRules.MATING_CALL, "The mouse up points at it")
 	if not is_headless():
@@ -64,9 +63,9 @@ func run() -> void:
 		await screenshot("menu")
 	var displays := court.displays
 	var stamina := d.vitals.stamina.value
-	d.input.target = false
-	await wait_physics_frames(10)
-	check(not t.menu_open, "Released, the menu closes")
+	await _choose()
+	await wait_physics_frames(8)
+	check(not t.menu_open, "Chosen, the menu closes")
 	check(d.display_anim > 0.0, "The mating call starts the display")
 	check(court.displays == displays + 1 and em.received == 1 and em.last_emote == EmoteRules.MATING_CALL,
 			"The server hears the mating call (%d, %d)" % [court.displays, em.received])
@@ -79,15 +78,18 @@ func run() -> void:
 		check(t.icons != null and t.icons.count() > 0, "An icon is up")
 		await screenshot("icon")
 
-	# Released in the centre: nothing is sent.
+	# Chosen in the centre, or closed with T: nothing is sent.
 	await wait_seconds(EmoteRules.CALL_REST + 0.2)
 	var sent := t.emotes_sent
-	d.input.target = true
-	await wait_seconds(TargetRules.HOLD + 0.15)
+	await _wheel()
 	check(t.menu_open, "The menu opens again")
-	d.input.target = false
+	await _choose()
+	check(t.menu_open, "Chosen in the centre, it stays open")
+	t.move_cursor(Vector2(0.0, -90.0))
+	await _wheel()
+	check(not t.menu_open, "T again closes it")
 	await wait_physics_frames(10)
-	check(t.emotes_sent == sent and d.display_anim == 0.0, "Released in the centre, nothing is sent")
+	check(t.emotes_sent == sent and d.display_anim == 0.0, "and nothing is sent")
 
 	# Too far for a mating call.
 	w2.pilot.place(_ground(at - fwd * (EmoteRules.CALL_RANGE + 15.0)), 0.0, false)
@@ -112,9 +114,7 @@ func run() -> void:
 	check(w1.brain.mate == d.net_id, "The wild dragon accepts the player (%s)" % w1.brain.state_name())
 	check(await _until(func() -> bool: return em.is_family(w1.dragon.net_id), 2.0), "It is family now (%s)" % [Array(em.family)])
 	check(DebugConsole.execute("emote family").contains(str(w1.dragon.net_id)), "console emote family")
-	aim_dot_at(Targeting.body_centre(w1.dragon))
-	d.input.target = true
-	await wait_seconds(TargetRules.HOLD + 0.15)
+	await _wheel()
 	check(t.menu_open and t.menu_items.size() == 8 and not (EmoteRules.MATING_CALL in t.menu_items), "Its menu has the eight orders (%s)" % [t.menu_items])
 	t.move_cursor(Vector2(90.0, 0.0))
 	var choice := t.menu_choice()
@@ -122,8 +122,8 @@ func run() -> void:
 	if not is_headless():
 		await wait_physics_frames(2)
 		await screenshot("family_menu")
-	d.input.target = false
-	await wait_physics_frames(6)
+	await _choose()
+	await wait_physics_frames(4)
 	check(em.orders == 1 and em.last_order.get("emote") == EmoteRules.HOME and int(em.last_order.get("target", 0)) == w1.dragon.net_id,
 			"The order is taken (%s)" % [em.last_order])
 	check(em.last_shown.get("emote") == EmoteRules.HOME, "Its icon is shown")
@@ -152,6 +152,24 @@ func _press(seconds: float) -> void:
 	if seconds > 0.05:
 		await wait_seconds(seconds)
 	d.input.target = false
+	await wait_physics_frames(2)
+
+
+## A press of T: the call wheel opens or closes.
+func _wheel() -> void:
+	var d := dragon()
+	d.input.call_wheel = true
+	await wait_physics_frames(2)
+	d.input.call_wheel = false
+	await wait_physics_frames(2)
+
+
+## A press of the bite button while the call wheel is open.
+func _choose() -> void:
+	var d := dragon()
+	d.input.choose = true
+	await wait_physics_frames(2)
+	d.input.choose = false
 	await wait_physics_frames(2)
 
 

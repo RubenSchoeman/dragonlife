@@ -1,8 +1,8 @@
 extends Scenario
 ## A mating call from far off, as in play (owner play-test 2026-12-30: "It is
 ## impossible to get close enough to actually use the mating call"): a wild
-## adult rests 185 m away and has not noticed the player. R held with the aim
-## dot on it opens the menu, the call reaches it, it comes to the player and
+## adult rests 185 m away and has not noticed the player. R with the aim
+## dot on it and then T opens the menu, the call reaches it, it comes to the player and
 ## watches it, without a warning or an attack. A second one, whose warning ran
 ## out, is calmed by a call. See docs/design/nesting.md, "Heard from far off".
 const TAGS := []
@@ -60,18 +60,25 @@ func run() -> void:
 	s.wild.clear()
 
 
-## Hold R with the aim dot on it, mouse up, let go.
+## R with the aim dot on it, T, mouse up, the bite button.
 func _call(w: WildDragon) -> void:
 	var d := dragon()
 	var t := main().session.targeting
 	aim_dot_at(Targeting.body_centre(w.dragon))
 	await wait_physics_frames(2)
-	d.input.target = true
-	await wait_seconds(TargetRules.HOLD + 0.15)
-	check(t.menu_open and t.id == w.dragon.net_id, "R held on it opens the menu")
+	if t.id != w.dragon.net_id:
+		d.input.target = true
+		await wait_physics_frames(2)
+		d.input.target = false
+	d.input.call_wheel = true
+	await wait_physics_frames(2)
+	d.input.call_wheel = false
+	check(t.menu_open and t.id == w.dragon.net_id, "R on it, then T, opens the menu")
 	t.move_cursor(Vector2(0.0, -90.0))
-	d.input.target = false
-	await wait_physics_frames(10)
+	d.input.choose = true
+	await wait_physics_frames(2)
+	d.input.choose = false
+	await wait_physics_frames(8)
 
 
 func _quiet(b: WildBrain) -> void:

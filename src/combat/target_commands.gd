@@ -50,7 +50,7 @@ static func _register_emote(session: Session) -> void:
 		if not t.emote(StringName(a[0])):
 			return "Target a dragon first (target nearest)"
 		return "You send %s to %s" % [EmoteRules.label(StringName(a[0])).to_lower(), t.target_name()],
-		"emote [menu | family | <emote>]: the emotes for your target (hold R); your family; send one (mating_call, follow, all_stay, ...)")
+		"emote [menu | family | <emote>]: the emotes for your target (the call wheel, T); your family; send one (mating_call, follow, all_stay, ...)")
 
 	DebugConsole.register("order", func(a: PackedStringArray) -> String:
 		return _order(session, a),
