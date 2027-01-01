@@ -1,5 +1,5 @@
 extends AbilityScenario
-## Phase 31 task c3: orders to the young (hold R on one, the radial menu).
+## Phase 31 task c3: orders to the young (T with one targeted, the radial menu).
 ## A fire adult with a nest and a mate (sent along with console `order
 ## follow mate`) lays two eggs; an egg takes no
 ## orders. Grown to a juvenile and a hatchling: the juvenile told to follow

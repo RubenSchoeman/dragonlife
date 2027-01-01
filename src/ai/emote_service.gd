@@ -1,6 +1,6 @@
 class_name EmoteService
 extends RefCounted
-## Emotes (the radial menu on R; `Session.emotes`). The server knows each
+## Emotes (the call wheel on T; `Session.emotes`). The server knows each
 ## player's family (its nest's mate, a wild dragon that accepted it, the
 ## young of its nest, the partner player's dragon), sends it to the player
 ## when it changes (the client picks the menu from it) and checks every

@@ -2,6 +2,13 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `feature/call-wheel-key` (2027-01-01, from `staging`, owner request)
+
+Merged into `staging` by PR #56. Owner: "I want R to target and T to toggle the dragon call selection wheel. Make sure we update everything to use the new key. No tests required." Design: docs/design/kin.md, "The call wheel on its own key"; decisions: docs/DECISIONS.md, "Call wheel on T".
+
+- [x] Action `call_wheel` (T) toggles the wheel on the dragon targeted; the bite button sends; R acts on the press and its hold is gone; saved bindings already on T are kept (`KeyBindings.ADDED`); hints, Controls page, console help, wiki and docs.
+- Checked: the changed scripts compile, wiki. No unit tests or scenarios run, at the owner's wish.
+
 ## Branch `fix/wind-camera` (2027-01-01, from `staging`, owner request)
 
 Merged into `staging` by PR #55. Owner: "when zoomed out and spinning the camara it makes the wind noises and I do not want the wind to work with camera movement", and after playing it: "The sound fix worked". Design: docs/design/polish.md, "Ambience".

@@ -30,6 +30,7 @@ const LABELS := {
 	"eat": "Eat / drink",
 	"nest": "Nest",
 	"target": "Target",
+	"call_wheel": "Dragon call wheel",
 	"hunt": "Hunt sense",
 	"night_vision": "Night vision",
 	"switch_weapon": "Human: next weapon",
@@ -52,6 +53,10 @@ const SHORT_NAMES := {"BracketLeft": "[", "BracketRight": "]", "QuoteLeft": "`",
 		"Semicolon": ";", "Comma": ",", "Period": ".", "Slash": "/", "BackSlash": "\\", "Minus": "-", "Equal": "="}
 ## Actions renamed since a file may have been written: old name -> new.
 const RENAMED := {"display": "target"}
+## Actions added since a file may have been written: when the player had
+## already put another action on such an action's default key, it moves to a
+## key that became free (`_make_room`) instead of the file being dropped.
+const ADDED: Array[String] = ["call_wheel"]
 ## Esc opens the pause menu and cancels a rebinding; it cannot be bound.
 const RESERVED: Array[int] = [KEY_ESCAPE]
 
@@ -221,9 +226,35 @@ func read_from(cfg: ConfigFile) -> void:
 	for g: Array in GROUPS:
 		for a: String in g:
 			_put(a, binding_of(g[0]))
+	for a in ADDED:
+		if not cfg.has_section_key(SECTION, a):
+			_make_room(a)
 	if not conflicts().is_empty():
 		push_warning("options.cfg: key bindings share keys %s; using the defaults" % [conflicts()])
 		overrides.clear()
+
+
+## Moves `action`, not in the file, off a key the player gave to another
+## action: to that one's default key, or, when that is taken as well, to the
+## default of the action that took it, and so on.
+func _make_room(action: String) -> void:
+	var key := default_of(action)
+	for i in InputDefaults.actions().size():
+		var holder := _other_on(key, action)
+		if holder.is_empty():
+			_put(action, key)
+			return
+		if default_of(holder) == key:
+			return  # on its own default: nothing came free
+		key = default_of(holder)
+
+
+## The action other than `action` bound to `binding`, or "".
+func _other_on(binding: int, action: String) -> String:
+	for other in InputDefaults.actions():
+		if other != action and binding_of(other) == binding:
+			return other
+	return ""
 
 
 ## Writes every action's binding to the InputMap (the defaults, then the

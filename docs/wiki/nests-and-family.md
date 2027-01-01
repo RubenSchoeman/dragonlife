@@ -55,7 +55,7 @@ There are no sexes: any two adults can pair, of the same species or not. You can
 
 ### A wild mate
 
-1. Find a **wild adult dragon** (any species). Land and give it the **mating call**: aim at it, **hold R** and pick *Mating call* from the menu, from up to 200 m away. You rear up and display; only the dragon you called takes notice. It leaves what it was doing, comes to you (flying when it is far) and watches you from about 15 m, without a warning. If it is already warning you, or attacks because you stayed too long, a call calms it. It takes no notice while it flees, fights back after you struck it, or is busy with another dragon.
+1. Find a **wild adult dragon** (any species). Land and give it the **mating call**: target it with **R**, press **T** and pick *Mating call* from the call wheel with the **left mouse** button, from up to 200 m away. You rear up and display; only the dragon you called takes notice. It leaves what it was doing, comes to you (flying when it is far) and watches you from about 15 m, without a warning. If it is already warning you, or attacks because you stayed too long, a call calms it. It takes no notice while it flees, fights back after you struck it, or is busy with another dragon.
 2. Each call raises its **interest**, but less each time. Calls cost stamina.
 3. **Gifts** help: drop one within about 5 m of its mouth. Horns, claws and scales are worth the most (a horn of another species more than a scale of its own). Its species' favourite food is worth something too.
 4. Your nest counts. **Without a nest, interest cannot pass 50 %.** A full nest on a perfect place makes each call and gift count 1.5 times.
@@ -73,11 +73,11 @@ Striking it ends its interest. Interest fades slowly with time. If you leave, it
 
 ### Pairing with another player
 
-Two adult players (any species) pair by giving each other the **mating call** (hold **R** on the other) within 10 m and 8 seconds, while one of them is within 25 m of a nest they built. The nest then belongs to both: either can lay, warm the eggs and feed the young, and either lives on as their young. The other player's own nest is given up.
+Two adult players (any species) pair by giving each other the **mating call** (**R** on the other, then **T**) within 10 m and 8 seconds, while one of them is within 25 m of a nest they built. The nest then belongs to both: either can lay, warm the eggs and feed the young, and either lives on as their young. The other player's own nest is given up.
 
 ## Emotes and orders
 
-Hold **R** on a dragon to open the emote menu (see [Controls](controls.md)). What it offers depends on who the dragon is:
+Target a dragon with **R** and press **T** to open the call wheel; **T** again closes it (see [Controls](controls.md)). What it offers depends on who the dragon is:
 
 - **A strange dragon**: the *Mating call* (above).
 - **Your family** — your mate, a wild dragon that accepted you and follows you, your young, the player you share your nest with: *Follow me*, *Stay*, *Go home*, *Attack*, and the same four for **all** your family.

@@ -147,6 +147,21 @@ func test_the_old_display_binding_is_read_as_target() -> void:
 	assert_eq(k.binding_of("target"), KEY_T, "R was the courtship display, now the target key")
 
 
+func test_a_key_the_player_had_used_keeps_its_action() -> void:
+	# Files from before the call wheel (T): it takes a key that came free.
+	var cfg := ConfigFile.new()
+	cfg.set_value("keys", "gust", "T")
+	var k := KeyBindings.new()
+	k.read_from(cfg)
+	assert_eq(k.binding_of("gust"), KEY_T)
+	assert_eq(k.binding_of("call_wheel"), KEY_V)
+	cfg.set_value("keys", "tail", "V")
+	k.read_from(cfg)
+	assert_eq(k.binding_of("tail"), KEY_V)
+	assert_eq(k.binding_of("call_wheel"), KEY_Z, "V is taken too: the next free one")
+	assert_eq(k.conflicts(), [])
+
+
 func test_a_group_is_read_as_one() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("keys", "flap", "B")

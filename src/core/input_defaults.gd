@@ -29,6 +29,8 @@ const KEYS := {
 	"nest": KEY_N,
 	# Dragon: tap to target what the aim dot is on (tap at nothing to clear).
 	"target": KEY_R,
+	# Dragon: opens and closes the call wheel (emotes) for the dragon targeted.
+	"call_wheel": KEY_T,
 	# Dragon: the hunt sense (animals and wild dragons near glow for a while).
 	"hunt": KEY_H,
 	# Dragon: night vision on / off (sees in the dark of night and caves).

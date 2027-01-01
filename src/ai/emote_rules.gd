@@ -1,6 +1,6 @@
 class_name EmoteRules
 extends RefCounted
-## The emotes of the radial menu (hold R on a dragon) and who may get which
+## The emotes of the radial menu (T with a dragon targeted) and who may get which
 ## (plain; the menu, EmoteService and tests). An unknown dragon gets the
 ## mating call; family (a mate, a young of the nest, the partner player)
 ## gets the orders, each for the one targeted or for all the family.

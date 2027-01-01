@@ -1,5 +1,5 @@
 extends AbilityScenario
-## Phase 31 task c3: orders to the mate (hold R on it, the radial menu). A
+## Phase 31 task c3: orders to the mate (T with it targeted, the radial menu). A
 ## fire adult builds a nest and settles a mate. Told to follow, it follows
 ## on foot and into the air, and 700 m from the nest it is still in the
 ## game, put down by its player when left behind. Told to stay, it stays

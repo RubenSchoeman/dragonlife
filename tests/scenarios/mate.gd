@@ -157,7 +157,7 @@ func run() -> void:
 	s.wild.clear()
 
 
-## A mating call to `to` (as from the radial menu on R).
+## A mating call to `to` (as from the radial menu on T).
 func _display(to: Dragon) -> void:
 	var t := main().session.targeting
 	t.set_target(Targeting.BODY, to.net_id)

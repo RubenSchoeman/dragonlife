@@ -44,9 +44,14 @@ var nest := false
 ## A courtship display: a press starts one (set by Targeting for a mating
 ## call from the radial menu; it only animates, the call courts).
 var display := false
-## Held (R): a press targets what the aim dot is on (Targeting); a tap at
-## nothing clears the target; a hold on a dragon opens the emote menu.
+## Held (R): a press targets what the aim dot is on (Targeting); a press at
+## nothing clears the target.
 var target := false
+## Held (T): a press opens the call wheel for the dragon targeted, or closes it.
+var call_wheel := false
+## Held (the bite button, pressed while the call wheel is open): a press
+## sends the call the mouse points at.
+var choose := false
 ## Held (H): a press starts the hunt sense.
 var hunt := false
 ## Held (X): a press takes up the next weapon (a human).
@@ -70,6 +75,8 @@ func clear() -> void:
 	nest = false
 	display = false
 	target = false
+	call_wheel = false
+	choose = false
 	hunt = false
 	switch_weapon = false
 

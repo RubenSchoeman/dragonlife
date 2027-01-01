@@ -169,7 +169,7 @@ func run() -> void:
 
 ## Presses the display key for a few ticks.
 func _display() -> void:
-	# A mating call to the wild dragon (as from the radial menu on R).
+	# A mating call to the wild dragon (as from the radial menu on T).
 	var t := main().session.targeting
 	t.set_target(Targeting.BODY, _to.net_id)
 	t.emote(EmoteRules.MATING_CALL)

@@ -1583,3 +1583,10 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 - Wild dragons past 600 m are not in the game, so their lairs are smelled instead, from the seed. Bringing the dragons in at 1000 m would mean about 2.8 times as many of them, each thinking and moving every tick, and a higher `MAX_LIVE` (6); the lairs cost next to nothing. At most one new territory cell is worked out per look.
 - A marker's height goes with the cube of nearness (was the square), so the last 300 m still show clearly on the longer range.
 - `PROTOCOL_VERSION` 45 (lairs in the message).
+
+## Call wheel on T (2027-01-01, `feature/call-wheel-key`, owner: "I want R to target and T to toggle the dragon call selection wheel")
+
+- R acts on the press, however long it is held; the 0.25 s tap-or-hold rule is gone. T was free before.
+- T toggles, so letting go of a key can no longer send the call: the bite button sends it, and T closes the wheel without sending.
+- T does not target by itself: with no dragon targeted it says so. R and T keep one job each.
+- A saved rebinding that already used T is kept, and the wheel takes the key that became free. Without this the whole saved set would be dropped for sharing a key.

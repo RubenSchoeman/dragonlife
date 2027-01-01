@@ -220,6 +220,7 @@ func _on_local_body_ready(p_body: PlayerBody) -> void:
 
 	controller = PlayerController.new(body, dragon_camera)
 	controller.name = "PlayerController"
+	controller.targeting = session.targeting
 	add_child(controller)
 	if night_vision != null:
 		night_vision.queue_free()

@@ -1,9 +1,10 @@
 class_name RadialMenu
 extends CanvasLayer
-## The radial menu of emotes (hold R on a dragon; Targeting keeps its state).
+## The call wheel: the radial menu of emotes (T opens and closes it for the
+## dragon targeted; Targeting keeps its state).
 ## While it is open the captured mouse moves a virtual cursor instead of
-## the camera; the sector it points at is lit and is what releasing R
-## sends (the centre sends nothing). Drawn in code. Only with a screen.
+## the camera; the sector it points at is lit and is what the
+## bite button sends (the centre sends nothing); the keys stand under it. Drawn in code. Only with a screen.
 ## See docs/design/kin.md, "Task c2 — plan".
 
 const RADIUS := 130.0
@@ -75,4 +76,7 @@ func _draw_menu() -> void:
 	var name_text := targeting.target_name()
 	var nw := font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	_canvas.draw_string(font, c + Vector2(-nw * 0.5, -RADIUS - 12.0), name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT)
+	var hint := "[%s] Send   [%s] Close" % [InputDefaults.key_name("bite"), InputDefaults.key_name("call_wheel")]
+	var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	_canvas.draw_string(font, c + Vector2(-hw * 0.5, RADIUS + 22.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, TEXT)
 	_canvas.draw_circle(c + targeting.menu_cursor, 4.0, TEXT)

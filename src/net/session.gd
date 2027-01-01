@@ -136,7 +136,7 @@ var raids: RaidService
 var hunting: HuntService
 ## The local dragon's target (R), this machine only.
 var targeting: Targeting
-## Emotes (the radial menu on R): the server checks them; every machine knows its player's family.
+## Emotes (the call wheel on T): the server checks them; every machine knows its player's family.
 var emotes: EmoteService
 ## The smell of other dragons: the server tells each player, the HUD's compass shows it.
 var scents: ScentService

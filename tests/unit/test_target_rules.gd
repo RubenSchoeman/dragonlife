@@ -1,7 +1,7 @@
 extends GutTest
 ## TargetRules: R picks the best body in a cone round the aim dot (angle,
 ## distance, dragons first) within reach; a tap on the target goes to the
-## next; a target is dropped far away or dead; tap or hold.
+## next; a target is dropped far away or dead.
 
 
 ## A ray from the origin looking along -Z (yaw 0), level.
@@ -88,11 +88,6 @@ func test_kept_while_alive_and_near() -> void:
 	assert_true(TargetRules.keeps(Vector3.ZERO, Vector3(0, 0, 100), true))
 	assert_false(TargetRules.keeps(Vector3.ZERO, Vector3(0, 0, TargetRules.KEEP_RANGE + 1.0), true), "too far")
 	assert_false(TargetRules.keeps(Vector3.ZERO, Vector3(0, 0, 10), false), "dead")
-
-
-func test_tap_or_hold() -> void:
-	assert_false(TargetRules.is_hold(0.1))
-	assert_true(TargetRules.is_hold(TargetRules.HOLD))
 
 
 func test_reach_widens_picking_and_keeping() -> void:

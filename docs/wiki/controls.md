@@ -26,6 +26,7 @@ Every key can be changed in **Options → Controls**: click an action, then pres
 | Eat / drink | `F` |
 | Nest | `N` |
 | Target | `R` |
+| Dragon call wheel | `T` |
 | Hunt sense | `H` |
 | Night vision | `G` |
 | Human: next weapon | `X` |
@@ -55,8 +56,8 @@ The mouse turns the camera. Standing still, the dragon looks where the camera lo
 | Dig | Hold **E**; you dig where the middle of the screen points (see [Digging](digging.md)) |
 | Ability | **Q** (hold to breathe; one shot per press for rock spit) |
 | Nest | Tap **N** to check the spot, hold **N** to build or lay an egg (see [Nests and family](nests-and-family.md)) |
-| Target | Look toward an animal, a human or a dragon (within 80 m, a dragon within 200 m; the *Keen senses* upgrade reaches further, +20 % a rank): what **R** would pick glows softly, seen even through the land (the best one near the aiming dot; it need not be exactly on it; dragons come first), and a line over the action bar says so ("R Target Deer", or "R Next: Wolf" while you hold a target). Tap **R** to target it: it keeps glowing, brighter (pale blue for a dragon, pale gold for others), its name and distance show over the action bar, and when it is out of view a small circle on the screen's edge points to it. With the dot near your target, a tap of **R** goes on to the next one near the dot (and round again); with nothing else near it, the tap clears the target. Tap **R** at nothing to clear it; it is also dropped past 150 m, a dragon past 375 m (further with *Keen senses*) or when it dies. |
-| Emotes | **Hold R** on a dragon: a radial menu opens. Move the mouse toward an emote and let go of **R** to send it (let go in the middle to send nothing). A strange dragon gets the **mating call**; your family gets orders (see [Nests and family](nests-and-family.md#emotes-and-orders)) |
+| Target | Look toward an animal, a human or a dragon (within 80 m, a dragon within 200 m; the *Keen senses* upgrade reaches further, +20 % a rank): what **R** would pick glows softly, seen even through the land (the best one near the aiming dot; it need not be exactly on it; dragons come first), and a line over the action bar says so ("R Target Deer", or "R Next: Wolf" while you hold a target). Press **R** to target it: it keeps glowing, brighter (pale blue for a dragon, pale gold for others), its name and distance show over the action bar, and when it is out of view a small circle on the screen's edge points to it. With the dot near your target, another press of **R** goes on to the next one near the dot (and round again); with nothing else near it, it clears the target. Press **R** at nothing to clear it; it is also dropped past 150 m, a dragon past 375 m (further with *Keen senses*) or when it dies. |
+| Dragon call wheel | Target a dragon with **R**, then press **T**: a wheel of calls opens. Move the mouse toward a call and press **Left mouse** to send it (your dragon does not bite meanwhile). **T** again closes the wheel without sending anything; so does targeting something else. Anything you already hold in your jaws stays there, but you must drop it before you can choose a call. A strange dragon gets the **mating call**; your family gets orders (see [Nests and family](nests-and-family.md#emotes-and-orders)) |
 | Hunt sense | **H** |
 | Night vision | **G** turns it on and off: in the dark (at night or in a cave) you see the rock and animals round you, about 60 m far. It lasts 30 seconds, then your eyes need rest: it fills again while off (fully in a minute) and can start once a quarter is back. Its slot on the action bar shows the seconds left, or how long to wait. The *Night eyes* upgrade makes it last longer. On a bright day it does nothing. Only you see the difference |
 | Upgrades | **U** |
