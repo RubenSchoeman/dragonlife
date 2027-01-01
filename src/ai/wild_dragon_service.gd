@@ -178,6 +178,18 @@ func _check(viewers: Array[Vector3]) -> void:
 		spawn(t)
 
 
+## Territories within `radius` m of `from` whose dragon is at home but not
+## in the game (nobody is near enough).
+func sleeping_near(from: Vector3, radius: float) -> Array[Territory]:
+	var out: Array[Territory] = []
+	if not enabled or session.world == null:
+		return out
+	for t in map().within(from, radius):
+		if not live_cells.has(t.cell) and not _is_empty(t.cell):
+			out.append(t)
+	return out
+
+
 ## Whether a territory stays empty: its dragon was killed lately, or it is
 ## a player's mate now (MateService).
 func _is_empty(cell: Vector2i) -> bool:

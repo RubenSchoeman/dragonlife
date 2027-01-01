@@ -2,6 +2,13 @@
 
 Finished branch logs, phase notes and session notes, newest first, as they stood in `docs/PROGRESS.md` until 2026-12-30. Read only when a past decision or measurement is needed; the current state is in `docs/PROGRESS.md`.
 
+## Branch `feature/smell-range` (2027-01-01, from `staging`, owner request)
+
+Merged into `staging` by PR #54. Owner: "I am thinking of making it a constant and remove it from the upgrades. Lets make it 1000m for now". Decisions: docs/DECISIONS.md, "Scent range 1000 m".
+
+- [x] `ScentRules.RANGE` 1000 m; lairs of wild dragons not in the game are smelled (`Territories.within`, `WildDragonService.sleeping_near`, `ScentService.lairs_for`); steeper marker heights; the compass line is worked out once, not every frame; `perf` shows `scents` and `later_scent_draw`; `PROTOCOL_VERSION` 45.
+- Checked: unit tests, scenario `scent_compass` (lairs new), `mp`, wiki. No full check. Run from a worktree with `DRAGONLIFE_BASH_TESTS=1` (the MCP tools test the main checkout).
+
 ## Branch `feature/smell-compass` (2027-01-01, from `staging`, owner request)
 
 Merged into `staging` by PR #53. Owner: "I want to add a compass for the dragons at the top of the screen", and after playing the prototype: "The markers are ok for now. Get it in staging". Design: docs/design/scent_compass.md; decisions: docs/DECISIONS.md, "Scent compass".

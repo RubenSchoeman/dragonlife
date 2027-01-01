@@ -87,6 +87,32 @@ func nearest(from: Vector3, max_distance: float = 4000.0) -> Territory:
 	return best
 
 
+## The territories whose lair is within `radius` m of `from`. At most
+## `new_cells` cells not looked at before are worked out, the nearest
+## first (the rest wait for the next call).
+func within(from: Vector3, radius: float, new_cells: int = 1) -> Array[Territory]:
+	var out: Array[Territory] = []
+	var unknown: Array[Vector2i] = []
+	var home := cell_of(from)
+	var reach := int(ceil(radius / CELL))
+	for dx in range(-reach, reach + 1):
+		for dz in range(-reach, reach + 1):
+			var cell := home + Vector2i(dx, dz)
+			if not is_known(cell):
+				unknown.append(cell)
+				continue
+			var t: Territory = _cache[cell]
+			if t != null and flat(t.lair, from) <= radius:
+				out.append(t)
+	var here := Vector2(from.x, from.z)
+	unknown.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return centre_of(a).distance_to(here) < centre_of(b).distance_to(here))
+	for cell in unknown.slice(0, new_cells):
+		var t := territory_of(cell)
+		if t != null and flat(t.lair, from) <= radius:
+			out.append(t)
+	return out
+
+
 ## Territories whose dragon should come into the game: lair within
 ## SPAWN_RADIUS of a viewer, not `live` (cell -> anything) and not refused
 ## by `is_dead` (cell -> bool). At most `room` are returned, and at most

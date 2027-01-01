@@ -9,10 +9,11 @@ enum Mood { PLAYER, FAMILY, INTERESTED, CALM, AFRAID, WARY, HOSTILE }
 
 const MOOD_NAMES: Array[String] = ["player", "family", "might show interest", "takes no notice", "afraid of you", "warns you off", "aggressive"]
 
-## A dragon is smelled within this distance (m) before any upgrade. Wild
-## dragons are in the game within Territories.SPAWN_RADIUS (600 m) of a
-## player, so upgrades may at most double it.
-const BASE_RANGE := 300.0
+## A dragon is smelled within this distance (m), the same for every dragon
+## (owner 2027-01-01: a constant, no upgrade). Wild dragons come into the
+## game only within Territories.SPAWN_RADIUS (600 m); further off it is
+## their lairs that smell (ScentService.lairs_for).
+const RANGE := 1000.0
 
 
 ## What a wild dragon's smell says. `in_fight`: it warns or attacks the

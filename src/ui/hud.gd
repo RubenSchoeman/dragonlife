@@ -92,7 +92,9 @@ func _draw_hud() -> void:
 		_draw_home(font, size, d)
 	var camera := _canvas.get_viewport().get_camera_3d()
 	if d != null and not v.dead and camera != null:
+		var t := Time.get_ticks_usec()
 		ScentCompass.draw(_canvas, size, layout.scale, session, d, camera)
+		PerfStats.since(&"later_scent_draw", t)
 
 	var blink := int(Time.get_ticks_msec() / 250) % 2 == 0
 	_draw_backplate()

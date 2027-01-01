@@ -23,5 +23,9 @@ static func register(session: Session) -> void:
 			if is_instance_valid(b) and session.local_body != null:
 				lines.append("  %d %s: %s, %d m" % [id, b.player_name, ScentRules.MOOD_NAMES[session.scents.smelled[id]],
 						roundi(b.global_position.distance_to(session.local_body.global_position))])
+		for l in session.scents.lairs:
+			if session.local_body != null:
+				var to := Vector2(l.x - session.local_body.global_position.x, l.y - session.local_body.global_position.z)
+				lines.append("  a lair at (%d, %d): %s, %d m" % [l.x, l.y, ScentRules.MOOD_NAMES[l.z], roundi(to.length())])
 		return "\n".join(lines),
 		"scent [range <metres> | arch <pixels>]: the dragons you smell (the compass); set how far they are smelled (server), or how much the compass line is arched (0 = straight)")
