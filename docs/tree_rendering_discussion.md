@@ -1,5 +1,7 @@
 # Tree rendering: where we stopped (2026-12-31)
 
+**Since then (2027-01-01):** the owner had the old flat crowns switched off within 250 m, with leaves filling the gaps (docs/design/trees.md, "Leaves"); that settles point 3 below. Built, but neither tested nor measured, at the owner's wish: they judge it in play. Joining far blocks into bigger ones past about 1000 m (fewer draws, trees coming and going in bigger squares) was discussed and left for the later performance work. Triangle counts and costs below are from before this change.
+
 The owner (2026-12-31): "we need to discuss the rendering of the trees more when I am back." What they want to raise is not known yet: **ask first**, before building or measuring anything.
 
 Everything is on `feature/leafy-trees` (pushed; **not merged**, no pull request). The owner has not played this build. They flew the trial before it ("the leafy crowns crown looks amazing", "it looks amazing so we have to implement it") and have seen pictures and a 15 s video of this one, without saying yet what they think of the video.

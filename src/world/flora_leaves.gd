@@ -27,6 +27,13 @@ const LEAVES_OTHER := 760
 ## A leaf's length (m at scale 1) at FULL; a redwood is drawn three times as big.
 const LENGTH := {&"redwood": 0.32}
 const LENGTH_OTHER := 0.6
+## The leaves that fill a crown at CLOSE and FULL: their length as a share of
+## LENGTH, their width as a share of that, and their area over the crown's.
+const FILL_SIZE: Array[float] = [1.3, 1.6]
+const FILL_WIDTH := 0.85
+const FILL_COVER := 1.5
+## Conifers whose bare shape has no trunk above its lowest layer.
+const STUMPED: Array[StringName] = [&"conifer", &"spruce"]
 const CONIFERS: Array[StringName] = [&"conifer", &"spruce", &"redwood"]
 ## Climbable kinds with nothing to hang leaves on.
 const BARE: Array[StringName] = [&"cactus", &"dead_tree", &"snag"]
@@ -93,15 +100,71 @@ static func arrays(def: FloraDef, level: int) -> Array:
 	if def.kind == &"palm" and level != SIMPLE:
 		_fronds(out, crown, level, rng)
 		return out.finish()
-	_crown_shape(out, crown, level)
+	if level <= FULL:
+		if STUMPED.has(def.kind):
+			_trunk_top(out, def)
+		_fill(out, crown, float(LENGTH.get(def.kind, LENGTH_OTHER)) * FILL_SIZE[level], rng)
+	else:
+		_crown_shape(out, crown, level)
 	if level != SIMPLE:
 		_leaves(out, crown, int(LEAVES.get(def.kind, LEAVES_OTHER) * SHARE[level]),
 				float(LENGTH.get(def.kind, LENGTH_OTHER)) * SIZE[level], rng)
 	return out.finish()
 
 
-## The crown's own shape: all there is at SIMPLE, else the dark inside that
-## the leaves stand on.
+## The inside of a crown near by: big dark leaves lying a little way in, so
+## that it is not seen through, where further off the crown's own shape does
+## that. Under a conifer's layers they spread out from the trunk like boughs.
+static func _fill(out: Surface, crown: Crown, length: float, rng: RandomNumberGenerator) -> void:
+	var carry := 0.0
+	for i in range(0, crown.points.size(), 3):
+		var a := crown.points[i]
+		var ab := crown.points[i + 1] - a
+		var ac := crown.points[i + 2] - a
+		var n := _face(a, crown.points[i + 1], crown.points[i + 2])
+		carry += _area(a, a + ab, a + ac) * FILL_COVER / (length * length * FILL_WIDTH * 0.5)
+		while carry >= 1.0:
+			carry -= 1.0
+			var u := rng.randf()
+			var w := rng.randf()
+			if u + w > 1.0:
+				u = 1.0 - u
+				w = 1.0 - w
+			var p := a + ab * u + ac * w
+			var size := length * rng.randf_range(0.75, 1.25)
+			var dir := _any(rng)
+			var flat := n
+			if not crown.conifer:
+				p = crown.middle.lerp(p, rng.randf_range(0.7, 0.92))
+				dir += Vector3.DOWN * 0.3
+			elif crown.leafy(i):
+				p -= n * length * rng.randf_range(0.2, 0.5)
+				dir = dir * 0.5 + Vector3.DOWN
+			else:
+				var out_from := Vector3(p.x, 0.0, p.z).normalized()
+				p += Vector3.UP * length * rng.randf_range(0.0, 0.5)
+				dir = dir * 0.35 + out_from + Vector3.DOWN * rng.randf_range(0.0, 0.5)
+				flat = Vector3.UP
+			dir = (dir - flat * dir.dot(flat) * 0.75).normalized()
+			var side := dir.cross(flat + _any(rng) * 0.35).normalized() * size * FILL_WIDTH * 0.5
+			out.leaf(p - dir * size * 0.5, side, p + dir * size * 0.5, crown.normal(p, n),
+					crown.shade(p.y, n.y).darkened(rng.randf_range(0.2, 0.36)))
+
+
+## The bare shape's trunk ends in the lowest layer of these kinds: the rest of
+## it, seen between the leaves now.
+static func _trunk_top(out: Surface, def: FloraDef) -> void:
+	var wood := def.color_secondary.darkened(0.15)
+	for i in 4:
+		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 4.0)
+		var b := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / 4.0)
+		var top := Vector3(0.0, 6.2, 0.0)
+		for p: Vector3 in [a * 0.19 + Vector3.UP * 1.5, top, b * 0.19 + Vector3.UP * 1.5]:
+			out.put(p, (a + b).normalized(), wood, 0.0, 0.0)
+
+
+## The crown's own shape: all there is at SIMPLE, else (THIN, SPARSE) the dark
+## inside that the leaves stand on.
 static func _crown_shape(out: Surface, crown: Crown, level: int) -> void:
 	var shrink := 1.0 if level == SIMPLE or crown.conifer else 0.9
 	for i in range(0, crown.points.size(), 3):

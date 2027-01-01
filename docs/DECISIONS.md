@@ -1564,6 +1564,7 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 ## Leafy trees (2026-12-31, `feature/leafy-trees`, owner: "it looks amazing so we have to implement it")
 
 - Leaves are opaque single triangles made in code, not textured cards: they match the grass and the flat low-poly look (rule 8), need no see-through drawing, and grow on any kind of tree from its bare shape.
+- The old flat crown is left out of trees within 250 m (owner, 2027-01-01) and dark leaves inside the crown close the gaps; further off it stays as the inside, where it cannot be made out and is cheaper than the leaves it would take.
 - Levels of detail instead of pictures of trees far off: a tree past 700 m is about 110 triangles, and the graphics card has room. The number of draw calls, what limits the game, stays the same.
 - An option of its own, *Leafy trees*, beside *Tree distance*: the owner asked to set how far trees stay leafy. Default 500 m; "All trees" is the highest.
 - Options file version not raised: a file without the value gets the default.

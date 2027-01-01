@@ -37,14 +37,15 @@ The old kinds were thinned as the new ones came in, so a forest has about as man
 Owner request (2026-12-31): "The landscape and grass looks amazing but the trees looks almost as if it is from another game." The trees were 26 to 212 big faces of one colour that never moved, beside grass of thousands of small blades. Now `FloraLeaves` covers each crown in small triangles, as the grass is made of blades; the owner after the trial: "it looks amazing so we have to implement it".
 
 - **From the bare shape:** `FloraMeshes` still makes the tree and marks every triangle in its colour's alpha as `LEAF`, `VINE` or `WOOD`. Leaves are spread over the leaf triangles (hanging down a conifer's layers, standing out from any other crown), small ones along vines and a willow's strands, and a palm gets fronds. So a new kind of tree has leaves by itself. Trunks stay as they were (climbing, shots). Bare kinds (cactus, dead tree, charred pine) and the charred wood after a fire are unchanged.
+- **The old crown is not drawn near by** (owner, 2027-01-01: "Let's switch off the first method. We add in the open spaces at 250 meters, like you suggested"). At CLOSE and FULL big dark leaves a little way inside the crown (`FloraLeaves._fill`) close the gaps instead, and under a conifer's layers they spread from the trunk like boughs, where there were flat dark plates. Pines and spruces get the rest of their trunk. THIN and SPARSE keep the old crown, darkened, as the inside behind their few leaves; SIMPLE is nothing else.
 - **Colour:** dark and cool low in the crown, light and warm at the top, leaning to the grass's green; every tree a little lighter, darker, yellower or bluer than the next, from its place. A chunky tint near by, as on the grass.
 - **Wind:** crowns lean and leaf tips flutter in the grass's wind (`WindField`), in the shader only.
 - **Levels of detail:**
 
 | Level | Drawn | Triangles, oak / pine / redwood |
 |---|---|---|
-| CLOSE | to 64 m | 1894 / 2445 / 3627, smaller leaves |
-| FULL | to 250 m | 829 / 1045 / 1556 |
+| CLOSE | to 64 m | 2319 / 2774 / 4220, smaller leaves, no old crown |
+| FULL | to 250 m | 1089 / 1251 / 1931, no old crown |
 | THIN | to 700 m | 236 / 265 / 400, bigger leaves |
 | SPARSE | past that | 114 / 105 / 164, no vines |
 | SIMPLE | past the *Leafy trees* distance | 70 / 46 / 76: the bare shape, 24 % darker, as a leafy crown looks from afar |
