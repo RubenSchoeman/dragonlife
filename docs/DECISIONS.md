@@ -1569,3 +1569,10 @@ The owner asked whether the MCP server was used to its full extent. It was not: 
 - An option of its own, *Leafy trees*, beside *Tree distance*: the owner asked to set how far trees stay leafy. Default 500 m; "All trees" is the highest.
 - Options file version not raised: a file without the value gets the default.
 - The Options screen scrolls when the window is too low: at 1280 × 720 the new row pushed Back and Apply off the screen.
+
+## Scent compass (2027-01-01, `feature/smell-compass`, owner request)
+
+- Both the compass line and the markers are parabolas open at the bottom; the owner's words fit either. `scent arch 0` makes the line straight.
+- Moods are worked out on the server, which alone knows a wild dragon's mind, and sent twice a second when they changed (`PROTOCOL_VERSION` 44); directions and distances are the client's own, so the compass turns smoothly.
+- A dragon that has not noticed the player smells of how it would take it in its territory: red warns before the fight, not during it. Attack comes before courtship.
+- Range 300 m: past a wild dragon's sight (120 m), so the player smells it first, and half the 600 m at which wild dragons come into the game, so the upgrade can double it.

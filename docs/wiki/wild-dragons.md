@@ -10,6 +10,23 @@ A wild dragon rests at its lair and flies a patrol round its territory a few tim
 
 A killed wild dragon's territory stays empty for two in-game days. Wild dragons are not saved: after a restart they are back.
 
+## The scent compass
+
+The arched line at the top of the screen is your nose. It covers the half circle in front of you, and the small diamond with the **N** is north. When you are within **300 m** of another dragon you catch its **smell**: a small arch on the line, in the direction it comes from. Turn until it is in the middle and follow it.
+
+- **Tall and narrow:** the dragon is near. **Low and wide:** it is far off.
+- **Faint, at an end of the line:** it is behind you. Turn that way.
+
+| Colour | The dragon |
+|---|---|
+| **Red** | is aggressive toward you, or would attack you in its territory |
+| **Orange** | would warn you off its territory |
+| **Green** | might show interest in you: try a [mating call](nests-and-family.md#courtship) |
+| **Yellow** | is afraid of you |
+| **Blue** | is family |
+| **Cream** | takes no notice of you |
+| **Grey** | is another player, always |
+
 ## Who attacks whom
 
 A wild dragon judges you by your size compared with its own:

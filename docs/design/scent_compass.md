@@ -1,6 +1,6 @@
 # Scent compass
 
-Prototype (owner request 2027-01-01). A thin arched line at the top of the screen stands for what the dragon smells in each direction. No N/E/S/W lines: **north** is the only fixed mark (a small brass diamond with an N).
+Owner request 2027-01-01; played as a prototype the same day ("The markers are ok for now. Get it in staging"; no text by the markers). A thin arched line at the top of the screen stands for what the dragon smells in each direction. No N/E/S/W lines: **north** is the only fixed mark (a small brass diamond with an N).
 
 - **Line:** a shallow parabola open at the bottom, for the 180° in front of the view. What is behind sits faint at the nearer end, so turning that way brings it in.
 - **Markers:** each dragon smelled is a small parabola open at the bottom, standing on the line in its direction: tall and narrow when near, low and wide when far.
@@ -14,6 +14,8 @@ Prototype (owner request 2027-01-01). A thin arched line at the top of the scree
 - `ScentCompass`: geometry and drawing, called by `Hud`. Not shown to eggs, the dead or human players.
 - Console: `scent` lists what you smell, `scent range <m>`, `scent arch <px>` (0 = a straight line).
 
-## Left for after the owner has tried it
+- Tests: `test_scent_compass`, scenario `scent_compass`, a check in the multiplayer test (two players smell each other).
 
-The range upgrade, the wiki page ("a smell in a direction the player can follow"), an option to hide it, a scenario, `docs/DECISIONS.md`.
+## Left
+
+The range upgrade; perhaps an option to hide the compass.
