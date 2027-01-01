@@ -4,12 +4,13 @@ Finished branch logs, phase notes and session notes, newest first, as they stood
 
 ## Branch `feature/leafy-trees` (2026-12-31, from `staging`, owner request)
 
-Merged into `staging` by PR #(number when opened). Owner: "The landscape and grass looks amazing but the trees looks almost as if it is from another game", and after a trial in the running game: "it looks amazing so we have to implement it. we also have to add setting to the options menu so we can set the trees leafy mode LOD and we can check if we can make performance improvement on it on max setting." Design: docs/design/trees.md, "Leaves"; decisions: docs/DECISIONS.md, "Leafy trees"; cost: docs/PERFORMANCE.md, "Leafy trees".
+Merged into `staging` by PR #NN. Owner: "The landscape and grass looks amazing but the trees looks almost as if it is from another game", and after a trial in the running game: "it looks amazing so we have to implement it. we also have to add setting to the options menu so we can set the trees leafy mode LOD and we can check if we can make performance improvement on it on max setting." Design: docs/design/trees.md, "Leaves"; decisions: docs/DECISIONS.md, "Leafy trees"; cost: docs/PERFORMANCE.md, "Leafy trees".
 
 - [x] `FloraLeaves`: leaves on every kind of tree in four levels of detail and the bare shape past them; palms get fronds, vines and willow strands small leaves; crowns sway in the grass's wind.
 - [x] Video option *Leafy trees* (none to all trees, default 500 m); console `trees leaves <m>`. The Options screen scrolls in a low window.
 - [x] Measured once at the highest options, then a level for trees past 700 m from what it showed: the trees cost the graphics card 1.4 instead of 2.6 ms.
-- Checked: 1648 unit tests (`test_flora_leaves` new; `test_flora_groups`, `test_game_options`); `options`, `tree_fire`, `leafy_trees` (new) with a renderer; `flora`, `tree_types`, `--tag smoke`, wiki. The first `--tag smoke` run was stopped at 200 s without an answer, the second passed in 41 s; the cause was not looked into. Run from a worktree with `DRAGONLIFE_BASH_TESTS=1` (the MCP tools test the main checkout).
+- [x] The old flat crowns are left out within 250 m and leaves inside the crown close the gaps (owner, 2027-01-01: "Let's switch off the first method"; after playing it: "That looks great. Lets get this in staging."). Not tested or measured, at the owner's wish.
+- Checked before that last change: 1648 unit tests (`test_flora_leaves` new; `test_flora_groups`, `test_game_options`); `options`, `tree_fire`, `leafy_trees` (new) with a renderer; `flora`, `tree_types`, `--tag smoke`, wiki. The first `--tag smoke` run was stopped at 200 s without an answer, the second passed in 41 s; the cause was not looked into. Run from a worktree with `DRAGONLIFE_BASH_TESTS=1` (the MCP tools test the main checkout).
 
 ## Branch `fix/perf-later-notes` (2026-12-31, from `staging`, owner request)
 

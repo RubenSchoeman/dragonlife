@@ -53,7 +53,8 @@ Owner request (2026-12-31): "The landscape and grass looks amazing but the trees
 - `FloraLayer` picks the level by whole cells (64 m) and joined blocks, and draws a cell again from its buffers when it needs another: no new draw calls. A level is kept one cell longer on the way out, so nothing flips at a border.
 - Far leaves are one colour each and the shader keeps colours in range: a leaf smaller than a pixel is shaded beside itself, which gave stray dark pixels (`spikes/leafy_pixels.gd`: 31 in six pictures before, none after).
 - **Option:** *Leafy trees* (`GameOptions.leaf_distance`): no leaves, 250, 500 (default), 1000, 1500, 2048 m, all trees. Console `trees leaves <m>`.
-- Cost: docs/PERFORMANCE.md, "Leafy trees".
+- Cost: docs/PERFORMANCE.md, "Leafy trees" (measured before the old crown was left out near by).
+- **Left for later, not asked for:** fading one level into the next (they change at once, by whole cells); leafy bushes (still bare lumps); bigger joined blocks past about 1000 m (fewer draws, trees at the horizon coming and going in bigger squares). Looked at and not chosen: textured leaves and pictures of trees far off, which clash with the flat low-poly look.
 
 ## Fire
 

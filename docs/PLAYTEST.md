@@ -67,7 +67,7 @@ Two parts. **Issues** found while play-testing: one line per issue, ticked when 
 
 # Checklists
 
-## Leafy trees (`feature/leafy-trees`, 2026-12-31)
+## Leafy trees (`feature/leafy-trees`, 2026-12-31) (played 2027-01-01: "That looks great.")
 
 - [ ] Options, Picture: set *Leafy trees* to "All trees" and Apply. The trees change while you watch, out to the horizon.
 - [ ] Fly towards a wood and through it: can you see trees change as they come nearer (at about 700, 250 and 64 m)? Does it stutter?
