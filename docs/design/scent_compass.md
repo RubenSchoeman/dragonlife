@@ -1,0 +1,19 @@
+# Scent compass
+
+Prototype (owner request 2027-01-01). A thin arched line at the top of the screen stands for what the dragon smells in each direction. No N/E/S/W lines: **north** is the only fixed mark (a small brass diamond with an N).
+
+- **Line:** a shallow parabola open at the bottom, for the 180° in front of the view. What is behind sits faint at the nearer end, so turning that way brings it in.
+- **Markers:** each dragon smelled is a small parabola open at the bottom, standing on the line in its direction: tall and narrow when near, low and wide when far.
+- **Colours:** owner's: red = aggressive toward you, green = might show interest, grey = always a player. Chosen: orange = warns you off, yellow = afraid of you, blue = family (a mother of your kind too), cream = takes no notice.
+- **Smell range:** `ScentRules.BASE_RANGE`, 300 m. To be upgradable: wild dragons come into the game within 600 m of a player (`Territories.SPAWN_RADIUS`), so upgrades can at most double it. The upgrade is not made yet.
+
+## How
+
+- `ScentRules` (plain): the moods and the range. A wild dragon that is not busy with the player is judged by how it *would* take it in its territory (`AggressionRules.stance`); one that would attack is red even when it could be courted.
+- `ScentService` (`Session.scents`): twice a second the server works out each dragon player's smells and sends them when they changed (`scents_smelled`, `PROTOCOL_VERSION` 44). Nothing is saved.
+- `ScentCompass`: geometry and drawing, called by `Hud`. Not shown to eggs, the dead or human players.
+- Console: `scent` lists what you smell, `scent range <m>`, `scent arch <px>` (0 = a straight line).
+
+## Left for after the owner has tried it
+
+The range upgrade, the wiki page ("a smell in a direction the player can follow"), an option to hide it, a scenario, `docs/DECISIONS.md`.

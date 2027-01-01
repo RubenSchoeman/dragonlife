@@ -14,7 +14,7 @@ signal ended(reason: String)
 ## Server: the world was written to its save (`auto` for an autosave).
 signal saved(message: String, auto: bool)
 
-const PROTOCOL_VERSION := 43
+const PROTOCOL_VERSION := 44
 const MAX_CLIENTS := 16
 ## Players after the first spawn round a circle this wide (m).
 const SPAWN_RING := 20.0
@@ -138,6 +138,8 @@ var hunting: HuntService
 var targeting: Targeting
 ## Emotes (the radial menu on R): the server checks them; every machine knows its player's family.
 var emotes: EmoteService
+## The smell of other dragons: the server tells each player, the HUD's compass shows it.
+var scents: ScentService
 ## Orders to the players' families and the hurt log (server; OrderService).
 var orders: OrderService
 ## Server: every dragon nobody plays, net id -> NpcDragon.
@@ -213,6 +215,7 @@ func _init(p_config: NetConfig = null) -> void:
 	wild = WildDragonService.new(self)
 	courtship = CourtshipService.new(self)
 	emotes = EmoteService.new(self)
+	scents = ScentService.new(self)
 	orders = OrderService.new(self)
 	raids = RaidService.new(self)
 	cues = SoundCues.new()
@@ -433,6 +436,7 @@ func _physics_process(_delta: float) -> void:
 		brood.server_tick(tick)
 		t = _lap(&"mates_brood", t)
 		emotes.server_tick(tick)
+		scents.server_tick(tick)
 		orders.server_tick(tick)
 		t = _lap(&"courtship", t)
 		wild.server_tick(tick)
@@ -1786,6 +1790,7 @@ func _on_peer_disconnected(peer: int) -> void:
 	players.erase(peer)
 	hunting.forget(peer)
 	emotes.forget(peer)
+	scents.forget(peer)
 	combat.drop(player)
 	entities.forget_peer(peer)
 	fires.forget_peer(peer)
@@ -2190,6 +2195,20 @@ func send_family(peer: int, ids: PackedInt32Array) -> void:
 @rpc("authority", "call_remote", "reliable")
 func family_ids(ids: PackedInt32Array) -> void:
 	emotes.family = ids
+
+
+## Server: tells `peer` what its dragon smells (ScentService.pack).
+func send_scents(peer: int, packed: PackedInt32Array) -> void:
+	if peer == multiplayer.get_unique_id():
+		scents_smelled(packed)
+	else:
+		scents_smelled.rpc_id(peer, packed)
+
+
+## The server's word on the dragons this player smells (the compass).
+@rpc("authority", "call_remote", "reliable")
+func scents_smelled(packed: PackedInt32Array) -> void:
+	scents.receive(packed)
 
 
 ## Server: `peer` sees `emote` over the head of dragon `id`.
