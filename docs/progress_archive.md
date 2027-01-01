@@ -9,6 +9,13 @@ Merged into `staging` by PR #56. Owner: "I want R to target and T to toggle the 
 - [x] Action `call_wheel` (T) toggles the wheel on the dragon targeted; the bite button sends; R acts on the press and its hold is gone; saved bindings already on T are kept (`KeyBindings.ADDED`); hints, Controls page, console help, wiki and docs.
 - Checked: the changed scripts compile, wiki. No unit tests or scenarios run, at the owner's wish.
 
+## Branch `fix/wind-camera` (2027-01-01, from `staging`, owner request)
+
+Merged into `staging` by PR #55. Owner: "when zoomed out and spinning the camara it makes the wind noises and I do not want the wind to work with camera movement", and after playing it: "The sound fix worked". Design: docs/design/polish.md, "Ambience".
+
+- [x] Cause: with the camera over 30 m from the body (the zoom goes to 40 m) `Ambience` took the camera's own speed for the wind. Now the wind's speed, height, gust, storm and cave shelter are all the body's; only the free debug camera (no body) uses its own.
+- Checked: scenario `wind_camera` (new, test level: the camera swings at 95 m/s with no rush; the dragon's own 40 m/s rushes), once. No unit tests, `ambience` scenario, smoke or full check. Storm wind was not tried. Run from a worktree with `DRAGONLIFE_BASH_TESTS=1` (the MCP tools test the main checkout).
+
 ## Branch `feature/smell-range` (2027-01-01, from `staging`, owner request)
 
 Merged into `staging` by PR #54. Owner: "I am thinking of making it a constant and remove it from the upgrades. Lets make it 1000m for now". Decisions: docs/DECISIONS.md, "Scent range 1000 m".
