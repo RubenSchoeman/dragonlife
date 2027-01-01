@@ -4,7 +4,7 @@ Finished branch logs, phase notes and session notes, newest first, as they stood
 
 ## Branch `feature/smell-compass` (2027-01-01, from `staging`, owner request)
 
-Merged into `staging` by PR #PRNUM. Owner: "I want to add a compass for the dragons at the top of the screen", and after playing the prototype: "The markers are ok for now. Get it in staging". Design: docs/design/scent_compass.md; decisions: docs/DECISIONS.md, "Scent compass".
+Merged into `staging` by PR #53. Owner: "I want to add a compass for the dragons at the top of the screen", and after playing the prototype: "The markers are ok for now. Get it in staging". Design: docs/design/scent_compass.md; decisions: docs/DECISIONS.md, "Scent compass".
 
 - [x] `ScentRules`, `ScentService` (server moods, `PROTOCOL_VERSION` 44), `ScentCompass` on the HUD, console `scent`; wiki.
 - Checked: 1653 unit tests (`test_scent_compass` new), scenario `scent_compass` (new), `mp` (new check), `--tag smoke`. No full check. Run from a worktree with `DRAGONLIFE_BASH_TESTS=1` (the MCP tools test the main checkout).
