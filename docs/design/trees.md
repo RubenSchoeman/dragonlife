@@ -28,9 +28,33 @@ These are ordinary flora (`FloraDef`, `FloraScatter`, `FloraLayer`; see `world.m
 | Snow peaks | snowy spruce, frost birch |
 | Volcanic highlands | charred pine, ember tree |
 
-Vines: the `vine_tree` mesh (vine oak, vine cypress) hangs 11 vines from the crown and winds one up the trunk; the willow has a curtain of strands. They are part of the tree's mesh: only a look, they do not sway and cannot be climbed apart from the trunk.
+Vines: the `vine_tree` mesh (vine oak, vine cypress) hangs 11 vines from the crown and winds one up the trunk; the willow has a curtain of strands. They are part of the tree's mesh: only a look, they cannot be climbed apart from the trunk.
 
 The old kinds were thinned as the new ones came in, so a forest has about as many trees as before.
+
+## Leaves
+
+Owner request (2026-12-31): "The landscape and grass looks amazing but the trees looks almost as if it is from another game." The trees were 26 to 212 big faces of one colour that never moved, beside grass of thousands of small blades. Now `FloraLeaves` covers each crown in small triangles, as the grass is made of blades; the owner after the trial: "it looks amazing so we have to implement it".
+
+- **From the bare shape:** `FloraMeshes` still makes the tree and marks every triangle in its colour's alpha as `LEAF`, `VINE` or `WOOD`. Leaves are spread over the leaf triangles (hanging down a conifer's layers, standing out from any other crown), small ones along vines and a willow's strands, and a palm gets fronds. So a new kind of tree has leaves by itself. Trunks stay as they were (climbing, shots). Bare kinds (cactus, dead tree, charred pine) and the charred wood after a fire are unchanged.
+- **The old crown is not drawn near by** (owner, 2027-01-01: "Let's switch off the first method. We add in the open spaces at 250 meters, like you suggested"). At CLOSE and FULL big dark leaves a little way inside the crown (`FloraLeaves._fill`) close the gaps instead, and under a conifer's layers they spread from the trunk like boughs, where there were flat dark plates. Pines and spruces get the rest of their trunk. THIN and SPARSE keep the old crown, darkened, as the inside behind their few leaves; SIMPLE is nothing else.
+- **Colour:** dark and cool low in the crown, light and warm at the top, leaning to the grass's green; every tree a little lighter, darker, yellower or bluer than the next, from its place. A chunky tint near by, as on the grass.
+- **Wind:** crowns lean and leaf tips flutter in the grass's wind (`WindField`), in the shader only.
+- **Levels of detail:**
+
+| Level | Drawn | Triangles, oak / pine / redwood |
+|---|---|---|
+| CLOSE | to 64 m | 2319 / 2774 / 4220, smaller leaves, no old crown |
+| FULL | to 250 m | 1089 / 1251 / 1931, no old crown |
+| THIN | to 700 m | 236 / 265 / 400, bigger leaves |
+| SPARSE | past that | 114 / 105 / 164, no vines |
+| SIMPLE | past the *Leafy trees* distance | 70 / 46 / 76: the bare shape, 24 % darker, as a leafy crown looks from afar |
+
+- `FloraLayer` picks the level by whole cells (64 m) and joined blocks, and draws a cell again from its buffers when it needs another: no new draw calls. A level is kept one cell longer on the way out, so nothing flips at a border.
+- Far leaves are one colour each and the shader keeps colours in range: a leaf smaller than a pixel is shaded beside itself, which gave stray dark pixels (`spikes/leafy_pixels.gd`: 31 in six pictures before, none after).
+- **Option:** *Leafy trees* (`GameOptions.leaf_distance`): no leaves, 250, 500 (default), 1000, 1500, 2048 m, all trees. Console `trees leaves <m>`.
+- Cost: docs/PERFORMANCE.md, "Leafy trees" (measured before the old crown was left out near by).
+- **Left for later, not asked for:** fading one level into the next (they change at once, by whole cells); leafy bushes (still bare lumps); bigger joined blocks past about 1000 m (fewer draws, trees at the horizon coming and going in bigger squares). Looked at and not chosen: textured leaves and pictures of trees far off, which clash with the flat low-poly look.
 
 ## Fire
 
@@ -70,4 +94,4 @@ Measure at the owner's settings (3072 m, 150 %, high) too, not only at the defau
 
 ## Tests
 
-Units `test_flora_meshes` (every kind has a mesh, under 240 triangles, two or more trees per biome), `test_biome_set`. `test_flora_groups`: joining, taking apart, burning and unloading keep exactly the same trees. Scenario `tree_fire`: a dragon breathes on one of every kind of tree until it burns, and each leaves its charred wood. Scenario `tree_types`: the test level's arboretum has one of each, and an adult climbs the redwood's 39 m of trunk and perches; with a renderer, a picture of each. `tree_distance -- --biome=redwood` measures.
+Units `test_flora_leaves` (every kind has every level, each lighter than the last; the same trunk), `test_flora_meshes` (every kind has a mesh, under 240 triangles, two or more trees per biome), `test_biome_set`. `test_flora_groups`: joining, taking apart, burning and unloading keep exactly the same trees. Scenario `tree_fire`: a dragon breathes on one of every kind of tree until it burns, and each leaves its charred wood. Scenario `leafy_trees` (renderer only): the arboretum at each level, and close-ups. Scenario `tree_types`: the test level's arboretum has one of each, and an adult climbs the redwood's 39 m of trunk and perches; with a renderer, a picture of each. `tree_distance -- --biome=redwood` measures.

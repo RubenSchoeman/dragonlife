@@ -12,6 +12,8 @@ extends CanvasLayer
 signal applied(options: GameOptions)
 signal closed
 
+## Height (px) of the title, tabs, status line, buttons and margins round a page.
+const AROUND_PAGE := 225.0
 const WIDTH := 640.0
 const TABS: Array[String] = ["General", "Controls"]
 
@@ -25,7 +27,10 @@ var _window_mode: OptionButton
 var _resolution: OptionButton
 var _vsync: OptionButton
 var _view_distance: OptionButton
+## The General page: it scrolls when the window is too low for all of it.
+var _general: ScrollContainer
 var _tree_distance: OptionButton
+var _leaf_distance: OptionButton
 var _quality: OptionButton
 var _player_name: LineEdit
 var _autosave: OptionButton
@@ -64,12 +69,19 @@ func _ready() -> void:
 		_tab_buttons[t] = b
 		tabs.append(b)
 	MenuKit.buttons(col, "Tabs", tabs)
+	_general = ScrollContainer.new()
+	_general.name = "GeneralPage"
+	_general.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(_general)
 	var general := VBoxContainer.new()
-	general.name = "GeneralPage"
+	general.name = "Rows"
+	general.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	general.add_theme_constant_override("separation", 10)
-	col.add_child(general)
-	_pages["General"] = general
+	_general.add_child(general)
+	_pages["General"] = _general
 	_build_general(general)
+	general.minimum_size_changed.connect(_fit)
+	_back.resized.connect(_fit)
 	var controls := VBoxContainer.new()
 	controls.name = "ControlsPage"
 	controls.add_theme_constant_override("separation", 10)
@@ -85,6 +97,12 @@ func _ready() -> void:
 		MenuKit.button("Apply", "ApplyButton", apply),
 	])
 	show_tab("General")
+
+
+## Keeps Back and Apply on the screen, however low the window.
+func _fit() -> void:
+	var rows := (_general.get_child(0) as Control).get_combined_minimum_size().y
+	_general.custom_minimum_size.y = minf(rows, maxf(_back.size.y - AROUND_PAGE, 120.0))
 
 
 func _build_general(col: VBoxContainer) -> void:
@@ -113,6 +131,12 @@ func _build_general(col: VBoxContainer) -> void:
 	_tree_distance = MenuKit.choice("TreeDistance", trees)
 	_tree_distance.tooltip_text = "How far trees are drawn (never past the land). Lower is faster."
 	MenuKit.field(col, "Tree distance", _tree_distance)
+	var leaves := []
+	for d in GameOptions.LEAF_DISTANCES:
+		leaves.append(["No leaves" if d == 0 else ("All trees" if d == GameOptions.LEAF_DISTANCES[-1] else "%d m" % d), d])
+	_leaf_distance = MenuKit.choice("LeafDistance", leaves)
+	_leaf_distance.tooltip_text = "How far off trees have leaves; past it they are simple shapes. Lower is faster."
+	MenuKit.field(col, "Leafy trees", _leaf_distance)
 	var levels := []
 	for q in GameOptions.QUALITY_LEVELS:
 		levels.append([q.capitalize(), q])
@@ -326,6 +350,7 @@ func edited() -> GameOptions:
 	o.vsync = MenuKit.value_of(_vsync)
 	o.view_distance = MenuKit.value_of(_view_distance)
 	o.tree_distance = MenuKit.value_of(_tree_distance)
+	o.leaf_distance = MenuKit.value_of(_leaf_distance)
 	o.quality = MenuKit.value_of(_quality)
 	o.player_name = _player_name.text.strip_edges()
 	o.autosave_minutes = MenuKit.value_of(_autosave)
@@ -345,6 +370,7 @@ func fill(o: GameOptions) -> void:
 	MenuKit.select_value(_vsync, o.vsync)
 	MenuKit.select_value(_view_distance, o.view_distance)
 	MenuKit.select_value(_tree_distance, o.tree_distance)
+	MenuKit.select_value(_leaf_distance, o.leaf_distance)
 	MenuKit.select_value(_quality, o.quality)
 	_player_name.text = o.player_name
 	MenuKit.select_value(_autosave, o.autosave_minutes)

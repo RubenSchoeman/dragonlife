@@ -35,6 +35,7 @@ Reached from the start menu and the pause menu. **Apply** keeps your changes; **
 | Vsync | on / off |
 | View distance | 50–150 % (how far terrain and small plants are drawn) |
 | Tree distance | 320–3072 m, default 640 m (how far trees are drawn; never past the terrain, so 2048 m and more need a higher view distance) |
+| Leafy trees | No leaves, 250–2048 m, All trees; default 500 m (how far off trees have leaves; past that they are simple shapes in the same colours) |
 | Quality | Low (no shadows), Medium (shadows), High (shadows, smoother edges, more terrain detail) |
 | Your name | the default name in New game and Join |
 | Autosave | off, every 1, 5 or 10 minutes |

@@ -155,3 +155,44 @@ func test_the_list_is_made_off_the_main_thread() -> void:
 		layer.update_focus(Vector3(32.0 + 64.0 * 10, 0.0, 32.0))
 	assert_eq(layer._cells.size(), 1 + 9, "the old ones are gone")
 	assert_true(layer._cells.has(Vector3i(10, 0, 1)))
+
+
+func _level_of_nodes(nodes: Array) -> int:
+	var mesh := (nodes[0] as MultiMeshInstance3D).multimesh.mesh as ArrayMesh
+	return (layer._tree_meshes[&"pine"] as Array).find(mesh)
+
+
+## Trees wear finer leaves the nearer they are, bare shapes past the leaf
+## distance, and are drawn again at the right level as the viewer moves.
+func test_levels_of_detail_follow_the_viewer() -> void:
+	layer.set_leaf_distance(500.0)
+	_fill(Vector2i(0, 0))
+	assert_eq(_level_of_nodes(layer._cells[Vector3i(1, 1, 1)]), FloraLeaves.CLOSE)
+	assert_eq(_level_of_nodes(layer._cells[Vector3i(3, 0, 1)]), FloraLeaves.FULL)
+	assert_eq(_level_of_nodes(layer._cells[Vector3i(7, 0, 1)]), FloraLeaves.THIN)
+	assert_eq(_level_of_nodes(layer._groups[Vector2i(2, 0)]), FloraLeaves.THIN, "8 cells: some of it is nearer than 500 m")
+	layer._focus_cell = Vector2i(-4, 0)
+	layer._refresh_groups()
+	layer._refresh_levels()
+	_work_off()
+	for i in 200:
+		layer._update_levels()
+	assert_eq(_level_of_nodes(layer._groups[Vector2i(2, 0)]), FloraLeaves.SIMPLE, "12 cells off now")
+	assert_eq(_level_of_nodes(layer._cells[Vector3i(1, 1, 1)]), FloraLeaves.FULL)
+	assert_true(layer._relevel.is_empty() and layer._stale.is_empty())
+	assert_eq(_drawn(), _all_but([]), "the same trees all along")
+
+
+func test_a_level_is_kept_a_cell_longer() -> void:
+	layer.set_leaf_distance(500.0)
+	assert_eq(layer._level_for(2), FloraLeaves.FULL)
+	assert_eq(layer._level_for(2, FloraLeaves.CLOSE), FloraLeaves.CLOSE, "not dropped at once")
+	assert_eq(layer._level_for(3, FloraLeaves.CLOSE), FloraLeaves.FULL)
+	assert_eq(layer._level_for(1, FloraLeaves.FULL), FloraLeaves.CLOSE, "but a finer one comes at once")
+
+
+func test_leaf_distance_none_and_all() -> void:
+	layer.set_leaf_distance(0.0)
+	assert_eq(layer._level_for(0), FloraLeaves.SIMPLE)
+	layer.set_leaf_distance(layer.tree_distance())
+	assert_eq(layer._level_for(1000), FloraLeaves.SPARSE, "every tree drawn has leaves")
